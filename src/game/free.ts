@@ -34,8 +34,6 @@ export interface Save {
   /** the old photographs: those found, and the one in his hand */ old?: { got: string[]; now?: string };
   /** guide book: places visited, places photographed */ places?: string[];
   shots?: string[];
-  /** Gorgak was left at home */ wolfHome?: boolean;
-  /** Sohrab goes along in free play */ sohrab?: boolean;
   /** things to do that were pointed out once */ shown?: string[];
   /** already shown: 1 the journal, 2 taxi work, 4 when free play is */ told?: number;
   faces?: Record<string, number>;

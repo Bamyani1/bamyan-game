@@ -1,5 +1,5 @@
-// The road trip to Band-e Amir and back: node tools/qa/trip.mjs [foot|car|boat|mission|tale]   Needs a server (URL_BASE, default http://localhost:5199). BLIND=1 works without a graphics chip.
-// foot and car: the right place is shown, the player stands on the ground, a car comes along, the clock moves on. boat: a ride on a swan boat, and off again on dry ground. mission: one that starts while the player is at the lakes brings him home. tale: from the title menu into Sangar's free play in the occupied town, there and back with the key on foot and by car, and trips that are called off.
+// The road trip to Band-e Amir and back: node tools/qa/trip.mjs [foot|car|boat|mission|tale|zuhak]   Needs a server (URL_BASE, default http://localhost:5199). BLIND=1 works without a graphics chip.
+// foot and car: the right place is shown, the player stands on the ground, a car comes along, the clock moves on. boat: a ride on a swan boat, and off again on dry ground. mission: one that starts while the player is at the lakes brings him home. tale: from the title menu into Sangar's free play in the occupied town, there and back with the key on foot and by car, and trips that are called off. zuhak: the minivan of the bus station to Shahr-e Zuhak and back with the key, on foot and by car.
 import { launch } from './browser.mjs';
 const how = process.argv[2] ?? 'foot', b = await launch(), t0 = Date.now(); let bad = 0; const ok = (n, v, d = '') => { if (!v) bad++; console.log(((Date.now() - t0) / 1000).toFixed(0).padStart(4), v ? 'PASS' : 'FAIL', n, d); };
 try {
@@ -31,6 +31,19 @@ try {
     await until(() => window.__game.player.state === 'foot', 120000); await play(3); /* the mission sets him down at its start first */ const l = await at('town'); await p.keyboard.press('KeyE', { delay: 120 }); await nap(1200); ok('not during a mission', /not during a mission/.test(l[1]) && !(await ev(() => window.__amir.trip.busy)), l.join());
   }
   if (how === 'tale') { await tale(); throw 0; }
+  if (how === 'zuhak') {
+    const near = (id) => p.evaluate((id) => { const g = window.__game, P = g.player.position, q = window.__amir.trip.gates.find((a) => a.id === id), c = g.interact.current; return { far: Math.hypot(P.x - q.x, P.z - q.z), key: c?.id, says: String(c?.label?.[0] ?? ''), van: g.vehicles.parkedAt(q.x, q.z, 9) !== null, there: g.world.there(P.x, P.z) }; }, id);
+    const step = async (id) => { await p.evaluate((id) => { const g = window.__game, q = window.__amir.trip.gates.find((a) => a.id === id); if (!g.player.vehicle) g.player.teleport(q.x, q.z, q.yaw); }, id); await p.waitForTimeout(1200); };
+    const ride = async () => { await p.keyboard.press('KeyE', { delay: 120 }); await p.waitForTimeout(700); const on = await p.evaluate(() => window.__amir.trip.busy); await p.waitForFunction(() => !window.__amir.trip.busy, null, { timeout: 120000, polling: 200 }); await p.waitForTimeout(1500); return on; };
+    for (const car of [false, true]) {
+      const n = car ? 'by car' : 'on foot'; await step('bus'); if (car) { await p.evaluate(() => { const g = window.__game, q = window.__amir.trip.gates.find((a) => a.id === 'bus'); g.vehicles.enter(g.vehicles.spawn('corolla', { x: q.x, z: q.z, yaw: q.yaw })); }); await p.waitForTimeout(1500); }
+      for (const [from, to, name] of [['bus', 'red', 'Shahr-e Zuhak'], ['red', 'bus', 'Bamyan']]) {
+        if (from === 'red') await step('red'); const q = await near(from), a = await now(); ok(`${n}: ${name} is offered`, q.key === 'trip-' + from && q.says.includes(name), q.says);
+        const on = await ride(), c = await now(), e = await near(to); ok(`${n}: at ${name}, with control`, on && e.far < 25 && e.there && !c.lakes && c.state === (car ? 'vehicle' : 'foot') && c.car === (car ? 'corolla' : undefined), JSON.stringify({ ...c, far: e.far })); ok('on the ground', Math.abs(c.off) < 0.6, c.off.toFixed(2)); ok('some twenty minutes later', Math.abs(c.t - a.t - 0.35) < 0.15, (c.t - a.t).toFixed(2));
+      }
+    }
+    await p.evaluate(() => { const g = window.__game; if (g.player.vehicle) g.vehicles.exit(); }); throw 0;
+  }
   if (how === 'car') await p.evaluate(() => { const g = window.__game, q = window.__amir.trip.gates[0]; g.vehicles.enter(g.vehicles.spawn('corolla', { x: q.x, z: q.z, yaw: q.yaw })); });
   await p.waitForTimeout(1500); const a = await now(), c = await go(true); ok('at the lakes', c.lakes && c.z > 12000, JSON.stringify(c)); ok('on the ground', Math.abs(c.off) < 0.5, c.off.toFixed(2)); ok('an hour and a half later', Math.abs(c.t - a.t - 1.5) < 0.2, c.t.toFixed(2)); if (how === 'car') ok('the car came along', c.car === 'corolla'); { const room = await p.evaluate(() => window.__amir.trip.gates.map((q) => Math.round(window.__game.world.end?.room(q.x, q.z) ?? 999))); ok('every way home lies inside the end of the map', room.every((m) => m > 20), room.join(' ')); }
   if (how === 'boat') {

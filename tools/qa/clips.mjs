@@ -75,7 +75,8 @@ function stage() {
   const pair = (k) => () => { const q = dog.position, p = P.position; return { x: mix(p.x, q.x, k), y: p.y, z: mix(p.z, q.z, k) }; };
   const heading = () => P.root.rotation.y;
   const start = (from) => async () => {
-    dog = g.missions.life.pack.wolf;
+    g.missions.life.pack.take();
+    for (let i = 0; i < 80 && !(dog = g.missions.life.pack.wolf); i++) { await step(6); await new Promise((r) => window.__clock.real.st(r, 100)); }
     const [a, b] = [WAY[from], WAY[from + 1]], yaw = Math.atan2(b[0] - a[0], b[1] - a[1]);
     leg = from + 1;
     put(a[0], a[1], yaw);

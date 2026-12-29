@@ -76,7 +76,7 @@ def lid(o):
     if ntri(o)==116: bmesh.ops.delete(bm,geom=[f for f in bm.faces if abs(f.normal.z)>.9 and -.95<f.calc_center_median().y<1.42 and 1.15<f.calc_center_median().z<1.4],context="FACES")
     else:
         for v in bm.verts:
-            if 1.1<v.co.z<1.275 and -.75<v.co.y<-.45 and abs(v.co.x)<.8: v.co.y-=.27;v.co.z+=.012
+            if 1.1<v.co.z<1.275 and -.75<v.co.y<-.45 and abs(v.co.x)<.9: v.co.y-=.27;v.co.z+=.012
     bm.to_mesh(o.data);bm.free()
 for o in body:
     if o["k"]=="matt" and ntri(o) in(116,900): lid(o)
@@ -232,12 +232,12 @@ for y in(.25,.72,1.2): I+=[box("ab",(.70,y,zr+.004),(.10,.045,.012),K,.003,1),la
 fb,le,ac=M["inner"],M["leather"],M["stitch"]
 def bucket(x):
     y,b=-.02,.725+z-.085;L=[box("s",(x,y,b),(.52,.54,.15),le,.05,3,(.08,0,0)),box("b",(x,y+.33,b+.35),(.48,.13,.68),le,.05,3,(-.25,0,0)),box("hr",(x,y+.44,b+.76),(.26,.09,.18),le,.035,3,(-.2,0,0)),box("sp",(x,y,b+.076),(.24,.40,.012),ac,.004,1,(.08,0,0)),box("bp",(x,y+.255,b+.36),(.24,.012,.42),ac,.004,1,(-.25,0,0)),box("ba",(x,y,b-.14),(.44,.44,.16),fb,.02,1)]
-    for s in(1,-1): L+=[box("w",(x+s*.235,y,b+.05),(.08,.50,.12),fb,.03,2,(.08,0,0)),box("w2",(x+s*.22,y+.28,b+.34),(.075,.14,.52),fb,.03,2,(-.25,0,0))]
+    for s in(1,-1): L+=[box("w",(x+s*.235,y,b+.05),(.08,.50,.12),fb,.03,2,(.08,0,0)),box("w2",(x+s*.22,y+.27,b+.295),(.075,.14,.43),fb,.03,2,(-.25,0,0))]
     return L
 I+=bucket(.38)+bucket(-.38)
 I+=[box("bench",(0,.86,.60+z),(1.42,.52,.18),le,.05,3,(.08,0,0)),box("bbk",(0,1.18,.92+z),(1.42,.14,.62),le,.05,3,(-.32,0,0)),box("floor",(0,-.0,.30+z),(1.62,2.7,.03),M["void"]),box("tun",(0,-.05,.45+z),(.24,1.65,.32),fb,.05,3),box("arm",(0,.12,.66+z),(.22,.42,.12),le,.03,3),box("sh",(0,-.42,.63+z),(.20,.34,.05),M["black"],.02,2,(.22,0,0)),
  box("fire",(0,-1.12,.68+z),(1.6,.03,.84),fb),box("shelf",(0,1.62,1.10+z),(1.30,.72,.03),fb,.01,1),box("rback",(0,1.40,.70+z),(1.42,.03,.80),fb)]
-M["thread"]=mat("seat_thread",(.33,.24,.72),.6);sv=M["steel"];W=CP.frame((.38,-.42,1.015+z),26);c_,p_=CP.aim((.38,-.06,1.43),W,.182,.70,-.738);F=CP.frame(c_,p_);PAN=[(c_,p_,0)];arc=np.linspace(-.80,.80,33);hu=lambda x:.016*math.exp(-((x-.38)/.215)**4)
+M["thread"]=mat("seat_thread",(.33,.24,.72),.6);sv=M["steel"];W=CP.frame((.38,-.42,1.015+z),26);c_,p_=CP.aim((.38,-.06,1.43),W,.182,.70,-.738);F=CP.frame(c_,p_);PAN=[(c_,p_,0)];arc=np.append(np.insert(np.linspace(-.75,.75,31),0,-.824),.824);hu=lambda x:.016*math.exp(-((x-.38)/.215)**4)
 I+=[CP.band("dash",arc,lambda x:[(-1.22+.08*(x/.8)**2,1.195),(-1.06,1.222+hu(x)*.6),(-.90,1.222+hu(x)),(-.815,1.206+hu(x)),(-.785,1.172+hu(x)*.8)],fb),CP.band("dashl",arc,lambda x:[(-.786,1.173+hu(x)*.8),(-.778,1.166+hu(x)*.7),(-.779,1.160+hu(x)*.7),(-.786,1.155)],M["black"]),
  CP.band("dashm",arc,lambda x:[(-.785,1.158),(-.772,1.125),(-.772,1.050),(-.790,1.005)],le),CP.band("dashu",arc,lambda x:[(-.789,1.007),(-.85,.955),(-.90,.88),(-.98,.80)],fb),*[tube("thr",[(x,-.7715,h) for x in arc],.0012,M["thread"],6) for h in (1.112,1.062)]]
 I+=CP.put([CP.shell("hood",CP.poly([(-.172,.066),(.172,.066),(.158,-.066),(-.158,-.066)],.016),.010,-.12,.020,fb,.16),CP.pad("hback",CP.poly([(-.163,.057),(.163,.057),(.149,-.057),(-.149,-.057)],.010),-.030,-.0015,M["void"],.001)],F)
@@ -247,8 +247,8 @@ S=CP.frame((0,-.455,.807),83);I+=CP.put([CP.pad("tam",CP.poly([(-.092,.075),(.09
  +[CP.pad("tl",CP.poly([(t*.030,.040),(t*.064,.044),(t*.058,-.022),(t*.032,-.022)],.005),.0,.024,sv,.004) for t in (1,-1)]+[box("tb",(-.036+i*.024,-.052,.006),(.019,.018,.006),M["steel"],.002,2) for i in range(4)],S)
 hexa=lambda w,h:CP.poly([(-w/2,0),(-w/2+h*.55,h/2),(w/2-h*.55,h/2),(w/2,0),(w/2-h*.55,-h/2),(-w/2+h*.55,-h/2)],.004)
 for t in (1,-1): I+=CP.put(CP.vent(hexa(.150,.062),sv,M["void"],3),CP.frame((t*.690,-.768,1.088),6))+CP.put(CP.vent(hexa(.128,.030),sv,M["void"],1),CP.frame((t*.075,-.783,1.186),22))+CP.door(t,t*.826,-.52,.66+z,sv,sv,M["black"],.085)
-I+=CP.stalks(W,fb,sv)+[box("well",(s*.815,-.98,.62+z),(.02,.60,.90),fb) for s in (1,-1)]
-I+=[box("kick",(s*.80,-.88,.66+z),(.05,.42,.80),fb,.01,1) for s in(1,-1)]
+I+=CP.stalks(W,fb,sv)+[box(n,(s*x,y,.62+z),(w,l,.90),fb) for s in (1,-1) for n,x,y,w,l in (("well",.744,-1.04,.02,.48),("jamb",.825,-.958,.16,.02))]
+I+=[box("kick",(s*.729,-.94,.66+z),(.05,.30,.80),fb,.01,1) for s in(1,-1)]
 for s in(1,-1):
     for y,l in((-.36,1.05),(.72,.80)): I+=[box("card",(s*.845,y,.825+z),(.035,l,.67),fb,.015,2),box("ar",(s*.81,y+.04,.83+z),(.07,l*.55,.06),le,.02,2),box("pull",(s*.815,y-.25,.90+z),(.03,.12,.03),M["steel"],.008,2)]
 for o in I:

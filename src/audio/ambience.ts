@@ -25,8 +25,10 @@ const BEDS = [
   'wheat',
   'crickets',
   'bazaar',
+  'crowd',
   'birds',
   'kids_far',
+  'crowd_kids',
   'rain_ground',
   'rain_roof',
   'rain_leaves',
@@ -490,7 +492,11 @@ export class Ambience {
       0.55 * (1 - 0.75 * cold) * (1 + 0.6 * g.sky.look.fresh) * hours(H, 5.6, 9.5, 0.8) * clamp(tree * 1.2 + field * 0.4) * (1 - market) * easy,
       e,
     );
+    /* its own people over the sounds of the market: the more stand about, the fuller */ const free = typeof g.missions?.active !== 'string',
+      folk = free ? clamp(this.folk(x, z) / 14) : 0;
+    this.set('crowd', (this.silenced ? 0.16 : 0.45) * folk * (0.35 + 0.65 * market) * hours(H, 6.5, 19.5) * (1 - 0.5 * clamp(rain + dust)) * out, e);
     this.set('kids_far', this.silenced ? 0 : 0.3 * lanes * hours(H, 13.3, 18.6) * easy * out, e);
+    this.set('crowd_kids', this.silenced || !free ? 0 : 0.4 * step(0.04, 0.25, urban) * (1 - 0.7 * market) * hours(H, 8.5, 18.8) * easy * out, e);
     const sheltered = ind > 0.35;
     this.set('rain_ground', 1.1 * rain * (1 - 0.8 * ind), e);
     this.set('rain_roof', rain * (sheltered ? 1.1 : 0.55 * step(0.1, 0.5, urban)), e);
@@ -644,6 +650,12 @@ export class Ambience {
     this.bm.set(this.bq);
   }
   private wasLake = false;
+  /** How many people stand and walk within 30 m. */
+  private folk(x: number, z: number) {
+    let n = 0;
+    for (const p of this.g.npcs?.list ?? []) if (Math.hypot(p.position.x - x, p.position.z - z) < 30) n++;
+    return n;
+  }
   private herd: { x: number; y: number; z: number; d: number } | null = null;
   private herdT = 0;
   /** Bells and feet of the nearest flock that is really there. */

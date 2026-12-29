@@ -83,17 +83,17 @@ export function crust(d: TileData, F: Float32Array): ((mac: Uint8Array) => void)
         z = z0 + k * STEP,
         wx = x + 14 * ns(x / 31, z / 31 + 7),
         wz = z + 14 * ns(x / 31 + 40, z / 31);
-      /* braided sheets 3 to 15 m wide that part and meet again */ const r1 = Math.abs(ns(wx / 46 + 3, wz / 34) - 0.5),
+      /* braided rills 1 to 6 m wide that part and meet again */ const r1 = Math.abs(ns(wx / 46 + 3, wz / 34) - 0.5),
         r2 = Math.abs(ns(wx / 21 + 9, wz / 17 + 5) - 0.5),
-        wide = 0.05 + 0.09 * ns(x / 60, z / 60 + 20),
+        wide = 0.018 + 0.05 * ns(x / 60, z / 60 + 20) ** 2,
         run = Math.max(
           1 - ss(wide * 0.55, wide, r1),
-          0.85 * (1 - ss(0.03, 0.06, r2)) * ss(0.45, 0.6, ns(x / 55 + 8, z / 55)),
-          1 - ss(7, 22, mix(pour) + 6 * ns(x / 5, z / 5)),
+          0.8 * (1 - ss(0.012, 0.04, r2)) * ss(0.45, 0.6, ns(x / 55 + 8, z / 55)),
+          1 - ss(5, 16, mix(pour) + 6 * ns(x / 5, z / 5)),
         );
       /* islands of grass 2 to 15 m, mostly beside the water */ const g =
           0.55 * ns(x / 13 + 2, z / 13) + 0.3 * ns(x / 5.5, z / 5.5 + 4) + 0.15 * ns(x / 2.6, z / 2.6) + 0.1 * (1 - ss(wide, wide + 0.09, r1)),
-        keep = ss(0.55, 0.63, g + 0.55 * (1 - w) * (1 - w)) * (1 - run);
+        keep = 0.85 * ss(0.57, 0.74, g + 0.55 * (1 - w) * (1 - w)) * (1 - run);
       if (A[o * 4]) A[o * 4] *= 1 - (1 - keep) * Math.min(1, w * 1.6);
       const wet = run * Math.min(1, w * 2) * (1 - ss(0.07, 0.14, s));
       if (wet > 0.03) A[o * 4 + 2] = Math.max(A[o * 4 + 2], Math.min(240, wet * 240));
@@ -107,10 +107,14 @@ export function crust(d: TileData, F: Float32Array): ((mac: Uint8Array) => void)
       const w = lime[o] / 255;
       if (!w) continue;
       const q = o * 4,
-        t = 0.9 + 0.2 * hash(o, 7);
-      m[q] += (214 * t - m[q]) * w;
-      m[q + 1] += (204 * t - m[q + 1]) * w;
-      m[q + 2] += (178 * t - m[q + 2]) * w;
+        x = x0 + (o % N) * STEP,
+        z = z0 + Math.floor(o / N) * STEP,
+        /* algae and damp stain the lime grey-green, iron stains it brown */ t = 0.9 + 0.16 * hash(o, 7),
+        green = 0.75 * ss(0.44, 0.62, 0.5 * ns(x / 52 + 30, z / 40) + 0.3 * ns(x / 13, z / 13 + 12) + 0.2 * ns(x / 4, z / 4)),
+        brown = 0.6 * ss(0.56, 0.72, 0.7 * ns(x / 24 + 70, z / 24) + 0.3 * ns(x / 5, z / 5 + 8));
+      m[q] += (206 * t * (1 - 0.2 * green) * (1 - 0.1 * brown) - m[q]) * w;
+      m[q + 1] += (193 * t * (1 - 0.13 * green) * (1 - 0.22 * brown) - m[q + 1]) * w;
+      m[q + 2] += (163 * t * (1 - 0.2 * green) * (1 - 0.36 * brown) - m[q + 2]) * w;
     }
   };
 }

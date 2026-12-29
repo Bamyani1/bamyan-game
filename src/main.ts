@@ -28,6 +28,7 @@ const MODULES: Record<string, () => Promise<{ create(g: Game): System }>> = {
   air: () => import('./world/air'),
   loose: () => import('./world/loose'),
   tracks: () => import('./world/tracks'),
+  trail: () => import('./world/trail'),
   animals: () => import('./world/animals/index'),
   heritage: () => import('./world/heritage/index'),
   town: () => (bareCity ? import('./world/town/bare') : import('./world/town/index')),

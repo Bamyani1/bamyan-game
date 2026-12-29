@@ -1,0 +1,18 @@
+[
+ {
+  "what": "audio/plunge.m4a",
+  "title": "Foley_Natural_Water_Jump_Mono.wav",
+  "author": "Nox_Sound",
+  "link": "https://freesound.org/s/585744/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/swim.m4a",
+  "title": "G54-26-Person Swimming.wav",
+  "author": "craigsmith",
+  "link": "https://freesound.org/s/438845/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ }
+]

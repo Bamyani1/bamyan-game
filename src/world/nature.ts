@@ -8,6 +8,8 @@ import { KIND, plots } from './plots';
 import { ditchCells, ditchKey } from './ground';
 import { Field, LEVEL, type Cell } from './field';
 import { harvest } from './harvest';
+import { girth } from './stream';
+import { blue, mossy } from './wet';
 /** Trees from the map data, plus crops, grass, shrubs and stones grown around the camera. */
 const rnd = (a: number, b: number, c = 0) => {
   const s = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453;
@@ -99,6 +101,15 @@ class B {
       this.tri(a(0.76, 0, -0.03), a(0.72, 0.82 * q, 0), a(1, 0, -0.12), e, c, c, 0.55);
     }
   }
+  /** The four petals of a wild flower, in the colour the shader knows it by. */
+  cup(o: number[], r: number, h: number) {
+    const c = new THREE.Color(1, 0, 1),
+      at = (a: number, k: number, y: number) => [o[0] + Math.cos(a) * r * k, o[1] + h * y, o[2] + Math.sin(a) * r * k];
+    for (let a = 0; a < 6.2; a += Math.PI / 2) {
+      this.tri(o, at(a - 0.75, 1, 0.55), at(a, 0.95, 1), c, c, c, 0.4);
+      this.tri(o, at(a, 0.95, 1), at(a + 0.75, 1, 0.55), c, c, c, 0.4);
+    }
+  }
   leaf(o: number[], dir: number, len: number, w: number, tilt: number, c: THREE.Color, d: THREE.Color) {
     const f = [Math.cos(dir) * Math.cos(tilt), Math.sin(tilt), Math.sin(dir) * Math.cos(tilt)],
       s = [-Math.sin(dir), 0, Math.cos(dir)];
@@ -148,6 +159,14 @@ function grass(n: number, h: number, lo: number, hi: number, spread: number, see
       col(lo),
       col(hi).offsetHSL((rnd(i, seed, 5) - 0.5) * 0.03, 0, (rnd(i, seed, 6) - 0.5) * 0.07),
     );
+  }
+  for (let i = 0; i < 2; i++) {
+    /* a flower on its stem; out of its time the shader folds it away */ const d = 0.8 + i * 2.7 + seed,
+      l = h * (1 + 0.2 * i),
+      x = Math.cos(d) * 0.05,
+      z = Math.sin(d) * 0.05;
+    b.blade(x, z, l, 0.004, d, 0.2, col(lo), col(lo));
+    b.cup([x + Math.cos(d) * 0.2 * l, l * 0.94, z + Math.sin(d) * 0.2 * l], 0.027, 0.05);
   }
   return b.geo();
 }
@@ -271,7 +290,9 @@ function stone(seed: number, detail = 2) {
 /** What a material of the fields draws: a plant, straw (sheaves and stacks) or a stone. All of them share one shader: a Mac keeps only a limited number of them at hand. */
 const PLANT = 0,
   STRAW = 1,
-  STONE = 2;
+  STONE = 2,
+  /** a plant with wild flowers among it in spring */ MEADOW = 0.25,
+  /** ripe corn: young and green in spring */ CORN = 0.3;
 const FIELD = (map: THREE.Texture, amp: number, what: number, reach: { value: number }) => (s: THREE.WebGLProgramParametersWithUniforms) => {
   Object.assign(s.uniforms, { uRk: { value: map }, uWhat: { value: what }, uR: reach });
   WIND(amp, false)(s);
@@ -280,11 +301,11 @@ const FIELD = (map: THREE.Texture, amp: number, what: number, reach: { value: nu
     s[k] = s[k].replace(a, b);
   };
   /* vAt: place in the thing itself, for a stone turned as it lies; vNs.w: a number of its own for each stone */
-  cut('vertexShader', '#include <common>', '#include <common>\nuniform float uWhat; varying vec3 vAt; varying vec4 vNs;');
+  cut('vertexShader', '#include <common>', '#include <common>\nuniform float uWhat; uniform vec4 gSeason; varying vec3 vAt; varying vec4 vNs;');
   cut(
     'vertexShader',
     'transformed*=gr;',
-    'transformed*=max(gr,step(.5,uWhat)); vAt=position; vNs=vec4(normal,0.); if(uWhat>1.5){ vNs=vec4(mat3(instanceMatrix)*normal,fract(sin(dot(floor(io.xz*20.),vec2(12.9898,78.233)))*43758.5453)); vAt=mat3(instanceMatrix)*position+vNs.w*7.; }',
+    'transformed*=max(gr,step(.5,uWhat)); vAt=position; vNs=vec4(normal,0.); if(uWhat>1.5){ vNs=vec4(mat3(instanceMatrix)*normal,fract(sin(dot(floor(io.xz*20.),vec2(12.9898,78.233)))*43758.5453)); vAt=mat3(instanceMatrix)*position+vNs.w*7.; } else if(uWhat==.25){ float fh=fract(sin(dot(io.xz,vec2(12.9898,78.233)))*43758.5453); vNs=vec4(.5+.5*sin(io.x*.07+2.*sin(io.z*.05))*sin(io.z*.083+1.7*sin(io.x*.041)),.5+.5*sin(io.x*.031+1.3*sin(io.z*.023))+(fract(fh*17.)-.5)*.3,step(.9,color.r)*step(.9,color.b),fh); if(vNs.z>.5&&fh>gSeason.z*.85*smoothstep(.4,.8,vNs.x)) transformed=vec3(0.,-50.,0.); }',
   );
   cut(
     'fragmentShader',
@@ -293,6 +314,7 @@ const FIELD = (map: THREE.Texture, amp: number, what: number, reach: { value: nu
   );
   cut('fragmentShader', 'float faceDirection = 1.0;', 'float faceDirection = uWhat==1. && !gl_FrontFacing ? -1. : 1.;');
   cut('fragmentShader', '{ /* green dries', 'if(uWhat<.5) { /* green dries');
+  /* wild tulips, mustard, vetch and daisies come up in drifts in spring */ cut('fragmentShader', 'gSnowK.w=.62; }', 'gSnowK.w=.62; if(uWhat>.26) diffuseColor.rgb=mix(diffuseColor.rgb,l*vec3(.5,1.3,.2),gSeason.z*.9); if(uWhat==.25&&vNs.z>.5) diffuseColor.rgb=(vNs.y<.42?vec3(.58,.035,.02):vNs.y<.68?vec3(.74,.50,.05):vNs.y<.86?vec3(.34,.2,.58):vec3(.8,.78,.72))*(.75+.6*fract(vNs.w*31.)); }');
   cut('fragmentShader', 'material.specularColor*=.45; material.specularF90=.2;', 'if(uWhat<.5){ material.specularColor*=.45; material.specularF90=.2; }');
   cut('fragmentShader', '{ vec3 vd=normalize(', 'if(uWhat<.5) { vec3 vd=normalize(');
   cut(
@@ -308,6 +330,7 @@ const FIELD = (map: THREE.Texture, amp: number, what: number, reach: { value: nu
     `#include <color_fragment>
     if(uWhat==1.) { /* stalks: fine streaks that run up the sheaf and lie crosswise on a stack; gone where they are thinner than a pixel */ float a=atan(vAt.z,vAt.x)*length(vAt.xz), f=1.-smoothstep(.006,.03,length(fwidth(vAt))); float k=st(vec2((a+vAt.y*.12)*70.,vAt.y*5.))*.6+st(vec2((a-vAt.y*.3)*31.+7.,vAt.y*3.))*.4; diffuseColor.rgb*=mix(1.,.5+k,f); float R=smoothstep(.9,1.3,length(vAt.xz)+vAt.y*.5), g=1.-smoothstep(.03,.14,length(fwidth(vAt))); float j=st(vec2(a*7.+st(vec2(floor(vAt.y*17.),3.))*5.,vAt.y*17.))*.55+st(vec2(a*16.+vAt.y*9.,vAt.y*34.+a*5.))*.45; diffuseColor.rgb*=mix(1.,.55+.85*j,g*R); }`,
   );
+  mossy(s, 'uWhat>1.5');
 };
 /** Cheap versions for past ~18 m: a few wide single-triangle blades. */
 function far(n: number, h: number, w: number, lo: number, hi: number, spread: number, seed: number, y0 = 0) {
@@ -868,6 +891,7 @@ export function create(g: Game): System {
     m.customProgramCacheKey = () => 'field';
     return m;
   };
+  /** how wide each kind of rock is at the water, by its number in the field */ const waists = new Map<number, Float32Array>();
   /** what stones are made of; white until it is loaded */ let rock: THREE.Texture = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
   rock.needsUpdate = true;
   let Qm = LEVEL[g.engine.level].grow;
@@ -916,7 +940,8 @@ export function create(g: Game): System {
     const key = `${ci},${ck}`;
     const K: number[] = [],
       M: number[] = [],
-      C: number[] = [];
+      C: number[] = [],
+      parts: number[] = [];
     const W = w(),
       x0 = ci * CELL,
       z0 = ck * CELL;
@@ -935,6 +960,17 @@ export function create(g: Game): System {
       for (let i = 0; i < 16; i++) M.push(o.matrix.elements[i]);
       const l = light * (0.86 + rnd(x, z, 8) * 0.28);
       C.push(l, l, l);
+      const g = waists.get(k),
+        c = g && W.stream?.at(x, z);
+      if (!g || !c || y > c.y) return;
+      /* a rock in the river that stands out of the water parts it */ const h = (c.y - y) / (s * sy * g[48]),
+        i = Math.min(11, Math.floor(h * 12)) * 4,
+        a = rnd(x, z, 5) * 6.283,
+        cs = Math.cos(a) * s,
+        sn = Math.sin(a) * s,
+        /* taken as an oval: how far it reaches along the stream and across it */ along = Math.hypot(g[i] * (c.dx * cs - c.dz * sn), g[i + 1] * (c.dx * sn + c.dz * cs)),
+        across = Math.hypot(g[i] * (c.dz * cs + c.dx * sn), g[i + 1] * (c.dx * cs - c.dz * sn));
+      if (h < 0.94) parts.push(x + g[i + 2] * cs + g[i + 3] * sn, z - g[i + 2] * sn + g[i + 3] * cs, across, Math.max(0, along - across), c.dx, c.dz);
     };
     // Paths, yards and built places that reach this cell: no crops there. The story's potato field keeps its plants round the sacks.
     const kept = W.clear.filter((c) => Math.hypot(c[0] - x0 - 4, c[1] - z0 - 4) < c[2] + 8 && Math.hypot(c[0] - 612, c[1] - 518) > 7),
@@ -1120,11 +1156,34 @@ export function create(g: Game): System {
           else if (town < 0.5 || q > 0.9) put(id.dry[q < 0.8 ? 0 : 1], x, z, 0.45 + rnd(x, z, 15) * 0.6);
         }
     }
+    /* boulders in the river, a few together where it runs over rough ground and hardly any between; none where somebody crosses */
+    if (id.rock.length && W.stream?.at(x0 + 4, z0 + 4, 6))
+      for (let i = 0; i < 16; i++) {
+        const x = x0 + ((i % 4) + rnd(ci, ck, i + 200)) * 2,
+          z = z0 + ((i >> 2) + rnd(ck, ci, i + 220)) * 2,
+          r = rnd(x, z, 41);
+        if (r > (rnd(Math.floor(x / 26), Math.floor(z / 26), 42) < 0.4 ? 0.1 : 0.02)) continue;
+        const c = W.stream.at(x, z);
+        if (!c || c.dist > c.w * 0.4 || !W.isClear(x, z, 3) || W.roadAt(x, z) > 0.03 || W.urbanAt(x, z) > 0.9) continue;
+        if (W.bridges.some((b) => Math.hypot(b.x - x, b.z - z) < b.len / 2 + 12 && onBridge(b, x, z, 4))) continue;
+        const rd = W.nearestRoad(x, z, 12);
+        if (rd && rd.dist < rd.road.w / 2 + 3) continue;
+        const q = rnd(x, z, 43),
+          k = id.rock[Math.floor(rnd(x, z, 44) * Math.min(3, id.rock.length)) /* the fourth is a flat slab */],
+          deep = c.y - W.heightAt(x, z),
+          high = Math.max(0.3, deep + 0.14 + 0.32 * q * q + 0.08) / waists.get(k)![48],
+          s = Math.max(0.55 + q * 0.6, high / 1.3);
+        if (s > c.w * 0.2 || (deep > 0.7 && q > 0.5)) continue; /* few lie in the deep */
+        put(k, x, z, s, 0.2, high / s, 0.92, -0.08);
+      }
     let y0 = 1e9,
       y1 = -1e9;
     for (let i = 13; i < M.length; i += 16) {
       y0 = Math.min(y0, M[i]);
       y1 = Math.max(y1, M[i]);
+      const n = (i - 13) / 16,
+        river = id.stone.includes(K[n]) || id.rock.includes(K[n]) ? W.stream?.at(M[i - 1], M[i + 1], 1.2, true) : null;
+      if (river) C[n * 3 + 2] *= blue(river.y - M[i]);
     }
     const c: Cell = {
       k: Int8Array.from(K),
@@ -1134,6 +1193,7 @@ export function create(g: Game): System {
       y: (y0 + y1) / 2,
       z: z0 + 4,
       r: K.length ? Math.hypot(8, (y1 - y0) / 2 + 3.5) : 0,
+      wet: parts.length ? parts : undefined,
     };
     cache.set(key, c);
     stale.delete(key);
@@ -1234,6 +1294,7 @@ export function create(g: Game): System {
       if (cut) now = null;
       last.copy(p);
       field.clear();
+      W.stream?.clear(p.x, p.z);
       todo = [];
       if (!high)
         for (const [a, b] of ring) {
@@ -1250,6 +1311,7 @@ export function create(g: Game): System {
           if (cut && d < 30 && !cache.has(`${i},${k}`) && performance.now() - t0 < 60) for (const _ of sow(i, k));
           const c = cache.get(`${i},${k}`);
           if (c) field.near(c, d);
+          if (c?.wet) for (let q = 0; q < c.wet.length; q += 6) W.stream?.take(c.wet, q);
           if (!c || stale.has(`${i},${k}`)) todo.push([i, k]);
         }
     }
@@ -1262,8 +1324,8 @@ export function create(g: Game): System {
     async init() {
       const N = 9000 * LEVEL.ultra.grow;
       rock = (await g.assets.texture('textures/cliff_rock_col.' + (await g.assets.ext('cliff_rock')), true)) ?? rock;
-      const gm = fieldMat(PLANT, 0.5),
-        wm = fieldMat(PLANT, 0.32),
+      const gm = fieldMat(MEADOW, 0.5),
+        wm = fieldMat(CORN, 0.32),
         pm = fieldMat(PLANT, 0.12, { roughness: 0.7 }),
         sm = fieldMat(PLANT, 0.25),
         st = fieldMat(STONE, 0, { color: 0x93877a, roughness: 0.95, envMapIntensity: 1, shadowSide: THREE.BackSide });
@@ -1320,6 +1382,10 @@ export function create(g: Game): System {
           if (m.isMesh && !out) out = [m.geometry.clone().applyMatrix4(m.matrixWorld), m.material as THREE.MeshStandardMaterial];
         });
         if (out && unit) {
+          const m = (out as [THREE.BufferGeometry, THREE.Material])[1];
+          m.onBeforeCompile = (s) => mossy(s);
+          m.customProgramCacheKey = () => 'boulder';
+          m.userData.adopted = false;
           const q = (out as [THREE.BufferGeometry, THREE.Material])[0];
           q.computeBoundingBox();
           const b = q.boundingBox!;
@@ -1332,7 +1398,11 @@ export function create(g: Game): System {
         Promise.all([2, 3].map((n) => one('shrub_' + n, false))),
       ]);
       rocks.forEach((r, i) => r?.[0].translate(0, -[0.06, 0.05, 0.22, 0.04][i], 0)); // sink the overhanging undersides
-      for (const r of rocks) if (r) id.rock.push(add(r[0], r[1], R, 260, true));
+      for (const r of rocks)
+        if (r) {
+          id.rock.push(add(r[0], r[1], R, 260, true));
+          waists.set(id.rock[id.rock.length - 1], girth(r[0]));
+        }
       for (const r of bushes)
         if (r) {
           r[1].side = THREE.DoubleSide;

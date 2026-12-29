@@ -1,5 +1,5 @@
 import type { Game } from '../../core/types';
-import { gate, type Gate } from '../chapter2/props';
+import { SIDE, gate, type Gate } from './arch';
 import { Line } from '../chapter2/line';
 import type { Run } from '../run';
 /** One round: east below the cliff, north bridge, back through the bazaar, west bridge, home. The start and the finish are the same gate. */
@@ -18,12 +18,14 @@ export const ROUND: [number, number][] = [
 ];
 /** Metres along the round where a gate should stand; it moves a little to where there is room. */
 export const GATES = [340, 620, 900, 1250, 1500, 1690, 1850, 2050, 2400, 2680, 2980, 3320, 3600, 3950];
-/** A round through gates; the start and the finish are the same gate. */
+/** Where a gate stands, `s` metres along the way. */
+export type Post = Pick<Gate, 'x' | 'z' | 'yaw' | 'half'> & { s: number };
+/** A way through gates; on a round the start and the finish are the same gate. */
 export interface Course {
   line: Line;
   pts: [number, number][];
-  first: Gate & { s: number };
-  gates: (Gate & { s: number })[];
+  first: Post;
+  gates: Post[];
   start: number;
   end: number;
   /** from the middle of the way to the post of a gate there */ half(s: number): number;
@@ -61,20 +63,16 @@ export function lay(
     W = g.world;
   for (const v of [...g.vehicles.list]) if (!v.story && v.driver === 'ai') v.remove();
   const line = new Line(pts),
-    gates: Course['gates'] = [];
+    gates: (Gate & { s: number })[] = [];
   const half = (s: number) => halfAt(g, line.at(s), o.wide);
   const stand = (s: number, tall?: number) => {
     for (let k = 0; k < 24; k++) {
       const q = s + (k & 1 ? 1 : -1) * Math.ceil(k / 2) * 3,
         h = half(q),
         p = line.at(q),
-        bad = [-h, h].some((r) => {
+        bad = [-h - SIDE, h + SIDE].some((r) => {
           const e = line.at(q, r);
-          return (
-            g.vehicles.parkedAt(e.x, e.z, 0.7) ||
-            W.wetAt(e.x, e.z) > 0.3 ||
-            W.buildings.some((b) => Math.abs(b.p[0] - e.x) < 40 && Math.abs(b.p[1] - e.z) < 40 && inside(b.p, e.x, e.z))
-          );
+          return g.vehicles.parkedAt(e.x, e.z, 0.7) || W.wetAt(e.x, e.z) > 0.3 || walled(g, e.x, e.z);
         });
       const a = line.at(q - 14).yaw,
         c = line.at(q + 14).yaw;

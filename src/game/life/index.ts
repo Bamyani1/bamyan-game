@@ -190,7 +190,6 @@ export class Life {
       ...farJobs(this),
       ...meetings(this),
       this.pack.house,
-      this.pack.pal.place,
     ].filter((a) => !TESTERS || a.small || WORK.includes(a.info.id));
     this.knock = new Knock(this);
     this.sit = new Sit(this);
@@ -698,6 +697,7 @@ export class Life {
       !g.ui.blocking &&
       P.camera.mode === 'follow' &&
       g.input.pressed('KeyZ') &&
+      !(g.player as unknown as Hero).wade &&
       Math.hypot(P.velocity.x, P.velocity.z) < 1 &&
       g.world.slopeAt(p.x, p.z) < 0.3
     ) {

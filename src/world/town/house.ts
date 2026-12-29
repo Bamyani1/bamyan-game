@@ -2108,10 +2108,10 @@ export function gate(m: MB, G: Gate, lod: number) {
   }
   const open = G.s < 0 ? 1.2 : 0;
   if (open) {
-    m.push().move(0, 0.05, 0).ry(open);
+    m.push().move(0, 0.05, 0).ry(G.wide ? 1.5 : open);
     m.ubox(0, 0, -0.03, w / 2, h - 0.05, 0.03, 63);
     m.pop();
-    m.push().move(w, 0.05, 0).ry(-0.12);
+    m.push().move(w, 0.05, 0).ry(G.wide ? -1.5 : -0.12);
     m.ubox(-w / 2, 0, -0.03, 0, h - 0.05, 0.03, 63);
     m.pop();
   } else m.ubox(0, 0.06, -0.03, w, h, 0.03, 63);

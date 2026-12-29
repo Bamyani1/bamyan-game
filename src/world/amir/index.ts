@@ -9,10 +9,14 @@ import { Edge } from './edge';
 import { falls, flats, mist, walls, type Flow } from './dam';
 import { Trip } from './trip';
 import { signs } from './signs';
+import { REDCITY } from './stops';
 import { Boats } from './boats';
 import { camp } from './camp';
 import { shrine, SHRINE } from './shrine';
+import { rock, type Rock } from './rock';
+import { cascade, isCascade } from './cascade';
 import { lakeSound } from './sound';
+import { Wash } from './wash';
 export function create(g: Game): System {
   const w = g.world,
     J = w.amir,
@@ -23,36 +27,47 @@ export function create(g: Game): System {
   let loading: Promise<void> | null = null,
     marked = false,
     flows: Flow[] | null = null,
+    stone: Rock | null = null,
     trip: Trip | null = null,
     swans: Boats | null = null,
     edge: Edge | null = null,
     tents = false,
     old = false,
-    west: THREE.Object3D | null = null;
+    west = false,
+    red = !REDCITY;
   const add = (o: THREE.Object3D, still = true) => {
     root.add(o);
     g.engine.adopt(o);
     if (still) g.engine.still(o);
     return o;
   };
+  /** Road signs on the side of the town. */
+  const put = (where: 'town' | 'west' | 'bus' | 'red') => {
+    const o = signs(g, where);
+    g.scene.add(o);
+    g.engine.adopt(o);
+    g.engine.still(o);
+  };
   /** Hills, water and walls. Only the first trip has to wait for them. */
   const load = () =>
     (loading ??= (async () => {
-      const [far, deep, look, rock] = await Promise.all([farHills(g), depths(J!), shoreLook(), g.assets.pbr('cliff_rock').catch(() => null)]);
+      const [far, deep, look, rocks] = await Promise.all([farHills(g), depths(J!), shoreLook(), rock()]);
+      stone = rocks;
       w.lakeDepth = deep.at;
-      own.push(...far.own, deep.tex, look.h, look.c);
+      own.push(...far.own, deep.tex, look.h, look.c, rocks.c, rocks.n);
       w.lakeSound ??= lakeSound(J!.lakes);
       const V = (window as unknown as { __valley?: { ground: Set<number>; houses: Set<number> } }).__valley!;
       for (const m of far.meshes) add(m);
       add(lightMeshes(g, partOf(w.light!, true), far.mat, V.ground, V.houses)).name = 'light';
       const water = lakes(g, J!, deep.tex, look);
       add(water);
-      const W = walls(g, J!, rock?.map ?? null);
+      const W = walls(g, J!, rocks);
       add(W.mesh);
       flows = W.flows;
       edge = new Edge(g, J!, water);
       swans = new Boats(g, J!, deep.at);
       add(swans.root, false);
+      add((w.wash = new Wash(g)).root, false);
     })().catch((e) => {
       loading = null;
       throw e;
@@ -86,16 +101,17 @@ export function create(g: Game): System {
       g.scene.add(root);
       trip = new Trip(g, load, show);
       w.travel = (b) => trip!.go(atLakes(b.z), b);
-      const near = signs(g, 'town');
-      g.scene.add(near);
-      g.engine.adopt(near);
-      g.engine.still(near);
+      put('town');
+      if (REDCITY) put('bus');
       (window as unknown as { __amir?: unknown }).__amir = {
         trip,
         load,
         show,
         root,
         ice,
+        get mirror() {
+          return root.getObjectByName('lakes')?.userData.mirror;
+        },
         get swans() {
           return swans;
         },
@@ -120,10 +136,12 @@ export function create(g: Game): System {
       if (!w.atLakes) {
         const q = trip.gates.find((a) => a.id === 'west')!;
         if (!west && w.known(q.x, q.z) && w.known(q.x + 16, q.z)) {
-          west = signs(g, 'west');
-          g.scene.add(west);
-          g.engine.adopt(west);
-          g.engine.still(west);
+          west = true;
+          put('west');
+        }
+        if (!red && w.known(14080, -690) && w.known(14140, -690)) {
+          red = true;
+          put('red');
         }
         return void swans?.away();
       }
@@ -131,9 +149,10 @@ export function create(g: Game): System {
       {
         const S = THREE.MathUtils.smoothstep,
           t = g.sky.time;
-        calm.value = Math.max(1 - S(t, 8, 10.5), S(t, 16.4, 18.4)) * (1 - S(g.sky.wind, 0.3, 0.6));
+        calm.value = Math.max(1 - S(t, 8, 10.5), S(t, 16.4, 18.4), 0.4) * (1 - S(g.sky.wind, 0.3, 0.6));
       }
       edge?.update(dt);
+      w.wash?.update();
       w.frozen = !!edge?.solid;
       swans?.update(dt);
       if (!tents && w.known(152, 18618) && w.known(447, 18587) && w.known(55, 18558)) {
@@ -166,6 +185,7 @@ export function create(g: Game): System {
     void p;
     flows = flows!.filter((f) => !now.includes(f));
     if (!flows.length) flows = null;
+    for (const f of now) if (isCascade(f)) add(cascade(g, f, stone!));
     const F = falls(g, now);
     add(F.mesh);
     add(mist(now));

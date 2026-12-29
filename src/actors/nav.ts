@@ -62,7 +62,14 @@ export class Nav {
     const p = this.g.player.position;
     return typeof p?.x === 'number' && Math.hypot(p.x - x, p.z - z) < 85;
   }
+  /** Lake water that whoever goes with the hero does not walk into. */
+  private deep(x: number, z: number) {
+    const w = this.g.world;
+    if (!w.atLakes || w.frozen || !w.lakeDepth || w.lakeDepth(x, z) < 0.15) return false;
+    return (w.lakeLevel?.(x, z) ?? -1e9) - w.heightAt(x, z) > 0.6;
+  }
   solid(x: number, z: number, y: number) {
+    if (this.deep(x, z)) return true;
     if (!this.live(x, z) && !this.g.world.under(x, z, y)) return this.inBuilding(x, z);
     return !!this.g.physics.world.intersectionWithShape({ x, y: y + 1.05, z }, { x: 0, y: 0, z: 0, w: 1 }, this.ball, undefined, groups(0xffff, G.STATIC));
   }
@@ -70,6 +77,10 @@ export class Nav {
   open(ax: number, az: number, bx: number, bz: number, y: number) {
     const l = Math.hypot(bx - ax, bz - az);
     if (l < 0.1) return true;
+    if (this.g.world.atLakes && !this.deep(ax, az)) for (let t = Math.min(l, 1); ; t = Math.min(l, t + 1.5)) {
+      if (this.deep(ax + ((bx - ax) * t) / l, az + ((bz - az) * t) / l)) return false;
+      if (t >= l) break;
+    }
     if ((this.live(ax, az) && this.live(bx, bz)) || this.g.world.under(ax, az, y) /* the houses above do not matter down there */) {
       const nx = -(bz - az) / l,
         nz = (bx - ax) / l;
