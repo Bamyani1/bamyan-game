@@ -545,15 +545,15 @@ export class Sky implements Weather {
         c+=vec3(.0085,.0155,.0285)*(1.+1.5*pow(1.-abs(r.y),3.))*(.4+.6*stary.y)*night; /* moonlit air, thicker low down */
         if(r.y>0.){
           vec3 stars=${env ? 'vec3(0.)' : 'starlight(r,length(fwidth(r))*.7071,time)'};
-          vec3 lc=sunCol*1.45+vec3(.012,.0145,.019)*night; vec3 am=tab(a,.55)*1.5+tab(a,.08)*.35+vec3(.013,.0165,.025)*night+vec3(.05,.05,.075)*glow;
+          vec3 lc=mix(sunCol,dot(sunCol,vec3(.45,.4,.15))*vec3(1.26,.9,.84),.62*dim)*1.45+vec3(.012,.0145,.019)*night; /* salmon, not red: the blue air between here and there takes part of it back */ vec3 am=tab(a,.55)*1.5+tab(a,.08)*.35+vec3(.013,.0165,.025)*night+vec3(.05,.05,.075)*glow;
           // thin ice cloud, far above the rest
           { vec2 p=r.xz/(r.y+.13)+time*.0007; vec2 w1=vec2(fbm(p*.33+3.),fbm(p*.33+9.))-.5; p+=w1*.5; vec2 cp=vec2(dot(p,vec2(.90,.44)),dot(p,vec2(-.44,.90)));
             float where_=smoothstep(.40,.60,fbm(p*.13+vec2(5.3,1.7))), puff=fbm(cp*vec2(.7,1.1)+7.); vec2 hp=cp+w1*vec2(.5,.2); float hair=fbm(hp*vec2(.5,3.1)), fine=fbm(hp*vec2(1.3,10.)+2.), silk=fbm(hp*vec2(3.1,27.)+5.); /* combed out by the wind up there: long hairs, finer ones in them */
             float ci=smoothstep(.36,.84,puff*.5+hair*.5+(fine-.5)*.42+(silk-.5)*.3)*where_; ci=min(ci*1.2,.92)*cirrus*smoothstep(.02,.22,r.y); float cm=max(dot(r,lit),0.); c=mix(c,lc*(.50+.7*cm*cm*cm*cm)+am*.42,ci*(1.-.75*night)); }
-          vec4 k=clouds(r,lit,lc,am); c+=stars*max(0.,1.-k.a*6.);
+          vec4 k=clouds(r,lit,lc,am); c+=stars*1.5*max(0.,1.-k.a*6.);
           ${env ? '' : 'float sm=max(dot(r,sun),0.); float th=sqrt(max(0.,2.-2.*sm)); c+=sunCol*(60.*smoothstep(.0052,.0042,th)+7./(1.+th*th*5000.)+.5/(1.+th*th*160.)+.12*pow(sm,30.))*(1.-k.a); /* half a degree wide, lost in its glare */ float md=dot(r,moon); c+=vec3(.92,.94,1.)*(smoothstep(.0066,.0054,sqrt(max(0.,2.-2.*md)))*(1.6+4.*fbm(r.xy*160.))+pow(max(md,0.),2500.)*.12+pow(max(md,0.),60.)*.006)*(1.-moonless)*smoothstep(-.04,.12,night)*(1.-k.a)*(1.-storm);'}
-          c=mix(c,k.rgb,k.a); if(storm>.01){ vec2 q=r.xz/(r.y+.1)*.8+time*.004; float n=fbm(q)*.6+fbm(q*2.7+3.)*.4; vec3 dk=dot(am,vec3(.3,.59,.11))*vec3(.3,.315,.335)*(.6+.8*n)*mix(1.5,.75,smoothstep(0.,.45,r.y))+lc*.01; c=mix(c,dk,storm*(.9+.1*smoothstep(.35,.55,n))*smoothstep(-.02,.05,r.y)); }
-        } ${env ? 'c*=vec3(.99,1.03,.85); if(r.y<=0.) c=mix(c,ground,smoothstep(0.,-.06,r.y)); c=mix(c,dot(c,vec3(.2126,.7152,.0722))*vec3(1.13,.98,.86),.38*(1.-.6*night)*(1.-.7*glow)); c*=gain;' : ''}
+          c=mix(c,k.rgb,k.a); if(storm>.01){ vec2 q=r.xz/(r.y+.14)*.9+time*.004; float n0=fbm(q*.45+9.), n=fbm(q*.8+n0*1.6)*.5+fbm(q*2.1+n0+3.)*.32+fbm(q*5.7+n0*2.)*.18, t=smoothstep(.34,.66,n); /* a closed lid of torn cloud: dark bellies, paler between them, a light band far off where the rain ends */ vec3 dk=dot(am,vec3(.3,.59,.11))*(mix(vec3(.125,.142,.172),vec3(.40,.418,.44),t)*mix(1.,.8,smoothstep(.1,.6,r.y))+vec3(.30,.315,.33)*exp(-max(r.y,0.)*13.))+lc*.012*t; c=mix(c,dk,storm*(.96+.04*t)*smoothstep(-.02,.05,r.y)); }
+        } ${env ? 'c*=mix(vec3(.99,1.03,.85),vec3(.91,.98,1.14),dim*(1.-night)); if(r.y<=0.) c=mix(c,ground,smoothstep(0.,-.06,r.y)); c=mix(c,dot(c,vec3(.2126,.7152,.0722))*vec3(1.13,.98,.86),.38*(1.-.6*night)*(1.-.7*glow)); c*=gain;' : ''}
         if(dusty>.01){ vec3 dc=dot(tab(a,.05),vec3(.3,.59,.11))*vec3(1.1,.99,.86); c=mix(c,dc,min(1.,dusty*1.25)*exp(-max(r.y,0.)*3.)); }
         ${env ? '' : 'if(bow>.01&&r.y>-.05){ float an=acos(clamp(dot(r,-sun),-1.,1.))*57.2958; vec3 bw=exp(-pow((vec3(an)-vec3(42.1,41.2,40.3))/vec3(.55,.55,.6),vec3(2.))); vec3 b2=exp(-pow((vec3(an)-vec3(50.4,51.8,53.2))/vec3(.9),vec3(2.)))*.22; float in_=smoothstep(42.5,38.,an)*.035; c+=(bw+b2+in_)*bow*(sunCol+.1)*.36*smoothstep(-.02,.05,r.y)*(.6+.4*exp(-r.y*3.)); }'}
         if(flash>.002){ vec2 fd=normalize(r.xz+1e-4); float fa=atan(fd.x*bolt.y-fd.y*bolt.x,dot(fd,bolt.xy)), fg=exp(-fa*fa*1.6)*exp(-abs(r.y-.22)*2.4); c+=vec3(.62,.68,.9)*flash*(.12+1.1*fg)*(.55+.9*fbm(r.xz/(r.y+.15)*.9)); if(bolt.z>.5&&r.y>-.01&&r.y<.34){ float bj=(n2(vec2(r.y*9.,bolt.w))-.5)*.16+(n2(vec2(r.y*42.,bolt.w+3.))-.5)*.035, bd=abs(fa-bj); float b2=abs(fa-bj-(.2-r.y)*.55*step(r.y,.2)*step(.06,r.y)-(n2(vec2(r.y*50.,bolt.w+9.))-.5)*.03); c+=vec3(.85,.9,1.)*flash*smoothstep(.34,.2,r.y)*(9.*smoothstep(.0028,.0008,bd)+3.*smoothstep(.0018,.0005,b2)*step(r.y,.2)*step(.06,r.y)+.5*exp(-bd*50.)); } }
@@ -729,14 +729,14 @@ export class Sky implements Weather {
     /* lamps: on from sunset, before it is really dark */ const eye = this.lift(el, night);
     {
       const con = E.grade.uniforms.get('con');
-      if (con) con.value = 0.74 * (1 - 0.7 * S(0.1 - el, 0, 0.16));
+      if (con) con.value = 0.74 * (1 - 0.7 * S(0.1 - el, 0, 0.16)) * (1 - 0.6 * st);
       const sat = E.grade.uniforms.get('sat');
-      /* the eye sees little colour by moonlight */ if (sat) sat.value = 1.42 - 0.22 * night;
+      /* the eye sees little colour by moonlight */ if (sat) sat.value = 1.42 - 0.22 * night - 0.45 * st - 0.2 * a.dust;
       const toe = E.grade.uniforms.get('toe');
       if (toe) toe.value = this.clear * night;
       U.gEdge.value = 1 + 0.7 * this.clear * night;
     }
-    E.exposure = (1 - 0.07 * hi + eye) * (1 + 0.75 * st) * (1 - 0.24 * white * (1 - night)) * (1 + 0.5 * a.sand) * (1 + 0.35 * snowy * (1 - night));
+    E.exposure = (1 - 0.07 * hi + eye) * (1 + 1.0 * st) * (1 - 0.24 * white * (1 - night)) * (1 + 0.5 * a.sand) * (1 + 0.35 * snowy * (1 - night));
     /* the eye closes a little over white ground */ this.envMat.uniforms.gain.value = this.gain; /* in the map, because heritage sets environmentIntensity */
     for (const m of [this.mat, this.envMat]) {
       m.uniforms.night.value = night;
@@ -861,9 +861,9 @@ export class Sky implements Weather {
     // rain greys the far hills, dust turns them the colour of the ground
     const lf = side.r * 0.3 + side.g * 0.59 + side.b * 0.11,
       st = a.storm;
-    side.lerp(new THREE.Color(lf * 0.6, lf * 0.63, lf * 0.68), 0.85 * st);
+    side.lerp(new THREE.Color(lf * 0.36, lf * 0.385, lf * 0.41), 0.95 * st);
     to.lerp(side, 0.9 * st);
-    side.lerp(new THREE.Color(lf * 1.22, lf * 0.97, lf * 0.63), Math.min(1, 1.3 * a.dust));
+    side.lerp(new THREE.Color(lf * 1.06, lf * 0.95, lf * 0.77), Math.min(1, 1.3 * a.dust));
     G.thick = this.fogBase * (a.haze * (1.25 - 0.1 * S(el, 0.3, 0.85) + 0.15 * eve + 0.6 * lowSun) * (1 - a.dust) + a.dust * 21 + 2.6 * a.rain + this.murk());
     if (a.fog + a.snow > 0.01) {
       const k = Math.min(1, a.fog * 1.2 + a.snow * 0.8);
