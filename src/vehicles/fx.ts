@@ -4,10 +4,11 @@ import { lamps } from './beam';
 import type { Game } from '../core/types';
 /** GPU particles in a ring buffer: position and size are functions of age, so the CPU only writes a particle once. */
 const MAX = 3600;
-export type Puff = 'dust' | 'smoke' | 'exhaust' | 'fire' | 'water' | 'spark' | 'clod';
+export type Puff = 'dust' | 'smoke' | 'exhaust' | 'fire' | 'water' | 'spark' | 'clod' | 'tyre';
 const KIND: Record<Puff, { c: [number, number, number]; grow: number; life: number; drag: number; rise: number; a: number; glow: number; wind: number }> = {
   dust: { c: [0.66, 0.53, 0.385], grow: 1.9, life: 3.8, drag: 1.6, rise: 0.4, a: 0.5, glow: 0, wind: 0.8 },
   smoke: { c: [0.045, 0.042, 0.04], grow: 1.3, life: 3.2, drag: 0.9, rise: 1.9, a: 0.5, glow: 0, wind: 0.9 },
+  tyre: { c: [0.78, 0.78, 0.8], grow: 2.3, life: 2.6, drag: 1.5, rise: 0.75, a: 0.4, glow: 0, wind: 0.8 },
   exhaust: { c: [0.2, 0.2, 0.21], grow: 0.8, life: 0.9, drag: 2.5, rise: 0.5, a: 0.14, glow: 0, wind: 0.6 },
   fire: { c: [1, 0.27, 0.04], grow: -0.5, life: 0.6, drag: 1, rise: 2.9, a: 0.42, glow: 1, wind: 0.5 },
   water: { c: [0.8, 0.85, 0.88], grow: 0.9, life: 0.75, drag: 0.6, rise: -6.5, a: 0.4, glow: 0, wind: 0 },

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { PAINT } from './paint';
 import type { Game, VehicleKind } from '../core/types';
 import { picture } from '../core/picture';
 import { blank, level } from '../core/plain';
@@ -91,7 +92,7 @@ const HOOK = (glass: boolean) => (s: THREE.WebGLProgramParametersWithUniforms) =
     f = f.replace(
       '#include <color_fragment>',
       `
-    if(vM.z>.5&&vM.z<1.5){ float sc=smoothstep(.86-.42*vB.x,.95-.3*vB.x,vn(vL*vec3(2.6,4.,2.1)+vec3(vn(vL*5.),vn(vL*6.+3.),vn(vL*5.5+7.))*1.6)*.55+vn(vL*13.)*.28+vn(vL*37.)*.17); bc=mix(bc,vec3(.09,.075,.06),sc*smoothstep(.05,.7,vB.x)); bc*=1.-.32*vB.x*nz;
+    if(vM.z>.5&&vM.z<1.5){ float sc=smoothstep(.86-.42*vB.x,.95-.3*vB.x,vn(vL*vec3(2.6,4.,2.1)+vec3(vn(vL*5.),vn(vL*6.+3.),vn(vL*5.5+7.))*1.6)*.55+vn(vL*13.)*.28+vn(vL*37.)*.17); bc=mix(bc,vec3(.09,.075,.06),sc*smoothstep(.05,.7,vB.x)); bc*=1.-.32*vB.x*nz; ${PAINT.coat}
       float hl=vn(vL*vec3(5.,150.,2.2)+7.)*vn(vL*vec3(2.,9.,1.7)+3.); bc=mix(bc,vec3(.62,.6,.56),smoothstep(.62,.72,hl)*.5*(1.-kept)); /* hairline scratches */
       float cp=vn(vL*42.)*vn(vL*6.+11.); bc=mix(bc,vec3(.16,.09,.05),smoothstep(.62,.68,cp+.1*lowk)*.85*(1.-kept)); /* stone chips */ }
     if(!gl_FrontFacing&&kd!=7.){ bc=vL.y>.38?vec3(.30,.27,.23)*(.8+.3*nz):vec3(.03); vDust*=.2; } /* the back of a panel seen from inside: lining */
@@ -104,7 +105,7 @@ const HOOK = (glass: boolean) => (s: THREE.WebGLProgramParametersWithUniforms) =
     #ifdef USE_ROUGHNESSMAP
       roughnessFactor*=mix(1.,texture2D(roughnessMap,vRoughnessMapUv).g,vC.a);
     #endif
-    if(kept>.5&&vM.z>.5&&vM.z<1.5) roughnessFactor=.1; /* clear coat */
+    if(kept>.5&&vM.z>.5&&vM.z<1.5) roughnessFactor=.36; /* the coat under the varnish (paint.ts) */
     roughnessFactor=mix(mix(mix(mix(roughnessFactor,1.,vDust),.62,vMud),.95,vSnow),.95,vB.w); roughnessFactor=clamp(roughnessFactor,.05,1.);`,
     )
     .replace(
@@ -113,7 +114,7 @@ const HOOK = (glass: boolean) => (s: THREE.WebGLProgramParametersWithUniforms) =
     #ifdef USE_METALNESSMAP
       metalnessFactor*=mix(1.,texture2D(metalnessMap,vMetalnessMapUv).b,vC.a);
     #endif
-    if(kept>.5&&vM.z>.5&&vM.z<1.5) metalnessFactor=.3;
+    if(kept>.5&&vM.z>.5&&vM.z<1.5) metalnessFactor=.45;
     metalnessFactor*=1.-max(max(vDust,vB.w),max(vMud,vSnow));`,
     )
     .replace(
@@ -125,6 +126,10 @@ const HOOK = (glass: boolean) => (s: THREE.WebGLProgramParametersWithUniforms) =
       '#include <normal_fragment_maps>',
       '#include <normal_fragment_maps>\n    if(!gl_FrontFacing) normal=nonPerturbedNormal; /* no picture relief on the lining side */',
     );
+  f = f
+    .replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + (glass ? '#define GLASS\n' : '') + PAINT.pars)
+    .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n' + PAINT.set.replace('LEAST', glass ? '-1.' : '.5'))
+    .replace('#include <opaque_fragment>', PAINT.over + '\n#include <opaque_fragment>');
   s.fragmentShader = f;
 };
 const HB = HOOK(false),
