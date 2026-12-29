@@ -89,7 +89,7 @@ Third-person open-world browser game on real Bamyan map data, summer, before 202
 - Bots play well, people do not: a mission needs time and room to spare beyond what the bot needs.
 - Inside a command sandbox that blocks Chrome, the browser commands need permission to run outside it.
 
-Query: `qa` (skip title), `only=a,b` / `off=a,b` (modules: ground nature heritage town valley player npcs vehicles audio ui missions), `t=16.5` (hour), `cam=x,y,z,tx,ty,tz` (y above ground), `quality=high`, `city=<id>` (another city, see Cities below). `window.__game` is the Game.
+Query: `qa` (skip title), `only=a,b` / `off=a,b` (modules: ground nature heritage town valley player npcs vehicles audio ui missions), `t=16.5` (hour), `cam=x,y,z,tx,ty,tz` (y above ground), `quality=high`, `plain=cracks,moss,grain` (leaves out the fine work close to the eye, `world/fine.ts`; `__fine.moss.value = 0` in the running game), `city=<id>` (another city, see Cities below). `window.__game` is the Game.
 
 ## Loading
 - `npm run build` packs what `dist/` holds (`tools/pack`): numbers and models go through gzip after they were sorted, a picture that several models hold lies once in `assets/shared`, the program of the physics is a file of its own. `public/` stays as the maker scripts wrote it, and `npm run dev` serves that. Every file of the game is fetched with `get()` (`core/get.ts`), in helpers too: it unpacks, tries again when the line breaks and counts for the loading screen. A bare `fetch` gets packed bytes.
