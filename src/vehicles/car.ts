@@ -193,6 +193,13 @@ export class Car implements Vehicle {
       [h, 0.18, 0.86],
     ] as const)
       for (const s of [1, -1]) top.push(s * hx * k, y, c0 + e, s * hx * k, y, c1 - e * 2.6);
+    if (S.roof) {
+      top.length = 0;
+      for (const s of [1, -1]) {
+        for (const [z, y, w] of S.roof) top.push(s * w, y, z);
+        for (const z of [S.roof[0][0], c0, c1]) top.push(s * hx * 0.86, bt - 0.05, z);
+      }
+    }
     const axles = S.open
       ? [true, false].map((f) => {
           const q = M.wheels.filter((e) => e.front === f),
