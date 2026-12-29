@@ -6,7 +6,7 @@ import { SIGN, cluster, signTop } from './model';
 import { SPECS, SURF_BLUE, type Look } from './specs';
 import { PARKING } from '../world/town/places/list';
 import { middleOf, tileKey } from '../world/valley/format';
-import { lakeStop, townStop, westStop } from '../world/amir/stops';
+import { busStop, lakeStop, REDCITY, redStop, townStop, westStop } from '../world/amir/stops';
 /** Rows of parked vehicles. Far ones are cheap copies; each becomes a real, drivable car shortly before the player reaches it. */
 interface Spot {
   x: number;
@@ -109,7 +109,7 @@ export class ParkedRows {
       X = middleOf(i),
       Z = middleOf(k);
     if (W.amir)
-      for (const { van: v } of [lakeStop(W), westStop(W)])
+      for (const { van: v } of [lakeStop(W), westStop(W), ...(REDCITY ? [redStop(W)] : [])])
         if (Math.abs(v.x - X) < 512 && Math.abs(v.z - Z) < 512) {
           const s = this.waiting(v);
           if (s) s.tile = key;
@@ -156,7 +156,7 @@ export class ParkedRows {
     }
     this.seed = seed;
   }
-  /** The minivan of the road trip to Band-e Amir. The other rows keep their places. */
+  /** The minivan of the road trip to Band-e Amir, and the one to Shahr-e Zuhak. The other rows keep their places. */
   private waiting(v: { x: number; z: number; yaw: number }) {
     const s = this.seed;
     this.seed = 23;
@@ -245,7 +245,10 @@ export class ParkedRows {
         o.dust = 0.45;
       }
     }
-    if (W.amir) this.waiting(townStop(W).van);
+    if (W.amir) {
+      this.waiting(townStop(W).van);
+      if (REDCITY) this.waiting(busStop(W).van);
+    }
     // shared taxis and vans wait side by side in the yard for passengers
     for (const [x0, z0, n, turn] of STANDS)
       for (let i = 0; i < n; i++)

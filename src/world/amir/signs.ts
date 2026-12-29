@@ -1,7 +1,7 @@
 /** Road signs of the trip. The near ones stand in Bamyan, the others at the lakes. */
 import * as THREE from 'three';
 import type { Game } from '../../core/types';
-import { westStop } from './stops';
+import { busStop, redStop, westStop, type Stop } from './stops';
 interface Sign {
   x: number;
   z: number;
@@ -35,7 +35,9 @@ function beside(g: Game, x: number, z: number, tx: number, tz: number, minW: num
   const o = (n?.road.w ?? 4) / 2 + off;
   return { x: x - dz * o, z: z + dx * o, yaw: Math.atan2(-dx, -dz) };
 }
-export function signs(g: Game, where: 'town' | 'west' | 'lakes' = 'lakes') {
+/** Beside a waiting minivan, a few metres before its nose or tail. */
+const by = (s: Stop) => ({ x: s.van.x + Math.sin(s.yaw) * 5.5, z: s.van.z + Math.cos(s.yaw) * 5.5, yaw: s.yaw + Math.PI });
+export function signs(g: Game, where: 'town' | 'west' | 'lakes' | 'bus' | 'red' = 'lakes') {
   const W0 = westStop(g.world),
     amir = { en: 'Band-e Amir', fa: 'بند امیر', big: 1.9 };
   const L: Sign[] =
@@ -47,10 +49,14 @@ export function signs(g: Game, where: 'town' | 'west' | 'lakes' = 'lakes') {
         ]
       : where === 'west'
         ? [{ ...beside(g, W0.x + 16, W0.z + 9, W0.x - 40, W0.z - 22, 8, 3.6), ...amir, km: 75, both: true }]
-        : [
-            { ...beside(g, 5880, 20040, 1300, 18980, 6), en: 'Band-e Amir National Park', fa: 'پارک ملی بند امیر' },
-            { ...beside(g, 5930, 20080, 6141, 20253, 6), en: 'Bamyan', fa: 'بامیان', km: 75 },
-          ];
+        : where === 'bus'
+          ? [{ ...by(busStop(g.world)), en: 'Shahr-e Zuhak', fa: 'شهر ضحاک', km: 15, both: true }]
+          : where === 'red'
+            ? [{ ...by(redStop(g.world)), en: 'Bamyan', fa: 'بامیان', km: 15, both: true }]
+            : [
+                { ...beside(g, 5880, 20040, 1300, 18980, 6), en: 'Band-e Amir National Park', fa: 'پارک ملی بند امیر' },
+                { ...beside(g, 5930, 20080, 6141, 20253, 6), en: 'Bamyan', fa: 'بامیان', km: 75 },
+              ];
   const root = new THREE.Group();
   root.name = 'trip_signs';
   const post = new THREE.MeshStandardMaterial({ color: 0x8d8a82, roughness: 0.6, metalness: 0.4, name: 'sign_post' });

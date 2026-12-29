@@ -56,6 +56,10 @@ The whole valley in one small file, shown wherever a tile is not loaded. zlib of
 - The worker also places the sheaves and straw stacks of the cut fields (`world/sheaves.ts`, the same rule as in the town); `harvest.ts` draws them.
 - Tiles are asked for by where the player will be in some seconds, so a fast car finds them ready.
 
+## The minivan to Shahr-e Zuhak
+
+15 km is a long drive, so a minivan goes there too: from the mapped bus station in the town (OpenStreetMap, `bus_station`) to the side road at the foot of the fortress, and back. On foot he rides along, a driver takes his own car. The card, the rules (not during a mission, a job, or while somebody is after him) and the code are those of the road trip to Band-e Amir (`world/amir/trip.ts`, `red`), but both ends lie on this map, so nothing is shown or hidden: the picture stays dark until the tiles and the fortress are there. The clock moves on 21 minutes. That the vans stand exactly there is a guess (`busStop`, `redStop` in `stops.ts`). The stop lies away from the turn-off to the hidden track and says nothing about it. Test: `node tools/qa/trip.mjs zuhak`; `__amir.trip.go(true, undefined, true)` rides there.
+
 ## The mountains around it
 
 `far_height.bin` holds the measured heights. The game makes them taller while it loads (`src/world/range.ts`): 32 % of all that stands above 200 m is added, from 400 m outside the tiles on, in full from 4.2 km on. The crest behind the cliff rises from 1,660 to about 2,120 m over the town (8 to 10 degrees above the bazaar), Koh-e Baba from 2,510 to 3,250 m. Town, tiles, roads and the edges of the tiles keep their ground.

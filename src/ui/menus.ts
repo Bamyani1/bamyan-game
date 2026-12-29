@@ -11,7 +11,7 @@ import { arrow, badge, glyph, line, TINT, type Layers, type View } from './mapdr
 import { AREA, TESTERS } from '../core/testers';
 import { thanks } from './thanks';
 import { away, everywhere, farTo, km, PLACES, TRIP, wayTo, QUARTERS, STREETS, type Place } from './places';
-import { HOW, board, drawBoard, tripSign, type Board } from './tripsign';
+import { HOW, board, drawBoard, tripSigns, type Board } from './tripsign';
 import { landOf } from './valleymap';
 import { at, calm, el, looks, type Hud } from './index';
 import { creditLines } from './credits';
@@ -1004,16 +1004,13 @@ export class Menus {
     find.placeholder = 'Find a place';
     find.setAttribute('aria-label', 'Find a place');
     find.spellcheck = false;
-    {
-      const q = tripSign(this.g.world, this.g.player.position);
-      if (q) {
-        const b = el('button', 'b-trip-to', side);
-        el('span', '', b, q.en);
-        el('span', 'fa', b, q.fa);
-        el('em', '', b, '75 km');
-        b.setAttribute('aria-label', `The way to ${q.en}, 75 km`);
-        b.onclick = () => this.pick(q);
-      }
+    for (const q of tripSigns(this.g.world, this.g.player.position)) {
+      const b = el('button', 'b-trip-to', side);
+      el('span', '', b, q.en);
+      el('span', 'fa', b, q.fa);
+      el('em', '', b, `${q.km} km`);
+      b.setAttribute('aria-label', `The way to ${q.en}, ${q.km} km`);
+      b.onclick = () => this.pick(q);
     }
     const tabs = el('div', 'b-tabs', side),
       body = el('div', 'b-tabbody', side);
@@ -1114,10 +1111,10 @@ export class Menus {
     v.cz = z;
     this.pan(0, 0);
   }
-  private board: Board | null = null;
+  private boards: Board[] = [];
   private hit(x: number, y: number) {
-    const s = this.board;
-    if (s && x > s.box[0] && x < s.box[2] && y > s.box[1] && y < s.box[3]) return s.p;
+    const s = this.boards.find(({ box: b }) => x > b[0] && x < b[2] && y > b[1] && y < b[3]);
+    if (s) return s.p;
     let b = 13 * this.view.d!,
       r: Place | null = null;
     for (const h of this.hits) {
@@ -1217,7 +1214,7 @@ export class Menus {
       '',
       c,
       trip
-        ? `${TRIP}. ${L < 15 ? 'It starts here.' : `It starts ${dist} from here: ${long}`}`
+        ? `${sign ? `${p.km} km road trip` : TRIP}. ${L < 15 ? 'It starts here.' : `It starts ${dist} from here: ${long}`}`
         : L < 5
           ? 'You are there.'
           : bare
@@ -1566,11 +1563,9 @@ export class Menus {
       mk(q.x, q.z, 10 * D);
     }
     mk(this.g.player.position.x, this.g.player.position.z, 12 * D);
-    {
-      const q = tripSign(this.g.world, this.g.player.position);
-      this.board = q && board(x, q, X(q.x), Y(q.z), [L0, 0, v.w - 4.6 * R, v.h - 10 * R], R);
-      if (this.board) boxes.push(this.board.box);
-    }
+    const marks = [...boxes];
+    this.boards = tripSigns(this.g.world, this.g.player.position).map((q) => board(x, q, X(q.x), Y(q.z), [L0, 0, v.w - 4.6 * R, v.h - 10 * R], R, marks));
+    boxes.push(...this.boards.map((b) => b.box));
     if (N) {
       const ps = everywhere()
         .filter((p) => {
@@ -1578,7 +1573,7 @@ export class Menus {
             b = Y(p.z);
           return (
             seen(a, b) &&
-            (!this.board || p.id !== 'toamir') &&
+            (!this.boards.length || p.id !== 'toamir') &&
             (p === this.picked || p.imp >= (z < 0.12 ? 3 : z < 0.3 ? (Math.abs(p.x) < 2048 && Math.abs(p.z) < 2048 ? 3 : 2) : z < 0.52 ? 2 : z < 1.05 ? 1 : 0))
           );
         })
@@ -1664,12 +1659,12 @@ export class Menus {
         lay(t, a - Math.sin(-q[2]) * 0, b - 0.75 * R, q[2], `italic ${0.98 * R}px 'Alegreya Sans',Vazirmatn`, '#235a8e');
       }
     }
-    if (this.board) drawBoard(x, this.board, R, dari);
     if (this.g.missions.list.length)
       for (const q of this.g.missions.list)
         if (q.done && (q.id === this.tale || q.id === this.shown))
           /* a told mission shows its place only when its line is open */ put(q.x, q.z, () => glyph(x, 'story', 7 * D));
     for (const a of acts) put(a.x, a.z, () => badge(x, a.icon, ar * D, !a.open));
+    for (const b of this.boards) drawBoard(x, b, R, dari);
     for (const m of this.hud.marks.values()) {
       const q = this.hud.goal(at(m.pos));
       put(q.x, q.z, () => glyph(x, m.kind ?? 'objective', (m.kind === 'enemy' ? 7 : 10) * D));
