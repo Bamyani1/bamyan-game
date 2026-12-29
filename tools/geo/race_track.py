@@ -57,6 +57,8 @@ def main() -> None:
     D = Path(sys.argv[1]) / "valley"; dry = "--dry" in sys.argv; V = json.loads((D / "valley.json").read_text())
     if V.get("tracks") and not dry: sys.exit("the track is there already")
     x, z, dx, dz, k, ds = line(json.loads(Path(__file__).with_name("race_track.json").read_text())["points"]); n = len(x)
+    e = [w["p"][q:q + 4] for w in V["walls"] for q in range(0, len(w["p"]) - 2, 2)]; free = min(np.hypot(x - a - (c - a) * t, z - b - (d - b) * t).min() for a, b, c, d in e for t in np.linspace(0, 1, 9))
+    if free < WIDE / 2 + SIDE + 1.5: sys.exit(f"a yard wall stands {free:.1f} m from the middle of the track")
     I, K = sorted({int((v - T0) // T) for v in np.r_[x - 90, x + 90]}), sorted({int((v - T0) // T) for v in np.r_[z - 90, z + 90]}); Q = {(i, q): Tile(D / f"{i}_{q}.bin") for i in I for q in K}
     X0, Z0 = T0 + T * I[0] - PAD, T0 + T * K[0] - PAD; H = np.full((512 * len(K) + 65, 512 * len(I) + 65), -1, np.int64); at = lambda t: (slice((t.z0 - Z0) // 2, (t.z0 - Z0) // 2 + M), slice((t.x0 - X0) // 2, (t.x0 - X0) // 2 + M))
     for t in Q.values(): H[at(t)] = t.cm
