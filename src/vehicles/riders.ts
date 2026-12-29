@@ -36,6 +36,7 @@ const FIT: Partial<Record<Look, [number, number]>> = {
   police: [0.84, 0.42],
   surf: [0.94, 0.35],
   van: [0.93, 0.3],
+  hiace: [0.93, 0.52],
   buggy: [1, 0.37],
   bugatti: [0.84, 0.2],
   urus: [0.95, 0.42],

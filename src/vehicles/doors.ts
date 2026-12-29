@@ -16,6 +16,7 @@ export const DOORS: Record<string, Door> = {
   jeep: { z: [-0.1, 0.84], y: [0.518, 1.21, 1.76], rear: [-0.1, -0.1], front: [0.76, 0.39] },
   surf: { z: [-0.19, 0.93], y: [0.47, 1.176, 1.64], rear: [-0.19, -0.19], front: [0.85, 0.48] },
   van: { z: [0.84, 1.93], y: [0.7, 1.176, 1.715], rear: [0.84, 0.865], front: [1.92, 1.49] },
+  hiace: { z: [0.925, 2.0], y: [0.77, 1.3, 1.83], rear: [0.955, 0.955], front: [1.93, 1.63], skin: [0.8, 0.72] },
   minibus: { z: [1.96, 2.85], y: [0.95, 1.365, 2.18], rear: [1.96, 1.96], front: [2.83, 2.57] },
   bugatti: { z: [-0.4, 0.87], y: [0.335, 0.905, 1.15], rear: [-0.4, -0.2], front: [0.83, 0.2], arch: [-0.05, 0.66], skin: [0.72, 0.62] },
   urus: { z: [-0.195, 0.935], y: [0.47, 1.262, 1.635], rear: [-0.236, -0.306], front: [0.884, 0.236], skin: [0.76, 0.6] },
@@ -33,6 +34,7 @@ export const REAR: Record<string, Door> = {
   urus: { z: [-1.33, -0.195], y: [0.52, 1.27, 1.635], rear: [-1.164, -1.02], front: [-0.236, -0.306], arch: [-1.04, 0.9], skin: [0.76, 0.6] },
   patrol: { z: [-1.1, -0.17], y: [0.595, 1.262, 1.81], rear: [-1.1, -1.1], front: [-0.17, -0.17], arch: [-0.9, 0.98], skin: [0.745, 0.69] },
   van: { z: [-0.425, 0.75], y: [0.31, 1.176, 1.74], rear: [-0.425, -0.425], front: [0.75, 0.75], slide: true },
+  hiace: { z: [-0.508, 0.925], y: [0.42, 1.3, 1.83], rear: [-0.508, -0.508], front: [0.925, 0.925], slide: true },
 };
 /** Vehicles that stand open: where one steps up, lengthways, how far out the edge is and how high, what the hand holds on to, where he stands beside it, the floor if it lies lower than the edge, and a low roof. */
 export interface Open {

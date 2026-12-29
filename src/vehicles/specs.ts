@@ -116,7 +116,7 @@ const hilux: Spec = {
 /** Blue-violet of the Surf; its lower half is silver in every colour. */
 export const SURF_BLUE = 0x1a1f63;
 /** Bodies that share the base type (and with it the sound) of another vehicle. */
-export type Look = VehicleKind | 'wagon' | 'jeep' | 'surf' | 'minibus' | 'jingle' | 'tanker' | 'cargo' | 'tractor' | 'bicycle' | 'trailer' | 'roller' | 'buggy' | 'bugatti' | 'urus' | 'utopia' | 'patrol';
+export type Look = VehicleKind | 'wagon' | 'jeep' | 'surf' | 'minibus' | 'hiace' | 'jingle' | 'tanker' | 'cargo' | 'tractor' | 'bicycle' | 'trailer' | 'roller' | 'buggy' | 'bugatti' | 'urus' | 'utopia' | 'patrol';
 export const BASE: Record<Look, VehicleKind> = {
   corolla: 'corolla',
   taxi: 'taxi',
@@ -130,6 +130,7 @@ export const BASE: Record<Look, VehicleKind> = {
   jeep: 'hilux',
   surf: 'hilux',
   minibus: 'van',
+  hiace: 'van',
   jingle: 'truck',
   tanker: 'truck',
   cargo: 'zarang',
@@ -143,12 +144,7 @@ export const BASE: Record<Look, VehicleKind> = {
   utopia: 'corolla',
   patrol: 'hilux',
 };
-export const SPECS: Record<Look, Spec> = {
-  corolla,
-  taxi: { ...corolla, colors: [0xe8ae20] },
-  hilux,
-  police: { ...hilux, power: 125e3, force: 9000, top: 44, colors: [0x24503a] },
-  van: {
+const van: Spec = {
     change: 0.3,
     file: 'van',
     mass: 1700,
@@ -174,7 +170,13 @@ export const SPECS: Record<Look, Spec> = {
     cabin: [-2.1, 1.75],
     belt: 1.15,
     colors: [0xe0ddd2, 0xd2cfc4, 0xa9b0b4, 0xb8b09a, 0x6b7f8c],
-  },
+  };
+export const SPECS: Record<Look, Spec> = {
+  corolla,
+  taxi: { ...corolla, colors: [0xe8ae20] },
+  hilux,
+  police: { ...hilux, power: 125e3, force: 9000, top: 44, colors: [0x24503a] },
+  van,
   truck: {
     lag: 0.22,
     change: 0.5,
@@ -309,6 +311,18 @@ export const SPECS: Record<Look, Spec> = {
     cabin: [-2.1, 0.9],
     belt: 1.15,
     colors: [SURF_BLUE, SURF_BLUE, SURF_BLUE, 0xe4e2da, 0x1f3a2c, 0x9a9da0, 0x5e1719],
+  },
+  hiace: {
+    ...van,
+    file: 'hiace',
+    mass: 1830,
+    clear: 0.32,
+    size: [1.69, 1.985, 4.66, 0.335, 0.7, 1.475, -1.115],
+    seat: [0.4, 0.8, 1.22],
+    cargo: [0, 0.75, -1.85],
+    cabin: [-2.1, 2.0],
+    belt: 1.29,
+    colors: [0xe4e0d4, 0xe4e0d4, 0xdedbd0, 0xc9cbc8, 0xb9c4c6],
   },
   minibus: {
     lag: 0.18,
@@ -602,7 +616,10 @@ export const VARY: Partial<Record<VehicleKind, [Look, number][]>> = {
     ['jeep', 0.3],
     ['surf', 0.3],
   ],
-  van: [['minibus', 0.2]],
+  van: [
+    ['minibus', 0.15],
+    ['hiace', 0.6],
+  ],
   truck: [
     ['jingle', 0.4],
     ['tanker', 0.12],

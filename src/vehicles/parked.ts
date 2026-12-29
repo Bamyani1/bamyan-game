@@ -265,7 +265,7 @@ export class ParkedRows {
             'van',
             0,
             0.5,
-            rnd() < 0.6 && this.x.models.has('minibus') ? 'minibus' : 'van',
+            rnd() < 0.35 && this.x.models.has('minibus') ? 'minibus' : 'hiace',
           );
       else if (m.k === 'parking')
         for (let i = 0; i < 5; i++)
