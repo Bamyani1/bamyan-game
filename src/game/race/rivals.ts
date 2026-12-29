@@ -26,6 +26,7 @@ export class Rivals {
   private racers: Racer[] = [];
   private riders: { who: string; one: One; want: number; r: (typeof RIDERS)[number] }[] = [];
   private away = false;
+  private ease = 0;
   /** where he lies now, from 1 */ place = 1;
   constructor(
     private run: Run,
@@ -48,19 +49,22 @@ export class Rivals {
     this.run.after(() => ui.unmark('r-' + one.id));
     this.place = this.of;
   }
-  /** `wide`: how far beside the line they may pass where there is no road. `fast`: so many times the speed of the others, and how hard they take a bend. */
-  cars(list: Entry[], wide?: number, fast?: [speed: number, bend: number]) {
+  /** `wide`: how far beside the line they may pass where there is no road. `ease`: how much slower than on a road they wait for him. `fast`: so many times the speed of the others, and how hard they take a bend. */
+  cars(list: Entry[], wide?: number, ease = 0, fast?: [speed: number, bend: number]) {
+    this.ease = ease;
     const { run, c } = this,
       g = run.g,
-      { x, z } = c.line,
-      /* close together: over a gap of 34 m a driver looks for a way by road, and leaves the course */ points = x.map((q, i): [number, number] => [q, z[i]]).filter((_, i) => i % 3 === 0);
+      L = c.line,
+      /* from his own place on, or he first drives back to where the line begins; close together, or he looks for a way by road */ points = (from: number) =>
+        L.x.map((x, k): [number, number] => [x, L.z[k]]).filter((_, k) => L.s[k] > from && k % 3 === 0);
     list.forEach(([look, color, lane], i) => {
       const [k, bend] = fast ?? [1],
         r: Rider = { ...RIDERS[i], speed: RIDERS[i].speed * k, lead: RIDERS[i].lead.map(([a, m]) => [a, m * k]) },
         at = Rivals.spot(c, this.grid, i),
         v: Vehicle = run.car(r.id, BASE[look], { ...at, y: g.world.floorAt(at.x, at.z) }, { color, look, health: 600 });
       v.setAi({ mode: 'park' });
-      const q: Racer = { ...r, lane, v, s: 0, flat: false, bend, ai: { mode: 'flee', points, speed: r.speed, race: { grip: bend ?? 0.92, lane, wide } } };
+      const from = c.start - this.grid.gap * (0.8 + (i >> 1)),
+        q: Racer = { ...r, lane, v, s: 0, flat: false, bend, ai: { mode: 'flee', points: points(from), speed: r.speed, race: { grip: bend ?? 0.92, lane, wide } } };
       this.racers.push(q);
       this.enter({ id: r.id, at: () => v.position, s: 0, home: false });
     });
@@ -103,7 +107,7 @@ export class Rivals {
     const { c } = this,
       more = Math.min(4, this.won) * 0.015;
     this.racers.forEach((r, i) => {
-      pace(r, c, lap.sure, lap.share, 0, more);
+      pace(r, c, lap.sure, lap.share, this.ease, more);
       this.list[i].s = r.s;
     });
     for (const { one, r } of this.riders) {

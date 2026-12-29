@@ -120,11 +120,15 @@ class TimeRun extends Trial {
     const r = new Rivals(run, c, this.grid, this.won);
     return this.way.look === 'horse'
       ? r.horses(3)
-      : r.cars([
-          ['buggy', undefined, -0.7],
-          ['buggy', undefined, 0.7],
-          ['buggy', undefined, 0],
-        ]);
+      : r.cars(
+          [
+            ['buggy', undefined, -0.7],
+            ['buggy', undefined, 0.7],
+            ['buggy', undefined, 0],
+          ],
+          undefined,
+          0.15,
+        );
   }
   protected async saddle(run: Run, c: Course): Promise<Mount> {
     const g = this.g,

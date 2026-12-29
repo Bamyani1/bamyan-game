@@ -81,7 +81,7 @@ export class RingRace extends Offroad {
     return Promise.all(FAST.map((k) => this.g.vehicles.soon(k)));
   }
   protected rivals(run: Run, c: Course) {
-    return new Rivals(run, c, this.grid, this.won).cars(CARS, 4.6, [3.5, 1.25]);
+    return new Rivals(run, c, this.grid, this.won).cars(CARS, 4.6, 0, [3.5, 1.25]);
   }
   protected line(lap: Lap, n: number): Pair {
     const k = n / LAPS;

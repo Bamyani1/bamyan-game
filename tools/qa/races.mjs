@@ -98,7 +98,7 @@ try {
       if (rivals) ok(`${id}: the others keep to the course`, astray < 25, `${rivals}, at most ${Math.round(astray)} m beside it`);
       await ev(() => { clearInterval(__rob.id); }); if (!end) break;
       await shot(id + '-3-finish');
-      await until(() => !__game.missions.life.cur, 15); await nap(1.2);
+      await until(() => !__game.missions.life.cur, 15); /* a slow computer lifts the black screen later */ await until(() => +getComputedStyle(document.querySelector('.b-fade') ?? document.body).opacity !== 1, 20); await nap(1.2);
       const s = await look(); console.log('  said', JSON.stringify(await ev(() => __said.slice(-3))));
       ok(`${id}: on foot at the start, all put away`, s.state === 'foot' && !s.car && !s.aboard && !s.riders && s.bike && s.gates <= 1 && !s.meter && !s.marks.length && +s.black < 0.6, JSON.stringify(s));
       ok(`${id}: best time and count are kept`, s.times[id]?.best > 0 && s.times[id].at.length === C.gates.length && s.log[id]?.n >= 1, JSON.stringify(s.times[id]));
