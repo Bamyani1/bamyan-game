@@ -12,7 +12,7 @@ const PARTS = ['swim_idle', 'swim_go'],
   /** metres of water over his soles: from here on he swims, he stands again, and so deep he hangs in it */ IN = 1.36,
   OUT = 1.2,
   HANGS = 1.46,
-  /** the clip lies this far over his soles; so much higher he is drawn then */ LIFT = 0.34,
+  /** the clip lies this far over his soles; so much higher he is drawn then */ LIFT = 0.38,
   /** his head is higher than his feet, radians */ LEAN = 0.12,
   /** m/s */ EASY = 1.15,
   FAST = 1.85,
@@ -77,7 +77,7 @@ export class Swim {
       y = w.atLakes && !w.frozen ? (w.lakeLevel?.(h.p.x, h.p.z) ?? null) : null;
     /* the drawn edge of a lake lies up to a metre before a quay */ if (y !== null) this.level = y;
     this.deep = y === null && !this.on ? 0 : Math.max(0, this.level - h.p.y);
-    if (!this.on && h.ground && this.deep < 0.5) {
+    if (!this.on && h.ground && this.deep < 0.35) {
       this.ashore.copy(h.p);
       this.dry = true;
     }
@@ -100,7 +100,7 @@ export class Swim {
       want = m * (this.fast ? FAST : EASY) * Math.max(0, Math.cos(off)) * beat * this.room(m);
     this.v += (want - this.v) * e(want > this.v ? 1.9 : 1.2);
     const to = this.level - HANGS + 0.025 * Math.sin(h.g.time * 1.5);
-    this.vy += (clamp(to - h.p.y, -0.8, 0.8) * 9 - this.vy * 5.2) * dt;
+    /* from far below he comes up faster */ this.vy += (clamp(to - h.p.y, -0.8, Math.max(0.8, to - h.p.y - 2.5)) * 9 - this.vy * 5.2) * dt;
     const px = h.p.x,
       py = h.p.y,
       pz = h.p.z;
