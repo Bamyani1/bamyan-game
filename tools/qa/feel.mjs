@@ -1316,7 +1316,7 @@ try {
     const plain = !step && (!own(s) || s === 'occupied' || s in BATTLE);
     if (plain)
       await p.evaluate(
-        ([s, far, foot, hour, hill]) => {
+        async ([s, far, foot, hour, hill]) => {
           const P = __play;
           const up = s === 'climb' && __game.missions.life.acts.find((a) => a.info.id === s).way;
           window.__pts = up
@@ -1333,6 +1333,7 @@ try {
                       [300, -240],
                       [310, -240],
                     ];
+          if (up) await __game.vehicles.soon('patrol');
           const a = __pts[0],
             c = __pts[1],
             yaw = Math.atan2(c[0] - a[0], c[1] - a[1]);

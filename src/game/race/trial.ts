@@ -3,6 +3,7 @@ import type { NpcModel, Vehicle } from '../../core/types';
 import { riding } from '../../horses';
 import type { Steed } from '../../horses/steed';
 import { gate, type Gate } from '../chapter2/props';
+import type { Help } from '../guide';
 import { Run, Stop, type Mission } from '../run';
 import { vec, type Spot } from '../kit';
 import { Act } from '../life/act';
@@ -39,6 +40,7 @@ export abstract class Trial extends Act {
   /** the gate as it stands there all day */ protected abstract arches: { x: number; z: number; yaw: number; half: number };
   protected abstract host: [model: NpcModel, name: string];
   protected abstract aim: Pair;
+  protected help: Help = {};
   protected how: Pair = ['Ride through every gate. Press T to start again.'];
   protected abstract lay(run: Run): Course;
   /** Puts him in the saddle at the start. */ protected abstract saddle(run: Run, c: Course): Promise<Mount> | Mount;
@@ -156,7 +158,7 @@ export abstract class Trial extends Act {
       splits: number[] = [],
       old = this.times[this.info.id];
     g.audio.music('tense');
-    const goal = () => run.goal(this.aim, this.how),
+    const goal = () => run.goal(this.aim, this.how, this.help),
       seated = () => (m.car ? P.vehicle === m.car : R?.cur === m.horse && R!.riding),
       beast = () => (m.car ? m.car.position : m.horse!.p),
       mark = () =>

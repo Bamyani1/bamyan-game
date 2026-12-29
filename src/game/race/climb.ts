@@ -49,6 +49,7 @@ export class Climb extends Trial {
   };
   protected host: [NpcModel, string] = ['man_c', 'The starter'];
   protected how: Pair = ['Drive through every gate. Press T to start again.'];
+  /** The arrows follow the ridge, not the road round it. */ protected help = { way: PTS };
   private way = new Line(PTS);
   private lost = false;
   protected get aim(): Pair {
@@ -106,10 +107,15 @@ export class Climb extends Trial {
       ) ?? undefined
     );
   }
+  build() {
+    super.build();
+    void this.g.vehicles.soon('patrol');
+  }
   protected async saddle(run: Run, c: Course): Promise<Mount> {
     const g = this.g,
-      at = c.line.at(c.start - 7),
-      m = this.take('car', at, () => run.car('lent', 'hilux', { ...at, y: g.world.floorAt(at.x, at.z) }, { keep: true, look: 'patrol' }), this.came);
+      at = c.line.at(c.start - 7);
+    await run.guard(g.vehicles.soon('patrol'));
+    const m = this.take('car', at, () => run.car('lent', 'hilux', { ...at, y: g.world.floorAt(at.x, at.z) }, { keep: true, look: 'patrol' }), this.came);
     let t = 0;
     /* after the way back from the far side */ await run.until((dt) => (t += dt) > 8 || (t > 0.3 && g.world.there(at.x, at.z)));
     return m;
@@ -125,8 +131,8 @@ export class Climb extends Trial {
       lost = q.off > 25 || (q.off > 10 && g.world.heightAt(a.x, a.z) - p.y > 6);
     if (lost !== this.lost) {
       this.lost = lost;
-      if (lost) run.goal(['Off the ridge'], [`Press R: back to the last gate, ${SLIP} seconds lost`]);
-      else run.goal(this.aim, this.how);
+      if (lost) run.goal(['Off the ridge'], [`Press R: back to the last gate, ${SLIP} seconds lost`], this.help);
+      else run.goal(this.aim, this.how, this.help);
     }
     if (!lost || g.player.vehicle !== v || g.ui.blocking || !g.input.take('KeyR')) return;
     const s = lap.next ? c.gates[lap.next - 1].s + 3 : c.start - 7,
