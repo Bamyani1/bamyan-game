@@ -129,7 +129,7 @@ const HOOK = (glass: boolean) => (s: THREE.WebGLProgramParametersWithUniforms) =
     )
     .replace(
       '#include <emissivemap_fragment>',
-      'if(vM.z>1.5){ if(vM.z<2.5) totalEmissiveRadiance+=vec3(1.,.9,.72)*lampOn(1.)*7.; else if(vM.z<3.5) totalEmissiveRadiance+=vec3(1.,.03,.015)*vB.z*4.5; else if(vM.z<4.5) totalEmissiveRadiance+=vec3(1.,.36,.03)*lampOn(vL.x>0.?2.:4.)*5.; else if(vM.z>5.5&&vM.z<6.5) totalEmissiveRadiance+=vec3(1.,.97,.9)*lampOn(8.)*3.5; }',
+      'if(kd==12.) totalEmissiveRadiance+=vec3(1.,.9,.72)*lampOn(1.)*2.5; if(vM.z>1.5){ if(vM.z<2.5) totalEmissiveRadiance+=vec3(1.,.9,.72)*lampOn(1.)*7.; else if(vM.z<3.5) totalEmissiveRadiance+=vec3(1.,.03,.015)*vB.z*4.5; else if(vM.z<4.5) totalEmissiveRadiance+=vec3(1.,.36,.03)*lampOn(vL.x>0.?2.:4.)*5.; else if(vM.z>5.5&&vM.z<6.5) totalEmissiveRadiance+=vec3(1.,.97,.9)*lampOn(8.)*3.5; }',
     );
   if (!glass)
     f = f.replace(

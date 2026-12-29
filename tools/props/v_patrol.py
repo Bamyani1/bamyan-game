@@ -1,17 +1,18 @@
 """Nissan Patrol of the late nineties rebuilt for rough ground, modelled for this game from its proportions; no part of another model and nothing of a photo is in it.
 Three skins (walls, bonnet, cabin) are cut like the one of the Utopia (skin.py). z is measured on the standard car; LIFT raises the body over its axles.
-PEEK=1: no baking. Then: finish.mjs build/patrol.glb patrol.glb '{"tex":{"*":{"col":"patrol_col.png","arm":"patrol_arm.png"}},"skip":["glass","lampglass","rim","tread","hubs","steer","axle","spring","shock","rod"]}'"""
+PEEK=1: no baking. Then: finish.mjs build/patrol.glb patrol.glb '{"tex":{"*":{"col":"patrol_col.png","arm":"patrol_arm.png"}},"skip":["glass","lampglass","rim","tread","tyre","reflector","headlight","hubs","steer","axle","spring","shock","rod"]}'"""
 import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from skin import *
 reset()
 M=dict(paint=mat("paint",(.45,.40,.29),.2,.25),paintline=mat("paintline",(.45,.40,.29),.2,.25),black=mat("plastic",(.022,.022,.023),.62),steel=mat("barsteel",(.016,.016,.017),.5,.2),void=mat("void",(.006,.006,.006),.95),rubber=mat("rubber",(.012,.012,.012),.7),
- glass=mat("glass",(.02,.026,.028),.04,0,.40),lampglass=mat("lampglass",(.6,.63,.65),.04,0,.12),lamp=mat("headlight",(.82,.84,.86),.14),tail=mat("taillight",(.46,.014,.012),.18),ind=mat("indicator",(.80,.26,.03),.2),back=mat("reverse",(.75,.75,.75),.2),
- silver=mat("silver",(.62,.62,.62),.28,1),alu=mat("alu",(.50,.50,.50),.42,.9),mirror=mat("mirror",(.8,.82,.85),.04,1),red=mat("hook_red",(.55,.02,.012),.4),winch=mat("winch",(.07,.07,.075),.4,.6),orange=mat("boards",(.78,.17,.015),.6),can=mat("can",(.085,.095,.055),.6),case=mat("case",(.36,.31,.22),.6),sack=mat("sack",(.05,.055,.045),.9),wood=mat("handle_wood",(.30,.17,.07),.6),
+ glass=mat("glass",(.012,.016,.017),.04,0,.52),lampglass=mat("lampglass",(.6,.63,.65),.04,0,.12),lamp=mat("headlight",(.82,.84,.86),.14),tail=mat("taillight",(.46,.014,.012),.18),ind=mat("indicator",(.80,.26,.03),.2),back=mat("reverse",(.75,.75,.75),.2),
+ silver=mat("silver",(.62,.62,.62),.28,1),alu=mat("alu",(.42,.42,.43),.38,1),mirror=mat("mirror",(.8,.82,.85),.04,1),red=mat("hook_red",(.55,.02,.012),.4),winch=mat("winch",(.07,.07,.075),.4,.6),orange=mat("boards",(.78,.17,.015),.6),can=mat("can",(.085,.095,.055),.6),case=mat("case",(.36,.31,.22),.6),sack=mat("sack",(.05,.055,.045),.9),wood=mat("handle_wood",(.30,.17,.07),.6),
  inner=mat("interior",(.050,.048,.045),.8),inlay=mat("interior_light",(.20,.185,.16),.85),seat=mat("seat_cloth",(.085,.085,.09),.9),
- rim=mat("rim",(.60,.60,.60),.34,.95),hubs=mat("hubs",(.03,.03,.032),.5,.4),tread=mat("tread",(.018,.018,.018),.9))
+ rim=mat("rim",(.60,.60,.60),.34,.95),hubs=mat("hubs",(.03,.03,.032),.5,.4),tread=mat("tread",(.018,.018,.018),.9),refl=mat("reflector",(.72,.73,.75),.16,1))
 LIFT,R,TW,RIM,TR=.12,.445,.315,.228,.83
 YF,YR,WZ=-1.485,1.485,R-LIFT
 BELT,RAIL,ROOF=1.135,1.69,1.80
+M["tyre"]=mat("tyre",(.017,.017,.017),.9,R)   # the second number tells the game the outer radius
 sm=lambda t:(lambda c:c*c*(3-2*c))(min(1,max(0,t)))
 # ---- plan of the car at one height, from the middle of the nose round the left side to the middle of the tail
 def plan(W,yf,bow,rf,yr,br,rr,n):
@@ -127,11 +128,11 @@ for t,m in (("glass","glass"),("rubber","rubber"),("cowl","black"),("lampglass",
 seams(S,M["paintline"])
 for t,d,m in (("grille",.075,"void"),("cornerw",.010,"back"),("cornero",.010,"ind"),("tback",.006,"back"),("tind",.006,"ind"),("tred",.006,"tail")): push(S,t,d,M[m],M["rubber"])
 for t in ("cornerw","cornero"): V,N_,F=S.take(t);fromskin(t+"_g",V-N_*.001,N_,F,M["lampglass"])
-V,N_,F=S.take("lampglass");L=V-N_*.045;fromskin("bowl",L,N_,F,M["lamp"]);E=set();Q=[];W=[]
+V,N_,F=S.take("lampglass");L=V-N_*.045;fromskin("bowl",L,N_,F,M["refl"]);E=set();Q=[];W=[]
 for f in F: E|={(a,b) for a,b in zip(f,f[1:]+f[:1])}
 for a,b in E:
     if (b,a) not in E: k=len(Q);Q+=[V[a],V[b],L[b],L[a]];W.append([k,k+1,k+2,k+3])
-PARTS.append(new("bowl_w",[tuple(p) for p in Q],W,M["silver"]))
+PARTS.append(new("bowl_w",[tuple(p) for p in Q],W,M["black"]))
 HALF=[];BOTH=[]
 def add(*o): HALF.extend(o);return o[0]
 def both(*o): BOTH.extend(o);return o[0]
@@ -163,11 +164,11 @@ add(box("rep",(side(-.86,.80)+.006,-.862,.815),(.020,.062,.044),M["ind"],.005,2)
 add(box("mir",(.995,-.625,1.215),(.225,.105,.165),M["black"],.032,4,(0,0,-.10)),box("mirg",(.998,-.569,1.215),(.185,.004,.128),M["mirror"],.001,1,(0,0,-.10)),box("mira",(.868,-.640,1.150),(.075,.075,.050),M["black"],.014,2),box("mirb",(.838,-.665,1.185),(.022,.135,.080),M["black"],.010,2))
 # ---- front: slats, frame, two bars that run down to the middle
 def bar_x(z,a,b,o,h,m,d=.012): return loft("slat",[[(x,nosey(x)+o+u,z+v) for u,v in ((-d,-h),(-d,h),(d,h*.6),(d,-h*.6))] for x in np.linspace(a,b,7)],m,True,True)
-for k in range(6): add(bar_x(.755+k*.027,0,.398+.032*k/5,.018,.0070,M["black"]))
+for k in range(6): add(bar_x(.755+k*.027,0,.398+.032*k/5,.014,.0062,M["winch"]))
 add(bar_x(.919,0,.435,.0,.011,M["paint"],.02),bar_x(.729,0,.40,.0,.009,M["paint"],.02))
 def post(a,b,w,o,m): return loft("post",[[(x+u,nosey(x)+o+v,z) for u,v in ((-w,.03),(-w*.8,-.012),(w*.8,-.012),(w,.03))] for x,z in (a,b)],m,True,True)
-add(post((.394,.728),(.430,.922),.014,0,M["paint"]),post((.060,.735),(.165,.916),.013,-.002,M["paint"]),post((.663,.736),(.708,.846),.007,.001,M["rubber"]),post((.707,.846),(.707,.920),.007,.001,M["rubber"]))
-for x,z in ((.545,.835),): add(lathe("refl",[(.066,0),(.050,.026),(.020,.040),(0,.042)],M["silver"],20,"Y",(x,nosey(x)+.012,z)),cyl("bulb",(x,nosey(x)+.030,z),(x,nosey(x)+.012,z),.015,M["lamp"],10))
+add(post((.394,.728),(.430,.922),.014,0,M["paint"]),post((.060,.735),(.165,.916),.008,-.004,M["silver"]),post((.663,.736),(.708,.846),.007,.001,M["rubber"]),post((.707,.846),(.707,.920),.007,.001,M["rubber"]))
+for x,z in ((.545,.835),): add(lathe("refl",[(.070,-.006),(.066,.0),(.056,.022),(.036,.038),(.016,.044),(0,.046)],M["refl"],32,"Y",(x,nosey(x)+.018,z)),lathe("bezel",[(.076,.004),(.075,-.008),(.070,-.008),(.069,.004)],M["silver"],32,"Y",(x,nosey(x)+.018,z)),lathe("bulb",[(.013,.018),(.013,.0),(.010,-.005),(0,-.007)],M["lamp"],16,"Y",(x,nosey(x)+.034,z)))
 # ---- bonnet scoop on his right, wipers, washer jets
 def scoop():
     cx=-.27;R_=[]
@@ -197,11 +198,11 @@ for x in (.60,): add(box("fogp",(x,-2.476,.640),(.185,.045,.070),M["void"],.010,
 for x in (.10,.205,.31): add(box("hole",(x,-2.503,.516),(.075,.030,.040),M["void"],.014,3,(-.62,0,0)))
 both(box("wp",(0,-2.528,.628),(.60,.018,.118),M["winch"],.006,2),box("wr",(0,-2.543,.628),(.300,.020,.075),M["silver"],.010,2),box("wrh",(0,-2.553,.628),(.185,.012,.030),M["void"],.010,3),tube("hk",[(0,-2.56,.628),(0,-2.585,.600),(.022,-2.590,.565),(.012,-2.590,.535),(-.018,-2.590,.535),(-.026,-2.590,.558)],.0095,M["red"],8,res=4))
 add(box("rec",(.405,-2.535,.545),(.026,.085,.080),M["red"],.010,2),lathe("shk",[(.026,-.009),(.040,0),(.026,.009)],M["silver"],14,"X",(.405,-2.575,.530)))
-add(tube("hoop",[(.330,-2.475,.690),(.330,-2.490,.800),(.330,-2.480,.985),(.318,-2.468,1.045),(.268,-2.462,1.082),(.200,-2.460,1.088),(0,-2.460,1.088)],.036,M["steel"],20,res=6))
-add(tube("loop",[(.330,-2.478,1.000),(.45,-2.462,1.004),(.72,-2.395,1.000),(.815,-2.355,.990),(.862,-2.318,.945),(.872,-2.300,.850),(.872,-2.290,.690)],.028,M["steel"],16,res=6))
+add(tube("hoop",[(.330,-2.475,.690),(.330,-2.490,.800),(.330,-2.480,.985),(.318,-2.468,1.045),(.268,-2.462,1.082),(.200,-2.460,1.088),(0,-2.460,1.088)],.030,M["steel"],20,res=6))
+add(tube("loop",[(.330,-2.478,1.000),(.45,-2.462,1.004),(.72,-2.395,1.000),(.815,-2.355,.990),(.862,-2.318,.945),(.872,-2.300,.850),(.872,-2.290,.690)],.0235,M["steel"],16,res=6))
 add(box("foot",(.330,-2.478,.722),(.100,.110,.050),M["steel"],.012,2),box("foot",(.872,-2.292,.716),(.075,.085,.030),M["steel"],.010,2))
 add(tube("stay",[(.330,-2.47,.965),(.33,-2.33,.80),(.33,-2.27,.70)],.016,M["steel"],8))
-def spot(x,y,z,r): return [lathe("spb",[(0,.105),(r*.45,.100),(r*.86,.055),(r,.012),(r,-.010),(r*.94,-.016)],M["steel"],28,"Y",(x,y,z)),lathe("spr",[(r*.95,-.010),(r*.95,-.020),(r*.88,-.020),(r*.86,-.008)],M["silver"],28,"Y",(x,y,z)),lathe("spl",[(r*.89,-.013),(r*.6,-.020),(0,-.024)],M["lamp"],28,"Y",(x,y,z)),lathe("spc",[(.020,-.022),(.016,-.028),(0,-.028)],M["silver"],12,"Y",(x,y,z)),box("spf",(x,y+.03,z-r-.030),(.030,.040,.085),M["steel"],.006,1)]
+def spot(x,y,z,r): return [lathe("spb",[(0,.105),(r*.45,.100),(r*.86,.055),(r,.012),(r,-.010),(r*.94,-.016)],M["steel"],28,"Y",(x,y,z)),lathe("spr",[(r*.95,-.010),(r*.95,-.020),(r*.88,-.020),(r*.86,-.008)],M["silver"],28,"Y",(x,y,z)),lathe("spl",[(r*.90,-.012),(r*.6,-.022),(r*.3,-.027),(0,-.028)],M["lampglass"],36,"Y",(x,y,z)),lathe("spi",[(r*.90,-.008),(r*.86,.012),(r*.66,.044),(r*.36,.062),(r*.12,.068),(0,.069)],M["refl"],36,"Y",(x,y,z)),lathe("spc",[(.017,.050),(.017,.010),(.012,.002),(0,.0)],M["lamp"],16,"Y",(x,y,z)),*[box("spg",(x,y-.030,z+q),(2*math.sqrt(max(1e-4,(r*.93)**2-q*q)),.006,.004),M["steel"]) for q in (-.045,0,.045)],box("spf",(x,y+.03,z-r-.030),(.030,.040,.085),M["steel"],.006,1)]
 add(*spot(.180,-2.500,.868,.108))
 both(tube("whip",[(-.33,-2.44,.70),(-.33,-2.44,.80)],.012,M["steel"],8),tube("whip2",[(-.33,-2.44,.80),(-.332,-2.42,1.35),(-.336,-2.37,1.85)],.0035,M["rubber"],6))
 add(loft("skid",[[(0,y,z),(.40,y,z),(.47,y+.02,z+.05)] for y,z in ((-2.42,.478),(-2.25,.415),(-1.98,.365),(-1.72,.365))],M["alu"]))
@@ -298,15 +299,15 @@ b=join(ALL,"body");b.data.transform(Matrix.Translation((0,0,LIFT)))
 for p in b.data.polygons: p.use_smooth=True
 outward(b)
 # ---- wheels: tyres with coarse blocks, silver steel rims with six slots, free-wheel hubs
-def tyre(n=40):
-    w=TW;p=[(RIM-.012,-.40*w),(RIM+.006,-.455*w),(RIM+.035,-.492*w),(RIM+.085,-.5*w),(R-.055,-.488*w),(R-.020,-.45*w),(R-.014,-.37*w),(R-.013,0)];t=lathe("t",p+[(r,-x) for r,x in p[-2::-1]],M["tread"],n,"X",(0,0,0),50);V=[];F=[]
+def tyre(n=64):
+    w=TW;p=[(RIM-.010,-.42*w),(RIM+.008,-.458*w),(RIM+.022,-.476*w),(RIM+.026,-.470*w),(RIM+.034,-.484*w),(RIM+.085,-.5*w),(R-.080,-.499*w),(R-.076,-.492*w),(R-.050,-.484*w),(R-.022,-.45*w),(R-.015,-.37*w),(R-.014,0)];t=lathe("t",p+[(r,-x) for r,x in p[-2::-1]],M["tyre"],n,"X",(0,0,0),40);V=[];F=[]
     at=lambda a,r,x:(x,r*math.sin(a),r*math.cos(a))
     def block(pts,r0,r1):
         b=len(V);k=len(pts);ca=sum(q[0] for q in pts)/k;cx=sum(q[1] for q in pts)/k
         for a,x in pts: V.append(at(a,r0,x))
         for a,x in pts: V.append(at(ca+(a-ca)*.88,r1,cx+(x-cx)*.90))
         F.append([b+k+i for i in range(k)]);F.extend([b+i,b+(i+1)%k,b+k+(i+1)%k,b+k+i] for i in range(k))
-    K=26;s=2*math.pi/K
+    K=34;s=2*math.pi/K
     for i in range(K):
         a=i*s
         for e in (1,-1):
@@ -315,7 +316,7 @@ def tyre(n=40):
             block([(a+(f+u)*s,e*v*w) for u,v in ((.12,.05),(.24,.20),(.52,.21),(.40,.04))],R-.016,R)
             block([(a+(f+u)*s,e*v*w) for u,v in ((-.22,.265),(-.18,.475),(.26,.475),(.20,.265))],R-.022,R-.001);block([(a+(f+u)*s,e*v*w) for u,v in ((.32,.265),(.36,.455),(.70,.455),(.66,.265))],R-.022,R-.003)
             c=len(V)
-            for u in (-.16,.24): V.extend([at(a+(f+u)*s,R-.012,e*.480*w),at(a+(f+u)*s,R-.050,e*.508*w),at(a+(f+u)*s,R-.085,e*.500*w)])
+            for u in (-.16,.24): V.extend([at(a+(f+u)*s,R-.012,e*.480*w),at(a+(f+u)*s,R-.036,e*.500*w),at(a+(f+u)*s,R-(.066 if i%2 else .052),e*.503*w)])
             F.extend([c+j,c+j+1,c+j+4,c+j+3] for j in (0,1))
     g=new("lug",V,F,M["tread"]);bm=bmesh.new();bm.from_mesh(g.data);bmesh.ops.recalc_face_normals(bm,faces=bm.faces);bm.to_mesh(g.data);bm.free();smooth(g,20);return [t,g]
 def rim(back=True):
@@ -368,6 +369,6 @@ link("coil",[coil(.066,.0105,7)],CO)
 link("shock",[lx((0,0,0),(1,0,0),.036,mt["shk"],14)],SH);link("rod",[lx((0,0,0),(1,0,0),.013,mt["rod"],8)],[(*q[3:6],*q[:3],q[6],q[8],0,.40) for q in SH]+[(.60,R-.045,Zf-.16,-.60,R-.045,Zf-.16,4,1,1,1),(.40,.62,Zf+.13,-.56,R+.06,Zf+.11,1,0,.95,1),(.42,.68,Zr-.17,-.56,R+.06,Zr-.12,3,0,.95,1)])
 link("arm",[lx((0,0,0),(1,0,0),.030,mt["ax"],10)],[(.44*s,.50,z,.50*s,R-.02,y,w,0,.86,1) for s,z,y,w in ((1,Zf-1.0,Zf,0),(-1,Zf-1.0,Zf,1),(1,Zr+.92,Zr,2),(-1,Zr+.92,Zr,3))]+[(-.13,.50,Zf-1.25,-.22,R+.01,Zf-.14,1,0,.66,1),(-.08,.50,.02,-.10,R+.01,Zr+.14,3,0,.57,1)])
 sheet(b,RES:=1024);st=steering((.38,-.535,1.115+LIFT),.190,math.radians(-66),mat("steer",(.03,.03,.03),.6));st.data.transform(Matrix.Rotation(math.pi,4,"Z"))
-if not os.environ.get("PEEK"): bake_wear(b,"patrol",RES,.40,amount=.5);drawline("patrol",RES)
+if not os.environ.get("PEEK"): bake_wear(b,"patrol",RES,.40,amount=.5,ao_dist=.35,fine=3);drawline("patrol",RES)
 al=[b,st]+V+LK;sel(al);bpy.ops.export_scene.gltf(filepath=OUT+"/patrol.glb",use_selection=True,export_format="GLB",export_yup=True,export_apply=True,export_animations=False,export_extras=True,export_materials="EXPORT",export_normals=True)
 for o in al: print("PART",o.name,ntri(o),[round(x,3) for x in o.location],[round(x,2) for v in bb(o) for x in v])
