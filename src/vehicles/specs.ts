@@ -145,7 +145,7 @@ export const BASE: Record<Look, VehicleKind> = {
 };
 export const SPECS: Record<Look, Spec> = {
   corolla,
-  taxi: { ...corolla, colors: [0xd8a11c] },
+  taxi: { ...corolla, colors: [0xe8ae20] },
   hilux,
   police: { ...hilux, power: 125e3, force: 9000, top: 44, colors: [0x24503a] },
   van: {
