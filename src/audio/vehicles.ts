@@ -30,6 +30,7 @@ const OWN: Record<string, KindSound> = {
   bugatti: { e: 'bugatti', lo: 850, hi: 5200, vol: 0.95, horn: 'horn_car', quick: 2 },
   /* a V8 too, slower and deeper */ urus: { e: 'bugatti', lo: 780, hi: 4700, vol: 0.95, horn: 'horn_car', quick: 1.6 },
   utopia: { e: 'utopia', lo: 860, hi: 6700, vol: 1.5, horn: 'horn_car', quick: 2.6, wild: 'utopia' },
+  patrol: { e: 'diesel', lo: 700, hi: 3900, vol: 0.95, horn: 'horn_car', quick: 1.1 },
   minibus: { e: 'diesel', lo: 720, hi: 3000, vol: 0.9, horn: 'horn_car', quick: 0.6 },
   tractor: { e: 'lorry', lo: 640, hi: 2100, vol: 0.9, horn: 'horn_truck', open: true, quick: 0.5 },
 };
@@ -112,7 +113,7 @@ class Revs {
     this.t += dt;
     const breath = (Math.sin(this.t * 2.1) + Math.sin(this.t * 3.7 + 1)) * 0.006 * (1 - Math.min(1, q * 4)),
       want = (k.lo + span * Math.min(1.12, q)) * (1 + breath),
-      most = span * (k.quick ?? 1) * dt * (want > this.r ? 1.5 : 1.3),
+      most = span * (k.quick ?? 1) * dt * (want > this.r ? 1.5 : k.wild && V < 1.5 ? 0.6 : 1.3),
       d = (want - this.r) * Math.min(1, dt * 14);
     this.r += Math.max(-most, Math.min(most, d));
     this.cut = !!k.wild && this.load > 0.5 && (V < 1.5 ? q > 0.52 && this.r > want * 0.985 : q > 1.03) && this.t % 0.085 < 0.045;
@@ -123,6 +124,7 @@ class Revs {
 class Wild {
   /** pressure of the turbos, 0..1 */ boost = 0;
   /** unburnt fuel in the pipe, 0..1 */ private heat = 0;
+  /** how high it turned a moment ago: standing, the revs are down before the shots come */ private high = 0;
   private pulled = false;
   private left = 0;
   private next = 0;
@@ -145,7 +147,8 @@ class Wild {
   step(dt: number, v: Vehicle, x: number, load: number, change: number) {
     const r = Math.random,
       up = load * Math.min(1, Math.max(0, (x - 0.08) / 0.32)),
-      b = this.boost;
+      b = this.boost,
+      h = (this.high = Math.max(x, this.high - 0.8 * dt));
     this.boost += (up - b) * Math.min(1, dt * (up > b ? 1.9 : 6));
     this.heat = Math.max(0, Math.min(1, this.heat + dt * (load > 0.6 ? 0.8 * (0.4 + x) : -0.5)));
     if (change) this.shot('gate', 0.9, 1, v.position);
@@ -158,14 +161,14 @@ class Wild {
     if (load < 0.2 && this.pulled && Math.abs(v.throttle) < 0.2) {
       /* the foot comes off */ this.pulled = false;
       if (b > 0.25) this.shot('blow', 0.35 + 0.65 * b, 1.12 - 0.2 * b, v.position);
-      this.left = x > 0.3 ? Math.round((2 + 9 * r()) * (0.35 + 0.65 * this.heat) * (0.5 + x)) : 0;
+      this.left = h > 0.3 ? Math.max(2, Math.round((2 + 9 * r()) * (0.35 + 0.65 * this.heat) * (0.5 + h))) : 0;
       this.next = 0.09 + 0.1 * r();
     }
-    if (load > 0.4 || x < 0.17) this.left = 0;
+    if (load > 0.4 || h < 0.12) this.left = 0;
     if (this.left > 0 && (this.next -= dt) <= 0) {
       /* bursts, with gaps between them */ this.left--;
       this.next = r() < 0.65 ? 0.045 + 0.06 * r() : 0.18 + 0.3 * r();
-      this.pop(v, (0.45 + 0.55 * r()) * (0.55 + 0.45 * x), 0.82 + 0.3 * r());
+      this.pop(v, (0.45 + 0.55 * r()) * (0.55 + 0.45 * h), 0.82 + 0.3 * r());
     }
     this.set.vol = 0.65 * Math.pow(this.boost, 1.6);
     this.set.rate = 0.5 + 0.8 * this.boost;
