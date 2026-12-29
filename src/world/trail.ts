@@ -76,7 +76,7 @@ class Trail implements System {
             uv.push(e < 0 ? 0 : 1, (i * 2) / 0.45);
           }
           const o = p.length / 3;
-          if (i) ix.push(o - 4, o - 2, o - 3, o - 2, o - 1, o - 3);
+          if (i) ix.push(o - 4, o - 3, o - 2, o - 2, o - 3, o - 1);
         }
     });
     const s = new THREE.BufferGeometry();
