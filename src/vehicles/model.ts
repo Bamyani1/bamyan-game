@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { PAINT } from './paint';
 import { KINDS, SURFACE } from './surface';
 import type { Game, VehicleKind } from '../core/types';
+import { Ids } from '../core/bare';
 import { picture } from '../core/picture';
 import { atOnce, inSteps, pause, type Steps } from '../core/steps';
 import { blank, level } from '../core/plain';
@@ -51,7 +52,9 @@ export interface Model {
   tris: number;
   far: Far;
 }
+/** 1 while the player looks out of a closed car: dust, mud and snow of its outside then stay off the dashboard, and clouds of dust out of the cab */ export const SEAT = { value: 0 };
 const HOOK = (glass: boolean) => (s: THREE.WebGLProgramParametersWithUniforms) => {
+  s.uniforms.uSeat = SEAT;
   s.vertexShader = s.vertexShader
     .replace(
       '#include <common>',
@@ -63,6 +66,7 @@ const HOOK = (glass: boolean) => (s: THREE.WebGLProgramParametersWithUniforms) =
     .replace(
       '#include <common>',
       `#include <common>
+    uniform float uSeat;
     varying vec4 vC; varying vec4 vM; flat varying vec4 vA; flat varying vec4 vB; varying vec3 vL; float vDust; float lampOn(float n){ return mod(floor(floor(vB.y+.5)/n),2.); } /* 1 head lamps, 2 and 4 the two sides of the indicators, 8 reverse */
     float vh(vec3 p){ p=fract(p*.3183099+vec3(.1,.17,.13)); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
     float vn(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(vh(i),vh(i+vec3(1,0,0)),f.x),mix(vh(i+vec3(0,1,0)),vh(i+vec3(1,1,0)),f.x),f.y),mix(mix(vh(i+vec3(0,0,1)),vh(i+vec3(1,0,1)),f.x),mix(vh(i+vec3(0,1,1)),vh(i+vec3(1,1,1)),f.x),f.y),f.z); }${glass ? '' : SURFACE.pars}`,
@@ -84,7 +88,8 @@ const HOOK = (glass: boolean) => (s: THREE.WebGLProgramParametersWithUniforms) =
     float run=vn(vL*vec3(31.,1.6,31.)), lowk=smoothstep(1.0,.2,vL.y); /* thick low down, runs on the sides */
     vDust=clamp(dst*((.12+.5*upk+.13*(1.-upk)*smoothstep(.5,.8,run))*mix(1.,smoothstep(.1,.4,dst),kept)+1.05*lowk*lowk)*(.45+1.1*nz),0.,.8); if(max(vC.r,max(vC.g,vC.b))<.06) vDust*=.38; /* rubber sheds it */ if(kd==5.) vDust*=.22; else if(kd==7.) vDust*=.5; else if(kd>1.5&&kd<6.5) vDust*=.35;
     float vMud=0., vSnow=0.; if(mudk>.01){ float sp=vn(vL*vec3(7.,5.,7.)+3.)*.55+vn(vL*vec3(23.,17.,23.))*.45; float fly=smoothstep(.66,.74,vn(vL*vec3(44.,34.,44.))+.22*(mudk-vL.y)); vMud=max(smoothstep(.0,.22,mudk*.95-smoothstep(.15,1.05,vL.y)*1.15+(sp-.5)*.8-.2*upk),fly*step(vL.y,.35+mudk*.95)*step(.12,mudk)*.85*(1.-smoothstep(.25,.7,upk)*step(.05,.62-vn(vL*vec3(9.,9.,9.)+5.))))*(kd==5.||kd==7.?.15:1.)*(kd>1.5&&kd<6.5?.6:1.); }
-    if(uGSnow.x*lay>.02&&kd!=5.&&gl_FrontFacing) vSnow=clamp((uGSnow.x*lay*1.7-.5*nz-1.5*(1.-smoothstep(.3,.8,upk)))*3.5,0.,1.)*step(.06,max(vC.r,max(vC.g,vC.b))+vC.a);`,
+    if(uGSnow.x*lay>.02&&kd!=5.&&gl_FrontFacing) vSnow=clamp((uGSnow.x*lay*1.7-.5*nz-1.5*(1.-smoothstep(.3,.8,upk)))*3.5,0.,1.)*step(.06,max(vC.r,max(vC.g,vC.b))+vC.a);
+    ${glass ? '' : 'if(uSeat>.5&&kd!=1.){ float cab=step(abs(vL.x),.85)*smoothstep(2.1,1.6,length(vViewPosition)); vDust*=1.-(kept>.5?.9:.4)*cab; vMud*=1.-cab; vSnow*=1.-cab; }'}`,
     );
   if (glass)
     f = f.replace(
@@ -416,7 +421,8 @@ export class Models {
       N = new Float32Array(n * 3),
       C = new Float32Array(n * 4),
       M = new Float32Array(n * 4),
-      idx: number[][] = lods.map(() => []);
+      idx = lods.map((l, z) => new Uint32Array(src.reduce((k, { part, from }) => k + (l < from && z < 2 ? 0 : part.geo[Math.min(l, part.geo.length - 1)].index!.count), 0))),
+      full = lods.map(() => 0);
     const v3 = new THREE.Vector3(),
       nm = new THREE.Matrix3(),
       col = new THREE.Color(),
@@ -487,7 +493,10 @@ export class Models {
           const x = ix.getX(i),
             y = ix.getX(i + 1),
             w = ix.getX(i + 2);
-          if (clear[x] + clear[y] + clear[w] < 2) idx[z].push(o + x, o + y, o + w);
+          if (clear[x] + clear[y] + clear[w] > 1) continue;
+          idx[z][full[z]++] = o + x;
+          idx[z][full[z]++] = o + y;
+          idx[z][full[z]++] = o + w;
         }
       }
       o += k;
@@ -504,25 +513,26 @@ export class Models {
     const weld = function* (l: number): Steps<Float32Array> {
       if (l < 1) return P;
       const Q = P.slice(),
-        best = new Map<number, number>(),
+        best = new Ids(n),
         key = new Float64Array(n);
       let v = 0;
       for (const [e, { part, mat }] of src.entries()) {
         const a = part.geo[0].attributes.position,
-          c = part.cells[Math.min(l, part.cells.length) - 1],
+          /* what moves has no grid of its own */ cells = part.cells.length ? part.cells : src[0].part.cells,
+          c = cells[Math.min(l, cells.length) - 1],
           thin = yield* slim(part.geo[0]);
         for (let i = 0; i < a.count; i++) {
           if (pause(i)) yield;
           const j = v + i,
             k = (key[j] = thin[i] ? -1 - j : (mat ? e + 1 : 0) * 2 ** 36 + square(a.getX(i), a.getY(i), a.getZ(i), c)),
             b = best.get(k);
-          if (b === undefined || out(j) > out(b)) best.set(k, j);
+          if (b < 0 || out(j) > out(b)) best.set(k, j);
         }
         v += a.count;
       }
       for (let j = 0; j < n; j++) {
         if (pause(j)) yield;
-        const b = best.get(key[j])!;
+        const b = best.get(key[j]);
         if (M[j * 4 + 2] === 5 && M[b * 4 + 2] !== 5) under[l][j] = 1;
         for (let q = 0; q < 3; q++) Q[j * 3 + q] = P[b * 3 + q];
       }
@@ -543,13 +553,12 @@ export class Models {
       for (const [k, v] of Object.entries(at)) g.setAttribute(k, v);
       const U = under[lods[z]];
       let k = 0;
-      for (let i = 0; i < ix.length; i += 3) {
+      for (let i = 0; i < full[z]; i += 3) {
         if (pause(i / 3)) yield;
         if (U[ix[i]] && U[ix[i + 1]] && U[ix[i + 2]]) continue;
         for (let q = 0; q < 3; q++) ix[k++] = ix[i + q];
       }
-      ix.length = k;
-      g.setIndex(ix);
+      g.setIndex(new THREE.BufferAttribute(n < 65535 ? Uint16Array.from(ix.subarray(0, k)) : ix.slice(0, k), 1));
       yield;
       g.computeBoundingSphere();
       g.computeBoundingBox();
@@ -783,8 +792,9 @@ function* slim(g: THREE.BufferGeometry): Steps<Uint8Array> {
     ix = g.index!;
   for (let i = 0; i < ix.count; i += 3) {
     if (pause(i / 3)) yield;
-    const t = [0, 1, 2].map((q) => ix.getX(i + q)),
-      l = t.map((j, q) => Math.hypot(a.getX(j) - a.getX(t[(q + 1) % 3]), a.getY(j) - a.getY(t[(q + 1) % 3]), a.getZ(j) - a.getZ(t[(q + 1) % 3])));
+    const t = [ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)];
+    if (a.getY(t[0]) <= 1.2) continue;
+    const l = t.map((j, q) => Math.hypot(a.getX(j) - a.getX(t[(q + 1) % 3]), a.getY(j) - a.getY(t[(q + 1) % 3]), a.getZ(j) - a.getZ(t[(q + 1) % 3])));
     if (Math.min(...l) < 0.014 && Math.max(...l) > 0.2 && t.every((j) => a.getY(j) > 1.2 && g.attributes.aM.getZ(j) === 0)) for (const j of t) r[j] = 1;
   }
   return r;
@@ -798,7 +808,7 @@ function* clustered(g: THREE.BufferGeometry, c: number): Steps<THREE.BufferGeome
     N = p.count;
   const rep = new Uint32Array(N),
     cs = new Float64Array(N),
-    map = new Map<number, number>(),
+    map = new Ids(N),
     side = (v: number) => Math.round(v * 1.2) + 1;
   const thin = yield* slim(g);
   yield;
@@ -812,21 +822,25 @@ function* clustered(g: THREE.BufferGeometry, c: number): Steps<THREE.BufferGeome
     }
     const k = cs[i] * 4096 + (((side(n.getX(i)) * 3 + side(n.getY(i))) * 3 + side(n.getZ(i))) * 8 + m.getZ(i)) * 16 + ((col.getX(i) * 9) | 0),
       r = map.get(k);
-    if (r === undefined) map.set(k, i);
-    rep[i] = r ?? i;
+    if (r < 0) map.set(k, i);
+    rep[i] = r < 0 ? i : r;
   }
   const ix = g.index!,
-    o: number[] = [];
+    o = new Uint32Array(ix.count);
+  let n3 = 0;
   for (let i = 0; i < ix.count; i += 3) {
     if (pause(i / 3)) yield;
     const a = rep[ix.getX(i)],
       b = rep[ix.getX(i + 1)],
       d = rep[ix.getX(i + 2)];
-    if (cs[a] !== cs[b] && cs[b] !== cs[d] && cs[a] !== cs[d]) o.push(a, b, d);
+    if (cs[a] === cs[b] || cs[b] === cs[d] || cs[a] === cs[d]) continue;
+    o[n3++] = a;
+    o[n3++] = b;
+    o[n3++] = d;
   }
   const r = new THREE.BufferGeometry();
   for (const k of Object.keys(g.attributes)) r.setAttribute(k, g.attributes[k]);
-  r.setIndex(o);
+  r.setIndex(new THREE.BufferAttribute(N < 65535 ? Uint16Array.from(o.subarray(0, n3)) : o.slice(0, n3), 1));
   r.boundingSphere = g.boundingSphere;
   r.boundingBox = g.boundingBox;
   return r;
