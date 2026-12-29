@@ -110,7 +110,8 @@ export function create(g: Game): System {
     bridgeT = 0,
     jam = 0,
     /** neither door has room: until when he waits for it, and when he was told */ tight = 0,
-    told = -9;
+    told = -9,
+    /** black for a moment, he gets out at an end of the car */ dark = false;
   const decks = new Set<object>(),
     hitAt = new WeakMap<object, number>();
   function blast(c: Car) {
@@ -262,7 +263,7 @@ export function create(g: Game): System {
   };
   const noRoom = () => {
     lock = g.time + 0.3;
-    g.ui.toast(['No room at the doors']);
+    g.ui.toast(['No room at the doors'], undefined, false, true);
   };
   const ROUND = 0.5;
   /** The door he can get to, the nearer one first, round the end of the car where there is room, and how far that is. */
@@ -316,6 +317,7 @@ export function create(g: Game): System {
     way = { c, out: false, side: go?.side ?? side, t: 0, step: 'walk', end: go?.end, most: go ? 1.6 + go.far / 1.5 : undefined };
   }
   function getOut(c: Car) {
+    if (dark) return;
     const [bx, bz] = beside(c),
       sd = c.spec.seat[0] >= -0.05 ? 1 : -1,
       side = stand(c, sd * bx, bz) ? sd : stand(c, -sd * bx, bz) ? -sd : 0;
@@ -329,6 +331,16 @@ export function create(g: Game): System {
         return noRoom();
       }
       told = -9;
+      if (whole && !g.ui.black) {
+        dark = true;
+        void g.ui.fade(1, 0.18).then(() => {
+          dark = false;
+          exitWait = false;
+          if (x.player === c && spot(c)) api.exit();
+          void g.ui.fade(0, 0.3);
+        });
+        return;
+      }
       drop();
       H0(c);
       api.exit();
@@ -927,7 +939,7 @@ export function create(g: Game): System {
           (I.pressed('KeyF') || (I.pressed('KeyE') && !g.interact.current && !c.box)) /* there it is the next gear */ &&
           (g.time > lock || (B && !B.out && B.t > 1)) /* pressed while he still sits down: right after it */
         )
-          if (!exitWait || !tight) {
+          if (!dark && (!exitWait || !tight)) {
             exitWait = !exitWait;
             tight = 0;
           }
