@@ -1,9 +1,15 @@
+import { Loads } from './loads';
 import * as THREE from 'three';
+import { PAINT } from './paint';
+import { KINDS, SURFACE } from './surface';
 import type { Game, VehicleKind } from '../core/types';
+import { Ids } from '../core/bare';
 import { picture } from '../core/picture';
+import { atOnce, inSteps, pause, type Steps } from '../core/steps';
 import { blank, level } from '../core/plain';
 import { ajar, cutDoors, DOORS, hinge, REAR, TURN_NORMAL, TURN_PLACE } from './doors';
 import { LINK, link } from './links';
+import { Move, MOVES, pose } from './moves';
 import { plates } from './plates';
 import type { Sway } from './cabin';
 import { Riders } from './riders';
@@ -40,12 +46,15 @@ export interface Model {
   fork: { parts: Part[]; pos: THREE.Vector3; axis: THREE.Vector3 } | null;
   wheel: Wheel | null;
   /** arms and springs that go along with the wheels */ links: { part: Part; use: number[] }[];
+  /** wing, flaps and lamps that move or shine by themselves */ moves: { part: Part; use: number[] }[];
   heads: THREE.Vector3[];
   tails: THREE.Vector3[];
   tris: number;
   far: Far;
 }
+/** 1 while the player looks out of a closed car: dust, mud and snow of its outside then stay off the dashboard, and clouds of dust out of the cab */ export const SEAT = { value: 0 };
 const HOOK = (glass: boolean) => (s: THREE.WebGLProgramParametersWithUniforms) => {
+  s.uniforms.uSeat = SEAT;
   s.vertexShader = s.vertexShader
     .replace(
       '#include <common>',
@@ -57,45 +66,53 @@ const HOOK = (glass: boolean) => (s: THREE.WebGLProgramParametersWithUniforms) =
     .replace(
       '#include <common>',
       `#include <common>
+    uniform float uSeat;
     varying vec4 vC; varying vec4 vM; flat varying vec4 vA; flat varying vec4 vB; varying vec3 vL; float vDust; float lampOn(float n){ return mod(floor(floor(vB.y+.5)/n),2.); } /* 1 head lamps, 2 and 4 the two sides of the indicators, 8 reverse */
     float vh(vec3 p){ p=fract(p*.3183099+vec3(.1,.17,.13)); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
-    float vn(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(vh(i),vh(i+vec3(1,0,0)),f.x),mix(vh(i+vec3(0,1,0)),vh(i+vec3(1,1,0)),f.x),f.y),mix(mix(vh(i+vec3(0,0,1)),vh(i+vec3(1,0,1)),f.x),mix(vh(i+vec3(0,1,1)),vh(i+vec3(1,1,1)),f.x),f.y),f.z); }`,
+    float vn(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(vh(i),vh(i+vec3(1,0,0)),f.x),mix(vh(i+vec3(0,1,0)),vh(i+vec3(1,1,0)),f.x),f.y),mix(mix(vh(i+vec3(0,0,1)),vh(i+vec3(1,0,1)),f.x),mix(vh(i+vec3(0,1,1)),vh(i+vec3(1,1,1)),f.x),f.y),f.z); }${glass ? '' : SURFACE.pars}`,
     )
     .replace(
       '#include <map_fragment>',
       `
-    float pk=floor(vA.a/8.+.0005), fa=max(vA.a-8.*pk,0.), mudk=floor(pk/16.)/15., lay=1.-mod(pk,16.)/15.; /* +8 per step of snow brushed off, +128 per step of mud */ float kept=step(3.5,fa); vec3 bc=vM.z>.5&&vM.z<1.5?(fa>1.5&&kept<.5&&abs(vL.z)>.86&&vL.y<.93?vec3(.72,.7,.64):vA.rgb):vC.rgb; float dst=max(0.,fa-2.*floor(fa*.5+.005)); /* a hair more: 4 comes in as 3.9999 on some points, and a spotless car would be all dust there */ /* taxi: +2, white wings; well-kept car: +4, no rust, glossy */
+    float pk=floor(vA.a/8.+.0005), fa=max(vA.a-8.*pk,0.), mudk=floor(pk/16.)/15., lay=1.-mod(pk,16.)/15.; /* +8 per step of snow brushed off, +128 per step of mud */ float kept=step(3.5,fa)*step(fa,5.5); vec3 bc=vM.z>.5&&vM.z<1.5?((fa>5.5?vL.y<.655||(vL.y>.955&&vL.z>1.33*vL.y-3.25):fa>1.5&&kept<.5&&abs(vL.z)>.86&&vL.y<.93)?vec3(.72,.7,.64):vA.rgb):vC.rgb; float dst=max(0.,fa-2.*floor(fa*.5+.005)); /* a hair more: 4 comes in as 3.9999 on some points, and a spotless car would be all dust there */ /* taxi: +2, white wings; +6, a yellow band and tailgate on white; well-kept car: +4, no rust, glossy */
     #ifdef USE_MAP
-      vec4 tx=texture2D(map,vMapUv); if(vM.z<6.5) tx.rgb=mix(tx.rgb,vec3(1.),kept*.85*step(.1,abs(vM.w-1.25))); /* 1.25: a line between panels */ bc*=mix(vec3(1.),tx.rgb,vC.a); diffuseColor.a*=mix(1.,tx.a,vC.a);
+      vec4 tx=texture2D(map,vMapUv); tx.rgb=mix(tx.rgb,vec3(1.),kept*step(.1,abs(vM.w-1.25))); /* 1.25: a line between panels */ bc*=mix(vec3(1.),tx.rgb,vC.a); diffuseColor.a*=mix(1.,tx.a,vC.a);
       if(vM.w>1.5&&vM.z>.5&&vM.z<1.5) bc*=mix(vec3(1.),vC.rgb,vC.a*(1.-.85*kept)); /* distant versions: paint shading baked into the corners */
     #endif
-    float kd=floor(vM.z+.5);
-    if(kd==2.&&vC.a<.5){ float fl=.5+.5*sin(vL.x*330.), cl=.5+.5*sin(vL.y*95.); bc=mix(vec3(.16,.18,.2),vec3(.93,.95,.95),.25+.6*fl*(.55+.45*cl)); } /* fluted lens over a bowl */
-    else if(kd==2.){ float fl=.5+.5*sin(vL.x*330.); bc*=.62+.42*fl; }
-    else if(kd==3.){ vec2 q=abs(fract(vL.xy*46.)-.5); bc*=.55+.75*smoothstep(.48,.1,max(q.x,q.y)); }
-    else if(kd==4.||kd==6.) bc*=.72+.4*(.5+.5*sin(vL.y*300.));
+    float kd=floor(vM.z+.5); if(kd==8.&&vM.w<.9) kd=9.+floor(4.5-4.*vM.w); /* 10 to 13 */
+    float fine=smoothstep(2.6,.9,fwidth(vL.x+vL.y)*800.); /* ribs of the lamp glass, 8 mm, gone before they flicker */ if(kd==2.&&kept>.5); else if(kd==2.&&vC.a<.5){ float fl=.5+.5*fine*sin(vL.x*800.), cl=.5+.5*sin(vL.y*95.); bc=mix(vec3(.3,.32,.34),vec3(.95,.97,.97),.25+.6*fl*(.55+.45*cl)); } /* fluted lens over a bowl */
+    else if(kd==2.) bc*=.86+.2*fine*sin(vL.x*800.);
+    else if(kd==3.){ vec2 q=abs(fract(vL.xy*130.)-.5); bc*=mix(1.,.55+.8*smoothstep(.48,.1,max(q.x,q.y)),fine); }
+    else if(kd==4.||kd==6.) bc*=.92+.2*fine*sin(vL.y*800.);
     float nz=vn(vL*3.1)*.6+vn(vL*11.)*.4; vec3 upv=(viewMatrix*vec4(0.,1.,0.,0.)).xyz; float upk=clamp(dot(normalize(vNormal),upv),0.,1.);
-    float run=vn(vL*vec3(13.,1.1,13.)), lowk=smoothstep(1.0,.2,vL.y); /* thick low down, runs on the sides */
-    vDust=clamp(dst*((.12+.5*upk+.3*(1.-upk)*smoothstep(.5,.8,run))*mix(1.,smoothstep(.1,.4,dst),kept)+1.05*lowk*lowk)*(.45+1.1*nz),0.,.8); if(max(vC.r,max(vC.g,vC.b))<.06) vDust*=.5; /* rubber sheds it */ if(kd==5.) vDust*=.22; else if(kd==7.) vDust*=.5; else if(kd>1.5&&kd<6.5) vDust*=.55;
+    float run=vn(vL*vec3(31.,1.6,31.)), lowk=smoothstep(1.0,.2,vL.y); /* thick low down, runs on the sides */
+    vDust=clamp(dst*((.12+.5*upk+.13*(1.-upk)*smoothstep(.5,.8,run))*mix(1.,smoothstep(.1,.4,dst),kept)+1.05*lowk*lowk)*(.45+1.1*nz),0.,.8); if(max(vC.r,max(vC.g,vC.b))<.06) vDust*=.38; /* rubber sheds it */ if(kd==5.) vDust*=.22; else if(kd==7.) vDust*=.5; else if(kd>1.5&&kd<6.5) vDust*=.35;
     float vMud=0., vSnow=0.; if(mudk>.01){ float sp=vn(vL*vec3(7.,5.,7.)+3.)*.55+vn(vL*vec3(23.,17.,23.))*.45; float fly=smoothstep(.66,.74,vn(vL*vec3(44.,34.,44.))+.22*(mudk-vL.y)); vMud=max(smoothstep(.0,.22,mudk*.95-smoothstep(.15,1.05,vL.y)*1.15+(sp-.5)*.8-.2*upk),fly*step(vL.y,.35+mudk*.95)*step(.12,mudk)*.85*(1.-smoothstep(.25,.7,upk)*step(.05,.62-vn(vL*vec3(9.,9.,9.)+5.))))*(kd==5.||kd==7.?.15:1.)*(kd>1.5&&kd<6.5?.6:1.); }
-    if(uGSnow.x*lay>.02&&kd!=5.&&gl_FrontFacing) vSnow=clamp((uGSnow.x*lay*1.7-.5*nz-1.5*(1.-smoothstep(.3,.8,upk)))*3.5,0.,1.)*step(.06,max(vC.r,max(vC.g,vC.b))+vC.a);`,
+    if(uGSnow.x*lay>.02&&kd!=5.&&gl_FrontFacing) vSnow=clamp((uGSnow.x*lay*1.7-.5*nz-1.5*(1.-smoothstep(.3,.8,upk)))*3.5,0.,1.)*step(.06,max(vC.r,max(vC.g,vC.b))+vC.a);
+    ${glass ? '' : 'if(uSeat>.5&&kd!=1.){ float cab=step(abs(vL.x),.85)*smoothstep(2.1,1.6,length(vViewPosition)); vDust*=1.-(kept>.5?.9:.4)*cab; vMud*=1.-cab; vSnow*=1.-cab; }'}`,
     );
   if (glass)
     f = f.replace(
       '#include <color_fragment>',
       `
-    diffuseColor.a*=vM.w*(1.-vB.w); diffuseColor.rgb=mix(bc,vec3(.36,.28,.2),vDust*.6); if(vM.z<.5){ float fr=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),3.5); diffuseColor.a=max(diffuseColor.a,(.2+.62*fr)*(1.-vB.w)); } diffuseColor.a=max(diffuseColor.a,vDust*.42*(1.-vB.w)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.09,.06,.037),vMud*.8); diffuseColor.a=max(diffuseColor.a,vMud*.8*(1.-vB.w)); float sg=clamp(uGSnow.x*smoothstep(.72,1.,lay)*(.35+1.6*smoothstep(.1,.45,upk))*1.6-.8*nz,0.,1.)*(1.-vB.w); vSnow=sg; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.82,.85,.9),sg); diffuseColor.a=max(diffuseColor.a,sg*.96);
+    diffuseColor.a*=vM.w*(1.-vB.w); diffuseColor.rgb=mix(bc,vec3(.36,.28,.2),vDust*.6); if(vM.z<.5&&vM.w<.2){ diffuseColor.rgb*=.1; diffuseColor.a*=.3; } else if(vM.z<.5){ float fr=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),3.5); diffuseColor.a=max(diffuseColor.a,(.2+.62*fr)*(1.-vB.w)); } diffuseColor.a=max(diffuseColor.a,vDust*.42*(1.-vB.w)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.09,.06,.037),vMud*.8); diffuseColor.a=max(diffuseColor.a,vMud*.8*(1.-vB.w)); float sg=clamp(uGSnow.x*smoothstep(.72,1.,lay)*(.35+1.6*smoothstep(.1,.45,upk))*1.6-.8*nz,0.,1.)*(1.-vB.w); vSnow=sg; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.82,.85,.9),sg); diffuseColor.a=max(diffuseColor.a,sg*.96);
     float ck=smoothstep(.3,.8,vB.x); if(ck>0.){ vec3 cp=vL-vec3(.25*sign(vL.x),1.1,vL.z>0.?vL.z:vL.z); float an=atan(cp.y,cp.x+vL.z*.6)*6.; float rr=length(vec2(cp.x+vL.z*.35,cp.y))*9.; float w=vn(vL*14.); float c1=abs(fract(an+w*1.3)-.5), c2=abs(fract(rr+w*2.)-.5); float ln=max(smoothstep(.05,.0,c1),smoothstep(.06,.0,c2)*step(.45,vn(vL*5.))); ln*=ck; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.75),ln); diffuseColor.a=max(diffuseColor.a,ln*.75*(1.-vB.w)); }`,
     );
   else
     f = f.replace(
       '#include <color_fragment>',
       `
-    if(vM.z>.5&&vM.z<1.5){ float sc=smoothstep(.86-.42*vB.x,.95-.3*vB.x,vn(vL*vec3(2.6,4.,2.1)+vec3(vn(vL*5.),vn(vL*6.+3.),vn(vL*5.5+7.))*1.6)*.55+vn(vL*13.)*.28+vn(vL*37.)*.17); bc=mix(bc,vec3(.09,.075,.06),sc*smoothstep(.05,.7,vB.x)); bc*=1.-.32*vB.x*nz;
-      float hl=vn(vL*vec3(5.,150.,2.2)+7.)*vn(vL*vec3(2.,9.,1.7)+3.); bc=mix(bc,vec3(.62,.6,.56),smoothstep(.62,.72,hl)*.5*(1.-kept)); /* hairline scratches */
-      float cp=vn(vL*42.)*vn(vL*6.+11.); bc=mix(bc,vec3(.16,.09,.05),smoothstep(.62,.68,cp+.1*lowk)*.85*(1.-kept)); /* stone chips */ }
-    if(!gl_FrontFacing&&kd!=7.){ bc=vL.y>.38?vec3(.30,.27,.23)*(.8+.3*nz):vec3(.03); vDust*=.2; } /* the back of a panel seen from inside: lining */
-    bc=mix(bc,vec3(.40,.305,.21)*(.75+.5*nz),vDust); bc=mix(bc,vec3(.1,.066,.04)*(.6+.8*nz),vMud); bc=mix(bc,vec3(.83,.86,.91),vSnow); bc=mix(bc,mix(vec3(.018),vec3(.13,.06,.03),smoothstep(.5,.75,nz)),vB.w); diffuseColor.rgb=bc;`,
+    if(vM.z>.5&&vM.z<1.5){ float sc=smoothstep(.86-.42*vB.x,.95-.3*vB.x,vn(vL*vec3(2.6,4.,2.1)+vec3(vn(vL*5.),vn(vL*6.+3.),vn(vL*5.5+7.))*1.6)*.55+vn(vL*13.)*.28+vn(vL*37.)*.17); bc=mix(bc,vec3(.09,.075,.06),sc*smoothstep(.05,.7,vB.x)); bc*=1.-.32*vB.x*nz; ${PAINT.coat}
+      float hl=vn(vec3(vL.x*7.,vL.y*260.+vL.z*22.,vL.z*3.)+7.)*vn(vL*vec3(2.,9.,1.7)+3.); bc=mix(bc,vec3(.5,.49,.46),smoothstep(.62,.74,hl)*.26*(1.-kept)); /* hairline scratches */
+      float cp=vn(vL*150.)*vn(vL*31.+5.), hitk=max(smoothstep(.5,.24,vL.y),smoothstep(1.75,2.1,vL.z)*smoothstep(.9,.6,vL.y)); bc=mix(bc,vec3(.13,.085,.055),smoothstep(.70,.76,cp+.16*hitk)*.8*(1.-kept)); /* stone chips: a few millimetres, on the nose and along the sills */ }
+    ${SURFACE.colour}
+    if(!gl_FrontFacing&&kd!=7.&&kd!=11.){ bc=vL.y>.38?(kept>.5?vec3(.034,.032,.031):vec3(.30,.27,.23))*(.8+.3*nz):vec3(.03); vDust*=.2; } /* the back of a panel seen from inside: lining */
+    if(kept>.5&&kd!=7.&&kd!=11.&&kd!=9.&&(kd!=1.||!gl_FrontFacing)){ float cd=length(vViewPosition), lit=gl_FrontFacing?upk:clamp(-dot(normalize(vNormal),upv),0.,1.); bc+=vec3(.040,.038,.036)*(.75+.5*nz)*(1.-.85*lit)*(kd==5.||!gl_FrontFacing?smoothstep(2.4,1.3,cd):smoothstep(1.5,1.,cd))*smoothstep(.13,.03,max(bc.r,bc.g)); } /* light thrown back from floor and seats, for who sits inside: a black roof is never without shape */
+    float cav=1.; /* dust lies in the shade of seams and hollows too */
+    #ifdef USE_ROUGHNESSMAP
+      cav=mix(1.,texture2D(roughnessMap,vRoughnessMapUv).r,vC.a);
+    #endif
+    bc=mix(bc,vec3(.40,.305,.21)*(.75+.5*nz)*cav,vDust); bc=mix(bc,vec3(.1,.066,.04)*(.6+.8*nz),vMud); bc=mix(bc,vec3(.83,.86,.91),vSnow); bc=mix(bc,mix(vec3(.018),vec3(.13,.06,.03),smoothstep(.5,.75,nz)),vB.w); diffuseColor.rgb=bc;`,
     );
   f = f
     .replace(
@@ -104,7 +121,12 @@ const HOOK = (glass: boolean) => (s: THREE.WebGLProgramParametersWithUniforms) =
     #ifdef USE_ROUGHNESSMAP
       roughnessFactor*=mix(1.,texture2D(roughnessMap,vRoughnessMapUv).g,vC.a);
     #endif
-    if(kept>.5&&vM.z>.5&&vM.z<1.5) roughnessFactor=.1; /* clear coat */
+    gRaw=roughnessFactor;
+    #ifdef USE_ROUGHNESSMAP
+    gAO=mix(1.,mix(texture2D(roughnessMap,vRoughnessMapUv).r,1.,.25*kept),vC.a);
+    #endif
+    if(kept>.5&&kd==5.){ roughnessFactor=mix(.8,.52,step(.1,max(vC.r,vC.g))); gAO=mix(mix(.85,.55,smoothstep(1.3,2.4,length(vViewPosition))),gAO,.3*vC.a); } /* leather and cloth: the picture is too coarse for what is seen from a hand's breadth */
+    if(kept>.5&&vM.z>.5&&vM.z<1.5) roughnessFactor=.5; /* the coat under the varnish (paint.ts) */
     roughnessFactor=mix(mix(mix(mix(roughnessFactor,1.,vDust),.62,vMud),.95,vSnow),.95,vB.w); roughnessFactor=clamp(roughnessFactor,.05,1.);`,
     )
     .replace(
@@ -113,18 +135,22 @@ const HOOK = (glass: boolean) => (s: THREE.WebGLProgramParametersWithUniforms) =
     #ifdef USE_METALNESSMAP
       metalnessFactor*=mix(1.,texture2D(metalnessMap,vMetalnessMapUv).b,vC.a);
     #endif
-    if(kept>.5&&vM.z>.5&&vM.z<1.5) metalnessFactor=.3;
+    if(kept>.5&&vM.z>.5&&vM.z<1.5) metalnessFactor=.12; else if(kd==9.) metalnessFactor=0.;
     metalnessFactor*=1.-max(max(vDust,vB.w),max(vMud,vSnow));`,
     )
     .replace(
       '#include <emissivemap_fragment>',
-      'if(vM.z>1.5){ if(vM.z<2.5) totalEmissiveRadiance+=vec3(1.,.9,.72)*lampOn(1.)*7.; else if(vM.z<3.5) totalEmissiveRadiance+=vec3(1.,.03,.015)*vB.z*4.5; else if(vM.z<4.5) totalEmissiveRadiance+=vec3(1.,.36,.03)*lampOn(vL.x>0.?2.:4.)*5.; else if(vM.z>5.5&&vM.z<6.5) totalEmissiveRadiance+=vec3(1.,.97,.9)*lampOn(8.)*3.5; }',
+      'if(kd==12.) totalEmissiveRadiance+=vec3(1.,.9,.72)*lampOn(1.)*2.5; if(vM.z>1.5){ if(vM.z<2.5) totalEmissiveRadiance+=vec3(1.,.9,.72)*lampOn(1.)*7.; else if(vM.z<3.5) totalEmissiveRadiance+=vec3(1.,.03,.015)*vB.z*4.5; else if(vM.z<4.5) totalEmissiveRadiance+=vec3(1.,.36,.03)*lampOn(vL.x>0.?2.:4.)*5.; else if(vM.z>5.5&&vM.z<6.5) totalEmissiveRadiance+=vec3(1.,.97,.9)*lampOn(8.)*3.5; }',
     );
   if (!glass)
     f = f.replace(
       '#include <normal_fragment_maps>',
-      '#include <normal_fragment_maps>\n    if(!gl_FrontFacing) normal=nonPerturbedNormal; /* no picture relief on the lining side */',
+      '#include <normal_fragment_maps>\n    if(!gl_FrontFacing) normal=nonPerturbedNormal; /* no picture relief on the lining side */' + SURFACE.normal,
     );
+  f = f
+    .replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + (glass ? '#define GLASS\n' : '') + PAINT.pars)
+    .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n' + PAINT.set.replace('LEAST', glass ? '-1.' : '.5'))
+    .replace('#include <opaque_fragment>', PAINT.over + '\n#include <opaque_fragment>');
   s.fragmentShader = f;
 };
 const HB = HOOK(false),
@@ -144,18 +170,21 @@ export interface Wheel {
   axis: THREE.Vector3;
   up: THREE.Vector3;
   r: number;
+  /** gauges in the model: for each panel its place, how far it looks up and to his left */ panels?: number[];
 }
 export class Models {
   riders!: Riders;
   map = new Map<string, Model>();
   /** files that really loaded */ ok = new Set<string>();
   private mats = new Map<string, THREE.MeshStandardMaterial>();
+  loads = new Loads();
   driver!: THREE.BufferGeometry;
   plain!: THREE.MeshStandardMaterial;
   /** picture sheet shared by all: rugs, painted boards, sacks */ private kit: THREE.Texture | null = null;
   constructor(private g: Game) {}
   async init() {
     this.riders = new Riders(this.g);
+    const roof = this.loads.init(this.g);
     void this.riders.init();
     this.plain = this.material(null, null, null, false, false);
     this.driver = figure();
@@ -168,19 +197,34 @@ export class Models {
       () => null,
     );
     await Promise.all([...new Set(Object.values(SPECS).flatMap((s) => (s.late ? [] : [s.file])))].map((f) => this.load(f)));
+    await roof;
   }
-  /** Fetches and builds one file. */
-  async load(f: string) {
-    if (this.map.has(f)) return;
+  private busy = new Map<string, Promise<void>>();
+  /** one after the other: what is built shares a few notes */ private line: Promise<unknown> = Promise.resolve();
+  /** files somebody waits for */ private asked = new Set<string>();
+  /** Fetches and builds one file. While somebody plays, in many small steps; `soon`: nobody waits for it yet, so the steps are smaller still. */
+  load(f: string, soon = false) {
+    if (this.map.has(f)) return Promise.resolve();
+    if (!soon) this.asked.add(f);
+    let p = this.busy.get(f);
+    if (!p) this.busy.set(f, (p = this.fetch(f).finally(() => (this.busy.delete(f), this.asked.delete(f)))));
+    return p;
+  }
+  private async fetch(f: string) {
     const spec = Object.values(SPECS).find((s) => s.file === f)!;
-    const m = await this.g.assets.model(`vehicles/${f}.glb`);
-    try {
-      this.map.set(f, this.build(m ? m.scene : standIn(spec), spec));
-      if (m) this.ok.add(f);
-    } catch (e) {
-      console.error('vehicle model', f, e);
-      this.map.set(f, this.build(standIn(spec), spec));
-    }
+    const m = await this.g.assets.model(`vehicles/${f}.glb`),
+      make = (o: THREE.Object3D) => (this.g.started ? inSteps(this.build(o, spec), () => (this.asked.has(f) ? 0.45 : 0.25)) : atOnce(this.build(o, spec)));
+    const mine = this.line.then(async () => {
+      try {
+        this.map.set(f, await make(m ? m.scene : standIn(spec)));
+        if (m) this.ok.add(f);
+      } catch (e) {
+        console.error('vehicle model', f, e);
+        this.map.set(f, await make(standIn(spec)));
+      }
+    });
+    this.line = mine.catch(() => {});
+    await mine;
   }
   /** Another body for the same type now and then, only where its file is there. */
   vary(k: VehicleKind, r = Math.random()): Look {
@@ -198,7 +242,7 @@ export class Models {
   }
   /** One drawing program for all bodies and one for all glass, whichever pictures a part has and whether it is one car or a row (see core/plain.ts): a part without a picture gets one of a single dot, and a single car is a row of one. */
   private material(map: THREE.Texture | null, rm: THREE.Texture | null, nm: THREE.Texture | null, glass: boolean, blendMap: boolean) {
-    const k = [map?.uuid, rm?.uuid, nm?.uuid, glass, blendMap, this.single].join();
+    const k = [map?.uuid, rm?.uuid, nm?.uuid, glass, blendMap, this.single, this.fine].join();
     let m = this.mats.get(k);
     if (m) return m;
     const dots = glass ? {} : { map: map ?? blank(), roughnessMap: rm ?? blank(), metalnessMap: rm ?? blank(), normalMap: nm ?? level() };
@@ -214,7 +258,7 @@ export class Models {
     m.onBeforeCompile = glass ? glassHook : bodyHook;
     const ck = glass ? 'vg' : 'vb';
     m.customProgramCacheKey = () => ck;
-    m.shadowSide = glass || blendMap || this.single ? THREE.FrontSide : THREE.BackSide;
+    m.shadowSide = glass || blendMap || this.single ? THREE.FrontSide : this.fine ? THREE.DoubleSide /* open shells: seen from one side only, the sun shone through the nose */ : THREE.BackSide;
     this.g.engine.adoptMaterial(m);
     this.mats.set(k, m);
     return m;
@@ -222,9 +266,10 @@ export class Models {
   /** Bakes meshes into merged geometries, one per texture set. */
   /** The big trucks have a closed cab: seen from the seat its panels stay open. */
   private single = false;
+  private fine = false;
   /** The Corolla: some triangles of the seal above its windscreen face the wrong way. */
   private low = false;
-  private merge(meshes: { m: THREE.Mesh; mat: THREE.Matrix4 }[], lods: number[]): Part[] {
+  private *merge(meshes: { m: THREE.Mesh; mat: THREE.Matrix4 }[], lods: number[]): Steps<Part[]> {
     const sets = new Map<
       string,
       {
@@ -292,12 +337,14 @@ export class Models {
                       ? 6
                       : nm === 'kit'
                         ? 7
-                        : 0;
+                        : (KINDS[nm] ?? 0);
+        const more = kind > 9 ? kind - 9 : 0; /* one digit is all there is for the kind (doors.ts): 10 and up go as 8, told apart by the fourth number */
         const rough = mt.roughness,
           metal = mt.metalness,
           c = mt.color,
           use = mt.map ? 1 : 0;
         for (let i = 0; i < a.position.count; i++) {
+          if (pause(i)) yield;
           const o = v + i;
           p.fromBufferAttribute(a.position, i).applyMatrix4(mat);
           p.toArray(P, o * 3);
@@ -311,10 +358,11 @@ export class Models {
             U[o * 2 + 1] = a.uv.getY(i);
           }
           put(C, o * 4, c.r, c.g, c.b, use);
-          put(M, o * 4, rough, metal, kind, s.glass ? mt.opacity : nm === 'paintline' ? 1.25 : 1);
+          put(M, o * 4, rough, metal, more ? 8 : kind, s.glass ? mt.opacity : nm === 'paintline' ? 1.25 : 1 - more / 4);
         }
         const n = g.index ? g.index.count : a.position.count;
         for (let i = 0; i < n; i += 3) {
+          if (pause(i / 3)) yield;
           const t = (j: number) => v + (g.index ? g.index.getX(i + j) : i + j);
           I[q++] = t(0);
           I[q++] = t(flip ? 2 : 1);
@@ -345,7 +393,9 @@ export class Models {
       g.setIndex(new THREE.BufferAttribute(I, 1));
       g.computeBoundingSphere();
       g.computeBoundingBox();
-      out.push({ cells: lods, geo: [g, ...lods.map((c) => cluster(g, c))], mat: this.material(s.map, s.rm, s.nm, s.glass, s.blend), glass: s.glass });
+      const geo = [g];
+      for (const c of lods) geo.push(yield* clustered(g, c));
+      out.push({ cells: lods, geo, mat: this.material(s.map, s.rm, s.nm, s.glass, s.blend), glass: s.glass });
     }
     return out;
   }
@@ -364,14 +414,15 @@ export class Models {
   }
   private px = new Map<string, Uint8ClampedArray>();
   /** Joins parts into one geometry per LOD. Texture colour, roughness and metalness go into the vertices. */
-  private bake(src: { part: Part; mat?: THREE.Matrix4; from: number }[], lods: number[]) {
+  private *bake(src: { part: Part; mat?: THREE.Matrix4; from: number }[], lods: number[]): Steps<THREE.BufferGeometry[]> {
     let n = 0;
     for (const e of src) n += e.part.geo[0].attributes.position.count;
     const P = new Float32Array(n * 3),
       N = new Float32Array(n * 3),
       C = new Float32Array(n * 4),
       M = new Float32Array(n * 4),
-      idx: number[][] = lods.map(() => []);
+      idx = lods.map((l, z) => new Uint32Array(src.reduce((k, { part, from }) => k + (l < from && z < 2 ? 0 : part.geo[Math.min(l, part.geo.length - 1)].index!.count), 0))),
+      full = lods.map(() => 0);
     const v3 = new THREE.Vector3(),
       nm = new THREE.Matrix3(),
       col = new THREE.Color(),
@@ -393,6 +444,7 @@ export class Models {
         return (w(uv.y) * 256 + w(uv.x)) * 4;
       };
       for (let i = 0; i < k; i++) {
+        if (pause(i)) yield;
         const j = o + i;
         v3.fromBufferAttribute(a.position, i);
         if (mat) v3.applyMatrix4(mat);
@@ -407,7 +459,7 @@ export class Models {
           G = a.aC.getY(i),
           B = a.aC.getZ(i),
           ro = a.aM.getX(i),
-          me = a.aM.getY(i);
+          me = kind === KINDS.tyre ? 0 : a.aM.getY(i);
         if (use) {
           const q = at(i);
           col.setRGB(tx[q] / 255, tx[q + 1] / 255, tx[q + 2] / 255, THREE.SRGBColorSpace);
@@ -422,6 +474,10 @@ export class Models {
           }
           if (m.transparent && tx[q + 3] < 128) clear[i] = 1;
           if (rt) {
+            const s = paint ? 1 : 0.2 + (0.8 * rt[q]) / 255; /* the shade in corners, which the near version takes from the picture */
+            R *= s;
+            G *= s;
+            B *= s;
             ro *= rt[q + 1] / 255;
             me *= rt[q + 2] / 255;
           }
@@ -429,16 +485,20 @@ export class Models {
         put(C, j * 4, R, G, B, use ? 1 : 0);
         put(M, j * 4, ro, me, kind, 2);
       }
-      lods.forEach((l, z) => {
-        if (l < from && z < 2) return;
+      for (const [z, l] of lods.entries()) {
+        if (l < from && z < 2) continue;
         const ix = part.geo[Math.min(l, part.geo.length - 1)].index!;
         for (let i = 0; i < ix.count; i += 3) {
+          if (pause(i / 3)) yield;
           const x = ix.getX(i),
             y = ix.getX(i + 1),
             w = ix.getX(i + 2);
-          if (clear[x] + clear[y] + clear[w] < 2) idx[z].push(o + x, o + y, o + w);
+          if (clear[x] + clear[y] + clear[w] > 1) continue;
+          idx[z][full[z]++] = o + x;
+          idx[z][full[z]++] = o + y;
+          idx[z][full[z]++] = o + w;
         }
-      });
+      }
       o += k;
     }
     // Simplified versions: all corners in one grid cell move to its outermost corner, so no seams open between panels.
@@ -449,25 +509,31 @@ export class Models {
       R[2] = Math.max(R[2], Math.abs(P[i * 3 + 2]));
     }
     const out = (j: number) => Math.max(Math.abs(P[j * 3]) / R[0], Math.abs(P[j * 3 + 1] - R[1]) / R[1], Math.abs(P[j * 3 + 2]) / R[2]);
-    const weld = (l: number) => {
+    /* lining that would come to lie in the skin itself, and show through it as grey patches */ const under = [0, 1, 2].map(() => new Uint8Array(n));
+    const weld = function* (l: number): Steps<Float32Array> {
       if (l < 1) return P;
       const Q = P.slice(),
-        best = new Map<number, number>(),
+        best = new Ids(n),
         key = new Float64Array(n);
       let v = 0;
-      src.forEach(({ part, mat }, e) => {
+      for (const [e, { part, mat }] of src.entries()) {
         const a = part.geo[0].attributes.position,
-          c = part.cells[Math.min(l, part.cells.length) - 1];
+          /* what moves has no grid of its own */ cells = part.cells.length ? part.cells : src[0].part.cells,
+          c = cells[Math.min(l, cells.length) - 1],
+          thin = yield* slim(part.geo[0]);
         for (let i = 0; i < a.count; i++) {
+          if (pause(i)) yield;
           const j = v + i,
-            k = (key[j] = (mat ? e + 1 : 0) * 2 ** 36 + square(a.getX(i), a.getY(i), a.getZ(i), c)),
+            k = (key[j] = thin[i] ? -1 - j : (mat ? e + 1 : 0) * 2 ** 36 + square(a.getX(i), a.getY(i), a.getZ(i), c)),
             b = best.get(k);
-          if (b === undefined || out(j) > out(b)) best.set(k, j);
+          if (b < 0 || out(j) > out(b)) best.set(k, j);
         }
         v += a.count;
-      });
+      }
       for (let j = 0; j < n; j++) {
-        const b = best.get(key[j])!;
+        if (pause(j)) yield;
+        const b = best.get(key[j]);
+        if (M[j * 4 + 2] === 5 && M[b * 4 + 2] !== 5) under[l][j] = 1;
         for (let q = 0; q < 3; q++) Q[j * 3 + q] = P[b * 3 + q];
       }
       return Q;
@@ -478,18 +544,29 @@ export class Models {
         aC: new THREE.BufferAttribute(C, 4),
         aM: new THREE.BufferAttribute(M, 4),
       },
-      pos = new Map(lods.map((l) => [l, new THREE.BufferAttribute(weld(l), 3)]));
-    return idx.map((ix, z) => {
+      pos = new Map<number, THREE.BufferAttribute>(),
+      all: THREE.BufferGeometry[] = [];
+    for (const l of lods) if (!pos.has(l)) pos.set(l, new THREE.BufferAttribute(yield* weld(l), 3));
+    for (const [z, ix] of idx.entries()) {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', pos.get(lods[z])!);
       for (const [k, v] of Object.entries(at)) g.setAttribute(k, v);
-      g.setIndex(ix);
+      const U = under[lods[z]];
+      let k = 0;
+      for (let i = 0; i < full[z]; i += 3) {
+        if (pause(i / 3)) yield;
+        if (U[ix[i]] && U[ix[i + 1]] && U[ix[i + 2]]) continue;
+        for (let q = 0; q < 3; q++) ix[k++] = ix[i + q];
+      }
+      g.setIndex(new THREE.BufferAttribute(n < 65535 ? Uint16Array.from(ix.subarray(0, k)) : ix.slice(0, k), 1));
+      yield;
       g.computeBoundingSphere();
       g.computeBoundingBox();
-      return g;
-    });
+      all.push(g);
+    }
+    return all;
   }
-  private far(body: Part[], fork: Part[], wheels: WheelInfo[], wheelParts: Model['wheelParts'], links: Model['links']): Far {
+  private *far(body: Part[], fork: Part[], wheels: WheelInfo[], wheelParts: Model['wheelParts'], links: Model['links'], moves: Model['moves']): Steps<Far> {
     // body parts first and in order: dents are copied over by offset
     const src: { part: Part; mat?: THREE.Matrix4; from: number }[] = [...body, ...fork].filter((p) => !p.glass).map((part) => ({ part, from: 0 }));
     for (const w of wheels)
@@ -497,19 +574,16 @@ export class Models {
         if (e.group === w.group && !e.part.glass)
           src.push({ part: e.part, mat: new THREE.Matrix4().compose(w.pos, w.left ? new THREE.Quaternion() : _flip, _one), from: 2 });
     for (const { part, use } of links) for (let i = 0; i < use.length / LINK; i++) src.push({ part, mat: link(use, i, [], new THREE.Matrix4()), from: 0 });
+    for (const { part } of moves) if (!part.glass) src.push({ part, from: 0 });
     const groups = [...new Set(wheelParts.map((e) => e.group))];
-    return {
-      body: this.bake(src, [1, 2, 1]),
-      wheels: groups.map((group) => ({
-        group,
-        geo: this.bake(
-          wheelParts.filter((e) => e.group === group).map((e) => ({ part: e.part, from: 0 })),
-          [1],
-        )[0],
-      })),
-    };
+    const far: Far = { body: yield* this.bake(src, [1, 2, 1]), wheels: [] };
+    for (const group of groups) {
+      const own = wheelParts.filter((e) => e.group === group).map((e) => ({ part: e.part, from: 0 }));
+      far.wheels.push({ group, geo: (yield* this.bake(own, [1]))[0] });
+    }
+    return far;
   }
-  private build(src: THREE.Object3D, spec: Spec): Model {
+  private *build(src: THREE.Object3D, spec: Spec): Steps<Model> {
     if (/^(truck|jingle|tanker)$/.test(spec.file) && !src.getObjectByName('steering_wheel')) {
       src.add(cab(spec));
     }
@@ -527,11 +601,12 @@ export class Models {
       return r;
     };
     this.single = /^(truck|jingle|tanker)/.test(spec.file);
+    this.fine = /^(bugatti|urus|utopia|patrol|wagon|hiace|hatch|canter)$/.test(spec.file);
     this.low = spec.file === 'corolla';
-    const special = (o: THREE.Object3D) => /^(wheel_|fork|steering_wheel|link_)/.test(o.name);
+    const special = (o: THREE.Object3D) => /^(wheel_|fork|steering_wheel|link_|move_)/.test(o.name);
     const I = new THREE.Matrix4();
     const L = spec.cells ?? [0.055, 0.13];
-    const body = this.merge(meshes(src, I, special), L);
+    const body = yield* this.merge(meshes(src, I, special), L);
     const wn: THREE.Object3D[] = [];
     src.traverse((o) => {
       if (/^wheel_/.test(o.name) && !/^wheel_/.test(o.parent?.name ?? '')) wn.push(o);
@@ -562,7 +637,7 @@ export class Models {
       if (gi < 0) {
         gi = known.push({ w, r, tri }) - 1;
         const flip = new THREE.Matrix4().makeRotationY(left ? 0 : Math.PI);
-        for (const part of this.merge(
+        for (const part of yield* this.merge(
           list.map((e) => ({ m: e.m, mat: flip.clone().multiply(e.mat) })),
           [0.03, 0.09],
         ))
@@ -577,7 +652,7 @@ export class Models {
       fork = {
         pos: pos.clone(),
         axis: new THREE.Vector3(0, 1, 0).applyQuaternion(q),
-        parts: this.merge(
+        parts: yield* this.merge(
           meshes(fo, I, (o) => /^wheel_/.test(o.name)),
           L,
         ),
@@ -587,21 +662,26 @@ export class Models {
     const so = src.getObjectByName('steering_wheel');
     if (so) {
       rel(so).decompose(pos, q, sc);
-      const ps = this.merge(meshes(so, new THREE.Matrix4().makeTranslation(-pos.x, -pos.y, -pos.z)), []);
+      const ps = yield* this.merge(meshes(so, new THREE.Matrix4().makeTranslation(-pos.x, -pos.y, -pos.z)), []);
       if (ps[0]) {
-        wheel = { part: ps[0], pos: pos.clone(), ...tilt(ps[0].geo[0]) };
+        const use = so.userData.use as number[] | undefined;
+        wheel = { part: ps[0], pos: pos.clone(), ...tilt(ps[0].geo[0]), panels: Array.isArray(use) ? use : undefined };
       }
     }
     const links: Model['links'] = [];
-    src.traverse((o) => {
-      if (/^link_/.test(o.name) && Array.isArray(o.userData.use))
-        for (const part of this.merge(meshes(o, I), [])) links.push({ part, use: o.userData.use as number[] });
-    });
+    const named: THREE.Object3D[] = [];
+    src.traverse((o) => void (Array.isArray(o.userData.use) && named.push(o)));
+    for (const o of named)
+      if (/^link_/.test(o.name)) for (const part of yield* this.merge(meshes(o, I), [])) links.push({ part, use: o.userData.use as number[] });
+    const moves: Model['moves'] = [];
+    for (const o of named)
+      if (/^move_/.test(o.name)) for (const part of yield* this.merge(meshes(o, I), [])) moves.push({ part, use: o.userData.use as number[] });
     const box = new THREE.Box3();
     for (const p of body) box.union(p.geo[0].boundingBox!);
     const lamps = (k: number) => {
       const s = [new THREE.Vector3(), new THREE.Vector3()],
-        n = [0, 0];
+        n = [0, 0],
+        all: THREE.Vector3[] = [];
       for (const p of [...body, ...(fork?.parts ?? [])]) {
         const a = p.geo[0].attributes;
         for (let i = 0; i < a.position.count; i++)
@@ -613,14 +693,18 @@ export class Models {
             s[j].y += a.position.getY(i);
             s[j].z += z;
             n[j]++;
+            all.push(new THREE.Vector3().fromBufferAttribute(a.position as THREE.BufferAttribute, i));
           }
       }
       const r = s.filter((_, i) => n[i]).map((v, i) => v.divideScalar(n.filter((x) => x)[i]));
       if (r.length === 2 && Math.abs(r[0].x - r[1].x) < 0.25) return [r[0].add(r[1]).multiplyScalar(0.5)];
+      /* two lamps on one side: the glow stands on one of them, not between them */ for (const v of r) v.copy(all.reduce((a, b) => (b.distanceToSquared(v) < a.distanceToSquared(v) ? b : a)));
       return r;
     };
+    yield;
     let heads = lamps(2),
       tails = lamps(3);
+    yield;
     const hx = (box.max.x - box.min.x) / 2;
     if (!heads.length) heads = spec.bike ? [new THREE.Vector3(0, 0.85, box.max.z)] : [1, -1].map((s) => new THREE.Vector3(s * hx * 0.75, 0.65, box.max.z));
     if (!tails.length) tails = spec.bike ? [new THREE.Vector3(0, 0.7, box.min.z)] : [1, -1].map((s) => new THREE.Vector3(s * hx * 0.75, 0.7, box.min.z));
@@ -628,19 +712,20 @@ export class Models {
     tails.forEach((h) => (h.z -= 0.08));
     let tris = 0;
     for (const p of body) tris += p.geo[0].index!.count / 3;
-    const far = this.far(body, fork?.parts ?? [], wheels, wheelParts, links),
+    const far = yield* this.far(body, fork?.parts ?? [], wheels, wheelParts, links, moves),
       hw = spec.open ? spec.size[0] / 2 : Math.min(hx, spec.size[0] / 2 + 0.05),
       doors = [DOORS[spec.file], REAR[spec.file]].filter((d) => d);
     if (doors.length)
       for (const p of body) {
-        const { geo, mark } = cutDoors(p.geo[0], doors, hw, this.single);
+        const { geo, mark } = yield* cutDoors(p.geo[0], doors, hw, this.single);
         if (!mark) continue;
+        yield;
         hinge(geo, mark, doors, hw);
         p.own = p.geo[0].attributes.position.count;
         p.geo[0] = geo;
         for (const l of p.geo) for (const k of Object.keys(geo.attributes)) l.setAttribute(k, geo.attributes[k]);
       }
-    return { far, spec, box, hw, hl: (box.max.z - box.min.z) / 2, body, wheels, wheelParts, fork, wheel, links, heads, tails, tris };
+    return { far, spec, box, hw, hl: (box.max.z - box.min.z) / 2, body, wheels, wheelParts, fork, wheel, links, moves, heads, tails, tris };
   }
 }
 /** Four numbers into a list. `set([...])` makes and throws away a list each time, half a million times for all vehicles. */
@@ -697,7 +782,25 @@ function cab(s: Spec) {
 /** Number of the grid cube of size c that holds a corner, 12 bits for each way. A number is found again many times faster than a text. */
 const square = (x: number, y: number, z: number, c: number) => ((Math.round(x / c) + 2048) * 4096 + Math.round(y / c) + 2048) * 4096 + Math.round(z / c) + 2048;
 /** Vertex clustering for distant versions. */
-export function cluster(g: THREE.BufferGeometry, c: number) {
+const _slim = new WeakMap<THREE.BufferGeometry, Uint8Array>();
+/** Corners of long thin tubes, as on a roof rack: they keep their place in the far versions, where a grid would swallow them. */
+function* slim(g: THREE.BufferGeometry): Steps<Uint8Array> {
+  let r = _slim.get(g);
+  if (r) return r;
+  _slim.set(g, (r = new Uint8Array(g.attributes.position.count)));
+  const a = g.attributes.position,
+    ix = g.index!;
+  for (let i = 0; i < ix.count; i += 3) {
+    if (pause(i / 3)) yield;
+    const t = [ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)];
+    if (a.getY(t[0]) <= 1.2) continue;
+    const l = t.map((j, q) => Math.hypot(a.getX(j) - a.getX(t[(q + 1) % 3]), a.getY(j) - a.getY(t[(q + 1) % 3]), a.getZ(j) - a.getZ(t[(q + 1) % 3])));
+    if (Math.min(...l) < 0.014 && Math.max(...l) > 0.2 && t.every((j) => a.getY(j) > 1.2 && g.attributes.aM.getZ(j) === 0)) for (const j of t) r[j] = 1;
+  }
+  return r;
+}
+export const cluster = (g: THREE.BufferGeometry, c: number) => atOnce(clustered(g, c));
+function* clustered(g: THREE.BufferGeometry, c: number): Steps<THREE.BufferGeometry> {
   const p = g.attributes.position as THREE.BufferAttribute,
     n = g.attributes.normal as THREE.BufferAttribute,
     m = g.attributes.aM as THREE.BufferAttribute,
@@ -705,26 +808,39 @@ export function cluster(g: THREE.BufferGeometry, c: number) {
     N = p.count;
   const rep = new Uint32Array(N),
     cs = new Float64Array(N),
-    map = new Map<number, number>(),
+    map = new Ids(N),
     side = (v: number) => Math.round(v * 1.2) + 1;
+  const thin = yield* slim(g);
+  yield;
   for (let i = 0; i < N; i++) {
+    if (pause(i)) yield;
     cs[i] = square(p.getX(i), p.getY(i), p.getZ(i), c);
+    if (thin[i]) {
+      cs[i] = -1 - i;
+      rep[i] = i;
+      continue;
+    }
     const k = cs[i] * 4096 + (((side(n.getX(i)) * 3 + side(n.getY(i))) * 3 + side(n.getZ(i))) * 8 + m.getZ(i)) * 16 + ((col.getX(i) * 9) | 0),
       r = map.get(k);
-    if (r === undefined) map.set(k, i);
-    rep[i] = r ?? i;
+    if (r < 0) map.set(k, i);
+    rep[i] = r < 0 ? i : r;
   }
   const ix = g.index!,
-    o: number[] = [];
+    o = new Uint32Array(ix.count);
+  let n3 = 0;
   for (let i = 0; i < ix.count; i += 3) {
+    if (pause(i / 3)) yield;
     const a = rep[ix.getX(i)],
       b = rep[ix.getX(i + 1)],
       d = rep[ix.getX(i + 2)];
-    if (cs[a] !== cs[b] && cs[b] !== cs[d] && cs[a] !== cs[d]) o.push(a, b, d);
+    if (cs[a] === cs[b] || cs[b] === cs[d] || cs[a] === cs[d]) continue;
+    o[n3++] = a;
+    o[n3++] = b;
+    o[n3++] = d;
   }
   const r = new THREE.BufferGeometry();
   for (const k of Object.keys(g.attributes)) r.setAttribute(k, g.attributes[k]);
-  r.setIndex(o);
+  r.setIndex(new THREE.BufferAttribute(N < 65535 ? Uint16Array.from(o.subarray(0, n3)) : o.slice(0, n3), 1));
   r.boundingSphere = g.boundingSphere;
   r.boundingBox = g.boundingBox;
   return r;
@@ -867,6 +983,10 @@ export class Visual {
   private fork: THREE.Group | null = null;
   private sw: THREE.Mesh | null = null;
   private arms: { mesh: THREE.InstancedMesh; use: number[] }[] = [];
+  private flaps: { mesh: THREE.InstancedMesh; use: number[] }[] = [];
+  /** how far each moving part is turned and lifted, 0 to 1 (moves.ts) */ turn = new Float32Array(MOVES);
+  lift = new Float32Array(MOVES);
+  /** the lamps with a switch of their own */ private own = new THREE.InstancedBufferAttribute(new Float32Array(4), 4);
   driver: THREE.InstancedMesh;
   lod = -1;
   cargo = new THREE.Object3D();
@@ -934,6 +1054,12 @@ export class Visual {
       this.root.add(m);
       this.arms.push({ mesh: m, use });
     }
+    for (const { part, use } of model.moves) {
+      const m = one(inst(part.geo[0], this.a, use[10] === Move.Lamps ? this.own : this.b), part.mat);
+      m.castShadow = m.receiveShadow = true;
+      this.root.add(m);
+      this.flaps.push({ mesh: m, use });
+    }
     this.farLods = model.far.body.slice(0, 2).map((g) => inst(g));
     this.far = one(this.farLods[0], ms.plain);
     this.far.receiveShadow = true;
@@ -989,14 +1115,22 @@ export class Visual {
     D.matrixWorldNeedsUpdate = true;
   }
   taxi = false;
+  private roof: THREE.Mesh | null = null;
+  /** Ties a load on the roof (loads.ts), or takes it off. */
+  carry(m: THREE.Mesh | null) {
+    if (this.roof) this.root.remove(this.roof);
+    this.roof = m;
+    if (m) this.root.add(m);
+  }
   private extra: THREE.Mesh | null = null;
   private plate: THREE.Mesh | null = null;
   top = new THREE.Vector3();
   /** Number plates, a roof sign for taxis, a light bar for the police. */
   dress(kind: VehicleKind) {
     this.taxi = kind === 'taxi';
+    this.carry(null);
     if (this.plate) this.root.remove(this.plate);
-    this.plate = plates(this.model.spec.file, this.taxi);
+    this.plate = plates(this.model.spec.file, this.taxi || this.model.spec.file === 'hiace'); /* those that carry people for money: yellow */
     if (this.plate) {
       this.plate.visible = this.lod <= 0;
       this.root.add(this.plate);
@@ -1023,7 +1157,7 @@ export class Visual {
   state(dust: number, damage: number, head: number, tail: number, burnt: number, mud = 0, bare = 0) {
     dust = Math.max(0.02, dust);
     head += ajar(this.open);
-    if (this.taxi) dust += 2;
+    if (this.taxi) dust += this.model.spec.file === 'wagon' ? 6 : 2;
     else if (this.model.spec.file === 'surf' || this.model.spec.kept) dust += 4;
     dust += 8 * Math.round(bare * 15) + 128 * Math.round(mud * 15);
     const a = this.a.array,
@@ -1033,6 +1167,7 @@ export class Visual {
       a[3] !== this.a4.array[3] ||
       Math.abs(b[0] - damage) > 0.005 ||
       b[1] !== head ||
+      (this.flaps.length && this.own.array[1] !== (this.turn[Move.Lamps] > 0.5 ? 1 : 0)) ||
       Math.abs(b[2] - tail) > 0.01 ||
       Math.abs(b[3] - burnt) > 0.01
     ) {
@@ -1044,6 +1179,10 @@ export class Visual {
       for (let i = 0; i < WHEELS; i++) {
         this.a4.array.set(a, i * 4);
         this.b4.array.set(b, i * 4);
+      }
+      if (this.flaps.length) {
+        this.own.array.set([damage, this.turn[Move.Lamps] > 0.5 ? 1 : 0, 0, burnt]);
+        this.own.needsUpdate = true;
       }
       this.a.needsUpdate = this.b.needsUpdate = this.a4.needsUpdate = this.b4.needsUpdate = true;
     }
@@ -1064,7 +1203,7 @@ export class Visual {
       p.mesh.visible = near;
       p.mesh.castShadow = sh === 2 || (sh === 1 && p.mesh === this.main);
     }
-    for (const w of [...this.wm, ...this.arms]) {
+    for (const w of [...this.wm, ...this.arms, ...this.flaps]) {
       w.mesh.visible = near;
       w.mesh.castShadow = sh === 2;
     }
@@ -1079,6 +1218,7 @@ export class Visual {
       this.far.boundingSphere = this.far.geometry.boundingSphere;
     }
     this.driver.castShadow = sh === 2;
+    if (this.roof) this.roof.castShadow = sh > 0;
     if (this.plate) this.plate.visible = near;
     if (this.extra) {
       this.extra.visible = l < 2;
@@ -1117,6 +1257,7 @@ export class Visual {
         for (let i = 0; i < mesh.count; i++) mesh.setMatrixAt(i, link(use, i, this.drop, _m));
         mesh.instanceMatrix.needsUpdate = true;
       }
+    for (const { mesh, use } of this.flaps) if (mesh.visible) pose(mesh, use, this.turn[use[10]], this.lift[use[10]]);
     if (this.sw?.visible && m.wheel) this.sw.quaternion.setFromAxisAngle(m.wheel.axis, steer * TURNS);
   }
   /** Pushes body vertices near p (root space) along dir. */
@@ -1218,6 +1359,8 @@ export class Visual {
     this.driver.visible = false;
     this.spinA.fill(0);
     this.drop.fill(0);
+    this.turn.fill(0);
+    this.lift.fill(0);
     this.lod = -1;
     for (const c of [...this.cargo.children]) this.cargo.remove(c);
   }

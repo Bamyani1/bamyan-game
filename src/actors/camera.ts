@@ -807,7 +807,7 @@ export class Camera implements CameraRig {
       cam.position.y += 0.07;
       this.dry();
       this.look(yaw, this.sp);
-      this.setFov(damp(this.fov, s.vehicle ? 66 + Math.min(10, v * 0.35) * (1 - this.scope) - 30 * this.scope : 68 - 26 * this.scope, 6 + 8 * this.scope, dt));
+      this.setFov(damp(this.fov, s.vehicle ? 66 + Math.min(10, v * 0.35) * (1 - this.scope) - 30 * this.scope : 68 - 26 * this.scope, 6 + 8 * this.scope, dt), s.vehicle ? 0.12 : 0.2);
       this.base = this.fov;
       this.snap = false;
       this.applyShake(dt);

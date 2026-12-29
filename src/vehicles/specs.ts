@@ -1,3 +1,4 @@
+import type { Skills } from './special';
 import type { VehicleKind, Surface } from '../core/types';
 export interface Spec {
   file: string;
@@ -14,6 +15,8 @@ export interface Spec {
   lag?: number;
   /** share of the usual time his arm needs to turn the wheel */ quick?: number;
   /** how much of the push the axle arms carry, so that the nose moves less: 0.3 */ squat?: number;
+  /** what it can do beside driving (special.ts) */ skills?: Skills;
+  /** below 1 the body rocks on longer before it is calm */ damp?: number;
   /** a light open car, felt more: the view answers more to speed, pull and landings, and it throws more dust */ wild?: boolean;
   steer: number;
   grip: number;
@@ -46,6 +49,13 @@ export interface Spec {
   /** where flames come out behind: height and z */ pipe?: [number, number];
   /** Space is no handbrake here but stops it at once, against all physics: m/s2, and at speed as many more as it drives m/s */ halt?: number;
   /** it helps its driver on loose ground: all four wheels pull alike, and the gas eases off as soon as the tail comes out */ calm?: boolean;
+  /** Shift lets the tail hang out: how far on tar and on loose ground, rad; the pace it settles at in a tight bend, m/s; and how fast it spins on the spot, rad/s */ drift?: {
+    tar: number;
+    loose: number;
+    pace: number;
+    spot?: number;
+  };
+  /** narrow bucket seats: so much of the sway in bends and under the brakes is left */ snug?: number;
   /** its file is fetched only when somebody asks for the car */ late?: boolean;
   /** clean and glossy, without rust or scratches */ kept?: boolean;
   /** grid of the distant versions, finer for thin tubes */ cells?: [number, number];
@@ -110,7 +120,7 @@ const hilux: Spec = {
 /** Blue-violet of the Surf; its lower half is silver in every colour. */
 export const SURF_BLUE = 0x1a1f63;
 /** Bodies that share the base type (and with it the sound) of another vehicle. */
-export type Look = VehicleKind | 'wagon' | 'jeep' | 'surf' | 'minibus' | 'jingle' | 'tanker' | 'cargo' | 'tractor' | 'bicycle' | 'trailer' | 'roller' | 'buggy' | 'bugatti' | 'urus' | 'utopia' | 'patrol';
+export type Look = VehicleKind | 'wagon' | 'jeep' | 'surf' | 'minibus' | 'hiace' | 'hatch' | 'canter' | 'jingle' | 'tanker' | 'cargo' | 'tractor' | 'bicycle' | 'trailer' | 'roller' | 'buggy' | 'bugatti' | 'urus' | 'utopia' | 'patrol';
 export const BASE: Record<Look, VehicleKind> = {
   corolla: 'corolla',
   taxi: 'taxi',
@@ -124,6 +134,9 @@ export const BASE: Record<Look, VehicleKind> = {
   jeep: 'hilux',
   surf: 'hilux',
   minibus: 'van',
+  hiace: 'van',
+  hatch: 'corolla',
+  canter: 'truck',
   jingle: 'truck',
   tanker: 'truck',
   cargo: 'zarang',
@@ -137,12 +150,7 @@ export const BASE: Record<Look, VehicleKind> = {
   utopia: 'corolla',
   patrol: 'hilux',
 };
-export const SPECS: Record<Look, Spec> = {
-  corolla,
-  taxi: { ...corolla, colors: [0xd8a11c] },
-  hilux,
-  police: { ...hilux, power: 125e3, force: 9000, top: 44, colors: [0x24503a] },
-  van: {
+const van: Spec = {
     change: 0.3,
     file: 'van',
     mass: 1700,
@@ -168,7 +176,13 @@ export const SPECS: Record<Look, Spec> = {
     cabin: [-2.1, 1.75],
     belt: 1.15,
     colors: [0xe0ddd2, 0xd2cfc4, 0xa9b0b4, 0xb8b09a, 0x6b7f8c],
-  },
+  };
+export const SPECS: Record<Look, Spec> = {
+  corolla,
+  taxi: { ...corolla, colors: [0xe8ae20] },
+  hilux,
+  police: { ...hilux, power: 125e3, force: 9000, top: 44, colors: [0x24503a] },
+  van,
   truck: {
     lag: 0.22,
     change: 0.5,
@@ -257,12 +271,12 @@ export const SPECS: Record<Look, Spec> = {
   wagon: {
     ...corolla,
     file: 'wagon',
-    mass: 1220,
-    size: [1.65, 1.45, 4.2, 0.292, 0.7, 1.3, -1.13],
-    seat: [0.35, 0.46, -0.05],
+    mass: 1130,
+    size: [1.68, 1.42, 4.39, 0.305, 0.695, 1.332, -1.093],
+    seat: [0.36, 0.44, 0.02],
     cargo: [0, 0.75, -1.5],
-    cabin: [-1.95, 0.95],
-    belt: 0.87,
+    cabin: [-1.95, 1.0],
+    belt: 0.95,
   },
   jeep: {
     ...hilux,
@@ -304,6 +318,36 @@ export const SPECS: Record<Look, Spec> = {
     belt: 1.15,
     colors: [SURF_BLUE, SURF_BLUE, SURF_BLUE, 0xe4e2da, 0x1f3a2c, 0x9a9da0, 0x5e1719],
   },
+  /** small Japanese hatchback of the 2000s, in the bright colours they come in */ hatch: {
+    ...corolla,
+    file: 'hatch',
+    mass: 960,
+    force: 3950,
+    power: 57e3,
+    brake: 8.25,
+    grip: 0.98,
+    top: 44,
+    clear: 0.19,
+    size: [1.66, 1.515, 3.62, 0.288, 0.722, 1.175, -1.215],
+    seat: [0.34, 0.44, 0.06],
+    cargo: [0, 0.75, -1.45],
+    cabin: [-1.7, 1.0],
+    belt: 0.97,
+    colors: [0xa8141a, 0xa8141a, 0x86a81c, 0x1c98a4, 0x1f4c98, 0xd8d6d0, 0xd8d6d0, 0xaeb2b6],
+  },
+  hiace: {
+    ...van,
+    file: 'hiace',
+    grip: 0.90,
+    mass: 1830,
+    clear: 0.32,
+    size: [1.69, 1.985, 4.66, 0.335, 0.7, 1.475, -1.115],
+    seat: [0.4, 0.8, 1.22],
+    cargo: [0, 0.75, -1.85],
+    cabin: [-2.1, 2.0],
+    belt: 1.29,
+    colors: [0xe4e0d4, 0xe4e0d4, 0xdedbd0, 0xc9cbc8, 0xb9c4c6],
+  },
   minibus: {
     lag: 0.18,
     change: 0.42,
@@ -333,6 +377,27 @@ export const SPECS: Record<Look, Spec> = {
     colors: [0xe8e3d2, 0xdcd8ca, 0xc9d3d6, 0xe0d3a8],
   },
 } as Record<Look, Spec>;
+/** light truck with a painted steel bed */ SPECS.canter = {
+  ...SPECS.truck,
+  file: 'canter',
+  mass: 3600,
+  comY: 0.84,
+  roll: 0.9,
+  comZ: -0.1,
+  force: 10200,
+  power: 88e3,
+  top: 27,
+  steer: 0.68,
+  rest: 0.38,
+  hp: 240,
+  clear: 0.42,
+  size: [2.2, 2.68, 7.1, 0.42, 0.86, 2.26, -1.74],
+  seat: [0.45, 1.1, 2.15],
+  cargo: [0, 1.05, -0.9],
+  cabin: [-3.4, 3.3],
+  belt: 1.4,
+  colors: [0x1d4a94, 0x1d4a94, 0x1f6a78, 0x9c2a1c, 0xd8d4c8, 0x276b45, 0xc08a1c],
+};
 SPECS.jingle = { ...SPECS.truck, file: 'jingle', colors: [0x9c2a1c, 0x1c4f7c, 0x1f6a4a, 0xb8862c] };
 SPECS.tanker = { ...SPECS.truck, file: 'tanker', colors: [0x3f6f8f, 0xc9c5b4, 0x8a3a24] };
 SPECS.cargo = {
@@ -425,6 +490,15 @@ SPECS.buggy = {
 /** Bugatti Chiron. Real: 1995 kg, 1103 kW, all four wheels driven, 0 to 100 in 2.4 s. Its springs are softer and stand higher than the real ones, for the tracks here, and it stops gaining at 320 km/h. It brakes harder than any real car, because the roads here are short. */
 SPECS.bugatti = {
   file: 'bugatti',
+  drift: { tar: 0.6, loose: 0.7, pace: 19 },
+  skills: {
+    start: 'leap',
+    wing: true,
+    modes: [
+      { name: 'Road', about: 'The wing rises with the speed and brakes with him.', up: 0 },
+      { name: 'Top speed', about: 'Low body, flat wing, up to 420 km/h. It needs a long road.', up: -0.05, top: 116.7, pull: 2, loose: 0.94 },
+    ],
+  },
   late: true,
   kept: true,
   calm: true,
@@ -441,18 +515,19 @@ SPECS.bugatti = {
   awd: true,
   change: 0.06,
   lag: 0.12,
-  squat: 0.55,
+  squat: 0.2,
+  damp: 0.7,
   steer: 0.58,
   grip: 1.3,
   k: 24,
   rest: 0.27,
   travel: 0.17,
-  roll: 0.8,
+  roll: 1.05,
   hp: 160,
   clear: 0.19,
   gears: [24, 37, 50, 64, 79, 94],
   size: [2.04, 1.25, 4.54, 0.358, 0.872, 1.329, -1.387],
-  seat: [0.37, 0.225, -0.02],
+  seat: [0.37, 0.325, -0.02],
   cargo: [0, 0.75, 1.5],
   cabin: [-0.55, 1.3],
   belt: 0.92,
@@ -470,6 +545,15 @@ SPECS.bugatti = {
 /** Lamborghini Urus made ready for rough ground, 10 cm higher, on knobbly tyres and with a loaded roof. Real: 2200 kg, 478 kW, all four wheels driven, 0 to 100 in 3.6 s, 305 km/h; these tyres and the roof cost it some of that. */
 SPECS.urus = {
   file: 'urus',
+  drift: { tar: 0.52, loose: 0.72, pace: 16 },
+  skills: {
+    start: 'leap',
+    modes: [
+      { name: 'Road', about: 'The body is low, and it holds best on tar.', up: -0.06, firm: 1.07, loose: 0.94 },
+      { name: 'Sand', about: 'The body is high, and it holds best on sand and gravel.', up: 0.06, firm: 0.95, loose: 1.1 },
+      { name: 'Snow', about: 'Soft on the gas. It holds best on snow and ice.', up: 0.02, firm: 0.95, loose: 0.97, snow: 1.35 },
+    ],
+  },
   late: true,
   kept: true,
   calm: true,
@@ -486,19 +570,20 @@ SPECS.urus = {
   awd: true,
   change: 0.09,
   lag: 0.13,
-  squat: 0.55,
+  squat: 0.1,
+  damp: 0.65,
   steer: 0.64,
   grip: 1.1,
   loose: 1.22,
   k: 22,
   rest: 0.32,
   travel: 0.25,
-  roll: 0.82,
+  roll: 1.0,
   hp: 200,
   clear: 0.32,
   gears: [15, 24, 34, 45, 58, 74],
   size: [1.98, 2.28, 5.1, 0.42, 0.868, 1.502, -1.501],
-  seat: [0.38, 0.7, 0],
+  seat: [0.38, 0.76, 0],
   cargo: [0, 0.95, -1.75],
   cabin: [-1.7, 1.1],
   belt: 1.2,
@@ -508,6 +593,15 @@ SPECS.urus = {
 SPECS.utopia = {
   ...SPECS.bugatti,
   file: 'utopia',
+  drift: { tar: 0.8, loose: 0.85, pace: 17, spot: 2.5 },
+  skills: {
+    start: 'burn',
+    flaps: true,
+    modes: [
+      { name: 'Road', about: 'It holds the road. Hold {Shift} to drift.', up: 0 },
+      { name: 'Drift', about: 'The tail comes round by itself when you steer and give gas.', up: -0.015, drift: true },
+    ],
+  },
   mass: 1450,
   comY: 0.38,
   comZ: -0.14,
@@ -522,18 +616,21 @@ SPECS.utopia = {
   k: 26,
   hp: 140,
   gears: [21, 31, 42, 54, 67, 81, 98],
-  size: [2.04, 1.22, 4.6, 0.36, 0.852, 1.397, -1.397],
-  seat: [0.37, 0.225, -0.06],
-  cargo: [0, 0.72, 1.55],
+  size: [2.04, 1.18, 4.6, 0.36, 0.852, 1.397, -1.397],
+  seat: [0.37, 0.245, -0.06],
+  cargo: [0, 0.68, 1.55],
   cabin: [-0.5, 1.2],
-  belt: 0.87,
-  pipe: [0.7, -2.26],
+  belt: 0.83,
+  /* the roof is a finger's breadth above his hair */ snug: 0.15,
+  pipe: [0.692, -2.32],
   /* none of the Bugatti's paints */ colors: [0xb4ff00, 0xff2d00, 0x5a0fff, 0x00e6a8, 0xff00a0, 0x00a2ff, 0xffb000, 0x7dff5a, 0x9c0030, 0xff6f91, 0x0a1fd6, 0xe8ff3c],
 };
 /** Nissan Patrol of the late nineties, rebuilt for rough ground: 12 cm higher, 35 inch tyres, both axles locked, a stronger diesel. */
 SPECS.patrol = {
   ...hilux,
   file: 'patrol',
+  drift: { tar: 0.4, loose: 0.7, pace: 14 },
+  skills: { winch: [0, 0.75, 2.57], lamps: true },
   late: true,
   kept: true,
   calm: true,
@@ -546,7 +643,8 @@ SPECS.patrol = {
   brake: 8.7,
   change: 0.24,
   lag: 0.12,
-  squat: 0.5,
+  squat: 0,
+  damp: 0.65,
   steer: 0.66,
   grip: 0.93,
   loose: 1.36,
@@ -554,7 +652,7 @@ SPECS.patrol = {
   k: 19,
   rest: 0.42,
   travel: 0.34,
-  roll: 0.86,
+  roll: 0.96,
   hp: 230,
   clear: 0.46,
   gears: [7.5, 14, 23, 33, 48],
@@ -586,17 +684,24 @@ SPECS.bicycle = {
 };
 /** How often a type wears one of its other bodies. */
 export const VARY: Partial<Record<VehicleKind, [Look, number][]>> = {
-  corolla: [['wagon', 0.45]],
-  taxi: [['wagon', 0.35]],
+  corolla: [
+    ['wagon', 0.42],
+    ['hatch', 0.24],
+  ],
+  taxi: [['wagon', 0.45]],
   hilux: [
     ['jeep', 0.3],
     ['surf', 0.3],
   ],
-  van: [['minibus', 0.2]],
+  van: [
+    ['minibus', 0.12],
+    ['hiace', 0.74],
+  ],
   truck: [
-    ['jingle', 0.4],
-    ['tanker', 0.12],
-    ['tractor', 0.16],
+    ['canter', 0.45],
+    ['jingle', 0.22],
+    ['tanker', 0.08],
+    ['tractor', 0.13],
   ],
   zarang: [['cargo', 0.6]],
   motorbike: [['bicycle', 0.4]],

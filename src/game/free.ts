@@ -110,6 +110,8 @@ const CAR: Record<string, Pair> = {
   hilux: ['in the pickup', 'به پیکپ'],
   van: ['in the van', 'به ون'],
   zarang: ['in the zarang', 'به زرنج'],
+  hatch: ['in the small car'],
+  hiace: ['in the HiAce'],
   wagon: ['in the Corolla estate', 'به کرولا استیشن'],
   jeep: ['in the jeep', 'به جیپ'],
   surf: ['in the Hilux Surf', 'به سرف'],
@@ -125,7 +127,7 @@ const taxiable = (v: Vehicle | null): v is Vehicle => !!v && !['motorbike', 'pol
 type Body = Vehicle & { dust?: number; mud?: number; model?: { hw: number }; spec?: { seat: [number, number, number]; cargo: [number, number, number] } };
 type Legs = { solve(a: number, b: number, c: number, t: THREE.Vector3, knee?: boolean): void; write(): void };
 /** Low cars: height factor of a seated person and height of the floor (as in vehicles/riders.ts). */
-const LOW: Record<string, [number, number]> = { corolla: [0.84, 0.25], taxi: [0.84, 0.25], wagon: [0.86, 0.29], bugatti: [0.84, 0.2], utopia: [0.82, 0.2] };
+const LOW: Record<string, [number, number]> = { corolla: [0.84, 0.25], taxi: [0.84, 0.25], wagon: [0.86, 0.29], hatch: [0.9, 0.33], bugatti: [0.84, 0.2], utopia: [0.82, 0.2] };
 const _d = new THREE.Vector3();
 /** Beside the car, at the passenger's door. side: 1 left, -1 right. */
 const doorOf = (c: Vehicle, side: number, out = _d) => {

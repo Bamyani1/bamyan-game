@@ -16,3 +16,7 @@ rng=np.random.default_rng(1);nz=gf(rng.random((H,W)),6,mode="wrap");nz=(nz-nz.mi
 d=np.clip(.15+.5*nz+.25*(1-h),0,1)[...,None];c=(1-d)*np.array([34,33,32])+d*np.array([70,62,52])
 Image.fromarray(np.flipud(c).clip(0,255).astype("u1")).save(o+"/tyre_col.png");Image.fromarray((np.flipud(n)*127.5+127.5).astype("u1")).save(o+"/tyre_nor.png")
 arm=np.dstack([.55+.45*h,.82+.13*nz,0*h]);Image.fromarray((np.flipud(arm)*255).clip(0,255).astype("u1")).save(o+"/tyre_arm.png")
+
+# the same picture bright, for a dark rubber as colour of the material: so the game knows that it is rubber
+l=(c.clip(0,255)/255)**2.2;l=np.clip(l/l.mean()*.55,0,1);l=l*.35+l.mean(-1,keepdims=True)*.65
+Image.fromarray((np.flipud(l**(1/2.2))*255).astype("u1")).save(o+"/tyre_dust.png")
