@@ -56,6 +56,8 @@ THREE.Object3D.prototype.add = function (...a) {
 };
 /** Dots of new pictures for the chip before one frame: one of 1024 x 1024, or four of half its size. */
 const DOTS = 1e6;
+/** Bytes of new shapes before one frame: a whole car at once, 24 million of them, was a halt of its own. */
+const LOT = 5e6;
 /** Something new is drawn as soon as its shaders and pictures are on the graphics chip. Made at the first draw they would halt the game for 20 to 60 ms each; here they are made beside the game, and the thing shows a few frames later. */
 export class Gate {
   /** what may be forgotten once it is on the chip */ spare = new Spare();
@@ -354,7 +356,8 @@ export class Gate {
       late = () => performance.now() - t0 > ms,
       most = ms > 10 ? DOTS * 6 : DOTS;
     let n = 0,
-      /* the clock here knows nothing of the chip, which has to pack and shrink each picture: four faces at once halted it for 0.1 s */ dots = 0;
+      /* the clock here knows nothing of the chip, which has to pack and shrink each picture: four faces at once halted it for 0.1 s */ dots = 0,
+      bytes = 0;
     for (let k = 0; k < q.length; k++) {
       const i = q[k],
         o = i.o;
@@ -385,7 +388,13 @@ export class Gate {
         console.warn('gate', o.name, e);
         go = true;
       }
+      if (go && ms <= 10) {
+        const b = this.weight(o.geometry);
+        if (b && bytes && bytes + b > LOT) go = false;
+        else bytes += b;
+      }
       if (go) {
+        for (const a of this.arrays(o.geometry)) this.sent.add(a);
         if (!this.loading) this.note(o);
         o.gateOk = o.material;
         o.gateAsked = false;
@@ -395,6 +404,16 @@ export class Gate {
       } else q[n++] = i;
     }
     q.length = n;
+  }
+  private sent = new WeakSet<object>();
+  private arrays(g: THREE.BufferGeometry | undefined) {
+    return g?.attributes ? ([...Object.values(g.attributes), g.index].filter(Boolean) as THREE.BufferAttribute[]) : [];
+  }
+  /** Bytes of a shape that the chip does not have yet. */
+  private weight(g: THREE.BufferGeometry) {
+    let n = 0;
+    for (const a of this.arrays(g)) if (!this.sent.has(a)) n += a.array?.byteLength ?? 0;
+    return n;
   }
   private loading = false;
   /** nothing but these is drawn */ private only: Set<Drawn> | null = null;

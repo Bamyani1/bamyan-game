@@ -208,7 +208,7 @@ export class Models {
   private async fetch(f: string) {
     const spec = Object.values(SPECS).find((s) => s.file === f)!;
     const m = await this.g.assets.model(`vehicles/${f}.glb`),
-      make = (o: THREE.Object3D) => (this.g.started ? inSteps(this.build(o, spec), () => (this.asked.has(f) ? 7 : 4)) : atOnce(this.build(o, spec)));
+      make = (o: THREE.Object3D) => (this.g.started ? inSteps(this.build(o, spec), () => (this.asked.has(f) ? 0.45 : 0.25)) : atOnce(this.build(o, spec)));
     const mine = this.line.then(async () => {
       try {
         this.map.set(f, await make(m ? m.scene : standIn(spec)));

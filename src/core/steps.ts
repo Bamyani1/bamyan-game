@@ -14,11 +14,13 @@ const later = () =>
     const t = setTimeout(r, 100);
     requestAnimationFrame(() => (clearTimeout(t), setTimeout(r)));
   });
-/** A few milliseconds after each picture, so that the game goes on smoothly beside it. */
-export async function inSteps<T>(w: Steps<T>, ms: () => number): Promise<T> {
-  for (;;) {
+/** A share of the time of each picture, so that the game goes on smoothly beside it, and a slow computer still gets done. */
+export async function inSteps<T>(w: Steps<T>, share: () => number): Promise<T> {
+  for (let last = performance.now(); ; ) {
     await later();
-    const end = performance.now() + ms();
+    const now = performance.now(),
+      end = now + Math.min(45, Math.max(3, (now - last) * share()));
+    last = now;
     do {
       const s = w.next();
       if (s.done) return s.value;

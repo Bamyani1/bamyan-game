@@ -6,7 +6,7 @@ const b = await launch(), p = await b.newPage({ viewport: { width: 1280, height:
 await p.goto(`${process.env.URL_BASE ?? 'http://localhost:5199'}/?qa&mission=free&notraffic&quality=high&t=15.5`); await p.waitForFunction('window.__ready', null, { timeout: 400000 });
 const cdp = await p.context().newCDPSession(p); await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 500 });
 await p.evaluate(() => { const g = window.__game; g.vehicles.exit(); g.player.teleport(-1804.9, 1807.9, 1.9182); window.F = []; let l = performance.now(); const f = () => { const n = performance.now(); F.push([n, n - l]); l = n; requestAnimationFrame(f); }; f(); });
-await p.waitForTimeout(6000);
+await p.waitForTimeout(25000);
 const watch = async (name, act) => {
   await cdp.send('Profiler.start'); const t0 = await p.evaluate(() => performance.now()); await act(); const t1 = await p.evaluate(() => performance.now()); const { profile } = await cdp.send('Profiler.stop');
   const fr = await p.evaluate(([a, b]) => F.filter((q) => q[0] >= a && q[0] <= b).map((q) => [Math.round(q[0] - a), Math.round(q[1])]), [t0, t1]), long = [...fr].sort((a, b) => b[1] - a[1]).slice(0, 5), mid = fr.map((q) => q[1]).sort((a, b) => a - b)[fr.length >> 1];
@@ -18,13 +18,13 @@ const watch = async (name, act) => {
 };
 for (const c of cars) {
   await p.waitForTimeout(1500);
-  await watch(c + ' comes', async () => { for (const k of W[c]) { await p.keyboard.press('Key' + k.toUpperCase()); await p.waitForTimeout(140); } await p.waitForTimeout(3500); });
-  console.log('   stands there:', await p.evaluate((c) => !!window.__game.vehicles.get(c), c));
+  await watch(c + ' comes', async () => { for (const k of W[c]) { await p.keyboard.press('Key' + k.toUpperCase()); await p.waitForTimeout(140); } await p.waitForFunction((c) => !!window.__game.vehicles.get(c), c, { timeout: 60000 }).catch(() => {}); await p.waitForTimeout(3000); });
+  console.log("   stands there:", await p.evaluate((c) => !!window.__game.vehicles.get(c), c));
   await p.evaluate((c) => { const g = window.__game, v = g.vehicles.get(c); v?.place(-1804.9, 1807.9, 1.9182); }, c); await p.waitForTimeout(1200);
   await watch(c + ' he gets in', async () => { await p.evaluate((c) => { const g = window.__game; g.vehicles.enter(g.vehicles.get(c)); }, c); await p.waitForTimeout(2500); });
   await watch(c + ' view from the seat', async () => { await p.evaluate(() => { window.__game.player.camera.view = 2; }); await p.waitForTimeout(2000); });
   await p.evaluate(() => { window.__game.player.camera.view = 1; window.__game.vehicles.exit(); });
   await watch(c + ' comes again', async () => { for (const k of W[c]) { await p.keyboard.press('Key' + k.toUpperCase()); await p.waitForTimeout(140); } await p.waitForTimeout(2500); });
-  console.log('   new surfaces:', JSON.stringify(await p.evaluate(() => (window.__game.engine.gate.late ?? window.__game.engine.gate.strange ?? []).slice(-8))));
+  console.log('   new surfaces:', JSON.stringify(await p.evaluate(() => (window.__game.engine.gate.raw ?? []).slice(-8))));
 }
 await b.close();

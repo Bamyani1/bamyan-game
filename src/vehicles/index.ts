@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { Hero } from '../actors/player';
 import type { Game, LoopHandle, Npc, System, Vehicle, VehicleKind, VehicleSpawn, VehiclesApi } from '../core/types';
 import { next } from '../core/next';
+import { inSteps } from '../core/steps';
 import { G, SOLID, groups, RAPIER } from '../core/physics';
 import { Brain } from './ai';
 import { POWER } from './beam';
@@ -177,6 +178,11 @@ export function create(g: Game): System {
     }
     return f;
   };
+  /** The gauges are painted and on the chip before he sits in the car. */
+  async function dials(l: Look) {
+    const t = await inSteps(dash.ahead(l, SPECS[l]), () => 0.2);
+    if (t) g.engine.gate.early(new THREE.Mesh(undefined, new THREE.MeshBasicMaterial({ map: t })));
+  }
   function leave(at: THREE.Vector3 | null, turn = 0) {
     const c = x.player;
     if (!c) return;
@@ -559,7 +565,7 @@ export function create(g: Game): System {
       KEEP.push([px, pz, r]);
       traffic?.rows.free(px, pz, r);
     },
-    soon: (look) => void x.models.load(SPECS[look as Look].file, true),
+    soon: (look) => void x.models.load(SPECS[look as Look].file, true).then(() => dials(look as Look)),
     async bring(look) {
       const l = look as Look,
         S = SPECS[l],
@@ -569,6 +575,7 @@ export function create(g: Game): System {
       if (mine) mine.vis.paint(hex);
       else {
         await x.models.load(S.file);
+        void dials(l);
         const q = placeNear(x, l, me(), x.player && x.player.speed > 4 ? x.player.yaw + Math.PI : g.player.camera.yaw, list.find((c) => c.look === l)?.body);
         if (!q) return 'none';
         for (const c of [...list]) if (c.look === l) c.remove();

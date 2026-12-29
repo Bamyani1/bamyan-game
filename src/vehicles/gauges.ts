@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
+import { atOnce, type Steps } from '../core/steps';
 import type { Car } from './car';
-import { clamp } from './specs';
+import { clamp, type Spec } from './specs';
 /** The gauges before the driver: what is painted on them, and what moves on them. One picture and two draws for each car, whatever it has. */
 type Read = 'kmh' | 'revs' | 'fuel' | 'heat' | 'load' | 'boost' | 'oil';
 /** Lengths in millimetres from the middle of the panel, angles in radians from straight up, clockwise. */
@@ -598,7 +599,7 @@ interface Sheet {
   marks: Map<string, { uv: Cell; wide: number }>;
 }
 /** The painted panels of one car on one sheet, and beside them all that is laid over them: digits, needle, cap, arrow, lamp. */
-function paint(f: Face, top: number, words: string[]): Sheet {
+function* paint(f: Face, top: number, words: string[]): Steps<Sheet> {
   const spots: Cell[] = [],
     marks = [...'0123456789PNR', ...words, 'needle', 'disc', 'arrow', 'pump'];
   let x = 0,
@@ -624,13 +625,15 @@ function paint(f: Face, top: number, words: string[]): Sheet {
   for (const m of marks) put(wide(m), 64);
   cv.width = SIDE;
   cv.height = Math.ceil((y + row + 4) / 4) * 4;
+  yield;
   f.draw(
     f.size.map((_, i) => new Pen(c, spots[i][0] + spots[i][2] / 2, spots[i][1] + spots[i][3] / 2)),
     top,
   );
   const out: Sheet['marks'] = new Map(),
     uv = ([a, b, w, h]: Cell): Cell => [a / cv.width, 1 - (b + h) / cv.height, (a + w) / cv.width, 1 - b / cv.height];
-  marks.forEach((m, i) => {
+  for (const [i, m] of marks.entries()) {
+    if (i % 4 === 0) yield;
     const s = spots[f.size.length + i],
       [a, b, w, h] = s;
     const k = new Pen(c, a + w / 2, b + h / 2);
@@ -654,7 +657,7 @@ function paint(f: Face, top: number, words: string[]): Sheet {
       c.fill();
     } else k.text(m, 0, 0, 46 / PX, '#fff', 600);
     out.set(m, { uv: uv(s), wide: w / 46 });
-  });
+  }
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
@@ -779,9 +782,23 @@ export class Dash {
     this.root.removeFromParent();
     this.root.visible = false;
   }
+  private dials(look: string, spec: Spec): [key: string, f: Face, top: number, words: string[]] {
+    const own = FACES[look],
+      top = [60, 100, 140, 180, 360].find((t) => t >= spec.top * 3) ?? 180;
+    return [look, own ?? PLAIN, top, own ? (spec.skills?.modes ?? []).map((m) => m.name.toUpperCase()) : []];
+  }
+  /** Paints the gauges of a car before anybody sits in it; gives the picture if it is new. */
+  *ahead(look: string, spec: Spec): Steps<THREE.Texture | null> {
+    const [key, f, top, words] = this.dials(look, spec);
+    if (!FACES[look] || this.sheets.has(key + top)) return null;
+    const s = yield* paint(f, top, words);
+    if (this.sheets.has(key + top)) return null;
+    this.sheets.set(key + top, s);
+    return s.tex;
+  }
   private load(key: string, f: Face, top: number, words: string[], at: Place[], k: number) {
     let s = this.sheets.get(key + top);
-    if (!s) this.sheets.set(key + top, (s = paint(f, top, words)));
+    if (!s) this.sheets.set(key + top, (s = atOnce(paint(f, top, words))));
     this.f = f;
     this.sheet = s;
     this.at = at;
@@ -964,17 +981,9 @@ export class Dash {
       this.car = c;
       const s = c && this.spot(c);
       if (s) {
-        const own = c!.model.wheel?.panels && FACES[c!.look];
-        const most = c!.spec.top * 3.0;
+        const own = !!c!.model.wheel?.panels && !!FACES[c!.look];
         c!.root.add(this.root);
-        this.load(
-          own ? c!.look : '',
-          own || PLAIN,
-          [60, 100, 140, 180, 360].find((t) => t >= most) ?? 180,
-          own ? (c!.spec.skills?.modes ?? []).map((m) => m.name.toUpperCase()) : [],
-          s,
-          own ? 1 : 0.86,
-        );
+        this.load(...this.dials(own ? c!.look : '', c!.spec), s, own ? 1 : 0.86);
         for (const k in this.now) this.now[k as Read] = 0;
       }
     }
