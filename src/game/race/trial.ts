@@ -39,6 +39,7 @@ export abstract class Trial extends Act {
   /** the gate as it stands there all day */ protected abstract arches: { x: number; z: number; yaw: number; half: number };
   protected abstract host: [model: NpcModel, name: string];
   protected abstract aim: Pair;
+  protected how: Pair = ['Ride through every gate. Press T to start again.'];
   protected abstract lay(run: Run): Course;
   /** Puts him in the saddle at the start. */ protected abstract saddle(run: Run, c: Course): Promise<Mount> | Mount;
   /** Every picture of the round. */ protected during(_run: Run, _c: Course, _lap: Lap, _dt: number) {}
@@ -155,7 +156,7 @@ export abstract class Trial extends Act {
       splits: number[] = [],
       old = this.times[this.info.id];
     g.audio.music('tense');
-    const goal = () => run.goal(this.aim, ['Ride through every gate. Press T to start again.']),
+    const goal = () => run.goal(this.aim, this.how),
       seated = () => (m.car ? P.vehicle === m.car : R?.cur === m.horse && R!.riding),
       beast = () => (m.car ? m.car.position : m.horse!.p),
       mark = () =>
@@ -205,7 +206,7 @@ export abstract class Trial extends Act {
         }
       }
       const did = lap.step(P.position);
-      if (did === 'missed') g.ui.toast(['Gate missed'], ['Go back and ride through it.']);
+      if (did === 'missed') g.ui.toast(['Gate missed'], ['Turn back and go through it.']);
       if (did === 'gate' || did === 'home') {
         splits.push(Math.round(this.t * 10) / 10);
         g.audio.play('ui_objective', { vol: 0.5 });
@@ -300,13 +301,13 @@ export abstract class Trial extends Act {
   end() {
     this.close(true);
   }
-  /** The vehicle for it: the one he sits in, his own that stands here, or a lent one. */
-  protected take(look: string, at: { x: number; z: number; yaw: number }, lend: () => Vehicle): Mount {
+  /** The vehicle for it: the one he came with, one of this look that he sits in or that is his and stands here, or a lent one. */
+  protected take(look: string, at: { x: number; z: number; yaw: number }, lend: () => Vehicle, came?: Vehicle): Mount {
     const g = this.g,
       W = this.L.wheels,
       v = g.player.vehicle,
       r = W.near(this.spot.x, this.spot.z, 30).find((q) => q.look === look && q.hp > 0.5),
-      own = this.kept ?? (v && (v.look ?? v.kind) === look && v.health > v.maxHealth * 0.5 ? v : r && W.car(r));
+      own = this.kept ?? came ?? (v && (v.look ?? v.kind) === look && v.health > v.maxHealth * 0.5 ? v : r && W.car(r));
     if (v && v !== own) g.vehicles.exit();
     const from = own ? { x: own.position.x, y: own.position.y, z: own.position.z, yaw: own.yaw } : undefined,
       car = own ?? lend();
