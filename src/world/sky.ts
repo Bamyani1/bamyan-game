@@ -785,7 +785,7 @@ export class Sky implements Weather {
     /* lamps: on from sunset, before it is really dark */ const eye = this.lift(el, night);
     {
       const con = E.grade.uniforms.get('con');
-      if (con) con.value = 0.74 * (1 - 0.7 * S(0.1 - el, 0, 0.16)) * (1 - 0.6 * st);
+      if (con) con.value = 0.74 * (1 - 0.8 * S(0.1 - el, 0, 0.16)) * (1 - 0.6 * st);
       const sat = E.grade.uniforms.get('sat');
       /* the eye sees little colour by moonlight */ if (sat) sat.value = 1.42 - 0.22 * night - 0.45 * st - 0.2 * a.dust;
       const toe = E.grade.uniforms.get('toe');
