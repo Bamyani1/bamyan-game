@@ -87,7 +87,7 @@ const HOOK = (glass: boolean) => (s: THREE.WebGLProgramParametersWithUniforms) =
     else if(kd==3.){ vec2 q=abs(fract(vL.xy*130.)-.5); bc*=mix(1.,.55+.8*smoothstep(.48,.1,max(q.x,q.y)),fine); }
     else if(kd==4.||kd==6.) bc*=.92+.2*fine*sin(vL.y*800.);
     float nz=vn(vL*3.1)*.6+vn(vL*11.)*.4; vec3 upv=(viewMatrix*vec4(0.,1.,0.,0.)).xyz; float upk=clamp(dot(normalize(vNormal),upv),0.,1.);
-    ${DIRT.set}${glass ? DIRT.wiped : ''}
+    ${DIRT.set(glass)}${glass ? DIRT.wiped : ''}
     float vMud=0., vSnow=0.; if(mudk>.01){ float sp=vn(vL*vec3(7.,5.,7.)+3.)*.55+vn(vL*vec3(23.,17.,23.))*.45; float fly=smoothstep(.66,.74,vn(vL*vec3(44.,34.,44.))+.22*(mudk-vL.y)); vMud=max(smoothstep(.0,.22,mudk*.95-smoothstep(.15,1.05,vL.y)*1.15+(sp-.5)*.8-.2*upk),fly*step(vL.y,.35+mudk*.95)*step(.12,mudk)*.85*(1.-smoothstep(.25,.7,upk)*step(.05,.62-vn(vL*vec3(9.,9.,9.)+5.))))*(kd==5.||kd==7.?.15:1.)*(kd>1.5&&kd<6.5?.6:1.); }
     if(uGSnow.x*lay>.02&&kd!=5.&&gl_FrontFacing) vSnow=clamp((uGSnow.x*lay*1.7-.5*nz-1.5*(1.-smoothstep(.3,.8,upk)))*3.5,0.,1.)*step(.06,max(vC.r,max(vC.g,vC.b))+vC.a);
     ${glass ? '' : 'if(uSeat>.5&&kd!=1.){ float cab=step(abs(vL.x),.85)*smoothstep(2.1,1.6,length(vViewPosition)); vDust*=1.-(kept>.5?.9:.4)*cab; vMud*=1.-cab; vSnow*=1.-cab; }'}`,
@@ -103,9 +103,9 @@ const HOOK = (glass: boolean) => (s: THREE.WebGLProgramParametersWithUniforms) =
     f = f.replace(
       '#include <color_fragment>',
       `
-    if(vM.z>.5&&vM.z<1.5){ float sc=smoothstep(.86-.42*vB.x,.95-.3*vB.x,vn(vL*vec3(2.6,4.,2.1)+vec3(vn(vL*5.),vn(vL*6.+3.),vn(vL*5.5+7.))*1.6)*.55+vn(vL*13.)*.28+vn(vL*37.)*.17); bc=mix(bc,vec3(.09,.075,.06),sc*smoothstep(.05,.7,vB.x)); bc*=1.-.32*vB.x*nz; ${PAINT.coat}
-      float hl=vn(vec3(vL.x*7.,vL.y*260.+vL.z*22.,vL.z*3.)+7.)*vn(vL*vec3(2.,9.,1.7)+3.); bc=mix(bc,vec3(.5,.49,.46),smoothstep(.62,.74,hl)*.26*(1.-kept)); /* hairline scratches */
-      float cp=vn(vL*150.)*vn(vL*31.+5.), hitk=max(smoothstep(.5,.24,vL.y),smoothstep(1.75,2.1,vL.z)*smoothstep(.9,.6,vL.y)); bc=mix(bc,vec3(.13,.085,.055),smoothstep(.70,.76,cp+.16*hitk)*.8*(1.-kept)); /* stone chips: a few millimetres, on the nose and along the sills */ }
+    if(vM.z>.5&&vM.z<1.5){ if(vB.x>.05){ float sc=smoothstep(.86-.42*vB.x,.95-.3*vB.x,vn(vL*vec3(2.6,4.,2.1)+vec3(vn(vL*5.),vn(vL*6.+3.),vn(vL*5.5+7.))*1.6)*.55+vn(vL*13.)*.28+vn(vL*37.)*.17); bc=mix(bc,vec3(.09,.075,.06),sc*smoothstep(.05,.7,vB.x)); } /* all this only where it is dented */ bc*=1.-.32*vB.x*nz; ${PAINT.coat}
+      float near=smoothstep(32.,24.,vViewPosition.z); if(kept<.5&&near>0.){ /* finer than a dot from farther away */ float hl=vn(vL*vec3(2.,9.,1.7)+3.); if(hl>.62) bc=mix(bc,vec3(.5,.49,.46),smoothstep(.62,.74,hl*vn(vec3(vL.x*7.,vL.y*260.+vL.z*22.,vL.z*3.)+7.))*.26*near); /* hairline scratches; the fine noise only where the coarse one lets it through */
+      float cp=vn(vL*31.+5.); if(cp>.54){ float hitk=max(smoothstep(.5,.24,vL.y),smoothstep(1.75,2.1,vL.z)*smoothstep(.9,.6,vL.y)); bc=mix(bc,vec3(.13,.085,.055),smoothstep(.70,.76,cp*vn(vL*150.)+.16*hitk)*.8*near); } /* stone chips: a few millimetres, on the nose and along the sills */ } }
     ${SURFACE.colour}
     if(!gl_FrontFacing&&kd!=7.&&kd!=11.){ bc=vL.y>.38?(kept>.5?vec3(.034,.032,.031):vec3(.30,.27,.23))*(.8+.3*nz):vec3(.03); vDust*=.2; } /* the back of a panel seen from inside: lining */
     if(kept>.5&&kd!=7.&&kd!=11.&&kd!=9.&&(kd!=1.||!gl_FrontFacing)){ float cd=length(vViewPosition), lit=gl_FrontFacing?upk:clamp(-dot(normalize(vNormal),upv),0.,1.); bc+=vec3(.040,.038,.036)*(.75+.5*nz)*(1.-.85*lit)*(kd==5.||!gl_FrontFacing?smoothstep(2.4,1.3,cd):smoothstep(1.5,1.,cd))*smoothstep(.13,.03,max(bc.r,bc.g)); } /* light thrown back from floor and seats, for who sits inside: a black roof is never without shape */
