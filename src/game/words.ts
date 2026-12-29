@@ -13,18 +13,20 @@ const WORDS: Record<string, (g: Game) => void> = {
   patrol: car('patrol', 'Nissan Patrol'),
   utopia: car('utopia', 'Pagani Utopia'),
 };
-/** Milliseconds between two letters, and how long the map waits to see whether an M begins a word. */
+/** First letters that open something by themselves: the map and the photo camera. */
+const OPENS = ['KeyM', 'KeyP'];
+/** Milliseconds between two letters, and how long the map or the camera waits to see whether its key begins a word. */
 const NEXT = 1500,
   HOLD = 220;
 const letter = (e: KeyboardEvent) => (/^[a-z]$/i.test(e.key) ? e.key.toLowerCase() : /^Key[A-Z]$/.test(e.code) ? e.code[3].toLowerCase() : '');
-/** Listens before everything else, so that the letters of a word are not also keys of the game: from its second letter on nobody else sees them, and the map that its M has opened shuts again. */
+/** Listens before everything else, so that the letters of a word are not also keys of the game: from its second letter on nobody else sees them, and the map or camera that its first letter has opened shuts again. */
 export function words(g: Game) {
   let had = '',
     at = 0,
     held: { e: KeyboardEvent; up: boolean; t: number } | null = null,
     first: KeyboardEvent | null = null,
     ours = false,
-    /* the game has had the M of this word, so its map is open or about to open */ map = false;
+    /* the game has had the first letter of this word, so its map or camera is open or about to open */ map = false;
   const send = (type: 'keydown' | 'keyup', e: KeyboardEvent) => {
     ours = true;
     (e.target ?? window).dispatchEvent(new KeyboardEvent(type, { key: e.key, code: e.code, bubbles: true, cancelable: true }));
@@ -64,9 +66,13 @@ export function words(g: Game) {
         if (held) {
           clearTimeout(held.t);
           held = null;
-        } else if (map && g.ui.blocking) {
+        } else if (map) {
           map = false;
-          send('keydown', first!);
+          /* a P the game has not acted on yet is taken back; otherwise a second P shuts the camera */
+          if (standard(first!.code) === 'KeyP' ? !g.input.take('KeyP') && g.player.camera.mode === 'photo' : g.ui.blocking) {
+            send('keydown', first!);
+            send('keyup', first!);
+          }
         }
         had += c;
         at = now;
@@ -83,7 +89,7 @@ export function words(g: Game) {
       at = now;
       map = false;
       first = e;
-      if (standard(e.code) !== 'KeyM') return;
+      if (!OPENS.includes(standard(e.code))) return;
       quiet();
       held = { e, up: false, t: window.setTimeout(release, HOLD) };
     },
