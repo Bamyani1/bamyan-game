@@ -1026,7 +1026,7 @@ export function create(g: Game): System {
             tight = 0;
           }
         if (exitWait && g.time > lock && Math.abs(c.speed) < 2.2 && !way) getOut(c);
-      } else if (!c && !blocked && I.pressed('KeyF') && g.time > lock && !way && g.player.state === 'foot') {
+      } else if (!c && !blocked && I.pressed('KeyF') && g.time > lock && !way && g.player.state === 'foot' && !(g.player as unknown as { ski?: { on: boolean } }).ski?.on) {
         const n = free(me(), 1.9);
         if (n && !full()) tryEnter(n);
       } else if (!c && !blocked && I.pressed('KeyF') && way?.out && way.step === 'shut' && way.t > 0.2) way.again = true;

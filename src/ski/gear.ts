@@ -18,8 +18,7 @@ const paint = (g: THREE.BufferGeometry, hex: number) => {
     g.deleteAttribute('uv');
     return g.index ? g.toNonIndexed() : g;
   },
-  box = (x: number, y: number, z: number, a: number, b: number, c: number, hex: number, tilt = 0) => paint(new THREE.BoxGeometry(a, b, c).rotateX(tilt).translate(x, y, z), hex),
-  soft = (x: number) => x * x * (3 - 2 * x);
+  box = (x: number, y: number, z: number, a: number, b: number, c: number, hex: number, tilt = 0) => paint(new THREE.BoxGeometry(a, b, c).rotateX(tilt).translate(x, y, z), hex);
 
 /** The board: narrow in the waist, wide at the shovel, its tip bent up. The middle of the boot is at z = 0. */
 function board(stripes: [number, number, number]) {

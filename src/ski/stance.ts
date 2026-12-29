@@ -99,7 +99,7 @@ export class Stance {
       slope = Math.atan2(ahead, n.y),
       side = Math.atan2(left, n.y),
       turns = Math.cos(wrap(g.way - h)),
-      pull = (Math.tan(g.lean) * turns * G) / G,
+      pull = Math.tan(g.lean) * turns,
       back = Math.sin(wrap(g.way - h)) * this.along,
       to = air ? 0 : clamp(Math.atan2(this.along * turns, G) - slope, -0.42, 0.24),
       ro = air ? g.lean * 0.5 : clamp(Math.atan(pull + back / G) - side, -1, 1);

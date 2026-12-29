@@ -77,9 +77,9 @@ export class Behind {
     if (cut) {
       this.y = this.goal = floor;
       this.yv.v = this.climb = 0;
-    } else if (dt > 0) this.climb = damp(this.climb, b.ground || off >= 0.6 ? clamp((floor - this.goal) / dt, -7, 3) : 0, b.ground ? 6 : 12, dt);
+    } else if (dt > 0) this.climb = damp(this.climb, b.ground || off >= 0.6 ? clamp((floor - this.goal) / dt, s.slides ? -30 : -7, s.slides ? 12 : 3) : 0, b.ground && !s.slides ? 6 : 12, dt);
     this.goal = floor;
-    this.y = spring(this.y, this.yv, floor + (b.ground ? 0.6 : 0.35) * this.climb * 0.16, 0.16, dt);
+    this.y = spring(this.y, this.yv, floor + (s.slides ? 1 : b.ground ? 0.6 : 0.35) * this.climb * 0.16, 0.16, dt);
     // lens and distance
     {
       const R = c.roomSound,
