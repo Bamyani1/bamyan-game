@@ -78,7 +78,7 @@ export function words(g: Game) {
         if (had === word) {
           had = '';
           come(g, WORDS[word]);
-        } else g.vehicles.soon(WORDS[word][0]);
+        } else void g.vehicles.soon(WORDS[word][0]);
         return;
       }
       release();
