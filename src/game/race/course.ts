@@ -1,5 +1,5 @@
 import type { Game } from '../../core/types';
-import { gate, type Gate } from '../chapter2/props';
+import { SIDE, gate, type Gate } from './arch';
 import { Line } from '../chapter2/line';
 import type { Run } from '../run';
 /** One round: east below the cliff, north bridge, back through the bazaar, west bridge, home. The start and the finish are the same gate. */
@@ -70,13 +70,9 @@ export function lay(
       const q = s + (k & 1 ? 1 : -1) * Math.ceil(k / 2) * 3,
         h = half(q),
         p = line.at(q),
-        bad = [-h, h].some((r) => {
+        bad = [-h - SIDE, h + SIDE].some((r) => {
           const e = line.at(q, r);
-          return (
-            g.vehicles.parkedAt(e.x, e.z, 0.7) ||
-            W.wetAt(e.x, e.z) > 0.3 ||
-            W.buildings.some((b) => Math.abs(b.p[0] - e.x) < 40 && Math.abs(b.p[1] - e.z) < 40 && inside(b.p, e.x, e.z))
-          );
+          return g.vehicles.parkedAt(e.x, e.z, 0.7) || W.wetAt(e.x, e.z) > 0.3 || walled(g, e.x, e.z);
         });
       const a = line.at(q - 14).yaw,
         c = line.at(q + 14).yaw;

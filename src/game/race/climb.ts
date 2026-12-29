@@ -3,8 +3,10 @@ import type { NpcModel } from '../../core/types';
 import { Line } from '../chapter2/line';
 import type { Best } from '../free';
 import type { Info } from '../life/act';
-import type { Lap } from './course';
+import type { Run } from '../run';
+import type { Course, Lap } from './course';
 import { Offroad } from './offroad';
+import { Rivals } from './rivals';
 import { clock } from './trial';
 /** The ridge behind the airport: up its front, along the top, down the far side to the valley road. Laid on the middle of the crest, 14 m clear of the farms up there. */
 // prettier-ignore
@@ -27,15 +29,16 @@ const PRIZES: [number, number][] = [
   [215, 300],
   [260, 150],
 ];
+/** and for the first car over the mountain */ const FIRST = 200;
 const short = (t: number) => clock(t).slice(0, -2);
 /** Over the mountain against the clock, in the car he came with or in a lent Patrol. */
 export class Climb extends Offroad {
   info: Info = {
     id: 'climb',
     title: 'The mountain climb',
-    icon: 'flag',
+    icon: 'arch',
     note: [
-      `Over the ridge behind the airport against the clock, in your own car or a lent Patrol. ${PRIZES.map(([t, n]) => `${n} afghani under ${short(t)}`).join(', ')}.`,
+      `Over the ridge behind the airport against the clock and three other cars, in your own car or a lent Patrol. ${PRIZES.map(([t, n]) => `${n} afghani under ${short(t)}`).join(', ')}, and ${FIRST} more for the first car.`,
     ],
     hours: [6, 19],
   };
@@ -50,21 +53,31 @@ export class Climb extends Offroad {
   protected get aim(): Pair {
     return [this.record ? `Beat your best: ${this.record}` : `Over the mountain in under ${short(PRIZES[2][0])}`];
   }
+  protected rivals(run: Run, c: Course) {
+    return new Rivals(run, c, this.grid, this.won).cars(
+      [
+        ['surf', 0x1c6f7d, -1],
+        ['hilux', 0x7d1f1d, 1],
+        ['jeep', 0x3c4a3e, 0],
+      ],
+      2.6,
+    );
+  }
   label(): Pair {
     return ['Drive the mountain climb'];
   }
   protected line(lap: Lap, n: number): Pair {
     const p = PRIZES.find(([t]) => this.t < t);
-    return [`${clock(this.t)} · gate ${Math.min(lap.next + 1, n)} of ${n}${p ? ` · ${p[1]} afghani until ${short(p[0])}` : ''}`];
+    return [`${this.foes!.rank} · ${clock(this.t)} · gate ${Math.min(lap.next + 1, n)} of ${n}${p ? ` · ${p[1]} afghani until ${short(p[0])}` : ''}`];
   }
   protected home() {
-    this.g.ui.count(clock(this.t), 2.2);
     this.g.audio.play('whistle', { vol: 0.7 });
   }
   protected told(before: Best | undefined) {
-    const n = PRIZES.find(([t]) => this.t <= t)?.[1] ?? 0,
+    const { place, rank } = this.foes!,
+      n = (PRIZES.find(([t]) => this.t <= t)?.[1] ?? 0) + (place === 1 ? FIRST : 0),
       best = !before ? '' : this.t < before.best ? 'Your best time so far. ' : `Your best is ${clock(before.best)}. `;
     this.L.pay(n);
-    this.g.ui.toast([`${this.info.title}: ${clock(this.t)}`], [best + (n ? `${n} afghani in prize money.` : `Prize money begins under ${short(PRIZES[2][0])}.`)]);
+    this.g.ui.toast([`${rank}, ${clock(this.t)}`], [best + (n ? `${n} afghani in prize money.` : `Prize money begins under ${short(PRIZES[2][0])}.`)]);
   }
 }

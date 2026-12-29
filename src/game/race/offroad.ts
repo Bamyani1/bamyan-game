@@ -1,7 +1,7 @@
 import type { Vehicle } from '../../core/types';
 import type { Pair } from '../../core/read';
 import type { Line } from '../chapter2/line';
-import { gate, type Gate } from '../chapter2/props';
+import { gate, type Gate } from './arch';
 import type { Run } from '../run';
 import type { Course, Lap, Post } from './course';
 import type { Body } from './field';
@@ -87,12 +87,9 @@ export abstract class Offroad extends Trial {
       ) ?? undefined
     );
   }
-  /** Where he waits for the word. */ protected grid(c: Course) {
-    return c.line.at(c.start - 7);
-  }
   protected async saddle(run: Run, c: Course): Promise<Mount> {
     const g = this.g,
-      at = this.grid(c);
+      at = this.spot0(c);
     await run.guard(g.vehicles.soon('patrol'));
     const m = this.take('car', at, () => run.car('lent', 'hilux', { ...at, y: g.world.floorAt(at.x, at.z) }, { keep: true, look: 'patrol' }), this.came);
     let t = 0;

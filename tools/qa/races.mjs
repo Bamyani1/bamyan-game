@@ -81,15 +81,17 @@ try {
       await ev(robot, pace || (kind === 'motorbike' ? 18.5 : 16.5));
       const C = await ev(() => { const c = __game.missions.life.cur.course; return { len: Math.round(c.line.len), gates: c.gates.map((k) => Math.round(k.s)) }; });
       console.log(id, JSON.stringify(C));
-      let n = -1, end = null; const seen = new Set();
+      let n = -1, end = null, rivals = ''; const seen = new Set();
       for (let t = 0; t < 700; t += 0.5) {
-        const q = await ev(() => { const a = __game.missions.life.cur; return a?.moving ? { n: a.lap.next, t: a.t, place: a.place, miss: a.lap.missed, m: document.querySelector('.b-meter')?.textContent } : null; });
+        const q = await ev(() => { const a = __game.missions.life.cur; return a?.moving ? { n: a.lap.next, t: a.t, place: a.foes?.place ?? a.place, miss: a.lap.missed, foes: a.foes?.list.map((o) => `${o.id} ${Math.round(o.s)}${o.home ? ' home' : ''}`).join(', '), m: document.querySelector('.b-meter')?.textContent } : null; });
         if (!q) { end = true; break; }
+        rivals = q.foes ?? rivals;
         if (q.n !== n) { n = q.n; console.log(`  gate ${n} after ${q.t.toFixed(1)} s${q.place ? ', place ' + q.place : ''}${q.miss ? ' missed' : ''}`); }
-        if ([1, 4, 8].includes(n) && !seen.has(n)) { seen.add(n); await nap(2); await shot(`${id}-2-gate${n}`); }
+        if ([1, 4, 8, 9].includes(n) && !seen.has(n)) { seen.add(n); await nap(2); await shot(`${id}-2-gate${n}`); }
         await nap(0.5);
       }
       ok(`${id}: ridden to the finish`, !!end, JSON.stringify(await ev(() => { const { falls, jam, resets, where, top } = __rob; return { falls, jam, resets, where: where.slice(0, 12), top: +top.toFixed(1) }; })));
+      if (rivals) console.log('  rivals:', rivals);
       await ev(() => { clearInterval(__rob.id); }); if (!end) break;
       await shot(id + '-3-finish');
       await until(() => !__game.missions.life.cur, 15); await nap(1.2);

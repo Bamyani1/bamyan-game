@@ -1,15 +1,15 @@
 import * as THREE from 'three';
 import type { Pair } from '../../core/read';
 import type { Npc, NpcModel } from '../../core/types';
-import { BASE, type Look } from '../../vehicles/specs';
 import { Line } from '../chapter2/line';
 import type { Best } from '../free';
 import type { Life } from '../life';
 import type { Info } from '../life/act';
 import type { Run } from '../run';
 import type { Course, Lap } from './course';
-import { PLACE, RIDERS, crowd, off, pace, type Racer } from './field';
+import { crowd } from './field';
 import { Offroad } from './offroad';
+import { Rivals, type Entry } from './rivals';
 import { clock } from './trial';
 /** The plateau south of Zulfiqar: from the gravel road round the open ground, 600 m of it on the crest above the lake, clear of the fields. A closed round. */
 // prettier-ignore
@@ -30,8 +30,7 @@ const PTS: [number, number][] = [
   [3008, 19160], [3022, 19174], [3049, 19213], [3063, 19225], [3122, 19248], [3182, 19270], [3287, 19328], [3391, 19371], [3446, 19398],
 ];
 /** So far the way runs on before the start, where they line up, and after the finish, where they come to a stop. */
-const RUN_UP = 70,
-  PRIZE = [600, 350, 200];
+const RUN_UP = 70;
 /** The points as one smooth round, a little longer at both ends. */
 function round() {
   const c = new THREE.CatmullRomCurve3(
@@ -49,21 +48,20 @@ function round() {
   return new Line(p, 5);
 }
 /** Who drives against him, in what, and on which side of the line. */
-const CARS: [look: Look, color: number, lane: number][] = [
+const CARS: Entry[] = [
   ['surf', 0x1c6f7d, -1.6],
   ['hilux', 0x7d1f1d, 1.6],
   ['jeep', 0x3c4a3e, -0.6],
   ['hilux', 0xd9d6cc, 0.8],
 ];
-type Rival = Racer & { home?: boolean };
 /** One round of the plateau above Band-e Amir against four other cars. */
 export class LakeRace extends Offroad {
   info: Info = {
     id: 'lakes',
     title: 'The race above the lakes',
-    icon: 'flag',
+    icon: 'arch',
     note: [
-      `One round of the plateau above Band-e Amir against four other cars, in your own car or a lent Patrol. ${PRIZE[0]} afghani for the first, ${PRIZE[1]} and ${PRIZE[2]} for the next two.`,
+      'One round of the plateau above Band-e Amir against four other cars, in your own car or a lent Patrol. 600 afghani for the first, 350 and 200 for the next two.',
     ],
     hours: [7, 18],
   };
@@ -76,9 +74,8 @@ export class LakeRace extends Offroad {
   protected round = true;
   protected stray = 45;
   protected off0: Pair = ['Off the course'];
-  private riders: Rival[] = [];
+  protected prize = [600, 350, 200];
   private fans: Npc[] = [];
-  private place = 5;
   constructor(L: Life) {
     super(L);
     const a = this.way.at(RUN_UP),
@@ -90,67 +87,26 @@ export class LakeRace extends Offroad {
   label(): Pair {
     return ['Drive the race above the lakes'];
   }
-  /** Two by two behind the first gate; he has the last place. */
-  private row(c: Course, i: number) {
-    return c.line.at(c.start - 7 - (i >> 1) * 9, i & 1 ? 2.3 : -2.3);
-  }
-  protected grid(c: Course) {
-    return this.row(c, CARS.length);
-  }
-  protected async saddle(run: Run, c: Course) {
-    const g = this.g;
-    this.place = 5;
-    this.riders = CARS.map(([look, color, lane], i) => {
-      const r = RIDERS[i],
-        at = this.row(c, i),
-        v = run.car(r.id, BASE[look], { ...at, y: g.world.floorAt(at.x, at.z) }, { color, look, health: 600 });
-      v.setAi({ mode: 'park' });
-      g.ui.mark({ id: 'r-' + r.id, pos: () => v.position, kind: 'place', map: true });
-      run.after(() => g.ui.unmark('r-' + r.id));
-      return { ...r, lane, v, s: 0, flat: false, ai: { mode: 'flee', points: c.pts, speed: r.speed, race: { grip: 0.92, lane, wide: 4 } } };
-    });
+  protected rivals(run: Run, c: Course) {
     this.fans = crowd(run, c);
-    return super.saddle(run, c);
+    return new Rivals(run, c, this.grid, this.won).cars(CARS, 4);
   }
-  protected away(run: Run) {
-    off(run, this.riders);
+  protected away() {
     this.g.audio.play('cheer', { pos: this.fans[3].position });
   }
   protected line(lap: Lap, n: number): Pair {
-    return [`${PLACE[this.place - 1]} of 5 · ${clock(this.t).slice(0, -2)} · gate ${Math.min(lap.next + 1, n)} of ${n}`];
-  }
-  protected during(run: Run, c: Course, lap: Lap, dt: number) {
-    super.during(run, c, lap, dt);
-    for (const r of this.riders) {
-      pace(r, c, lap.sure, lap.share, 0, Math.min(4, this.times.lakes?.won ?? 0) * 0.015);
-      if (r.home || r.s < c.end) continue;
-      r.home = true;
-      if (this.riders.filter((q) => q.home).length === PRIZE.length) this.g.ui.toast(['Three cars are home'], ['No prize this time, but your time still counts.']);
-    }
-    this.place = 1 + this.riders.filter((r) => r.home || r.s > lap.sure).length;
+    return [`${this.foes!.rank} · ${clock(this.t).slice(0, -2)} · gate ${Math.min(lap.next + 1, n)} of ${n}`];
   }
   protected home() {
-    const g = this.g;
-    this.place = 1 + this.riders.filter((r) => r.home).length;
-    g.ui.count(['First!', 'Second!', 'Third!'][this.place - 1] ?? PLACE[this.place - 1], 2);
-    g.audio.play('cheer', { vol: 1 });
-    g.audio.play('clap', { vol: 0.8 });
+    this.g.audio.play('cheer', { vol: 1 });
+    this.g.audio.play('clap', { vol: 0.8 });
     for (const n of this.fans) void n.play('cheer', { loop: true });
   }
   protected told(before: Best | undefined) {
-    const time = clock(this.t),
-      n = PRIZE[this.place - 1] ?? 0,
-      t = this.times.lakes;
-    if (this.place === 1) t.won = (t.won ?? 0) + 1;
-    this.L.pay(n);
-    this.riders = [];
-    this.fans = [];
     this.g.ui.toast(
-      [`${PLACE[this.place - 1]} of 5, ${time}`],
-      [
-        (!before ? '' : this.t < before.best ? 'Your best time so far. ' : `Your best is ${clock(before.best)}. `) +
-          (n ? `${n} afghani in prize money.` : 'Only the first three win money.'),
-      ],
+      [`${this.foes!.rank}, ${clock(this.t)}`],
+      [(!before ? '' : this.t < before.best ? 'Your best time so far. ' : `Your best is ${clock(before.best)}. `) + this.paid()],
     );
+    this.fans = [];
   }
 }
