@@ -66,7 +66,7 @@ const HOOK = (glass: boolean) => (s: THREE.WebGLProgramParametersWithUniforms) =
       `
     float pk=floor(vA.a/8.+.0005), fa=max(vA.a-8.*pk,0.), mudk=floor(pk/16.)/15., lay=1.-mod(pk,16.)/15.; /* +8 per step of snow brushed off, +128 per step of mud */ float kept=step(3.5,fa); vec3 bc=vM.z>.5&&vM.z<1.5?(fa>1.5&&kept<.5&&abs(vL.z)>.86&&vL.y<.93?vec3(.72,.7,.64):vA.rgb):vC.rgb; float dst=max(0.,fa-2.*floor(fa*.5+.005)); /* a hair more: 4 comes in as 3.9999 on some points, and a spotless car would be all dust there */ /* taxi: +2, white wings; well-kept car: +4, no rust, glossy */
     #ifdef USE_MAP
-      vec4 tx=texture2D(map,vMapUv); if(vM.z<6.5) tx.rgb=mix(tx.rgb,vec3(1.),kept*.85); bc*=mix(vec3(1.),tx.rgb,vC.a); diffuseColor.a*=mix(1.,tx.a,vC.a);
+      vec4 tx=texture2D(map,vMapUv); if(vM.z<6.5) tx.rgb=mix(tx.rgb,vec3(1.),kept*.85*step(.1,abs(vM.w-1.25))); /* 1.25: a line between panels */ bc*=mix(vec3(1.),tx.rgb,vC.a); diffuseColor.a*=mix(1.,tx.a,vC.a);
       if(vM.w>1.5&&vM.z>.5&&vM.z<1.5) bc*=mix(vec3(1.),vC.rgb,vC.a*(1.-.85*kept)); /* distant versions: paint shading baked into the corners */
     #endif
     float kd=floor(vM.z+.5);
@@ -278,7 +278,7 @@ export class Models {
         const flip = mat.determinant() < 0;
         const nm = mt.name;
         const kind =
-          nm === 'paint'
+          nm === 'paint' || nm === 'paintline'
             ? 1
             : nm === 'headlight' || nm === 'lens'
               ? 2
@@ -311,7 +311,7 @@ export class Models {
             U[o * 2 + 1] = a.uv.getY(i);
           }
           put(C, o * 4, c.r, c.g, c.b, use);
-          put(M, o * 4, rough, metal, kind, s.glass ? mt.opacity : 1);
+          put(M, o * 4, rough, metal, kind, s.glass ? mt.opacity : nm === 'paintline' ? 1.25 : 1);
         }
         const n = g.index ? g.index.count : a.position.count;
         for (let i = 0; i < n; i += 3) {
