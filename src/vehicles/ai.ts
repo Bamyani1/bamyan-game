@@ -75,7 +75,7 @@ export class Brain {
       let pts = ai.points;
       if (Math.hypot(pts[0][0] - p.x, pts[0][1] - p.z) > 12) pts = [[p.x, p.z], ...pts];
       if (ai.loop) pts = [...pts, pts[0]];
-      this.line(x.roads.expand(pts), ai.race ? 60 : (ai.speed ?? (ai.mode === 'flee' ? 21 : 11)));
+      this.line(x.roads.expand(pts), ai.race ? Math.max(60, ai.speed ?? 0) : (ai.speed ?? (ai.mode === 'flee' ? 21 : 11)));
       c.trip = { points: ai.points, path: this.path, s: this.s };
     }
     this.v = Math.max(0, c.speed);

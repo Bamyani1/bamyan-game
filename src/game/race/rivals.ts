@@ -5,7 +5,7 @@ import { BASE, type Look } from '../../vehicles/specs';
 import { COATS } from '../../world/animals/horse';
 import type { Run } from '../run';
 import type { Course, Lap } from './course';
-import { PLACE, RIDERS, off, pace, share, type Racer } from './field';
+import { PLACE, RIDERS, off, pace, share, type Racer, type Rider } from './field';
 /** Who drives in what: the look, its colour, metres right of the middle. */
 export type Entry = [look: Look, color: number | undefined, lane: number];
 /** How they line up, two by two: metres between rows, and from the middle to each side. */
@@ -49,8 +49,8 @@ export class Rivals {
     this.run.after(() => ui.unmark('r-' + one.id));
     this.place = this.of;
   }
-  /** `wide`: how far beside the line they may pass where there is no road. `ease`: how much slower than on a road they wait for him. */
-  cars(list: Entry[], wide?: number, ease = 0) {
+  /** `wide`: how far beside the line they may pass where there is no road. `ease`: how much slower than on a road they wait for him. `fast`: so many times the speed of the others, and how hard they take a bend. */
+  cars(list: Entry[], wide?: number, ease = 0, fast?: [speed: number, bend: number]) {
     this.ease = ease;
     const { run, c } = this,
       g = run.g,
@@ -58,11 +58,14 @@ export class Rivals {
       /* from his own place on, or he first drives back to where the line begins; close together, or he looks for a way by road */ points = (from: number) =>
         L.x.map((x, k): [number, number] => [x, L.z[k]]).filter((_, k) => L.s[k] > from && k % 3 === 0);
     list.forEach(([look, color, lane], i) => {
-      const r = RIDERS[i],
+      const [k, bend] = fast ?? [1],
+        r: Rider = { ...RIDERS[i], speed: RIDERS[i].speed * k, lead: RIDERS[i].lead.map(([a, m]) => [a, m * k]) },
         at = Rivals.spot(c, this.grid, i),
         v: Vehicle = run.car(r.id, BASE[look], { ...at, y: g.world.floorAt(at.x, at.z) }, { color, look, health: 600 });
       v.setAi({ mode: 'park' });
-      const q: Racer = { ...r, lane, v, s: 0, flat: false, ai: { mode: 'flee', points: points(c.start - this.grid.gap * (0.8 + (i >> 1))), speed: r.speed, race: { grip: 0.92, lane, wide } } };
+      if (fast) (v as Vehicle & { dust: number }).dust = 0.12; /* washed for the race: one tells them apart by their paint */
+      const from = c.start - this.grid.gap * (0.8 + (i >> 1)),
+        q: Racer = { ...r, lane, v, s: 0, flat: false, bend, ai: { mode: 'flee', points: points(from), speed: r.speed, race: { grip: bend ?? 0.92, lane, wide } } };
       this.racers.push(q);
       this.enter({ id: r.id, at: () => v.position, s: 0, home: false });
     });

@@ -179,7 +179,7 @@ export function roadStrips(all: Laid[], own?: Own) {
             z = P[i][1] + nz * d;
           q.p.push(x, Y[i][k] + up[i][k] + (r.paved ? 0.01 : 0.006), z);
           q.uv.push(d, L);
-          q.a.push((k === 0 || k === 6 ? 0 : 1) * a[i], Math.abs(d) / hw + (r.s === 'concrete' ? 4 : 0) /* the road shader lays slabs there */);
+          q.a.push((k === 0 || k === 6 ? 0 : 1) * a[i], Math.abs(d) / hw + (r.s === 'concrete' ? 4 : r.s === 'new' ? 8 : 0) /* the road shader lays slabs there, or fresh tar with white lines */);
         });
         return o;
       };
@@ -388,7 +388,7 @@ export function riverStrip(w: Ground, r: { p: number[]; y: number[]; wide: numbe
         x = r.p[i * 2] + nx * d,
         z = r.p[i * 2 + 1] + nz * d;
       s.p.push(x, r.y[i], z);
-      s.uv.push(d, L * down);
+      s.uv.push(d * down, L * down); /* across to the same side of the current everywhere */
       s.a.push(r.y[i] - w.heightAt(x, z), Math.abs(f));
     }
     if (on) {

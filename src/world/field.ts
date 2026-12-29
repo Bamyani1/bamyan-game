@@ -9,6 +9,7 @@ export interface Cell {
   y: number;
   z: number;
   r: number;
+  /** rocks that stand out of a river, six numbers each (Stream.take) */ wet?: number[];
 }
 interface Kind {
   mesh: THREE.InstancedMesh;

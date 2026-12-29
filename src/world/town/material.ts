@@ -5,6 +5,7 @@ import { once } from '../../core/spare';
 import { L } from './mb';
 import { noise } from '../../core/noise';
 import { BED, COOL, closing } from './lamps';
+import { fine } from '../fine';
 export interface TownTex {
   col: THREE.DataArrayTexture;
   nor: THREE.DataArrayTexture;
@@ -51,6 +52,7 @@ export function townMaterial(t: TownTex, lv: number) {
       tMask: { value: t.mask },
       tIn: { value: takenIn },
       uLv: { value: lv },
+      uGrain: fine.grain,
     });
     s.vertexShader = s.vertexShader
       .replace(
@@ -67,7 +69,7 @@ export function townMaterial(t: TownTex, lv: number) {
       .replace(
         '#include <common>',
         /* glsl */ `#include <common>
-      varying vec2 vU; varying vec4 vC,vD; vec3 vWp; /* place in the world */ uniform mediump sampler2DArray tCol,tNor; uniform float gDay; uniform sampler2D tSign; uniform float gNight,gHour,gShop; uniform vec4 gSeason,gHim,gPost[2]; vec4 tk,tn; float tL;
+      varying vec2 vU; varying vec4 vC,vD; vec3 vWp; /* place in the world */ uniform mediump sampler2DArray tCol,tNor; uniform float gDay; uniform sampler2D tSign; uniform float gNight,gHour,gShop,uGrain; uniform vec4 gSeason,gHim,gPost[2]; vec4 tk,tn; float tL;
       float th(vec2 p){ p=fract(p*vec2(.3183099,.3678794)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
       ${noise('tns')}`,
       )
@@ -87,6 +89,11 @@ export function townMaterial(t: TownTex, lv: number) {
         if(tL==${L.BRICKMUD}.){ /* old brick is washed over with mud: soft joints, whole patches without any */ vec3 av=textureLod(tCol,vec3(tu,tL),9.).rgb; tk.rgb=mix(tk.rgb,av,.2+.5*smoothstep(.45,.7,tns(vec2(dot(vWp.xz,vec2(.31,.27)),vWp.y*.5)+vD.w))); }
         if((tL<2.5||(tL>5.5&&tL<8.5)||tL==${L.BUFF}.||tL==${L.PAKHSA}.||tL==${L.DAUB}.)&&length(vViewPosition)<9.){ // an arm's length away: the grain of the same stuff, four times finer, where the picture itself gets soft
           float gl=tL==${L.PLASTER}.||tL==${L.CONCRETE}.||tL==${L.BRICK}.||tL==${L.BUFF}.?${L.PLASTER}.:${L.MUD}., k=smoothstep(9.,2.5,length(vViewPosition)); vec3 gu=vec3(vU*4.3+.37,gl); vec3 gc=textureGrad(tCol,gu,gx*4.3,gy*4.3).rgb; tk.rgb*=mix(1.,clamp(gc.g/textureLod(tCol,gu,9.).g,.5,1.5),k*.8); tn.xy+=(textureGrad(tNor,gu,gx*4.3,gy*4.3).xy-.5)*k*.7; }
+        else if((tL==${L.WOOD}.||tL==${L.DOORPLANK}.||tL==${L.DOORWOOD}.||tL==${L.PLANKS}.)&&uGrain>.5&&length(vViewPosition)<4.5){ // grain of the wood: rings, fibres and dry splits run along each board
+          float gd=length(vViewPosition), k=smoothstep(4.5,2.5,gd)*(tL==${L.DOORWOOD}.?.45:1.); vec2 w=tL==${L.WOOD}.?vU*vec2(.3,1.5):tL==${L.PLANKS}.?vU*1.2:vU*vec2(1.,2.); float bd=floor(vU.x*6.)*17., bt=abs(vU.y-.498);
+          if(tL==${L.DOORPLANK}.&&min(bt,abs(bt-.357))<.037){ w=w.yx; bd=floor(vU.y*3.)*31.+7.; } /* the battens lie across */
+          w.x+=.02*tns(w*vec2(11.,1.6)+bd); float ri=tns(vec2(w.x*170.,w.y*2.3+bd)), fi=mix(.5,tns(vec2(w.x*560.,w.y*11.+bd)),smoothstep(3.,1.5,gd)), sp=smoothstep(.045,.0,abs(tns(vec2(w.x*34.,w.y*1.1+bd))-.5))*smoothstep(.55,.7,tns(vec2(w.x*9.,w.y*1.7+bd+3.)));
+          tk.rgb*=1.+k*((ri-.5)*.46+(fi-.5)*.44)-k*sp*.6; tn.xy+=vec2(fi-.5+(ri-.5)*.8,0.)*k*.3; }
         tcol=tk.rgb*mix(vec3(max(tint.r,max(tint.g,tint.b))),tint,tk.a); }
       if(tL==${L.LEAVES}.){ /* vines and vegetables turn yellow, then fall */ float lh=th(floor(vU*34.)+floor(vWp.xz*3.)); if(lh<gSeason.y*1.02) discard; float lu=dot(tcol,vec3(.3,.6,.1)); tcol=mix(tcol,lu*mix(vec3(2.5,1.7,.3),vec3(2.3,1.1,.3),lh),smoothstep(lh*.5,lh*.5+.5,gSeason.x)*.9); }
       float cd=length(vViewPosition),fr=1.-.7*smoothstep(35.,110.,cd); float along=dot(vWp.xz,vec2(.7,.71)); float mac=tns(vec2(along*.45,vWp.y*.6)+vWp.xz*.13); 

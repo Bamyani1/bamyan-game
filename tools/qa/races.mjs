@@ -2,10 +2,12 @@
 // BLIND=1 FAST=4 DARK=1 node tools/qa/races.mjs <outdir> [race cliff ...] [--parts win,again,leave] [--pace 17]     with SHOTS=1 (no DARK) also pictures
 import { mkdirSync } from 'fs';
 import { launch } from './browser.mjs';
+import { pilot } from './pilot.mjs';
 const opt = (k, d) => { const i = process.argv.indexOf(k); return i < 0 ? d : process.argv.splice(i, 2)[1]; };
 const parts = opt('--parts', 'win,again,leave').split(','), pace = +opt('--pace', 0), [, , dir = 'out', ...only] = process.argv, base = process.env.URL_BASE ?? 'http://localhost:5199';
 mkdirSync(dir, { recursive: true });
 const b = await launch(), p = await b.newPage({ viewport: { width: 1600, height: 900 } }), errs = new Set();
+await p.addInitScript(pilot);
 let bad = 0;
 const ok = (n, v, d = '') => { if (!v) bad++; console.log(v ? 'PASS' : 'FAIL', n, d); };
 p.on('pageerror', (e) => errs.add(e.message.slice(0, 300)));
@@ -35,12 +37,17 @@ const robot = (top) => {
     let a = L.at(Math.min(L.len, on + 5 + s * (v ? 0.5 : 0.8)));
     if (A.lap.missed) a = L.at(G.s - 14); if (A.lap.missed && Math.hypot(at.x - a.x, at.z - a.z) < 8) a = L.at(G.s + 6);
     let off = 0; const fx = Math.sin(yaw), fz = Math.cos(yaw);
-    for (const o of [...g.vehicles.list, ...g.npcs.list]) { if (o === v || o.down) continue; const x = o.position.x - at.x, z = o.position.z - at.z, f = x * fx + z * fz, l = x * fz - z * fx; if (f > 0.5 && f < 6 + s * 0.9 && Math.abs(l) < 1.7 && !(Math.abs(o.speed ?? 0) > s + 0.5)) off = l >= 0 ? 1.9 : -1.9; }
+    for (const o of [...g.vehicles.list, ...g.npcs.list]) { if (o === v || o.down) continue; const x = o.position.x - at.x, z = o.position.z - at.z, f = x * fx + z * fz, l = x * fz - z * fx; if (f > 0.5 && f < 6 + s * 0.9 && Math.abs(l) < 1.7 && !(Math.abs(o.speed ?? 0) > s + 0.5)) off = (l >= 0 ? 1 : -1) * (top > 30 ? 3.8 : 1.9); }
     if (off && !A.lap.missed) a = L.at(Math.min(L.len, on + 5 + s * 0.5), off);
     const to = Math.atan2(a.x - at.x, a.z - at.z), e = wrap(to - yaw);
     if (Math.abs(s) < 0.6) { B.stuck ||= T; if (T - B.stuck > 2) { B.stuck = 0; B.jam++; B.where.push('jam ' + [at.x, at.z].map(Math.round)); if (v && ++B.tries % 3 === 0) { B.resets++; tap('KeyR'); } else B.rev = T + 1.5; } } else B.stuck = 0;
     if (!v) { P.camera.yaw = T < B.rev ? to + 1.2 : to; hold('KeyW', ...(A.lap.missed ? [] : ['ShiftLeft'])); return; }
     if (T < B.rev) return hold('KeyS', e > 0 ? 'KeyD' : 'KeyA');
+    if (top > 30) { /* he pulls out bit by bit, and goes back to the gate when he is lost */
+      B.side = (B.side ?? 0) + Math.max(-0.25, Math.min(0.25, off - (B.side ?? 0)));
+      const q = L.at(on); if (Math.hypot(q.x - at.x, q.z - at.z) < 26) B.lost = T; else if (T - B.lost > 4) { B.lost = T; B.resets++; B.where.push('lost ' + [at.x, at.z].map(Math.round)); tap('KeyR'); }
+      return hold(...__pilot(L, on, v, top, B.side));
+    }
     let want = top;
     for (let d = 6; d < 50; d += 6) { const h = Math.abs(wrap(L.at(Math.min(L.len, on + d + 6)).yaw - L.at(Math.max(0, on + d - 6)).yaw)) / 12, vc = Math.sqrt(3.4 / Math.max(h, 1e-3)); want = Math.min(want, Math.sqrt(vc * vc + 2 * 3.6 * d)); }
     if (Math.abs(e) > 0.7) want = Math.min(want, 6);
@@ -52,8 +59,9 @@ const look = () => ev(() => { const g = __game, A = g.missions.life.cur, P = g.p
 const down = async () => { if (await ev(() => { const g = __game; if (!g.player.vehicle) return true; g.vehicles.exit(); return false; })) { await press('KeyE'); await until(() => __horses.state === 'none', 6); } await nap(1.5); };
 const go = async (id) => {
   /* the lakes are another land: there by the road trip */ if (await ev((id) => { const g = __game, a = g.missions.life.acts.find((q) => q.info.id === id); return !g.world.atLakes && (a.spot ?? a.find()).z > 12000; }, id)) { await ev(() => void __amir.trip.go(true)); await nap(1); await until(() => !__amir.trip.busy, 200); await nap(1); }
-  await ev((id) => { const g = __game, a = g.missions.life.acts.find((q) => q.info.id === id), s = a.spot ?? a.find(); if (g.player.vehicle) g.vehicles.exit(); g.player.teleport(s.x, s.z, s.yaw); g.player.camera.yaw = s.yaw + 0.35; g.player.camera.pitch = -0.1; g.sky.set(10); }, id);
+  await ev((id) => { const g = __game, a = g.missions.life.acts.find((q) => q.info.id === id); if (a.track) a.track.seen = true; const s = a.spot ?? a.find(); if (g.player.vehicle) g.vehicles.exit(); g.player.teleport(s.x, s.z, s.yaw); g.player.camera.yaw = s.yaw + 0.35; g.player.camera.pitch = -0.1; g.sky.set(10); }, id);
   /* outside the town the place is found again once its ground is there */ await until((id) => { const g = __game, a = g.missions.life.acts.find((q) => q.info.id === id), s = a.spot; if (!a.root || !a.people.length) return false; if (Math.hypot(g.player.position.x - s.x, g.player.position.z - s.z) > 1) g.player.teleport(s.x, s.z, s.yaw); return true; }, 30, id);
+  /* the hidden track: he has found it, and came in a fast car */ if (id === 'ring') await ev(async () => { const g = __game, a = g.missions.life.acts.find((q) => q.info.id === 'ring'), p = a.way.at(a.start - 30, -9), l = g.missions.life; let v = g.vehicles.list.find((q) => q.look === 'bugatti' && !q.story); if (!v) { await g.vehicles.soon('bugatti'); v = g.vehicles.spawn('corolla', { look: 'bugatti', x: p.x, z: p.z, yaw: p.yaw }); } g.vehicles.enter(v); await new Promise((f) => setTimeout(f, 600)); g.vehicles.exit(); await new Promise((f) => setTimeout(f, 1500)); g.player.teleport(a.spot.x, a.spot.z, a.spot.yaw); });
   await until((id) => { const a = __game.missions.life.acts.find((q) => q.info.id === id); return a.root && a.people.length && __game.interact.current?.id === 'life-' + id; }, 30, id);
   await nap(1);
   return ev(() => __game.interact.current?.id);
@@ -78,23 +86,23 @@ try {
       await nap(1); await shot(id + '-1-start');
       if (!(await until(() => __game.missions.life.cur?.moving, 30))) { ok(`${id}: it begins`, false, JSON.stringify(await look())); continue; }
       const kind = await ev(() => __game.missions.life.cur.mount.look);
-      await ev(robot, pace || (kind === 'motorbike' ? 18.5 : 16.5));
+      await ev(robot, pace || (id === 'ring' ? 74 : kind === 'motorbike' ? 18.5 : 16.5));
       const C = await ev(() => { const c = __game.missions.life.cur.course; return { len: Math.round(c.line.len), gates: c.gates.map((k) => Math.round(k.s)), at: c.gates.map((k) => [k.x, k.z, k.half].map(Math.round).join(' ')) }; });
       console.log(id, JSON.stringify(C));
       let n = -1, end = null, rivals = '', astray = 0; const seen = new Set();
       for (let t = 0; t < 700; t += 0.5) {
-        const q = await ev(() => { const a = __game.missions.life.cur; return a?.moving ? { n: a.lap.next, t: a.t, place: a.foes?.place ?? a.place, miss: a.lap.missed, off: Math.max(0, ...(a.foes?.list ?? []).map((o) => { const p = o.at(), l = a.course.line.at(o.s); return o.home ? 0 : Math.hypot(p.x - l.x, p.z - l.z); })), foes: a.foes?.list.map((o) => `${o.id} ${Math.round(o.s)}${o.home ? ' home' : ''}`).join(', '), m: document.querySelector('.b-meter')?.textContent } : null; });
+        const q = await ev(() => { const a = __game.missions.life.cur; return a?.moving ? { n: a.lap.next, t: a.t, place: a.foes?.place ?? a.place, miss: a.lap.missed, off: Math.max(0, ...(a.foes?.list ?? []).map((o) => { const p = o.at(), l = a.course.line.at(o.s); return o.home || !o.s ? 0 : Math.hypot(p.x - l.x, p.z - l.z); })), foes: a.foes?.list.map((o) => `${o.id} ${Math.round(o.s)}${o.home ? ' home' : ''}`).join(', '), m: document.querySelector('.b-meter')?.textContent } : null; });
         if (!q) { end = true; break; }
-        rivals = q.foes ?? rivals; astray = Math.max(astray, q.off);
+        rivals = q.foes ?? rivals; astray = Math.max(astray, q.off); if (q.off > 14) console.log('  astray', Math.round(q.off), q.foes);
         if (q.n !== n) { n = q.n; console.log(`  gate ${n} after ${q.t.toFixed(1)} s${q.place ? ', place ' + q.place : ''}${q.miss ? ' missed' : ''}`); }
         if ([1, 4, 8, 9].includes(n) && !seen.has(n)) { seen.add(n); await nap(2); await shot(`${id}-2-gate${n}`); }
         await nap(0.5);
       }
       ok(`${id}: ridden to the finish`, !!end, JSON.stringify(await ev(() => { const { falls, jam, resets, where, top } = __rob; return { falls, jam, resets, where: where.slice(0, 12), top: +top.toFixed(1) }; })));
-      if (rivals) ok(`${id}: the others keep to the course`, astray < 25, `${rivals}, at most ${Math.round(astray)} m beside it`);
+      if (rivals) ok(`${id}: the others keep to the course`, /* one that he pushes round comes back within some 30 m */ astray < 35, `${rivals}, at most ${Math.round(astray)} m beside it`);
       await ev(() => { clearInterval(__rob.id); }); if (!end) break;
       await shot(id + '-3-finish');
-      await until(() => !__game.missions.life.cur, 15); /* a slow computer lifts the black screen later */ await until(() => !(+(document.querySelector('.b-fade')?.style.opacity || 0) > 0.05), 20); await nap(1.2);
+      await until(() => !__game.missions.life.cur, 15); /* a slow computer lifts the black screen later */ await until(() => +getComputedStyle(document.querySelector('.b-fade') ?? document.body).opacity !== 1, 20); await nap(1.2);
       const s = await look(); console.log('  said', JSON.stringify(await ev(() => __said.slice(-3))));
       ok(`${id}: on foot at the start, all put away`, s.state === 'foot' && !s.car && !s.aboard && !s.riders && s.bike && s.gates <= 1 && !s.meter && !s.marks.length && +s.black < 0.6, JSON.stringify(s));
       ok(`${id}: best time and count are kept`, s.times[id]?.best > 0 && s.times[id].at.length === C.gates.length && s.log[id]?.n >= 1, JSON.stringify(s.times[id]));

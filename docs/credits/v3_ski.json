@@ -1,0 +1,6 @@
+{
+  "note": "Skiing. The run lies on the real hill south of the airport, evened by tools/geo/ski_run.py. How he glides, stands and falls, the skis and the snow are our own code (src/ski). The sounds are in sound_ski.json.",
+  "sources": [
+    { "name": "Versant, skiing in the browser", "author": "red-reddington", "licence": "MIT", "url": "https://github.com/red-reddington/web-demos/tree/main/versant", "used": "how far a skier leans in a turn, when he leaves the ground over a crest, which landings he holds, and the shape of the snow plough, the crouch and the swing of the poles; written anew for our hero" }
+  ]
+}

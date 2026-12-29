@@ -17,6 +17,7 @@ export interface Place {
   src?: string[];
   /** where to stand and what to look at for a picture */ v?: [number, number, number, number];
   tip?: string;
+  /** the start of a ride: how long it is */ km?: number;
 }
 /** The two sources of what is told about the lakes: the national park, and the entry of the Encyclopaedia Iranica. */
 const AMIR = ['https://en.wikipedia.org/wiki/Band-e_Amir_National_Park', 'https://www.iranicaonline.org/?p=6662'];

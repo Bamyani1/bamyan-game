@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Pair } from '../../core/read';
 import type { Npc, NpcModel } from '../../core/types';
+import type { Look } from '../../vehicles/specs';
 import { Line } from '../chapter2/line';
 import type { Best } from '../free';
 import type { Life } from '../life';
@@ -8,95 +9,228 @@ import type { Info } from '../life/act';
 import type { Run } from '../run';
 import type { Course, Lap } from './course';
 import { crowd } from './field';
-import { Offroad } from './offroad';
+import { Offroad, rounds } from './offroad';
 import { Rivals, type Entry } from './rivals';
 import { clock } from './trial';
-/** The plateau south of Zulfiqar: from the gravel road round the open ground, 600 m of it on the crest above the lake, clear of the fields. A closed round. */
-// prettier-ignore
-const PTS: [number, number][] = [
-  [3503, 19428], [3520, 19435], [3537, 19437], [3641, 19437], [3671, 19430], [3782, 19392], [3813, 19376], [3873, 19333], [3932, 19301], [3992, 19265],
-  [4046, 19242], [4107, 19211], [4168, 19181], [4243, 19136], [4298, 19112], [4350, 19082], [4378, 19072], [4419, 19063], [4434, 19057], [4503, 19005],
-  [4569, 18965], [4614, 18922], [4689, 18862], [4735, 18818], [4771, 18786], [4854, 18708], [4901, 18671], [4956, 18634], [5012, 18595], [5045, 18563],
-  [5050, 18552], [5055, 18537], [5058, 18505], [5054, 18449], [5054, 18351], [5054, 18251], [5050, 18226], [5039, 18189], [5000, 18106], [4990, 18096],
-  [4953, 18065], [4899, 18010], [4877, 17974], [4862, 17955], [4825, 17898], [4773, 17845], [4721, 17791], [4668, 17751], [4621, 17702], [4594, 17681],
-  [4531, 17651], [4508, 17643], [4467, 17632], [4402, 17624], [4336, 17606], [4311, 17594], [4240, 17549], [4194, 17508], [4140, 17449], [4094, 17405],
-  [4080, 17388], [4066, 17361], [4057, 17350], [4009, 17312], [3969, 17275], [3942, 17246], [3914, 17209], [3891, 17187], [3860, 17169], [3828, 17158],
-  [3714, 17126], [3655, 17098], [3643, 17097], [3618, 17104], [3563, 17115], [3542, 17125], [3518, 17144], [3481, 17188], [3453, 17217], [3426, 17252],
-  [3408, 17267], [3387, 17280], [3368, 17285], [3299, 17292], [3236, 17307], [3214, 17320], [3184, 17355], [3163, 17365], [3096, 17377], [3043, 17391],
-  [2992, 17400], [2930, 17403], [2907, 17406], [2876, 17416], [2829, 17438], [2745, 17493], [2728, 17506], [2666, 17582], [2641, 17623], [2632, 17643],
-  [2634, 17663], [2661, 17727], [2702, 17798], [2713, 17824], [2724, 17887], [2756, 17984], [2786, 18082], [2794, 18127], [2810, 18187], [2825, 18247],
-  [2832, 18308], [2850, 18374], [2860, 18421], [2861, 18461], [2854, 18522], [2854, 18626], [2853, 18730], [2843, 18787], [2819, 18866], [2814, 18900],
-  [2815, 18926], [2818, 18945], [2836, 18994], [2850, 19020], [2862, 19037], [2917, 19091], [2932, 19126], [2939, 19136], [2953, 19144], [2990, 19151],
-  [3008, 19160], [3022, 19174], [3049, 19213], [3063, 19225], [3122, 19248], [3182, 19270], [3287, 19328], [3391, 19371], [3446, 19398],
-];
-/** So far the way runs on before the start, where they line up, and after the finish, where they come to a stop. */
-const RUN_UP = 70,
-  /** the start on the round: a little before it meets the gravel road, so that no tower stands on that */ START = -42;
-/** The points as one smooth round, a little longer at both ends. */
-function round() {
-  const c = new THREE.CatmullRomCurve3(
-      PTS.map(([x, z]) => new THREE.Vector3(x, 0, z)),
-      true,
-      'centripetal',
-    ),
-    one = new Line(c.getPoints(PTS.length * 8).map((v) => [v.x, v.z])),
-    n = one.len,
-    p: [number, number][] = [];
-  for (let s = START - RUN_UP; s <= n + START + RUN_UP; s += 5) {
-    const q = one.at((s + n) % n);
-    p.push([q.x, q.z]);
-  }
-  return new Line(p, 5);
+interface Track {
+  id: string;
+  title: string;
+  note: string;
+  ask: string;
+  host: [NpcModel, string];
+  /** the middle of the round, or of the way from one end to the other, drawn as one smooth line */ pts: [number, number][];
+  /** where on it the start is, metres */ start: number;
+  /** 0: no round, the starter stands at the finish */ laps: number;
+  /** where the finish is then, metres */ end?: number;
+  /** metres from one gate to the next */ every: number;
+  loan?: Look;
+  /** who drives against him, in what, and on which side of the line */ cars: Entry[];
+  /** how far beside the line they may pass, and how much they wait for him */ wide: number;
+  ease: number;
+  prize: number[];
 }
-/** Who drives against him, in what, and on which side of the line. */
-const CARS: Entry[] = [
-  ['surf', 0x1c6f7d, -1.6],
-  ['hilux', 0x7d1f1d, 1.6],
-  ['jeep', 0x3c4a3e, -0.6],
-  ['hilux', 0xd9d6cc, 0.8],
-];
-/** One round of the plateau above Band-e Amir against four other cars. */
-export class LakeRace extends Offroad {
-  info: Info = {
+const TRACKS: Track[] = [
+  {
     id: 'lakes',
     title: 'The race above the lakes',
-    icon: 'arch',
-    note: [
-      'One round of the plateau above Band-e Amir against four other cars, in your own car or a lent Patrol. 600 afghani for the first, 350 and 200 for the next two.',
+    note: 'One round of the plateau above Band-e Amir against four other cars, in your own car or a lent Patrol.',
+    ask: 'Drive the race above the lakes',
+    host: ['elder_man', 'The starter'],
+    /* a little before the round meets the gravel road, so that no tower stands on that */ start: -42,
+    laps: 1,
+    every: 390,
+    cars: [
+      ['surf', 0x1c6f7d, -1.6],
+      ['hilux', 0x7d1f1d, 1.6],
+      ['jeep', 0x3c4a3e, -0.6],
+      ['hilux', 0xd9d6cc, 0.8],
     ],
-    hours: [7, 18],
-  };
-  protected host: [NpcModel, string] = ['elder_man', 'The starter'];
+    wide: 4,
+    ease: 0,
+    prize: [600, 350, 200],
+    /* from the gravel road round the open ground south of Zulfiqar, 600 m of it on the crest above the lake, clear of the fields */
+    // prettier-ignore
+    pts: [
+      [3503, 19428], [3520, 19435], [3537, 19437], [3641, 19437], [3671, 19430], [3782, 19392], [3813, 19376], [3873, 19333], [3932, 19301], [3992, 19265],
+      [4046, 19242], [4107, 19211], [4168, 19181], [4243, 19136], [4298, 19112], [4350, 19082], [4378, 19072], [4419, 19063], [4434, 19057], [4503, 19005],
+      [4569, 18965], [4614, 18922], [4689, 18862], [4735, 18818], [4771, 18786], [4854, 18708], [4901, 18671], [4956, 18634], [5012, 18595], [5045, 18563],
+      [5050, 18552], [5055, 18537], [5058, 18505], [5054, 18449], [5054, 18351], [5054, 18251], [5050, 18226], [5039, 18189], [5000, 18106], [4990, 18096],
+      [4953, 18065], [4899, 18010], [4877, 17974], [4862, 17955], [4825, 17898], [4773, 17845], [4721, 17791], [4668, 17751], [4621, 17702], [4594, 17681],
+      [4531, 17651], [4508, 17643], [4467, 17632], [4402, 17624], [4336, 17606], [4311, 17594], [4240, 17549], [4194, 17508], [4140, 17449], [4094, 17405],
+      [4080, 17388], [4066, 17361], [4057, 17350], [4009, 17312], [3969, 17275], [3942, 17246], [3914, 17209], [3891, 17187], [3860, 17169], [3828, 17158],
+      [3714, 17126], [3655, 17098], [3643, 17097], [3618, 17104], [3563, 17115], [3542, 17125], [3518, 17144], [3481, 17188], [3453, 17217], [3426, 17252],
+      [3408, 17267], [3387, 17280], [3368, 17285], [3299, 17292], [3236, 17307], [3214, 17320], [3184, 17355], [3163, 17365], [3096, 17377], [3043, 17391],
+      [2992, 17400], [2930, 17403], [2907, 17406], [2876, 17416], [2829, 17438], [2745, 17493], [2728, 17506], [2666, 17582], [2641, 17623], [2632, 17643],
+      [2634, 17663], [2661, 17727], [2702, 17798], [2713, 17824], [2724, 17887], [2756, 17984], [2786, 18082], [2794, 18127], [2810, 18187], [2825, 18247],
+      [2832, 18308], [2850, 18374], [2860, 18421], [2861, 18461], [2854, 18522], [2854, 18626], [2853, 18730], [2843, 18787], [2819, 18866], [2814, 18900],
+      [2815, 18926], [2818, 18945], [2836, 18994], [2850, 19020], [2862, 19037], [2917, 19091], [2932, 19126], [2939, 19136], [2953, 19144], [2990, 19151],
+      [3008, 19160], [3022, 19174], [3049, 19213], [3063, 19225], [3122, 19248], [3182, 19270], [3287, 19328], [3391, 19371], [3446, 19398],
+    ],
+  },
+  {
+    id: 'ghulaman',
+    title: 'Round Band-e Ghulaman',
+    note: 'Two laps round the lowest lake, right beside the water and through the stream that leaves it, against three buggies. In your own car or a lent buggy.',
+    ask: 'Race round Band-e Ghulaman',
+    host: ['man_c', 'The buggy man'],
+    start: 0,
+    laps: 2,
+    every: 275,
+    loan: 'buggy',
+    cars: [
+      ['buggy', undefined, -1.2],
+      ['buggy', undefined, 1.2],
+      ['buggy', undefined, 0],
+    ],
+    wide: 2.6,
+    ease: 0.12,
+    prize: [400, 220, 120],
+    /* the dirt tracks on the dam and the south shore, and the meadow in between; at least 5 m from the water and the field walls */
+    // prettier-ignore
+    pts: [
+      [-588, 18942], [-577, 18951], [-565, 18959], [-555, 18968], [-545, 18978], [-537, 18990], [-530, 19002], [-524, 19015], [-521, 19028], [-520, 19042],
+      [-522, 19056], [-526, 19069], [-532, 19082], [-539, 19094], [-549, 19104], [-559, 19114], [-570, 19122], [-582, 19129], [-595, 19135], [-608, 19139],
+      [-622, 19143], [-636, 19146], [-650, 19148], [-664, 19150], [-677, 19153], [-691, 19157], [-703, 19163], [-715, 19171], [-726, 19180], [-736, 19189],
+      [-746, 19199], [-755, 19209], [-765, 19220], [-775, 19229], [-788, 19236], [-800, 19242], [-813, 19247], [-827, 19248], [-841, 19248], [-855, 19249],
+      [-868, 19255], [-878, 19265], [-887, 19276], [-895, 19287], [-905, 19297], [-916, 19305], [-929, 19311], [-942, 19317], [-955, 19322], [-968, 19325],
+      [-982, 19326], [-996, 19327], [-1010, 19331], [-1023, 19335], [-1037, 19339], [-1050, 19342], [-1064, 19345], [-1077, 19351], [-1090, 19356], [-1104, 19359],
+      [-1117, 19362], [-1131, 19365], [-1144, 19369], [-1158, 19374], [-1171, 19377], [-1185, 19374], [-1197, 19367], [-1207, 19358], [-1215, 19347], [-1224, 19335],
+      [-1232, 19324], [-1242, 19314], [-1252, 19304], [-1262, 19294], [-1272, 19285], [-1282, 19275], [-1293, 19266], [-1303, 19256], [-1313, 19246], [-1323, 19236],
+      [-1332, 19225], [-1339, 19214], [-1345, 19201], [-1349, 19187], [-1353, 19174], [-1358, 19161], [-1363, 19148], [-1369, 19135], [-1374, 19122], [-1379, 19109],
+      [-1381, 19095], [-1379, 19081], [-1373, 19069], [-1364, 19059], [-1352, 19051], [-1339, 19046], [-1326, 19041], [-1312, 19037], [-1299, 19032], [-1287, 19026],
+      [-1274, 19020], [-1261, 19014], [-1248, 19008], [-1235, 19003], [-1222, 19000], [-1208, 18998], [-1194, 18996], [-1180, 18993], [-1167, 18989], [-1153, 18985],
+      [-1140, 18980], [-1127, 18974], [-1115, 18967], [-1105, 18958], [-1096, 18948], [-1088, 18936], [-1079, 18925], [-1069, 18915], [-1058, 18907], [-1045, 18901],
+      [-1032, 18898], [-1018, 18895], [-1004, 18892], [-991, 18887], [-979, 18880], [-967, 18873], [-956, 18865], [-944, 18857], [-932, 18849], [-921, 18841],
+      [-908, 18835], [-895, 18831], [-881, 18827], [-868, 18824], [-854, 18821], [-840, 18818], [-826, 18816], [-813, 18813], [-799, 18810], [-785, 18807],
+      [-772, 18804], [-758, 18803], [-744, 18804], [-731, 18810], [-719, 18817], [-709, 18827], [-699, 18837], [-690, 18847], [-681, 18858], [-673, 18870],
+      [-664, 18880], [-654, 18891], [-644, 18900], [-633, 18909], [-622, 18917], [-611, 18926], [-599, 18934],
+    ],
+  },
+  {
+    id: 'haibat',
+    title: 'Down to Band-e Haibat',
+    note: 'From the plain in the north past the edge of Band-e Zulfiqar and down the old track to the cliff above Band-e Haibat, against three other cars. The starter takes you up. In your own car or a lent Surf.',
+    ask: 'Race down to Band-e Haibat',
+    host: ['man_b', 'The starter'],
+    start: 50,
+    laps: 0,
+    end: 4160,
+    every: 342,
+    loan: 'surf',
+    cars: [
+      ['patrol', undefined, -1.2],
+      ['wagon', undefined, 1.2],
+      ['hilux', 0x2f4a6b, 0],
+    ],
+    wide: 3,
+    ease: 0.06,
+    prize: [500, 300, 160],
+    /* down the old gravel track, at least 6 m from what stands there */
+    // prettier-ignore
+    pts: [
+      [2773, 15074], [2772, 15088], [2771, 15101], [2770, 15115], [2767, 15129], [2761, 15142], [2755, 15154], [2746, 15165], [2736, 15175], [2724, 15182],
+      [2712, 15189], [2699, 15195], [2685, 15199], [2671, 15200], [2657, 15200], [2643, 15202], [2630, 15206], [2617, 15212], [2605, 15218], [2593, 15225],
+      [2580, 15232], [2568, 15239], [2557, 15248], [2548, 15258], [2538, 15268], [2528, 15278], [2519, 15289], [2510, 15299], [2502, 15311], [2495, 15323],
+      [2488, 15335], [2481, 15348], [2475, 15360], [2469, 15372], [2464, 15386], [2463, 15400], [2464, 15414], [2462, 15428], [2457, 15441], [2451, 15454],
+      [2445, 15466], [2439, 15479], [2432, 15491], [2426, 15504], [2420, 15516], [2413, 15528], [2404, 15539], [2393, 15548], [2380, 15554], [2368, 15561],
+      [2357, 15569], [2346, 15578], [2335, 15586], [2323, 15595], [2312, 15603], [2301, 15611], [2290, 15620], [2279, 15629], [2269, 15638], [2260, 15649],
+      [2253, 15662], [2247, 15674], [2242, 15687], [2236, 15700], [2231, 15713], [2225, 15726], [2219, 15739], [2214, 15752], [2209, 15765], [2204, 15778],
+      [2198, 15791], [2192, 15803], [2186, 15816], [2180, 15828], [2173, 15840], [2165, 15852], [2157, 15864], [2149, 15875], [2141, 15886], [2132, 15898],
+      [2124, 15909], [2116, 15920], [2107, 15932], [2099, 15943], [2091, 15954], [2083, 15966], [2074, 15977], [2064, 15986], [2051, 15992], [2037, 15995],
+      [2023, 15995], [2009, 15995], [1995, 15996], [1982, 16000], [1970, 16007], [1959, 16016], [1951, 16028], [1946, 16041], [1941, 16054], [1935, 16067],
+      [1926, 16077], [1915, 16086], [1905, 16096], [1897, 16107], [1891, 16120], [1887, 16133], [1883, 16147], [1881, 16161], [1879, 16175], [1878, 16189],
+      [1878, 16203], [1878, 16217], [1878, 16231], [1878, 16245], [1878, 16259], [1878, 16273], [1877, 16287], [1873, 16300], [1867, 16313], [1861, 16325],
+      [1855, 16338], [1851, 16351], [1849, 16365], [1847, 16379], [1846, 16393], [1845, 16407], [1845, 16421], [1847, 16435], [1851, 16449], [1853, 16462],
+      [1854, 16476], [1855, 16490], [1859, 16504], [1863, 16517], [1868, 16530], [1874, 16543], [1883, 16553], [1896, 16559], [1910, 16562], [1923, 16565],
+      [1937, 16569], [1949, 16576], [1956, 16588], [1961, 16601], [1965, 16615], [1966, 16629], [1962, 16642], [1957, 16655], [1952, 16668], [1945, 16681],
+      [1939, 16693], [1933, 16706], [1927, 16719], [1922, 16731], [1917, 16745], [1912, 16758], [1907, 16771], [1900, 16783], [1891, 16794], [1883, 16805],
+      [1876, 16817], [1869, 16829], [1861, 16841], [1854, 16853], [1846, 16865], [1839, 16877], [1835, 16890], [1831, 16904], [1827, 16917], [1824, 16931],
+      [1820, 16944], [1815, 16957], [1809, 16970], [1803, 16983], [1798, 16996], [1793, 17009], [1790, 17023], [1790, 17037], [1792, 17050], [1797, 17064],
+      [1802, 17077], [1807, 17090], [1810, 17104], [1809, 17117], [1805, 17131], [1799, 17144], [1790, 17154], [1778, 17161], [1765, 17163], [1751, 17160],
+      [1738, 17155], [1725, 17150], [1712, 17144], [1699, 17140], [1685, 17142], [1673, 17150], [1662, 17158], [1650, 17166], [1637, 17171], [1623, 17173],
+      [1609, 17175], [1595, 17175], [1581, 17176], [1568, 17177], [1557, 17186], [1551, 17199], [1546, 17212], [1541, 17225], [1536, 17238], [1530, 17251],
+      [1524, 17263], [1518, 17276], [1511, 17288], [1505, 17301], [1498, 17313], [1491, 17325], [1483, 17337], [1476, 17349], [1468, 17360], [1459, 17371],
+      [1450, 17382], [1440, 17392], [1430, 17402], [1421, 17412], [1411, 17423], [1401, 17433], [1392, 17443], [1383, 17453], [1374, 17464], [1366, 17476],
+      [1358, 17488], [1352, 17500], [1345, 17512], [1338, 17524], [1331, 17536], [1323, 17548], [1315, 17559], [1306, 17571], [1298, 17582], [1289, 17593],
+      [1280, 17604], [1270, 17614], [1260, 17623], [1250, 17632], [1238, 17641], [1227, 17649], [1215, 17656], [1203, 17664], [1191, 17671], [1179, 17678],
+      [1167, 17686], [1156, 17693], [1144, 17701], [1132, 17708], [1120, 17716], [1109, 17724], [1098, 17733], [1086, 17741], [1075, 17750], [1064, 17758],
+      [1053, 17767], [1042, 17775], [1032, 17785], [1022, 17795], [1013, 17806], [1003, 17816], [994, 17826], [984, 17836], [975, 17847], [966, 17858],
+      [957, 17869], [949, 17880], [941, 17891], [933, 17903], [925, 17915], [919, 17927], [913, 17940], [909, 17953], [905, 17967], [902, 17981],
+      [899, 17994], [897, 18008], [895, 18022], [893, 18036], [892, 18050], [890, 18064], [888, 18078], [886, 18092], [885, 18106], [883, 18119],
+      [881, 18133], [879, 18147], [878, 18161], [876, 18175], [874, 18189], [873, 18203], [871, 18217], [870, 18231], [869, 18245], [867, 18259],
+      [866, 18273], [864, 18287], [863, 18301], [862, 18315], [860, 18329], [859, 18343], [858, 18357], [857, 18370], [855, 18384],
+    ],
+  },
+];
+/** So far the way runs on before the start, where they line up, and after the finish, where they come to a stop. */
+const RUN_UP = 70;
+/** Races at Band-e Amir over open ground and old tracks, against other cars. */
+export class LakeRace extends Offroad {
+  info: Info;
+  protected host: [NpcModel, string];
   protected aim: Pair = ['Finish in the top three'];
-  protected way = round();
+  protected way: Line;
   protected start = RUN_UP;
-  protected posts: number[];
+  protected posts: number[] = [];
   protected half = 5;
-  protected round = true;
+  protected round: boolean;
   protected stray = 45;
   protected off0: Pair = ['Off the course'];
-  protected prize = [600, 350, 200];
   private fans: Npc[] = [];
-  constructor(L: Life) {
+  constructor(
+    L: Life,
+    private track: Track,
+  ) {
     super(L);
-    const a = this.way.at(RUN_UP),
-      end = this.way.near(a.x, a.z, this.way.len - RUN_UP, 60).s;
-    this.posts = [];
-    for (let s = RUN_UP + 390; s < end - 200; s += 390) this.posts.push(s);
-    this.posts.push(end);
+    const { id, title, note, host, pts, prize, start, laps, end = 0, every, loan } = track,
+      curve = new THREE.CatmullRomCurve3(
+        pts.map(([x, z]) => new THREE.Vector3(x, 0, z)),
+        laps > 0,
+        'centripetal',
+      ),
+      one = new Line(curve.getPoints(pts.length * 8).map((v) => [v.x, v.z])),
+      n = one.len;
+    this.info = { id, title, icon: 'arch', note: [`${note} ${prize[0]} afghani for the first, ${prize[1]} and ${prize[2]} for the next two.`], hours: [7, 18] };
+    this.host = host;
+    this.prize = prize;
+    if (loan) this.loan = loan;
+    this.round = laps > 0;
+    if (!laps) {
+      this.way = one;
+      this.start = start;
+      this.base = end;
+      for (let s = start + every; s < end - every / 2; s += every) this.posts.push(s);
+      this.posts.push(end);
+      return;
+    }
+    this.loop = n;
+    this.way = rounds(one, start, laps, RUN_UP);
+    for (let k = 0; k < laps; k++) {
+      for (let s = every; s < n - every / 2; s += every) this.posts.push(RUN_UP + k * n + s);
+      this.posts.push(RUN_UP + (k + 1) * n);
+    }
   }
   label(): Pair {
-    return ['Drive the race above the lakes'];
+    return [this.track.ask];
   }
   protected rivals(run: Run, c: Course) {
-    this.fans = crowd(run, c);
-    return new Rivals(run, c, this.grid, this.won).cars(CARS, 4);
+    this.fans = this.base ? [] : crowd(run, c);
+    return new Rivals(run, c, this.grid, this.won).cars(this.track.cars, this.track.wide, this.track.ease);
   }
   protected away() {
-    this.g.audio.play('cheer', { pos: this.fans[3].position });
+    if (this.fans.length) this.g.audio.play('cheer', { pos: this.fans[3].position });
+  }
+  /** At a finish far from the start the people come when he does. */
+  protected during(run: Run, c: Course, lap: Lap, dt: number) {
+    super.during(run, c, lap, dt);
+    const first = c.gates[c.gates.length - 1];
+    if (this.base && !this.fans.length && c.end - lap.at < 260 && this.g.world.there(first.x, first.z)) this.fans = crowd(run, { ...c, first });
   }
   protected line(lap: Lap, n: number): Pair {
-    return [`${this.foes!.rank} · ${clock(this.t).slice(0, -2)} · gate ${Math.min(lap.next + 1, n)} of ${n}`];
+    const { laps } = this.track,
+      k = n / Math.max(1, laps),
+      lapped = laps > 1 ? `lap ${Math.min(laps, Math.floor(lap.next / k) + 1)} of ${laps} · ` : '';
+    return [`${this.foes!.rank} · ${lapped}${clock(this.t).slice(0, -2)} · gate ${(lap.next % k) + 1} of ${k}`];
   }
   protected home() {
     this.g.audio.play('cheer', { vol: 1 });
@@ -111,3 +245,4 @@ export class LakeRace extends Offroad {
     this.fans = [];
   }
 }
+export const lakes = (L: Life) => TRACKS.map((t) => new LakeRace(L, t));

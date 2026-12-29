@@ -23,6 +23,7 @@ export interface Subject {
   eyeYaw: number;
   /** metres farther back than usual */ far?: number;
   /** and higher */ up?: number;
+  /** he goes down a slope on skis, faster than anybody falls on foot */ slides?: boolean;
 }
 const damp = (a: number, b: number, k: number, dt: number) => a + (b - a) * (1 - Math.exp(-k * dt));
 /** Moves a number to `to` in about `time` seconds: it starts and ends softly, where damp() would start with a jerk. `v` keeps its speed. */

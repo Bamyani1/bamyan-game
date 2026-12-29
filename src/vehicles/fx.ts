@@ -6,7 +6,7 @@ import { Under } from './under';
 import type { Game } from '../core/types';
 /** GPU particles in a ring buffer: position and size are functions of age, so the CPU only writes a particle once. */
 const MAX = 3600;
-export type Puff = 'dust' | 'smoke' | 'exhaust' | 'fire' | 'water' | 'spark' | 'clod' | 'tyre';
+export type Puff = 'dust' | 'smoke' | 'exhaust' | 'fire' | 'water' | 'spark' | 'clod' | 'tyre' | 'snow' | 'crumb';
 const KIND: Record<Puff, { c: [number, number, number]; grow: number; life: number; drag: number; rise: number; a: number; glow: number; wind: number }> = {
   dust: { c: [0.66, 0.53, 0.385], grow: 1.9, life: 3.8, drag: 1.6, rise: 0.4, a: 0.5, glow: 0, wind: 0.8 },
   smoke: { c: [0.045, 0.042, 0.04], grow: 1.3, life: 3.2, drag: 0.9, rise: 1.9, a: 0.5, glow: 0, wind: 0.9 },
@@ -16,6 +16,8 @@ const KIND: Record<Puff, { c: [number, number, number]; grow: number; life: numb
   water: { c: [0.8, 0.85, 0.88], grow: 0.9, life: 0.75, drag: 0.6, rise: -6.5, a: 0.4, glow: 0, wind: 0 },
   spark: { c: [1, 0.6, 0.2], grow: -0.05, life: 0.4, drag: 0.6, rise: -7, a: 1, glow: 1, wind: 0 },
   clod: { c: [0.2, 0.15, 0.1], grow: 0, life: 0.8, drag: 0.3, rise: -9, a: 0.95, glow: 0, wind: 0 },
+  snow: { c: [0.9, 0.94, 1], grow: 1.1, life: 1.1, drag: 2.4, rise: -1.5, a: 0.5, glow: 0, wind: 0.6 },
+  crumb: { c: [0.92, 0.95, 1], grow: 0, life: 0.7, drag: 0.4, rise: -9, a: 0.95, glow: 0, wind: 0 },
 };
 export class Fx {
   private p0 = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4);
