@@ -40,7 +40,10 @@ for s in (1,-1):
 add(new("rear",[(x,-1.735,z) for x,z in ((-.44,1.93),(.44,1.93),(.44,2.21),(-.44,2.21))],[(3,2,1,0)],M["glass"]))
 # grille bars and round emblem in the middle, name left out
 add(lathe("emb",[(0,-.012),(.040,-.008),(.050,.004)],M["chrome"],20,"Y",(0,-3.475,1.075)),box("plb",(0,-3.470,.505),(.56,.012,.13),M["black"],.004,1))
-for x in (.60,.80,-.60,-.80): add(lathe("lens",[(0,-.022),(.035,-.019),(.062,-.011),(.082,0)],M["lamp"],22,"Y",(x,-3.402,.76)),lathe("lring",[(.080,-.004),(.092,-.010),(.098,.004)],M["chrome"],24,"Y",(x+(.0 if x>0 else 0)-.0,-3.405,.76)))
+bpy.context.view_layer.update();DG=bpy.context.evaluated_depsgraph_get()
+def before(x,z): return min(h[1].y for h in (bpy.context.scene.ray_cast(DG,Vector((x+a*.085,-6,z+b*.085)),Vector((0,1,0))) for a in (-1,0,1) for b in (-1,0,1)) if h[0])
+LY={x:max(-3.46,before(x,.76)) for x in (.60,.80,-.60,-.80)}
+for x,y in LY.items(): add(lathe("lens",[(0,-.026),(.035,-.023),(.062,-.015),(.082,-.002)],M["lamp"],22,"Y",(x,y,.76)),lathe("lring",[(.080,-.004),(.092,-.010),(.098,.030)],M["chrome"],24,"Y",(x,y,.76)))
 # ---- bed: painted planks on a steel frame
 HW,Y0,Y1,FZ,TOPZ=1.085,-1.60,3.42,.985,2.10
 def planks(z0,z1,k):

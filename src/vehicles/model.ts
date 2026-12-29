@@ -95,7 +95,7 @@ const HOOK = (glass: boolean) => (s: THREE.WebGLProgramParametersWithUniforms) =
       '#include <color_fragment>',
       `
     if(vM.z>.5&&vM.z<1.5){ float sc=smoothstep(.86-.42*vB.x,.95-.3*vB.x,vn(vL*vec3(2.6,4.,2.1)+vec3(vn(vL*5.),vn(vL*6.+3.),vn(vL*5.5+7.))*1.6)*.55+vn(vL*13.)*.28+vn(vL*37.)*.17); bc=mix(bc,vec3(.09,.075,.06),sc*smoothstep(.05,.7,vB.x)); bc*=1.-.32*vB.x*nz; ${PAINT.coat}
-      float hl=vn(vL*vec3(5.,150.,2.2)+7.)*vn(vL*vec3(2.,9.,1.7)+3.); bc=mix(bc,vec3(.62,.6,.56),smoothstep(.62,.72,hl)*.5*(1.-kept)); /* hairline scratches */
+      float hl=vn(vec3(vL.x*7.,vL.y*260.+vL.z*22.,vL.z*3.)+7.)*vn(vL*vec3(2.,9.,1.7)+3.); bc=mix(bc,vec3(.5,.49,.46),smoothstep(.62,.74,hl)*.26*(1.-kept)); /* hairline scratches */
       float cp=vn(vL*150.)*vn(vL*31.+5.), hitk=max(smoothstep(.5,.24,vL.y),smoothstep(1.75,2.1,vL.z)*smoothstep(.9,.6,vL.y)); bc=mix(bc,vec3(.13,.085,.055),smoothstep(.70,.76,cp+.16*hitk)*.8*(1.-kept)); /* stone chips: a few millimetres, on the nose and along the sills */ }
     ${SURFACE.colour}
     if(!gl_FrontFacing&&kd!=7.&&kd!=11.){ bc=vL.y>.38?vec3(.30,.27,.23)*(.8+.3*nz):vec3(.03); vDust*=.2; } /* the back of a panel seen from inside: lining */

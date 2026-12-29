@@ -76,6 +76,9 @@ for i in range(3):
     for j in range(5): HI["canter0"]+=prop("sack",(-.70+i*.70+random.uniform(-.04,.04),-1.12+j*.98,.60+random.uniform(-.05,.05)),(1.5708,random.uniform(-.15,.15),(3.1416 if (i+j)%2 else 0)+random.uniform(-.15,.15)),1.36)
 for i,j in ((0,1),(1,2),(0,3),(1,0),(1,4)): HI["canter0"]+=prop("sack",(-.38+i*.72,-1.0+j*.95,.98),(1.5708,0,random.uniform(-.4,.4)+j*1.5708),1.3)
 HI["canter0"]+=bundle([((0,.91,.31),(2.08,4.9,.60))],cloth("canvas",(.27,.235,.16),fade=.25),vox=.06,seed=15,soft=4)
+for o in HI["canter0"][:-1]:  # nothing of a sack beyond the planks
+    I=o.matrix_world.inverted()
+    for v in o.data.vertices: p=o.matrix_world@v.co;p.x=max(-.985,min(.985,p.x));p.y=max(-1.50,min(3.27,p.y));v.co=I@p
 HI["canter1"]=bundle([((0,.91,.33),(2.24,5.10,.66))],cloth("canvas",(.27,.235,.16),fade=.25),(-1.0,0,.9,1.8,2.8),vox=.038,seed=14,soft=14,fold=.020,pinch=.03)
 # ---- light shapes, one picture
 TRI=dict(wagon=1500,hiace=2500,canter0=5400,canter1=1500);BASE=dict(wagon=1.445,hiace=2.050,canter0=1.035,canter1=2.020);LOW=[];HIGH=[];OFF={}
