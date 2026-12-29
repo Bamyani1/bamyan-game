@@ -65,6 +65,10 @@ html:not(.dari) .fa{display:none!important}
 .b-count{position:absolute;left:0;right:0;top:27%;text-align:center;font:600 8.5rem/1 Kufi;text-shadow:var(--sh);opacity:0}
 .b-count.in{animation:b-count .9s ease-out both}
 @keyframes b-count{0%{opacity:0;transform:scale(1.7)}18%{opacity:1;transform:scale(1)}70%{opacity:1}100%{opacity:0;transform:scale(.92)}}
+/* drift points */
+.b-score{position:absolute;left:0;right:0;top:13%;text-align:center;text-shadow:var(--sh);font:500 1.15rem/1.2 'Alegreya Sans'}.b-score[hidden]{display:none}
+.b-score b{display:block;font:600 3.4rem/1.05 Kufi;font-variant-numeric:tabular-nums}.b-score i{display:inline-block;font:600 1.5rem/1.2 Kufi;color:#ffd98a}
+.b-score.up i{animation:b-pop .35s ease-out}.b-score.done b{color:#ffd98a}.b-score.lost{color:#ff9a7c}@keyframes b-pop{0%{transform:scale(1.9)}100%{transform:scale(1)}}
 /* speed */
 .b-speed{position:absolute;right:2.2rem;bottom:1.7rem;text-align:right;text-shadow:var(--sh)}
 .b-speed b{font:500 3.6rem/.9 Kufi;font-variant-numeric:tabular-nums}

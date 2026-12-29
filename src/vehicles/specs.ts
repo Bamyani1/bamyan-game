@@ -1,3 +1,4 @@
+import type { Skills } from './special';
 import type { VehicleKind, Surface } from '../core/types';
 export interface Spec {
   file: string;
@@ -14,6 +15,8 @@ export interface Spec {
   lag?: number;
   /** share of the usual time his arm needs to turn the wheel */ quick?: number;
   /** how much of the push the axle arms carry, so that the nose moves less: 0.3 */ squat?: number;
+  /** what it can do beside driving (special.ts) */ skills?: Skills;
+  /** below 1 the body rocks on longer before it is calm */ damp?: number;
   /** a light open car, felt more: the view answers more to speed, pull and landings, and it throws more dust */ wild?: boolean;
   steer: number;
   grip: number;
@@ -487,6 +490,14 @@ SPECS.buggy = {
 SPECS.bugatti = {
   file: 'bugatti',
   drift: { tar: 0.6, loose: 0.7, pace: 19 },
+  skills: {
+    start: 'leap',
+    wing: true,
+    modes: [
+      { name: 'Road', about: 'The wing rises with the speed and brakes with him.', up: 0 },
+      { name: 'Top speed', about: 'Low body, flat wing, up to 420 km/h. It needs a long road.', up: -0.05, top: 116.7, pull: 2, loose: 0.94 },
+    ],
+  },
   late: true,
   kept: true,
   calm: true,
@@ -503,13 +514,14 @@ SPECS.bugatti = {
   awd: true,
   change: 0.06,
   lag: 0.12,
-  squat: 0.55,
+  squat: 0.2,
+  damp: 0.7,
   steer: 0.58,
   grip: 1.3,
   k: 24,
   rest: 0.27,
   travel: 0.17,
-  roll: 0.8,
+  roll: 1.05,
   hp: 160,
   clear: 0.19,
   gears: [24, 37, 50, 64, 79, 94],
@@ -533,6 +545,14 @@ SPECS.bugatti = {
 SPECS.urus = {
   file: 'urus',
   drift: { tar: 0.52, loose: 0.72, pace: 16 },
+  skills: {
+    start: 'leap',
+    modes: [
+      { name: 'Road', about: 'The body is low, and it holds best on tar.', up: -0.06, firm: 1.07, loose: 0.94 },
+      { name: 'Sand', about: 'The body is high, and it holds best on sand and gravel.', up: 0.06, firm: 0.95, loose: 1.1 },
+      { name: 'Snow', about: 'Soft on the gas. It holds best on snow and ice.', up: 0.02, firm: 0.95, loose: 0.97, snow: 1.35 },
+    ],
+  },
   late: true,
   kept: true,
   calm: true,
@@ -549,14 +569,15 @@ SPECS.urus = {
   awd: true,
   change: 0.09,
   lag: 0.13,
-  squat: 0.55,
+  squat: 0.1,
+  damp: 0.65,
   steer: 0.64,
   grip: 1.1,
   loose: 1.22,
   k: 22,
   rest: 0.32,
   travel: 0.25,
-  roll: 0.82,
+  roll: 1.0,
   hp: 200,
   clear: 0.32,
   gears: [15, 24, 34, 45, 58, 74],
@@ -572,6 +593,14 @@ SPECS.utopia = {
   ...SPECS.bugatti,
   file: 'utopia',
   drift: { tar: 0.8, loose: 0.85, pace: 17, spot: 2.5 },
+  skills: {
+    start: 'burn',
+    flaps: true,
+    modes: [
+      { name: 'Road', about: 'It holds the road. Hold {Shift} to drift.', up: 0 },
+      { name: 'Drift', about: 'The tail comes round by itself when you steer and give gas.', up: -0.015, drift: true },
+    ],
+  },
   mass: 1450,
   comY: 0.38,
   comZ: -0.14,
@@ -586,12 +615,12 @@ SPECS.utopia = {
   k: 26,
   hp: 140,
   gears: [21, 31, 42, 54, 67, 81, 98],
-  size: [2.04, 1.22, 4.6, 0.36, 0.852, 1.397, -1.397],
-  seat: [0.37, 0.225, -0.06],
-  cargo: [0, 0.72, 1.55],
+  size: [2.04, 1.18, 4.6, 0.36, 0.852, 1.397, -1.397],
+  seat: [0.37, 0.187, -0.06],
+  cargo: [0, 0.68, 1.55],
   cabin: [-0.5, 1.2],
-  belt: 0.87,
-  pipe: [0.7, -2.26],
+  belt: 0.83,
+  pipe: [0.692, -2.32],
   /* none of the Bugatti's paints */ colors: [0xb4ff00, 0xff2d00, 0x5a0fff, 0x00e6a8, 0xff00a0, 0x00a2ff, 0xffb000, 0x7dff5a, 0x9c0030, 0xff6f91, 0x0a1fd6, 0xe8ff3c],
 };
 /** Nissan Patrol of the late nineties, rebuilt for rough ground: 12 cm higher, 35 inch tyres, both axles locked, a stronger diesel. */
@@ -599,6 +628,7 @@ SPECS.patrol = {
   ...hilux,
   file: 'patrol',
   drift: { tar: 0.4, loose: 0.7, pace: 14 },
+  skills: { winch: [0, 0.75, 2.57], lamps: true },
   late: true,
   kept: true,
   calm: true,
@@ -611,7 +641,8 @@ SPECS.patrol = {
   brake: 8.7,
   change: 0.24,
   lag: 0.12,
-  squat: 0.5,
+  squat: 0,
+  damp: 0.65,
   steer: 0.66,
   grip: 0.93,
   loose: 1.36,
@@ -619,7 +650,7 @@ SPECS.patrol = {
   k: 19,
   rest: 0.42,
   travel: 0.34,
-  roll: 0.86,
+  roll: 0.96,
   hp: 230,
   clear: 0.46,
   gears: [7.5, 14, 23, 33, 48],

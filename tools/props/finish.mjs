@@ -18,6 +18,7 @@ for(const m of R.listMaterials()){if((c.mask||[]).includes(m.getName())||((c.mas
  if((c.single||[]).includes(m.getName()))m.setDoubleSided(false);
  if(m.getAlphaMode()==='OPAQUE'&&m.getBaseColorFactor()[3]<1){const f=m.getBaseColorFactor();m.setBaseColorFactor([f[0],f[1],f[2],1]);}}
 for(const m of R.listMeshes())for(const p of m.listPrimitives())for(const s of p.listSemantics()){if(/^COLOR_/.test(s)&&!c.keepColor)p.setAttribute(s,null);}
+for(const n of R.listNodes()){const e=n.getExtras();n.setExtras(Object.fromEntries(Object.entries(e).filter(([k,v])=>k==='use'||JSON.stringify(v).length<200)));} // notes of the build stay out
 const st=[F.dedup({keepUniqueNames:true}),F.prune({keepLeaves:true,keepAttributes:!!c.keepUv}),F.weld()];if(c.resample)st.push(F.resample());
 if(c.mod){const done=new Set();for(const m of R.listMaterials()){const x=m.getBaseColorTexture();if(!x||done.has(x)||(c.modOnly&&!c.modOnly.includes(m.getName())))continue;done.add(x);let q=sharp(x.getImage()).modulate({saturation:c.mod.saturation,brightness:c.mod.brightness,hue:c.mod.hue||0});if(c.mod.tint)q=q.linear(c.mod.tint,[0,0,0]);x.setImage(new Uint8Array(await q.png().toBuffer())).setMimeType('image/png');}}
 // cut-out textures keep their colour under transparent pixels, otherwise mipmaps get dark leaf edges

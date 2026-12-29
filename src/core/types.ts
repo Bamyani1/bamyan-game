@@ -268,6 +268,7 @@ export interface UiApi {
   /** One big word in the middle for a moment: 3, 2, 1, go. */
   count(text: string, secs?: number): void;
   meter(label: Pair | null, v?: number, max?: number): void;
+  /** Points of a drift, under the top of the screen: `how` is x2, x3, done or lost. null takes them away. */ score(n: number | null, how?: string): void;
   fade(to: 0 | 1, secs?: number): Promise<void>;
   /** The picture is black, or on its way there. */ readonly black: boolean;
   letterbox(on: boolean): void;

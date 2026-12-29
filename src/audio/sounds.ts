@@ -49,6 +49,7 @@ export const SOUNDS: Record<string, Sound> = {
   shift: s('shift', 0.6, 3, 3, 0.05),
   handbrake: s('handbrake', 0.6, 3, 3, 0.03),
   cabin: s('cabin', 0.8, 0, 3, 0),
+  winch: s('winch', 0.7, 5, 6, 0),
   cloth: s('cloth', 0.6, 3, 1, 0.12),
   swing: s('swing', 0.7, 3, 4, 0.1),
   hit: s('hit', 0.95, 4, 7, 0.08),
