@@ -1022,11 +1022,14 @@ export class Rig {
   }
   /** Bare pose of one clip, used for measuring. */
   /** Looks at other poses, and leaves him in his own. */
-  tries<T>(look: () => T): T {
+  tries<T>(look: () => T, /** without the turn and the lean he has at this moment */ bare = false): T {
+    const { roll, pitch, bend, legYaw, aside, own, calm } = this;
+    if (bare) this.roll = this.pitch = this.bend = this.legYaw = this.aside = this.own = this.calm = 0;
     const all = [this.pose, this.mp, this.mq, this.lq],
       was = all.map((x) => x.slice()),
       seen = look();
     all.forEach((x, i) => x.set(was[i]));
+    if (bare) Object.assign(this, { roll, pitch, bend, legYaw, aside, own, calm });
     return seen;
   }
   poseAt(c: Clip, t: number) {

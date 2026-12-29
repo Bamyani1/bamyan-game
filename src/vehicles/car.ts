@@ -1388,7 +1388,7 @@ export class Car implements Vehicle {
   /** petrol or diesel in the tank, 0 to 1 */ fuel = 0.35 + Math.random() * 0.6;
   /** how the people inside lean */ sway = new Sway();
   hands: Hands | null = null;
-  /** The player's hands go along with the wheel; in an open car his feet are on the pedals. */
+  /** The player's hands go along with the wheel. */
   hold(r: Rig, root: THREE.Object3D, dt: number) {
     const w = this.model.wheel;
     if (!w || this.spec.bike || this.kind === 'zarang') return false;
@@ -1396,12 +1396,6 @@ export class Car implements Vehicle {
     this.hands.hold(r, w, this.root, root);
     r.roll = this.sway.x * -0.8;
     r.bend = this.sway.z * 0.8;
-    for (let i = 0; i < 2; i++)
-      if (this.footAt(i, a)) {
-        this.root.localToWorld(a);
-        root.worldToLocal(r.footT[i].copy(a));
-        r.footW[i] = 1;
-      }
     return true;
   }
   /** which side blinks: 1 left, -1 right, 2 both; set by the drivers, worked out for the player */ blink = 0;
