@@ -34,10 +34,14 @@ C.fog_pars_vertex = `#if defined(USE_FOG) && !(${LIT})\n varying vec3 vFogView;\
 C.fog_vertex = `#if defined(USE_FOG) && !(${LIT})\n vFogView = mvPosition.xyz;\n#endif`;
 C.fog_pars_fragment =
   `#if ${LIT}\n #define vFogView (-vViewPosition)\n#elif defined(USE_FOG)\n varying vec3 vFogView;\n#endif\n` +
-  '#ifdef USE_FOG\n uniform vec3 fogColor; uniform float fogDensity; uniform vec3 gFogSun; uniform vec3 gSunDir; uniform float gAir;\n#endif';
+  '#ifdef USE_FOG\n uniform vec3 fogColor; uniform float fogDensity; uniform vec3 gFogSun; uniform vec3 gSunDir; uniform float gAir; uniform vec3 gMist;\n#endif';
 C.fog_fragment = /* glsl */ `#ifdef USE_FOG
- { vec3 fv = (vec4(vFogView, 0.0) * viewMatrix).xyz; float fd = length(fv); vec3 fdir = fv / max(fd, 1e-3); fd -= gAir * max(fd - 4e3, 0.0) * (1.0 - smoothstep(1e-4, 2.5e-4, fogDensity)); const float hk = 1.0 / 420.0; float fy = fv.y * hk; float hf = exp(-max(cameraPosition.y, 0.0) * hk) * (abs(fy) < 1e-3 ? 1.0 : (1.0 - exp(-fy)) / fy);
-   vec3 ff = 1.0 - exp(-fogDensity * fd * hf * mix(vec3(0.8, 1.18, 1.36), vec3(1.1), smoothstep(0.0013, 0.0024, fogDensity))); /* thick air is drops and flakes: it takes every colour alike */ float mu = max(dot(fdir, gSunDir), 0.0); vec3 fc = fogColor + gFogSun * (0.35 * mu * mu + 0.65 * pow(mu, 10.0)); gl_FragColor.rgb = mix(gl_FragColor.rgb, fc, ff); }
+ { vec3 fv = (vec4(vFogView, 0.0) * viewMatrix).xyz; float fd = length(fv); vec3 fdir = fv / max(fd, 1e-3); float clearK = 1.0 - smoothstep(1e-4, 2.5e-4, fogDensity); const float hk = 1.0 / 420.0; float fy = fv.y * hk; float hf = exp(-max(cameraPosition.y, 0.0) * hk) * (abs(fy) < 1e-3 ? 1.0 : (1.0 - exp(-fy)) / fy);
+   /* two airs: dust that lies in the valley and takes every colour nearly alike, and the clear air above it, which takes blue first and lets the red of the rock through */
+   vec3 fa = fogDensity * (fd - gAir * max(fd - 4e3, 0.0) * clearK) * hf * mix(vec3(0.62, 0.7, 0.78), vec3(1.1), 1.0 - clearK) + vec3(3.0e-6, 7.2e-6, 17.0e-6) * fd * clearK;
+   /* mist of the morning: a thin lake of it over the lowest ground, in slow wisps */
+   if (gMist.z > 1e-5) { float ca = cameraPosition.y - gMist.x, ea = ca + fv.y, dm = fv.y * gMist.y; vec2 mp = cameraPosition.xz + fv.xz; float ml = exp(-max(min(ca, ea), 0.0) * gMist.y) * (abs(dm) < 1e-3 ? 1.0 : (1.0 - exp(-abs(dm))) / abs(dm)); fa += gMist.z * min(fd, 1800.0) * ml * (0.62 + 0.38 * sin(mp.x * 0.013 + 1.8 * sin(mp.y * 0.0083 + 0.4)) * sin(mp.y * 0.017)); }
+   vec3 ff = 1.0 - exp(-fa); float mu = max(dot(fdir, gSunDir), 0.0); vec3 fc = fogColor + gFogSun * (0.35 * mu * mu + 0.65 * pow(mu, 10.0)); gl_FragColor.rgb = mix(gl_FragColor.rgb, fc, ff); }
 #endif`;
 /** Shared light code: cloud shadows, light thrown back by sunlit ground, and a fixed 5-tap shadow filter that has no grain. Lit materials get it through the CSM chunk. */
 function patchLight() {
@@ -147,8 +151,8 @@ function patchLight() {
    slush = step(gSnowK.w, 0.985) * mix(0.45, 1.0, smoothstep(0.05, 0.35, 1.0 - gSnowK.w)) * (1.0 - smoothstep(60.0, 140.0, sd)); if (slush > 0.0) sv += ((uGVn(sq * 9.0) - 0.5) * 0.34 + (uGVn(sq * 27.0) - 0.5) * 0.2) * slush; /* by the wheel paths it is broken and dirty */
    #endif
    sv -= pr * 0.42; float ss = smoothstep(-0.02, 0.15, sv);
-   if (ss > 0.0) { ss *= smoothstep(0.14, 0.42, uGOpen(gWp + vec3(0.0, 0.6, 0.0), vec3(0.0))); float sf = 1.0 - smoothstep(18.0, 60.0, sd); vec3 sw = normalize(sN + sf * 0.05 * vec3(sin(sq.x * 1.9 + 2.0 * sin(sq.y * 0.7)), 0.0, sin(sq.y * 2.3 + 1.7 * sin(sq.x * 0.9))) + vec3(pg.x, 0.0, pg.y) * 0.8); geometryNormal = normalize(mix(geometryNormal, (viewMatrix * vec4(sw, 0.0)).xyz, ss * mix(0.55, 0.92, smoothstep(0.1, 0.5, sv)))); gWn = (vec4(geometryNormal, 0.0) * viewMatrix).xyz;
-     vec3 sc = vec3(0.77, 0.81, 0.865) * (0.93 + 0.14 * sn) * mix(0.86, 1.0, smoothstep(0.0, 0.4, sv)) * (1.0 - 0.17 * pr); sc *= mix(vec3(1.0), mix(vec3(0.44, 0.40, 0.36), vec3(0.86, 0.84, 0.81), smoothstep(0.0, 0.5, sv)), slush); material.diffuseColor = mix(material.diffuseColor, sc, ss); material.diffuseContribution = mix(material.diffuseContribution, sc, ss); float gl = sf * step(0.9965, uGHs(floor(sq * 70.0) + floor(cameraPosition.xz * 6.0) * 0.37)); /* here and there a crystal catches the light */ material.roughness = mix(material.roughness, mix(0.72, 0.22, gl), ss); material.specularColor = mix(material.specularColor, vec3(0.028 + 0.3 * gl), ss); material.specularF90 = mix(material.specularF90, 0.5, ss); }
+   if (ss > 0.0) { ss *= smoothstep(0.14, 0.42, uGOpen(gWp + vec3(0.0, 0.6, 0.0), vec3(0.0))); float sf = 1.0 - smoothstep(18.0, 60.0, sd); vec3 sw = normalize(sN + sf * 0.085 * vec3(sin(sq.x * 1.9 + 2.0 * sin(sq.y * 0.7)), 0.0, sin(sq.y * 2.3 + 1.7 * sin(sq.x * 0.9))) + vec3(pg.x, 0.0, pg.y) * 0.8); geometryNormal = normalize(mix(geometryNormal, (viewMatrix * vec4(sw, 0.0)).xyz, ss * mix(0.55, 0.92, smoothstep(0.1, 0.5, sv)))); gWn = (vec4(geometryNormal, 0.0) * viewMatrix).xyz;
+     vec3 sc = vec3(0.78, 0.87, 0.985) * (0.93 + 0.14 * sn) * mix(0.86, 1.0, smoothstep(0.0, 0.4, sv)) * (1.0 - 0.17 * pr); sc *= mix(vec3(1.0), mix(vec3(0.44, 0.40, 0.36), vec3(0.86, 0.84, 0.81), smoothstep(0.0, 0.5, sv)), slush); material.diffuseColor = mix(material.diffuseColor, sc, ss); material.diffuseContribution = mix(material.diffuseContribution, sc, ss); float gl = sf * step(0.9965, uGHs(floor(sq * 70.0) + floor(cameraPosition.xz * 6.0) * 0.37)); /* here and there a crystal catches the light */ material.roughness = mix(material.roughness, mix(0.72, 0.22, gl), ss); material.specularColor = mix(material.specularColor, vec3(0.028 + 0.3 * gl), ss); material.specularF90 = mix(material.specularF90, 0.5, ss); }
  }
  #endif
 #endif`,
@@ -240,16 +244,19 @@ class Grade extends Effect {
   constructor() {
     super(
       'Grade',
-      /* glsl */ `uniform float sat, con, hurt, grain, desat, toe; uniform vec3 daze, side; float rnd(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)) + time * 7.0) * 43758.5453); }
-    void mainImage(const in vec4 i, const in vec2 uv, out vec4 o){ vec3 c = i.rgb; float l = dot(c, vec3(.2126,.7152,.0722)); c = mix(vec3(l), c, sat * mix(.74, 1., smoothstep(.0, .12, l)) * (1.0 - desat)); c = pow(clamp(c, 0., 1.), vec3(.4545)); if (toe > 0.) c = pow(max(c, .0005), vec3(1. - .26 * toe * (1. - smoothstep(.03, .32, max(c.r, max(c.g, c.b)))))); c = mix(c, c * c * (3. - 2. * c), con); c = pow(c, vec3(2.2)); c = mix(c * vec3(.99,.99,1.015), c * vec3(1.035,1.0,.955), smoothstep(.1,.75,l));
+      /* glsl */ `uniform float sat, con, hurt, grain, desat, toe, dusk; uniform vec3 daze, side, lo, hi; float rnd(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)) + time * 7.0) * 43758.5453); }
+    void mainImage(const in vec4 i, const in vec2 uv, out vec4 o){ vec3 c = i.rgb; float l = dot(c, vec3(.2126,.7152,.0722)); c = mix(vec3(l), c, sat * mix(.74, 1., smoothstep(.0, .12, l)) * (1.0 - desat)); c = pow(clamp(c, 0., 1.), vec3(.4545)); if (toe > 0.) c = pow(max(c, .0005), vec3(1. - .26 * toe * (1. - smoothstep(.03, .32, max(c.r, max(c.g, c.b)))))); c = mix(c, c * c * (3. - 2. * c), con); c = pow(c, vec3(2.2)); c.g -= dusk * max(0., c.g - max(c.r * .8, c.b)); c *= mix(lo, hi, smoothstep(.1,.75,l));
       float e = length(uv - .5) * 1.4; float hs = mix(1., clamp(.1 + 1.4 * dot((uv - .5) / max(length(uv - .5), .001), side.xy), 0., 1.3), side.z); c = mix(c, vec3(.45,.02,.0), min(1., hurt * hs) * smoothstep(.45,1.05,e));
       if (daze.x + daze.y > 0.) c = pow(mix(pow(max(c, 0.), vec3(.4545)), vec3(.024,.012,.008), mix(daze.x, daze.y, clamp((length((uv - vec2(.5,.48)) / vec2(.7071,.7354)) - daze.z) / (1. - daze.z), 0., 1.))), vec3(2.2));
       c += (rnd(uv) - .5) * grain * sqrt(max(dot(c, vec3(.2126,.7152,.0722)), 0.) + .0005); o = vec4(clamp(c, 0., 1.), i.a); }`,
       {
         blendFunction: BlendFunction.NORMAL,
         uniforms: new Map<string, THREE.Uniform>([
-          ['sat', new THREE.Uniform(1.2)],
-          ['con', new THREE.Uniform(0.52)],
+          ['sat', new THREE.Uniform(1.42)],
+          ['con', new THREE.Uniform(0.74)],
+          /* colour of the dark and of the bright parts, by season and hour (sky.ts) */ ['lo', new THREE.Uniform(new THREE.Vector3(0.99, 0.99, 1.015))],
+          ['hi', new THREE.Uniform(new THREE.Vector3(1.035, 1, 0.955))],
+          /* how much of the green the eye loses when the sun is gone */ ['dusk', new THREE.Uniform(0)],
           ['hurt', new THREE.Uniform(0)],
           ['grain', new THREE.Uniform(0.018)],
           ['desat', new THREE.Uniform(0)],
@@ -298,6 +305,7 @@ export class Engine {
     gSunDir: { value: new THREE.Vector3(0, 1, 0) },
     /** where the light comes from: the sun, at night the moon */ gLightDir: { value: new THREE.Vector3(0, 1, 0) },
     gFogSun: { value: new THREE.Color() },
+    /** mist on the valley floor: height of the floor, 1 / its depth, how thick */ gMist: { value: new THREE.Vector3(0, 1 / 20, 0) },
     /** how much of the haze past 4 km is missing on clear days: the dry air at 2,500 m hides little, so the ranges round Bamyan keep the colour of their rock */ gAir: { value: 0 },
     gNight: { value: 0 },
     /** hour of the evening, after midnight counted on: 25 is one o'clock */ gHour: { value: 12 },
@@ -493,7 +501,7 @@ export class Engine {
       resolutionScale: 0.5,
     });
     this.tone = new ToneMappingEffect({ mode: ToneMappingMode.AGX });
-    const vig = new VignetteEffect({ darkness: 0.36, offset: 0.32 });
+    const vig = new VignetteEffect({ darkness: 0.24, offset: 0.32 });
     c.addPass((c.shown = new EffectPass(this.camera, this.bloom, this.tone, this.grade, vig)));
     c.addPass(new EffectPass(this.camera, new SMAAEffect({ preset: SMAAPreset.MEDIUM })));
     c.addPass((this.up = new Upscale()));

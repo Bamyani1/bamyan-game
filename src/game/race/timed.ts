@@ -8,6 +8,7 @@ import type { Info } from '../life/act';
 import { Line } from '../chapter2/line';
 import type { Run } from '../run';
 import { halfAt, lay, type Course, type Lap } from './course';
+import { Rivals } from './rivals';
 import { Trial, clock, type Mount } from './trial';
 interface Way {
   id: string;
@@ -23,25 +24,25 @@ const WAYS: Way[] = [
   {
     id: 'run_cliff',
     title: 'The cliff ride',
-    note: 'On horseback under the cliff, past the great niche and back round the old cemetery, against the clock.',
+    note: 'On horseback under the cliff, past the great niche and back round the old cemetery, against three other riders.',
     look: 'horse',
     host: ['man_b', 'The horse keeper'],
     every: 160,
     start: 58,
     // prettier-ignore
     pts: [
-      [-640, -586], [-656, -584], [-664, -568], [-672, -560], [-700, -560], [-740, -568], [-775, -574], [-795, -582], [-805, -597], [-876, -604],
+      [-640, -590], [-656, -585], [-664, -568], [-672, -560], [-700, -560], [-740, -568], [-775, -574], [-795, -582], [-805, -597], [-876, -604],
       [-900, -596], [-924, -580], [-956, -575], [-996, -560], [-1028, -560], [-1039, -565], [-1050, -580], [-1057, -600], [-1059, -616], [-1054, -627], [-1048, -631], [-896, -674],
       [-872, -684], [-853, -700], [-838, -724], [-819, -747], [-802, -758], [-776, -774], [-756, -791], [-712, -810], [-668, -825], [-644, -822], [-608, -812],
       [-552, -812], [-534, -811], [-525, -805], [-528, -798], [-547, -780], [-556, -766], [-557.5, -759], [-560, -752], [-563, -738], [-580, -715], [-589, -690],
-      [-593, -650], [-594, -628], [-598, -612], [-606, -602], [-608, -592], [-616, -586], [-640, -586], [-656, -584], [-664, -568], [-672, -560],
+      [-593, -650], [-594, -628], [-598, -612], [-606, -602], [-608, -592], [-624, -592], [-640, -590], [-656, -585], [-664, -568], [-672, -560],
       [-700, -560], [-740, -568],
     ],
   },
   {
     id: 'run_fields',
     title: 'The field ride',
-    note: 'On horseback from the bazaar over the terraces in the east and back, against the clock.',
+    note: 'On horseback from the bazaar over the terraces in the east and back, against three other riders.',
     look: 'horse',
     host: ['man_b', 'The horse keeper'],
     every: 190,
@@ -58,7 +59,7 @@ const WAYS: Way[] = [
   {
     id: 'run_ghol',
     title: 'Round Gholghola',
-    note: 'A buggy, the tracks and fields round the hill of Gholghola, and the clock. Yours if you bring one, or a lent one.',
+    note: 'A buggy, the tracks and fields round the hill of Gholghola, and three other buggies. Yours if you bring one, or a lent one.',
     look: 'buggy',
     host: ['man_c', 'The buggy man'],
     every: 210,
@@ -73,7 +74,7 @@ const WAYS: Way[] = [
     ],
   },
 ];
-/** A round against his own best time, on a horse or in a buggy. */
+/** A round against three others and his own best time, on a horse or in a buggy. */
 class TimeRun extends Trial {
   info: Info;
   protected host: [NpcModel, string];
@@ -83,12 +84,13 @@ class TimeRun extends Trial {
     private way: Way,
   ) {
     super(L);
-    this.info = { id: way.id, title: way.title, icon: 'flag', note: [way.note], hours: [6, 19] };
+    this.info = { id: way.id, title: way.title, icon: 'arch', note: [`${way.note} ${this.prize[0]} afghani for the first, ${this.prize[1]} and ${this.prize[2]} for the next two.`], hours: [6, 19] };
     this.host = way.host;
+    this.grid = way.look === 'horse' ? { gap: 4, side: 1.2 } : { gap: 6, side: 1.4 };
     this.line0 = new Line(way.pts);
   }
   protected get aim(): Pair {
-    return [this.record ? `Beat your best: ${this.record}` : 'Set your first time'];
+    return ['Finish in the top three'];
   }
   protected get arches() {
     const p = this.line0.at(this.way.start);
@@ -103,7 +105,7 @@ class TimeRun extends Trial {
     return super.can() && (this.way.look !== 'horse' || !!this.horses().length);
   }
   label(): Pair {
-    return [this.way.look === 'horse' ? 'Ride against the clock' : 'Drive against the clock'];
+    return [this.way.look === 'horse' ? 'Ride the race' : 'Drive the race'];
   }
   private horses() {
     return (riding()?.list ?? []).filter((h) => !h.taken && !h.story);
@@ -114,9 +116,19 @@ class TimeRun extends Trial {
     for (let s = this.way.start + this.way.every; s < len - this.way.every * 0.6; s += this.way.every) at.push(s);
     return lay(run, this.way.pts, at, { start: this.way.start });
   }
+  protected rivals(run: Run, c: Course) {
+    const r = new Rivals(run, c, this.grid, this.won);
+    return this.way.look === 'horse'
+      ? r.horses(3)
+      : r.cars([
+          ['buggy', undefined, -0.7],
+          ['buggy', undefined, 0.7],
+          ['buggy', undefined, 0],
+        ]);
+  }
   protected async saddle(run: Run, c: Course): Promise<Mount> {
     const g = this.g,
-      at = c.line.at(c.start - 7);
+      at = this.spot0(c);
     if (this.way.look === 'buggy')
       return this.take('buggy', at, () =>
         run.car(
@@ -137,17 +149,16 @@ class TimeRun extends Trial {
     return { look: 'horse', horse };
   }
   protected line(lap: Lap, n: number): Pair {
-    return [`${clock(this.t)} · gate ${Math.min(lap.next + 1, n)} of ${n}`];
+    return [`${this.foes!.rank} · ${clock(this.t)} · gate ${Math.min(lap.next + 1, n)} of ${n}`];
   }
   protected home() {
-    this.g.ui.count(clock(this.t), 2.2);
     this.g.audio.play('whistle', { vol: 0.7 });
   }
   protected told(before: Best | undefined) {
     const d = before ? this.t - before.best : 0;
     this.g.ui.toast(
-      [`${this.info.title}: ${clock(this.t)}`],
-      [!before ? 'Your first time. Now beat it.' : d < 0 ? `Your best time, by ${(-d).toFixed(1)} seconds.` : `Your best is still ${clock(before.best)}.`],
+      [`${this.foes!.rank}, ${clock(this.t)}`],
+      [`${!before ? '' : d < 0 ? `Your best time, by ${(-d).toFixed(1)} seconds. ` : `Your best is still ${clock(before.best)}. `}${this.paid()}`],
     );
   }
 }

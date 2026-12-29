@@ -54,6 +54,8 @@ class Air implements System {
   private look = new THREE.Vector3();
   private wet = new THREE.Color();
   private near = 0;
+  private look0 = 0;
+  private low = 0;
   private eye = new THREE.Vector3();
   constructor(private g: Game) {
     const e = g.engine.uniforms;
@@ -462,6 +464,13 @@ class Air implements System {
     c.getWorldDirection(this.look);
     this.probes.update(c.position, e.tight ? 0.35 : 0.7, dt);
     e.setOpen(this.probes.see(c.position, this.look));
+    if ((this.look0 -= dt) < 0) {
+      this.look0 = 0.6;
+      this.low = 1e9;
+      for (let i = 0; i < 18; i++) this.low = Math.min(this.low, g.world.heightAt(c.position.x + Math.cos(i * 1.05) * (90 + i * 45), c.position.z + Math.sin(i * 1.05) * (90 + i * 45)));
+      if (Math.abs(this.low - g.sky.floor) > 60) g.sky.floor = this.low;
+    }
+    g.sky.floor += (this.low - g.sky.floor) * Math.min(1, dt * 0.4);
     this.rain.update(g.sky.rain, this.wet.copy((g.scene.fog as THREE.FogExp2).color));
     this.flakes.update(g.sky.snow, dt, this.wet, c.fov, innerHeight);
     this.smoke.visible = (g.scene.fog as THREE.FogExp2).density < 0.045;
