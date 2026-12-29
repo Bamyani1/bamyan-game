@@ -6,12 +6,14 @@ import type { Rig } from './rig';
 import { SOAKED } from './jan';
 import { clips } from './skid';
 import { HH, R } from './over';
+import { Sunk } from './sunk';
 
 const PARTS = ['swim_idle', 'swim_go'],
   /** metres of water over his soles: from here on he swims, he stands again, and so deep he hangs in it */ IN = 1.36,
   OUT = 1.2,
   HANGS = 1.46,
-  /** the clip lies this far over his soles; so much higher he is drawn then */ LIFT = 0.5,
+  /** the clip lies this far over his soles; so much higher he is drawn then */ LIFT = 0.4,
+  /** his head is higher than his feet, radians */ LEAN = 0.15,
   /** m/s */ EASY = 1.15,
   FAST = 1.85,
   /** seconds from upright to lying */ LIE = 0.6,
@@ -46,6 +48,7 @@ export class Swim {
   private soaked = 0;
   private drip = 0;
   private ring = 0;
+  private sunk: Sunk | null = null;
   constructor(private h: Hero) {}
   /** how fast he wades, m/s */ get pace() {
     return 1.7 - 0.95 * clamp((this.deep - 0.4) / 0.8);
@@ -55,6 +58,9 @@ export class Swim {
   }
   get lift() {
     return LIFT * smooth(this.k);
+  }
+  get lean() {
+    return -LEAN * smooth(this.k) * (this.fast ? 0.6 : 1);
   }
   /** Where those who are with him look for him. */ get stays() {
     return this.on || this.deep > 0.9 ? this.ashore : this.h.position;
@@ -200,6 +206,8 @@ export class Swim {
     this.k = clamp(this.k + (go ? dt : -dt) / LIE);
     this.soaked = Math.max(this.soaked - dt / DRY, this.on ? 1 : clamp(this.deep / 1.3));
     SOAKED.value = this.soaked;
+    if (W && this.sunk?.rig !== r) this.sunk = new Sunk(r);
+    this.sunk?.show(this.level, this.deep);
     if (!this.on) this.wades(dt, r);
     else if (go) {
       const was = this.stroke;

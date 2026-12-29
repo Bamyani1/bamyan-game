@@ -1979,7 +1979,7 @@ export class Hero implements PlayerApi {
         this.root.position.add(this.trail);
         this.trail.multiplyScalar(Math.exp(-7 * dt));
       }
-      this.root.rotation.set(0, this.yaw, 0);
+      this.root.rotation.set(this.swim.lean, this.yaw, 0, 'YXZ');
       if (this.roped) {
         this.p.copy(this.roped.p);
         this.pp.copy(this.p);

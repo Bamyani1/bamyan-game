@@ -54,22 +54,25 @@ export class Wash {
     /* aP: place and birth. aH: size, growth in m/s, life, strength. aM.x: 1 foam, .y: its own chance */ flat.onBeforeCompile = (s) => {
       s.uniforms.uT = this.t;
       s.vertexShader = s.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute vec4 aP,aH,aM; uniform float uT; varying vec4 vR; varying vec3 vK;')
+        .replace('#include <common>', '#include <common>\nattribute vec4 aP,aH,aM; uniform float uT; varying vec4 vR; varying vec3 vK,vG;')
         .replace('#include <beginnormal_vertex>', 'vec3 objectNormal=vec3(0.,1.,0.);')
         .replace(
           '#include <begin_vertex>',
-          'float a=uT-aP.w, u=clamp(a/max(aH.z,.01),0.,1.), size=(aH.x+aH.y*a*(1.-.35*u))*step(u,.999); vR=vec4((uv-.5)*2.,u,aH.w); vK=vec3(aM.xy,size); vec3 transformed=aP.xyz+vec3(position.x,.004+.004*aM.y,-position.y)*2.*size;',
+          'float a=uT-aP.w, u=clamp(a/max(aH.z,.01),0.,1.), size=(aH.x+aH.y*a*(1.-.35*u))*step(u,.999); vR=vec4((uv-.5)*2.,u,aH.w); vK=vec3(aM.xy,size); vec3 transformed=aP.xyz+vec3(position.x,.004+.004*aM.y,-position.y)*2.*size; vG=transformed;',
         );
       s.fragmentShader = s.fragmentShader
         .replace(
           '#include <common>',
-          '#include <common>\nvarying vec4 vR; varying vec3 vK; float wh(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); } float wn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(wh(i),wh(i+vec2(1.,0.)),f.x),mix(wh(i+vec2(0.,1.)),wh(i+1.),f.x),f.y); }',
+          '#include <common>\nuniform float uT; varying vec4 vR; varying vec3 vK,vG; float wh(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); } float wn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(wh(i),wh(i+vec2(1.,0.)),f.x),mix(wh(i+vec2(0.,1.)),wh(i+1.),f.x),f.y); }',
         )
         .replace(
           '#include <map_fragment>',
           /* glsl */ `float r=length(vR.xy), gone=(1.-vR.z)*(1.-vR.z)*smoothstep(0.,.08,vR.z);
-          if(vK.x>.5){ vec2 q=vR.xy*vK.z+vK.y*37.; float n=wn(q*5.)*.6+wn(q*13.)*.4; diffuseColor.a=smoothstep(.42+.3*vR.z,.75,n+.35*(1.-r))*smoothstep(1.,.5,r)*gone*vR.w*.75; }
-          else { float d=(r-.82)*vK.z, w=.05+.05*vK.z, h=cos(d/w*3.1416)*exp(-d*d/(w*w)*.9)*smoothstep(1.,.94,r); h*=.65+.7*wn(vR.xy*2.+vK.y*9.); diffuseColor.rgb=mix(vec3(.01,.07,.09),vec3(.75,.85,.9),step(0.,h)); diffuseColor.a=abs(h)*gone*vR.w*.42; }`,
+          if(vK.x>.5){ vec2 q=vR.xy*vK.z+vK.y*37.; q+=.05*vec2(wn(q*9.+uT*.7),wn(q*9.+5.-uT*.6)); float n=wn(q*7.)*.5+wn(q*19.)*.3+wn(q*47.)*.2, cell=abs(wn(q*26.)-.5)*2.; /* bubbles that hold together in threads and tear apart */
+            diffuseColor.a=smoothstep(.50+.22*vR.z,.80,n+.30*(1.-r))*(1.-.75*smoothstep(.15,.6,cell)*vR.z)*smoothstep(1.,.45,r)*gone*vR.w*.6; }
+          else { /* three waves run out behind each other; only the sides turned to the eye or away from it mirror something else than the flat water does */
+            float d=(.86-r)*vK.z, l=.07+.03*vK.z, w=6.283*d/l, h=cos(w)*smoothstep(-.3*l,.1*l,d)*exp(-max(d,0.)/(l*1.1))*smoothstep(1.,.95,r); vec2 to=normalize(cameraPosition.xz-vG.xz); float side=dot(normalize(vec2(vR.x,-vR.y)+1e-4),to); h*=side*(.45+1.1*wn(vG.xz*3.+vK.y*9.));
+            diffuseColor.rgb=mix(vec3(.0,.05,.09),vec3(.62,.76,.86),step(0.,h)); diffuseColor.a=min(.5,abs(h)*(h>0.?.38:.5))*gone*vR.w; }`,
         );
     };
     const drop = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, depthWrite: false, name: 'drops' });
