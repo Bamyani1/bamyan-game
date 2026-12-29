@@ -234,7 +234,7 @@ export class ParkedRows {
       if (e) {
         e.hex = SURF_BLUE;
         e.color.setHex(SURF_BLUE);
-        e.dust = 0.24;
+        e.dust = 0.3;
       }
       this.seed = 37;
       const o = this.put(...HOME_BUGGY, 'hilux', 0, 0.5, 'buggy');
