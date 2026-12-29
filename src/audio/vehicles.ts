@@ -1,7 +1,7 @@
 import type { Game, LoopHandle, Vehicle, VehicleKind } from '../core/types';
 import { Knob, type Clip, type Mixer } from './mixer';
 
-type Eng = 'petrol' | 'diesel' | 'lorry' | 'single' | /** three wheels and a bed */ 'three' | /** open air-cooled four */ 'buggy';
+type Eng = 'petrol' | 'diesel' | 'lorry' | 'single' | /** three wheels and a bed */ 'three' | /** open air-cooled four */ 'buggy' | 'bugatti';
 /** lo..hi: real engine speed at idle and where the last gear change comes. */
 interface KindSound {
   e: Eng;
@@ -26,11 +26,13 @@ const KIND: Record<VehicleKind, KindSound> = {
 /** Bodies with an engine of their own. */
 const OWN: Record<string, KindSound> = {
   buggy: { e: 'buggy', lo: 1000, hi: 4700, vol: 0.9, horn: 'horn_car', open: true, quick: 1.4 },
+  bugatti: { e: 'bugatti', lo: 850, hi: 5200, vol: 0.95, horn: 'horn_car', quick: 2 },
+  /* a V8 too, slower and deeper */ urus: { e: 'bugatti', lo: 780, hi: 4700, vol: 0.95, horn: 'horn_car', quick: 1.6 },
   minibus: { e: 'diesel', lo: 720, hi: 3000, vol: 0.9, horn: 'horn_car', quick: 0.6 },
   tractor: { e: 'lorry', lo: 640, hi: 2100, vol: 0.9, horn: 'horn_truck', open: true, quick: 0.5 },
 };
 /** Recordings of each motor, from idle up: with and without load, idle without. */
-const LAYERS: Record<Eng, number> = { petrol: 5, diesel: 4, lorry: 4, single: 4, three: 4, buggy: 4 };
+const LAYERS: Record<Eng, number> = { petrol: 5, diesel: 4, lorry: 4, single: 4, three: 4, buggy: 4, bugatti: 4 };
 const files = (e: Eng) => Array.from({ length: LAYERS[e] }, (_, i) => (i ? [`eng_${e}_${i}off`, `eng_${e}_${i}on`] : [`eng_${e}_0off`])).flat();
 const sound = (v?: Vehicle | null) => OWN[v?.look ?? ''] ?? KIND[v?.kind ?? 'corolla'] ?? KIND.corolla;
 const hash = (s: string) => {

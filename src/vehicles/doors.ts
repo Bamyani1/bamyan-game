@@ -6,6 +6,7 @@ export interface Door {
   rear: [number, number];
   front: [number, number];
   /** the wheel arch cuts its lower rear corner: from here on the sill up to this height */ arch?: [number, number];
+  /** how far out its panels begin, below and beside the window, where the body is rounder than most */ skin?: [number, number];
   /** it slides back instead of turning */ slide?: boolean;
 }
 export const DOORS: Record<string, Door> = {
@@ -16,6 +17,8 @@ export const DOORS: Record<string, Door> = {
   surf: { z: [-0.19, 0.93], y: [0.47, 1.176, 1.64], rear: [-0.19, -0.19], front: [0.85, 0.48] },
   van: { z: [0.84, 1.93], y: [0.7, 1.176, 1.715], rear: [0.84, 0.865], front: [1.92, 1.49] },
   minibus: { z: [1.96, 2.85], y: [0.95, 1.365, 2.18], rear: [1.96, 1.96], front: [2.83, 2.57] },
+  bugatti: { z: [-0.4, 0.87], y: [0.335, 0.905, 1.15], rear: [-0.4, -0.2], front: [0.83, 0.2], arch: [-0.05, 0.66], skin: [0.72, 0.62] },
+  urus: { z: [-0.195, 0.935], y: [0.47, 1.262, 1.635], rear: [-0.236, -0.306], front: [0.884, 0.236], skin: [0.76, 0.6] },
   ...Object.fromEntries(['truck', 'jingle', 'tanker'].map((k) => [k, { z: [2.0, 2.98], y: [1.53, 2.2, 2.8], rear: [2.0, 2.0], front: [2.98, 2.84] }])),
 };
 /** The doors behind them, in the same way. */
@@ -25,6 +28,7 @@ export const REAR: Record<string, Door> = {
   hilux: { z: [-0.606, 0.145], y: [0.4, 1.085, 1.49], rear: [-0.6, -0.5], front: [0.14, 0.155], arch: [-0.5, 0.75] },
   jeep: { z: [-1.006, -0.1], y: [0.518, 1.21, 1.76], rear: [-1.006, -1.006], front: [-0.1, -0.1], arch: [-0.806, 0.97] },
   surf: { z: [-1.137, -0.19], y: [0.47, 1.176, 1.64], rear: [-1.12, -1], front: [-0.19, -0.19], arch: [-0.73, 0.88] },
+  urus: { z: [-1.33, -0.195], y: [0.52, 1.27, 1.635], rear: [-1.164, -1.02], front: [-0.236, -0.306], arch: [-1.04, 0.9], skin: [0.76, 0.6] },
   van: { z: [-0.425, 0.75], y: [0.31, 1.176, 1.74], rear: [-0.425, -0.425], front: [0.75, 0.75], slide: true },
 };
 /** Vehicles that stand open: where one steps up, lengthways, how far out the edge is and how high, what the hand holds on to, where he stands beside it, the floor if it lies lower than the edge, and a low roof. */
@@ -124,6 +128,7 @@ export function cutDoors(g: THREE.BufferGeometry, doors: Door[], hw: number, thi
       low,
       belt,
       top,
+      skin: D.skin ?? [hw - 0.2, hw * 0.61],
       mark: d ? (D.slide ? 5 : 3) : 1,
       z0: Math.min(D.z[0], ...D.rear),
       z1: Math.max(D.z[1], ...D.front),
@@ -164,9 +169,9 @@ export function cutDoors(g: THREE.BufferGeometry, doors: Door[], hw: number, thi
       zs = tri.map(pz),
       s = Math.sign(xs[0] + xs[1] + xs[2]);
     let rest: Corner[] = [tri];
-    for (const { low, belt, top, z0, z1, shape, mark } of cuts) {
+    for (const { low, belt, top, skin, z0, z1, shape, mark } of cuts) {
       if (Math.max(...zs) <= z0 || Math.min(...zs) >= z1 || Math.max(...ys) <= low || Math.min(...ys) >= top) continue;
-      const least = Math.max(...ys) < belt + 0.02 ? hw - 0.2 : hw * 0.61;
+      const least = Math.max(...ys) < belt + 0.02 ? skin[0] : skin[1];
       if (xs.some((x) => x * s < least)) continue;
       for (const q of shape) {
         const next: Corner[] = [];

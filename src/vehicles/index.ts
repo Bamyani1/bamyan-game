@@ -15,7 +15,8 @@ import { Models, Visual } from './model';
 import { Roads } from './roads';
 import { KEEP } from './parked';
 import { DRIVERS, Police, Traffic } from './traffic';
-import { clamp, type Look } from './specs';
+import { placeNear } from './near';
+import { BASE, SPECS, clamp, type Look } from './specs';
 const LOOKS: Partial<Record<Look, string>> = {
   wagon: 'Corolla estate',
   jeep: 'jeep',
@@ -27,6 +28,8 @@ const LOOKS: Partial<Record<Look, string>> = {
   bicycle: 'bicycle',
   roller: 'road roller',
   buggy: 'buggy',
+  bugatti: 'Bugatti',
+  urus: 'Lamborghini Urus',
 };
 const DARI: Record<string, string> = {
   wagon: 'کرولا استیشن',
@@ -77,6 +80,7 @@ export function create(g: Game): System {
     up = new THREE.Vector3(0, 1, 0);
   const camP = new THREE.Vector3();
   let ready = false;
+  /** how many colours of a car called by its word have been shown */ const tints = new Map<Look, number>();
   const me = () => {
     const p = g.player?.position as THREE.Vector3 | undefined;
     if (x.player) return x.player.position;
@@ -524,6 +528,23 @@ export function create(g: Game): System {
     keepClear(px, pz, r) {
       KEEP.push([px, pz, r]);
       traffic?.rows.free(px, pz, r);
+    },
+    async bring(look) {
+      const l = look as Look,
+        S = SPECS[l],
+        n = tints.get(l) ?? 0,
+        hex = S.colors[n % S.colors.length],
+        mine = x.player?.look === l ? x.player : null;
+      if (mine) mine.vis.paint(hex);
+      else {
+        await x.models.load(S.file);
+        const q = placeNear(x, l, me(), x.player && x.player.speed > 4 ? x.player.yaw + Math.PI : g.player.camera.yaw, list.find((c) => c.look === l)?.body);
+        if (!q) return 'none';
+        for (const c of [...list]) if (c.look === l) c.remove();
+        (api.spawn(BASE[l], { ...q, id: l, look: l, color: hex }) as Car).dust = 0.02;
+      }
+      tints.set(l, n + 1);
+      return mine ? 'in' : 'here';
     },
     burst(p, q) {
       if (q) {
