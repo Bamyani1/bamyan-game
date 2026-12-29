@@ -18,6 +18,7 @@ export const DOORS: Record<string, Door> = {
   van: { z: [0.84, 1.93], y: [0.7, 1.176, 1.715], rear: [0.84, 0.865], front: [1.92, 1.49] },
   minibus: { z: [1.96, 2.85], y: [0.95, 1.365, 2.18], rear: [1.96, 1.96], front: [2.83, 2.57] },
   bugatti: { z: [-0.4, 0.87], y: [0.335, 0.905, 1.15], rear: [-0.4, -0.2], front: [0.83, 0.2], arch: [-0.05, 0.66], skin: [0.72, 0.62] },
+  urus: { z: [-0.195, 0.935], y: [0.47, 1.262, 1.635], rear: [-0.236, -0.306], front: [0.884, 0.236], skin: [0.76, 0.6] },
   utopia: { z: [-0.175, 0.985], y: [0.34, 0.875, 1.12], rear: [-0.175, -0.13], front: [0.96, 0.3], skin: [0.68, 0.42] },
   ...Object.fromEntries(['truck', 'jingle', 'tanker'].map((k) => [k, { z: [2.0, 2.98], y: [1.53, 2.2, 2.8], rear: [2.0, 2.0], front: [2.98, 2.84] }])),
 };
@@ -28,6 +29,7 @@ export const REAR: Record<string, Door> = {
   hilux: { z: [-0.606, 0.145], y: [0.4, 1.085, 1.49], rear: [-0.6, -0.5], front: [0.14, 0.155], arch: [-0.5, 0.75] },
   jeep: { z: [-1.006, -0.1], y: [0.518, 1.21, 1.76], rear: [-1.006, -1.006], front: [-0.1, -0.1], arch: [-0.806, 0.97] },
   surf: { z: [-1.137, -0.19], y: [0.47, 1.176, 1.64], rear: [-1.12, -1], front: [-0.19, -0.19], arch: [-0.73, 0.88] },
+  urus: { z: [-1.33, -0.195], y: [0.52, 1.27, 1.635], rear: [-1.164, -1.02], front: [-0.236, -0.306], arch: [-1.04, 0.9], skin: [0.76, 0.6] },
   van: { z: [-0.425, 0.75], y: [0.31, 1.176, 1.74], rear: [-0.425, -0.425], front: [0.75, 0.75], slide: true },
 };
 /** Vehicles that stand open: where one steps up, lengthways, how far out the edge is and how high, what the hand holds on to, where he stands beside it, the floor if it lies lower than the edge, and a low roof. */
