@@ -7,6 +7,7 @@ export const isJan = (name: string) => /^jan_/.test(name);
 export const heroFile = (q?: URLSearchParams) => (q && q.get('hero') !== 'old' ? 'jan' : 'hero');
 /** How badly he has been hurt lately, 0 to 1: dust, then a grazed cheek, then a cut in his brow. The hero of the game sets it. */
 export const HURT = { value: 0 };
+/** 0..1: his clothes and hair are wet, he has been in a lake: swim.ts */ export const SOAKED = { value: 0 };
 /** Snow that lies on him, 0 to 1. */
 export const SNOWY = { value: 0 };
 /** 1: without his backpack */ const BARE = { value: 0 };
@@ -88,7 +89,7 @@ export function jan(m: THREE.MeshStandardMaterial, u: Record<string, THREE.IUnif
     f.transparent = true; f.depthWrite = false; f.userData.fringe = true; (f.defines = { ...D }).J_FRINGE = CORE.toFixed(2); fringes.set(m, jan(f, u, phys, frag, far, apart, true));
   }
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, u, { pApart: { value: apart }, pHurt: HURT, pSnowy: SNOWY, pBare: BARE, pDyes: DYES });
+    Object.assign(s.uniforms, u, { pApart: { value: apart }, pHurt: HURT, pSoaked: SOAKED, pSnowy: SNOWY, pBare: BARE, pDyes: DYES });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aBd; varying vec4 vBd;\n#ifdef J_HAIR\nattribute vec4 aFlow; varying vec3 vFlow; varying float vShade;\n#endif').replace('#include <skinnormal_vertex>', /* glsl */`#include <skinnormal_vertex>
       vBd = aBd;
       #ifdef J_HAIR
@@ -99,7 +100,7 @@ export function jan(m: THREE.MeshStandardMaterial, u: Record<string, THREE.IUnif
         vFlow = normalMatrix * flow;
       #endif`).replace('#include <project_vertex>', /* glsl */`#include <project_vertex>
       if ( aBd.w > 3.5 && - mvPosition.z < 0.3 && length( mvPosition.xyz ) < 0.3 ) gl_Position = vec4( 0.0, 0.0, 9.0, 1.0 ); /* out of his own eyes he does not see them */`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float gDay, gEdge, pHurt, pSnowy, pBare; uniform vec4 pDyes[ 4 ];\n' + frag.replace('pWrap = vec3( 0.20, 0.13, 0.105 )', 'pWrap = vec3( 0.175, 0.135, 0.120 )') + BENT + '\n#ifdef J_HAIR\nvarying vec3 vFlow; varying float vShade; float pBlur = 0.0, pWhite = 0.0;\n#define SHADOW_SHIFT ( inverseTransformDirection( directionalLights[ 0 ].direction, viewMatrix ) * 0.035 ) /* hairs side by side do not shade each other, that would glitter */\n#endif').replace('#include <lights_physical_pars_fragment>', phys.replace('vec3( dot( geometryNormal, directLight.direction ) )', 'pBent( geometryNormal, directLight.direction )'))
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float gDay, gEdge, pHurt, pSoaked, pSnowy, pBare; uniform vec4 pDyes[ 4 ];\n' + frag.replace('pWrap = vec3( 0.20, 0.13, 0.105 )', 'pWrap = vec3( 0.175, 0.135, 0.120 )') + BENT + '\n#ifdef J_HAIR\nvarying vec3 vFlow; varying float vShade; float pBlur = 0.0, pWhite = 0.0;\n#define SHADOW_SHIFT ( inverseTransformDirection( directionalLights[ 0 ].direction, viewMatrix ) * 0.035 ) /* hairs side by side do not shade each other, that would glitter */\n#endif').replace('#include <lights_physical_pars_fragment>', phys.replace('vec3( dot( geometryNormal, directLight.direction ) )', 'pBent( geometryNormal, directLight.direction )'))
       .replace('#include <map_fragment>', /* glsl */`#include <map_fragment>
       float weave = 0.0, pTeeth = 0.0;
       #ifdef J_HAIR
@@ -161,6 +162,14 @@ export function jan(m: THREE.MeshStandardMaterial, u: Record<string, THREE.IUnif
       }
       #endif`)
       .replace('#include <lights_physical_fragment>', /* glsl */`
+      if ( pSoaked > 0.01 ) { /* wet cloth is darker and shines a little, wet skin shines */
+        #ifdef J_HAIR
+        diffuseColor.rgb *= 1.0 - 0.35 * pSoaked; roughnessFactor = mix( roughnessFactor, 0.34, 0.8 * pSoaked );
+        #else
+        float left = pSoaked * mix( 1.0, smoothstep( 1.9, 0.0, vBd.y ) + 0.25, 1.0 - pSoaked ); /* it dries from the shoulders down */
+        diffuseColor.rgb *= 1.0 - 0.45 * min( 1.0, left ) * weave; roughnessFactor = mix( roughnessFactor, mix( 0.32, 0.46, weave ), 0.75 * min( 1.0, left ) * ( 1.0 - pEyeK ) );
+        #endif
+      }
       if ( pSnowy > 0.01 ) { /* snow lies on hair, shoulders and backpack, and sticks to the boots */
         float up = dot( normal, normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) ), n = texture2D( pMap, vBd.xz * 2.3 + vBd.y ).b, f = texture2D( pMap, vBd.xz * 9.0 + vBd.yx * vec2( 4.0, 3.0 ) ).b;
         float lie = smoothstep( 0.95 - 0.75 * pSnowy, 1.25 - 0.55 * pSnowy, up * mix( 0.4, 1.0, smoothstep( 1.05, 1.38, vBd.y ) ) + 0.8 * ( n - 0.5 ) + 0.9 * ( f - 0.5 ) ) * smoothstep( 0.3, 0.7, vBd.y ), foot = smoothstep( 0.22, 0.02, vBd.y + 0.2 * ( n - 0.5 ) ) * smoothstep( 0.46, 0.62, f );
