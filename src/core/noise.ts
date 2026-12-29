@@ -27,3 +27,19 @@ export function noisePicture() {
 /** Soft noise from 0 to 1 as a shader function. The engine hands tNoise to every material. */
 export const noise = (name: string) =>
   `uniform sampler2D tNoise; float ${name}(vec2 p){ vec2 i=floor(p),f=p-i; f*=f*(3.-2.*f); vec4 v=texelFetch(tNoise,ivec2(i)&${NS - 1},0); vec2 m=mix(v.xz,v.yw,f.x); return mix(m.x,m.y,f.y); }`;
+/** Four soft noises at once for one look: every channel is a chance number of its own, and the graphics card blends the corners. */
+export function fourPicture() {
+  const d = new Uint8Array(NS * NS * 4);
+  let a = 9;
+  for (let i = 0; i < d.length; i++) {
+    a = (Math.imul(a, 1664525) + 1013904223) | 0;
+    d[i] = (a ^ (a >>> 13)) >>> 24;
+  }
+  const t = new THREE.DataTexture(d, NS, NS);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.magFilter = t.minFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
+  return t;
+}
+export const four = (name: string) =>
+  `uniform sampler2D tFour; vec4 ${name}(vec2 p){ vec2 i=floor(p),f=p-i; f*=f*(3.-2.*f); return textureLod(tFour,(i+f+.5)/${NS}.,0.); }`;
