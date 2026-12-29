@@ -862,7 +862,7 @@ export class Sky implements Weather {
     side.lerp(new THREE.Color(lf * 0.6, lf * 0.63, lf * 0.68), 0.85 * st);
     to.lerp(side, 0.9 * st);
     side.lerp(new THREE.Color(lf * 1.22, lf * 0.97, lf * 0.63), Math.min(1, 1.3 * a.dust));
-    G.thick = this.fogBase * (a.haze * (1.25 - 0.1 * S(el, 0.3, 0.85) + 0.2 * eve + 1.3 * lowSun) * (1 - a.dust) + a.dust * 21 + 2.6 * a.rain + this.murk());
+    G.thick = this.fogBase * (a.haze * (1.25 - 0.1 * S(el, 0.3, 0.85) + 0.15 * eve + 0.6 * lowSun) * (1 - a.dust) + a.dust * 21 + 2.6 * a.rain + this.murk());
     if (a.fog + a.snow > 0.01) {
       const k = Math.min(1, a.fog * 1.2 + a.snow * 0.8);
       side.lerp(new THREE.Color(lf * 0.86, lf * 0.9, lf * 0.95), k);
