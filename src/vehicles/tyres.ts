@@ -126,11 +126,7 @@ export class Tyres {
         this.lock[i] = 1;
         if (sp > 2) skid = Math.max(skid, Math.min(1, sp / 8));
       } else {
-<<<<<<< step1
-        const even = q.front ? (1 - rear) / this.nF : rear / this.nR,
-=======
         const even = q.front ? (1 - back) / this.nF : back / this.nR,
->>>>>>> ebc1618a
           part = all ? even + (N / all - even) * c.low : even; /* locked axles: the pull goes where the weight is */
         let want = drive * part * dt;
         const most = hold * ease * climb;

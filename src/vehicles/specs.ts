@@ -116,7 +116,7 @@ const hilux: Spec = {
 /** Blue-violet of the Surf; its lower half is silver in every colour. */
 export const SURF_BLUE = 0x1a1f63;
 /** Bodies that share the base type (and with it the sound) of another vehicle. */
-export type Look = VehicleKind | 'wagon' | 'jeep' | 'surf' | 'minibus' | 'jingle' | 'tanker' | 'cargo' | 'tractor' | 'bicycle' | 'trailer' | 'roller' | 'buggy' | 'bugatti' | 'urus' | 'utopia' | 'patrol';
+export type Look = VehicleKind | 'wagon' | 'jeep' | 'surf' | 'minibus' | 'hiace' | 'hatch' | 'canter' | 'jingle' | 'tanker' | 'cargo' | 'tractor' | 'bicycle' | 'trailer' | 'roller' | 'buggy' | 'bugatti' | 'urus' | 'utopia' | 'patrol';
 export const BASE: Record<Look, VehicleKind> = {
   corolla: 'corolla',
   taxi: 'taxi',
@@ -130,6 +130,9 @@ export const BASE: Record<Look, VehicleKind> = {
   jeep: 'hilux',
   surf: 'hilux',
   minibus: 'van',
+  hiace: 'van',
+  hatch: 'corolla',
+  canter: 'truck',
   jingle: 'truck',
   tanker: 'truck',
   cargo: 'zarang',
@@ -143,12 +146,7 @@ export const BASE: Record<Look, VehicleKind> = {
   utopia: 'corolla',
   patrol: 'hilux',
 };
-export const SPECS: Record<Look, Spec> = {
-  corolla,
-  taxi: { ...corolla, colors: [0xd8a11c] },
-  hilux,
-  police: { ...hilux, power: 125e3, force: 9000, top: 44, colors: [0x24503a] },
-  van: {
+const van: Spec = {
     change: 0.3,
     file: 'van',
     mass: 1700,
@@ -174,7 +172,13 @@ export const SPECS: Record<Look, Spec> = {
     cabin: [-2.1, 1.75],
     belt: 1.15,
     colors: [0xe0ddd2, 0xd2cfc4, 0xa9b0b4, 0xb8b09a, 0x6b7f8c],
-  },
+  };
+export const SPECS: Record<Look, Spec> = {
+  corolla,
+  taxi: { ...corolla, colors: [0xe8ae20] },
+  hilux,
+  police: { ...hilux, power: 125e3, force: 9000, top: 44, colors: [0x24503a] },
+  van,
   truck: {
     lag: 0.22,
     change: 0.5,
@@ -263,12 +267,12 @@ export const SPECS: Record<Look, Spec> = {
   wagon: {
     ...corolla,
     file: 'wagon',
-    mass: 1220,
-    size: [1.65, 1.45, 4.2, 0.292, 0.7, 1.3, -1.13],
-    seat: [0.35, 0.46, -0.05],
+    mass: 1130,
+    size: [1.68, 1.42, 4.39, 0.305, 0.695, 1.332, -1.093],
+    seat: [0.36, 0.44, 0.02],
     cargo: [0, 0.75, -1.5],
-    cabin: [-1.95, 0.95],
-    belt: 0.87,
+    cabin: [-1.95, 1.0],
+    belt: 0.95,
   },
   jeep: {
     ...hilux,
@@ -310,6 +314,36 @@ export const SPECS: Record<Look, Spec> = {
     belt: 1.15,
     colors: [SURF_BLUE, SURF_BLUE, SURF_BLUE, 0xe4e2da, 0x1f3a2c, 0x9a9da0, 0x5e1719],
   },
+  /** small Japanese hatchback of the 2000s, in the bright colours they come in */ hatch: {
+    ...corolla,
+    file: 'hatch',
+    mass: 960,
+    force: 3950,
+    power: 57e3,
+    brake: 8.25,
+    grip: 0.98,
+    top: 44,
+    clear: 0.19,
+    size: [1.66, 1.515, 3.62, 0.288, 0.722, 1.175, -1.215],
+    seat: [0.34, 0.44, 0.06],
+    cargo: [0, 0.75, -1.45],
+    cabin: [-1.7, 1.0],
+    belt: 0.97,
+    colors: [0xa8141a, 0xa8141a, 0x86a81c, 0x1c98a4, 0x1f4c98, 0xd8d6d0, 0xd8d6d0, 0xaeb2b6],
+  },
+  hiace: {
+    ...van,
+    file: 'hiace',
+    grip: 0.90,
+    mass: 1830,
+    clear: 0.32,
+    size: [1.69, 1.985, 4.66, 0.335, 0.7, 1.475, -1.115],
+    seat: [0.4, 0.8, 1.22],
+    cargo: [0, 0.75, -1.85],
+    cabin: [-2.1, 2.0],
+    belt: 1.29,
+    colors: [0xe4e0d4, 0xe4e0d4, 0xdedbd0, 0xc9cbc8, 0xb9c4c6],
+  },
   minibus: {
     lag: 0.18,
     change: 0.42,
@@ -339,6 +373,27 @@ export const SPECS: Record<Look, Spec> = {
     colors: [0xe8e3d2, 0xdcd8ca, 0xc9d3d6, 0xe0d3a8],
   },
 } as Record<Look, Spec>;
+/** light truck with a painted steel bed */ SPECS.canter = {
+  ...SPECS.truck,
+  file: 'canter',
+  mass: 3600,
+  comY: 0.84,
+  roll: 0.9,
+  comZ: -0.1,
+  force: 10200,
+  power: 88e3,
+  top: 27,
+  steer: 0.68,
+  rest: 0.38,
+  hp: 240,
+  clear: 0.42,
+  size: [2.2, 2.68, 7.1, 0.42, 0.86, 2.26, -1.74],
+  seat: [0.45, 1.1, 2.15],
+  cargo: [0, 1.05, -0.9],
+  cabin: [-3.4, 3.3],
+  belt: 1.4,
+  colors: [0x1d4a94, 0x1d4a94, 0x1f6a78, 0x9c2a1c, 0xd8d4c8, 0x276b45, 0xc08a1c],
+};
 SPECS.jingle = { ...SPECS.truck, file: 'jingle', colors: [0x9c2a1c, 0x1c4f7c, 0x1f6a4a, 0xb8862c] };
 SPECS.tanker = { ...SPECS.truck, file: 'tanker', colors: [0x3f6f8f, 0xc9c5b4, 0x8a3a24] };
 SPECS.cargo = {
@@ -543,10 +598,7 @@ SPECS.utopia = {
 SPECS.patrol = {
   ...hilux,
   file: 'patrol',
-<<<<<<< step1
-=======
   drift: { tar: 0.4, loose: 0.7, pace: 14 },
->>>>>>> ebc1618a
   late: true,
   kept: true,
   calm: true,
@@ -599,17 +651,24 @@ SPECS.bicycle = {
 };
 /** How often a type wears one of its other bodies. */
 export const VARY: Partial<Record<VehicleKind, [Look, number][]>> = {
-  corolla: [['wagon', 0.45]],
-  taxi: [['wagon', 0.35]],
+  corolla: [
+    ['wagon', 0.42],
+    ['hatch', 0.24],
+  ],
+  taxi: [['wagon', 0.45]],
   hilux: [
     ['jeep', 0.3],
     ['surf', 0.3],
   ],
-  van: [['minibus', 0.2]],
+  van: [
+    ['minibus', 0.12],
+    ['hiace', 0.74],
+  ],
   truck: [
-    ['jingle', 0.4],
-    ['tanker', 0.12],
-    ['tractor', 0.16],
+    ['canter', 0.45],
+    ['jingle', 0.22],
+    ['tanker', 0.08],
+    ['tractor', 0.13],
   ],
   zarang: [['cargo', 0.6]],
   motorbike: [['bicycle', 0.4]],
