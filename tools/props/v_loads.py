@@ -1,4 +1,4 @@
-"""What people tie on the roof: loads for the racks of the estate (wagon0..) and the HiAce (hiace0..), in the car's own space, all on one picture.
+"""What people tie on the roof: loads for the racks of the estate (wagon0..) and the HiAce (hiace0..), and what the light truck carries (canter0..), in the car's own space, all on one picture.
 Modelled finely, then baked onto light shapes. Our own bundles, bedding and cartons; tyre, sack, jerrycan, rug and gas bottle are the game's props, unpacked to $PROPS_W/pr by unpack.mjs.
 Then: finish.mjs build/loads.glb loads.glb '{"max":2048,"q":80,"tex":{"load":{"col":"loads_col.png","nor":"loads_nor.png","arm":"loads_arm.png","white":true}}}'"""
 import sys,os,math,random;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
@@ -66,20 +66,26 @@ def shift(L,d):
 HI["hiace0"]=shift(bundle([((0,1.45,.20),(1.20,2.75,.38)),((.08,1.7,.48),(.95,1.9,.34)),((-.1,.75,.42),(.8,.7,.2))],GREY,(.45,1.0,1.55,2.1,2.6),(-.25,.28),vox=.026,seed=6,fold=.016,ropes=BLUEROPE),(0,-1.15,0))
 HI["hiace1"]=shift(bundle([((0,.70,.16),(1.15,1.05,.30)),((.1,.75,.36),(.8,.8,.2))],GREEN,(.40,.95),(0,),seed=7,fold=.014)+bundle([((-.30,1.62,.20),(.58,.62,.38))],PINK,(1.62,),(-.30,),seed=8,ropes=BLUEROPE,soft=16)+bundle([((.32,1.60,.17),(.58,.60,.33))],WINE,(1.60,),(.32,),seed=9,soft=16)+prop("sack",(-.35,2.25,0),(1.5708,0,1.5))+prop("sack",(.12,2.28,0),(1.5708,0,1.65))+prop("sack",(-.10,2.26,.36),(1.5708,0,1.6))+prop("jerrycan",(.52,2.12,0),(0,0,1.4),1,YEL)+prop("jerrycan",(.52,2.36,0),(0,0,1.7),1,YEL)+prop("carpet_rolled",(0,2.80,0),(0,0,-.05)),(0,-1.2,0))
 HI["hiace2"]=shift(prop("tyre",(-.32,.42,0),(1.5708,0,0),1.05)+prop("tyre",(-.30,.44,.17),(1.5708,0,0),1.05)+case((.32,.35,.14),(.58,.40,.26),(.02,.035,.075),.1)+case((.34,.37,.38),(.52,.36,.20),(.14,.02,.02),-.15)+bundle([((0,1.55,.22),(1.15,1.35,.40)),((-.1,1.5,.46),(.8,.9,.2))],ORANGE,(1.1,1.55,2.0),(-.2,.25),seed=10,fold=.014)+bundle([((0,2.62,.08),(1.10,.62,.14))],TURQ,seed=11,fold=.007)+bundle([((0,2.62,.23),(1.04,.58,.15))],RED,(),(-.25,.25),seed=12,fold=.007,ropes=BLUEROPE),(0,-1.15,0))
+# ---- light truck: potatoes to the top, or a tarpaulin over the hoops
+HI["canter0"]=[];random.seed(9)
+for i in range(4):
+    for j in range(7): HI["canter0"]+=prop("sack",(-.78+i*.52+random.uniform(-.04,.04),-1.22+j*.71,.62+random.uniform(-.05,.05)),(1.5708,random.uniform(-.15,.15),(3.1416 if (i+j)%2 else 0)+random.uniform(-.15,.15)),1.02)
+for i,j in ((0,1),(1,1),(2,2),(1,3),(2,4),(0,4),(1,5),(2,5),(1,2)): HI["canter0"]+=prop("sack",(-.55+i*.55,-1.2+j*.72,.98),(1.5708,0,random.uniform(-.4,.4)+j*1.5708),1.02)
+HI["canter1"]=bundle([((0,.91,.33),(2.24,5.10,.66))],cloth("canvas",(.27,.235,.16),fade=.25),(-1.0,0,.9,1.8,2.8),vox=.038,seed=14,soft=14,fold=.020,pinch=.03)
 # ---- light shapes, one picture
-TRI=dict(wagon=1500,hiace=2500);LOW=[];HIGH=[];OFF={}
+TRI=dict(wagon=1500,hiace=2500,canter=3000);BASE=dict(wagon=1.445,hiace=2.050,canter0=1.035,canter1=2.020);LOW=[];HIGH=[];OFF={}
 for i,(k,L) in enumerate(HI.items()):
-    base=Vector((0,0,1.445 if k[0]=="w" else 2.050));cp=[]
+    base=Vector((0,0,BASE.get(k) or BASE[k[:-1]]));cp=[]
     for o in L:
         if o.name.startswith("rope"): continue
         c=o.copy();c.data=o.data.copy();bpy.context.collection.objects.link(c);cp.append(c)
-    T=sum(area(c) for c in cp);n=TRI["wagon" if k[0]=="w" else "hiace"]
+    T=sum(area(c) for c in cp);n=TRI[k[:-1]]
     for c in cp:
         c.data.materials.clear()
         for l in list(c.data.uv_layers): c.data.uv_layers.remove(l)
         weld(c,1e-4);t=max(40,int(n*area(c)/T))
         if ntri(c)>t: deci(c,t,False)
-    w=join(cp,k);OFF[k]=(Vector((i*6.,0,0)),base);xf([w],Matrix.Translation(OFF[k][0]));xf(L,Matrix.Translation(OFF[k][0]));LOW.append(w);HIGH+=L
+    w=join(cp,k);OFF[k]=(Vector((i*9.,0,0)),base);xf([w],Matrix.Translation(OFF[k][0]));xf(L,Matrix.Translation(OFF[k][0]));LOW.append(w);HIGH+=L
 A=join(LOW,"all");setm(A,mat("load",(1,1,1),.9));smooth(A,60);uvatlas(A,.0015);R=int(B)
 nt=A.data.materials[0].node_tree;im=nt.nodes.new("ShaderNodeTexImage");nt.nodes.active=im;cycles(24);S=bpy.context.scene;w=S.world or bpy.data.worlds.new("w");S.world=w;w.light_settings.distance=.35;K=S.render.bake
 def run(t,**k):
@@ -94,5 +100,5 @@ def save(a,n,srgb):
 save(col,"loads_col",True);save(nor,"loads_nor",False);save(np.concatenate([ao,np.full_like(ao,.9),np.zeros_like(ao)],-1),"loads_arm",False)
 me=A.data;cx=[p.center.x for p in me.polygons];P=[]
 for k,(o,b) in OFF.items():
-    c=A.copy();c.data=A.data.copy();bpy.context.collection.objects.link(c);m=bmesh.new();m.from_mesh(c.data);bmesh.ops.delete(m,geom=[f for f in m.faces if abs(f.calc_center_median().x-o.x)>3],context="FACES");m.to_mesh(c.data);m.free();xf([c],Matrix.Translation(b-o));c.name=k;c.data.name=k;P.append(c)
+    c=A.copy();c.data=A.data.copy();bpy.context.collection.objects.link(c);m=bmesh.new();m.from_mesh(c.data);bmesh.ops.delete(m,geom=[f for f in m.faces if abs(f.calc_center_median().x-o.x)>4],context="FACES");m.to_mesh(c.data);m.free();xf([c],Matrix.Translation(b-o));c.name=k;c.data.name=k;P.append(c)
 export(OUT+"/loads.glb",P)

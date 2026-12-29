@@ -39,7 +39,7 @@ function lab() {
   const straight = (...k) => { const e = -v.yaw - v.position.x * 0.03; key(...k, ...(e > 0.02 ? ['KeyA'] : e < -0.02 ? ['KeyD'] : [])); };
   const reach = (kmh, s = 60) => run(s, () => { straight('KeyW'); return v.speed * 3.6 < kmh; });
   const hold = (kmh, ...k) => key(...k, ...(v.speed * 3.6 < kmh ? ['KeyW'] : []));
-  const TOP = { corolla: 100, wagon: 100, hilux: 90, jeep: 90, surf: 90, buggy: 90, bugatti: 100, urus: 100, utopia: 100, patrol: 90, van: 80, minibus: 60, truck: 55, jingle: 55, motorbike: 70, zarang: 40, cargo: 40, tractor: 20, bicycle: 15 };
+  const TOP = { corolla: 100, wagon: 100, hatch: 100, hiace: 80, canter: 60, hilux: 90, jeep: 90, surf: 90, buggy: 90, bugatti: 100, urus: 100, utopia: 100, patrol: 90, van: 80, minibus: 60, truck: 55, jingle: 55, motorbike: 70, zarang: 40, cargo: 40, tractor: 20, bicycle: 15 };
   const turn = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
   /** Seconds until the change of speed has half of its best strength. */ const half = (secs, each) => { const a = []; let pv = v.speed; run(secs, () => { each(); a.push(Math.abs(v.speed - pv) / dt); pv = v.speed; }); const sm = a.map((_, i) => (a[i] + (a[i - 1] ?? a[i]) + (a[i - 2] ?? a[i])) / 3), top = Math.max(...sm); return sm.findIndex((q) => q > top * 0.5) * dt; };
   const S = {

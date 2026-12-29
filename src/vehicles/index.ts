@@ -19,6 +19,8 @@ import { placeNear } from './near';
 import { BASE, SPECS, clamp, type Look } from './specs';
 const LOOKS: Partial<Record<Look, string>> = {
   wagon: 'Corolla estate',
+  hiace: 'shared taxi',
+  hatch: 'small car',
   jeep: 'jeep',
   surf: 'Hilux Surf',
   minibus: 'minibus',

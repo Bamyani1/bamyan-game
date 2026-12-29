@@ -3,9 +3,9 @@ PEEK=1: no baking. Then: finish.mjs build/canter.glb canter.glb '{"max":2048,"te
 import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from body import *
 PEEK=os.environ.get("PEEK");reset()
-M=dict(paint=mat("paint",(.78,.77,.75),.32),black=mat("plastic",(.030,.030,.031),.6),void=mat("void",(.012,.012,.012),.95),rubber=mat("rubber",(.014,.014,.014),.7),glass=mat("glass",(.03,.04,.04),.05,0,.34),steel=mat("steel",(.13,.12,.11),.6,.5),under=mat("chassis",(.030,.029,.028),.8),
+M=dict(paint=mat("paint",(.78,.77,.75),.48),black=mat("plastic",(.030,.030,.031),.6),void=mat("void",(.012,.012,.012),.95),rubber=mat("rubber",(.014,.014,.014),.7),glass=mat("glass",(.03,.04,.04),.05,0,.34),steel=mat("steel",(.13,.12,.11),.6,.5),under=mat("chassis",(.030,.029,.028),.8),
  lamp=mat("headlight",(.70,.72,.73),.14,.3),tail=mat("taillight",(.34,.007,.006),.2),ind=mat("indicator",(.72,.20,.015),.22),back=mat("reverse",(.6,.6,.58),.2),chrome=mat("chrome",(.60,.60,.59),.26,1),low=mat("lower",(.52,.52,.50),.4,.1),inner=mat("interior",(.13,.12,.105),.9),seat=mat("seat",(.11,.045,.04),.9),floor=mat("bedfloor",(.10,.075,.05),.9),
- teal=mat("deco_teal",(.02,.33,.30),.36),white=mat("deco_white",(.62,.60,.54),.36),red=mat("deco_red",(.48,.02,.03),.36),gold=mat("deco_gold",(.66,.36,.03),.36),green=mat("deco_green",(.02,.22,.07),.36))
+ teal=mat("deco_teal",(.02,.33,.30),.5),white=mat("deco_white",(.62,.60,.54),.5),red=mat("deco_red",(.48,.02,.03),.5),gold=mat("deco_gold",(.66,.36,.03),.5),green=mat("deco_green",(.02,.22,.07),.5))
 YF,YR,R=-2.26,1.74,.42
 # ---- the free model, part by part
 n=0;K={}
@@ -54,7 +54,7 @@ def face(name,rect_,layers,P,place,flip=False):
     for m,g in L:
         V=[];F=[]
         for a,b in P:
-            for z0,z1,d0,d1 in ((a,a+.012,.016,0),(a+.012,b-.012,0,0),(b-.012,b,0,.016)):
+            for z0,z1,d0,d1 in ((a,a+.010,.008,0),(a+.010,b-.010,0,0),(b-.010,b,0,.008)):
                 q=g.intersection(rect(-9,z0,9,z1))
                 for e in getattr(q,"geoms",[q]):
                     if e.geom_type!="Polygon" or e.area<1e-6: continue

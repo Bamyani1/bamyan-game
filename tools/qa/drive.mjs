@@ -35,7 +35,7 @@ function lab() {
   /** Keeps it straight with the keys, as a player does. */ const straight = (...k) => { const e = -v.yaw - v.position.x * 0.03; key(...k, ...(e > 0.02 ? ['KeyA'] : e < -0.02 ? ['KeyD'] : [])); };
   const place = () => { const p = v.body.translation(); return [p.x, p.z]; }; const reach = (kmh, s = 60) => { const r = run(s, () => { straight('KeyW'); return v.speed * 3.6 < kmh; }); return r; };
   const stop = (...k) => { let a = place(), d = 0; const s = run(20, () => { straight(...k); const p = place(); d += Math.hypot(p[0] - a[0], p[1] - a[1]); a = p; return Math.abs(v.speed) > 0.25; }); return [d, s]; };
-  const TOP = { corolla: 100, wagon: 100, hilux: 80, jeep: 80, surf: 80, buggy: 80, bugatti: 100, urus: 100, utopia: 100, patrol: 90, van: 80, minibus: 60, truck: 50, jingle: 50, motorbike: 60, zarang: 40, cargo: 40, tractor: 20, bicycle: 15 };
+  const TOP = { corolla: 100, wagon: 100, hatch: 100, hiace: 80, canter: 60, hilux: 80, jeep: 80, surf: 80, buggy: 80, bugatti: 100, urus: 100, utopia: 100, patrol: 90, van: 80, minibus: 60, truck: 50, jingle: 50, motorbike: 60, zarang: 40, cargo: 40, tractor: 20, bicycle: 15 };
   const S = {
     accel(k, r) { fresh(k); let nose = 0; const m = [[20], [50], [80], [100]]; run(45, () => { straight('KeyW'); nose = Math.max(nose, Math.asin(v.fwd.y)); for (const q of m) if (q[1] === undefined && v.speed * 3.6 >= q[0]) q[1] = t0(); return m.some((q) => q[1] === undefined); }); function t0() { return t - S.t; } for (const [s, a] of m) if (a !== undefined) r[`0 to ${s} km/h, s`] = R2(a); r['nose up, deg'] = R2((nose * 180) / Math.PI, 1); },
     track(k, r) { // what a player meets most: dry dirt, flat and uphill, and how soon a key puts the car somewhere else
