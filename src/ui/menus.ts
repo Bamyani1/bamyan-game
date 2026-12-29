@@ -90,6 +90,15 @@ const KEYS: [string, [string[], string][]][] = [
     ],
   ],
   [
+    'Bugatti, Urus, Utopia and Patrol',
+    [
+      [['Shift'], 'Drift'],
+      [['Q'], 'Next way of driving, or the winch of the Patrol'],
+      [['W', 'S'], 'Together at a stand: launch, or burn the tyres'],
+      [['L'], 'Roof lamps of the Patrol'],
+    ],
+  ],
+  [
     'On a horse',
     [
       [['W', 'A', 'S', 'D'], 'Ride'],
@@ -182,6 +191,15 @@ const PADS: typeof KEYS = [
       [['D-pad up'], 'Radio: on, next station, off'],
       [['D-pad down'], 'Next song of my music'],
       [['D-pad left'], 'Taxi work'],
+    ],
+  ],
+  [
+    'Bugatti, Urus, Utopia and Patrol',
+    [
+      [['RB'], 'Drift'],
+      [['LB'], 'Next way of driving, or the winch of the Patrol'],
+      [['RT', 'LT'], 'Together at a stand: launch, or burn the tyres'],
+      [['L3'], 'Horn'],
     ],
   ],
   [

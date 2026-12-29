@@ -30,7 +30,7 @@ if(kept>.5&&gCoat>0.&&(vM.z>.5&&vM.z<1.5||vM.z>7.5)){ material.specularColor=mat
 #ifdef GLASS
 if(gCoat>0.){ material.specularColorBlended*=1.-gCoat; material.specularF90*=1.-gCoat; }
 #endif
-if(kept>.5&&vM.z<.5&&vM.y>.9&&vM.x<.3&&gl_FrontFacing){ gMetal=1.; gCoat=1.-max(vDust,max(vMud,vSnow)); }`,
+if(kept>.5&&(vM.z<.5&&vM.y>.9&&vM.x<.3||kd==12.)&&gl_FrontFacing){ gMetal=1.; gCoat=1.-max(vDust,max(vMud,vSnow)); }`,
   /** colour of the coat below: darker and deeper where the panel turns away */
   coat: /* glsl */ `
 if(kept>.5&&vM.z>.5&&vM.z<1.5){ float nv=abs(dot(normalize(vNormal),normalize(vViewPosition))); bc=max(mix(vec3(dot(bc,vec3(.3,.59,.11))),bc,1.65),0.)*mix(.3,.84,smoothstep(0.,.92,nv)); }`,
