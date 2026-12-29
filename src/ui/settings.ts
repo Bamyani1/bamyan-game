@@ -39,6 +39,8 @@ const STANDARD: Partial<Settings> = {
   still: false,
   way: true,
   season: 'auto',
+  hour: 'auto',
+  weather: 'auto',
   bright: 1,
   fov: 0,
   pad: 1,
@@ -403,7 +405,49 @@ export function settings(
       ],
       () => S.season ?? 'auto',
       (v) => (S.season = v),
-      'For free play. The story is always in summer',
+      'For free play. The story keeps its own',
+    );
+    seg<NonNullable<Settings['hour']>>(
+      'Time of day',
+      [
+        ['Runs', 'auto'],
+        ['Dawn', 'dawn'],
+        ['Morning', 'morning'],
+        ['Noon', 'noon'],
+        ['Afternoon', 'afternoon'],
+        ['Golden hour', 'golden'],
+        ['Sunset', 'sunset'],
+        ['Dusk', 'dusk'],
+        ['Night', 'night'],
+      ],
+      () => S.hour ?? 'auto',
+      (v) => {
+        S.hour = v;
+        g.sky.picked();
+      },
+      'For free play. The clock stands still at the hour you pick',
+    );
+    seg<NonNullable<Settings['weather']>>(
+      'Weather',
+      [
+        ['Changes', 'auto'],
+        ['Clear', 'clear'],
+        ['Clouds', 'fair'],
+        ['Windy', 'windy'],
+        ['Rain', 'shower'],
+        ['After rain', 'fresh'],
+        ['Storm', 'storm'],
+        ['Fog', 'fog'],
+        ['Dust', 'dust'],
+        ['Snow', 'snow'],
+        ['Blizzard', 'blizzard'],
+      ],
+      () => S.weather ?? 'auto',
+      (v) => {
+        S.weather = v;
+        g.sky.picked();
+      },
+      'For free play',
     );
   }
   const back = el('button', 'b-btn', s, 'Back to the standard settings');

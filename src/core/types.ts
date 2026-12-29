@@ -473,6 +473,8 @@ export interface Events {
 export type EventKey = keyof Events;
 
 /** storm: thunder and lightning; dust: a dust storm; blizzard: snow with hard wind */
+/** Hours that can be picked for free play; they follow the sun of the season. */
+export type DayPart = 'dawn' | 'morning' | 'noon' | 'afternoon' | 'golden' | 'sunset' | 'dusk' | 'night';
 export type WeatherKind = 'clear' | 'fair' | 'windy' | 'shower' | 'fresh' | 'storm' | 'fog' | 'dust' | 'snow' | 'blizzard';
 export type SeasonName = 'spring' | 'summer' | 'autumn' | 'winter';
 /** On `g.sky`. Changes by itself in free roam only; missions always get dry, calm weather. All numbers run smoothly from 0 to 1. */
@@ -505,6 +507,8 @@ export interface Settings {
   /** Dari beside the English */ dari: boolean;
   /** how the switch DARI stood when this was saved */ dariWas?: boolean;
   /** the season of free roam; auto goes round by itself after the first story */ season?: 'auto' | SeasonName;
+  /** the hour free roam stands still at; auto: the clock runs */ hour?: 'auto' | DayPart;
+  /** the weather of free roam; auto: it changes by itself */ weather?: 'auto' | WeatherKind;
 }
 
 export interface Game {
