@@ -32,6 +32,8 @@ const OWN: Record<string, KindSound> = {
   utopia: { e: 'utopia', lo: 860, hi: 6700, vol: 1.5, horn: 'horn_car', quick: 2.6, wild: 'utopia' },
   patrol: { e: 'diesel', lo: 700, hi: 3900, vol: 0.95, horn: 'horn_car', quick: 1.1 },
   minibus: { e: 'diesel', lo: 720, hi: 3000, vol: 0.9, horn: 'horn_car', quick: 0.6 },
+  hiace: { e: 'diesel', lo: 760, hi: 3900, vol: 0.85, horn: 'horn_car', quick: 0.85 },
+  canter: { e: 'diesel', lo: 640, hi: 2900, vol: 0.95, horn: 'horn_truck', quick: 0.55 },
   tractor: { e: 'lorry', lo: 640, hi: 2100, vol: 0.9, horn: 'horn_truck', open: true, quick: 0.5 },
 };
 /** Recordings of each motor, from idle up: with and without load, idle without. */

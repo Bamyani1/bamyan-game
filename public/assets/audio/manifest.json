@@ -457,6 +457,7 @@
 "van_open":{"slot":3.491995,"takes":2},
 "wheat":{"loop":[0.12,20.0]},
 "whistle":{"slot":1.41,"takes":2},
+"winch":{"loop":[0.12,6.4]},
 "wind":{"loop":[0.12,20.0]},
 "wind_high":{"loop":[0.12,20.0]},
 "wind_holes":{"loop":[0.12,24.0],"half":1},
