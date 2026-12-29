@@ -1,13 +1,13 @@
-import type * as THREE from 'three';
 import type { Pair } from '../../core/read';
 import type { Person } from '../../actors/person';
 import { as } from '../../actors/cast';
-import type { Spot } from '../kit';
+import { freeSpot, phone, raise } from '../kit';
+import type { Hero } from '../../actors/player';
+import type { Nav } from '../../actors/nav';
 import { Team, type Mate } from '../team/mate';
 import { MATE } from '../sangar/words';
-import { Act, type Info } from './act';
 import type { Life } from './index';
-/** Sohrab, his oldest friend, in free play. He is met before the tea house, walks along, rides in the car and talks about what he sees. He carries no gun. */
+/** Sohrab, his oldest friend, in free play. He comes when he is called from the journal, walks along, rides in the car and talks about what he sees. He carries no gun. */
 
 const NAME: Pair = [MATE.name, MATE.dari];
 /** Work where others sit in the car: he waits where he is. */ const FULL = ['line'];
@@ -16,18 +16,16 @@ type Set = [when: boolean, ...lines: string[]];
 
 export class Pal {
   team: Team | null = null;
-  readonly place: Meet;
-  private asked = 0;
+  /** He goes along. */ on = false;
+  /** seconds until he is there after the call; 0: nobody is on the way */ private due = 0;
+  /** he said goodbye and walks away */ private gone: { n: Person; t: number } | null = null;
+  /** the phone in his hand, and how long it may stay there */ private call: ReturnType<typeof raise> | null = null;
+  private hangs = 0;
   private waits = false;
   private still = false;
   private said: string[] = [];
   private nextT = 45;
-  constructor(private L: Life) {
-    this.place = new Meet(L, this);
-  }
-  /** He goes along. */ get on() {
-    return !!this.L.save.sohrab;
-  }
+  constructor(private L: Life) {}
   get mate(): Mate | null {
     return this.team?.mates[0] ?? null;
   }
@@ -35,23 +33,68 @@ export class Pal {
     return this.mate?.n ?? null;
   }
   /** For tests. */ get state() {
-    return !this.on ? 'home' : !this.team ? 'none' : this.team.held ? 'held' : (this.mate?.deed ?? 'none');
+    return this.due ? 'called' : !this.on ? 'home' : !this.team ? 'none' : this.team.held ? 'held' : (this.mate?.deed ?? 'none');
   }
-  enter() {
-    this.waits = false;
-    if (!this.on) return;
+  /** On the phone: he comes, or he goes home. */
+  ring() {
     const g = this.L.g,
-      P = g.player,
-      p = P.position,
-      x = p.x - Math.cos(P.yaw) * 1.7,
-      z = p.z + Math.sin(P.yaw) * 1.7;
-    this.join(g.npcs.spawn({ ...as('latif'), name: NAME[0], x, z, yaw: P.yaw }) as unknown as Person);
+      P = g.player;
+    if (!this.can) return;
+    /* daily life leaves his arms alone meanwhile */ (P as unknown as Hero).lent = true;
+    const secs = this.on ? 2.6 : 7;
+    this.call = raise(P, phone());
+    this.call.up(secs);
+    this.hangs = secs + 1.2;
+    if (this.on) return this.bye();
+    this.due = 11;
+    g.audio.play('line_ring', { vol: 0.45 });
+  }
+  /** After the phone has rung for two seconds. */
+  private answer() {
+    const g = this.L.g;
+    void g.ui.say(NAME[0] + ' (phone)', [g.world.atLakes ? 'You are at the lakes? So am I! Stay there, I can see you.' : 'Good, I have no work today. Stay there, I am coming.'], undefined, 4);
+  }
+  /** He has a hand free for the phone, and nobody is on the way already. */
+  get can() {
+    const P = this.L.g.player;
+    return !this.due && !this.call && !(P as unknown as Hero).lent && !this.L.cur && !this.L.blocked() && P.state === 'foot' && !P.vehicle && !(P as unknown as Hero).swim.on;
   }
   leave() {
-    this.asked++;
     const n = this.who;
+    this.on = false;
+    this.due = 0;
+    this.hangUp();
     this.part();
     n?.remove();
+    this.gone?.n.remove();
+    this.gone = null;
+  }
+  private hangUp() {
+    if (!this.call) return;
+    this.call.end();
+    this.call = null;
+    (this.L.g.player as unknown as Hero).lent = false;
+  }
+  /** He walks into the picture from somewhere he was not seen. */
+  private arrive() {
+    const g = this.L.g,
+      P = g.player,
+      p = (P as unknown as Hero).swim.stays,
+      nav = (g.npcs as unknown as { nav: Nav }).nav,
+      back = P.camera.yaw + Math.PI;
+    let at = { x: p.x + Math.sin(back) * 3, z: p.z + Math.cos(back) * 3 };
+    find: for (const r of [26, 20, 14, 9, 5])
+      for (const o of [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2]) {
+        const x = p.x + Math.sin(back + o) * r,
+          z = p.z + Math.cos(back + o) * r,
+          y = g.world.floorAt(x, z, p.y + 2);
+        if (Math.abs(y - p.y) > 3 || g.world.wetAt(x, z) > 0.3 || !nav.open(p.x, p.z, x, z, p.y)) continue;
+        at = { x, z };
+        break find;
+      }
+    this.on = true;
+    this.waits = false;
+    this.join(g.npcs.spawn({ ...as('latif'), name: NAME[0], ...at, yaw: Math.atan2(p.x - at.x, p.z - at.z) }) as unknown as Person);
   }
   /** This man goes with him from now on. */
   private join(n: Person) {
@@ -75,20 +118,20 @@ export class Pal {
     this.team?.remove();
     this.team = null;
   }
-  take(n: Person) {
-    this.L.save.sohrab = true;
-    this.L.store();
-    this.join(n);
-    void this.L.g.ui.say(NAME[0], ['Good, I have no work today. Where are we going?'], undefined, 3);
-  }
-  /** Back to the tea house. The place has him again. */
-  bye(): Person | null {
-    const n = this.who;
-    delete this.L.save.sohrab;
-    this.L.store();
+  /** He walks off and is gone once nobody sees it. */
+  private bye() {
+    const g = this.L.g,
+      n = this.who;
+    this.on = false;
     this.part();
-    void this.L.g.ui.say(NAME[0], ["That was a good day. You'll find me here."], undefined, 3);
-    return n;
+    void g.ui.say(NAME[0], ['That was a good day. Call me when you need me.'], undefined, 3);
+    if (!n) return;
+    this.gone?.n.remove();
+    this.gone = { n, t: 60 };
+    const p = g.player.position,
+      a = Math.atan2(n.position.x - p.x, n.position.z - p.z),
+      to = freeSpot(g, n.position.x + Math.sin(a) * 45, n.position.z + Math.cos(a) * 45, 0.7);
+    void n.walkTo(to.x, to.z);
   }
   /** Stays here, or comes back. */
   wait(on: boolean) {
@@ -102,12 +145,23 @@ export class Pal {
   }
   /** `still`: nothing moves him, not even a long way between them. */
   update(dt: number, still: boolean) {
+    if (this.call && ((this.hangs -= dt) < 0 || this.L.g.player.state !== 'foot')) this.hangUp();
+    if (this.due) {
+      const was = this.due;
+      this.due = Math.max(0, was - dt);
+      if (was > 9 && this.due <= 9) this.answer();
+      if (!this.due) this.arrive();
+    }
+    if (this.gone && ((this.gone.t -= dt) < 0 || flat(this.gone.n.position, this.L.g.player.position) > 40)) {
+      this.gone.n.remove();
+      this.gone = null;
+    }
     const T = this.team,
       m = this.mate;
     if (!T || !m) return;
     if (m.n.gone) {
       this.part();
-      this.enter();
+      this.arrive();
       return;
     }
     const c = this.L.cur,
@@ -177,52 +231,5 @@ export class Pal {
     const t = l[Math.floor(Math.random() * l.length)] ?? all[0];
     this.said.push(t);
     return t;
-  }
-}
-
-/** Before the tea house: here he is asked to come along, and here they part. */
-class Meet extends Act {
-  info: Info = {
-    id: 'sohrab',
-    title: 'Sohrab',
-    icon: 'tea',
-    note: ['Sohrab, your oldest friend. Ask him to come along: he walks with you and rides in the car.'],
-  };
-  locks = false;
-  r = 2.4;
-  constructor(
-    L: Life,
-    private P: Pal,
-  ) {
-    super(L);
-  }
-  find(): Spot {
-    const d = this.g.world.anchors.get('teahouse_door');
-    return this.L.stand('sohrab', d?.x ?? 100, d?.z ?? -215);
-  }
-  label(): Pair {
-    return this.P.on ? ['Say goodbye to Sohrab'] : ['Ask Sohrab to come along'];
-  }
-  can() {
-    /* he is here, or he stands beside him */ return super.can() && (this.P.on ? !!this.P.who && flat(this.P.who.position, this.spot) < 9 : !!this.people.length);
-  }
-  build(_root: THREE.Group) {
-    if (this.P.on) return;
-    const { model, look } = as('latif');
-    this.person(model, NAME[0], 0, 1.35, Math.PI, undefined, look);
-  }
-  begin() {
-    if (this.P.on) {
-      const n = this.P.bye();
-      if (n) {
-        this.people.push(n);
-        const q = this.w(0, 0, 1.35);
-        void n.walkTo(q.x, q.z, { stop: 0.3 }).then(() => this.people.includes(n) && n.faceTo(this.g.player.position));
-      }
-    } else {
-      const n = this.people.pop();
-      if (n) this.P.take(n);
-    }
-    this.L.finish();
   }
 }

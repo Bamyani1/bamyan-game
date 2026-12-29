@@ -35,7 +35,7 @@ For development, `npm run dev` serves the source on the same address. How to che
 | T | | Taxi work, in any car |
 | Enter | Next line of dialogue | |
 | M / Esc | Map / pause | Map / pause |
-| J | Journal: things to do, and where | |
+| J | Journal: things to do, and where; call your friend Sohrab | |
 | G | Guide book of real places | |
 | B | Bag: eat and drink what you carry | |
 | Z | Sit down anywhere | Next song of your own music |

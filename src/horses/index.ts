@@ -20,7 +20,8 @@ const { sin, cos, abs, min, max, hypot, atan2 } = Math,
   turn = (a: number) => atan2(sin(a), cos(a)),
   V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
   _a = V(),
-  _b = V();
+  _b = V(),
+  _gate = V();
 /** Seconds to get on and off. */ const ON = 2.3,
   OFF = 1.9;
 type State = 'none' | 'walk' | 'on' | 'ride' | 'off';
@@ -286,10 +287,11 @@ export class Riding {
         ['No horse can hear you', 'هیچ اسپ صدایت را نمی‌شنود'],
         ["Ride one first, then he'll come when you whistle.", 'اول سوارش شو، بعد با اشپلاق می‌آید.'],
       );
-    const d = hypot(s.p.x - P.position.x, s.p.z - P.position.z);
-    if (d > 110 && !this.seen(s)) this.nearer(s);
+    const d = hypot(s.p.x - P.position.x, s.p.z - P.position.z),
+      walled = inYard(s.p) !== inYard(P.position);
+    if ((d > 110 || (walled && d > 30)) && !this.seen(s)) this.nearer(s);
     g.audio.play('horse', { pos: s.p, vol: 1 });
-    s.come(() => P.position);
+    s.come(() => byGate(s.p, P.position));
   }
   private seen(s: Steed) {
     _a.copy(s.p).sub(this.g.camera.position);
@@ -533,17 +535,29 @@ export class Riding {
 }
 let made: Riding | null = null;
 /** For missions: horses can be added, mounted and given back here. */ export const riding = () => made;
+/** The yard of the hero's home, and the middle of its gate in the north wall (homeR in world/town/layout.ts). */
+const YARD = { x0: -652.1, x1: -631.9, z0: -580.6, z1: -558 },
+  GATE = -643.5;
+const inYard = (p: { x: number; z: number }) => p.x > YARD.x0 && p.x < YARD.x1 && p.z > YARD.z0 && p.z < YARD.z1;
+/** Where a horse goes first to reach `to`: in or out of the yard only through the gate, first before it and then through. */
+function byGate(p: THREE.Vector3, to: THREE.Vector3) {
+  const inside = inYard(p);
+  if (inside === inYard(to)) return to;
+  const o = inside ? 1 : -1,
+    lined = abs(p.x - GATE) < 0.9 || (abs(p.x - GATE) < 1.7 && abs(p.z - YARD.z0) < 3) || hypot(p.x - GATE, p.z - YARD.z0 - 4 * o) < 2.9;
+  return _gate.set(GATE, to.y, YARD.z0 + (lined ? -6 : 4) * o);
+}
 /** Where horses stand in free play. */
 const HOMES: { x: number; z: number; yaw: number; coat: Coat; nature?: keyof typeof NATURE; /** his own: it comes when he whistles, also before the first ride */ own?: boolean }[] = [
   { x: -668, z: -528, yaw: 2.2, coat: 'bay' },
   { x: -676, z: -521, yaw: -0.9, coat: 'grey' },
   { x: 44, z: -110, yaw: 0.6, coat: 'dark' },
   { x: 53, z: -106, yaw: -1.9, coat: 'bay' },
-  { x: -634, z: -586.6, yaw: 2.4, coat: 'dark', nature: 'fast', own: true },
+  { x: -648.1, z: -576.8, yaw: 3.0, coat: 'dark', nature: 'fast', own: true },
 ];
 const POSTS: [number, number, number][] = [
   [-673, -525, 0.6],
-  [-631.5, -584.6, 0.1],
+  [-648.3, -579.5, 0],
   [48.5, -109, -0.4],
 ];
 export function create(g: Game): System {

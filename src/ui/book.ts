@@ -25,7 +25,7 @@ export function book(
   root: HTMLElement,
   g: Game,
   tab: Tab,
-  act: { id?: string; tab(t: Tab, id?: string): void; map(p: Place): void; go(x: number, z: number): void; eat(id: string): void },
+  act: { id?: string; tab(t: Tab, id?: string): void; map(p: Place): void; go(x: number, z: number): void; eat(id: string): void; ring(): void },
 ) {
   const L = lifeOf(g);
   const b = el('div', 'b-book', root),
@@ -68,7 +68,7 @@ export function book(
   } else if (tab === 'guide') guide(body, g, L, act);
   else if (tab === 'album') void album(body, g);
   else {
-    journal(body, g, L, act.go);
+    journal(body, g, L, act.go, act.ring);
     const fr = Object.entries(L.friends).filter(([, n]) => n);
     if (fr.length) {
       el('h3', '', body, 'People who know you');
@@ -137,7 +137,7 @@ type Line = {
   go?: () => void;
 };
 /** The story first, then what is close, then everything else by kind. The nearest comes first everywhere, and what is closed stands at the end. */
-function journal(body: HTMLElement, g: Game, L: Life, go: (x: number, z: number) => void) {
+function journal(body: HTMLElement, g: Game, L: Life, go: (x: number, z: number) => void, ring: () => void) {
   const me = g.player.position,
     w = g.world,
     far = (a: { x: number; z: number }) => Math.hypot(a.x - me.x, a.z - me.z),
@@ -195,6 +195,30 @@ function journal(body: HTMLElement, g: Game, L: Life, go: (x: number, z: number)
     const q = el('div', 'things', body);
     for (const a of l) line(q, a);
   };
+  {
+    const M = L.pack.pal,
+      on = M.on;
+    part('Phone', [
+      {
+        id: 'sohrab',
+        icon: 'phone',
+        title: on ? 'Send Sohrab home' : 'Call Sohrab',
+        note: [
+          M.state === 'called'
+            ? 'He is on his way to you.'
+            : !M.can
+              ? 'Your hands are busy now. Stand on your own feet and try again.'
+              : on
+                ? 'He says goodbye and goes home.'
+                : 'Your oldest friend. He comes to you, walks along and rides in the car.',
+        ],
+        where: on ? 'With you' : 'At home',
+        state: '',
+        shut: !M.can,
+        go: M.can ? ring : undefined,
+      },
+    ]);
+  }
   const page = (p: Place, title = p.en, dari = p.fa, note: Words = ''): Line => {
     const been = L.book.has(p.id);
     return { id: 'trip-' + p.id, icon: p.k, title, dari, note, where: farTo(p, w, me), state: been ? 'Visited' : 'New', fresh: !been, go: () => go(p.x, p.z) };

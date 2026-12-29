@@ -664,6 +664,10 @@ export function badge(x: CanvasRenderingContext2D, kind: string, r: number, dim 
       O(3, 2.4, 2.8);
       L(-2, -2, -0.6, -5);
       break;
+    case 'phone':
+      x.strokeRect(-2.9, -5.4, 5.8, 10.8);
+      L(-0.8, 3.6, 0.8, 3.6);
+      break;
     case 'glass':
     case 'tea':
       F(-3.4, -5, 3.4, -5, 2.4, 5, -2.4, 5);
