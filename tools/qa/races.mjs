@@ -99,7 +99,7 @@ try {
         await nap(0.5);
       }
       ok(`${id}: ridden to the finish`, !!end, JSON.stringify(await ev(() => { const { falls, jam, resets, where, top } = __rob; return { falls, jam, resets, where: where.slice(0, 12), top: +top.toFixed(1) }; })));
-      if (rivals) ok(`${id}: the others keep to the course`, astray < 25, `${rivals}, at most ${Math.round(astray)} m beside it`);
+      if (rivals) ok(`${id}: the others keep to the course`, /* one that he pushes round comes back within some 30 m */ astray < 35, `${rivals}, at most ${Math.round(astray)} m beside it`);
       await ev(() => { clearInterval(__rob.id); }); if (!end) break;
       await shot(id + '-3-finish');
       await until(() => !__game.missions.life.cur, 15); /* a slow computer lifts the black screen later */ await until(() => +getComputedStyle(document.querySelector('.b-fade') ?? document.body).opacity !== 1, 20); await nap(1.2);

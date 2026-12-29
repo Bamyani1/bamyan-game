@@ -147,7 +147,8 @@ export abstract class Trial extends Act {
     else m.car?.remove();
   }
   mount: Mount | null = null;
-  /** what he rode in the round he broke off */ private kept: Vehicle | undefined;
+  /** what he rode in the round he broke off */ protected kept: Vehicle | undefined;
+  /** where that stood, when it is already on its way to the start */ protected left: Spot | undefined;
   private async curtain(run: Run, to: 0 | 1) {
     this.black = true;
     await run.guard(this.g.ui.fade(to, 0.45));
@@ -163,6 +164,7 @@ export abstract class Trial extends Act {
     await this.curtain(run, 1);
     if (again) this.off(again);
     this.kept = again?.from ? again.car : undefined;
+    this.left = undefined;
     this.fell();
     g.vehicles.clearHeat();
     g.vehicles.heatEnabled = false;
@@ -342,7 +344,7 @@ export abstract class Trial extends Act {
       r = W.near(this.spot.x, this.spot.z, 30).find((q) => q.look === look && q.hp > 0.5),
       own = this.kept ?? came ?? (v && (v.look ?? v.kind) === look && v.health > v.maxHealth * 0.5 ? v : r && W.car(r));
     if (v && v !== own) g.vehicles.exit();
-    const from = own ? { x: own.position.x, y: own.position.y, z: own.position.z, yaw: own.yaw } : undefined,
+    const from = this.left ?? (own ? { x: own.position.x, y: own.position.y, z: own.position.z, yaw: own.yaw } : undefined),
       car = own ?? lend();
     if (own) (own as Body).place(at.x, at.z, at.yaw);
     if (g.player.vehicle !== car) g.vehicles.enter(car);
