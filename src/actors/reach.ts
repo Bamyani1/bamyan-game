@@ -609,8 +609,17 @@ export class Reach {
       r.handW[0] = r.handW[1] = 0;
       if (bike) this.astride(v, B, r, dt);
     }
-    /* his feet stay on the floor of the car, where he has put them */ if (!bike && !this.h.board && B.cabin?.())
-      for (let i = 0; i < 2; i++) if (r.footW[i] > 0.5) r.footW[i] = 1;
+    const c = bike ? null : (B.cabin?.() as Cabin | null);
+    if (c && !this.h.board) this.tread(c, r);
+  }
+  /** where his feet belong in this car, in its space */ soles: THREE.Vector3[] | null = null;
+  /** They stand on its floor, whatever the car stands on. */
+  private tread(c: Cabin, r: Rig) {
+    if (!this.soles) Board.sitting(r, c, _v, (this.soles = [new THREE.Vector3(), new THREE.Vector3()]));
+    for (let i = 0; i < 2; i++) {
+      this.h.root.worldToLocal(c.root.localToWorld(r.footT[i].copy(this.soles[i])));
+      r.footW[i] = 1;
+    }
   }
   /** Hands round the grips, feet on the pedals or pegs. */
   reach = 0;
