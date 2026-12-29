@@ -42,6 +42,18 @@ def hut(D: Path, V: dict, x: float, z: float, size: list, h: float, yard: list) 
     t.p[0][m] = 0; t.p[3][m] = 0; t.p[4][m] = 255; t.p[6][m] = 0; print("yard", int(m.sum()) * 4, "m2 of field"); head = t.write(); V["tiles"] = [head if q[:2] == head[:2] else q for q in V["tiles"]]; print("hut", p, y.round(2))
 
 
+def no_yards(D: Path, V: dict) -> None:
+    """houses beside a run get no yard: its walls would stand in the way"""
+    P = [(r["w"] / 2 + 12, np.array(r["p"]).reshape(-1, 3)[:, ::2]) for r in V["runs"]]; A = np.concatenate([q for _, q in P])
+    for f in {D / f"{int(i)}_{int(k)}.bin" for d in (-PAD, PAD) for e in (-PAD, PAD) for i, k in (A + (d, e) - T0) // T}:
+        if not f.exists(): continue
+        t = Tile(f); n = 0
+        for b in t.j["own"] + t.j["near"]:
+            c = np.array(b["p"], float).reshape(-1, 2)
+            if not b.get("open") and any(np.hypot(*(q[:, None] - c[None]).T).min() < far for far, q in P): b["open"] = True; n += 1; print("no yard", f.name, c.mean(0).round())
+        if n: t.write()
+
+
 def main() -> None:
     D = Path(sys.argv[1]) / "valley"; dry = "--dry" in sys.argv; V = json.loads((D / "valley.json").read_text()); have = {r["id"] for r in V.get("runs", [])}
     for R in json.loads(Path(__file__).with_name("ski_run.json").read_text()):
@@ -77,6 +89,8 @@ def main() -> None:
             if i.any() and (e := i.nonzero()[0][nd.map_coordinates(moved.astype(float), [(c[i, 2] - Z0) / 2, (c[i, 0] - X0) / 2], order=0) > 0]).size: c[e, 1] = ground(c[e, 0], c[e, 2]).round(2); r["p"] = c.ravel().tolist(); print("path moved", r["cls"], len(e))
         V.setdefault("runs", []).append(dict(id=R["id"], w=R["wide"], p=np.c_[x, ground(x, z), z][::2].round(2).ravel().tolist()))
         light(D / "light.bin", Q, felled, was, {k: v[2] for k, v in heads.items()}); (D / "valley.json").write_text(json.dumps(V, ensure_ascii=False, separators=(",", ":"))); print("tiles", sorted(felled), "trees felled", sum(int((~v).sum()) for v in felled.values()))
+
+    if not dry: no_yards(D, V)
 
 
 if __name__ == "__main__": main()

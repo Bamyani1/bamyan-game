@@ -97,6 +97,24 @@ async function picture(webp: Uint8Array<ArrayBuffer>) {
   b.close();
   return new Uint8Array(x.getImageData(0, 0, N, N).data.buffer);
 }
+/** Where a ski run goes the fourth byte of the colours is low: the shader of the ground lets the snow lie longer there. */
+function packed(mac: Uint8Array, i: number, k: number) {
+  const x0 = edgeOf(i) - PAD,
+    z0 = edgeOf(k) - PAD,
+    at = (v: number) => Math.max(0, Math.min(N - 1, Math.round(v / STEP)));
+  for (const { w, p } of J.runs ?? [])
+    for (let q = 0; q < p.length; q += 3) {
+      const x = p[q] - x0,
+        z = p[q + 2] - z0,
+        r = w / 2 + 5;
+      if (x < -r || z < -r || x > 2 * HALF + r || z > 2 * HALF + r) continue;
+      for (let b = at(z - r); b <= at(z + r); b++)
+        for (let a = at(x - r); a <= at(x + r); a++) {
+          const o = (b * N + a) * 4 + 3;
+          mac[o] = Math.min(mac[o], 255 * Math.max(0, Math.min(1, (Math.hypot(a * STEP - x, b * STEP - z) - r + 6) / 6)));
+        }
+    }
+}
 /** Metres as a half float, for the picture of the ground heights. */
 function half(v: number) {
   const s = v < 0 ? 0x8000 : 0,
@@ -236,6 +254,7 @@ async function load(i: number, k: number) {
   const normal = normals(d.h),
     mac = await picture(d.macro);
   lime?.(mac);
+  packed(mac, i, k);
   const map = await createImageBitmap(mapOf(d)),
     { macro: _m, own: _o, near: _n, ...rest } = d,
     out: TileMsg = { t: 'tile', ...rest, normal, mac, draw, wood, low, map, harvest: straw(d, w), strips, ms: Math.round(performance.now() - t0) };
