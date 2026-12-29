@@ -779,6 +779,7 @@ const PLAIN: [string, string, number, number, string, number, number][] = [
   ['Communications office', 'مخابرات', -34, 257, 'office', 0, 30],
   ['Minivan stop', 'ایستگاه مینی‌بس', 191, 18762, 'bus', 2, 25],
   ['Swan boats', 'قایق‌ها', 838, 18733, 'lake', 1, 22],
+  ['Ski hill', '', 1398.6, 5058.4, 'ski', 3, 45],
 ];
 export const PLACES: Place[] = [
   ...GUIDE,
