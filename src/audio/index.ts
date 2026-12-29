@@ -5,6 +5,7 @@ import type { AudioApi, Game, LoopHandle, Npc, System } from '../core/types';
 import { Action, partOne } from './action';
 import { Ambience } from './ambience';
 import { Battle } from './battle';
+import { Chatter } from './chatter';
 import { Close } from './close';
 import { Fresh } from './fresh';
 import { Knob, Mixer } from './mixer';
@@ -50,6 +51,7 @@ export function create(g: Game): System {
     fresh = new Fresh(g, m, close),
     battle = new Battle(g, m, action, fresh),
     voices = new Voices(g, m),
+    chatter = new Chatter(g, m, amb, voices),
     /** a mission of part one runs: nothing chimes at him */ tale = () => partOne(g.missions?.active);
   let ready = false,
     on = true;
@@ -235,7 +237,10 @@ export function create(g: Game): System {
   });
   let street = false;
   g.on('game:start', () => {
-    if (!street) void streetVoices(g);
+    if (!street) {
+      void streetVoices(g);
+      void chatter.open();
+    }
     street = true;
     if (!music.want || music.want === 'title') music.set('explore', g.missions?.active ? 0 : 1.2); // the hour of free play is set only after this
   });
@@ -284,7 +289,7 @@ export function create(g: Game): System {
   let slow = 0,
     half = 0,
     lakes = false;
-  if (g.q.has('qa')) Object.assign(window, { __audio: { m, music, action, battle, close, veh, amb, radio, voices, api } });
+  if (g.q.has('qa')) Object.assign(window, { __audio: { m, music, action, battle, close, veh, amb, radio, voices, chatter, api } });
   if (g.q.has('qa') && g.q.has('listen')) void import('./listen').then((l) => l.listen(g));
   return {
     name: 'audio',
@@ -344,6 +349,7 @@ export function create(g: Game): System {
       if (ready) amb.update(dt);
       radio.update(dt);
       battle.update(dt, amb.indoor > 0.5);
+      chatter.update(dt);
       if (g.player.state === 'foot') {
         const vy = g.player.velocity.y;
         if (!air && vy > 2.4 && airY <= 1) {

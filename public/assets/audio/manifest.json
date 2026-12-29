@@ -78,6 +78,8 @@
 "crash_heavy":{"slot":2.561995,"takes":4},
 "crash_light":{"slot":0.661995,"takes":10},
 "crash_mid":{"slot":1.391995,"takes":6},
+"crowd":{"loop":[0.12,36.0],"half":1},
+"crowd_kids":{"loop":[0.12,36.0],"half":1},
 "crickets":{"loop":[0.12,20.0]},
 "crow":{"slot":2.651995,"takes":10},
 "dambura":{"loop":[0.12,29.76]},

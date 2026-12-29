@@ -752,11 +752,11 @@ export class Day {
         const q = s.p,
           d = q.position.distanceTo(p);
         /* they have a voice of their own */ if (this.amb.talks.mine(s)) continue;
-        if (d > 3.3 || (this.cool.get('g' + this.key(q)) ?? 0) > g.time) continue;
-        this.cool.set('g' + this.key(q), g.time + 120);
+        if (d > 4.5 || (this.cool.get('g' + this.key(q)) ?? 0) > g.time) continue;
+        this.cool.set('g' + this.key(q), g.time + 90);
         const f = this.feel(q);
-        if (f < 0 ? R() > 0.6 : f < 1 && R() > 0.3) continue;
-        this.said = 16 + R() * 12;
+        if (f < 0 ? R() > 0.6 : f < 1 && R() > 0.55) continue;
+        this.said = 13 + R() * 11;
         q.said = this.name(q, s);
         const role = s.job === 'shop' ? 'shop' : q.model === 'boy' ? 'boy' : q.girl ? 'girl' : q.model.startsWith('woman') ? 'woman' : 'any';
         if (f < 0) {
