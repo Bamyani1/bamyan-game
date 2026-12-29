@@ -443,6 +443,10 @@ export class Models {
           }
           if (m.transparent && tx[q + 3] < 128) clear[i] = 1;
           if (rt) {
+            const s = paint ? 1 : 0.2 + (0.8 * rt[q]) / 255; /* the shade in corners, which the near version takes from the picture */
+            R *= s;
+            G *= s;
+            B *= s;
             ro *= rt[q + 1] / 255;
             me *= rt[q + 2] / 255;
           }
@@ -479,10 +483,11 @@ export class Models {
       let v = 0;
       src.forEach(({ part, mat }, e) => {
         const a = part.geo[0].attributes.position,
-          c = part.cells[Math.min(l, part.cells.length) - 1];
+          c = part.cells[Math.min(l, part.cells.length) - 1],
+          thin = slim(part.geo[0]);
         for (let i = 0; i < a.count; i++) {
           const j = v + i,
-            k = (key[j] = (mat ? e + 1 : 0) * 2 ** 36 + square(a.getX(i), a.getY(i), a.getZ(i), c)),
+            k = (key[j] = thin[i] ? -1 - j : (mat ? e + 1 : 0) * 2 ** 36 + square(a.getX(i), a.getY(i), a.getZ(i), c)),
             b = best.get(k);
           if (b === undefined || out(j) > out(b)) best.set(k, j);
         }
@@ -722,6 +727,21 @@ function cab(s: Spec) {
 /** Number of the grid cube of size c that holds a corner, 12 bits for each way. A number is found again many times faster than a text. */
 const square = (x: number, y: number, z: number, c: number) => ((Math.round(x / c) + 2048) * 4096 + Math.round(y / c) + 2048) * 4096 + Math.round(z / c) + 2048;
 /** Vertex clustering for distant versions. */
+const _slim = new WeakMap<THREE.BufferGeometry, Uint8Array>();
+/** Corners of long thin tubes, as on a roof rack: they keep their place in the far versions, where a grid would swallow them. */
+function slim(g: THREE.BufferGeometry) {
+  let r = _slim.get(g);
+  if (r) return r;
+  _slim.set(g, (r = new Uint8Array(g.attributes.position.count)));
+  const a = g.attributes.position,
+    ix = g.index!;
+  for (let i = 0; i < ix.count; i += 3) {
+    const t = [0, 1, 2].map((q) => ix.getX(i + q)),
+      l = t.map((j, q) => Math.hypot(a.getX(j) - a.getX(t[(q + 1) % 3]), a.getY(j) - a.getY(t[(q + 1) % 3]), a.getZ(j) - a.getZ(t[(q + 1) % 3])));
+    if (Math.min(...l) < 0.014 && Math.max(...l) > 0.2 && t.every((j) => a.getY(j) > 1.2 && g.attributes.aM.getZ(j) === 0)) for (const j of t) r[j] = 1;
+  }
+  return r;
+}
 export function cluster(g: THREE.BufferGeometry, c: number) {
   const p = g.attributes.position as THREE.BufferAttribute,
     n = g.attributes.normal as THREE.BufferAttribute,
@@ -732,8 +752,14 @@ export function cluster(g: THREE.BufferGeometry, c: number) {
     cs = new Float64Array(N),
     map = new Map<number, number>(),
     side = (v: number) => Math.round(v * 1.2) + 1;
+  const thin = slim(g);
   for (let i = 0; i < N; i++) {
     cs[i] = square(p.getX(i), p.getY(i), p.getZ(i), c);
+    if (thin[i]) {
+      cs[i] = -1 - i;
+      rep[i] = i;
+      continue;
+    }
     const k = cs[i] * 4096 + (((side(n.getX(i)) * 3 + side(n.getY(i))) * 3 + side(n.getZ(i))) * 8 + m.getZ(i)) * 16 + ((col.getX(i) * 9) | 0),
       r = map.get(k);
     if (r === undefined) map.set(k, i);
