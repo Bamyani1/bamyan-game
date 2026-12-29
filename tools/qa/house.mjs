@@ -54,8 +54,8 @@ try {
   say('no ' + NAME + ' by itself', !(await cars()).length);
   await shot('before');
   await type(WORD.slice(0, -1), 0.08);
-  const mid = await ev(() => ({ map: __game.ui.blocking, trial: !!document.querySelector('.b-map') }));
-  say('the letters open nothing', !mid.map && !mid.trial, JSON.stringify(mid));
+  const mid = await ev(() => ({ map: __game.ui.blocking, trial: !!document.querySelector('.b-map'), photo: __game.player.camera.mode === 'photo' }));
+  say('the letters open nothing', !mid.map && !mid.trial && !mid.photo, JSON.stringify(mid));
   await p.keyboard.press(WORD.at(-1));
   await p.waitForFunction((l) => __game.vehicles.list.some((v) => v.look === l), LOOK, { timeout: 60000 }).catch(() => {});
   await nap(2);
@@ -70,9 +70,19 @@ try {
   await p.keyboard.press('m');
   await nap(0.6);
   say('and shuts it', await ev(() => !document.querySelector('.b-map')));
-  await type(WORD, 0.45);
+  const photo = () => ev(() => __game.player.camera.mode === 'photo');
+  await p.keyboard.press('p');
   await nap(1);
-  say('typed slowly: the map is shut again', await ev(() => !__game.ui.blocking));
+  say('P alone opens the photo camera', await photo());
+  await p.keyboard.press('p');
+  await nap(1);
+  say('and shuts it', !(await photo()));
+  await p.keyboard.press(WORD[0]);
+  await nap(0.45);
+  const early = await ev(() => ({ map: __game.ui.blocking, photo: __game.player.camera.mode === 'photo' }));
+  await type(WORD.slice(1), 0.45);
+  await nap(1);
+  say('typed slowly: map and camera are shut again', await ev(() => !__game.ui.blocking && __game.player.camera.mode !== 'photo'), 'after its first letter: ' + JSON.stringify(early));
   const hue = () => ev((l) => __game.vehicles.list.find((v) => v.look === l)?.vis.a.array.slice(0, 3).join(), LOOK),
     seen = [await hue()];
   await ev(() => __game.vehicles.bring('bugatti'));
