@@ -1100,7 +1100,7 @@ export class Brain {
     const c = this.c,
       p = this.blocker instanceof Beast ? this.blocker : (b.position ?? this.x.me());
     this.nextTry = c.x.g.time + 0.6;
-    const w = (this.x.g.world.nearestRoad(p.x, p.z, 9, 0)?.road.w ?? 6) / 2 - 0.4;
+    const w = this.ai!.race!.wide ?? (this.x.g.world.nearestRoad(p.x, p.z, 9, 0)?.road.w ?? 6) / 2 - 0.4;
     this.path!.project(p.x, p.z, this.s, 60, pr);
     const need = (b.model?.hw ?? 0.4) + c.model.hw + 0.55,
       l = pr[0] - need,

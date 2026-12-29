@@ -162,8 +162,8 @@ export interface VehicleAi {
   loop?: boolean;
   speed?: number;
   target?: () => V3;
-  /** flee only: a race rider. Never waits for the player, rides round people and slower riders. grip: 1 = brakes as late as a careful thief, lane: metres right of the middle. `speed` and these may change while he rides. */
-  race?: { grip: number; lane: number };
+  /** flee only: a race rider. Never waits for the player, rides round people and slower riders. grip: 1 = brakes as late as a careful thief, lane: metres right of the middle, wide: how far beside it he may pass where there is no road. `speed` and these may change while he rides. */
+  race?: { grip: number; lane: number; wide?: number };
   /** path only: goes round slow ones in front, a bicycle or a donkey cart, when nobody comes the other way. */
   passes?: boolean;
 }
