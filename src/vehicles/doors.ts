@@ -215,7 +215,7 @@ export function* cutDoors(g: THREE.BufferGeometry, doors: Door[], hw: number, th
   yield;
   n.computeBoundingSphere();
   n.computeBoundingBox();
-  return { geo: n, mark: mark.some((m) => m) ? Uint8Array.from(mark) : null };
+  return { geo: n, mark: mark.some((m) => m) ? new Uint8Array(mark) : null };
 }
 /** Writes side and hinge of each door corner next to the kind of its surface (aM.z), where the shader finds them. */
 export function hinge(g: THREE.BufferGeometry, mark: Uint8Array, doors: Door[], hw: number) {

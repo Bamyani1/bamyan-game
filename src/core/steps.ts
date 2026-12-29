@@ -8,12 +8,8 @@ export function atOnce<T>(w: Steps<T>): T {
     if (s.done) return s.value;
   }
 }
-/** After the next picture, or soon also when none is drawn. */
-const later = () =>
-  new Promise<void>((r) => {
-    const t = setTimeout(r, 100);
-    requestAnimationFrame(() => (clearTimeout(t), setTimeout(r)));
-  });
+/** After the next picture; soon also where none is drawn because the page is out of sight. */
+const later = () => new Promise<void>((r) => void (document.hidden ? setTimeout(r, 50) : requestAnimationFrame(() => setTimeout(r))));
 /** A share of the time of each picture, so that the game goes on smoothly beside it, and a slow computer still gets done. */
 export async function inSteps<T>(w: Steps<T>, share: () => number): Promise<T> {
   for (let last = performance.now(); ; ) {
