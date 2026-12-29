@@ -1,54 +1,5 @@
-/** Where stones stand in water or beside it, and the damp and moss that grows on them there. Bamyan is dry: nothing else gets any. */
-import type { World } from './world';
+/** Damp and moss on stones that stand in water or beside it. Bamyan is dry: nothing else gets any. */
 import { fine } from './fine';
-const G = 16,
-  key = (i: number, k: number) => i * 65536 + k;
-/** Height of the water in the river or mapped channel at this point or up to pad metres beside it, or null. */
-export function waterline(world: () => World, pad = 1.2) {
-  const grid = new Map<number, number[]>();
-  let from: World['rivers'] | null = null;
-  const fill = () => {
-    from = world().rivers;
-    grid.clear();
-    from.forEach((r, i) => {
-      for (let q = 0; q + 3 < r.p.length; q += 2) {
-        const n = Math.ceil(Math.hypot(r.p[q + 2] - r.p[q], r.p[q + 3] - r.p[q + 1]) / G);
-        for (let a = 0; a <= n; a++) {
-          const t = a / Math.max(1, n),
-            c = key(Math.floor((r.p[q] + (r.p[q + 2] - r.p[q]) * t) / G), Math.floor((r.p[q + 1] + (r.p[q + 3] - r.p[q + 1]) * t) / G)),
-            l = grid.get(c);
-          if (!l) grid.set(c, [i, q]);
-          else if (l[l.length - 2] !== i || l[l.length - 1] !== q) l.push(i, q);
-        }
-      }
-    });
-  };
-  return (x: number, z: number) => {
-    if (from !== world().rivers) fill();
-    let best = 1e9,
-      y: number | null = null;
-    const a = Math.floor(x / G),
-      b = Math.floor(z / G);
-    for (let i = a - 1; i <= a + 1; i++)
-      for (let k = b - 1; k <= b + 1; k++) {
-        const l = grid.get(key(i, k));
-        if (l)
-          for (let e = 0; e < l.length; e += 2) {
-            const r = from![l[e]],
-              q = l[e + 1],
-              ux = r.p[q + 2] - r.p[q],
-              uz = r.p[q + 3] - r.p[q + 1],
-              t = Math.max(0, Math.min(1, ((x - r.p[q]) * ux + (z - r.p[q + 1]) * uz) / (ux * ux + uz * uz || 1))),
-              d = Math.hypot(r.p[q] + ux * t - x, r.p[q + 1] + uz * t - z);
-            if (d < best && d < r.w / 2 + pad) {
-              best = d;
-              y = r.y[q / 2] + (r.y[q / 2 + 1] - r.y[q / 2]) * t;
-            }
-          }
-      }
-    return y;
-  };
-}
 /** The water height goes along in the blue of the stone's own colour: 1 for a dry stone, else 3 + metres of water over its foot. */
 export const blue = (over: number) => 3 + Math.max(-1.5, Math.min(3, over));
 interface Text {
