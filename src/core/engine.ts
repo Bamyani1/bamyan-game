@@ -19,6 +19,7 @@ import { next } from './next';
 import { Focus } from './post/focus';
 import { Chain } from './post/chain';
 import { Glow } from './post/glow';
+import { Beams } from './post/beams';
 import { ContactShade } from './post/shade';
 import { Upscale } from './post/upscale';
 import { Chip } from './chip';
@@ -306,6 +307,7 @@ export class Engine {
     /** where the light comes from: the sun, at night the moon */ gLightDir: { value: new THREE.Vector3(0, 1, 0) },
     gFogSun: { value: new THREE.Color() },
     /** mist on the valley floor: height of the floor, 1 / its depth, how thick */ gMist: { value: new THREE.Vector3(0, 1 / 20, 0) },
+    /** haze near the eye in which the sun draws beams, per metre; 0: none (post/beams.ts) */ gBeam: { value: 0 },
     /** how much of the haze past 4 km is missing on clear days: the dry air at 2,500 m hides little, so the ranges round Bamyan keep the colour of their rock */ gAir: { value: 0 },
     gNight: { value: 0 },
     /** hour of the evening, after midnight counted on: 25 is one o'clock */ gHour: { value: 12 },
@@ -351,6 +353,7 @@ export class Engine {
   /** lets new things into the picture when they can be drawn without a halt */ gate: Gate;
   before: (() => void)[] = [];
   /** the same, but when everything already stands in its place */ placed: (() => void)[] = [];
+  /** small pictures that the world's own needs, just before it */ first: (() => void)[] = [];
   /** right after drawing */ drawn: (() => void)[] = [];
   /** the quality that is on the screen; settings.quality is ahead of it while shaders are made */ level: Settings['quality'];
   private turn = 0;
@@ -502,7 +505,7 @@ export class Engine {
     });
     this.tone = new ToneMappingEffect({ mode: ToneMappingMode.AGX });
     const vig = new VignetteEffect({ darkness: 0.24, offset: 0.32 });
-    c.addPass((c.shown = new EffectPass(this.camera, this.bloom, this.tone, this.grade, vig)));
+    c.addPass((c.shown = new EffectPass(this.camera, new Beams(this, q.ao > 1), this.bloom, this.tone, this.grade, vig)));
     c.addPass(new EffectPass(this.camera, new SMAAEffect({ preset: SMAAPreset.MEDIUM })));
     c.addPass((this.up = new Upscale()));
   }
@@ -842,6 +845,7 @@ export class Engine {
     this.focus.update(dt);
     this.renderer.info.reset();
     if (this.dynamic) this.chip.begin();
+    for (const f of this.first) f();
     this.composer.render(dt);
     this.chip.end();
     for (const f of this.drawn) f();

@@ -752,6 +752,8 @@ export class Sky implements Weather {
         early = this.time < this.noon ? S(el, -0.14, 0) * (1 - S(el, 0.2, 0.52)) : 0.3 * S(0.2 - el, 0, 0.22) * (1 - 0.4 * night),
         calm = (1 - st) * (1 - S(a.wind, 0.3, 0.7)) * (1 - a.dust);
       (U.gMist.value as THREE.Vector3).set(this.floor, 1 / 20, 0.004 * calm * Math.min(1.3, early * (0.4 + 0.6 * Math.max(fall, 0.7 * l.fresh, 0.8 * cold)) + 0.7 * this.air.after * (1 - S(el, 0.3, 0.6))));
+      /* the low sun draws beams into mist, into the dust of the evening and into the wet air after rain */ U.gBeam.value =
+        0.006 * (1 - st) * (1 - Math.max(a.fog, a.sand, snowy)) * (1 - S(a.wind, 0.45, 0.8)) * S(el, 0.005, 0.05) * (this.time < this.noon ? 1 - S(el, 0.3, 0.5) : Math.max(0.55 * (1 - S(el, 0.2, 0.36)), 0.8 * this.air.after * (1 - S(el, 0.3, 0.6))));
       const lo = E.grade.uniforms.get('lo')?.value as THREE.Vector3 | undefined,
         hue = E.grade.uniforms.get('hi')?.value as THREE.Vector3 | undefined;
       const dusk = E.grade.uniforms.get('dusk');

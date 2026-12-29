@@ -102,6 +102,9 @@ export function create(g: Game): System {
         show,
         root,
         ice,
+        get mirror() {
+          return root.getObjectByName('lakes')?.userData.mirror;
+        },
         get swans() {
           return swans;
         },
