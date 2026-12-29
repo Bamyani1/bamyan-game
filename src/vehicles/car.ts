@@ -16,7 +16,7 @@ import { CRANKS, TURN, WIND, floorAt, gripAt, pedalAt, pegAt, type Pose } from '
 import { shared } from '../actors/shared';
 import { prop } from './stand';
 import { Trailer } from './trailer';
-import { Special } from './special';
+import { ROOF, Special } from './special';
 import { Tyres } from './tyres';
 import { Drift } from './drift';
 export interface Ctx {
@@ -1250,6 +1250,7 @@ export class Car implements Vehicle {
   remove() {
     if (this.gone) return;
     this.gone = true;
+    this.special?.winch?.gone();
     this.trailer?.remove();
     const g = this.x.g;
     this.brain?.stop();
@@ -1412,6 +1413,15 @@ export class Car implements Vehicle {
         for (const h of this.model.tails) {
           a.copy(h).applyMatrix4(this.root.matrixWorld);
           fx.addFlare(a, 0.5 + D * 0.004, 0.9 * tail, 0.03, 0.02);
+        }
+    }
+    if (this.special?.lamps && !this.dead && D < 700) {
+      const f = d.subVectors(cam, this.position).normalize().dot(this.fwd);
+      if (f > 0.05)
+        for (const x of [-1, -0.33, 0.33, 1]) {
+          a.set(x * ROOF[0], ROOF[1], ROOF[2] + 0.05).applyMatrix4(this.root.matrixWorld);
+          const k = f * f * (0.9 + D * 0.01) * (0.35 + 0.65 * Math.min(1, night * 2));
+          fx.addFlare(a, 0.3 + k, 1.5 * f, 1.4 * f, 1.25 * f);
         }
     }
     if (this.flame > 0) {

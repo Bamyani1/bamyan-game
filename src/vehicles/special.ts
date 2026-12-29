@@ -26,6 +26,7 @@ export interface Skills {
   /** where the rope of the winch leaves the car */ winch?: [number, number, number];
   /** a row of lamps on the roof, on L */ lamps?: boolean;
 }
+/** Where the row of roof lamps of the Patrol sits: half its width, height, forward. */ export const ROOF = [0.42, 2.06, 0.5] as const;
 const v = new THREE.Vector3(),
   LEAP = 1.1;
 const go = (x: number, to: number, step: number) => x + clamp(to - x, -step, step);
@@ -147,7 +148,7 @@ export class Special {
         T[k] = go(T[k], this.stepT > 0 ? 1 : clamp(base + s * side, 0, 1), dt * 6);
     }
     T[Move.Lamps] = this.lamps && !c.dead ? 1 : 0;
-    this.winch?.frame(dt);
+    this.winch?.frame();
   }
   /** The driver has left it. */
   left() {

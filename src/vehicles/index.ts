@@ -6,7 +6,7 @@ import { next } from '../core/next';
 import { G, SOLID, groups, RAPIER } from '../core/physics';
 import { Brain } from './ai';
 import { POWER } from './beam';
-import { Points, type Special } from './special';
+import { Points, ROOF, type Special } from './special';
 import { Car, type Ctx } from './car';
 import { DOORS, OPEN } from './doors';
 import { Dash } from './cabin';
@@ -182,6 +182,9 @@ export function create(g: Game): System {
     if (!c) return;
     x.player = null;
     c.driver = null;
+    if (hooked) g.ui.teach(null);
+    hooked = false;
+    c.special?.left();
     c.ctl = { gas: 0, brake: 1, steer: 0, hand: false };
     c.touched = g.time;
     exitWait = false;
@@ -715,7 +718,9 @@ export function create(g: Game): System {
   const points = new Points(),
     met = new Set<string>();
   let hookT = 0,
-    fresh = false;
+    fresh = false,
+    hooked = false,
+    shown = 0;
   /** The keys of the four cars of the typed words: Q and L (special.ts). */
   function skill(c: Car, Z: Special) {
     const I = g.input,
@@ -750,8 +755,6 @@ export function create(g: Game): System {
     } else if (W && hooked) g.ui.teach(null);
     hooked = !!W?.on;
   }
-  let hooked = false,
-    shown = 0;
   function score(dt: number, c: Car | null) {
     const p = points.update(dt, c && c.spec.drift ? c : null, g.time);
     if (p) {
@@ -1049,15 +1052,17 @@ export function create(g: Game): System {
       for (let i = list.length - 1; i >= 0; i--) list[i]?.frame(dt, g.physics.alpha, camP, night);
       const s = x.fx.spot,
         p = x.player;
-      if (p?.lights && !p.mute) {
+      const roof = !!p?.special?.lamps && !p.dead;
+      if (p && !p.mute && (p.lights || roof)) {
         const h = p.model.heads;
         v.copy(h[0]);
         if (h[1]) v.add(h[1]).multiplyScalar(0.5);
+        if (roof) v.set(0, ROOF[1], ROOF[2]);
         v.applyMatrix4(p.root.matrixWorld);
         s.position.copy(v);
         s.target.position.copy(v).addScaledVector(p.fwd, 14).addScaledVector(p.up, -0.1);
         s.target.updateMatrixWorld();
-        s.intensity = POWER * clamp((night - 0.1) * 3, 0, 1);
+        s.intensity = POWER * (roof ? 2.6 : 1) * clamp((night - 0.1) * 3, 0, 1);
       } else s.intensity = 0;
       x.fx.end(dt);
       tank.update(dt);

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { LoopHandle } from '../core/types';
 import type { Car } from './car';
 import { G, SOLID } from '../core/physics';
 import { clamp } from './specs';
@@ -23,6 +24,7 @@ export class Winch {
   /** 0 to 1: how tight the rope is */ tight = 0;
   length = 0;
   private car: Car | null = null;
+  private motor: LoopHandle | null = null;
   /** the hook: in the world, or on the other car */ private at = new THREE.Vector3();
   private out = 0;
   private mesh: THREE.Mesh | null = null;
@@ -88,6 +90,14 @@ export class Winch {
     this.tight = 0;
     this.c.x.g.audio.play('bolt_back', { pos: this.c.position, vol: 0.6, rate: 0.8 });
   }
+  /** The car is taken away, and the rope with it. */
+  gone() {
+    this.free();
+    this.hum();
+    this.mesh?.removeFromParent();
+    this.hook?.removeFromParent();
+    this.mesh = this.hook = null;
+  }
   private start(v: THREE.Vector3) {
     return v
       .set(...this.from)
@@ -138,8 +148,21 @@ export class Winch {
       T.body.applyImpulseAtPoint({ x: -d.x * F, y: -d.y * F, z: -d.z * F }, b, true);
     }
   }
+  /** Its motor: lower the harder it pulls. */
+  private hum() {
+    const on = this.on && this.reel && this.length > 1.75;
+    if (on) {
+      const o = { pos: this.c.position, vol: 0.55 + 0.45 * this.tight, rate: 1.12 - 0.24 * this.tight };
+      if (this.motor) this.motor.set(o);
+      else this.motor = this.c.x.g.audio.loop('winch', o);
+    } else if (this.motor) {
+      this.motor.stop(0.12);
+      this.motor = null;
+    }
+  }
   /** One picture: the rope hangs when it is loose and sings when it is tight. */
-  frame(_dt: number) {
+  frame() {
+    this.hum();
     if (!this.on) {
       if (this.mesh) this.mesh.visible = this.hook!.visible = false;
       return;
