@@ -30,6 +30,10 @@ export class Brain {
   private vt = 0;
   private gap = 1e9;
   private blocker: unknown = null;
+  /** Whom he has stopped for. */
+  get waits() {
+    return this.blocker && this.gap < 9 && Math.abs(this.c.speed) < 1.5 ? this.blocker : null;
+  }
   private blocked = 0;
   private stuck = 0;
   private rev = 0;
