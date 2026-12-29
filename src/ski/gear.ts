@@ -158,3 +158,62 @@ export function gear(look: { board: [number, number, number]; boot: number; pole
     },
   };
 }
+/** What stands at the hut: pairs of skis against a rail, poles beside them and boots in a row. One mesh, 2.6 m wide, the wall behind it at z = 0. */
+export function rack() {
+  const parts: THREE.BufferGeometry[] = [],
+    boards: [number, number, number][] = [
+      [0xa32620, 0xe8e4da, 0x1f3a5f],
+      [0x24507a, 0xd9a23a, 0xe8e4da],
+      [0x2f6b4a, 0xe8e4da, 0x17181a],
+      [0xd08a2a, 0x3a2f28, 0xe8e4da],
+      [0x6f7479, 0xa32620, 0xe8e4da],
+    ],
+    wood = 0x6d5136;
+  for (const [y, z] of [
+    [1.18, 0.16],
+    [0.1, 0.42],
+  ])
+    parts.push(box(0, y, z, 2.6, 0.07, 0.07, wood));
+  for (const x of [-1.27, 1.27]) parts.push(box(x, 0.62, 0.16, 0.08, 1.24, 0.08, wood), box(x, 0.1, 0.24, 0.07, 0.07, 0.42, wood));
+  boards.forEach((b, i) => {
+    for (const s of [0, 1]) {
+      const g = board(b)
+        .rotateX(-Math.PI / 2)
+        .rotateY(Math.PI)
+        .translate(0, BEHIND, 0)
+        .rotateZ((i % 2 ? 1 : -1) * 0.02)
+        .rotateX(-0.2);
+      parts.push(g.translate(-1.02 + i * 0.36 + s * 0.12, 0.02, 0.47));
+    }
+  });
+  for (let i = 0; i < 4; i++) {
+    const x = 0.82 + i * 0.1;
+    parts.push(
+      paint(
+        new THREE.CylinderGeometry(0.0085, 0.006, POLE, 8)
+          .translate(0, POLE / 2, 0)
+          .rotateX(-0.2)
+          .translate(x, 0.02, 0.44),
+        0x8f9499,
+      ),
+      paint(
+        new THREE.CylinderGeometry(0.0155, 0.0135, 0.13, 8)
+          .translate(0, POLE, 0)
+          .rotateX(-0.2)
+          .translate(x, 0.02, 0.44),
+        0x1b1c1f,
+      ),
+      paint(
+        new THREE.CylinderGeometry(0.036, 0.036, 0.004, 12)
+          .translate(0, 0.075, 0)
+          .rotateX(-0.2)
+          .translate(x, 0.02, 0.44),
+        0x26282c,
+      ),
+    );
+  }
+  for (let i = 0; i < 6; i++) parts.push(boot([0x37506b, 0x6b2f2a, 0x3c3f45][i >> 1]).translate(-0.95 + (i >> 1) * 0.42 + (i % 2) * 0.13, 0, 0.72));
+  const m = new THREE.Mesh(mergeGeometries(parts)!, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.05, side: THREE.DoubleSide }));
+  m.castShadow = m.receiveShadow = true;
+  return m;
+}

@@ -31,9 +31,18 @@ def fall(y: np.ndarray, ds: float) -> np.ndarray:
     return r.x[0] - np.r_[0, np.cumsum(r.x[1:]) * ds]
 
 
+def hut(D: Path, V: dict, x: float, z: float, size: list, h: float) -> None:
+    """a small house beside the foot of a run, as the others in the village are kept in their tile; its own ground is level already"""
+    i, k = int((x - T0) // T), int((z - T0) // T); t = Tile(D / f"{i}_{k}.bin"); a, c = size[0] / 2, size[1] / 2; p = [x - a, z - c, x - a, z + c, x + a, z + c, x + a, z - c]
+    if any(b["p"] == p for b in t.j["own"]): return
+    y = nd.map_coordinates(t.cm / 100., [(np.array(p[1::2]) - t.z0) / 2, (np.array(p[::2]) - t.x0) / 2], order=1)
+    t.j["own"].append(dict(k="mud", h=h, y=round(float(y.max()), 2), lo=round(float(y.min()), 2), p=p, s=.4, n="", c="shed")); head = t.write(); V["tiles"] = [head if q[:2] == head[:2] else q for q in V["tiles"]]; print("hut", p, y.round(2))
+
+
 def main() -> None:
     D = Path(sys.argv[1]) / "valley"; dry = "--dry" in sys.argv; V = json.loads((D / "valley.json").read_text()); have = {r["id"] for r in V.get("runs", [])}
     for R in json.loads(Path(__file__).with_name("ski_run.json").read_text()):
+        if "hut" in R and not dry: hut(D, V, **R["hut"])
         if R["id"] in have: print(R["id"], "is there already"); continue
         p, _ = even(np.array(R["points"], float)); p, ds = even(nd.gaussian_filter1d(p, BEND / STEP, axis=0, mode="nearest")); x, z = p.T; n = len(x); half = R["wide"] / 2
         I, K = ([*range(int((v.min() - REACH - T0) // T), int((v.max() + REACH - T0) // T) + 1)] for v in (x, z)); Q = {(i, k): Tile(D / f"{i}_{k}.bin") for i in I for k in K if (D / f"{i}_{k}.bin").exists()}
