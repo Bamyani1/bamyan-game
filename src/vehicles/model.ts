@@ -633,7 +633,8 @@ export class Models {
     for (const p of body) box.union(p.geo[0].boundingBox!);
     const lamps = (k: number) => {
       const s = [new THREE.Vector3(), new THREE.Vector3()],
-        n = [0, 0];
+        n = [0, 0],
+        all: THREE.Vector3[] = [];
       for (const p of [...body, ...(fork?.parts ?? [])]) {
         const a = p.geo[0].attributes;
         for (let i = 0; i < a.position.count; i++)
@@ -645,10 +646,12 @@ export class Models {
             s[j].y += a.position.getY(i);
             s[j].z += z;
             n[j]++;
+            all.push(new THREE.Vector3().fromBufferAttribute(a.position as THREE.BufferAttribute, i));
           }
       }
       const r = s.filter((_, i) => n[i]).map((v, i) => v.divideScalar(n.filter((x) => x)[i]));
       if (r.length === 2 && Math.abs(r[0].x - r[1].x) < 0.25) return [r[0].add(r[1]).multiplyScalar(0.5)];
+      /* two lamps on one side: the glow stands on one of them, not between them */ for (const v of r) v.copy(all.reduce((a, b) => (b.distanceToSquared(v) < a.distanceToSquared(v) ? b : a)));
       return r;
     };
     let heads = lamps(2),

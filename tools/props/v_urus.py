@@ -254,6 +254,20 @@ for s in(1,-1):
 for o in I:
     if o.name.split(".")[0] not in("spare",): smooth(o,40)
 print("made",sum(map(ntri,I)))
+# the light of the tail lamps: a line that forks at the corner. The model has its lamps deep behind black glass, where nobody sees them shine
+from mathutils.bvhtree import BVHTree
+gv,gf=[],[]
+for o in body:
+    for p in o.data.polygons:
+        if o.data.materials[p.material_index]==M["smoke"]: gf.append(tuple(range(len(gv),len(gv)+len(p.vertices))));gv+=[o.matrix_world@o.data.vertices[i].co for i in p.vertices]
+T=BVHTree.FromPolygons(gv,gf)
+def on(x,h):
+    q,n,_,_=T.ray_cast(Vector((x,3,h+LIFT)),Vector((0,-1,0)))
+    return q+Vector((0,.002,0)) if q else None
+for s in (1,-1):
+    for pts in ([(.40,1.103),(.52,1.103),(.64,1.100),(.70,1.100)],[(.70,1.100),(.76,1.115),(.81,1.123),(.845,1.128)],[(.70,1.100),(.75,1.082),(.80,1.062),(.835,1.045)]):
+        q=[on(s*(pts[i][0]+(pts[i+1][0]-pts[i][0])*t),pts[i][1]+(pts[i+1][1]-pts[i][1])*t) for i in range(3) for t in (0,.25,.5,.75)]+[on(s*pts[3][0],pts[3][1])]
+        q=[v for v in q if v];print("tail line",len(q));I.append(tube("led",[tuple(v) for v in q],.0055,M["tail"],8));smooth(I[-1],60)
 b=join(body+lips+I,"body");print("body",ntri(b),bb(b));uvatlas(b)
 st=CP.wheel(CP.urus_wheel(M),W,PAN)
 if not os.environ.get("NOBAKE"): bake_wear(b,"urus",1024,.35,amount=.5,ao_dist=.35,fine=3)

@@ -604,6 +604,8 @@ export class Car implements Vehicle {
         (1 - 0.14 * clamp(snow * 2, 0, 1)); /* nobody here has winter tyres */
     if (Z && this.driver) {
       Z.step(dt);
+      const firm = 1 + Math.max(0, 0.0008 * v * v - 3) / 6;
+      if (Math.abs(firm - this.firm) > 0.03 || (firm === 1 && this.firm !== 1)) this.springs(firm);
       if (Math.abs(Z.up - this.raised) > 1e-4) {
         this.raised = Z.up;
         this.rough = true;
@@ -1203,8 +1205,7 @@ export class Car implements Vehicle {
       w = M.hw * 2,
       l = M.hl * 2,
       h = M.box.max.y,
-      c = this.cargo.position,
-      k = (S.k * springs * m) / all;
+      c = this.cargo.position;
     this.body.setAdditionalMassProperties(
       all,
       { x: 0, y: (S.comY * m + c.y * kg) / all, z: (S.comZ * m + c.z * kg) / all },
@@ -1212,14 +1213,22 @@ export class Car implements Vehicle {
       ID,
       true,
     );
-    const cr = Math.sqrt(k / this.nw) * (S.damp ?? 1);
+    this.springs(1);
+  }
+  private springs(firm: number) {
+    this.firm = firm;
+    const S = this.spec,
+      all = S.mass + this.goods,
+      k = (S.k * this.stiff * firm * S.mass) / all,
+      cr = Math.sqrt(k / this.nw) * (S.damp ?? 1);
     for (let i = 0; i < this.nw; i++) {
       this.vc.setWheelSuspensionStiffness(i, k);
       this.vc.setWheelSuspensionCompression(i, cr * 0.75);
       this.vc.setWheelSuspensionRelaxation(i, cr * 1.15);
-      this.vc.setWheelMaxSuspensionForce(i, all * 9.81 * 1.4);
+      this.vc.setWheelMaxSuspensionForce(i, all * 9.81 * 1.4 * firm);
     }
   }
+  /** the air presses the car down: above 220 km/h the springs grow firmer, or the tail sits down on the road */ private firm = 1;
   goods = 0;
   private stiff = 1;
   /** a steel bar in front takes this part of a knock */ bar = 0;

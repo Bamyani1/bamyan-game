@@ -89,7 +89,7 @@ def utopia_wheel(M,r=.168):
         c,s=math.cos(R_(a)),math.sin(R_(a));g=lambda u,v:(c*u-s*v,s*u+c*v)
         for t in (1,-1): L.append(spoke("arm",[(*g(.036,t*.014),.004,.010),(*g(.095,t*.0125),-.003,.0085),(*g(r-.004,t*.017),-.001,.012)],sv,.011))
         L+=[spoke("tie",[(*g(d,-.013),-.001,.007),(*g(d,.013),-.001,.007)],sv,.008) for d in (.075,.112)]+[spoke("clip",[(*g(r-.0145,-.030),.0,.006),(*g(r-.0135,0),.0,.008),(*g(r-.0145,.030),.0,.006)],sv,.020)]
-    L+=[pad("hub",oval(.092,.092,2,32),-.020,.010,sv,.004),pad("huc",oval(.070,.070,2,32),.004,.017,le,.006,.005)]+[cyl("bo",(math.cos(t)*.0405,math.sin(t)*.0405,.004),(math.cos(t)*.0405,math.sin(t)*.0405,.0125),.0030,M["refl"],6) for t in np.linspace(0,2*math.pi,12,endpoint=False)]+badge(.034,.020,sv,M["refr"],.0225)
+    L+=[pad("hub",oval(.092,.092,2,32),-.020,.010,sv,.004),pad("huc",oval(.070,.070,2,32),.004,.017,le,.006,.005)]+[cyl("bo",(math.cos(t)*.0405,math.sin(t)*.0405,.004),(math.cos(t)*.0405,math.sin(t)*.0405,.0125),.0030,sv,6) for t in np.linspace(0,2*math.pi,12,endpoint=False)]+badge(.034,.020,sv,M["refr"],.0225)
     for s in (1,-1): L+=button(s*.066,-.040,.006,.0085,sv,M["black"])+[spoke("bs",[(s*.034,-.022,.000,.012),(s*.066,-.040,-.001,.016)],sv,.007)]
     return L+paddles(r,sv,.13,.018)+[cyl("neck",(0,0,-.075),(0,0,-.012),.030,sv,20)]
 def patrol_wheel(M,r=.190):

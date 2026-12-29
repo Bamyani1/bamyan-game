@@ -495,7 +495,7 @@ SPECS.bugatti = {
     wing: true,
     modes: [
       { name: 'Road', about: 'The wing rises with the speed and brakes with him.', up: 0 },
-      { name: 'Top speed', about: 'Low body, flat wing, long gears. It needs a long road.', up: -0.05, top: 116.7, pull: 2, loose: 0.94 },
+      { name: 'Top speed', about: 'Low body, flat wing, up to 420 km/h. It needs a long road.', up: -0.05, top: 116.7, pull: 2, loose: 0.94 },
     ],
   },
   late: true,

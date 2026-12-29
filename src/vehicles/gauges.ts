@@ -36,6 +36,7 @@ interface Face {
   arrows: [number, number, number, number];
   low: [number, number, number];
   /** how bright it shines by day: screens do, painted dials do not */ day: number;
+  /** and with the lamps on */ night?: number;
 }
 const PX = 3,
   SIDE = 1100,
@@ -398,6 +399,7 @@ function hex(k: Pen, x: number, y: number, r: number, color: string) {
 }
 /** Pagani: silver faces with dark figures, like a watch; four small ones in the middle of the dashboard. */
 const UTOPIA: Face = {
+  night: 0.22,
   size: [
     [244, 110],
     [262, 58],
@@ -991,7 +993,7 @@ export class Dash {
     go('load', c.throttle * (0.12 + 0.88 * turns), 7);
     go('boost', c.throttle * (0.05 + 0.8 * turns), 3);
     go('oil', c.rpm > 60 ? 0.28 + turns * 0.42 : 0, 4);
-    this.mat.emissiveIntensity = Math.max(this.f.day, c.lights ? 0.75 : 0.02);
+    this.mat.emissiveIntensity = Math.max(this.f.day, c.lights ? (this.f.night ?? 0.75) : 0.02);
     this.draw(c, night);
   }
 }
