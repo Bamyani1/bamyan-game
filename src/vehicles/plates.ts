@@ -9,6 +9,7 @@ const AT: Record<string, { f?: [number, number, number?]; r?: [number, number, n
   surf: { f: [0.64, 2.277], r: [0.64, 2.264, -0.53] },
   urus: { r: [0.93, 2.47] },
   patrol: { r: [0.7, 2.5, 0.53] },
+  utopia: { r: [0.466, 2.236] },
   van: { f: [0.65, 2.203], r: [0.6, 2.188] },
   minibus: { f: [0.5, 3.286], r: [0.72, 3.105] },
   truck: { f: [0.8, 3.652] },

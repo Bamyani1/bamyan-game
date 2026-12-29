@@ -531,12 +531,12 @@ SPECS.utopia = {
   k: 26,
   hp: 140,
   gears: [21, 31, 42, 54, 67, 81, 98],
-  size: [2.04, 1.22, 4.6, 0.36, 0.852, 1.397, -1.397],
-  seat: [0.37, 0.225, -0.06],
-  cargo: [0, 0.72, 1.55],
+  size: [2.04, 1.18, 4.6, 0.36, 0.852, 1.397, -1.397],
+  seat: [0.37, 0.187, -0.06],
+  cargo: [0, 0.68, 1.55],
   cabin: [-0.5, 1.2],
-  belt: 0.87,
-  pipe: [0.7, -2.26],
+  belt: 0.83,
+  pipe: [0.692, -2.32],
   /* none of the Bugatti's paints */ colors: [0xb4ff00, 0xff2d00, 0x5a0fff, 0x00e6a8, 0xff00a0, 0x00a2ff, 0xffb000, 0x7dff5a, 0x9c0030, 0xff6f91, 0x0a1fd6, 0xe8ff3c],
 };
 /** Nissan Patrol of the late nineties, rebuilt for rough ground: 12 cm higher, 35 inch tyres, both axles locked, a stronger diesel. */

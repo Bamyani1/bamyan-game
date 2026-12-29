@@ -153,8 +153,8 @@ def sheet(b,RES):
         if me.materials[q.material_index].name=="paintline":
             for i in q.loop_indices: u[i]=((L0+np.clip(z[v[i]],-1,1)*15)/RES,.5)
     me.uv_layers[0].uv.foreach_set("vector",u.ravel())
-def drawline(name,RES):
+def drawline(name,RES,w=1):
     """Draws the panel line into the baked pictures."""
-    L0=RES-26;x=np.abs(np.arange(RES)+.5-L0);k=np.clip((x-3.2)/2.4,0,1);g=(.02+.98*k)*(1-.12*np.clip(1-(x-3)/9,0,1))
+    L0=RES-26;x=np.abs(np.arange(RES)+.5-L0);k=np.clip((x/w-3.2)/2.4,0,1);g=(.02+.98*k)*(1-.12*np.clip(1-(x-3)/9,0,1))
     for n,c in (("col",np.stack([g]*3,1)),("arm",np.stack([.35+.65*k,.8-.62*k,.25*k],1))):
         im=bpy.data.images.load(f"{OUT}/{name}_{n}.png");a=np.empty(RES*RES*4,"f");im.pixels.foreach_get(a);a=a.reshape(RES,RES,4);a[:,L0-24:,:3]=c[L0-24:];im.pixels.foreach_set(a.ravel());im.save()
