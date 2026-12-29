@@ -163,7 +163,7 @@ export function jan(m: THREE.MeshStandardMaterial, u: Record<string, THREE.IUnif
       .replace('#include <lights_physical_fragment>', /* glsl */`
       if ( pSnowy > 0.01 ) { /* snow lies on hair, shoulders and backpack, and sticks to the boots */
         float up = dot( normal, normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) ), n = texture2D( pMap, vBd.xz * 2.3 + vBd.y ).b, f = texture2D( pMap, vBd.xz * 9.0 + vBd.yx * vec2( 4.0, 3.0 ) ).b;
-        float lie = smoothstep( 0.95 - 0.75 * pSnowy, 1.25 - 0.55 * pSnowy, up + 0.8 * ( n - 0.5 ) + 0.9 * ( f - 0.5 ) ) * smoothstep( 0.3, 0.7, vBd.y ), foot = smoothstep( 0.22, 0.02, vBd.y + 0.2 * ( n - 0.5 ) ) * smoothstep( 0.46, 0.62, f );
+        float lie = smoothstep( 0.95 - 0.75 * pSnowy, 1.25 - 0.55 * pSnowy, up * mix( 0.4, 1.0, smoothstep( 1.05, 1.38, vBd.y ) ) + 0.8 * ( n - 0.5 ) + 0.9 * ( f - 0.5 ) ) * smoothstep( 0.3, 0.7, vBd.y ), foot = smoothstep( 0.22, 0.02, vBd.y + 0.2 * ( n - 0.5 ) ) * smoothstep( 0.46, 0.62, f );
         #ifdef J_HAIR
         lie *= 0.8; pWhite = min( 1.0, lie * pSnowy * 1.5 );
         #else
