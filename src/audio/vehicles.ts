@@ -28,7 +28,7 @@ const KIND: Record<VehicleKind, KindSound> = {
 const OWN: Record<string, KindSound> = {
   buggy: { e: 'buggy', lo: 1000, hi: 4700, vol: 0.9, horn: 'horn_car', open: true, quick: 1.4 },
   bugatti: { e: 'bugatti', lo: 850, hi: 5200, vol: 0.95, horn: 'horn_car', quick: 2 },
-  utopia: { e: 'utopia', lo: 860, hi: 6700, vol: 1, horn: 'horn_car', quick: 2.6, wild: 'utopia' },
+  utopia: { e: 'utopia', lo: 860, hi: 6700, vol: 1.5, horn: 'horn_car', quick: 2.6, wild: 'utopia' },
   minibus: { e: 'diesel', lo: 720, hi: 3000, vol: 0.9, horn: 'horn_car', quick: 0.6 },
   tractor: { e: 'lorry', lo: 640, hi: 2100, vol: 0.9, horn: 'horn_truck', open: true, quick: 0.5 },
 };
@@ -166,7 +166,7 @@ class Wild {
       this.next = r() < 0.65 ? 0.045 + 0.06 * r() : 0.18 + 0.3 * r();
       this.pop(v, (0.45 + 0.55 * r()) * (0.55 + 0.45 * x), 0.82 + 0.3 * r());
     }
-    this.set.vol = 0.5 * Math.pow(this.boost, 1.6);
+    this.set.vol = 0.65 * Math.pow(this.boost, 1.6);
     this.set.rate = 0.5 + 0.8 * this.boost;
     this.whistle?.set(this.set);
   }
