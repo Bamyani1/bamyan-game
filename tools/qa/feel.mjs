@@ -1,5 +1,5 @@
 // How the game feels, in numbers: every frame of a played scene, with the slowest ones and what caused them.
-// node tools/qa/feel.mjs [load walk dusk drive area fight | practice night thursday foladi kakrak zohak amir climb fields autumn snow lakes crest ring] (dusk: the walk again, while the shops close; night: under the lamps; thursday: at 16:00, when the bazaar is fullest; amir: after the road trip, from the minivans at the lakes up the road; fields, autumn: past the fields to Sayedabad in summer and in autumn; snow: through the bazaar on a winter day while it snows; buggy: the drive through the bazaar in it; low, high: 38 m over the bazaar and 420 m over the valley in the small plane; occupied: the walk in the occupied town; latif, roof: across the bazaar at night and the fight in Latif's Roof, played by the bot of sangar.mjs; wolf, nowolf: Gorgak a metre before the lens and the same view without him, only in a build that shows window.__wolf)   nothing = the first five, about 3 minutes, one scene about 45 seconds; needs a graphics chip and a computer that does nothing else
+// node tools/qa/feel.mjs [load walk dusk drive area fight | practice night thursday foladi kakrak zohak amir climb fields autumn snow lakes crest ghulaman haibat ring] (dusk: the walk again, while the shops close; night: under the lamps; thursday: at 16:00, when the bazaar is fullest; amir: after the road trip, from the minivans at the lakes up the road; fields, autumn: past the fields to Sayedabad in summer and in autumn; snow: through the bazaar on a winter day while it snows; buggy: the drive through the bazaar in it; low, high: 38 m over the bazaar and 420 m over the valley in the small plane; occupied: the walk in the occupied town; latif, roof: across the bazaar at night and the fight in Latif's Roof, played by the bot of sangar.mjs; wolf, nowolf: Gorgak a metre before the lens and the same view without him, only in a build that shows window.__wolf)   nothing = the first five, about 3 minutes, one scene about 45 seconds; needs a graphics chip and a computer that does nothing else
 //   battle            can the computer hold a big gun fight? 100 people below Shahr-e Gholghola, alone and with 10, 20 and 30 men who shoot (four scenes, about 4 minutes); people100, battle10, battle20, battle30: one of them; bazaar20: 20 men and 100 people in the bazaar
 //   race/race         45 seconds of one step of a chapter two mission (mission/step), played by its bot from chapter2.mjs
 //   s01_night         a whole mission of Sangar as he plays it: from the title, scenes and all, by its own robot (bot.mjs in its folder), one line a step.   s01_night/gate: one step alone
@@ -52,11 +52,14 @@ const ALL = ['load', 'walk', 'dusk', 'drive', 'area', 'fight'],
     fields: [[480, 260], [1200, 1200], 20, 36],
     /* two races as they are ridden, with all rivals */ climb: [[-514, 2374], [-1080, 4262], 17, 75],
     lakes: [[3500, 19430], [3500, 19430], 20, 215],
+    ghulaman: [[-588, 18942], [-588, 18942], 20, 200],
+    haibat: [[2769, 15108], [872, 18230], 20, 230],
     /* one round of the hidden track in the Bugatti, with all rivals: --secs 185 */ ring: [[15040, -752], [15040, -752], 80, 185],
     /* the slow kilometre and a half of it without the race */ crest: [[5036, 18600], [4401, 17624], 20, 75],
     autumn: [[480, 260], [1200, 1200], 20, 36],
     snow: [[-30, -201], [1274, -123], 20, 30],
   },
+  RACES = ['climb', 'lakes', 'ghulaman', 'haibat', 'ring'],
   /* --cost stops beside these: one that ran well, and three that halted */ STOPS = {
     lakes: [[4176, 19176], [5053, 18445], [5043, 18200], [4921, 18036]],
   },
@@ -1267,7 +1270,7 @@ try {
     const step = s.includes('/') ? s.split('/') : null;
     await p.evaluate(pilot);
     await p.evaluate(players);
-    if (s === 'amir' || s === 'lakes') {
+    if (['amir', 'lakes', 'ghulaman', 'haibat'].includes(s)) {
       await p.evaluate(() => void __amir.trip.go(true));
       await p.waitForTimeout(500);
       await p.waitForFunction(() => !__amir.trip.busy, null, { timeout: 120000 });
@@ -1335,10 +1338,10 @@ try {
     const plain = !step && (!own(s) || s === 'occupied' || s in BATTLE);
     if (plain)
       await p.evaluate(
-        async ([s, far, foot, hour, hill, cost]) => {
+        async ([s, far, foot, hour, hill, cost, races]) => {
           const P = __play;
           const life = __game.missions.life,
-            race = ['climb', 'lakes', 'ring'].includes(s) && life.acts.find((a) => a.info.id === s),
+            race = races.includes(s) && life.acts.find((a) => a.info.id === s),
             up = race ? race.way : s === 'crest' && life.acts.find((a) => a.info.id === 'lakes').way,
             from = race ? race.start : 2070;
           window.__pts = up
@@ -1367,7 +1370,8 @@ try {
           if (hill) P.at(hill[1], hill[2], 0.4);
           else if (foot || s === 'fight') P.at(a[0], a[1], yaw);
           else {
-            P.at(a[0], a[1] + 4, yaw);
+            /* where the starter stands is not always the start */ const o = race ? race.arches : { x: a[0], z: a[1] };
+            P.at(o.x, o.z + 4, yaw);
             if (!race) P.car(s === 'buggy' ? s : 'corolla', a[0], a[1], yaw);
           }
           if (race) {
@@ -1381,13 +1385,13 @@ try {
             await till(() => race.moving);
           }
         },
-        [s, MORE[s], onFoot(s), HOURS[s], BATTLE[s], has('--cost')],
+        [s, MORE[s], onFoot(s), HOURS[s], BATTLE[s], has('--cost'), RACES],
       );
     if (BATTLE[s])
       await p.evaluate(async ([n]) => {
         window.__fight = await __battle(n, 100);
       }, BATTLE[s]);
-    if (plain && !['climb', 'lakes', 'ring'].includes(s)) await p.waitForTimeout(4000);
+    if (plain && !RACES.includes(s)) await p.waitForTimeout(4000);
     if (cdp) {
       await cdp.send('Profiler.enable');
       await cdp.send('Profiler.setSamplingInterval', { interval: 500 });
