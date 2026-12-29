@@ -122,7 +122,7 @@ const OUT: [string, string, string, Pair][] = [
     'سموچ‌های ککرک',
     ['More than a hundred caves and an empty niche, east of the town.', 'زیادتر از صد مغاره و یک طاق خالی، شرق شهر.'],
   ],
-  ['zuhak', 'Shahr-e Zuhak', 'شهر ضحاک', ['The red fortress on its hill, down the river.', 'قلعه سرخ سر تپه، پایین دریا.']],
+  ['zuhak', 'Shahr-e Zuhak', 'شهر ضحاک', ['The red fortress on its hill, down the river. Go by car, or take a minivan from the bus station.', 'قلعه سرخ سر تپه، پایین دریا.']],
 ];
 type Line = {
   id: string;

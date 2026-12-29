@@ -217,6 +217,7 @@ export class World {
   /** Power poles of the town: x, z pairs. */ poles: Float32Array = new Float32Array(0);
   /** Yard ovens (0) and samovars (1): x, y, z, kind per town cell. */ fires = new Map<number, number[]>();
   /** Middle lines of rivers, channels and ditches, downstream: leaves float along them (see loose.ts). */ flows: import('./loose').Flow[] = [];
+  /** What stands in the rivers and parts the water; set by ground.ts. */ stream?: import('./stream').Stream;
   /** Cloth that hangs in the wind, by town cell: x, y, z, square metres. */ cloth = new Map<string, Float32Array>();
   /** The faces of the walls near the player and what they are made of, by town cell, see made() in town/order.ts. */ made = new Map<string, Uint32Array>();
   /** Walls and heavy things round the hero as they are drawn. */ faces!: import('./faces').Faces;

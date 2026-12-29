@@ -1,10 +1,10 @@
-/** The road trip between Bamyan and Band-e Amir: about 75 km (en.wikipedia.org/wiki/Band-e_Amir_National_Park), told with a card while the other place is loaded. Drivers take their car along, walkers ride in a minivan. */
+/** The road trip between Bamyan and Band-e Amir: about 75 km (en.wikipedia.org/wiki/Band-e_Amir_National_Park), told with a card while the other place is loaded. Drivers take their car along, walkers ride in a minivan. The ride to Shahr-e Zuhak, 15 km down the same valley, works alike, only nothing has to be shown or hidden. */
 import type { Pair } from '../../core/read';
 import * as THREE from 'three';
 import type { Game, Vehicle } from '../../core/types';
 import type { Back } from '../../core/lost';
 import { atLakes } from './data';
-import { lakeStop, lane, townStop, westStop } from './stops';
+import { busStop, lakeStop, lane, REDCITY, redStop, townStop, westStop } from './stops';
 type Spot = { x: number; z: number; yaw: number };
 type Car = Vehicle & { place(x: number, z: number, yaw: number): void };
 /** A spot where a trip begins. yaw: the way a car faces that has just come from the other place. */
@@ -13,20 +13,23 @@ export interface Gate {
   x: number;
   z: number;
   yaw: number;
-  /** to the lakes */ out: boolean;
+  /** away from the town */ out: boolean;
+  /** the ride to Shahr-e Zuhak or back */ red?: boolean;
   /** for drivers, for walkers */ car: boolean;
   foot: boolean;
   r: number;
 }
-/** Hours on the road: 75 km, much of it gravel, at about 50 km/h. */
-const HOURS = 1.5;
+/** What is told of each ride. hours: 75 km, much of it gravel, at about 50 km/h; 15 km of highway with villages. */
+const AMIR = { en: 'Band-e Amir', fa: 'بند امیر', km: 75, kmFa: '۷۵', hours: 1.5, card: '75 km of mountain road' },
+  RED = { en: 'Shahr-e Zuhak', fa: 'شهر ضحاک', km: 15, kmFa: '۱۵', hours: 0.35, card: '15 km through the valley' };
 export class Trip {
   busy = false;
   /** counts the trips: one that was called off goes no further */ private n = 0;
   gates: Gate[];
-  /** where a passenger gets out */ private foot: { town: Spot; van: Spot };
+  /** where a passenger gets out */ private foot: { town: Spot; van: Spot; bus?: Spot; red?: Spot };
   private card = document.createElement('div');
   private first = true;
+  private new = true;
   constructor(
     private g: Game,
     private load: () => Promise<void>,
@@ -45,6 +48,17 @@ export class Trip {
       { id: 'pass', x: pass.x, z: pass.z, yaw: pass.yaw, out: false, car: true, foot: true, r: 30 },
       { id: 'van', x: lake.van.x, z: lake.van.z, yaw: lake.yaw, out: false, car: true, foot: true, r: 18 },
     ];
+    if (REDCITY) {
+      const bus = busStop(w),
+        red = redStop(w),
+        both = { car: true, foot: true, r: 14, red: true };
+      this.foot.bus = bus.foot;
+      this.foot.red = red.foot;
+      this.gates.push(
+        { id: 'bus', x: bus.x, z: bus.z, yaw: bus.yaw, out: true, ...both },
+        { id: 'red', x: red.x, z: red.z, yaw: red.yaw, out: false, ...both },
+      );
+    }
     const why = () => this.wait();
     for (const q of this.gates) {
       const at = new THREE.Vector3();
@@ -56,20 +70,25 @@ export class Trip {
         },
         pos: () => at.set(q.x, g.player.position.y, q.z),
         get label(): Pair {
-          const to = q.out ? 'Band-e Amir' : 'Bamyan',
-            be = q.out ? 'بند امیر' : 'بامیان',
+          const R = q.red ? RED : AMIR,
+            to = q.out ? R.en : 'Bamyan',
+            be = q.out ? R.fa : 'بامیان',
             no = why();
           return no
-            ? [`${to}, 75 km: ${no[0][0]}`, `${be}، ۷۵ کیلومتر: ${no[0][1]}`]
+            ? [`${to}, ${R.km} km: ${no[0][0]}`, `${be}، ${R.kmFa} کیلومتر: ${no[0][1]}`]
             : g.player.vehicle
-              ? [`Drive to ${to}, 75 km`, `با موتر به ${be} برو، ۷۵ کیلومتر`]
+              ? [`Drive to ${to}, ${R.km} km`, `با موتر به ${be} برو، ${R.kmFa} کیلومتر`]
               : [`Ride to ${to} in a minivan`, `با مینی‌بس به ${be} برو`];
         },
-        enabled: () => !this.busy && !g.player.vehicle?.dead && (!this.held() || Math.hypot(q.x - g.player.position.x, q.z - g.player.position.z) < 14),
+        /* both stops of the Red City lie where missions play: not a word of it there */ enabled: () =>
+          !this.busy &&
+          !(q.red && g.missions.active) &&
+          !g.player.vehicle?.dead &&
+          (!this.held() || Math.hypot(q.x - g.player.position.x, q.z - g.player.position.z) < 14),
         run: () => {
           const no = why();
           if (no) g.ui.toast(['The trip has to wait', 'سفر باید صبر کند'], no[1]);
-          else void this.go(q.out);
+          else void this.go(q.out, undefined, q.red);
         },
       });
     }
@@ -121,7 +140,7 @@ export class Trip {
       ];
     return null;
   }
-  private text(out: boolean) {
+  private text(out: boolean, R: typeof AMIR) {
     const c = this.card;
     c.textContent = '';
     const line = (t: string, css: string, cls = '') => {
@@ -131,12 +150,12 @@ export class Trip {
       e.style.cssText = css;
       c.append(e);
     };
-    line(out ? 'Band-e Amir' : 'Bamyan', 'font:500 2.6rem Kufi');
-    line(out ? 'بند امیر' : 'بامیان', 'font-size:1.7rem', 'fa');
-    line('75 km of mountain road', 'font-size:1.25rem;color:#d9c79c;margin-top:.8rem');
+    line(out ? R.en : 'Bamyan', 'font:500 2.6rem Kufi');
+    line(out ? R.fa : 'بامیان', 'font-size:1.7rem', 'fa');
+    line(R.card, 'font-size:1.25rem;color:#d9c79c;margin-top:.8rem');
   }
-  /** at: back to a place where he stood before, without the card and without the hours. */
-  async go(out: boolean, at?: Back) {
+  /** at: back to a place where he stood before, without the card and without the hours. red: to Shahr-e Zuhak or back from it. */
+  async go(out: boolean, at?: Back, red = false) {
     if (this.busy) return;
     this.busy = true;
     const g = this.g,
@@ -147,7 +166,7 @@ export class Trip {
     P.setControl(false);
     if (g.town) g.town.travelling = true;
     try {
-      if (!at) this.text(out);
+      if (!at) this.text(out, red ? RED : AMIR);
       await g.ui.fade(1, 0.8);
       if (off()) return;
       if (!at) {
@@ -155,12 +174,19 @@ export class Trip {
         this.card.style.opacity = '1';
       }
       const from = performance.now();
-      if (out) await this.load();
+      if (out && !red) await this.load();
       if (off()) return;
-      g.sky.set(at ? at.hour : g.sky.time + HOURS);
-      this.show(out);
+      g.sky.set(at ? at.hour : g.sky.time + (red ? RED : AMIR).hours);
+      if (!red) this.show(out);
       const q: { x: number; z: number; yaw: number; y?: number } =
-          at ?? (car ? this.gates.find((a) => a.id === (out ? 'pass' : 'town'))! : out ? this.foot.van : this.foot.town),
+          at ??
+          (car
+            ? this.gates.find((a) => a.id === (red ? (out ? 'red' : 'bus') : out ? 'pass' : 'town'))!
+            : red
+              ? this.foot[out ? 'red' : 'bus']!
+              : out
+                ? this.foot.van
+                : this.foot.town),
         put = () => {
           if (car) car.place(q.x, q.z, q.yaw);
           else P.teleport(q.x, q.z, q.yaw, q.y);
@@ -176,7 +202,7 @@ export class Trip {
         await nap(100);
         if (off()) return;
         if (!g.world.known(q.x, q.z)) put();
-        still = g.world.known(q.x, q.z) && (V?.busy ?? 0) === 0 ? still + 1 : 0;
+        still = g.world.there(q.x, q.z) && (V?.busy ?? 0) === 0 ? still + 1 : 0;
       }
       if (off()) return;
       put();
@@ -191,7 +217,11 @@ export class Trip {
       this.card.style.visibility = 'hidden';
       P.setControl(true);
       await g.ui.fade(0, 1.2);
-      if (out && this.first && !at) {
+      if (out && red && this.new && !at) {
+        this.new = false;
+        g.ui.toast([RED.en, RED.fa], ['The old path up to the fortress starts a little way back along this road. The minivan will wait here to take you home.']);
+      }
+      if (out && !red && this.first && !at) {
         this.first = false;
         g.ui.toast(
           ['Band-e Amir', 'بند امیر'],
@@ -206,7 +236,7 @@ export class Trip {
     } catch (e) {
       console.error('road trip', e);
       if (off()) return;
-      if (out && !atLakes(P.position.z)) this.show(false);
+      if (out && !red && !atLakes(P.position.z)) this.show(false);
       this.card.style.opacity = '0';
       this.card.style.visibility = 'hidden';
       P.setControl(true);
