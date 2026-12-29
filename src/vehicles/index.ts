@@ -13,7 +13,7 @@ import { DOORS, OPEN } from './doors';
 import { Dash } from './gauges';
 import { Tank } from './fuel';
 import { Fx } from './fx';
-import { Models, Visual } from './model';
+import { Models, SEAT, Visual } from './model';
 import { Roads } from './roads';
 import { KEEP } from './parked';
 import { DRIVERS, Police, Traffic } from './traffic';
@@ -1074,6 +1074,7 @@ export function create(g: Game): System {
       } else s.intensity = 0;
       x.fx.end(dt);
       tank.update(dt);
+      SEAT.value = p && g.player.camera.first && !p.spec.bike && !p.spec.open ? 1 : 0;
       dash.update(dt, p, night, !!p && (g.player.camera.first || p.camD < 1.5)); /* from outside it is a black box in the windscreen */
     },
   };
