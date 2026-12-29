@@ -23,6 +23,7 @@ export abstract class Offroad extends Trial {
   /** Metres along the way: the start, and the gates with the finish as the last one. */
   protected abstract start: number;
   protected abstract posts: number[];
+  /** Metres along the way where the starter stands, when he takes everybody to a start far from there. */ protected base?: number;
   /** from the middle to a post */ protected abstract half: number;
   /** a round: the finish is the gate of the start */ protected round = false;
   /** Metres of one round, when there are several: the same gates serve for all of them. */ protected loop = Infinity;
@@ -34,16 +35,34 @@ export abstract class Offroad extends Trial {
   private lost = false;
   private told0 = -1;
   protected get arches() {
-    return { ...this.way.at(this.start), half: this.half };
+    return { ...this.way.at(this.base ?? this.start), half: this.half };
   }
   find() {
-    const p = this.way.at(this.start, this.half + 4),
+    const p = this.way.at(this.base ?? this.start, this.half + 4),
       W = this.g.world;
     return (W.known(p.x, p.z) && this.L.ground(this.info.id, p.x, p.z, 0, 30)) || { ...p, y: W.heightAt(p.x, p.z) };
   }
   build() {
     super.build();
     void this.g.vehicles.soon(this.loan);
+  }
+  /** To a start far away, sitting in his own car, or that would be put away behind him. */
+  protected bring(): Promise<unknown> | null {
+    if (this.base === undefined) return null;
+    const g = this.g,
+      own = (this.kept ??= this.came),
+      a = this.way.at(this.start),
+      b = this.way.at(this.start - 30);
+    if (own) {
+      this.left = { x: own.position.x, y: own.position.y, z: own.position.z, yaw: own.yaw };
+      if (g.player.vehicle !== own) g.vehicles.enter(own);
+      (own as Body).place(b.x, b.z, b.yaw);
+    } else {
+      if (g.player.vehicle) g.vehicles.exit();
+      g.player.teleport(b.x, b.z, b.yaw);
+    }
+    let t = 0;
+    return this.run!.until((dt) => (t += dt) > 12 || (t > 0.3 && g.world.there(a.x, a.z) && g.world.there(b.x, b.z)));
   }
   /** Each gate goes up when he comes near. */
   protected lay(run: Run): Course {
