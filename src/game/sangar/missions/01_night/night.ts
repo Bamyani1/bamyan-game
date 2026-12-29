@@ -24,7 +24,7 @@ import { rifle } from '../../props';
 import { THEM, type Line } from '../../words';
 import { Eyes } from './eyes';
 import { BLAZES, CLOTH, COLUMN, DOOR, FIRES, TRUCK } from './place';
-import { type Pair } from '../../../../core/read';
+import { readTime, type Pair } from '../../../../core/read';
 import { LABEL, NOTE, PURPOSE } from './words';
 export type V3 = THREE.Vector3;
 export { SLUNG } from '../../hold';
@@ -76,6 +76,12 @@ export const head = (m: Run, g: Goal, way: { x: number; z: number }[], label: Pa
 /** Gorgak runs ahead on this way, from the point he has not passed yet, and waits where he loses sight of him. */
 export const leads = (m: Run, way: { x: number; z: number }[]) => ahead(m, night(m).dog, way);
 export const note = (m: Run, [t, d]: [Pair, Pair]) => m.g.ui.toast(t, d);
+/** Something from the story to read while he plays on. Returns the seconds it stands there. `now`: what stands there goes. */
+export const tells = (m: Run, [t, d]: [Pair, Pair], now = false) => {
+  if (now) m.g.ui.sweep();
+  m.g.ui.toast(t, d, true);
+  return 0.6 + readTime(`${t[0]} ${d[0]}`);
+};
 export { soon };
 /** A place on the ground. */
 export const on = (m: Run, p: { x: number; z: number }, up = 0) => V(p.x, m.g.world.floorAt(p.x, p.z) + up, p.z);
@@ -425,17 +431,15 @@ export async function begin(m: Run, dark = true) {
 }
 /** The view turns to a place by itself, unless he moves the mouse. */
 export function show(m: Run, p: V3) {
-  const g = m.g,
-    P = g.player;
-  const off = () => wrap(Math.atan2(p.x - P.position.x, p.z - P.position.z) - P.camera.yaw);
-  /* he sees it already */ if (Math.abs(off()) < 0.5) return;
+  const P = m.g.player;
+  const to = () => Math.atan2(p.x - P.position.x, p.z - P.position.z);
+  /* he sees it already */ if (Math.abs(wrap(to() - P.camera.yaw)) < 0.5) return;
   let t = 0;
   m.each((dt) => {
     if (t > 1.6) return;
     /* beside it the direction says nothing: the view would swing along the wall */ if (Math.hypot(p.x - P.position.x, p.z - P.position.z) < 2) t = 9;
     t += dt;
-    if (Math.abs(g.input.mouse.dx) + Math.abs(g.input.mouse.dy) > 2) t = 9;
-    if (t < 9) P.camera.yaw += off() * (1 - Math.exp(-4 * dt));
+    if (t < 9 && !P.camera.lead(to(), 4, dt)) t = 9;
   });
 }
 /** A cut to another place, a little later. */

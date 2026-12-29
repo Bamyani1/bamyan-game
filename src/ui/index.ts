@@ -451,15 +451,23 @@ export class Hud implements UiApi {
   get titled() {
     return this.banT > 0.5;
   }
-  /** The same message is not shown twice at a time. `whole`: all of it, also in a mission. */
-  toast(title: Words, body?: Words, whole = false) {
+  private noted: [Words, Words | undefined, number, boolean] | null = null;
+  /** The same message is not shown twice at a time. `whole`: all of it, also in a mission. `now`: the answer to what the player just did; the notice on screen makes way and comes back after it. */
+  toast(title: Words, body?: Words, whole = false, now = false) {
     const k = en(title) + '|' + en(body);
     if (
       this.toastQ.some((q) => en(q[0]) + '|' + en(q[1]) === k) ||
       [...this.toasts.children].some((e) => (e as HTMLElement).dataset.k === k && !e.classList.contains('out'))
     )
       return;
-    this.toastQ.push([title, body, this.g.time, whole]);
+    if (now) {
+      const t = this.toasts.firstElementChild;
+      this.toastQ.unshift([title, body, this.g.time, whole]);
+      if (t && !t.classList.contains('out') && this.noted) {
+        this.toastQ.splice(1, 0, this.noted);
+        this.toastT = 0;
+      }
+    } else this.toastQ.push([title, body, this.g.time, whole]);
     this.pump();
   }
   /** Something the player should know once, but not now: it waits until nothing else has been on the screen for a while. */
@@ -484,6 +492,7 @@ export class Hud implements UiApi {
       n = this.toastQ.shift();
     if (!n) return;
     const t = el('div', 'b-toast', this.toasts);
+    this.noted = n;
     const [a, b, , whole] = n,
       pad = this.g.input.usingPad,
       d = this.g.settings.dari,
@@ -680,6 +689,9 @@ export class Hud implements UiApi {
       }
       this.metB.style.transform = `scaleX(${Math.max(0, Math.min(1, v / max))})`;
     }
+  }
+  get black() {
+    return this.fadeEl.classList.contains('on');
   }
   fade(to: 0 | 1, secs = 0.6) {
     const e = this.fadeEl;

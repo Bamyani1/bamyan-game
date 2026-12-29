@@ -86,6 +86,7 @@ class Cloth {
       ),
     );
     tail.setIndex(J);
+    /* from the first picture on, or it is another shader than the turns, one that nobody prepared */ tail.computeVertexNormals();
     this.loose = new THREE.Mesh(tail, m);
     this.on.add(this.turns);
     for (const o of [this.turns, this.loose]) {

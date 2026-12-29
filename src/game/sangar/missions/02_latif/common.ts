@@ -11,7 +11,7 @@ import { desk, rack, wirebox } from '../../props';
 import { bullets } from './loot';
 import { AID, BOX, BULLETS, CRATE, DESK, POST, ROOF } from './place';
 import { POST as COVER } from './post.space';
-import { Law, overhear, voices } from './voices';
+import { heard, Law, overhear, voices } from './voices';
 import { DO, NOTE, PURPOSE, TIP } from './words';
 type V3 = THREE.Vector3;
 /** A place on the roof of the house at `house`. */
@@ -63,6 +63,12 @@ export function begin(m: Run, all = true, free?: { x: number; z: number }) {
 /** Every step is a checkpoint: what he did in it stays only when he has come through. After a loss each man and each light is there again. */
 export const saves = (s: Step): Step => ({
   ...s,
+  back:
+    s.back &&
+    (async (m) => {
+      await s.back!(m);
+      await heard(m, s.id);
+    }),
   exit: (m) => {
     s.exit?.(m);
     m.data.keep = structuredClone(night(m).keep);
@@ -122,16 +128,16 @@ export const dusk = (m: Run) => {
 };
 /** A light has him and he stands there: the view turns to it, so that he sees what has found him. Not while he walks or moves the mouse. */
 export const glare = (m: Run, n: Night) => {
-  const { player: P, input } = m.g;
+  const P = m.g.player;
   let t = 0,
     idle = 0;
   m.each((dt) => {
     const l = n.lights.list.find((q) => q.lit);
-    idle = Math.abs(input.mouse.dx) + Math.abs(input.mouse.dy) > 1 || Math.hypot(P.velocity.x, P.velocity.z) > 0.4 ? 0 : idle + dt;
+    idle = Math.hypot(P.velocity.x, P.velocity.z) > 0.4 ? 0 : idle + dt;
     t = l && !n.fight && !n.busy ? t + dt : 0;
     if (!l || t < 0.35 || idle < 0.6 || P.state !== 'foot') return;
-    const a = wrap(Math.atan2(l.pos.x - P.position.x, l.pos.z - P.position.z) - P.camera.yaw);
-    if (Math.abs(a) > 0.35) P.camera.yaw += a * (1 - Math.exp(-3 * dt));
+    const to = Math.atan2(l.pos.x - P.position.x, l.pos.z - P.position.z);
+    if (Math.abs(wrap(to - P.camera.yaw)) > 0.35 && !P.camera.lead(to, 3, dt)) idle = 0;
   });
 };
 /** What to do better next time goes by how they found him. */ export const tip = (m: Run, n: Night) => m.each(() => (m.tip = TIP[n.how ?? 'hurt']));

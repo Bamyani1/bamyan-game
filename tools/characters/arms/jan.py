@@ -137,7 +137,7 @@ def pieces(D, suit):
         shift = 0 if sign > 0 else 0.492
         inside = {i for f, t in zip(wool.faces, wool.uv) if ((t >= [BOX[0] + shift, BOX[1]]) & (t <= [BOX[2] + shift, BOX[3]])).all() for i in f}
         sleeve = part(wool, layer & np.isin(i, list(inside)) & ((wool.points - a) @ up < HIGH))
-        sleeve = fewer(sleeve, 0.36)
+        sleeve = fewer(sleeve, 0.12)
         longer(sleeve, up, a, shift)
         cuff = next(x for x in D['jacket']['leather'] if x.name == f'cuff{S}')
         for x in (sleeve, cuff):
@@ -248,7 +248,7 @@ def pictures(folder, m, seen):
     colour = skin.srgb(np.concatenate([hand, cloth])) * 255
     normal = np.concatenate([size(read('hand_nor'), HAND, HAND), sleeve('jacket_nor')])
     h, w = colour.shape[0] // 2, WIDE // 2
-    rough = np.concatenate([np.full((h - SLEEVE // 2, w), 0.56, np.float32), size(sleeve('jacket_rough'), w, SLEEVE // 2)[..., 1].astype(np.float32) / 255])
+    rough = np.concatenate([size(read('hand_rough'), w, h - SLEEVE // 2)[..., 1].astype(np.float32) / 255, size(sleeve('jacket_rough'), w, SLEEVE // 2)[..., 1].astype(np.float32) / 255])
     corner = m['TEXCOORD_0'][m['tri']] * [w, h]
     who, a, b, _ = skin.raster(corner.astype(np.float64), np.zeros((len(corner), 3)), w, h)
     ao = skin.spread(m['tri'], seen[:, None].astype(np.float32), who, a, b)

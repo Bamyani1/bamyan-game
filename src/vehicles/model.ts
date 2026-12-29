@@ -167,20 +167,20 @@ export class Models {
       },
       () => null,
     );
-    const files = [...new Set(Object.values(SPECS).map((s) => s.file))];
-    await Promise.all(
-      files.map(async (f) => {
-        const spec = Object.values(SPECS).find((s) => s.file === f)!;
-        const m = await this.g.assets.model(`vehicles/${f}.glb`);
-        try {
-          this.map.set(f, this.build(m ? m.scene : standIn(spec), spec));
-          if (m) this.ok.add(f);
-        } catch (e) {
-          console.error('vehicle model', f, e);
-          this.map.set(f, this.build(standIn(spec), spec));
-        }
-      }),
-    );
+    await Promise.all([...new Set(Object.values(SPECS).flatMap((s) => (s.late ? [] : [s.file])))].map((f) => this.load(f)));
+  }
+  /** Fetches and builds one file. */
+  async load(f: string) {
+    if (this.map.has(f)) return;
+    const spec = Object.values(SPECS).find((s) => s.file === f)!;
+    const m = await this.g.assets.model(`vehicles/${f}.glb`);
+    try {
+      this.map.set(f, this.build(m ? m.scene : standIn(spec), spec));
+      if (m) this.ok.add(f);
+    } catch (e) {
+      console.error('vehicle model', f, e);
+      this.map.set(f, this.build(standIn(spec), spec));
+    }
   }
   /** Another body for the same type now and then, only where its file is there. */
   vary(k: VehicleKind, r = Math.random()): Look {
@@ -1024,7 +1024,7 @@ export class Visual {
     dust = Math.max(0.02, dust);
     head += ajar(this.open);
     if (this.taxi) dust += 2;
-    else if (this.model.spec.file === 'surf') dust += 4;
+    else if (this.model.spec.file === 'surf' || this.model.spec.kept) dust += 4;
     dust += 8 * Math.round(bare * 15) + 128 * Math.round(mud * 15);
     const a = this.a.array,
       b = this.b.array;

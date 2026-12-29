@@ -43,6 +43,7 @@ class Playing implements Spoken {
   buf: AudioBuffer | null = null;
   /** s of it that are heard already, and when this stretch of it began */ from = 0;
   t0 = 0;
+  w0 = 0;
   held = false;
   constructor(
     private v: Voices,
@@ -54,6 +55,9 @@ class Playing implements Spoken {
     readonly who: string,
     readonly near: (() => V3 | null) | null,
   ) {}
+  /* by the clock of the pictures, which also goes on through a halt */ get heard() {
+    return this.on && this.parts.length ? Math.max(0, this.from + (performance.now() - this.w0) / 1000 - this.v.late) : null;
+  }
   stop(fade = 0.09) {
     if (!this.on) return;
     this.on = false;
@@ -81,6 +85,9 @@ export class Voices {
     private g: Game,
     private m: Mixer,
   ) {}
+  /** s from here to the ear: wireless loudspeakers take their time */ get late() {
+    return Math.min(0.5, this.m.ctx.outputLatency || 0);
+  }
   private dirt(k: number) {
     const n = this.m.ctx.createWaveShaper();
     n.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * k) / Math.tanh(k));
@@ -97,21 +104,24 @@ export class Voices {
     const s: Lines = { ...set, files: new Set(), bytes: new Map(), by: new Map() };
     this.sets.set(id, s);
     for (const [who, text, file, way] of set.lines) s.by.set(`${who}|${text}`, [file, way]);
-    const list = (await get(set.base + 'list.json')
-      .then((r) => (r.ok ? r.json() : []))
-      .catch(() => [])) as string[];
+    const take = async (f: string) => {
+        const r = await get(`${set.base}${f}.m4a`).catch(() => null);
+        if (!r?.ok) return;
+        s.bytes.set(f, await r.arrayBuffer());
+        s.files.add(f);
+      },
+      first = set.first ?? [],
+      soon = first.map(take),
+      list = (await get(set.base + 'list.json')
+        .then((r) => (r.ok ? r.json() : []))
+        .catch(() => [])) as string[];
     if (set.lazy) return void (s.files = new Set(list));
     /* another mission may want only some lines of this folder */ const used = new Set(set.lines.map((l) => l[2])),
-      all = list.filter((f) => used.has(f)),
+      all = list.filter((f) => used.has(f) && !first.includes(f)),
       lane = async () => {
-        for (let f = all.shift(); f; f = all.shift()) {
-          const r = await get(`${set.base}${f}.m4a`).catch(() => null);
-          if (!r?.ok) continue;
-          s.bytes.set(f, await r.arrayBuffer());
-          s.files.add(f);
-        }
+        for (let f = all.shift(); f; f = all.shift()) await take(f);
       };
-    await Promise.all([lane(), lane(), lane(), lane()]);
+    await Promise.all([...soon, lane(), lane(), lane(), lane()]);
   }
   private find(who: string, text: string): [Lines, string, VoiceWay] | null {
     for (const s of this.sets.values()) {
@@ -183,6 +193,7 @@ export class Voices {
       o = p.near ?? p.set.from(p.file, p.who),
       many = Array.isArray(o) ? o : [o ?? (() => this.g.player.position)];
     p.t0 = c.currentTime;
+    p.w0 = performance.now();
     p.held = false;
     many.forEach((at, i) => {
       const src = c.createBufferSource(),
@@ -294,7 +305,7 @@ export class Voices {
     this.tick++;
     for (const p of this.now) {
       if (!p.on || !p.parts.length) continue;
-      p.hear(p.from + t - p.t0);
+      p.hear(Math.max(0, p.from + t - p.t0 - this.late));
       if (this.tick % 6 === 0) for (const q of p.parts) this.place(q, WAYS[p.way], p.aside);
     }
   }

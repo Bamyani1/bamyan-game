@@ -117,6 +117,7 @@ export class Car implements Vehicle {
   private sunny = 1;
   private trail: { x: number; y: number; z: number; on: boolean }[] = [];
   private dustAcc = 0;
+  /** seconds on the brake that stops it at once, `Spec.halt` */ private halting = 0;
   private smokeAcc = 0;
   private exAcc = 0;
   private pend = 0;
@@ -192,6 +193,13 @@ export class Car implements Vehicle {
       [h, 0.18, 0.86],
     ] as const)
       for (const s of [1, -1]) top.push(s * hx * k, y, c0 + e, s * hx * k, y, c1 - e * 2.6);
+    if (S.roof) {
+      top.length = 0;
+      for (const s of [1, -1]) {
+        for (const [z, y, w] of S.roof) top.push(s * w, y, z);
+        for (const z of [S.roof[0][0], c0, c1]) top.push(s * hx * 0.86, bt - 0.05, z);
+      }
+    }
     const axles = S.open
       ? [true, false].map((f) => {
           const q = M.wheels.filter((e) => e.front === f),
@@ -662,8 +670,8 @@ export class Car implements Vehicle {
       this.vc,
       dt,
       brake > 0.02 && gas * v <= 0 ? 0 : F,
-      left ? 0 : brake,
-      (C.hand && !X) || left,
+      left ? 0 : S.halt && C.hand ? 0.5 : brake,
+      (C.hand && !X && !S.halt) || left,
       mu *
         (this.driver === 'ai'
           ? 1.1 + 0.5 * clamp(snow * 2, 0, 1)
@@ -677,6 +685,14 @@ export class Car implements Vehicle {
     );
     const g = this.onGround;
     if (S.wild) this.touch(dt, lv.y);
+    if (S.halt && C.hand && !left) {
+      const l = B.linvel(),
+        w = B.angvel(),
+        k = Math.max(0, 1 - ((S.halt + sp) * Math.min(1, (this.halting += dt) / 0.08) * dt) / Math.max(sp, 0.01));
+      /* in the air it still falls */ B.setLinvel({ x: l.x * k, y: g > 0 ? l.y * k : l.y, z: l.z * k }, true);
+      B.setAngvel({ x: w.x * 0.85, y: w.y * 0.8, z: w.z * 0.85 }, true);
+      if (sp > 4 && g > 0) T.skid = Math.max(T.skid, 0.8);
+    } else this.halting = 0;
     // Wheels down: past about 12 degrees of roll against the slope of the ground, ease the body back. Hard hits can still tip it.
     if (g > 0 && !S.bike && this.up.y > 0.3 && this.x.g.time - this.lastHit > 0.5) {
       const W = this.x.g.world,
@@ -1327,6 +1343,12 @@ export class Car implements Vehicle {
           fx.addFlare(a, 0.5 + D * 0.004, 0.9 * tail, 0.03, 0.02);
         }
     }
+    if (this.flame > 0) {
+      const [fy, fz] = S.pipe!;
+      a.set(0, fy, fz - 0.12).applyMatrix4(this.root.matrixWorld);
+      fx.addFlare(a, 0.35 + 0.6 * this.flame, 2.6 * this.flame, 1.1 * this.flame, 0.25 * this.flame);
+      this.flame = Math.max(0, this.flame - dt * 9);
+    }
     if (this.police && this.brain && !this.dead && D < 500) {
       const s = (this.x.g.time * 5) % 2 < 1 ? 1 : -1;
       a.copy(this.vis.top);
@@ -1337,6 +1359,18 @@ export class Car implements Vehicle {
     }
     if (dt <= 0 || D > 320) return;
     this.effects(dt, D, asleep);
+  }
+  private flame = 0;
+  /** A shot in its pipe: a flame jumps out. */
+  spit(k: number) {
+    const p = this.spec.pipe;
+    if (!p) return;
+    this.flame = Math.max(this.flame, k);
+    for (let i = 0; i < 2 + 4 * k; i++) {
+      a.set(rnd(0.05), p[0] + rnd(0.05), p[1]).applyMatrix4(this.root.matrixWorld);
+      const s = 2 + 5 * k * Math.random();
+      this.x.fx.puff('fire', a.x, a.y, a.z, this.vel.x - this.fwd.x * s, this.vel.y + 0.2, this.vel.z - this.fwd.z * s, 0.1 + 0.12 * k, 0.9, 1, -1e4, 0.25);
+    }
   }
   /** the lamp bits of this frame, for the arrows on the dashboard */ blinking = 0;
   /** petrol or diesel in the tank, 0 to 1 */ fuel = 0.35 + Math.random() * 0.6;

@@ -108,6 +108,18 @@
   "changes": "Put on the 80 joints of the game, head shaped after pictures, thinned; the weights of jaw, lips, lids, cheeks and brows moved to the joints of the game."
  },
  {
+  "source": "MakeHuman system assets: teeth_base, tongue01",
+  "author": "MakeHuman Community (Data Collection AB, Joel Palmius, Jonas Hauquier)",
+  "licence": "CC0 1.0",
+  "url": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+  "used": {
+   "characters": [
+    "teeth, gums and tongue of Jan (public/assets/characters/jan.glb)"
+   ]
+  },
+  "changes": "Fitted into his mouth, thinned, coloured anew, everything that is never seen taken away."
+ },
+ {
   "source": "Poly Haven",
   "author": "colormass, Rico Cilliers",
   "licence": "CC0 1.0",
@@ -131,6 +143,31 @@
    ]
   },
   "changes": "Light taken out, views joined and laid on his shape (tools/characters/jan/skin.py, cloth.py)."
+ },
+ {
+  "source": "Pixal3D, a tool that turns pictures into a 3D shape",
+  "author": "Tencent ARC Lab",
+  "licence": "MIT",
+  "url": "https://huggingface.co/TencentARC/Pixal3D",
+  "used": {
+   "models": [
+    "Jan's backpack, made from this project's own pictures of it"
+   ]
+  },
+  "changes": "Straps and flaps cut away, holes closed, coloured again from the pictures, bottle and shoulder straps made new, thinned (tools/characters/jan/bag.py, pack.py)."
+ },
+ {
+  "source": "DAViD, a tool that reads from a picture which way skin and cloth face",
+  "author": "Microsoft Corporation",
+  "licence": "MIT",
+  "url": "https://github.com/microsoft/DAViD",
+  "used": {
+   "models": [
+    "Jan's face: its shape, folds and wrinkles, read from this project's own pictures of him",
+    "Jan's jacket, trousers and boots: their folds, seams and creases, read from this project's own pictures of them"
+   ]
+  },
+  "changes": "What it read turns the points of his head and becomes the relief of his skin (tools/characters/jan/facing.py, fit.py, skin.py). For the clothes it becomes heights of the folds and their relief (folds.py, cloth.py)."
  },
  {
   "source": "Original work for this project: Jan of the test version",

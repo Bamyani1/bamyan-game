@@ -13,6 +13,10 @@ It cuts the silence, brings all lines to the same loudness and replaces only the
 
 Some lines of mission three have two or three versions, all of them in the folder. `PICK` in `03_bread/say.ts` says which one is spoken, `SET` the same for lines that belong together: change the number there, and the words on the screen change with the voice.
 
+## Lines of mission one that rest
+
+Mission one shows some of its talks as short silent texts (`01_night/written.ts`). The lines nobody says any more are under `RESTING` in `01_night/script.ts`, and their recordings are kept. `4.9a` is the first half of the old `4.9`, `9.7b` the second half of the old `9.7`: whoever records these two again records only the half that is in `SCRIPT`.
+
 ## What the game does with it
 
 - The voice starts with its line on the screen, and the line stands until the voice has ended.
@@ -25,6 +29,6 @@ Some lines of mission three have two or three versions, all of them in the folde
 
 ## People in free play
 
-What people say outside missions is in `public/assets/audio/voice/free/`. `lines.json` there lists who says it, the words on the screen, the file and how (`*`: whoever says it). A line many kinds of people say has a recording for each: `-o` an old man, `-w` a woman, `-b` a boy, `-g` a girl; the plain name is used where there is none. The loader (`src/audio/street.ts`) fetches each file when it is first wanted and is silent during missions.
+What people say outside missions is in `public/assets/audio/voice/free/`. `lines.json` there lists who says it, the words on the screen, the file and how (`*`: whoever says it). A line many kinds of people say has a recording for each: `-o` an old man, `-w` a woman, `-b` a boy, `-g` a girl; the plain name is used where there is none. The loader (`src/audio/street.ts`) fetches each file when it is first wanted and is silent during missions. What Arman and Kaka say themselves is recorded in AI Studio with their own designed voices; the echo at the caves is the tail of his shout.
 
 To put in another recording, name it after the file it replaces and run `python3 tools/audio/voices.py <folder> free`. A line is found by its English words, so after changing them in the code change them in `lines.json` too.

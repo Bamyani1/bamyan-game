@@ -1,4 +1,4 @@
-// Looks at the game as somebody who has never seen it: real clock, real keys, a picture every few seconds and what stands on the screen. node tools/qa/newcomer.mjs <first|wrong|shot|free|cliff|after|testers|ending|ride|leave> [--step 1] [--out out]
+// Looks at the game as somebody who has never seen it: real clock, real keys, a picture every few seconds and what stands on the screen. node tools/qa/newcomer.mjs <first|wrong|shot|free|cliff|after|tea|testers|ending|ride|leave> [--step 1] [--out out]
 import fs from 'fs';
 import path from 'path';
 process.env.LONG ??= '30';
@@ -48,6 +48,8 @@ const nap = (s) => p.waitForTimeout(s * 1000),
           place: text('.b-place'),
           prompt: g?.interact?.current?.label ?? '',
           fps: Math.round(g?.engine?.fps ?? 0),
+          houses: g?.world?.housed?.() === false ? 'coming' : '',
+          people: g?.missions?.free?.life?.peopled?.(15) === false ? 'coming' : '',
           black: +getComputedStyle(document.querySelector('.b-fade') ?? document.body).opacity,
         };
         return Object.entries(o)
@@ -244,9 +246,57 @@ const scenes = {
       await nap(1);
     }
     await p.click('[data-id=free]');
-    await idle(24, 4, 'free');
+    await idle(14, +opt('--every', 0.8), 'opens');
+    await idle(12, 4, 'free');
     await press('Escape', 'pause');
     log(await items());
+  },
+  /** Tea with Kaka Rahim: from all sides, together with him, and how he gets up and sits down. */
+  async tea() {
+    await p.addInitScript(() => localStorage.setItem('bamyan.sangar', JSON.stringify({ v: 2, done: ['s01_night'] })));
+    await open('');
+    await p.click('[data-id=free]');
+    await nap(8);
+    const [x, z, sx, sz] = await p.evaluate(() => {
+      const a = (window.__tea = __game.missions.free.life.acts.find((q) => q.info.id === 'tea')),
+        k = a.people[0].position;
+      return [k.x, k.z, a.spot.x, a.spot.z];
+    });
+    const from = (turn, dist, up) =>
+      p.evaluate(
+        ([w, d, h]) => {
+          const k = __tea.people[0],
+            P = k.position,
+            a = k.yaw + w;
+          void __game.player.camera.cinematic(
+            [{ from: [P.x + Math.sin(a) * d, P.y + h, P.z + Math.cos(a) * d], look: [P.x, P.y + 0.45, P.z], fov: 45, dur: 99 }],
+            { hold: true, cut: true },
+          );
+        },
+        [turn, dist, up],
+      );
+    await put(sx, sz, x, z);
+    for (let i = 0; i < 6 && !(await p.evaluate(() => !!__game.missions.free.life.cur)); i++) await press('KeyE', 'sits');
+    await idle(6, 1.5, 'drinks');
+    for (const [w, d, h] of [
+      [0, 1.8, 1.2],
+      [0.8, 1.8, 1.1],
+      [1.6, 1.8, 0.9],
+      [2.6, 1.8, 1.2],
+      [-0.8, 1.8, 1.1],
+      [-1.6, 1.8, 0.9],
+    ]) {
+      await from(w, d, h);
+      await nap(1.5);
+      await look('side');
+    }
+    await press('KeyX', 'done');
+    await from(0.6, 2.6, 1.3);
+    await nap(1.5);
+    for (const clip of [null, 'sit_ground']) {
+      await p.evaluate((c) => void __tea.people[0].play(c, { loop: true }), clip);
+      await idle(3.5, 0.25, clip ? 'down' : 'up');
+    }
   },
   /** The version for testers: its title, what is open in free play, and where it ends. */
   async testers() {

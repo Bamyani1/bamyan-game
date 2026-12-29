@@ -179,14 +179,27 @@ class Missions implements MissionsApi {
     this.g.emit('game:start', {});
     this.easy = true;
     this.town();
-    void this.lit.then(() =>
+    const me = this.token;
+    void this.lit.then(async () => {
+      if (this.before()) await this.till(this.g.time + 4);
+      if (me !== this.token) return;
       this.g.ui.toast(
         ['Free play', 'بازی آزاد'],
         TESTERS
           ? ['No mission now. J shows what you can do here. M opens the map.']
           : ['No mission now. J shows trips, work and games. M opens the map.', 'حالا ماموریت نیست. {J} سفر، کار و بازی را نشان می‌دهد. {M} نقشه را باز می‌کند.'],
-      ),
-    );
+      );
+    });
+  }
+  /** Mission one ends with the bazaar burned, and here it stands whole: the first time free play opens after it, a title says why. */
+  private before() {
+    const s = this.saveData,
+      told = s.told ?? 0;
+    if (told & 4 || this.aside || !this.tale.isDone('s01_night')) return false;
+    s.told = told | 4;
+    this.save();
+    this.g.ui.banner('Some days before that night');
+    return true;
   }
   /** The shooting range: free play with every gun; its end takes them away again. */
   range(only?: string) {
@@ -562,7 +575,9 @@ class Missions implements MissionsApi {
     this.took = this.whole ? ` in ${Math.max(1, Math.round((this.g.time - this.t0) / 60))} minutes` : '';
     await this.leave();
     await this.lit;
-    if (this.free.active) (this.g.ui as unknown as { menus: { thanks(): void } }).menus.thanks();
+    if (!this.free.active) return;
+    (this.g.ui as unknown as { menus: { thanks(): void } }).menus.thanks();
+    /* it comes when he has closed the page */ this.before();
   }
   private async passed(r: Run) {
     if (r.mission.tale) return this.told(r);
@@ -713,16 +728,20 @@ class Missions implements MissionsApi {
     return new Promise<void>((ok) => this.clocks.push({ at, ok }));
   }
   private lit = Promise.resolve();
-  /** Free play comes up out of the black when the houses round him stand. */
+  /** Free play comes up out of the black when the houses round him stand and the men of the tea house sit there. */
   private async opens() {
     const g = this.g,
       me = this.token;
-    for (let t = 0, n = -1, calm = 0; t < 40 && calm < 4; t++) {
+    g.engine.rush = true;
+    for (let t = 0, n = -1, calm = 0, all = 0; t < 100 && calm < 4 && me === this.token; t++) {
       await this.till(g.time + 0.1);
       const k = this.houses();
-      calm = k === n && !g.engine.gate.busy ? calm + 1 : 0;
+      all = g.world.housed?.() === false ? 0 : all + 1;
+      const still = !g.engine.gate.busy && this.free.life.peopled(15);
+      /* cars keep the graphics chip busy long after the houses */ calm = k === n && all && (all > 12 || still) ? calm + 1 : 0;
       n = k;
     }
+    g.engine.rush = false;
     if (me === this.token) await g.ui.fade(0, 0.9);
   }
   /** Free roam with the next story marker. */

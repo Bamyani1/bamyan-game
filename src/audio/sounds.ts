@@ -84,6 +84,12 @@ export const SOUNDS: Record<string, Sound> = {
   door_open: s('door_open', 0.7, 4, 5, 0.05),
   door_close: s('door_close', 0.8, 4, 5, 0.05),
   starter: s('starter', 0.8, 4, 6, 0.03),
+  utopia_start: s('utopia_start', 1, 7, 8, 0.02),
+  utopia_pop: s('utopia_pop', 0.95, 9, 7, 0.06),
+  utopia_bang: s('utopia_bang', 1, 10, 7, 0.04),
+  utopia_blow: s('utopia_blow', 0.8, 6, 6, 0.05),
+  utopia_turbo: s('utopia_turbo', 0.8, 0, 5, 0),
+  utopia_gate: s('utopia_gate', 0.6, 3, 5, 0.05),
   kick: s('kick', 0.8, 4, 6, 0.04),
   engine_off: s('engine_off', 0.7, 4, 5, 0.04),
   /** smiths at work, about three seconds */ hammer: s('hammer', 0.7, 9, 2, 0.03, 'amb'),
@@ -304,7 +310,7 @@ export const LIFE =
   /^(guests|cheer|pigeons_up|potatoes|spade|sluice|sickle|sheaf|snips|sheet|dough_|bread_|ball_|hoof|horse_|saddle|snort|paddle|boat_|string_snap|bike_bell|whistle|shutter_roll|stamp)/;
 /** What a mission of part one plays beyond the fights and things of all of them, fetched while it begins. A replay names those that are missing here. */
 export const EARLY: Record<string, string> = {
-  s01_night: 'snort paper',
+  s01_night: 'snort paper door_creak horn_truck',
   s03_bread: 'whistle sheep owl horse_call',
   s04_road: 'paper potatoes whistle hoof tyre_burst coins skid_asphalt skid_dirt',
   s05_cellars: 'spade break_open potatoes owl door_creak hammer rain_roof thunder',
