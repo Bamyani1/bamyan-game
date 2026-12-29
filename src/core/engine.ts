@@ -80,7 +80,7 @@ function patchLight() {
     'lights_fragment_begin',
     'IncidentLight directLight;',
     `IncidentLight directLight; float gCS = 1.0;
-#if defined(USE_CSM) && (defined(PERSON) || defined(FRINGE) || defined(BEAST) || defined(PLANT))
+#if defined(USE_CSM) && !defined(LAKE) && (defined(PERSON) || defined(FRINGE) || defined(BEAST) || defined(PLANT))
  { /* what comes between the lens and the hero dissolves, a person as a whole (actors/view_clear.ts) */
   float nK = 0.0;
   #ifndef PLANT
@@ -667,6 +667,7 @@ export class Engine {
     /* the cliff works out its own darkness inside */ if ((k === 'high' && !plant) || k === 'ultra') d.SOFT_SHADOW = '';
     /* leaves overlap many times over */ if (m.userData.part) d.PERSON = '';
     if (m.userData.fringe) d.FRINGE = '';
+    /* has waves of the wind like a plant, but does not make way for the lens */ if (m.name === 'lake') d.LAKE = '';
     if (m.userData.snow) d.SNOW = '';
     if (m.userData.tracks) d.TRACKS = '';
     return d;

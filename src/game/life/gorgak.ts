@@ -1,3 +1,4 @@
+import type { Hero } from '../../actors/player';
 import * as THREE from 'three';
 import { SOLID } from '../../core/physics';
 import type { Pair } from '../../core/read';
@@ -99,7 +100,8 @@ export class Along {
       P = g.player,
       c = L.cur,
       w = this.on ? this.wolf : null,
-      M = this.pal;
+      M = this.pal,
+      /* while the hero swims they keep to the shore */ at = (P as unknown as Hero).swim.stays;
     if (!dt) return;
     const apart = c && (c.locks || c.races || APART.includes(c.info.id)) ? c : P.camera.mode === 'photo' ? 'photo' : null;
     if (apart !== this.aside) {
@@ -114,14 +116,14 @@ export class Along {
     }
     if (g.input.pressed('KeyN') && (w || M.mate) && P.state === 'foot' && !P.vehicle && !apart && !g.ui.blocking && !L.blocked()) this.whistle(w);
     if (this.waits && !apart && !L.blocked()) {
-      const far = Math.max(w ? flat(w.position, P.position) : 0, M.mate ? flat(M.mate.pos, P.position) : 0);
+      const far = Math.max(w ? flat(w.position, at) : 0, M.mate ? flat(M.mate.pos, at) : 0);
       /* they do not sit alone at the other end of the valley: a car or a long way, and they come after */ if (far > 160) this.call(false);
     }
     /* a taxi, a bed or a day trip took him far away: Gorgak is there too, not on the road for minutes */ if (
       w &&
       !apart &&
       !this.waits &&
-      flat(w.position, P.position) > FAR &&
+      flat(w.position, at) > FAR &&
       Math.abs(P.vehicle?.speed ?? 0) < 4
     )
       this.bring(w);
@@ -171,7 +173,7 @@ export class Along {
   /** Puts him a few steps behind the hero, out of the picture. */
   private bring(w: Gorgak) {
     const P = this.L.g.player,
-      p = P.position,
+      p = (P as unknown as Hero).swim.stays,
       yaw = P.camera.yaw,
       q = this.free(p, [6, 4, 2.5, 1.5], [3.1, 2.6, -2.6, 2.1, -2.1, 1.57, -1.57], yaw) ?? p;
     w.place(q.x, q.z, Math.atan2(p.x - q.x, p.z - q.z), p.y + 1);

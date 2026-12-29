@@ -6,6 +6,7 @@ import { lightHeight, readLight, type Light } from './valley/light';
 import { End } from './end';
 import { join, joinLight, type AmirJson } from './amir/data';
 import type { LakeSound } from './amir/sound';
+import type { Wash } from './amir/wash';
 import { carveRavines } from './ravines';
 import { raise } from './range';
 import { bare } from './valley/format';
@@ -174,6 +175,7 @@ export class World {
   /** the swan boats, once the lakes are loaded */ swans: SwanBoats | null = null;
   /** the player is there and not in the valley of Bamyan */ atLakes = false;
   /** metres of lake water over the ground there, 0 on land (filled by world/amir) */ lakeDepth: ((x: number, z: number) => number) | null = null;
+  /** rings, foam and drops round a swimmer, once the lakes are loaded */ wash: Wash | null = null;
   /** what is to be heard at the lakes (filled by world/amir) */ lakeSound: LakeSound | null = null;
   beyond: Beyond | null = null;
   /** holds the player back where the map ends */ end: End | null = null;
