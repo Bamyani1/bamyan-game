@@ -257,7 +257,7 @@ export class Behind {
     for (const low of [0, 0.35]) {
       const d = _p.copy(this.neck).setY(this.neck.y + 0.1 - low).sub(this.pos),
         l = d.length();
-      if ((!low && l < (this.gone ? 0.53 : 0.46)) || (l < m1 && d.dot(_q.set(Math.sin(yaw) * cp, Math.sin(pitch), Math.cos(yaw) * cp)) > l * (this.gone ? 0.9 : 0.93))) hides = true;
+      if ((!low && l < (this.gone ? 0.62 : 0.54)) || (l < m1 && d.dot(_q.set(Math.sin(yaw) * cp, Math.sin(pitch), Math.cos(yaw) * cp)) > l * (this.gone ? 0.9 : 0.93))) hides = true;
     }
     this.gone = hides;
   }
