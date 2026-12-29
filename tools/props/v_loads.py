@@ -17,12 +17,12 @@ def cloth(name,c,c2=None,stripe=0,axis=0,fade=.35):
         s=N.new("ShaderNodeSeparateXYZ");L.new(g.outputs["Position"],s.inputs[0]);w=N.new("ShaderNodeMath");w.operation="MULTIPLY";w.inputs[1].default_value=stripe;L.new(s.outputs[axis],w.inputs[0]);f=N.new("ShaderNodeMath");f.operation="FRACT";L.new(w.outputs[0],f.inputs[0]);t=N.new("ShaderNodeMath");t.operation="GREATER_THAN";t.inputs[1].default_value=.62;L.new(f.outputs[0],t.inputs[0])
         k=N.new("ShaderNodeMixRGB");k.inputs[2].default_value=(*c2,1);L.new(t.outputs[0],k.inputs[0]);L.new(out.outputs[0],k.inputs[1]);out=k
     L.new(out.outputs[0],b.inputs["Base Color"]);return m
-ROPE=mat("rope",(.42,.36,.24),.9);BLUEROPE=mat("rope2",(.05,.16,.36),.8)
-def rope(o,y=None,x=None,m=ROPE,r=.007,z0=.004):
+ROPE=mat("rope",(.60,.53,.38),.9);BLUEROPE=mat("rope2",(.05,.16,.36),.8)
+def rope(o,y=None,x=None,m=ROPE,r=.011):
     """a rope tight over o in the plane y or x"""
     k=1 if y is not None else 0;v=np.array([p.co[:] for p in o.data.vertices]);q=v[np.abs(v[:,k]-(y if k else x))<.03]
     if len(q)<8: return []
-    a=0 if k else 1;P=q[:,[a,2]];H=P[geometry.convex_hull_2d([Vector(p) for p in P])];C=H.mean(0);H=C+(H-C)*(1+.004/np.linalg.norm(H-C,axis=1,keepdims=True))
+    a=0 if k else 1;P=q[:,[a,2]];H=P[geometry.convex_hull_2d([Vector(p) for p in P])];C=H.mean(0);H=C+(H-C)*(1+.008/np.linalg.norm(H-C,axis=1,keepdims=True))
     return [tube("rope",[((h[0],y,h[1]) if k else (x,h[0],h[1])) for h in H],r,m,6,True)]
 def bundle(boxes,m,ys=(),xs=(),vox=.02,seed=0,soft=10,fold=.011,pinch=.022,ropes=ROPE):
     """a tarpaulin or sheet pulled over boxes ((x,y,z),(w,l,h)) and roped at ys and xs: folds run to the ropes"""
@@ -52,7 +52,7 @@ def prop(n,at,rot=(0,0,0),s=1,tint=None):
     return a
 def carton(c,s,rz=0): return [box("carton",c,s,mat("carton",(.36,.25,.145),.9),.006,1,rot=(0,0,rz)),box("tape",(c[0],c[1],c[2]+.001),(s[0]*.16,s[1]+.003,s[2]+.002),mat("tape",(.42,.31,.17),.4),.004,1,rot=(0,0,rz))]
 def case(c,s,col,rz=0): return [box("case",c,s,mat("case%s"%col[0],col,.55),.03,3,rot=(0,0,rz))]+[box("band",(c[0]+dx*s[0],c[1],c[2]),(.03,s[1]+.006,s[2]+.006),mat("strap",(.03,.028,.025),.7),.012,2,rot=(0,0,rz)) for dx in (-.28,.28)]
-BLUE=cloth("tarpblue",(.030,.105,.27));GREEN=cloth("tarpgreen",(.045,.095,.055));GREY=cloth("tarpgrey",(.20,.19,.165));ORANGE=cloth("tarporange",(.45,.13,.03))
+BLUE=cloth("tarpblue",(.015,.125,.27),fade=.2);GREEN=cloth("tarpgreen",(.045,.095,.055));GREY=cloth("tarpgrey",(.20,.19,.165));ORANGE=cloth("tarporange",(.45,.13,.03))
 RED=cloth("bedred",(.36,.025,.035),(.50,.33,.09),9);PINK=cloth("bedpink",(.50,.12,.19),(.14,.22,.10),7,1);WINE=cloth("bedwine",(.17,.018,.05),fade=.15);TURQ=cloth("bedturq",(.03,.25,.26),(.55,.50,.40),11);CREAM=cloth("sheet",(.50,.44,.34));YEL=(.62,.36,.02)
 # ---- estate: 1.0 x 1.7 m
 HI["wagon0"]=bundle([((0,.52,.15),(.80,1.30,.28)),((-.10,.62,.33),(.50,.72,.22))],BLUE,(.12,.55,.98),(-.12,),seed=1)
@@ -63,7 +63,7 @@ HI["wagon3"]=prop("tyre",(-.05,.30,0),(1.5708,0,0),1.02)+carton((.18,.92,.16),(.
 def shift(L,d):
     for o in L: xf([o],Matrix.Translation(d))
     return L
-HI["hiace0"]=shift(bundle([((0,1.45,.20),(1.20,2.75,.38)),((.08,1.7,.48),(.95,1.9,.34)),((-.1,.75,.42),(.8,.7,.2))],GREY,(.45,1.0,1.55,2.1,2.6),(-.25,.28),vox=.026,seed=6,fold=.016),(0,-1.15,0))
+HI["hiace0"]=shift(bundle([((0,1.45,.20),(1.20,2.75,.38)),((.08,1.7,.48),(.95,1.9,.34)),((-.1,.75,.42),(.8,.7,.2))],GREY,(.45,1.0,1.55,2.1,2.6),(-.25,.28),vox=.026,seed=6,fold=.016,ropes=BLUEROPE),(0,-1.15,0))
 HI["hiace1"]=shift(bundle([((0,.70,.16),(1.15,1.05,.30)),((.1,.75,.36),(.8,.8,.2))],GREEN,(.40,.95),(0,),seed=7,fold=.014)+bundle([((-.30,1.62,.20),(.58,.62,.38))],PINK,(1.62,),(-.30,),seed=8,ropes=BLUEROPE,soft=16)+bundle([((.32,1.60,.17),(.58,.60,.33))],WINE,(1.60,),(.32,),seed=9,soft=16)+prop("sack",(-.35,2.25,0),(1.5708,0,1.5))+prop("sack",(.12,2.28,0),(1.5708,0,1.65))+prop("sack",(-.10,2.26,.36),(1.5708,0,1.6))+prop("jerrycan",(.52,2.12,0),(0,0,1.4),1,YEL)+prop("jerrycan",(.52,2.36,0),(0,0,1.7),1,YEL)+prop("carpet_rolled",(0,2.80,0),(0,0,-.05)),(0,-1.2,0))
 HI["hiace2"]=shift(prop("tyre",(-.32,.42,0),(1.5708,0,0),1.05)+prop("tyre",(-.30,.44,.17),(1.5708,0,0),1.05)+case((.32,.35,.14),(.58,.40,.26),(.02,.035,.075),.1)+case((.34,.37,.38),(.52,.36,.20),(.14,.02,.02),-.15)+bundle([((0,1.55,.22),(1.15,1.35,.40)),((-.1,1.5,.46),(.8,.9,.2))],ORANGE,(1.1,1.55,2.0),(-.2,.25),seed=10,fold=.014)+bundle([((0,2.62,.08),(1.10,.62,.14))],TURQ,seed=11,fold=.007)+bundle([((0,2.62,.23),(1.04,.58,.15))],RED,(),(-.25,.25),seed=12,fold=.007,ropes=BLUEROPE),(0,-1.15,0))
 # ---- light shapes, one picture
@@ -85,7 +85,7 @@ nt=A.data.materials[0].node_tree;im=nt.nodes.new("ShaderNodeTexImage");nt.nodes.
 def run(t,**k):
     g=bpy.data.images.new(t,R,R,float_buffer=True,is_data=True);im.image=g;sel([A]);[o.select_set(True) for o in HIGH];bpy.context.view_layer.objects.active=A
     bpy.ops.object.bake(type=t,use_selected_to_active=True,cage_extrusion=.03,max_ray_distance=.07,margin=5,use_clear=True,**k);a=np.empty(R*R*4,"f");g.pixels.foreach_get(a);return a.reshape(R,R,4)[...,:3]
-S.cycles.samples=1;col=run("DIFFUSE",pass_filter={"COLOR"});nor=run("NORMAL");S.cycles.samples=32;ao=run("AO")[...,:1]
+S.cycles.samples=1;col=run("DIFFUSE",pass_filter={"COLOR"});nor=run("NORMAL");S.cycles.samples=16;ao=run("AO")[...,:1]
 S.cycles.samples=1;g=run("NORMAL",normal_space="OBJECT")[...,2:3]*2-1
 rng=np.random.default_rng(1);d=np.clip(.20+.30*np.clip(g,0,1)+(1-ao)*.25,0,.6);col=(col*(1-d)+np.array((.42,.33,.23))*d)*(.45+.55*ao)*(1+rng.normal(0,.035,(R,R,1)))
 def save(a,n,srgb):
