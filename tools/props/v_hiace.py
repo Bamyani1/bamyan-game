@@ -19,10 +19,10 @@ Z=np.array([.34,.42,.56,.72,.86,.99,1.03,1.10,1.19,1.27,1.31,1.45,1.60,1.75,1.86
 T_=dict(W=[.795,.822,.838,.843,.845,.843,.842,.839,.834,.828,.824,.808,.791,.773,.758],yf=[-2.20,-2.245,-2.27,-2.28,-2.285,-2.275,-2.262,-2.240,-2.212,-2.182,-2.160,-2.055,-1.94,-1.822,-1.730],
  bow=[.13,.13,.13,.13,.13,.13,.13,.125,.115,.105,.10,.10,.10,.10,.10],rf=[.10,.10,.10,.10,.10,.10,.10,.10,.095,.09,.085,.08,.08,.08,.08],
  yr=[2.24,2.265,2.28,2.285,2.285,2.282,2.280,2.276,2.270,2.262,2.257,2.238,2.212,2.182,2.155],br=[.035]*15,rr=[.10,.10,.10,.10,.095,.09,.09,.088,.085,.085,.085,.085,.085,.085,.085])
-T_={k:np.array(v,float) for k,v in T_.items()};NC=(12,6,16,5,10)
+T_={k:np.array(v,float) for k,v in T_.items()};NC=(9,5,12,5,8)
 ring=lambda z:plan(*(float(pchip(np.array([z]),Z,T_[k])[0]) for k in ("W","yf","bow","rf","yr","br","rr")),NC)
 def shell():
-    R_=[np.c_[p,np.full(len(p),z)] for z in np.r_[.34,.42,.52,.62,.72,.80,.88,.96,1.02,1.08,1.16,1.24,1.30,1.40,1.52,1.64,1.76,1.83,1.865] for p in (ring(z),)]
+    R_=[np.c_[p,np.full(len(p),z)] for z in np.r_[.34,.44,.58,.72,.86,.99,1.03,1.12,1.22,1.31,1.45,1.60,1.75,1.865] for p in (ring(z),)]
     e=R_[-1];s=np.c_[np.zeros(len(e)),np.clip(e[:,1],e[0,1]+.62,e[-1,1]-.55)];d=s-e[:,:2];d/=np.linalg.norm(d,axis=1)[:,None];r=.075
     for q in np.radians([16,33,50,68,84]): R_.append(np.c_[e[:,:2]+d*r*(1-math.cos(q)),e[:,2]+.060*math.sin(q)])
     f=R_[-1]
@@ -62,20 +62,21 @@ wave=lambda z,a,k,s:[(x,z+s*a*abs(math.sin(x*k))) for x in np.linspace(0,.75,31)
 S.cut(inn.intersection(Polygon(wave(1.700,.030,21,1)+[(.75,2),(0,2)])),FRONT,"film",nose,only=("glass",));S.cut(inn.intersection(Polygon(wave(1.395,.022,14,-1)+[(.75,1),(0,1)])),FRONT,"film",nose,only=("glass",))
 rw=rnd([(-.69,1.285),(-.655,1.815),(.655,1.815),(.69,1.285)],.06);S.cut(rw,FRONT,"rubber",tail);S.cut(rw.buffer(-.022),FRONT,"glass",tail,only=("rubber",))
 # lining: the skin from inside, taken before the fine cuts
-V,N_,F=S.take("paint","rubber");fromskin("lining",V-N_*.014,-N_,[f[::-1] for f in F if sum(V[i][2] for i in f)/3>.52 and not (-1.95<sum(V[i][1] for i in f)/3<-1.0 and sum(V[i][2] for i in f)/3<.80)],M["inner"])
+V,N_,F=S.take("paint","rubber");LI=fromskin("lining",V-N_*.014,-N_,[f[::-1] for f in F if sum(V[i][2] for i in f)/3>.52 and not (-1.95<sum(V[i][1] for i in f)/3<-1.0 and sum(V[i][2] for i in f)/3<.80)],M["inner"])
+deci(LI,2000,False);del LI["n"]
 # ---- lamps, grille; silver below
 LA=rnd([(.375,.800),(.375,.965),(.62,.975),(.95,.972),(.95,.790)],.010);S.cut(LA.intersection(rect(0,0,.665,2)),FRONT,"lampglass",nose);S.cut(LA.intersection(rect(.672,0,2,2)),FRONT,"cornerw",nose);S.cut(rect(-3,.790,-2.015,.972),SIDE,"corner",cheek,only=("paint",))
 S.cut(rnd([(-.360,.830),(-.360,.955),(.360,.955),(.360,.830)],.012),FRONT,"grille",nose)
 for a,b,t in ((.800,.905,"tback"),(.910,1.010,"tind"),(1.015,1.215,"tred")): S.cut(rect(.700,a,2,b),FRONT,t,tail);S.cut(rect(2.185,a,3,b),SIDE,t,tcheek)
 S.cut(rect(-3,0,3,.735),SIDE,"low",lambda c,n,f:not flat(n,1,-1,.5) and not flat(n,1,1,.55),only=("paint",));S.cut(rect(-3,0,3,.735),FRONT,"low",lambda c,n,f:abs(c[1])>1.8,only=("paint",))
 # ---- painted flowers: outlines cut out of the skin itself, so they lie flat and never flicker
-def petal(cx,cy,a,l,w): t=np.linspace(0,1,9);u=np.r_[t,t[::-1]];v=np.r_[np.sin(t*math.pi)**.8,-np.sin(t[::-1]*math.pi)**.8]*w/2;return Polygon([(cx+math.cos(a)*l*p-math.sin(a)*q,cy+math.sin(a)*l*p+math.cos(a)*q) for p,q in zip(u,v)]).buffer(0)
+def petal(cx,cy,a,l,w): t=np.linspace(0,1,7);u=np.r_[t,t[::-1]];v=np.r_[np.sin(t*math.pi)**.8,-np.sin(t[::-1]*math.pi)**.8]*w/2;return Polygon([(cx+math.cos(a)*l*p-math.sin(a)*q,cy+math.sin(a)*l*p+math.cos(a)*q) for p,q in zip(u,v)]).buffer(0)
 def rose(x,y,r): return [("red",unary_union([petal(x,y,i*math.pi/3+.3,r,r*.80) for i in range(6)])),("pink",unary_union([petal(x,y,i*math.pi/3+.82,r*.66,r*.46) for i in range(6)])),("gold",Point(x,y).buffer(r*.20,quad_segs=3))]
 def tulip(x,y,h): return [("red",unary_union([petal(x,y,math.pi/2+a,h*(1-.18*abs(a)),h*.34) for a in (-.62,0,.62)])),("gold",petal(x,y+h*.10,math.pi/2,h*.55,h*.14)),("green",unary_union([petal(x,y,-math.pi/2+a,h*.62,h*.17) for a in (-1.15,1.15,-.55,.55)]))]
 def vine(pts,w,leaf,col="green"):
-    q=np.array(spl(pts,6,False));L=[LineString(q).buffer(w/2,quad_segs=2)];n=len(q)
-    for i in range(3,n-1,4):
-        d=q[min(i+1,n-1)]-q[i-1];a=math.atan2(d[1],d[0]);L.append(petal(*q[i],a+(.9 if i%8==3 else -.9),leaf,leaf*.42))
+    q=np.array(spl(pts,4,False));L=[LineString(q).buffer(w/2,quad_segs=2)];n=len(q)
+    for i in range(2,n-1,3):
+        d=q[min(i+1,n-1)]-q[i-1];a=math.atan2(d[1],d[0]);L.append(petal(*q[i],a+(.9 if i%6==2 else -.9),leaf,leaf*.42))
     return [(col,unary_union(L))]
 def paint_(parts,ax,ok):
     for c,g in parts: S.cut(g,ax,c,ok,only=("paint","low","red","pink","green"))

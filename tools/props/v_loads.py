@@ -42,8 +42,12 @@ def bundle(boxes,m,ys=(),xs=(),vox=.02,seed=0,soft=10,fold=.011,pinch=.022,ropes
     for y in ys: r+=rope(o,y=y,m=ropes)
     for x in xs: r+=rope(o,x=x,m=ropes)
     return [o]+r
+KEEP={}
 def prop(n,at,rot=(0,0,0),s=1,tint=None):
-    a=imp(PR+n+".glb");lo,hi=bb(a);c=(lo+hi)/2
+    if n not in KEEP: KEEP[n]=[(o.data,bpy.data.objects.remove(o))[0] for o in imp(PR+n+".glb")]
+    a=[bpy.data.objects.new(n,d.copy()) for d in KEEP[n]]
+    for o in a: bpy.context.collection.objects.link(o)
+    lo,hi=bb(a);c=(lo+hi)/2
     from mathutils import Euler
     xf(a,Matrix.Translation(Vector(at))@Euler(rot).to_matrix().to_4x4()@Matrix.Scale(s,4)@Matrix.Translation(-c));lo,hi=bb(a);xf(a,Matrix.Translation((0,0,at[2]-lo.z)))
     if tint:

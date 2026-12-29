@@ -22,12 +22,12 @@ Mx=Matrix(((0,-1,0,-1.147),(-1,0,0,0),(0,0,1,0),(0,0,0,1)))
 for i,(p,_) in K.items():
     if i not in keep: bpy.data.objects.remove(p);continue
     p.data.transform(Mx);bare(p);setm(p,M[keep[i]]);C.append(p)
-for i,t in ((395,8200),(312,500),(313,240),(308,240),(309,240),(310,320),(311,320),(88,700),(89,160),(90,300),(91,160),(92,300),(79,700),(78,520),(137,1300),(440,900),(384,800),(284,260),(287,260),(81,260),(80,200)):
+for i,t in ((395,5600),(312,420),(313,120),(308,120),(309,120),(310,240),(311,240),(88,420),(89,90),(90,160),(91,90),(92,160),(79,420),(78,300),(137,700),(440,560),(384,560),(284,160),(287,160),(81,160),(80,120)):
     p=K[i][0]
     if ntri(p)>t: deci(p,t,False)
-for i in (359,361,362,364,365,366,368,381,84,112): 
+for i in keep:
     p=K[i][0]
-    if ntri(p)>160: deci(p,160,False)
+    if keep[i] in ("under","black","inner","ind") and ntri(p)>110: deci(p,110,False)
 for p in C: smooth(p,38)
 CAB=BVHTree.FromPolygons([tuple(v.co) for v in K[395][0].data.vertices],[tuple(f.vertices) for f in K[395][0].data.polygons])
 I=[];add=lambda *o:(I.extend(o),o[0])[1]
@@ -86,7 +86,7 @@ for s in (1,-1):
       if not 1.10<y<2.32: add(box("post2",(s*(HW+.006),y,.835),(.030,.035,.27),M["steel"]))
     # fringe of chains
     ys=np.arange(U0+.04,U1,.105);ys=[y for y in ys if not 1.08<y<2.30]
-    for a in ys: add(tube("chain",[(s*HW,a,.70),(s*(HW+.004),a+.026,.665),(s*(HW+.004),a+.0525,.650),(s*(HW+.004),a+.079,.665),(s*HW,a+.105,.70)],.0065,M["steel"],3))
+    for a in ys: add(tube("chain",[(s*HW,a,.70),(s*(HW+.004),a+.035,.655),(s*(HW+.004),a+.07,.655),(s*HW,a+.105,.70)],.0065,M["steel"],3))
 # front wall with its crown over the cab
 front=lambda u,z,d:(u,Y0-.03+d,z)
 face("front",rect(-HW,1.13,HW,2.42),[("teal",hills(-1.0,1.0,2.12,.24,5)),("white",hills(-.92,.92,2.12,.15,5,1)),("gold",star(0,2.345,.055,6)),("red",star(-.55,2.345,.045,6)),("red",star(.55,2.345,.045,6))],planks(1.13,2.42,9),front)

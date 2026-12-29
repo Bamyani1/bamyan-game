@@ -11,7 +11,7 @@ Z=np.array([.19,.27,.36,.46,.56,.66,.76,.86,.92,.955]);T_=dict(W=[.755,.798,.821
 hw=lambda k,z:float(pchip(np.array([z]),Z,np.array(T_[k]))[0])
 def shoulder(y): return pchip(np.clip(y,-1.8,-.6),np.array([-1.8,-1.7,-1.55,-1.3,-1.05,-.85,-.6]),np.array([.655,.690,.735,.800,.862,.905,.955]))
 def hood(x,y): q=np.clip(np.abs(x)/.78,0,1);return shoulder(y)+(.030+.030*np.clip((y+1.75)/.8,0,1))*(1-q**2.2)
-NW=(13,11,44,9,11)
+NW=(10,9,30,7,8)
 def walls():
     ZS=np.r_[.19,.23,.29,.36,.43,.50,.56,.62,.68,.74,.80,.86,.91,.955];P=np.array([plan(hw("W",z),hw("yf",z),.20,.27,hw("yr",z),.07,.17,NW) for z in ZS]);U=P.shape[1];rows=[]
     P[...,0]*=1-.035*np.clip((-.9-P[...,1])/.9,0,1)**1.5-.022*np.clip((P[...,1]-1.0)/.8,0,1)**1.5
@@ -20,7 +20,7 @@ def walls():
         a=P[8,max(k-1,0)];b=P[8,min(k+1,U-1)];t=b-a;t/=np.linalg.norm(t);n=np.array([-t[1],t[0]])
         if n[0]*x+n[1]*y*.4>0: n=-n
         if k in(0,U-1): n=np.array([0,1.0 if k==0 else -1.0])
-        zz=np.r_[np.linspace(.19,.60,11),np.linspace(.60,top-r,8)[1:]];C=[(np.interp(z,ZS,P[:,k,0]),np.interp(z,ZS,P[:,k,1]),z) for z in zz];e=np.array(C[-1])
+        zz=np.r_[np.linspace(.19,.60,8),np.linspace(.60,top-r,6)[1:]];C=[(np.interp(z,ZS,P[:,k,0]),np.interp(z,ZS,P[:,k,1]),z) for z in zz];e=np.array(C[-1])
         for q in np.radians([18,36,54,70,82]): C.append((max(e[0]+n[0]*r*(1-math.cos(q)),0),e[1]+n[1]*r*(1-math.cos(q)),e[2]+r*math.sin(q)))
         rows.append(C)
     return np.array(rows)
@@ -32,7 +32,7 @@ def bonnet():
         for q in np.r_[np.linspace(0,.14,5),np.linspace(.14,.55,8)[1:],np.linspace(.55,1,6)[1:]]: a,b=x*(1-q),y+(sy-y)*q;C.append((a,b,z+(float(hood(a,b))-z)*sm(q/.14)))
         rows.append(C)
     return np.array(rows)
-GB=bonnet();NC=(16,8,28,8,14)
+GB=bonnet();NC=(11,6,18,6,9)
 ca=lambda t:(.775-.150*t-.035*t*t,-1.125+.860*t-.05*t*t,.215-.08*t,.10,1.748-.140*t-.115*t*t,.055,.15)
 def cabin():
     R_=[]
@@ -55,7 +55,8 @@ wind=rnd([(-.70,.940),(.70,.940),(.555,1.425),(-.555,1.425)],.06);S.cut(wind,FRO
 rw=rnd([(-.60,1.045),(-.50,1.395),(.50,1.395),(.60,1.045)],.06);S.cut(rw,FRONT,"rubber",cr);S.cut(rw.buffer(-.020),FRONT,"glass",cr,only=("rubber",))
 S.cut(Polygon([(-.1,-1.165)]+[(x,-1.165+.215*(x/.775)**2.3) for x in np.linspace(0,.70,12)]+[(.70,-.6),(-.1,-.6)]),TOP,"cowl",lambda c,n,f:f==HOOD)
 S.cut(Polygon([(x,-1.075+.215*(x/.775)**2.3) for x in np.linspace(0,.76,14)]+[(.76,-.4),(0,-.4)]),TOP,"gone",lambda c,n,f:f==HOOD)
-V,N_,F=S.take("paint","rubber");fromskin("lining",V-N_*.014,-N_,[f[::-1] for f in F if sum(V[i][2] for i in f)/3>.40 and sum(V[i][1] for i in f)/3>-.86],M["inner"])
+V,N_,F=S.take("paint","rubber");LI=fromskin("lining",V-N_*.014,-N_,[f[::-1] for f in F if sum(V[i][2] for i in f)/3>.40 and sum(V[i][1] for i in f)/3>-.86],M["inner"])
+deci(LI,2200,False);del LI["n"]
 # ---- lamps and grille
 nose=lambda c,n,f:f!=CAB and c[1]<-1.05 and n[1]<0 and not flat(n,0,1,.90);tl=lambda c,n,f:c[1]>1.53 and flat(n,2,-1,-.6) and n[1]>0 and not flat(n,0,1,.93)
 LA=rnd([(.375,.600),(.430,.690),(.560,.775),(.700,.835),(.790,.835),(.790,.690),(.700,.625),(.52,.590)],.022);S.cut(LA,FRONT,"lampglass",nose)

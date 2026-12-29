@@ -653,14 +653,14 @@ export const VARY: Partial<Record<VehicleKind, [Look, number][]>> = {
     ['wagon', 0.42],
     ['hatch', 0.24],
   ],
-  taxi: [['wagon', 0.35]],
+  taxi: [['wagon', 0.45]],
   hilux: [
     ['jeep', 0.3],
     ['surf', 0.3],
   ],
   van: [
-    ['minibus', 0.15],
-    ['hiace', 0.6],
+    ['minibus', 0.12],
+    ['hiace', 0.74],
   ],
   truck: [
     ['canter', 0.45],
