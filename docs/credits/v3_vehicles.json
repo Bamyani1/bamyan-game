@@ -88,5 +88,41 @@
     "author": "made for this project (tools/props/v_patrol.py)",
     "link": "",
     "licence": "project"
+  },
+  {
+    "what": "Corolla estate (wagon.glb): body and lamps; its wheels, film and doubled faces are gone; seats, dash, floor, luggage, roof rack and the baked wear are ours (tools/props/v_wagon.py)",
+    "author": "kmbawuazo, \"VAGONETA TOYOTA COROLLA 1995\"",
+    "link": "https://sketchfab.com/3d-models/6e29dc0ed3b4422bb0a9a2faac7baa1c",
+    "licence": "CC BY 4.0"
+  },
+  {
+    "what": "Light truck (canter.glb): cab, seats, dash, chassis and rims, simplified and mirrored; its box, badges and tyres are gone",
+    "author": "raedalmaharmah6, \"Fuso Canter\"",
+    "link": "https://sketchfab.com/3d-models/2b58376d6aaf4641adf30d4c9044de74",
+    "licence": "CC BY 4.0"
+  },
+  {
+    "what": "Light truck (canter.glb): painted steel bed, hoops, chains, lamps and baked wear",
+    "author": "made for this project (tools/props/v_canter.py)",
+    "link": "",
+    "licence": "project"
+  },
+  {
+    "what": "Shared taxi (hiace.glb): HiAce of the nineties with painted flowers and window film, modelled by us because the free ones are copies of paid models or carry no usable licence; photos of vans in Bamyan and Panjshir served only as reference, nothing from them is used",
+    "author": "made for this project (tools/props/v_hiace.py)",
+    "link": "",
+    "licence": "project"
+  },
+  {
+    "what": "Small hatchback of the 2000s (hatch.glb), modelled by us for the same reason",
+    "author": "made for this project (tools/props/v_hatch.py)",
+    "link": "",
+    "licence": "project"
+  },
+  {
+    "what": "Loads on roofs and trucks (loads.glb): bundles, bedding, cartons and tarpaulins ours; tyre, sack, jerrycan and rug are the props of the game, see props.json",
+    "author": "made for this project (tools/props/v_loads.py)",
+    "link": "",
+    "licence": "project"
   }
 ]

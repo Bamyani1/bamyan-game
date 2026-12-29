@@ -19,10 +19,13 @@ import { placeNear } from './near';
 import { BASE, SPECS, clamp, type Look } from './specs';
 const LOOKS: Partial<Record<Look, string>> = {
   wagon: 'Corolla estate',
+  hiace: 'shared taxi',
+  hatch: 'small car',
   jeep: 'jeep',
   surf: 'Hilux Surf',
   minibus: 'minibus',
   jingle: 'painted truck',
+  canter: 'light truck',
   tanker: 'water tanker',
   tractor: 'tractor',
   bicycle: 'bicycle',
@@ -617,6 +620,8 @@ export function create(g: Game): System {
       [1, 1],
       [2, l ? 2 : 3],
       [4, l ? 3 : 2],
+      [8, l ? 4 : 5],
+      [16, l ? 5 : 4],
     ])
       if (c.pass & bit && c.way(k) !== null) seats.push(k);
     made = {
@@ -728,6 +733,7 @@ export function create(g: Game): System {
         ? -Math.sign(I.move.x) * clamp((Math.abs(I.move.x) - 0.16) / 0.7, 0, 1) ** 1.5
         : -clamp(I.move.x * (Math.abs(I.move.y) > 0.1 && Math.abs(I.move.x) > 0.1 ? 1.4142 : 1), -1, 1);
     C.hand = I.down('Space');
+    C.drift = !!c.spec.drift && I.down('ShiftLeft');
     const g1 = gas > 0.05 ? Math.min(1, gas * (I.usingPad ? 1 : 1.42)) : 0,
       b1 = br > 0.05 ? Math.min(1, br * (I.usingPad ? 1 : 1.42)) : 0;
     if (v > 0.8) {

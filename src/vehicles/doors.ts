@@ -10,12 +10,15 @@ export interface Door {
   /** it slides back instead of turning */ slide?: boolean;
 }
 export const DOORS: Record<string, Door> = {
+  canter: { z: [1.93, 3.2], y: [0.64, 1.36, 2.24], rear: [1.93, 1.93], front: [3.2, 2.87], arch: [2.72, 0.98] },
+  hatch: { z: [-0.31, 0.755], y: [0.262, 0.985, 1.432], rear: [-0.31, -0.31], front: [0.655, -0.055] },
   corolla: { z: [-0.19, 0.8], y: [0.28, 0.855, 1.255], rear: [-0.19, -0.272], front: [0.776, 0.22] },
-  wagon: { z: [0.018, 0.86], y: [0.25, 0.894, 1.365], rear: [0.018, 0.045], front: [0.7, 0.31] },
+  wagon: { z: [-0.147, 0.874], y: [0.338, 0.95, 1.315], rear: [-0.165, -0.17], front: [0.8, 0.31] },
   hilux: { z: [0.145, 1.1], y: [0.4, 1.085, 1.49], rear: [0.14, 0.155], front: [1.08, 0.72] },
   jeep: { z: [-0.1, 0.84], y: [0.518, 1.21, 1.76], rear: [-0.1, -0.1], front: [0.76, 0.39] },
   surf: { z: [-0.19, 0.93], y: [0.47, 1.176, 1.64], rear: [-0.19, -0.19], front: [0.85, 0.48] },
   van: { z: [0.84, 1.93], y: [0.7, 1.176, 1.715], rear: [0.84, 0.865], front: [1.92, 1.49] },
+  hiace: { z: [0.925, 2.0], y: [0.77, 1.3, 1.83], rear: [0.955, 0.955], front: [1.93, 1.63], skin: [0.8, 0.72] },
   minibus: { z: [1.96, 2.85], y: [0.95, 1.365, 2.18], rear: [1.96, 1.96], front: [2.83, 2.57] },
   bugatti: { z: [-0.4, 0.87], y: [0.335, 0.905, 1.15], rear: [-0.4, -0.2], front: [0.83, 0.2], arch: [-0.05, 0.66], skin: [0.72, 0.62] },
   urus: { z: [-0.195, 0.935], y: [0.47, 1.262, 1.635], rear: [-0.236, -0.306], front: [0.884, 0.236], skin: [0.76, 0.6] },
@@ -25,14 +28,16 @@ export const DOORS: Record<string, Door> = {
 };
 /** The doors behind them, in the same way. */
 export const REAR: Record<string, Door> = {
+  hatch: { z: [-1.44, -0.31], y: [0.262, 0.985, 1.432], rear: [-1.435, -1.0], front: [-0.31, -0.31], arch: [-0.86, 0.8] },
   corolla: { z: [-1.07, -0.19], y: [0.28, 0.855, 1.255], rear: [-1.05, -1], front: [-0.19, -0.272], arch: [-0.78, 0.67] },
-  wagon: { z: [-0.856, 0.018], y: [0.25, 0.894, 1.365], rear: [-0.856, -0.856], front: [0.018, 0.045], arch: [-0.775, 0.6] },
+  wagon: { z: [-1.03, -0.147], y: [0.338, 0.95, 1.315], rear: [-1.03, -0.99], front: [-0.165, -0.17], arch: [-0.73, 0.72] },
   hilux: { z: [-0.606, 0.145], y: [0.4, 1.085, 1.49], rear: [-0.6, -0.5], front: [0.14, 0.155], arch: [-0.5, 0.75] },
   jeep: { z: [-1.006, -0.1], y: [0.518, 1.21, 1.76], rear: [-1.006, -1.006], front: [-0.1, -0.1], arch: [-0.806, 0.97] },
   surf: { z: [-1.137, -0.19], y: [0.47, 1.176, 1.64], rear: [-1.12, -1], front: [-0.19, -0.19], arch: [-0.73, 0.88] },
   urus: { z: [-1.33, -0.195], y: [0.52, 1.27, 1.635], rear: [-1.164, -1.02], front: [-0.236, -0.306], arch: [-1.04, 0.9], skin: [0.76, 0.6] },
   patrol: { z: [-1.1, -0.17], y: [0.595, 1.262, 1.81], rear: [-1.1, -1.1], front: [-0.17, -0.17], arch: [-0.9, 0.98], skin: [0.745, 0.69] },
   van: { z: [-0.425, 0.75], y: [0.31, 1.176, 1.74], rear: [-0.425, -0.425], front: [0.75, 0.75], slide: true },
+  hiace: { z: [-0.508, 0.925], y: [0.42, 1.3, 1.83], rear: [-0.508, -0.508], front: [0.925, 0.925], slide: true },
 };
 /** Vehicles that stand open: where one steps up, lengthways, how far out the edge is and how high, what the hand holds on to, where he stands beside it, the floor if it lies lower than the edge, and a low roof. */
 export interface Open {
