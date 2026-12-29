@@ -1,5 +1,5 @@
 // Plays missions on GitHub's free computers, side by side, and waits for the result. The branch has to be pushed first.
-// Usage: npm run cloud -- <branch> <names as for npm run replay, all, or changed: what the branch can have touched since next> [--fast 0] [--side 20: leaves computers for others]
+// Usage: npm run cloud -- <branch> <names as for npm run replay, or changed: what the branch can have touched since next; all: only next, before it goes into main> [--fast 0] [--side 36: computers at once, 36 for all, so that 4 stay for others]
 //        npm run cloud -- --run <number>   goes on waiting for a run
 //        npm run cloud -- --mac <branch> "shot.mjs out/a.png 'qa&t=10' 5" [--to <folder>]   a picture script on a free Mac with a graphics chip; what it writes to out/ comes back
 // The same command once more, after it was cut off or beside the first one, waits for the run that is there already; --again starts a new one.
@@ -65,7 +65,7 @@ async function main() {
     flow = `${HOME}/workflows/${mac ? 'mac.yml' : 'replay.yml'}`,
     to = opt('--to') ?? 'work/mac',
     fast = opt('--fast') ?? '1',
-    side = opt('--side') ?? '40',
+    side = opt('--side') ?? (args.includes('all') ? '36' : '40'),
     home = opt('--from') ?? 'next';
   let run = opt('--run'),
     note = null;
