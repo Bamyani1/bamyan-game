@@ -66,6 +66,7 @@ export class Signs {
   private x = 0;
   private y = 0;
   private at: V3 | null = null;
+  /** a marked place on the ground: whoever looks at it means it, whatever stands between */ marked: V3 | null = null;
   private mark: V3 | null = null;
   private markT = 0;
   private one: Mate | null = null;
@@ -204,6 +205,15 @@ export class Signs {
       if (off < 0.5) {
         k = hypot(m.pos.x - P.x, m.pos.z - P.z);
         this.one = m;
+      }
+    }
+    if (this.marked) {
+      b.copy(this.marked).sub(c.position);
+      const l = b.dot(d);
+      b.y += 0.7;
+      if (l > NEAR && b.addScaledVector(d, -b.dot(d)).length() < max(1.2, l * 0.06)) {
+        this.at = this.marked.clone();
+        return;
       }
     }
     if (!h) return;
