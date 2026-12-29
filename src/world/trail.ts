@@ -54,7 +54,13 @@ class Trail implements System {
       c: number[] = [],
       uv: number[] = [],
       ix: number[] = [],
-      q = new THREE.Color();
+      q = new THREE.Color(),
+      /* an old road is a strip that bridges the bumps below it (strips.ts): as high as the highest of them near by */ crown = (x: number, z: number, yaw: number) => {
+        let y = -1e9;
+        for (const u of [-3, 0, 3])
+          for (const v of [-1.5, 0, 1.5]) y = Math.max(y, W.heightAt(x + Math.sin(yaw) * u + Math.cos(yaw) * v, z + Math.cos(yaw) * u - Math.sin(yaw) * v));
+        return y + 0.03;
+      };
     CARS.forEach(([lane, swing, fresh], k) => {
       for (const side of [-WHEEL, WHEEL])
         for (let i = 0; i < n; i++) {
@@ -71,7 +77,7 @@ class Trail implements System {
           for (const e of [-TYRE, TYRE]) {
             const X = x - Math.cos(yaw) * (off + e),
               Z = z + Math.sin(yaw) * (off + e);
-            p.push(X, W.heightAt(X, Z) + 0.025, Z);
+            p.push(X, (tar && !on ? crown(X, Z, yaw) : W.heightAt(X, Z)) + 0.025, Z);
             c.push(q.r, q.g, q.b, ends * fresh * patch(i * 2 + side, k) * (on ? 0.3 : 0.75));
             uv.push(e < 0 ? 0 : 1, (i * 2) / 0.45);
           }
