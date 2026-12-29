@@ -1,14 +1,18 @@
 import type { Pair } from '../../core/read';
 import * as THREE from 'three';
 import { rack } from '../../ski/gear';
+import { wrap } from '../../ski/glide';
+import { Lift } from '../../ski/lift';
 import type { Best } from '../free';
 import { gate, type Gate } from '../race/arch';
 import { clock } from '../race/trial';
 import { Act, type Info } from './act';
-/** metres of the run before the clock starts, and before its foot where it stops: from there it is flat to the village */ const OFF = 8,
+/** metres of the run before the clock starts, and before its foot where it stops: from there it is flat to the village */ const OFF = 26,
   HOME = 38,
-  /** metres from one pair of sticks to the next */ APART = 44;
-/** Skiing above Khawal: a man at the hut lends skis, brings one up to the top on a black screen and, when no snow lies, to a day in winter. The ride itself is src/ski. */
+  /** metres from one pair of sticks to the next */ APART = 44,
+  /** the rope runs so far beside the middle of the run, and ends so far past its foot */ ASIDE = 12.7,
+  PAST = 7;
+/** Skiing above Khawal: a man at the hut lends skis and, when no snow lies, brings one to a day in winter. Up it goes on a rope that his motorbike pulls, or at once on a black screen. The ride itself is src/ski. */
 export class Slope extends Act {
   info: Info = {
     id: 'ski',
@@ -27,13 +31,14 @@ export class Slope extends Act {
   private line: THREE.Vector3[] = [];
   private along: number[] = [];
   private wide = 24;
-  private state: '' | 'up' | 'run' | 'home' | 'leaves' = '';
+  /** base: at the foot, or anywhere without a clock; run: from the top, against the clock */ private state: '' | 'up' | 'base' | 'run' | 'leaves' = '';
   /** which of its black screens is the last one */ private turn = 0;
   private black = false;
   private winter = false;
   private i = 0;
   private t = 0;
   private goal: Gate | null = null;
+  private lift: Lift | null = null;
   private sticks: THREE.InstancedMesh | null = null;
   private shown = '';
   /** seconds the keys stay on the screen: longer the first time, then only while he stands */ private hint = 0;
@@ -76,6 +81,7 @@ export class Slope extends Act {
     this.solid(-0.85, 0.6, 2.5, 0.95, 0.6, 0.35);
     this.goal ??= gate(this.g, this.spotAt(this.along[this.along.length - 1] - HOME), 6.5, 4.6);
     this.g.engine.adopt(this.goal.root);
+    this.lift ??= new Lift(this.g, this.cable());
     const p = this.person('man_c', 'The ski man', 1.25, 1.5);
     p.brain = () => {
       p.ts = 0;
@@ -84,6 +90,8 @@ export class Slope extends Act {
   hide() {
     this.goal?.remove();
     this.goal = null;
+    this.lift?.drop();
+    this.lift = null;
     if (this.sticks) {
       this.sticks.removeFromParent();
       this.sticks.geometry.dispose();
@@ -93,8 +101,9 @@ export class Slope extends Act {
     }
     super.hide();
   }
-  idle(_dt: number, d: number) {
+  idle(dt: number, d: number) {
     if (d < 120) this.goal?.wave(this.g.time);
+    this.lift?.update(dt, this.g.sky.lie > 0.5 && this.inHours);
   }
   /** A place on the run, so many metres from its top. */
   private spotAt(s: number) {
@@ -105,7 +114,17 @@ export class Slope extends Act {
       k = (s - this.along[i - 1]) / (this.along[i] - this.along[i - 1]);
     return { x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k, yaw: Math.atan2(b.x - a.x, b.z - a.z) };
   }
-  /** Sticks with red heads on both sides, so that the way is seen from above. */
+  /** The line of the rope, from the foot to the top. */
+  private cable() {
+    const all = this.along[this.along.length - 1],
+      out: { x: number; z: number }[] = [];
+    for (let s = all + PAST; s > 5; s -= 5) {
+      const p = this.spotAt(s);
+      out.push({ x: p.x + Math.cos(p.yaw) * ASIDE, z: p.z - Math.sin(p.yaw) * ASIDE });
+    }
+    return out;
+  }
+  /** Sticks with red heads on the open side, so that the way is seen from above; on the other side stand the posts of the lift. */
   private mark() {
     if (this.sticks) return;
     const n = Math.floor((this.along[this.along.length - 1] - HOME) / APART),
@@ -116,11 +135,11 @@ export class Slope extends Act {
       wood = new THREE.Color(0x8a6a45);
     for (let i = 0; i < y.count; i++) (y.getY(i) > 1.2 ? red : wood).toArray(c, i * 3);
     geo.setAttribute('color', new THREE.BufferAttribute(c, 3));
-    const m = (this.sticks = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }), n * 2)),
+    const m = (this.sticks = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }), n)),
       o = new THREE.Object3D();
-    for (let i = 0; i < n * 2; i++) {
-      const p = this.spotAt((i >> 1) * APART + 3),
-        s = (i % 2 ? 1 : -1) * (this.wide / 2 - 1);
+    for (let i = 0; i < n; i++) {
+      const p = this.spotAt(i * APART + 3),
+        s = 1 - this.wide / 2;
       o.position.set(p.x + Math.cos(p.yaw) * s, 0, p.z - Math.sin(p.yaw) * s);
       o.position.y = this.g.world.heightAt(o.position.x, o.position.z);
       o.rotation.set(Math.sin(i * 5.1) * 0.07, i, Math.sin(i * 3.7) * 0.07);
@@ -135,7 +154,7 @@ export class Slope extends Act {
   begin() {
     this.told = false;
     this.hint = 9;
-    void this.up();
+    void this.go(false);
   }
   private async curtain(to: 0 | 1, me: number) {
     this.black = true;
@@ -162,11 +181,12 @@ export class Slope extends Act {
       look();
     });
   }
-  private async up() {
+  /** On skis on a black screen: to the top, or to the foot of the lift. */
+  private async go(top: boolean) {
     const g = this.g,
       H = this.L.hero,
       me = ++this.turn,
-      a = this.spotAt(1);
+      a = top ? this.spotAt(1) : this.foot();
     this.state = 'up';
     this.panel();
     g.ui.meter(null);
@@ -182,15 +202,21 @@ export class Slope extends Act {
     this.mark();
     H.ski.start(a.x, a.z, a.yaw);
     g.audio.play('ski_click', { vol: 0.8 });
-    this.i = 1;
+    this.i = top ? 1 : this.line.length - 1;
     this.t = 0;
-    this.state = 'run';
+    this.state = top ? 'run' : 'base';
     this.panel();
     if (!(await this.curtain(0, me))) return;
     g.player.setControl(true);
   }
+  /** Beside the rope, a few steps from the motorbike. */
+  private foot() {
+    const q = this.lift!.spot(13, 0, new THREE.Vector3()),
+      yaw = this.lift!.way(13);
+    return { x: q.x + Math.cos(yaw) * 1.3, z: q.z - Math.sin(yaw) * 1.3, yaw };
+  }
   quits() {
-    if (this.state === 'run' || this.state === 'home') void this.down();
+    if (this.state === 'run' || this.state === 'base') void this.down();
     return this.state !== '';
   }
   /** Back at the hut the man takes the skis again. */
@@ -222,28 +248,58 @@ export class Slope extends Act {
   tick(dt: number) {
     const g = this.g,
       S = this.L.hero.ski,
-      p = g.player.position;
-    if (this.state !== 'run' && this.state !== 'home') return;
+      p = g.player.position,
+      R = this.lift,
+      all = this.along[this.along.length - 1] - HOME;
+    R?.update(dt, true);
+    if (this.state !== 'run' && this.state !== 'base') return;
     /* something has put him somewhere else */ if (!S.on) return this.L.stop();
     this.goal?.wave(g.time);
-    const v = S.glide.speed;
+    const v = S.glide.speed,
+      n = R?.near(p.x, p.z),
+      at = !!n && n.d < 2.6 && v < 6 && n.s > 10 && n.s < R!.len - 30;
     this.hint = v > 1.5 ? this.hint - dt : Math.max(this.hint, v < 0.4 && this.told ? 1 : 0);
     if (this.hint < 0) this.told = true;
+    this.by = S.up !== null ? 'on' : at ? 'at' : '';
     this.panel();
-    if (g.input.pressed('KeyT') && !g.ui.blocking) return void this.up();
+    if (!g.ui.blocking) {
+      if (g.input.pressed('KeyT')) return void this.go(true);
+      if (g.input.pressed('KeyE')) {
+        if (S.up !== null) S.let();
+        else if (at && S.grab(R!)) {
+          this.state = 'base';
+          g.audio.play('cloth', { vol: 0.5 });
+        }
+      }
+    }
+    /* the rope ends: he lets go, stops and turns to the valley */ if (S.up !== null && S.up > R!.len - 7) {
+      S.let();
+      S.halt = true;
+      S.face = this.spotAt(14).yaw;
+      this.told = false;
+      this.hint = 6;
+    }
     const far = (i: number) => Math.hypot(this.line[i].x - p.x, this.line[i].z - p.z);
     for (let k = 0; k < 6 && this.i < this.line.length - 1 && far(this.i + 1) < far(this.i); k++) this.i++;
-    const all = this.along[this.along.length - 1] - HOME,
-      a = this.line[this.i - 1],
+    for (let k = 0; k < 6 && this.i > 1 && far(this.i - 1) < far(this.i); k++) this.i--;
+    const a = this.line[this.i - 1],
       yaw = Math.atan2(this.line[this.i].x - a.x, this.line[this.i].z - a.z),
       s = this.along[this.i - 1] + (p.x - a.x) * Math.sin(yaw) + (p.z - a.z) * Math.cos(yaw);
-    if (this.state === 'home') return;
+    if (S.up === null && s < OFF) {
+      /* at the top: from here it counts */ this.state = 'run';
+      this.t = S.top = S.falls = 0;
+      if (Math.abs(wrap(S.glide.way - yaw)) < 1 && S.face === null) S.halt = false;
+    }
+    if (this.state === 'base') {
+      if (s > all && S.up === null && v > 2) S.halt = true;
+      g.ui.meter(S.up === null ? null : ['Up the mountain'], S.up ?? 0, R!.len);
+      return;
+    }
     if (s > OFF) this.t += dt;
     if (s < all) return g.ui.meter([`${clock(this.t)}   ${Math.round(v * 3.6)} km/h`], Math.max(0, s), all);
-    this.state = 'home';
+    this.state = 'base';
     S.halt = true;
     this.done(S.top, S.falls);
-    this.panel();
   }
   /** Through the gate: his time and how fast he was. A time counts only for one who came down the run. */
   private done(top: number, falls: number) {
@@ -260,22 +316,21 @@ export class Slope extends Act {
       [`Fastest ${Math.round(top * 3.6)} km/h${falls ? `, ${falls} ${falls > 1 ? 'falls' : 'fall'}` : ''}. ${!was ? '' : d < 0 ? `Your best time, by ${(-d).toFixed(1)} seconds.` : `Your best is still ${clock(was.best)}.`}`],
     );
   }
+  /** the rope is in reach, or in his hands */ private by: '' | 'at' | 'on' = '';
   private panel() {
     const s = this.state,
-      as = s === 'home' || (s === 'run' && this.hint > 0) ? s + this.told : '';
+      open = s === 'base' ? this.by !== 'on' || this.hint > 0 : s === 'run' && this.hint > 0,
+      as = open ? `${s} ${this.by} ${this.told}` : '';
     if (as === this.shown) return;
     this.shown = as;
-    const again: [string, Pair][] = [
-      ['T', [s === 'home' ? 'Up again' : 'Start again at the top']],
-      ['X', ['Give back the skis']],
-    ];
-    this.L.ui.panel(
-      as
-        ? {
-            title: [this.info.title],
-            keys: this.told || s === 'home' ? again : [['A D', ['Turn']], ['W', ['Push off, crouch for speed']], ['S', ['Brake']], ['Space', ['Jump']], ...again],
-          }
-        : null,
-    );
+    const keys: [string, Pair][] =
+      this.by === 'on'
+        ? [['E', ['Let go of the rope']]]
+        : [
+            ...(this.told ? [] : ([['A D', ['Turn']], ['W', ['Push off, crouch for speed']], ['S', ['Brake']], ['Space', ['Jump']]] as [string, Pair][])),
+            ...(this.by ? ([['E', ['Take hold of the rope']]] as [string, Pair][]) : []),
+          ];
+    keys.push(['T', [s === 'base' ? 'To the top at once' : 'Start again at the top']], ['X', ['Give back the skis']]);
+    this.L.ui.panel(as ? { title: [this.info.title], keys } : null);
   }
 }

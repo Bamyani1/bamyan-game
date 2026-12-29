@@ -21,7 +21,10 @@ export class Powder {
   private vols = { ski_glide: 0, ski_carve: 0, wind_high: 0 };
   private hushed = 0;
   private beat = 0;
-  constructor(private g: Game) {}
+  /** `own`: the player, who hears the wind in his ears */ constructor(
+    private g: Game,
+    private own = true,
+  ) {}
   private get fx() {
     return this.g.vehicles.fx;
   }
@@ -91,7 +94,7 @@ export class Powder {
       hard = Math.max(edge * 0.85, beside, G.plough * 0.7);
     this.loop('ski_glide', on * clamp(flat / 2) * (0.1 + 0.55 * fast) * (1 - 0.4 * hard), 0.82 + 0.4 * fast, G.p, dt);
     this.loop('ski_carve', on * clamp(flat / 3) * hard * (0.35 + 0.65 * fast), 0.86 + 0.22 * fast, G.p, dt);
-    this.loop('wind_high', 0.75 * clamp((flat - 6) / 22) ** 1.4, 0.95 + 0.25 * fast, undefined, dt);
+    if (this.own) this.loop('wind_high', 0.75 * clamp((flat - 6) / 22) ** 1.4, 0.95 + 0.25 * fast, undefined, dt);
     this.hushed -= dt;
     if (beside > 0.55 && flat > 5 && on && this.hushed < 0) {
       this.hushed = 1.4;

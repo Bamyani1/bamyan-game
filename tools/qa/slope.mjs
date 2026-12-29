@@ -1,5 +1,5 @@
-// Skiing in the game itself: a robot takes the skis at the hut, comes down with real keys, goes up again, falls, gives the skis back and is thrown out by a wound.
-// BLIND=1 FAST=1 DARK=1 node tools/qa/slope.mjs <outdir> [down again fall home hurt]     with SHOTS=1 (no DARK) also pictures; on a computer with a graphics chip without all these
+// Skiing in the game itself: a robot takes the skis at the hut, rides the rope lift up, comes down with real keys, goes up again, falls, gives the skis back and is thrown out by a wound.
+// BLIND=1 FAST=1 DARK=1 node tools/qa/slope.mjs <outdir> [lift down again fall home hurt]     with SHOTS=1 (no DARK) also pictures; on a computer with a graphics chip without all these
 import { mkdirSync } from 'fs';
 import { launch } from './browser.mjs';
 const [, , dir = 'out', ...only] = process.argv, base = process.env.URL_BASE ?? 'http://localhost:5199', part = (n) => !only.length || only.includes(n);
@@ -33,7 +33,7 @@ const robot = ([most, sway = 0]) => {
     if (Math.abs(e) > 0.06) k.push(e > 0 ? 'KeyA' : 'KeyD'); if (v < most) k.push('KeyW'); else if (v > most + 3) k.push('KeyS'); hold(...k);
   }, 50);
 };
-const begun = () => until(() => { const A = __game.missions.life.cur; return A?.state === 'run' && +getComputedStyle(document.querySelector('.b-fade') ?? document.body).opacity < 0.05; }, 40);
+const begun = (s = 'run') => until((s) => { const A = __game.missions.life.cur; return A?.state === s && +getComputedStyle(document.querySelector('.b-fade') ?? document.body).opacity < 0.05; }, 40, s);
 try {
   await p.goto(`${base}/?qa`, { timeout: 120000 });
   await p.waitForFunction('window.__ready', null, { timeout: 400000 });
@@ -46,10 +46,17 @@ try {
   await nap(1);
   ok('the man at the hut offers skis', (await ev(() => __game.interact.current?.id)) === 'life-ski', JSON.stringify(await ev(() => [__game.interact.current?.id, __game.interact.current?.label]))); await shot('0-hut');
   await press('KeyE');
-  ok('he stands on skis at the top', !!(await begun())); let s = await look(); ok('snow lies', s.lie > 0.5 && s.ski && s.sticks, JSON.stringify(s)); await nap(0.6); await shot('1-top');
+  ok('he stands on skis at the foot of the lift', !!(await begun('base'))); let s = await look(); ok('snow lies', s.lie > 0.5 && s.ski && s.sticks, JSON.stringify(s)); await nap(3); await shot('1-foot');
+  if (part('lift')) {
+    const rope = () => ev(() => { const g = __game, A = g.missions.life.cur, S = g.missions.life.hero.ski, R = A.lift, n = R.near(g.player.position.x, g.player.position.z), P = g.player.position; return { up: S.up && +S.up.toFixed(1), len: +R.len.toFixed(1), d: +n.d.toFixed(2), v: +S.glide.speed.toFixed(1), rope: +R.v.toFixed(1), over: +(P.y - g.world.heightAt(P.x, P.z)).toFixed(2), y: +P.y.toFixed(1), keys: document.querySelector('.b-act')?.innerText?.replace(/\s+/g, ' ') }; });
+    ok('the rope is in reach', (await rope()).d < 2.6, JSON.stringify(await rope())); await press('KeyE'); await nap(1.2); await shot('1-hold'); await nap(2.5); let r = await rope(); ok('it pulls him', r.up > 20 && r.v > 6.5 && Math.abs(r.d - 0.37) < 0.15, JSON.stringify(r)); await shot('1-lift1');
+    let worst = 0, off = 0; for (let t = 0, n = 0; t < 180; t++) { await nap(1); r = await rope(); if (r.up === null) break; worst = Math.max(worst, Math.abs(r.over)); off = Math.max(off, Math.abs(r.d - 0.37)); if (t % 30 === 14 && n < 4) await shot(`1-lift${++n + 1}`); if (t % 20 === 0) console.log('  ', JSON.stringify(r)); }
+    ok('beside the rope and on the snow all the way', worst < 0.35 && off < 0.35, `${worst} ${off}`); await nap(5); s = await look(); r = await rope(); ok('at the top he lets go, stops and looks down the run', s.pos[1] > 378 && s.state === 'run' && s.t === 0 && r.v < 0.5, JSON.stringify([s, r, await ev(() => __game.missions.life.hero.ski.glide.yaw)])); await shot('1-lifted');
+  } else { await press('KeyT'); ok('T: at the top at once', !!(await begun())); }
+  await nap(0.6); await shot('1-top');
   if (part('down')) {
     await ev(robot, [40]); let n = 0, end = false;
-    for (let t = 0; t < 200; t += 0.5) { await nap(0.5); const q = await look(); if (t % 10 === 0) console.log(`  ${t} s`, q.pos.join(' '), q.meter); if (t && t % 9 === 0 && ++n < 6) await shot(`2-down${n}`); if (q.state === 'home') { end = true; break; } if (!q.cur) break; }
+    for (let t = 0; t < 200; t += 0.5) { await nap(0.5); const q = await look(); if (t % 10 === 0) console.log(`  ${t} s`, q.pos.join(' '), q.meter); if (t && t % 9 === 0 && ++n < 6) await shot(`2-down${n}`); if (q.state === 'base') { end = true; break; } if (!q.cur) break; }
     s = await look(); ok('down through the gate', end && s.best > 0, JSON.stringify({ ...s, rob: await ev(() => ({ off: +__rob.off.toFixed(1), top: +(__rob.top * 3.6).toFixed(0), jam: __rob.jam })), said: await ev(() => __said.slice(-1)) })); await shot('3-gate'); await nap(6); s = await look(); ok('he runs out before the road', s.ski && s.pos[0] < 1424, JSON.stringify(s.pos)); await shot('4-rest');
   }
   if (part('again')) { await press('KeyT'); ok('T brings him up again', !!(await begun())); s = await look(); ok('the clock is back at zero', s.t < 1.5 && s.pos[1] > 370, JSON.stringify(s)); await ev(robot, [15, 7]); for (let i = 1; i < 5; i++) { await nap(4.3); await shot(`5-turn${i}`); } s = await look(); ok('turns from side to side', s.falls === 0 && s.state === 'run' && s.pos[1] < 345, JSON.stringify([s.pos, s.top, s.meter])); await press('KeyT'); await begun(); }

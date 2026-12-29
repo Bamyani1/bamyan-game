@@ -7,6 +7,7 @@ import type { Rig } from '../actors/rig';
 import { HH, R } from '../actors/over';
 import { gear, type Gear } from './gear';
 import { Glide, wrap, type Want } from './glide';
+import type { Lift } from './lift';
 import { Powder } from './powder';
 import { Stance } from './stance';
 
@@ -14,6 +15,7 @@ const V = () => new THREE.Vector3(),
   a = V(),
   b = V(),
   c = V(),
+  d = V(),
   m = new THREE.Matrix4(),
   STILL = { x: 0, y: 0, z: 0, w: 1 },
   THINGS = SOLID | GROUP.PROP | GROUP.VEHICLE | GROUP.NPC | GROUP.FACE,
@@ -43,6 +45,8 @@ export class Ski {
   /** fastest so far, m/s; how often he fell */ top = 0;
   falls = 0;
   /** behind the finish: he stops by himself, unless W is held */ halt = false;
+  /** he stands and turns there by himself, until a key is pressed */ face: number | null = null;
+  /** the rope he holds: how far up his hands are, how fast he goes, and how far he still is from his place beside it */ private rope: { lift: Lift; s: number; v: number; gap: THREE.Vector2 } | null = null;
   private bodies: Bodies | null = null;
   private bag = new RAPIER.Capsule(0.4, 0.26);
   constructor(private h: Hero) {
@@ -71,6 +75,7 @@ export class Ski {
     this.off();
     this.on = true;
     this.lay = this.halt = false;
+    this.face = null;
     this.rest = this.hop = this.top = this.falls = 0;
     this.idle = 9;
     h.crouching = false;
@@ -89,6 +94,7 @@ export class Ski {
   off() {
     if (!this.on) return;
     const h = this.h;
+    this.let();
     this.on = false;
     this.gear?.drop();
     this.gear = null;
@@ -110,6 +116,43 @@ export class Ski {
     w.go = free && I.move.y > 0.4;
     w.brake = !free || I.move.y < -0.4 || (this.halt && !w.go);
     this.hop = free && I.pressed('Space') ? 0.16 : this.hop - dt;
+    if (this.rope && free && (I.pressed('Space') || I.pressed('KeyS'))) {
+      this.let();
+      this.hop = 0;
+    }
+    if (this.face === null) return;
+    const to = wrap(this.face - this.glide.yaw);
+    if (w.turn || w.go || Math.abs(to) < 0.04) this.face = null;
+    else if (this.glide.speed < 0.6) {
+      w.turn = clamp(to * 2.5, -1, 1);
+      w.brake = false;
+    }
+  }
+  /** Takes hold of the rope of a lift where he stands. */
+  grab(lift: Lift) {
+    const G = this.glide,
+      { s } = lift.near(G.p.x, G.p.z),
+      at = this.beside(lift, s, a);
+    if (!this.on || this.lies) return false;
+    this.face = null;
+    this.rope = { lift, s, v: Math.max(0, Math.cos(wrap(lift.way(s) - G.way)) * G.speed), gap: new THREE.Vector2(G.p.x - at.x, G.p.z - at.z) };
+    return true;
+  }
+  /** metres up the rope, null when he does not hold it */ get up() {
+    return this.rope && this.rope.s;
+  }
+  /** Lets go of it. */
+  let() {
+    this.rope?.lift.hold(this, 0, null);
+    this.rope = null;
+  }
+  /** Where he stands when his hands are there: a little behind them, and on the side of the run. */
+  private beside(lift: Lift, s: number, out: THREE.Vector3) {
+    const w = lift.way(s);
+    lift.spot(Math.max(0, s - 0.5), 0, out, true);
+    out.x += Math.cos(w) * 0.37;
+    out.z -= Math.sin(w) * 0.37;
+    return out;
   }
   /** One step of the body; true while he is on skis. */
   fixed(dt: number) {
@@ -137,13 +180,20 @@ export class Ski {
       Object.assign(w, { turn: 0, go: false, brake: false, hop: false });
     }
     if (h.down > 0) G.v.multiplyScalar(Math.exp(-3 * dt));
-    this.walls(dt);
+    const o = this.rope;
+    if (!o) this.walls(dt);
     h.g.world.end?.hold(h.g, G.p.x, G.p.z, G.v, 7);
-    a.copy(G.p);
-    G.step(dt, w);
+    const from = d.copy(G.p);
+    if (o) {
+      /* it slips through his hands until he is as fast */ o.v += clamp(o.lift.v - o.v, -6 * dt, 3.4 * dt);
+      o.s += o.v * dt;
+      o.gap.multiplyScalar(Math.exp(-3.5 * dt));
+      const at = this.beside(o.lift, o.s, a);
+      G.haul(dt, at.x + o.gap.x, at.z + o.gap.y, o.lift.way(o.s), o.v);
+    } else G.step(dt, w);
     this.top = Math.max(this.top, G.speed);
     h.p.copy(G.p);
-    h.velocity.subVectors(G.p, a).divideScalar(dt);
+    h.velocity.subVectors(G.p, from).divideScalar(dt);
     h.mx = h.velocity.x;
     h.mz = h.velocity.z;
     h.s = h.real = Math.hypot(h.mx, h.mz);
@@ -189,6 +239,7 @@ export class Ski {
       G = this.glide,
       way = b.copy(G.v).normalize().clone();
     this.falls++;
+    this.let();
     this.lay = true;
     h.velocity.copy(G.v).multiplyScalar(0.75);
     this.powder.burst(G.p, G.v, 1, 34);
@@ -236,12 +287,13 @@ export class Ski {
   pose(r: Rig, dt: number) {
     if (!this.on) return;
     if (this.lies) this.stance.end(r);
-    else this.stance.pose(r, this.glide, dt);
+    else this.stance.pose(r, this.glide, dt, !!this.rope);
   }
   posed(r: Rig, dt: number) {
     if (!this.on || !this.gear) return;
     const lies = this.lies;
     this.stance.wear(r, this.gear, lies);
+    if (this.rope) this.rope.lift.hold(this, this.rope.s, this.h.root.localToWorld(r.palm(1, a)));
     if (lies) this.powder.quiet();
     else this.powder.step(dt, this.glide, this.stance, this.h.root);
   }

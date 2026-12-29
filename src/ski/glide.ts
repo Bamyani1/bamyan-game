@@ -236,6 +236,23 @@ export class Glide {
     this.air = 0;
     this.load = 1 + into / 4;
   }
+  /** On a rope: it takes him towards `x, z` at `v` metres a second, `yaw` is the way it goes there. */
+  haul(dt: number, x: number, z: number, yaw: number, v: number) {
+    const e = (k: number) => 1 - Math.exp(-k * dt),
+      y0 = this.p.y;
+    this.rate += (clamp(wrap(yaw - this.yaw) * 4, -ROUND, ROUND) - this.rate) * e(9);
+    this.yaw = wrap(this.yaw + this.rate * dt);
+    this.air = this.hit = this.beat = 0;
+    this.push = this.fell = '';
+    this.thrown = false;
+    for (const k of ['across', 'plough', 'tuck', 'lean', 'scrape'] as const) this[k] -= this[k] * e(6);
+    this.snow = clamp(this.land.snow(x, z));
+    this.feel(e(16));
+    this.p.set(x, this.under(x, z), z);
+    this.vy = (this.p.y - y0) / dt;
+    this.v.set(Math.sin(yaw) * v, clamp(this.vy, -v, v), Math.cos(yaw) * v);
+    this.load = 1;
+  }
   /** Something solid: `nx, nz` points away from it. Gives how fast he ran into it. */
   bump(nx: number, nz: number) {
     const into = -(this.v.x * nx + this.v.z * nz);
