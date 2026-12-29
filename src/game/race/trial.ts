@@ -2,7 +2,7 @@ import type { Pair } from '../../core/read';
 import type { NpcModel, Vehicle } from '../../core/types';
 import { riding } from '../../horses';
 import type { Steed } from '../../horses/steed';
-import { gate, type Gate } from '../chapter2/props';
+import { gate, type Gate } from './arch';
 import type { Help } from '../guide';
 import { Run, Stop, type Mission } from '../run';
 import { vec, type Spot } from '../kit';
@@ -10,6 +10,7 @@ import { Act } from '../life/act';
 import type { Best } from '../free';
 import { Lap, type Course } from './course';
 import type { Body } from './field';
+import { Rivals, type Grid } from './rivals';
 /** 83.42 is 1:23.4 */
 export const clock = (t: number) => {
   const n = Math.round(t * 10);
@@ -43,7 +44,30 @@ export abstract class Trial extends Act {
   protected help: Help = {};
   protected how: Pair = ['Ride through every gate. Press T to start again.'];
   protected abstract lay(run: Run): Course;
+  /** What has to be loaded before anybody lines up. */ protected bring(): Promise<unknown> | null {
+    return null;
+  }
   /** Puts him in the saddle at the start. */ protected abstract saddle(run: Run, c: Course): Promise<Mount> | Mount;
+  /** Who races against him. */ protected rivals(_run: Run, _c: Course): Rivals | null {
+    return null;
+  }
+  /** How many people walk about during the round, 0 to 1. */ protected walkers = 0.35;
+  protected foes: Rivals | null = null;
+  protected grid: Grid = { gap: 8.5, side: 2 };
+  /** Money for the first, the second and the third. */ protected prize = [300, 150, 80];
+  /** Where he waits for the word: behind the others. */
+  protected spot0(c: Course) {
+    return this.foes ? Rivals.spot(c, this.grid, this.foes.of - 1) : c.line.at(c.start - 7);
+  }
+  /** Pays him for his place and says so. */
+  protected paid() {
+    const n = this.prize[this.foes!.place - 1] ?? 0;
+    this.L.pay(n);
+    return n ? `${n} afghani in prize money.` : 'Only the first three win money.';
+  }
+  protected get won() {
+    return this.times[this.info.id]?.won ?? 0;
+  }
   /** Every picture of the round. */ protected during(_run: Run, _c: Course, _lap: Lap, _dt: number) {}
   protected away(_run: Run) {}
   /** What stands over the bar. */ protected abstract line(lap: Lap, n: number): Pair;
@@ -123,7 +147,8 @@ export abstract class Trial extends Act {
     else m.car?.remove();
   }
   mount: Mount | null = null;
-  /** what he rode in the round he broke off */ private kept: Vehicle | undefined;
+  /** what he rode in the round he broke off */ protected kept: Vehicle | undefined;
+  /** where that stood, when it is already on its way to the start */ protected left: Spot | undefined;
   private async curtain(run: Run, to: 0 | 1) {
     this.black = true;
     await run.guard(this.g.ui.fade(to, 0.45));
@@ -139,14 +164,18 @@ export abstract class Trial extends Act {
     await this.curtain(run, 1);
     if (again) this.off(again);
     this.kept = again?.from ? again.car : undefined;
+    this.left = undefined;
     this.fell();
     g.vehicles.clearHeat();
     g.vehicles.heatEnabled = false;
     g.vehicles.setTraffic(0);
-    g.npcs.setAmbient(0.35);
+    g.npcs.setAmbient(this.walkers);
     P.heal(100);
-    const c = (this.course = this.lay(run)),
-      m = (this.mount = await run.guard(this.saddle(run, c)));
+    const wait = this.bring();
+    if (wait) await run.guard(wait);
+    const c = (this.course = this.lay(run));
+    this.foes = this.rivals(run, c);
+    const m = (this.mount = await run.guard(this.saddle(run, c)));
     if (R) R.waits = true;
     const yaw = c.line.at(c.start).yaw;
     P.camera.release();
@@ -189,6 +218,7 @@ export abstract class Trial extends Act {
     if (!m.horse) P.setControl(true);
     this.moving = true;
     this.away(run);
+    this.foes?.go();
     let on = true;
     await run.until((dt) => {
       this.t += dt;
@@ -218,6 +248,7 @@ export abstract class Trial extends Act {
         if (was !== undefined) g.ui.count(`${d < 0 ? '-' : '+'}${Math.abs(d).toFixed(1)}`, 1.3);
         if (on) mark();
       }
+      this.foes?.step(lap);
       this.during(run, c, lap, dt);
       bar();
       return false;
@@ -228,6 +259,8 @@ export abstract class Trial extends Act {
     g.ui.unmark('goal');
     g.ui.meter(null);
     run.goal(null);
+    this.foes?.finish();
+    if (this.foes?.place === 1) this.times[this.info.id].won = (this.times[this.info.id].won ?? 0) + 1;
     this.home(run);
     g.audio.music(null);
     await run.wait(2.6);
@@ -311,7 +344,7 @@ export abstract class Trial extends Act {
       r = W.near(this.spot.x, this.spot.z, 30).find((q) => q.look === look && q.hp > 0.5),
       own = this.kept ?? came ?? (v && (v.look ?? v.kind) === look && v.health > v.maxHealth * 0.5 ? v : r && W.car(r));
     if (v && v !== own) g.vehicles.exit();
-    const from = own ? { x: own.position.x, y: own.position.y, z: own.position.z, yaw: own.yaw } : undefined,
+    const from = this.left ?? (own ? { x: own.position.x, y: own.position.y, z: own.position.z, yaw: own.yaw } : undefined),
       car = own ?? lend();
     if (own) (own as Body).place(at.x, at.z, at.yaw);
     if (g.player.vehicle !== car) g.vehicles.enter(car);

@@ -30,6 +30,7 @@ Tile `(i, k)` covers `x0 = -2048 + 1024 i â€¦ x0 + 1024`, `z0 = -2048 + 1024 k â
 | `roads` | same fields as in `world.json`; `a`, `b` are these numbers. A road that goes on from the town uses the town's node at the edge (within 4 m) and starts at that very point and height |
 | `rivers`, `bridges`, `points`, `walls` | same fields as in `world.json`; a bridge may have `cut`: metres without railing at its four corners, where another road meets it |
 | `places` | `{ n, d, x, z, t, src }`: name, name in Dari, spot, tags, and where the name comes from (`osm:node/123`) |
+| `tracks` | the hidden race track, `tools/geo/race_track.py`: like a road, class `raceway`, last point = first point. `way`: the way there from the highway, x and z every 2 m. Not in `roads`: no traffic, no walkers, no way is found over it and the map does not draw it |
 
 ### `<i>_<k>.bin`
 
@@ -60,6 +61,7 @@ The whole valley in one small file, shown wherever a tile is not loaded. zlib of
 `far_height.bin` holds the measured heights. The game makes them taller while it loads (`src/world/range.ts`): 32 % of all that stands above 200 m is added, from 400 m outside the tiles on, in full from 4.2 km on. The crest behind the cliff rises from 1,660 to about 2,120 m over the town (8 to 10 degrees above the bazaar), Koh-e Baba from 2,510 to 3,250 m. Town, tiles, roads and the edges of the tiles keep their ground.
 
 - `tools/geo/far_marks.py <public/data>` marks what can be seen of the taller mountains. Run it after `height3.py` and `valley.py`; it has the same numbers as `range.ts`.
+- `tools/geo/race_track.py <public/data>` levels the ground of the race track around the mountain north of the Red City, once, after `valley.py`. Its line is `race_track.json`; for another line take the tiles, `light.bin` and `valley.json` from before it first. It stops when a yard wall of the map is in the way. `world/racetrack.ts` answers where on it a spot is (`world.tracks`).
 - What is seen between 4.2 and 30 km is drawn every 40 to 50 m (80 m beyond 17 km), but only along the lines they make against the sky and each other (`crests` in `range.ts`), and only where a bump is over 0.0024 rad seen from the town (`BUMP` and `need` in `terrain.ts`). Everywhere else the picture of the slopes gives the shape. Keep the count low: 45,000 more triangles in view made the Mac miss single pictures on the plateau, although the mean cost was the same. The camera draws as far as 60 km: ridges south of the town stand 26 to 42 km away.
-- `range.jpg`: light and shade of the crags on the northern range from a Sentinel-2 picture of 18 October 2020 (`tools/geo/range_detail.py`).
+- `range.jpg`: the range behind the cliff (upper half) and Koh-e Baba (lower half) from Sentinel-2 pictures of 2020 (`tools/geo/range_detail.py`). Red is light and shade of the crags on 18 October, green is how long the snow lies (31 May, 15 June, 5 July). `RANGE` in `terrain.ts` holds the same two boxes.
 - Past 4 km the air of a clear day thickens more slowly on these mountains (`AIR` in `core/engine.ts`); in rain, fog and dust it is as thick as elsewhere.

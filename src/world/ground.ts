@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import type { Game, System } from '../core/types';
-import { noise } from '../core/noise';
+import { four, fourPicture, noise } from '../core/noise';
 import { joinRivers, riverStrip, Strip } from './strips';
 import { here } from '../city';
 /** Road surfaces and river water, draped over the terrain. */
-const NOISE = noise('gn');
+const NOISE = noise('gn'),
+  FOUR = fourPicture();
 const shape = (s: Strip) => {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(s.p, 3));
@@ -40,6 +41,7 @@ export function create(g: Game): System {
       m.userData.snow = m.userData.tracks = true;
       m.customProgramCacheKey = () => 'road'; /* tar and earth are one program: Chrome on a Mac keeps fewer than a hundred (see core/plain.ts) */
       m.onBeforeCompile = (s) => {
+        s.uniforms.tFour = { value: FOUR };
         s.uniforms.uPaved = { value: paved ? 1 : 0 };
         s.uniforms.uDust = { value: here.id === 'bamyan' ? 0.72 : 0.5 };
         /* more wheels, less earth on the tar */ s.vertexShader = s.vertexShader
@@ -51,33 +53,35 @@ export function create(g: Game): System {
         s.fragmentShader = s.fragmentShader
           .replace(
             '#include <common>',
-            `#include <common>\nvarying vec2 vE; varying vec3 vRw; varying vec2 vRu; uniform float gWet, uPaved, uDust; uniform vec4 gSnow; float tSmooth=0., rH=0., pud=0.; ${NOISE} float gs(vec2 p){ p=mod(p,vec2(509.,521.)); return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
-          /* loose stones: x how much of one is here, y its shade. No two alike, and the rows they come from are bent until nobody sees them */ vec2 stones(vec2 p,float dens){ p+=vec2(gn(p*.23+7.),gn(p.yx*.21+3.))*2.6; vec2 c=floor(p),f=fract(p)-.5; float h=gs(c+.7), tn=gs(c+9.); if(h<1.-dens) return vec2(0.,tn); float r=.09+.27*gs(c+5.)*gs(c+11.), a=tn*6.28; f-=(vec2(gs(c+3.),gs(c+1.7))-.5)*(1.-2.3*r); f=vec2(f.x*cos(a)+f.y*sin(a),(f.y*cos(a)-f.x*sin(a))*1.45); return vec2(1.-smoothstep(.7,1.,length(f)/r+.2*sin(atan(f.y,f.x)*3.+h*60.)),tn); } ${BUMP}`,
+            `#include <common>\nvarying vec2 vE; varying vec3 vRw; varying vec2 vRu; uniform float gWet, uPaved, uDust; uniform vec4 gSnow; float tSmooth=0., rH=0., pud=0., flat_=0.; ${four('gq')} float gs(vec2 p){ p=mod(p,vec2(509.,521.)); return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
+          /* loose stones: x how much of one is here, y its shade. No two alike, and the rows they come from are bent until nobody sees them */ vec2 stones(vec2 p,float dens){ vec2 c=floor(p),f=fract(p)-.5; float h=gs(c+.7), tn=gs(c+9.); if(h<1.-dens) return vec2(0.,tn); float r=.09+.27*gs(c+5.)*gs(c+11.), a=tn*6.28; f-=(vec2(gs(c+3.),gs(c+1.7))-.5)*(1.-2.3*r); f=vec2(f.x*cos(a)+f.y*sin(a),(f.y*cos(a)-f.x*sin(a))*1.45); return vec2(1.-smoothstep(.7,1.,length(f)/r+.2*sin(atan(f.y,f.x)*3.+h*60.)),tn); } ${BUMP}`,
           )
           .replace(
             '#include <map_fragment>',
             `#include <map_fragment>
-          float d=length(cameraPosition-vRw); float n=gn(vRw.xz*.6)*.6+gn(vRw.xz*2.7)*.4; float big=gn(vRw.xz*.05); float conc=step(3.,vE.y); float e=vE.y-4.*conc;
-          if(uPaved>.5){ float ax=abs(vRu.x), hw=ax/max(e,.02), nr=1.-smoothstep(45.,130.,d); float wide=step(3.4,hw); float tr=exp(-pow((ax-1.)/.36,2.))+wide*exp(-pow((ax-2.65)/.38,2.)); tr*=.55+.45*gn(vec2(vRu.x*2.,vRu.y*.16));
-          vec3 dust=vec3(.315,.25,.18)*(.7+.55*n); float du=smoothstep(.62,1.04,e+(n-.5)*.7+(big-.5)*.4)+(.1+.3*smoothstep(.35,.8,big)*n)*(1.-.7*tr)+.1*smoothstep(.45,.75,gn(vRw.xz*vec2(.22,.31)+7.)); du+=smoothstep(.0,.28,1.-vE.x)*(.45+.7*n); /* a film of earth over the tar, thinner where wheels run, deep at the sides and where the tar ends */
-          { float cx=(gn(vec2(vRu.y*.035,9.))-.5)*7.; float ct=exp(-pow((abs(vRu.x-cx)-.75)/.13,2.))*smoothstep(.55,.7,gn(vec2(vRu.y*.021,4.)))*(.4+.6*gn(vRu*vec2(3.,.7))); du+=.22*ct*nr; } /* tyres that came in from the side with earth on them */
-          vec3 tar=mix(vec3(dot(diffuseColor.rgb,vec3(.333))),diffuseColor.rgb,.45)*vec3(1.,.985,.96)*(.47+.16*big); tar*=1.-.2*tr; /* worn wheel paths */ gSnowK.w=.96-.91*smoothstep(-.12,.42,tr-.34+(n-.5)*.75+(big-.5)*.5)*mix(1.,.55,step(.4,gSnow.z)); /* wheels keep their paths free of snow */
-          vec2 pc=floor(vec2(vRu.x/2.7+.5,vRu.y/5.5)), pf=fract(vec2(vRu.x/2.7+.5,vRu.y/5.5)); float ph=gs(pc+3.1), pw=.5-.22*gs(pc+9.), pl=.5-.3*gs(pc+5.); vec2 pe=vec2(pw,pl)-abs(pf-.5)-(gn(vRw.xz*3.)-.5)*.05; float inP=(1.-conc)*step(.84,ph)*smoothstep(0.,.02,min(pe.x,pe.y*2.)); float rim=(1.-conc)*step(.84,ph)*smoothstep(.045,.0,abs(min(pe.x,pe.y*2.)-.01)); tar=mix(tar,tar*mix(.55,.8,gs(pc+1.)),inP); tar*=1.-.45*rim*nr; /* repaired squares with a tar edge */
-          if(conc>.5){ vec2 sc=vec2(vRu.x/4.5,vRu.y/4.6), si=floor(sc), sf=min(fract(sc),1.-fract(sc))*vec2(4.5,4.6); float sh=gs(si+2.3); vec3 slab=vec3(.47,.42,.345)*(.84+.2*sh+.16*n+.1*big)*(.75+.8*dot(diffuseColor.rgb,vec3(.333))); slab*=1.-.1*tr;
-            float jw=.012+.02*gn(vRw.xz*1.7), jt=1.-smoothstep(jw*.5,jw+d*.0012,min(sf.x,sf.y)); slab*=1.-.46*jt*(1.-smoothstep(40.,130.,d)); slab*=1.-.16*smoothstep(.5,0.,min(sf.x,sf.y))*n; tar=slab; du*=.45; } /* poured slabs with open joints */
-          vec2 cq=vRw.xz+.5*vec2(gn(vRw.xz*1.3),gn(vRw.zx*1.3+4.))+.09*vec2(gn(vRw.xz*9.),gn(vRw.zx*9.+4.)); float ck=smoothstep(.978,.996,1.-abs(gn(cq*.3)*2.-1.))*smoothstep(.45,.6,gn(vRw.xz*.21+5.))*(.5+.5*gn(vRw.xz*5.)); tar*=1.-.5*ck*nr; /* sealed cracks */
-          float oil=smoothstep(.69,.83,gn(vRw.xz*1.15+11.))*(exp(-pow((e-.8)/.16,2.))*.8+.35*exp(-ax*ax)); tar*=1.-.5*oil; float spl=smoothstep(.76,.81,gn(vRw.xz*.34+51.)+.05*(n-.5))*smoothstep(.45,.7,e)*nr; tar*=1.-.5*spl; /* water thrown out before the doors */ tSmooth=clamp(.5*tr+.45*inP+.8*oil+.6*ck*nr+1.6*spl,0.,1.6)*(1.-clamp(du,0.,1.));
-          diffuseColor.rgb=mix(tar,dust,clamp(du*uDust,0.,.92)*.88); { float so=smoothstep(.8,1.02,e+(n-.5)*.3); vec2 sn=stones(vRw.xz*8.,.6*so+.02); float st=sn.x*(1.-smoothstep(16.,45.,d)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.27,.24,.205)*(.6+.8*sn.y),st*.8); rH=st*.014-.02*smoothstep(.74,.8,gn(vRw.xz*.5+31.))*so; } }
-          else { float ax=abs(vRu.x+(gn(vec2(vRu.y*.05,3.))-.5)*.5), nr=1.-smoothstep(20.,55.,d); float rut=exp(-pow((ax-.82)/.34,2.)); float mid_=1.-smoothstep(.18,.5,ax+(n-.5)*.5); float loose=smoothstep(.62,.95,e+(n-.5)*.35);
-          float wb=smoothstep(.55,.75,gn(vec2(vRu.y*.03,1.)))*rut; gSnowK.w=.96-.66*smoothstep(.2,.65,rut+(n-.5)*.4); rH=(-.045*rut+.03*mid_+.012*wb*sin(vRu.y*9.+gn(vRw.xz*1.5)*2.)+.014*gn(vRw.xz*7.)+.02*loose*gn(vRw.xz*13.))*nr;
-          diffuseColor.rgb*=(.8+.34*n)*vec3(1.02,1.,.94); vec3 pale=vec3(.36,.295,.215)*(.86+.28*gn(vRw.xz*3.1)); diffuseColor.rgb=mix(diffuseColor.rgb,pale,(.2+.6*rut)*(.6+.5*big)); diffuseColor.rgb*=1.-.13*wb*(.5+.5*sin(vRu.y*9.+gn(vRw.xz*1.5)*2.))*nr;
-          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.175,.09)*(.7+.6*n),mid_*.42*smoothstep(.4,.65,gn(vRw.xz*.09+8.))); /* dry weeds along the middle */ { float vg=smoothstep(.7,.98,e+(n-.5)*.45); diffuseColor.rgb*=1.-.16*smoothstep(.4,.62,e)*(1.-vg); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.19,.17,.085)*(.65+.7*gn(vRw.xz*5.)),vg*.6*smoothstep(.35,.6,gn(vRw.xz*.13+2.))); } /* verge: thrown up earth, then weeds */
-          vec2 sn=stones(vRw.xz*9.,.5*loose+.08*mid_+.05); float st=sn.x*nr; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.28,.245,.2)*(.6+.8*sn.y),st*.8); rH+=st*.012;
-          float pot=smoothstep(.74,.8,gn(vRw.xz*.42+31.))*(1.-loose); diffuseColor.rgb*=1.-.2*pot*nr; rH-=.03*pot*nr; pud=smoothstep(.735,.775,gn(vRw.xz*.42+31.)+.05*rut)*smoothstep(.25,.7,gWet)*(1.-loose); }
+          float d=length(cameraPosition-vRw); float nf=1.-smoothstep(45.,130.,d); vec4 A=gq(vRw.xz*.075), B=gq(vRw.xz*.5), C=gq(vRw.xz*1.3), D=gq(vRw.xz*2.9), E=nf>0.?gq(vRw.xz*7.3):vec4(.5), Y=gq(vec2(vRu.y*.032,vRu.y*.0041)); /* noises of every width, four in one look each; Y runs along the road */ float n=B.x*.6+D.x*.4, big=A.x; float fresh=step(7.,vE.y), conc=step(3.,vE.y)*(1.-fresh); float e=vE.y-4.*conc-8.*fresh, tl=dot(diffuseColor.rgb,vec3(.333)), grain=clamp((tl-mix(.309,.164,uPaved))*3.+.5,0.,1.), st; vec4 R=gq(vec2(vRu.x*1.8,vRu.y*.1+big*3.)); st=R.x; /* grain: how high this spot stands, so that dust lies between the stones; st: long streaks that wheels and wind draw */
+          if(uPaved>.5){ float ax=abs(vRu.x), hw=ax/max(e,.02), nr=nf; float wide=step(3.4,hw); float tr=exp(-pow((ax-1.)/.36,2.))+wide*exp(-pow((ax-2.65)/.38,2.)); tr*=.55+.45*R.y;
+          vec3 dust=vec3(.335,.268,.188)*(.74+.45*n); float du=smoothstep(.66,1.03,e+(n-.5)*.42+(st-.5)*.5+(big-.5)*.3)+(.12+.3*smoothstep(.35,.8,big)*n+.28*smoothstep(.5,.9,st))*(1.-.75*tr); du+=smoothstep(.0,.28,1.-vE.x)*(.45+.7*n); /* a film of earth over the tar, thinner where wheels run, deep at the sides and where the tar ends */
+          { float cx=(Y.x-.5)*7.; float ct=exp(-pow((abs(vRu.x-cx)-.75)/.13,2.))*smoothstep(.55,.7,Y.y)*(.4+.6*D.w); du+=.22*ct*nr; } /* tyres that came in from the side with earth on them */
+          vec3 tar=vec3(1.06,.99,.89)*mix(.164,tl,.72-.3*tr)*(.68+.2*big)*(.86+.28*st); tar*=1.-.17*tr; /* worn wheel paths */ gSnowK.w=.96-.91*smoothstep(-.12,.42,tr-.34+(n-.5)*.75+(big-.5)*.5)*mix(1.,.55,step(.4,gSnow.z)); /* wheels keep their paths free of snow */
+          vec2 pc=floor(vec2(vRu.x/2.7+.5,vRu.y/5.5)), pf=fract(vec2(vRu.x/2.7+.5,vRu.y/5.5)); float ph=gs(pc+3.1), pw=.5-.22*gs(pc+9.), pl=.5-.3*gs(pc+5.); vec2 pe=vec2(pw,pl)-abs(pf-.5)-(D.y-.5)*.05; float inP=(1.-conc)*step(.84,ph)*smoothstep(0.,.02,min(pe.x,pe.y*2.)); float rim=(1.-conc)*step(.84,ph)*smoothstep(.045,.0,abs(min(pe.x,pe.y*2.)-.01)); tar=mix(tar,tar*mix(.55,.8,gs(pc+1.)),inP); tar*=1.-.45*rim*nr; /* repaired squares with a tar edge */
+          if(conc>.5){ vec2 sc=vec2(vRu.x/4.5,vRu.y/4.6), si=floor(sc), sf=min(fract(sc),1.-fract(sc))*vec2(4.5,4.6); float sh=gs(si+2.3); vec3 slab=vec3(.42,.372,.3)*(.84+.2*sh+.16*n+.1*big)*(.75+.8*dot(diffuseColor.rgb,vec3(.333))); slab*=1.-.1*tr;
+            float jw=.012+.02*D.z, jt=1.-smoothstep(jw*.5,jw+d*.0012,min(sf.x,sf.y)); slab*=1.-.46*jt*(1.-smoothstep(40.,130.,d)); slab*=1.-.16*smoothstep(.5,0.,min(sf.x,sf.y))*n; tar=slab; du*=.45; } /* poured slabs with open joints */
+          float ck=smoothstep(.42,.58,A.y); if(ck>0.&&nr>0.) ck*=smoothstep(.978,.996,1.-abs(gq((vRw.xz+.5*C.yz+.1*E.yz)*.3).x*2.-1.))*(.5+.5*E.w); tar*=1.-.5*ck*nr; /* sealed cracks */
+          float line=0.; if(fresh>.5){ float px=max(fwidth(vRu.x),.004); tar=vec3(.047,.047,.05)*(.8+.4*(.5*E.w+.5*gq(vRw.xz*31.).x)*nr+.12*big)*(1.-.22*exp(-pow((ax-1.2)/1.1,2.))); tar*=1.-.25*(1.-smoothstep(.012,.012+px,ax))*nr; /* two lanes of a paver meet in the middle */
+            line=step(.5,e)*smoothstep(.09+px,.09,abs(hw-.42-ax)); tar=mix(tar,vec3(.6,.59,.55)*(.86+.2*n),line*(.93-.25*smoothstep(.62,.8,E.x))); du=(smoothstep(.93,1.05,e+(n-.5)*.09)+smoothstep(.0,.28,1.-vE.x))*(.6+.5*n)+.05*big; ck=0.; inP=0.; }
+          float oil=(1.-fresh)*smoothstep(.69,.83,C.w)*(exp(-pow((e-.8)/.16,2.))*.8+.35*exp(-ax*ax)); tar*=1.-.5*oil; float spl=(1.-fresh)*smoothstep(.76,.81,B.z+.05*(n-.5))*smoothstep(.45,.7,e)*nr; tar*=1.-.5*spl; /* water thrown out before the doors */ tSmooth=clamp(.5*tr+.45*inP+.8*oil+.6*ck*nr+1.6*spl,0.,1.6)*(1.-clamp(du,0.,1.));
+          float q=clamp(du*uDust,0.,1.); q=mix(q,smoothstep(grain-.34,grain+.34,q*1.5-.25),nr)*.92; float lip=mix(-9.,ax-hw+.34,smoothstep(.1,.2,e))+(C.x-.5)*.6+(E.x-.5)*.3; /* metres past the broken edge of the tar */ tar*=1.-.5*(1.-conc-fresh)*nr*exp(-pow((lip+.03)/.06,2.)); q=max(q,smoothstep(-.02,.03,lip)*(1.-conc-fresh)*.95); flat_=max(q*.75,conc*.7); diffuseColor.rgb=mix(tar,dust*mix(1.,.62+.76*grain,nr),q); { float so=smoothstep(.8+.18*fresh,1.02+.06*fresh,e+(n-.5)*.3*(1.-.7*fresh)); vec2 sn=vec2(0.); if(d<45.) sn=stones(vRw.xz*8.+C.yz*2.6,.6*so+.02); float sh=sn.x*(1.-smoothstep(16.,45.,d)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.27,.24,.205)*(.6+.8*sn.y),sh*.8); rH=sh*.014-.02*smoothstep(.74,.8,B.y)*so; } }
+          else { float ax=abs(vRu.x+(Y.z-.5)*.5), nr=1.-smoothstep(20.,55.,d); float rut=exp(-pow((ax-.82)/.34,2.)); float mid_=1.-smoothstep(.18,.5,ax+(n-.5)*.5); float loose=smoothstep(.62,.95,e+(n-.5)*.35);
+          float wb=smoothstep(.55,.75,Y.w)*rut; gSnowK.w=.96-.66*smoothstep(.2,.65,rut+(n-.5)*.4); rH=(-.045*rut+.03*mid_+.012*wb*sin(vRu.y*9.+C.x*2.)+.014*E.x+.02*loose*E.y)*nr;
+          diffuseColor.rgb=mix(vec3(tl)*vec3(1.13,.99,.82),diffuseColor.rgb,.35)*(.8+.3*n); float comb=gq(vec2(vRu.x*7.,vRu.y*.16)).x; vec3 pale=vec3(.42,.35,.262)*(.8+.2*n+.2*comb)*mix(1.,.8+.4*grain,nr); diffuseColor.rgb=mix(diffuseColor.rgb,pale,clamp((.3+.6*rut+.35*(st-.5))*(.7+.4*big),0.,.9)); /* trodden pale, combed along the way */ diffuseColor.rgb*=1.-.13*wb*(.5+.5*sin(vRu.y*9.+C.x*2.))*nr;
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.175,.09)*(.7+.6*n),mid_*.42*smoothstep(.4,.65,A.z)); /* dry weeds along the middle */ { float vg=smoothstep(.7,.98,e+(n-.5)*.45); diffuseColor.rgb*=1.-.16*smoothstep(.4,.62,e)*(1.-vg); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.19,.17,.085)*(.65+.7*E.z),vg*.6*smoothstep(.35,.6,A.w)); } /* verge: thrown up earth, then weeds */
+          vec2 sn=vec2(0.); if(nr>0.) sn=stones(vRw.xz*9.+C.yz*2.6,.5*loose+.08*mid_+.05); float sh=sn.x*nr; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.28,.245,.2)*(.6+.8*sn.y),sh*.8); rH+=sh*.012;
+          float pot=smoothstep(.74,.8,B.y)*(1.-loose); diffuseColor.rgb*=1.-.2*pot*nr; rH-=.03*pot*nr; pud=smoothstep(.735,.775,B.y+.05*rut)*smoothstep(.25,.7,gWet)*(1.-loose); }
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.075,.062,.045),pud*.85); rH*=1.-pud; /* rain stands in the holes */
-          diffuseColor.a=smoothstep(.18,.72,vE.x+(n-.5)*.5*(1.-step(.995,vE.x)))*(1.-smoothstep(300.,430.,d));`,
+          diffuseColor.a=smoothstep(.18,.72,vE.x+((n-.5)*.5+(grain-.5)*.55*(1.-smoothstep(25.,80.,d)))*(1.-step(.995,vE.x)))*(1.-smoothstep(300.,430.,d));`,
           )
-          .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n if(rH!=0.) normal=bump(normal,rH);')
+          .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal=normalize(mix(normal,nonPerturbedNormal,flat_)); if(rH!=0.) normal=bump(normal,rH);')
           .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor*=.5; material.specularF90=.35;')
           .replace(
             '#include <roughnessmap_fragment>',

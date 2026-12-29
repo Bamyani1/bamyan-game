@@ -439,6 +439,7 @@ if (part('wolf') || only === 'wolf2')
       const g = window.__game,
         T = g.npcs.ambient.talks,
         L = g.missions.life;
+      L.pack.take();
       await q.until(() => L.pack.wolf, 30);
       const from = q.said.length;
       let on = null;

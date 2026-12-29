@@ -23,6 +23,7 @@ interface Spot {
   /** driven away or wrecked */ gone: boolean;
   hide: boolean;
   /** times moved along the row to find room */ tries: number;
+  /** set by hand in a yard, where no other car may stand */ sure: boolean;
   /** tile of the valleys it stands in */ tile?: number;
   /** what is tied on its roof (loads.ts), none: -1 */ load?: number;
 }
@@ -66,10 +67,9 @@ const STANDS = [
 ];
 /** Places that need more free space than the usual 5.5 m. */
 const ROOM: Record<string, number> = { bakery_oven: 8 };
-/** The Surf that always waits by the road west of the gate of the hero's home: x, z, heading. */
-const HOME_SURF: [number, number, number] = [-661, -583.6, 1.61];
-/** The buggy a few metres behind it. */
-const HOME_BUGGY: [number, number, number] = [-670, -583.4, 1.61];
+/** The Surf and the buggy in the yard of the hero's home, both turned to the gate, so that straight on is the way out: x, z, heading. */
+const HOME_SURF: [number, number, number] = [-640.6, -571, -2.85];
+const HOME_BUGGY: [number, number, number] = [-637.4, -572.2, -2.51];
 /** Places kept free on request: x, z, radius. */
 export const KEEP: [number, number, number][] = [];
 /** The square of 10 m a place lies in, as one number: this is asked for every person at every step. */
@@ -229,7 +229,7 @@ export class ParkedRows {
     const put = (x: number, z: number, yaw: number, kind: VehicleKind, onRoad: number, gap = 0.5) => !!this.put(x, z, yaw, kind, onRoad, gap);
     {
       const s = this.seed,
-        e = this.put(...HOME_SURF, 'hilux', 0, 0.5, 'surf');
+        e = this.put(...HOME_SURF, 'hilux', 0, 0.5, 'surf', true);
       this.seed = s;
       if (e) {
         e.hex = SURF_BLUE;
@@ -237,7 +237,7 @@ export class ParkedRows {
         e.dust = 0.3;
       }
       this.seed = 37;
-      const o = this.put(...HOME_BUGGY, 'hilux', 0, 0.5, 'buggy');
+      const o = this.put(...HOME_BUGGY, 'hilux', 0, 0.5, 'buggy', true);
       this.seed = s;
       if (o) {
         o.hex = SPECS.buggy.colors[1];
@@ -413,7 +413,7 @@ export class ParkedRows {
             0.35,
           );
   }
-  private put(x: number, z: number, yaw: number, kind: VehicleKind, onRoad: number, gap = 0.5, look: Look = this.x.models.vary(kind, this.rnd())): Spot | null {
+  private put(x: number, z: number, yaw: number, kind: VehicleKind, onRoad: number, gap = 0.5, look: Look = this.x.models.vary(kind, this.rnd()), /** a place set by hand, inside a yard */ sure = false): Spot | null {
     const W = this.x.g.world,
       R = this.x.roads;
     const S = SPECS[look],
@@ -421,7 +421,8 @@ export class ParkedRows {
       hl = S.size[2] / 2,
       s = Math.sin(yaw),
       c = Math.cos(yaw);
-    if (!W.isClear(x, z, 3) || W.slopeAt(x, z) > 0.2 || W.wetAt(x, z) > 0.4) return null;
+    if (!sure && !W.isClear(x, z, 3)) return null;
+    if (W.slopeAt(x, z) > 0.2 || W.wetAt(x, z) > 0.4) return null;
     for (const a of [-1, 0, 1])
       for (const b of [-1, 0, 1]) {
         const px = x + s * (hl + 0.35) * a + c * (hw + 0.2) * b,
@@ -431,8 +432,8 @@ export class ParkedRows {
     const own = W.nearestRoad(x, z, 12, 3);
     if (own && own.dist < own.road.w / 2 - onRoad) return null;
     for (const m of this.mouths) if (Math.hypot(m[0] - x, m[1] - z) < m[2] + hl * 0.6) return null;
-    for (const m of KEEP) if (Math.hypot(m[0] - x, m[1] - z) < m[2] + hl * 0.4) return null;
-    for (const [n, a] of W.anchors) if (Math.hypot(a.x - x, a.z - z) < (ROOM[n] ?? 5.5) + hl * 0.4) return null;
+    if (!sure) for (const m of KEEP) if (Math.hypot(m[0] - x, m[1] - z) < m[2] + hl * 0.4) return null;
+    if (!sure) for (const [n, a] of W.anchors) if (Math.hypot(a.x - x, a.z - z) < (ROOM[n] ?? 5.5) + hl * 0.4) return null;
     const box = (k: Spot) => {
       if (k.ok === 2) return false;
       const T = SPECS[k.look],
@@ -489,6 +490,7 @@ export class ParkedRows {
         gone: false,
         hide: false,
         tries: 0,
+        sure,
       };
     Car.rest(this.x, S, x, z, yaw, p, q);
     e.m.compose(p, q, one);
@@ -632,7 +634,7 @@ export class ParkedRows {
         else if (!s.car) continue;
       }
       if (d > SHOW + 40 && !s.car) continue;
-      s.hide = !W.isClear(s.x, s.z, 3);
+      s.hide = !s.sure && !W.isClear(s.x, s.z, 3);
       if (s.car) {
         const c = s.car;
         if (c.gone) {
