@@ -1460,7 +1460,7 @@ export class Car implements Vehicle {
     const big = clamp(S.mass / 1500, 0.45, 1.8);
     if (!asleep && this.onGround > 0) {
       const wet = this.surface === 'water',
-        amt = wet ? 1 : GRIP[this.surface][2];
+        amt = wet ? 1 : Math.max(GRIP[this.surface][2], this.surface === 'asphalt' ? 0 : 0.55 * this.drift.on);
       this.dustAcc +=
         dt *
         (V * (1.5 + this.skid * 2.2) + this.skid * this.throttle * 22) *
@@ -1534,7 +1534,7 @@ export class Car implements Vehicle {
       else this.dustAcc = Math.min(this.dustAcc, 1);
     }
     if (D < 110 && this.drift.on > 0.3 && this.skid > 0.3 && this.onGround > 0.3 && this.surface === 'asphalt' && this.x.g.sky.wet < 0.3) {
-      /* burnt rubber */ this.tyreAcc += dt * this.skid * (this.drift.spot ? 34 : 14 + V * 1.1);
+      /* burnt rubber */ this.tyreAcc += dt * this.skid * (this.drift.spot ? 44 : 26 + V * 1.3);
       while (this.tyreAcc > 1) {
         this.tyreAcc -= 1;
         const h = this.hubs[this.nw - 1 - ((Math.random() * 2) | 0)];
