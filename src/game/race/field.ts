@@ -106,7 +106,7 @@ export const RIDERS: Rider[] = [
 export type Racer = Rider & {
   v: Vehicle;
   s: number;
-  ai: { mode: 'flee'; points: [number, number][]; speed: number; race: { grip: number; lane: number } };
+  ai: { mode: 'flee'; points: [number, number][]; speed: number; race: { grip: number; lane: number; wide?: number } };
   flat: boolean;
 };
 export type Body = Vehicle & { place(x: number, z: number, yaw: number): void; who: number };
