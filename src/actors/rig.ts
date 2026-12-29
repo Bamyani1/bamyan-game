@@ -669,6 +669,22 @@ export class Rig {
       this.refk(h, -1);
     });
   }
+  /** 0 to 1 for somebody who sits in thick trousers: hands that rest on his thighs lie on the cloth, not in it. */ laps = 0;
+  private onThighs() {
+    const { mp, key, bs } = this;
+    for (const s of ['L', 'R'] as const) {
+      const h = key[`${s}_Hand`],
+        way = sB.fromArray(mp, key[`${s}_Calf`] * 3).sub(sA.fromArray(mp, key[`${s}_Thigh`] * 3)),
+        out = sC.fromArray(mp, h * 3).sub(sA),
+        t = Math.max(0, Math.min(1, out.dot(way) / way.lengthSq())),
+        far = out.addScaledVector(way, -t).length(),
+        need = 0.131 * bs;
+      if (far < 0.02 || far >= need) continue;
+      const to = sT[0].fromArray(mp, h * 3).addScaledVector(out, ((need - far) / far) * this.laps);
+      this.solve(key[`${s}_UpperArm`], key[`${s}_Forearm`], h, to);
+      this.refk(h, -1);
+    }
+  }
   private overLegs() {
     if (this.folded) for (const m of this.full) m.geometry = this.folded.by.get(m.geometry) ?? m.geometry;
   }
@@ -1215,6 +1231,7 @@ export class Rig {
     if (fours || this.four > 0) this.paws(dt, fours);
     for (let i = 0; i < 2; i++) if (this.footW[i] > 0.01) this.rest(i);
     if (this.folded || this.lapW) this.handsOn(dt);
+    if (this.laps > 0.01) this.onThighs();
     if (this.handW[0] > 0.01) this.limb('L', this.handT[0], this.handW[0]);
     if (this.handW[1] > 0.01) this.limb('R', this.handT[1], this.handW[1]);
     if (T && !coarse && this.own > 0.01) this.loosely(v);
