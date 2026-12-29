@@ -4,6 +4,7 @@ Needs bpy, shapely, mapbox_earcut. PEEK=1: no baking.
 Then: finish.mjs build/utopia.glb utopia.glb '{"tex":{"*":{"col":"utopia_col.png","arm":"utopia_arm.png"}},"skip":["glass","lampglass","rim","tyre","disc","alloy","steer","reflector"]}'"""
 import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from skin import *
+import cockpit as CP
 from mathutils import Euler
 reset()
 M=dict(paint=mat("paint",(.62,.05,.02),.16,.25),paintline=mat("paintline",(.62,.05,.02),.16,.25),carbon=mat("carbon",(.014,.014,.016),.22,.3),black=mat("black",(.012,.012,.013),.4),void=mat("void",(.006,.006,.006),.95),mesh=mat("mesh",(.045,.045,.048),.4,.6),
@@ -238,11 +239,13 @@ I=bucket(.37)+bucket(-.37);z=0
 I+=[box("fl",(0,-.25,.15),(1.5,1.55,.02),M["void"]),box("tunnel",(0,-.2,.30),(.19,1.25,.24),fb,.04,3),box("spine",(0,-.42,.445),(.13,.62,.05),sv_,.02,2,(.12,0,0)),box("bulk",(0,.50,.53),(1.10,.05,.70),fb,.02,2,(-.16,0,0)),box("fire",(0,-1.22,.42),(1.5,.03,.56),fb)]
 arc=np.linspace(-.66,.66,19)
 I+=[loft("dash",[[(x,-1.20+.10*(x/.66)**2,.735),(x,-1.0+.05*(x/.66)**2,.755),(x,-.86,.752),(x,-.815,.735),(x,-.80,.69),(x,-.83,.60),(x,-.90,.52)] for x in arc],le),loft("dasht",[[(x,-.835,.757),(x,-.812,.747),(x,-.800,.722),(x,-.806,.712)] for x in arc],sv_)]
-stk=[(0,-.795,.655),(.17,.05,.20)];I+=[box("stack",(0,-.79,.635),(.30,.05,.17),sv_,.018,2,(-.25,0,0)),box("stack2",(0,-.755,.515),(.12,.05,.14),sv_,.018,2,(-.35,0,0)),cyl("start",(0,-.735,.525),(0,-.722,.530),.022,M["refr"],16)]
-for k in range(4): I+=[cyl("dial",(-.105+k*.07,-.772,.675),(-.105+k*.07,-.762,.677),.028,sv_,18),cyl("dialf",(-.105+k*.07,-.763,.677),(-.105+k*.07,-.760,.677),.023,M["black"],18)]
-for x in (.62,.05,-.05,-.62): I+=[cyl("vent",(x,-.90,.785),(x,-.835,.800),.036,M["carbon"],16),cyl("ventr",(x,-.838,.799),(x,-.826,.802),.039,sv_,16),cyl("ventf",(x,-.828,.801),(x,-.825,.802),.030,M["void"],16)]
-I+=[box("clus",(.37,-.80,.735),(.30,.12,.09),sv_,.03,3)]
-for s in (1,-1): I+=[cyl("gauge",(.37+s*.068,-.745,.738),(.37+s*.068,-.728,.742),.056,sv_,22),cyl("gaugef",(.37+s*.068,-.730,.742),(.37+s*.068,-.7265,.7425),.049,M["black"],22)]
+stk=[(0,-.795,.655),(.17,.05,.20)];I+=[box("stack",(0,-.79,.635),(.30,.05,.17),sv_,.018,2,(.25,0,0)),box("stack2",(0,-.755,.505),(.12,.05,.15),sv_,.018,2,(.35,0,0)),cyl("starr",(0,-.735,.512),(0,-.7285,.5144),.026,M["black"],24),cyl("start",(0,-.735,.512),(0,-.7225,.5166),.021,M["refr"],24)]
+for x in (.62,.05,-.05,-.62): I+=[cyl("vent",(x,-.90,.785),(x,-.835,.800),.036,M["carbon"],16),cyl("ventr",(x,-.838,.799),(x,-.826,.802),.039,sv_,16),cyl("ventf",(x,-.828,.801),(x,-.825,.802),.030,M["void"],16),box("vsl",(x,-.823,.803),(.058,.006,.004),sv_),box("vsl",(x,-.823,.803),(.004,.006,.058),sv_),cyl("vkn",(x,-.826,.802),(x,-.817,.804),.006,sv_,12)]
+M["thread"]=mat("seat_thread",(.55,.42,.30),.6);W=CP.frame((.37,-.52,.665),22);c_,p_=CP.aim((.37,0,.845),W,.168,.60,-.725);F=CP.frame(c_,p_);PAN=[(c_,p_,0)]
+I+=CP.put([CP.pad("clus",CP.slot(.300,.100,.045),-.085,-.030,le,.010)]+[q for t in (1,-1) for q in (CP.at(CP.ring("gauge",.0615,.0085,-.055,.010,sv_,48),t*.069,0),CP.at(CP.ring("gaugr",.0535,.0022,-.004,.0125,M["refl"],48),t*.069,0),cyl("gaugb",(t*.069,0,-.060),(t*.069,0,-.0015),.0590,M["black"],32))]+[CP.shell("gm",CP.slot(.030,.046,.006),.0025,-.02,.004,sv_),CP.pad("gmb",CP.slot(.027,.043,.005),-.02,-.0015,M["black"],.001)],F)
+S=CP.frame((0,-.7690,.655),14.3);PAN.append((S@Vector((0,.034,.003)),14.3,0))
+I+=CP.put([q for i in range(4) for x in (-.1005+i*.067,) for q in (CP.at(CP.ring("dial",.0310,.0045,-.01,.0090,sv_,32),x,.034),cyl("dialf",(x,.034,-.01),(x,.034,.0015),.0290,M["black"],24))]+[q for i in range(5) for q in CP.knob(-.100+i*.050,-.034,.0125,.016,sv_,M["black"])]+[cyl("tog",(-.075+i*.050,-.062,0),(-.075+i*.050,-.058,.020),.0032,sv_,8,.0024) for i in range(4)],S)
+I+=[box("gap",(t*.803,-.915,.450),(.02,.32,.62),fb) for t in (1,-1)]+CP.stalks(W,sv_,le)+CP.door(1,.782,-.66,.42,sv_,sv_,M["black"],.066)+CP.door(-1,-.782,-.66,.42,sv_,sv_,M["black"],.066)+[tube("thr",[(x,-.8005,.677) for x in arc],.0011,M["thread"],6)]
 I+=[box("gate",(0,-.34,.505),(.075,.095,.012),sv_,.004,2,(.12,0,0)),cyl("gl",(0,-.34,.50),(0,-.352,.615),.0065,sv_,10),lens("knob",(0,-.353,.630),.021,.021,.027,sv_,14,8),cyl("lk",(-.03,-.34,.475),(.03,-.34,.475),.016,sv_,12),tube("lk2",[(.0,-.34,.485),(.0,-.18,.455),(.0,.05,.44)],.009,sv_,8)]
 for s in (1,-1): I+=[box("kick",(s*.69,-.985,.385),(.42,.02,.47),fb),box("sill",(s*.79,-.24,.150),(.18,1.46,.02),M["void"]),box("card",(s*.80,-.24,.50),(.035,1.12,.42),fb,.015,2),box("cardl",(s*.782,-.24,.56),(.02,.80,.16),le,.008,2),box("arm",(s*.755,-.16,.52),(.06,.50,.045),sv_,.02,2)]
 for k,x in enumerate((.27,.37,.45)): I+=[box("pedal",(x,-1.05,.30),(.05,.012,.09),sv_,.004,1,(-.5,0,0))]
@@ -301,7 +304,7 @@ for s in (1,-1):
 if C:
     c=join(C,"cal");a=c.data.attributes.new("nn","FLOAT_VECTOR","CORNER");a.data.foreach_set("vector",np.array([tuple(q.vector) for q in c.data.corner_normals],"f").ravel())
     q=np.array([tuple(k.vector) for k in b.data.corner_normals],"f");a=b.data.attributes.new("nn","FLOAT_VECTOR","CORNER");a.data.foreach_set("vector",q.ravel());b=join([b,c],"body");normals(b)
-sheet(b,RES:=1024);st=steering((.37,-.52,.665+LIFT),.165,math.radians(-68),mat("steer",(.03,.03,.03),.6))
+sheet(b,RES:=1024);U=Matrix.Translation((0,0,LIFT));st=CP.wheel(CP.utopia_wheel(M),U@W,[(U@c,p,y) for c,p,y in PAN])
 if os.environ.get("BLEND"): bpy.ops.wm.save_as_mainfile(filepath=os.environ["BLEND"])
 if not os.environ.get("PEEK"):
     bake_wear(b,"utopia",RES,.35,amount=.5,fine=3);drawline("utopia",RES,.6)

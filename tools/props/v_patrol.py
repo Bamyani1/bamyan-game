@@ -3,6 +3,7 @@ Three skins (walls, bonnet, cabin) are cut like the one of the Utopia (skin.py).
 PEEK=1: no baking. Then: finish.mjs build/patrol.glb patrol.glb '{"tex":{"*":{"col":"patrol_col.png","arm":"patrol_arm.png"}},"skip":["glass","lampglass","rim","tread","tyre","reflector","headlight","hubs","steer","axle","spring","shock","rod"]}'"""
 import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from skin import *
+import cockpit as CP
 reset()
 M=dict(paint=mat("paint",(.45,.40,.29),.2,.25),paintline=mat("paintline",(.45,.40,.29),.2,.25),black=mat("plastic",(.022,.022,.023),.62),steel=mat("barsteel",(.016,.016,.017),.5,.2),void=mat("void",(.006,.006,.006),.95),rubber=mat("rubber",(.012,.012,.012),.7),
  glass=mat("glass",(.012,.016,.017),.04,0,.52),lampglass=mat("lampglass",(.6,.63,.65),.04,0,.12),lamp=mat("headlight",(.82,.84,.86),.14),tail=mat("taillight",(.46,.014,.012),.18),ind=mat("indicator",(.80,.26,.03),.2),back=mat("reverse",(.75,.75,.75),.2),
@@ -272,12 +273,14 @@ def bucket(x):
 I+=bucket(.38)+bucket(-.38)
 I+=[box("bench",(0,.86,.680),(1.34,.50,.17),le,.05,3,(.08,0,0)),box("bbk",(0,1.17,.985),(1.34,.14,.58),le,.05,3,(-.26,0,0)),*[box("bhr",(x,1.27,1.32),(.27,.08,.15),le,.03,3,(-.2,0,0)) for x in (.38,-.38)],
  box("carpet",(0,.0,FL),(1.60,2.05,.02),fb),box("tun",(0,-.42,.56),(.30,1.05,.22),fb,.05,3),box("cons",(0,.04,.66),(.24,.46,.22),fb,.03,2),box("lid_",(0,.06,.782),(.235,.36,.04),le,.015,2),
- box("dash",(0,-.965,1.075),(1.47,.42,.10),fb,.035,3),box("dash2",(0,-.865,.965),(1.46,.24,.16),fb,.04,3),box("dash3",(0,-.900,.850),(1.45,.22,.14),li,.04,3),box("hood",(.38,-.825,1.130),(.42,.24,.065),fb,.028,3),box("stack",(0,-.780,.905),(.30,.10,.30),fb,.020,2,(-.20,0,0)),box("radio",(0,-.735,.985),(.20,.012,.062),M["rubber"],.004,1,(-.20,0,0)),box("radio2",(0,-.752,.905),(.20,.012,.050),M["void"],.004,1,(-.20,0,0)),
- box("glove",(-.42,-.758,.880),(.42,.018,.13),li,.012,2),box("grab",(-.42,-.742,1.000),(.34,.030,.028),fb,.010,2),box("clus",(.38,-.752,1.080),(.34,.012,.10),M["void"],.010,2,(-.25,0,0)),box("fire",(0,-1.10,.75),(1.60,.03,.62),fb),box("lfl",(0,1.68,.635),(1.30,.98,.02),fb),box("lbk",(0,1.36,.60),(1.36,.03,.30),fb)]
+ box("dash",(0,-.965,1.075),(1.47,.42,.10),fb,.035,3),box("dash2",(0,-.865,.965),(1.46,.24,.16),fb,.04,3),box("dash3",(0,-.900,.850),(1.45,.22,.14),li,.04,3),box("stack",(0,-.780,.905),(.30,.10,.30),fb,.020,2,(.20,0,0)),box("radio",(0,-.745,.985),(.202,.014,.066),M["rubber"],.004,1,(.20,0,0)),box("radio2",(0,-.729,.905),(.20,.012,.050),M["void"],.004,1,(.20,0,0)),*[box("rsl",(0,-.722,.905+q),(.19,.006,.004),fb,0,1,(.20,0,0)) for q in (-.014,0,.014)],
+ box("glove",(-.42,-.758,.880),(.42,.018,.13),li,.012,2),box("grab",(-.42,-.742,1.000),(.34,.030,.028),fb,.010,2),box("fire",(0,-1.10,.75),(1.60,.03,.62),fb),box("lfl",(0,1.68,.635),(1.30,.98,.02),fb),box("lbk",(0,1.36,.60),(1.36,.03,.30),fb)]
+W=CP.frame((.38,-.535,1.115),24);c_,p_=CP.aim((.38,-.04,1.48),W,.190,.66,-.742);F=CP.frame(c_,p_);PAN=[(c_,p_,0),((0,-.7365,.9865),11.5,0)]
+I+=CP.put([CP.shell("hood",CP.slot(.392,.142,.026),.013,-.17,.046,fb,.30),CP.pad("hback",CP.slot(.368,.118,.016),-.03,-.0015,M["void"],.001)]+[CP.at(CP.ring("grg",r+.0035,.0035,-.004,.004,M["rubber"],40),x,y) for x,y,r in ((-.0505,.002,.0455),(.0505,.002,.0455),(-.1385,-.010,.029),(.1385,-.010,.029))],F)+CP.stalks(W,fb,M["rubber"])
 for x in (.70,.115,-.115,-.70): I+=[box("vent",(x,-.742,1.035),(.12,.02,.055),M["rubber"],.010,2)]+[box("vslat",(x,-.730,1.035+q),(.10,.006,.005),li) for q in (-.014,0,.014)]
-for k in range(3): I+=[cyl("knob",(-.065+k*.065,-.745,.845),(-.065+k*.065,-.722,.850),.021,fb,14)]
+for k in range(3): I+=[cyl("knob",(-.065+k*.065,-.722,.842),(-.065+k*.065,-.696,.847),.021,M["rubber"],20,.018),box("kmk",(-.065+k*.065,-.695,.856),(.003,.003,.012),li)]
 for x,y,h,r in ((.02,-.42,.20,.024),(-.075,-.36,.14,.019)): I+=[cyl("lev",(x,y,.66),(x,y+.03,.66+h),.008,M["silver"],8),cyl("boot",(x,y,.655),(x,y+.006,.715),.050,M["rubber"],12,.014),cyl("kn",(x,y+.028,.645+h),(x,y+.036,.685+h),r,fb,12,r*.8)]
-I+=[box("dend",(t*.765,-.915,1.075),(.13,.19,.11),fb,.02,2) for t in (1,-1)]+[cyl("col",(.38,-.80,1.02),(.38,-.56,1.105),.030,fb,12),box("colb",(.38,-.70,1.045),(.10,.18,.09),fb,.025,2,(.33,0,0)),*[box("ped",(x,-.99,.60),(.055,.014,.080),M["rubber"],.004,1,(-.5,0,0)) for x in (.27,.37,.46)]]
+I+=[box("dend",(t*.765,-.915,1.075),(.13,.19,.11),fb,.02,2) for t in (1,-1)]+[*[box("ped",(x,-.99,.60),(.055,.014,.080),M["rubber"],.004,1,(-.5,0,0)) for x in (.27,.37,.46)]]
 for s in (1,-1):
     for y,l in ((-.315,.92),(.575,.76)): I+=[box("card",(s*.822,y,.835),(.030,l,.56),li,.012,2),box("cards",(s*.804,y+.02,.900),(.020,l*.75,.20),le,.010,2),box("ar",(s*.785,y+.03,.835),(.070,l*.50,.055),fb,.018,2),box("pock",(s*.795,y,.625),(.05,l*.70,.13),fb,.012,2),box("pull",(s*.800,y-l*.28,.965),(.022,.10,.028),M["silver"],.007,2)]
     I+=[box("lside",(s*.76,1.70,.90),(.05,.95,.50),li,.015,2),box("wb",(s*.62,1.53,.76),(.27,.90,.28),fb,.04,2),box("visor",(s*.37,-.500,1.712),(.32,.13,.014),li,.006,2,(-.42,0,0))]
@@ -368,7 +371,7 @@ SH=[(.50*s,1.02,z+d,.60*s,R-.04,z+d*1.25,w,0,.92,.52) for s,z,d,w in ((1,Zf,-.17
 link("coil",[coil(.066,.0105,7)],CO)
 link("shock",[lx((0,0,0),(1,0,0),.036,mt["shk"],14)],SH);link("rod",[lx((0,0,0),(1,0,0),.013,mt["rod"],8)],[(*q[3:6],*q[:3],q[6],q[8],0,.40) for q in SH]+[(.60,R-.045,Zf-.16,-.60,R-.045,Zf-.16,4,1,1,1),(.40,.62,Zf+.13,-.56,R+.06,Zf+.11,1,0,.95,1),(.42,.68,Zr-.17,-.56,R+.06,Zr-.12,3,0,.95,1)])
 link("arm",[lx((0,0,0),(1,0,0),.030,mt["ax"],10)],[(.44*s,.50,z,.50*s,R-.02,y,w,0,.86,1) for s,z,y,w in ((1,Zf-1.0,Zf,0),(-1,Zf-1.0,Zf,1),(1,Zr+.92,Zr,2),(-1,Zr+.92,Zr,3))]+[(-.13,.50,Zf-1.25,-.22,R+.01,Zf-.14,1,0,.66,1),(-.08,.50,.02,-.10,R+.01,Zr+.14,3,0,.57,1)])
-sheet(b,RES:=1024);st=steering((.38,-.535,1.115+LIFT),.190,math.radians(-66),mat("steer",(.03,.03,.03),.6));st.data.transform(Matrix.Rotation(math.pi,4,"Z"))
+sheet(b,RES:=1024);U=Matrix.Translation((0,0,LIFT));st=CP.wheel(CP.patrol_wheel(M),U@W,[(U@Vector(c),p,y) for c,p,y in PAN])
 if not os.environ.get("PEEK"): bake_wear(b,"patrol",RES,.40,amount=.5,ao_dist=.35,fine=3);drawline("patrol",RES)
 al=[b,st]+apart(b,{"lamps":(1,(0,0,0),(1,0,0),0,(0,0,0),3)})+V+LK;sel(al);bpy.ops.export_scene.gltf(filepath=OUT+"/patrol.glb",use_selection=True,export_format="GLB",export_yup=True,export_apply=True,export_animations=False,export_extras=True,export_materials="EXPORT",export_normals=True)
 for o in al: print("PART",o.name,ntri(o),[round(x,3) for x in o.location],[round(x,2) for v in bb(o) for x in v])

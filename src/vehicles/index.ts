@@ -9,7 +9,7 @@ import { POWER } from './beam';
 import { Points, ROOF, type Special } from './special';
 import { Car, type Ctx } from './car';
 import { DOORS, OPEN } from './doors';
-import { Dash } from './cabin';
+import { Dash } from './gauges';
 import { Tank } from './fuel';
 import { Fx } from './fx';
 import { Models, Visual } from './model';

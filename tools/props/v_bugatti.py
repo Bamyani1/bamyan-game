@@ -2,6 +2,7 @@
 Then: finish.mjs build/bugatti.glb bugatti.glb '{"tex":{"*":{"col":"bugatti_col.png","arm":"bugatti_arm.png"}},"skip":["glass","lampglass","rim","tread","tyre","disc","alloy","steer"]}'"""
 import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from lib import *
+import cockpit as CP,numpy as np
 bpy.ops.wm.open_mainfile(filepath=W+"/raw/chiron.blend",use_scripts=False)
 M=dict(
  paint=mat("paint",(.05,.22,.52),.16,.2),carbon=mat("carbon",(.012,.012,.014),.2,.25),silver=mat("silver",(.72,.73,.74),.2,1),black=mat("black",(.012,.012,.013),.45),mesh=mat("mesh",(.05,.05,.052),.4,.6),
@@ -94,13 +95,23 @@ def bucket(x):
     for s in (1,-1): L+=[box("w",(x+s*.215,y-.02,b+.045),(.075,.50,.12),fb,.03,2,(.10,0,0)),box("w2",(x+s*.205,y+.27,b+.30),(.075,.13,.48),fb,.03,2,(-.32,0,0))]
     return L
 I=bucket(.37)+bucket(-.37)
-I+=[box("floor",(0,-.25,.15+z),(1.5,1.55,.02),M["void"]),box("tunnel",(0,-.2,.30+z),(.19,1.25,.26),fb,.04,3),box("spine",(0,-.52,.50+z),(.13,.62,.09),fb,.03,2,(.35,0,0)),box("dash",(0,-1.0,.655+z),(1.46,.46,.13),fb,.05,3),box("dash2",(0,-.83,.60+z),(1.40,.16,.16),le,.05,3),
- box("cluster",(.37,-.80,.705+z),(.34,.15,.075),fb,.03,2),box("fire",(0,-1.22,.42+z),(1.5,.03,.56),fb),box("back",(0,.52,.62+z),(1.36,.05,.95),fb,.02,2,(-.16,0,0))]
+M["thread"]=mat("seat_thread",(.62,.30,.13),.6);W=CP.frame((.37,-.52,.665+z),22);EYE=(.37,-.04,.895);c_,p_=CP.aim(EYE,W,.172,.62,-.745);F=CP.frame(c_,p_);PAN=[(c_,p_,0)];arc=np.linspace(-.72,.72,25);bow=lambda x:(x/.72)**2
+I+=[box("floor",(0,-.25,.15+z),(1.5,1.55,.02),M["void"]),box("tunnel",(0,-.2,.30+z),(.19,1.25,.26),fb,.04,3),box("fire",(0,-1.22,.42+z),(1.5,.03,.56),fb),box("back",(0,.52,.62+z),(1.36,.05,.95),fb,.02,2,(-.16,0,0)),
+ CP.band("dash",arc,lambda x:[(-1.24+.10*bow(x),.770),(-1.05+.06*bow(x),.787),(-.90,.784),(-.825,.770),(-.802,.750)],fb),CP.band("dashl",arc,lambda x:[(-.803,.751),(-.797,.746),(-.795,.740),(-.800,.735)],sv),
+ CP.band("dashm",arc,lambda x:[(-.800,.737),(-.775,.718),(-.766,.690),(-.776,.645),(-.815,.590)],le),CP.band("dashu",arc,lambda x:[(-.812,.594),(-.88,.55),(-.99,.50)],fb),tube("thr",[(x,-.7785,.7235) for x in arc],.0011,M["thread"],6)]
+I+=CP.put([CP.shell("hood",CP.slot(.340,.134,.058),.011,-.10,.028,fb,.20),CP.shell("hoodl",CP.slot(.316,.110,.047),.0025,-.02,.010,sv),CP.pad("hback",CP.slot(.316,.110,.047),-.020,-.0015,M["void"],.001),CP.ring("hring",.0545,.0045,-.004,.0075,sv,48)]+[CP.at(CP.shell("hscr",CP.slot(.088,.074,.018),.0022,-.004,.003,M["black"]),t*.103,0) for t in (1,-1)],F)
+S=CP.frame((0,-.732,.652),38);I+=CP.put([CP.pad("blade",CP.slot(.058,.226,.027),-.045,0,sv,.005),CP.pad("bladei",CP.slot(.046,.214,.022),-.01,.0012,M["black"],.0008)]+[q for y in (.076,.0255,-.025,-.0755) for q in CP.knob(0,y,.0185,.017,sv,M["void"])],S)
+PAN+=[(S@Vector((0,y,.0142)),38,0) for y in (.076,.0255,-.025,-.0755)]
+con=[(-.70,.560,.060),(-.60,.540,.066),(-.45,.528,.078),(-.20,.520,.088),(.10,.520,.090),(.36,.535,.092)]
+I+=[CP.loft("console",[[(t*w,y,h-q) for t,w,q in ((-1,w,.18),(-1,w,.018),(-1,w-.018,0),(1,w-.018,0),(1,w,.018),(1,w,.18))] for y,h,w in con],fb),*[tube("rail",[(t*(w-.010),y,h+.001) for y,h,w in con],.0035,sv,8) for t in (1,-1)]]
+I+=CP.put([CP.pad("gate",CP.slot(.052,.120,.024),-.01,.003,sv,.002),CP.pad("lever",CP.slot(.030,.060,.013),-.01,.034,le,.008,.003),CP.pad("levt",CP.slot(.022,.040,.010),.030,.0375,sv,.002)],CP.frame((0,-.44,.528),84))+CP.put([CP.pad("tray",CP.slot(.100,.200,.030),-.01,.002,le,.002)],CP.frame((0,-.06,.520),90))
+for t in (1,-1): I+=CP.put(CP.vent(CP.slot(.150,.036,.016),sv,M["void"]),CP.frame((t*.575,-.764,.690),4))+CP.door(t,t*.782,-.66,.44,sv,sv,M["black"])
+I+=CP.stalks(W,fb,sv)
 for s in (1,-1): I+=[box("card",(s*.80,-.24,.50+z),(.035,1.12,.42),fb,.015,2),box("arm",(s*.765,-.16,.52+z),(.07,.55,.055),le,.02,2)]
 # what else would show the back of the shell: the upper part of the doors, the sides of the foot room, the shelf under the windscreen
 for s in (1,-1): I+=[box("upper",(s*.838,-.24,.765),(.02,1.12,.14),fb,.006,2,(0,s*.36,0)),box("kick",(s*.69,-1.03,.45),(.02,.38,.60),fb)]
 I.append(box("shelf",(0,-1.09,.745),(1.84,.42,.11),fb,.03,3))
-I.append(tube("cbar",[(0,-.72,.68+z),(0,-.45,.56+z),(0,-.05,.46+z),(0,.30,.50+z),(0,.43,.72+z),(0,.40,.98+z)],.012,sv,8,res=6))
+I.append(tube("cbar",[(0,.06,.468+z),(0,.20,.475+z),(0,.34,.53+z),(0,.43,.72+z),(0,.40,.98+z)],.012,sv,8,res=6))
 # a round lens in each square tube of the headlamps; the model has only a flat plate there
 def patches(o,name):
     ns=[m.name for m in o.data.materials];bm=bmesh.new();bm.from_mesh(o.data);todo={f for f in bm.faces if ns[f.material_index]==name};C=[]
@@ -137,8 +148,7 @@ I+=[again(o,-.045,M["void"],False) for o in wing]   # the floor of the hollow it
 wing+=[again(o,-.012,M["gloss"],True) for o in wing];I+=wing[len(wing)//2:]
 moving(wing,1);moving(legs,2);I+=legs
 b=join(body+I,"body");print("body",ntri(b),bb(b));uvatlas(b)
-sm=mat("steer",(.012,.012,.013),.5);bpy.ops.mesh.primitive_torus_add(major_segments=48,minor_segments=10,major_radius=.17,minor_radius=.0125);rim_=bpy.context.object;setm(rim_,sm)
-st=join([rim_,cyl("h",(0,0,-.03),(0,0,.012),.042,sm,24)]+[box("s",(math.cos(t)*.1,math.sin(t)*.1,-.004),(.14,w,.012),sm,.004,2,(0,0,t)) for t,w in((-.12,.026),(math.pi+.12,.026),(math.pi/2,.034))],"steering_wheel");smooth(st);st.rotation_euler=(math.radians(-68),0,0);st.location=(.37,-.52,.665+z)
+st=CP.wheel(CP.bugatti_wheel(M),W,PAN)
 if not os.environ.get("NOBAKE"): bake_wear(b,"bugatti",1024,.35,amount=.5,ao_dist=.35,fine=3)
 mv=apart(b,{"wing":(1,(0,1.93,.86),(1,0,0),42,(0,.03,.165),0),"legs":(2,(0,1.93,.86),(1,0,0),0,(0,.03,.165),0)})
 export(OUT+"/bugatti.glb",[b,st]+mv+V)

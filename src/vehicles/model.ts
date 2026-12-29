@@ -100,7 +100,7 @@ const HOOK = (glass: boolean) => (s: THREE.WebGLProgramParametersWithUniforms) =
       float hl=vn(vec3(vL.x*7.,vL.y*260.+vL.z*22.,vL.z*3.)+7.)*vn(vL*vec3(2.,9.,1.7)+3.); bc=mix(bc,vec3(.5,.49,.46),smoothstep(.62,.74,hl)*.26*(1.-kept)); /* hairline scratches */
       float cp=vn(vL*150.)*vn(vL*31.+5.), hitk=max(smoothstep(.5,.24,vL.y),smoothstep(1.75,2.1,vL.z)*smoothstep(.9,.6,vL.y)); bc=mix(bc,vec3(.13,.085,.055),smoothstep(.70,.76,cp+.16*hitk)*.8*(1.-kept)); /* stone chips: a few millimetres, on the nose and along the sills */ }
     ${SURFACE.colour}
-    if(!gl_FrontFacing&&kd!=7.&&kd!=11.){ bc=vL.y>.38?vec3(.30,.27,.23)*(.8+.3*nz):vec3(.03); vDust*=.2; } /* the back of a panel seen from inside: lining */
+    if(!gl_FrontFacing&&kd!=7.&&kd!=11.){ bc=vL.y>.38?(kept>.5?vec3(.034,.032,.031):vec3(.30,.27,.23))*(.8+.3*nz):vec3(.03); vDust*=.2; } /* the back of a panel seen from inside: lining */
     float cav=1.; /* dust lies in the shade of seams and hollows too */
     #ifdef USE_ROUGHNESSMAP
       cav=mix(1.,texture2D(roughnessMap,vRoughnessMapUv).r,vC.a);
@@ -118,6 +118,7 @@ const HOOK = (glass: boolean) => (s: THREE.WebGLProgramParametersWithUniforms) =
     #ifdef USE_ROUGHNESSMAP
     gAO=mix(1.,mix(texture2D(roughnessMap,vRoughnessMapUv).r,1.,.25*kept),vC.a);
     #endif
+    if(kept>.5&&kd==5.){ roughnessFactor=mix(.8,.52,step(.1,max(vC.r,vC.g))); gAO=mix(.55,gAO,.3*vC.a); } /* leather and cloth: the picture is too coarse for what is seen from a hand's breadth */
     if(kept>.5&&vM.z>.5&&vM.z<1.5) roughnessFactor=.5; /* the coat under the varnish (paint.ts) */
     roughnessFactor=mix(mix(mix(mix(roughnessFactor,1.,vDust),.62,vMud),.95,vSnow),.95,vB.w); roughnessFactor=clamp(roughnessFactor,.05,1.);`,
     )
@@ -162,6 +163,7 @@ export interface Wheel {
   axis: THREE.Vector3;
   up: THREE.Vector3;
   r: number;
+  /** gauges in the model: for each panel its place, how far it looks up and to his left */ panels?: number[];
 }
 export class Models {
   riders!: Riders;
@@ -614,7 +616,8 @@ export class Models {
       rel(so).decompose(pos, q, sc);
       const ps = this.merge(meshes(so, new THREE.Matrix4().makeTranslation(-pos.x, -pos.y, -pos.z)), []);
       if (ps[0]) {
-        wheel = { part: ps[0], pos: pos.clone(), ...tilt(ps[0].geo[0]) };
+        const use = so.userData.use as number[] | undefined;
+        wheel = { part: ps[0], pos: pos.clone(), ...tilt(ps[0].geo[0]), panels: Array.isArray(use) ? use : undefined };
       }
     }
     const links: Model['links'] = [];

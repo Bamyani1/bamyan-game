@@ -2,6 +2,7 @@
 Then: finish.mjs build/urus.glb urus.glb '{"tex":{"*":{"col":"urus_col.png","arm":"urus_arm.png"}},"skip":["glass","lampglass","rim","tread","tyre","disc","bolt","steer"]}'"""
 import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from lib import *
+import cockpit as CP,numpy as np
 reset();src=imp(W+"/raw/urus.glb")
 for m in bpy.data.materials: m.name="src_"+m.name
 LIFT,R,TW,RIM,TR=.10,.407,.30,.297,.868   # body higher than the real one, tyre radius and width, rim, half the track
@@ -235,8 +236,18 @@ def bucket(x):
     return L
 I+=bucket(.38)+bucket(-.38)
 I+=[box("bench",(0,.86,.60+z),(1.42,.52,.18),le,.05,3,(.08,0,0)),box("bbk",(0,1.18,.92+z),(1.42,.14,.62),le,.05,3,(-.32,0,0)),box("floor",(0,-.0,.30+z),(1.62,2.7,.03),M["void"]),box("tun",(0,-.05,.45+z),(.24,1.65,.32),fb,.05,3),box("arm",(0,.12,.66+z),(.22,.42,.12),le,.03,3),box("sh",(0,-.42,.63+z),(.20,.34,.05),M["black"],.02,2,(.22,0,0)),
- box("dash",(0,-1.00,1.070+z),(1.60,.40,.12),fb,.045,3),box("dash2",(0,-.87,0.950+z),(1.52,.20,.15),le,.05,3),box("hood",(.38,-.83,1.130+z),(.38,.20,.06),fb,.028,3),box("scr",(0,-.775,1.005+z),(.31,.02,.15),M["black"],.01,2,(-.25,0,0)),box("scr2",(0,-.70,0.840+z),(.27,.03,.15),M["black"],.01,2,(-.7,0,0)),
- box("trim",(-.42,-.768,0.965+z),(.50,.012,.012),ac),box("trimb",(-.42,-.768,0.935+z),(.50,.012,.03),M["black"],.004,1),*[box("vent",(x,-.777,1.025+z),(.15,.03,.05),M["black"],.012,2) for x in(-.70,-.25,.70)],*[box("slat",(x,-.760,1.025+z+q),(.13,.006,.005),M["steel"]) for x in(-.70,-.25,.70) for q in(-.011,.011)],box("seam",(-.36,-.90,1.131+z),(.70,.006,.004),ac),box("fire",(0,-1.12,.68+z),(1.6,.03,.84),fb),box("shelf",(0,1.62,1.10+z),(1.30,.72,.03),fb,.01,1),box("rback",(0,1.40,.70+z),(1.42,.03,.80),fb)]
+ box("fire",(0,-1.12,.68+z),(1.6,.03,.84),fb),box("shelf",(0,1.62,1.10+z),(1.30,.72,.03),fb,.01,1),box("rback",(0,1.40,.70+z),(1.42,.03,.80),fb)]
+M["thread"]=mat("seat_thread",(.33,.24,.72),.6);sv=M["steel"];W=CP.frame((.38,-.42,.985+z),26);c_,p_=CP.aim((.38,-.06,1.37),W,.182,.70,-.738);F=CP.frame(c_,p_);PAN=[(c_,p_,0)];arc=np.linspace(-.80,.80,33);hu=lambda x:.016*math.exp(-((x-.38)/.215)**4)
+I+=[CP.band("dash",arc,lambda x:[(-1.22+.08*(x/.8)**2,1.195),(-1.06,1.222+hu(x)*.6),(-.90,1.222+hu(x)),(-.815,1.206+hu(x)),(-.785,1.172+hu(x)*.8)],fb),CP.band("dashl",arc,lambda x:[(-.786,1.173+hu(x)*.8),(-.778,1.166+hu(x)*.7),(-.779,1.160+hu(x)*.7),(-.786,1.155)],M["black"]),
+ CP.band("dashm",arc,lambda x:[(-.785,1.158),(-.772,1.125),(-.772,1.050),(-.790,1.005)],le),CP.band("dashu",arc,lambda x:[(-.789,1.007),(-.85,.955),(-.90,.88),(-.98,.80)],fb),*[tube("thr",[(x,-.7715,h) for x in arc],.0012,M["thread"],6) for h in (1.112,1.062)]]
+I+=CP.put([CP.shell("hood",CP.poly([(-.172,.066),(.172,.066),(.158,-.066),(-.158,-.066)],.016),.010,-.12,.020,fb,.16),CP.pad("hback",CP.poly([(-.163,.057),(.163,.057),(.149,-.057),(-.149,-.057)],.010),-.030,-.0015,M["void"],.001)],F)
+I+=[CP.side("stack",[(-.92,1.150),(-.772,1.150),(-.748,1.040),(-.655,.876),(-.585,.815),(-.36,.800),(-.10,.795),(-.06,.70),(-.92,.70)],.300,fb,.012)]
+for c_,p_ in (((0,-.752,1.098),12),((0,-.690,.955),30)): S=CP.frame(c_,p_);PAN.append((S@Vector((0,0,.0016)),p_,0));I+=CP.put([CP.shell("scf",CP.slot(.292,.122,.010),.0035,-.02,.0025,sv),CP.pad("scr",CP.slot(.286,.116,.008),-.02,0,M["black"],.001)],S)
+S=CP.frame((0,-.455,.807),83);I+=CP.put([CP.pad("tam",CP.poly([(-.092,.075),(.092,.075),(.080,-.085),(-.080,-.085)],.014),-.02,.004,sv,.003),CP.pad("tami",CP.poly([(-.084,.067),(.084,.067),(.073,-.077),(-.073,-.077)],.011),-.01,.0055,M["black"],.001),CP.pad("flap",CP.poly([(-.017,.036),(.017,.036),(.020,-.020),(-.020,-.020)],.004),.0,.017,M["red"],.003)]
+ +[CP.pad("tl",CP.poly([(t*.030,.040),(t*.064,.044),(t*.058,-.022),(t*.032,-.022)],.005),.0,.024,sv,.004) for t in (1,-1)]+[box("tb",(-.036+i*.024,-.052,.006),(.019,.018,.006),M["steel"],.002,2) for i in range(4)],S)
+hexa=lambda w,h:CP.poly([(-w/2,0),(-w/2+h*.55,h/2),(w/2-h*.55,h/2),(w/2,0),(w/2-h*.55,-h/2),(-w/2+h*.55,-h/2)],.004)
+for t in (1,-1): I+=CP.put(CP.vent(hexa(.150,.062),sv,M["void"],3),CP.frame((t*.690,-.768,1.088),6))+CP.put(CP.vent(hexa(.128,.030),sv,M["void"],1),CP.frame((t*.075,-.783,1.186),22))+CP.door(t,t*.826,-.52,.66+z,sv,sv,M["black"],.085)
+I+=CP.stalks(W,fb,sv)+[box("well",(s*.815,-.98,.62+z),(.02,.60,.90),fb) for s in (1,-1)]
 I+=[box("kick",(s*.80,-.88,.66+z),(.05,.42,.80),fb,.01,1) for s in(1,-1)]
 for s in(1,-1):
     for y,l in((-.36,1.05),(.72,.80)): I+=[box("card",(s*.845,y,.825+z),(.035,l,.67),fb,.015,2),box("ar",(s*.81,y+.04,.83+z),(.07,l*.55,.06),le,.02,2),box("pull",(s*.815,y-.25,.90+z),(.03,.12,.03),M["steel"],.008,2)]
@@ -244,6 +255,6 @@ for o in I:
     if o.name.split(".")[0] not in("spare",): smooth(o,40)
 print("made",sum(map(ntri,I)))
 b=join(body+lips+I,"body");print("body",ntri(b),bb(b));uvatlas(b)
-st=steering((.38,-.42,.985+z),.185,math.radians(-64),mat("steer",(.03,.03,.03),.6));st.data.transform(Matrix.Rotation(math.pi,4,"Z"))   # the third spoke points down
+st=CP.wheel(CP.urus_wheel(M),W,PAN)
 if not os.environ.get("NOBAKE"): bake_wear(b,"urus",1024,.35,amount=.5,ao_dist=.35,fine=3)
 export(OUT+"/urus.glb",[b,st]+V)
