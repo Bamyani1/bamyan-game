@@ -86,7 +86,7 @@ for p in (rnd([(.255,-.52),(.475,-.50),(.415,.085),(.215,.115)],.045),rnd([(-.4,
     S.cut(p,TOP,"rubber",cab);S.cut(p.buffer(-.014),TOP,"glass",cab)
 # lamps, vents, seams
 heart=Polygon(spl([(.622,-2.09),(.638,-2.108),(.68,-2.108),(.735,-2.092),(.785,-2.062),(.82,-2.02),(.843,-1.97),(.859,-1.915),(.861,-1.88),(.853,-1.855),(.835,-1.846),(.815,-1.858),(.785,-1.892),(.750,-1.914),(.72,-1.913),(.702,-1.895),(.692,-1.845),(.685,-1.812),(.672,-1.798),(.655,-1.812),(.636,-1.86),(.62,-1.935),(.614,-2.0),(.616,-2.05)],4)).buffer(0)
-S.cut(heart,TOP,"lampglass",up);S.cut(heart.buffer(.004),TOP,"rubber",up,only=("paint",));line(S,spl([(.605,-2.09),(.622,-2.124),(.67,-2.130),(.745,-2.10),(.80,-2.062),(.845,-1.988),(.875,-1.915),(.889,-1.855),(.886,-1.813),(.868,-1.797),(.83,-1.80),(.78,-1.80),(.72,-1.752),(.68,-1.722),(.655,-1.722),(.638,-1.752),(.618,-1.825),(.603,-1.92),(.600,-2.01),(.605,-2.09)],5,False),TOP,up)
+S.cut(heart,TOP,"lampglass",up);S.cut(heart.buffer(.004),TOP,"rubber",up,only=("paint",));line(S,Polygon(spl([(.605,-2.09),(.622,-2.124),(.67,-2.130),(.745,-2.10),(.80,-2.062),(.845,-1.988),(.875,-1.915),(.889,-1.855),(.886,-1.813),(.868,-1.797),(.83,-1.80),(.78,-1.80),(.72,-1.752),(.68,-1.722),(.655,-1.722),(.638,-1.752),(.618,-1.825),(.603,-1.92),(.600,-2.01)],5)).buffer(0).buffer(.05).buffer(-.10).buffer(.05).exterior.segmentize(.012).coords,TOP,up)
 fv=rnd(tv((430,206),(503,205),(501,232),(441,250)),.02);S.cut(fv,TOP,"vent",up)
 hole=Polygon(spl(sv((506,533),(530,528),(588,530),(603,538),(604,560),(591,582),(568,590),(542,587),(515,576),(505,556)),6));S.cut(hole,SIDE,"well",side);S.cut(rect(-1.2,.3,-.745,.8),SIDE,"wellg",only=("well",));S.cut(rect(-1.2,.3,-.80,.8),SIDE,"wellv",only=("wellg",));S.cut(Polygon(spl([(.30,.306),(.44,.303),(.56,.25),(.64,.185),(.72,.10),(.73,.05),(.43,.05),(.425,.15),(.385,.235)],5)).buffer(0),SIDE,"duct",side)
 for p in (sv((450,521),(470,497),(498,474),(530,471),(560,469)),sv((484,625),(600,616),(750,606),(838,597),(857,582),(870,540),(877,492),(869,455),(866,437)),sv((860,574),(1000,563),(1152,551)),sv((1392,530),(1440,517),(1520,495)),[(-2.3,.278),(-2.0,.279),(-1.7,.281)]):
@@ -96,6 +96,10 @@ V,N_,F=S.take("paint","rubber",*(f"line{i}" for i in range(len(LINES))));mid_=la
 F=[f[::-1] for f in F for c in (mid_(f),) if (-1.0<c[1]<.60) or (-1.55<c[1]<-.9 and c[2]>.72 and c[0]<.72)];fromskin("lining",V-N_*.006,-N_,F,M["inner"])   # what he sees from inside
 for t,m in (("glass","glass"),("rubber","black"),("lampglass","lampglass")): fromskin(t,*S.take(t),M[m])
 seams(S,M["paintline"])
+def towards(o,c):
+    """all its faces look at the point c, and stay so"""
+    if sum((Vector(c)-p.center).dot(p.normal)*p.area for p in o.data.polygons)<0: o.data.flip_normals()
+    o.data.attributes.new("keep","BOOLEAN","FACE").data.foreach_set("value",[True]*len(o.data.polygons));return o
 def well(deep,wall,**kinds):
     """A hollow in the skin: deep(y) says how far down its floor lies; what each part of it is made of."""
     V,N,F=S.take(*kinds);d=lambda V:np.array([deep(y) for y in V[:,1]])[:,None];L=V-N*d(V);C=V.mean(0)
@@ -114,7 +118,7 @@ for f in F: E|={(a,b) for a,b in zip(f,f[1:]+f[:1])}
 Q=[];W=[]
 for a,b in E:
     if (b,a) not in E: k=len(Q);Q+=[V[a],V[b],L[b],L[a]];W.append([k,k+1,k+2,k+3])
-PARTS.append(new("bowl_w",[tuple(p) for p in Q],W,M["carbon"]))
+o=new("bowl",[tuple(p) for p in Q],W,M["carbon"]);weld(o,1e-5);smooth(o,50);PARTS.append(towards(o,(.73,-1.95,.62)))
 HALF=[];BOTH=[]   # built on the left and mirrored; built whole
 def lens(name,c,rx,ry,rz,m,n=14,u=8):
     bpy.ops.mesh.primitive_uv_sphere_add(segments=n,ring_count=u,radius=1);o=bpy.context.object;o.name=name;o.data.transform(Matrix.Diagonal((rx,ry,rz,1)));o.data.transform(Matrix.Translation(c));setm(o,m);smooth(o,60);return o
@@ -210,10 +214,6 @@ add(loft("mirg",gl,M["mirror"]))
 o=lens("cowl",(0,-1.655,ground_(0,-1.655)-.010),.052,.20,.036,M["cowl"],24,12);BOTH.append(o);
 BOTH.append(tube("wiper",[(-.03,-1.55,.835),(-.18,-1.38,.872),(-.40,-1.14,.905)],.0065,M["black"],6));BOTH.append(tube("wiper2",[(-.12,-1.50,.835),(-.30,-1.23,.897),(-.50,-1.02,.905)],.005,M["black"],6))
 # ---- under it: wheel houses, floor; behind the seats the motor
-def towards(o,c):
-    """all its faces look at the point c, and stay so"""
-    if sum((Vector(c)-p.center).dot(p.normal)*p.area for p in o.data.polygons)<0: o.data.flip_normals()
-    o.data.attributes.new("keep","BOOLEAN","FACE").data.foreach_set("value",[True]*len(o.data.polygons));return o
 for y,z,R in ((YF,ZF+.02,.412),(YR,ZR+.02,.428)):
     pr=[(R*math.cos(t),R*math.sin(t)) for t in np.linspace(-.35,math.pi+.35,22)];add(towards(loft("house",[[(x,y+a,min(z+b,ground_(x,y+a)-.06,.69 if y<0 else 9)) for a,b in pr] for x in (.50,.60,.70)]+[[(max(on(y+a,z+b)-.006,.80),y+a,z+b) for a,b in pr]],M["void"]),(.85,y,z)))
     add(towards(new("housew",[(.50,y+a,min(z+b,ground_(.50,y+a)-.06,.69 if y<0 else 9)) for a,b in pr],[tuple(range(len(pr)))],M["void"]),(.85,y,z)))
@@ -303,5 +303,5 @@ if C:
 sheet(b,RES:=1024);st=steering((.37,-.52,.665+LIFT),.165,math.radians(-68),mat("steer",(.03,.03,.03),.6))
 if os.environ.get("BLEND"): bpy.ops.wm.save_as_mainfile(filepath=os.environ["BLEND"])
 if not os.environ.get("PEEK"):
-    bake_wear(b,"utopia",RES,.35,amount=.5);drawline("utopia",RES,.6)
+    bake_wear(b,"utopia",RES,.35,amount=.5,fine=3);drawline("utopia",RES,.6)
     export(OUT+"/utopia.glb",[b,st]+V)
