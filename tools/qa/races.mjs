@@ -81,17 +81,17 @@ try {
       await ev(robot, pace || (kind === 'motorbike' ? 18.5 : 16.5));
       const C = await ev(() => { const c = __game.missions.life.cur.course; return { len: Math.round(c.line.len), gates: c.gates.map((k) => Math.round(k.s)), at: c.gates.map((k) => [k.x, k.z, k.half].map(Math.round).join(' ')) }; });
       console.log(id, JSON.stringify(C));
-      let n = -1, end = null, rivals = ''; const seen = new Set();
+      let n = -1, end = null, rivals = '', astray = 0; const seen = new Set();
       for (let t = 0; t < 700; t += 0.5) {
-        const q = await ev(() => { const a = __game.missions.life.cur; return a?.moving ? { n: a.lap.next, t: a.t, place: a.foes?.place ?? a.place, miss: a.lap.missed, foes: a.foes?.list.map((o) => `${o.id} ${Math.round(o.s)}${o.home ? ' home' : ''}`).join(', '), m: document.querySelector('.b-meter')?.textContent } : null; });
+        const q = await ev(() => { const a = __game.missions.life.cur; return a?.moving ? { n: a.lap.next, t: a.t, place: a.foes?.place ?? a.place, miss: a.lap.missed, off: Math.max(0, ...(a.foes?.list ?? []).map((o) => { const p = o.at(), l = a.course.line.at(o.s); return o.home ? 0 : Math.hypot(p.x - l.x, p.z - l.z); })), foes: a.foes?.list.map((o) => `${o.id} ${Math.round(o.s)}${o.home ? ' home' : ''}`).join(', '), m: document.querySelector('.b-meter')?.textContent } : null; });
         if (!q) { end = true; break; }
-        rivals = q.foes ?? rivals;
+        rivals = q.foes ?? rivals; astray = Math.max(astray, q.off);
         if (q.n !== n) { n = q.n; console.log(`  gate ${n} after ${q.t.toFixed(1)} s${q.place ? ', place ' + q.place : ''}${q.miss ? ' missed' : ''}`); }
         if ([1, 4, 8, 9].includes(n) && !seen.has(n)) { seen.add(n); await nap(2); await shot(`${id}-2-gate${n}`); }
         await nap(0.5);
       }
       ok(`${id}: ridden to the finish`, !!end, JSON.stringify(await ev(() => { const { falls, jam, resets, where, top } = __rob; return { falls, jam, resets, where: where.slice(0, 12), top: +top.toFixed(1) }; })));
-      if (rivals) console.log('  rivals:', rivals);
+      if (rivals) ok(`${id}: the others keep to the course`, astray < 25, `${rivals}, at most ${Math.round(astray)} m beside it`);
       await ev(() => { clearInterval(__rob.id); }); if (!end) break;
       await shot(id + '-3-finish');
       await until(() => !__game.missions.life.cur, 15); await nap(1.2);
