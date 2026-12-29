@@ -1,5 +1,5 @@
 // Skiing in the game itself: a robot takes the skis at the hut, comes down with real keys, goes up again, falls, gives the skis back and is thrown out by a wound.
-// BLIND=1 FAST=1 DARK=1 node tools/qa/slope.mjs <outdir> [down again fall home hurt]     with SHOTS=1 (no DARK) also pictures
+// BLIND=1 FAST=1 DARK=1 node tools/qa/slope.mjs <outdir> [down again fall home hurt]     with SHOTS=1 (no DARK) also pictures; on a computer with a graphics chip without all these
 import { mkdirSync } from 'fs';
 import { launch } from './browser.mjs';
 const [, , dir = 'out', ...only] = process.argv, base = process.env.URL_BASE ?? 'http://localhost:5199', part = (n) => !only.length || only.includes(n);
@@ -11,9 +11,9 @@ p.on('pageerror', (e) => errs.add(e.message.slice(0, 300)));
 p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load|WebSocket/.test(m.text())) errs.add(m.text().slice(0, 300)); });
 const ev = (f, a) => p.evaluate(f, a), nap = (s) => p.waitForTimeout(s * 1000);
 const until = async (f, secs, a) => { for (let t = 0; t < secs; t += 0.25) { const v = await ev(f, a); if (v) return v; await nap(0.25); } return null; };
-const drawn = async () => { const seen = ev(() => window.__look()); await nap(0.02); await seen; };
+const drawn = async () => { if (!process.env.BLIND) return nap(0.05); const seen = ev(() => window.__look()); await nap(0.02); await seen; };
 /** Nothing is drawn between two pictures, so what came near since then is still being made ready: he is held still until it is there, and goes on a moment longer. */
-const shot = async (n) => { if (!process.env.SHOTS) return;
+const shot = async (n) => { if (process.env.BLIND && !process.env.SHOTS) return;
   await ev(() => { const S = __game.missions.life.hero.ski; S.fixed = function () { return this.on; }; S.powder.step = () => {}; });
   for (let i = 0, still = 0; i < 40 && still < 3; i++) { await drawn(); await new Promise((f) => setTimeout(f, 150)); still = (await ev(() => __game.engine.gate.busy || window.__valley?.busy)) ? 0 : still + 1; }
   await ev(() => { const S = __game.missions.life.hero.ski; delete S.fixed; delete S.powder.step; }); for (let i = 0; i < 12; i++) { await nap(0.05); if (i > 9) await drawn(); }
