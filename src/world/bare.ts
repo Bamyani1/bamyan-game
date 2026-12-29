@@ -60,10 +60,10 @@ export function twigMaterial(shared: Record<string, THREE.IUniform>, fade: THREE
       vec3 transformed = (inverse(iW) * vec4(posW, 1.)).xyz;`,
       );
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\n${ign}\nvarying float vTone, vRib, vDist; varying vec3 vSide; uniform vec4 uFade; uniform vec3 uLight;`)
+      .replace('#include <common>', `#include <common>\n${ign}\nvarying float vTone, vRib, vDist; varying vec3 vSide; uniform vec4 uFade; uniform vec3 uLight; uniform vec2 gCrop;`)
       .replace(
         '#include <map_fragment>',
-        `{ float n = ign(gl_FragCoord.xy); if (n >= smoothstep(uFade.x, uFade.y, vDist) || n < smoothstep(uFade.z, uFade.w, vDist)) discard; } diffuseColor.rgb *= ${TONE}fract(vTone * 17.)); gSnowK.w = .72;`,
+        `{ float n = ign(gl_FragCoord.xy); if (n >= smoothstep(uFade.x, uFade.y, vDist) || n < smoothstep(uFade.z, uFade.w, vDist)) discard; } diffuseColor.rgb *= ${TONE}fract(vTone * 17.)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.74, .79, .87), smoothstep(.65, 1., gCrop.y) * (.34 + .4 * fract(vTone * 31.))); /* hoar frost */ gSnowK.w = .72;`,
       )
       .replace(
         '#include <normal_fragment_begin>',
