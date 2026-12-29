@@ -244,6 +244,9 @@ export class Camera implements CameraRig {
   get world() {
     return this.g.world;
   }
+  get aspect() {
+    return this.g.camera.aspect;
+  }
   /** the smaller side of the room he is in, metres; 0 outside */ get roomSound() {
     const R = this.g.world.roomSound;
     return R?.kind ? Math.min(R.w, R.d) : 0;
