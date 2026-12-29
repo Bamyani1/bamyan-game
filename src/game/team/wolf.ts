@@ -1,7 +1,7 @@
 import { later } from '../../core/later';
 import * as THREE from 'three';
 import { SOLID } from '../../core/physics';
-import type { Game, LoopHandle, V3 } from '../../core/types';
+import type { Game, LoopHandle, V3, Vehicle } from '../../core/types';
 import type { Nav } from '../../actors/nav';
 import type { Person } from '../../actors/person';
 import type { Hero } from '../../actors/player';
@@ -87,6 +87,7 @@ export async function joinWolf(m: Run, at: P2 & { yaw?: number }, o: WolfOptions
   return w;
 }
 
+type Driven = Vehicle & { brain?: { waits: unknown } | null };
 export class Gorgak {
   deed: Deed = 'heel';
   /** men he knows of, and since when */ known = new Map<Prey, number>();
@@ -520,10 +521,12 @@ export class Gorgak {
     }
     const out = P.vehicle ? null : this.aside(dt, x, z);
     if (out) ({ x, z } = out);
+    const by = P.vehicle ? null : this.letBy(x, z);
+    if (by) ({ x, z } = by);
     const l = flat(p, { x, z }),
-      resting = fast < 0.4 && !this.veiled && (gun ? l < (B.speed < 0.1 && link.gun.ads < 0.3 ? 0.9 : 0.35) : B.speed < 0.1 ? d < 3.4 : l < 0.7),
+      resting = fast < 0.4 && !this.veiled && (!by || l < 0.35) && (gun ? l < (B.speed < 0.1 && link.gun.ads < 0.3 ? 0.9 : 0.35) : B.speed < 0.1 ? d < 3.4 : l < 0.7),
       on = (x - p.x) * sin(y) + (z - p.z) * cos(y);
-    if (resting || /* somebody is in his place: he waits where he is */ (fast < 0.4 && !this.veiled && d < 6 && this.gap(this.crowd, x, z, B.yaw) < 0.45)) {
+    if (resting || /* somebody is in his place: he waits where he is */ (fast < 0.4 && !this.veiled && !by && d < 6 && this.gap(this.crowd, x, z, B.yaw) < 0.45)) {
       this.rest(dt);
       return;
     }
@@ -638,6 +641,32 @@ export class Gorgak {
       a = free(s),
       b = free(-s);
     return this.nav.open(h.x, h.z, a.x, a.z, h.y) || !this.nav.open(h.x, h.z, b.x, b.z, h.y) ? a : b;
+  }
+  private car: Driven | null = null;
+  /** A car has stopped for him: a place beside its way, if he or his place is in it, until the car has gone by. */
+  private letBy(x: number, z: number) {
+    const p = this.position;
+    this.car = (this.g.vehicles.list as Driven[]).find((v) => v.brain?.waits === this.body) ?? this.car;
+    const v = this.car;
+    if (!v) return null;
+    const [hl, hw] = halves(v),
+      s = sin(v.yaw),
+      c = cos(v.yaw),
+      ahead = (q: P2) => (q.x - v.position.x) * s + (q.z - v.position.z) * c,
+      off = (q: P2) => (q.x - v.position.x) * c - (q.z - v.position.z) * s,
+      a = ahead(p);
+    if (!v.brain || a < -hl - 1 || a > hl + 14) {
+      this.car = null;
+      return null;
+    }
+    const wide = hw + 1.2,
+      within = (q: P2) => abs(off(q)) < wide - 0.2 && ahead(q) > -hl - 1 && ahead(q) < hl + 10;
+    if (!within(p) && !within({ x, z })) return null;
+    const to = (k: number) => ({ x: v.position.x + s * a + c * wide * k, z: v.position.z + c * a - s * wide * k }),
+      k = Math.sign(off(p)) || 1,
+      near = to(k),
+      far = to(-k);
+    return this.nav.open(p.x, p.z, near.x, near.z, p.y) || !this.nav.open(p.x, p.z, far.x, far.z, p.y) ? near : far;
   }
   /** The hero stands still: first he only looks about, then he sits, later he lies down. */
   private rest(dt: number) {
