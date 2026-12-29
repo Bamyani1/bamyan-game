@@ -37,13 +37,17 @@ const robot = (top) => {
     let a = L.at(Math.min(L.len, on + 5 + s * (v ? 0.5 : 0.8)));
     if (A.lap.missed) a = L.at(G.s - 14); if (A.lap.missed && Math.hypot(at.x - a.x, at.z - a.z) < 8) a = L.at(G.s + 6);
     let off = 0; const fx = Math.sin(yaw), fz = Math.cos(yaw);
-    for (const o of [...g.vehicles.list, ...g.npcs.list]) { if (o === v || o.down) continue; const x = o.position.x - at.x, z = o.position.z - at.z, f = x * fx + z * fz, l = x * fz - z * fx; if (f > 0.5 && f < 6 + s * 0.9 && Math.abs(l) < 1.7 && !(Math.abs(o.speed ?? 0) > s + 0.5)) off = (l >= 0 ? 1 : -1) * (top > 30 ? 4.4 : 1.9); }
+    for (const o of [...g.vehicles.list, ...g.npcs.list]) { if (o === v || o.down) continue; const x = o.position.x - at.x, z = o.position.z - at.z, f = x * fx + z * fz, l = x * fz - z * fx; if (f > 0.5 && f < 6 + s * 0.9 && Math.abs(l) < 1.7 && !(Math.abs(o.speed ?? 0) > s + 0.5)) off = (l >= 0 ? 1 : -1) * (top > 30 ? 3.8 : 1.9); }
     if (off && !A.lap.missed) a = L.at(Math.min(L.len, on + 5 + s * 0.5), off);
     const to = Math.atan2(a.x - at.x, a.z - at.z), e = wrap(to - yaw);
     if (Math.abs(s) < 0.6) { B.stuck ||= T; if (T - B.stuck > 2) { B.stuck = 0; B.jam++; B.where.push('jam ' + [at.x, at.z].map(Math.round)); if (v && ++B.tries % 3 === 0) { B.resets++; tap('KeyR'); } else B.rev = T + 1.5; } } else B.stuck = 0;
     if (!v) { P.camera.yaw = T < B.rev ? to + 1.2 : to; hold('KeyW', ...(A.lap.missed ? [] : ['ShiftLeft'])); return; }
     if (T < B.rev) return hold('KeyS', e > 0 ? 'KeyD' : 'KeyA');
-    if (top > 30) return hold(...__pilot(L, on, v, top, off));
+    if (top > 30) { /* he pulls out bit by bit, and goes back to the gate when he is lost */
+      B.side = (B.side ?? 0) + Math.max(-0.25, Math.min(0.25, off - (B.side ?? 0)));
+      const q = L.at(on); if (Math.hypot(q.x - at.x, q.z - at.z) < 26) B.lost = T; else if (T - B.lost > 4) { B.lost = T; B.resets++; B.where.push('lost ' + [at.x, at.z].map(Math.round)); tap('KeyR'); }
+      return hold(...__pilot(L, on, v, top, B.side));
+    }
     let want = top;
     for (let d = 6; d < 50; d += 6) { const h = Math.abs(wrap(L.at(Math.min(L.len, on + d + 6)).yaw - L.at(Math.max(0, on + d - 6)).yaw)) / 12, vc = Math.sqrt(3.4 / Math.max(h, 1e-3)); want = Math.min(want, Math.sqrt(vc * vc + 2 * 3.6 * d)); }
     if (Math.abs(e) > 0.7) want = Math.min(want, 6);
