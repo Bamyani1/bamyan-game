@@ -538,6 +538,10 @@ export class World {
     return r;
   }
   /** Race tracks (tools/geo/race_track.py). */ tracks: Track[] = [];
+  /** On a race track: nobody walks or drives there while he races round it. */
+  raced(x: number, z: number) {
+    return this.tracks.some((t) => t.near(x, z));
+  }
   /** the lakes carry a man */ frozen = false;
   surfaceAt(x: number, z: number): Surface {
     if (this.below) return this.below;

@@ -1,5 +1,6 @@
 import type { Pair } from '../../core/read';
 import type { NpcModel, Vehicle } from '../../core/types';
+import type { Car } from '../../vehicles/car';
 import type { Look } from '../../vehicles/specs';
 import type { Track } from '../../world/racetrack';
 import { Line } from '../chapter2/line';
@@ -21,7 +22,8 @@ const FAST: Look[] = ['bugatti', 'utopia', 'urus'],
 const LAPS = 2,
   GATES = 16,
   /** the start on the track, m: a straight just past the spot where the dirt road comes up from the highway */ START = 1135,
-  RUN_UP = 70;
+  RUN_UP = 70,
+  /** so much of the harm of a knock is left */ HARM = 0.3;
 /** The hidden track around the mountain: two rounds against three other fast cars. Nobody tells him about it: it is on the map once he has stood on it. */
 export class RingRace extends Offroad {
   info: Info = {
@@ -79,6 +81,13 @@ export class RingRace extends Offroad {
   }
   protected bring() {
     return Promise.all(FAST.map((k) => this.g.vehicles.soon(k)));
+  }
+  /** At such speed a knock would end the race: his car takes less harm as long as it lasts. */
+  protected away(run: Run) {
+    const v = this.mount?.car as Car | undefined;
+    if (!v) return;
+    v.frail *= HARM;
+    run.after(() => (v.frail /= HARM));
   }
   protected rivals(run: Run, c: Course) {
     return new Rivals(run, c, this.grid, this.won).cars(CARS, 4.6, 0, [3.5, 1.25]);

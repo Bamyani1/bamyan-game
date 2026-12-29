@@ -63,6 +63,7 @@ export class Rivals {
         at = Rivals.spot(c, this.grid, i),
         v: Vehicle = run.car(r.id, BASE[look], { ...at, y: g.world.floorAt(at.x, at.z) }, { color, look, health: 600 });
       v.setAi({ mode: 'park' });
+      if (fast) (v as Vehicle & { dust: number }).dust = 0.12; /* washed for the race: one tells them apart by their paint */
       const from = c.start - this.grid.gap * (0.8 + (i >> 1)),
         q: Racer = { ...r, lane, v, s: 0, flat: false, bend, ai: { mode: 'flee', points: points(from), speed: r.speed, race: { grip: bend ?? 0.92, lane, wide } } };
       this.racers.push(q);

@@ -37,7 +37,7 @@ const robot = (top) => {
     let a = L.at(Math.min(L.len, on + 5 + s * (v ? 0.5 : 0.8)));
     if (A.lap.missed) a = L.at(G.s - 14); if (A.lap.missed && Math.hypot(at.x - a.x, at.z - a.z) < 8) a = L.at(G.s + 6);
     let off = 0; const fx = Math.sin(yaw), fz = Math.cos(yaw);
-    for (const o of [...g.vehicles.list, ...g.npcs.list]) { if (o === v || o.down) continue; const x = o.position.x - at.x, z = o.position.z - at.z, f = x * fx + z * fz, l = x * fz - z * fx; if (f > 0.5 && f < 6 + s * 0.9 && Math.abs(l) < 1.7 && !(Math.abs(o.speed ?? 0) > s + 0.5)) off = l >= 0 ? 1.9 : -1.9; }
+    for (const o of [...g.vehicles.list, ...g.npcs.list]) { if (o === v || o.down) continue; const x = o.position.x - at.x, z = o.position.z - at.z, f = x * fx + z * fz, l = x * fz - z * fx; if (f > 0.5 && f < 6 + s * 0.9 && Math.abs(l) < 1.7 && !(Math.abs(o.speed ?? 0) > s + 0.5)) off = (l >= 0 ? 1 : -1) * (top > 30 ? 4.4 : 1.9); }
     if (off && !A.lap.missed) a = L.at(Math.min(L.len, on + 5 + s * 0.5), off);
     const to = Math.atan2(a.x - at.x, a.z - at.z), e = wrap(to - yaw);
     if (Math.abs(s) < 0.6) { B.stuck ||= T; if (T - B.stuck > 2) { B.stuck = 0; B.jam++; B.where.push('jam ' + [at.x, at.z].map(Math.round)); if (v && ++B.tries % 3 === 0) { B.resets++; tap('KeyR'); } else B.rev = T + 1.5; } } else B.stuck = 0;
