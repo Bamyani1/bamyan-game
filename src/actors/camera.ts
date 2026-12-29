@@ -728,11 +728,9 @@ export class Camera implements CameraRig {
     const p = this.g.camera.position,
       far = Math.hypot(p.x - s.pos.x, p.z - s.pos.z),
       foot = this.mode === 'follow' && !s.vehicle,
-      eyes = (this.eye?.k ?? 0) > 0.3 || this.own.k > 0,
-      gone = next.on && !eyes && this.back.gone,
-      own = this.view === 2 || (far < 0.5 && !gone);
+      own = this.view === 2 || far < 0.5;
     /* out of his own eyes only the wolf at his knee gives way, to the gun */ this.g.engine.uniforms.gNear.value = !foot ? 0 : own ? -1.3 : 0.5 * Math.min(far, 3.7);
-    this.clears.step(dt, this.g, s, foot && !own ? Math.max(far, 0.05) : 0, next.on ? this.back.posts : [], gone);
+    this.clears.step(dt, this.g, s, foot && !own ? far : 0, next.on ? this.back.posts : [], next.on && this.back.gone);
   }
   private frameOf(dt: number, s: Subject) {
     const g = this.g,

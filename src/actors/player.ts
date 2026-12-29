@@ -1913,18 +1913,9 @@ export class Hero implements PlayerApi {
           fade: this.reach.slide ? this.reach.slide.dur * 0.7 : 0.02,
           loop: true,
         });
-        const c = (this.vehicle as unknown as { cabin?(): Cabin | null }).cabin?.();
-        if (r && c) {
-          /* his feet on the floor */ const F = [new THREE.Vector3(), new THREE.Vector3()];
-          Board.sitting(r, c, _v, F);
-          r.local('Pelvis', _d);
-          F.forEach((f, i) => {
-            r.footT[i].copy(f).sub(_v).add(_d);
-            r.footW[i] = 1;
-          });
-        }
       }
       this.s = this.real = 0;
+      this.reach.soles = null;
       this.reach.seat = this.vehicle!.root.getObjectByName('seat') ?? null;
     } else {
       this.col.setEnabled(true);
