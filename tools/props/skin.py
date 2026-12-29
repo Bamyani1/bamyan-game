@@ -115,7 +115,8 @@ def outward(o):
         for a,b in zip(q,list(q[1:])+[q[0]]): e=edge.setdefault(r,{});k=(min(a,b),max(a,b));e[k]=e.get(k,0)+1
     for r,e in edge.items():
         if all(v==2 for v in e.values()): vote[r]=vol[r]      # a closed body has its volume to go by
-    turn=[p.index for p in me.polygons if vote.get(root(p.vertices[0]),0)<0]
+    keep=me.attributes.get("keep")
+    turn=[p.index for p in me.polygons if vote.get(root(p.vertices[0]),0)<0 and not(keep and keep.data[p.index].value)]
     bm=bmesh.new();bm.from_mesh(me);bm.faces.ensure_lookup_table();y=bm.loops.layers.float_vector.get("nn")
     for i in turn:
         f=bm.faces[i];f.normal_flip()

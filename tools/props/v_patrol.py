@@ -60,7 +60,7 @@ GB=bonnet();NB=grid_normals(GB,lambda p:np.array([0,0,1.]))
 NC=(16,6,30,6,14);bow_=.16
 def cabin():
     R_=[]
-    for t in np.r_[-.25,np.linspace(-.06,1,12)]: z=BELT+(RAIL-BELT)*t;p=plan(.836-.095*t-.026*t*t,-1.095+.450*t,bow_-.05*t,.085,2.262-.235*t-.03*t*t,.03,.09,NC);R_.append(np.c_[p,np.full(len(p),z)])
+    for t in np.r_[-.25,np.linspace(-.06,1,12)]: z=BELT+(RAIL-BELT)*t;t=max(t,0);p=plan(.842-.101*t-.026*t*t,-1.095+.450*t,bow_-.05*t,.085,2.246-.219*t-.03*t*t,.03,.09,NC);R_.append(np.c_[p,np.full(len(p),z)])
     e=R_[-1];s=np.c_[np.zeros(len(e)),np.clip(e[:,1],e[0,1]+.50,e[-1,1]-.50)];d=s-e[:,:2];d/=np.linalg.norm(d,axis=1)[:,None];r=.060
     for q in np.radians([15,32,50,68,84]): R_.append(np.c_[e[:,:2]+d*r*(1-math.cos(q)),e[:,2]+.055*math.sin(q)])
     f=R_[-1]
@@ -100,6 +100,7 @@ S.cut(wind,FRONT,"rubber",cf);S.cut(wind.buffer(-.024),FRONT,"glass",cf,only=("r
 cr=lambda c,n,f:f==CAB and flat(n,1) and c[1]>1.5
 rw=pane([(.030,1.175),(.030,1.650),(.575,1.650),(.655,1.175)],.030);S.cut(rw,FRONT,"rubber",cr);S.cut(rw.buffer(-.018),FRONT,"glass",cr,only=("rubber",))
 S.cut(Polygon([(-.1,-1.120)]+[(x,-1.120+.14*(x/.8)**2.2) for x in np.linspace(0,.69,12)]+[(.69,-.7),(-.1,-.7)]),TOP,"cowl",lambda c,n,f:f==HOOD)
+S.cut(Polygon([(x,-1.045+.16*(x/.836)**2.4) for x in np.linspace(0,.80,14)]+[(.80,-.5),(0,-.5)]),TOP,'gone',lambda c,n,f:f==HOOD)   # nothing of the bonnet inside
 # ---- lamps and grille
 nose=lambda c,n,f:f==WALL and c[1]<-1.95 and flat(n,1,-1,.62);cheek=lambda c,n,f:f==WALL and c[1]<-1.95 and not flat(n,1,-1,.62)
 S.cut(Polygon([(-.1,.730),(-.1,.915),(.425,.915),(.392,.730)]),FRONT,"grille",nose)
@@ -152,6 +153,7 @@ for y in (YF,YR):
     r=flare(y);add(loft("flare",r,M["black"]));add(loft("flend",[[*r[0]],[(p[0],p[1],p[2]-.06) for p in r[0]]],M["black"]),loft("flend",[[*r[-1]],[(p[0],p[1],p[2]-.06) for p in r[-1]]],M["black"]))
     p=arch(y,-.004,k=26);p=[(p[0][0],.30)]+p+[(p[-1][0],.30)];add(loft("house",[[(x if x<.8 else side(a,b)-.003,a,b) for a,b in p] for x in (.46,.70,.84)],M["void"]))
     add(new("housew",[(.46,a,b) for a,b in p],[tuple(range(len(p)))],M["void"]))
+    p=[(y+(a-y)*1.012,.40+(b-.40)*1.012) for a,b in p];add(loft("house",[[(x,a,b) for a,b in p] for x in (.455,.70,.84)],M["void"]),new("housew",[(.455,a,b) for a,b in p],[tuple(range(len(p)))],M["void"]))   # the same from behind
 # ---- rub strips, handles, side lamps, mirrors
 def strip(y0,y1): return loft("strip",[[(side(y,z)+o,y,z) for z,o in ((.700,-.004),(.697,.012),(.688,.018),(.640,.018),(.629,.012),(.626,-.004))] for y in np.linspace(y0,y1,6)],M["black"],True,True)
 add(strip(-.880,-.806),strip(-.794,.164),strip(.176,.880))
@@ -271,21 +273,20 @@ I+=[box("bench",(0,.86,.680),(1.34,.50,.17),le,.05,3,(.08,0,0)),box("bbk",(0,1.1
  box("carpet",(0,.0,FL),(1.60,2.05,.02),fb),box("tun",(0,-.42,.56),(.30,1.05,.22),fb,.05,3),box("cons",(0,.04,.66),(.24,.46,.22),fb,.03,2),box("lid_",(0,.06,.782),(.235,.36,.04),le,.015,2),
  box("dash",(0,-.965,1.075),(1.47,.42,.10),fb,.035,3),box("dash2",(0,-.865,.965),(1.46,.24,.16),fb,.04,3),box("dash3",(0,-.900,.850),(1.45,.22,.14),li,.04,3),box("hood",(.38,-.825,1.130),(.42,.24,.065),fb,.028,3),box("stack",(0,-.780,.905),(.30,.10,.30),fb,.020,2,(-.20,0,0)),box("radio",(0,-.735,.985),(.20,.012,.062),M["rubber"],.004,1,(-.20,0,0)),box("radio2",(0,-.752,.905),(.20,.012,.050),M["void"],.004,1,(-.20,0,0)),
  box("glove",(-.42,-.758,.880),(.42,.018,.13),li,.012,2),box("grab",(-.42,-.742,1.000),(.34,.030,.028),fb,.010,2),box("clus",(.38,-.752,1.080),(.34,.012,.10),M["void"],.010,2,(-.25,0,0)),box("fire",(0,-1.10,.75),(1.60,.03,.62),fb),box("lfl",(0,1.68,.635),(1.30,.98,.02),fb),box("lbk",(0,1.36,.60),(1.36,.03,.30),fb)]
-for k,(x,r) in enumerate(((.305,.043),(.455,.043),(.385,.022),(.235,.022),(.525,.022))): I+=[cyl("gau",(x,-.744,1.083),(x,-.739,1.084),r,M["silver"],20),cyl("gauf",(x,-.741,1.0835),(x,-.7365,1.0845),r*.88,M["void"],20)]
 for x in (.70,.115,-.115,-.70): I+=[box("vent",(x,-.742,1.035),(.12,.02,.055),M["rubber"],.010,2)]+[box("vslat",(x,-.730,1.035+q),(.10,.006,.005),li) for q in (-.014,0,.014)]
 for k in range(3): I+=[cyl("knob",(-.065+k*.065,-.745,.845),(-.065+k*.065,-.722,.850),.021,fb,14)]
 for x,y,h,r in ((.02,-.42,.20,.024),(-.075,-.36,.14,.019)): I+=[cyl("lev",(x,y,.66),(x,y+.03,.66+h),.008,M["silver"],8),cyl("boot",(x,y,.655),(x,y+.006,.715),.050,M["rubber"],12,.014),cyl("kn",(x,y+.028,.645+h),(x,y+.036,.685+h),r,fb,12,r*.8)]
-I+=[cyl("col",(.38,-.80,1.02),(.38,-.56,1.105),.030,fb,12),box("colb",(.38,-.70,1.045),(.10,.18,.09),fb,.025,2,(.33,0,0)),*[box("ped",(x,-.99,.60),(.055,.014,.080),M["rubber"],.004,1,(-.5,0,0)) for x in (.27,.37,.46)]]
+I+=[box("dend",(t*.765,-.915,1.075),(.13,.19,.11),fb,.02,2) for t in (1,-1)]+[cyl("col",(.38,-.80,1.02),(.38,-.56,1.105),.030,fb,12),box("colb",(.38,-.70,1.045),(.10,.18,.09),fb,.025,2,(.33,0,0)),*[box("ped",(x,-.99,.60),(.055,.014,.080),M["rubber"],.004,1,(-.5,0,0)) for x in (.27,.37,.46)]]
 for s in (1,-1):
     for y,l in ((-.315,.92),(.575,.76)): I+=[box("card",(s*.822,y,.835),(.030,l,.56),li,.012,2),box("cards",(s*.804,y+.02,.900),(.020,l*.75,.20),le,.010,2),box("ar",(s*.785,y+.03,.835),(.070,l*.50,.055),fb,.018,2),box("pock",(s*.795,y,.625),(.05,l*.70,.13),fb,.012,2),box("pull",(s*.800,y-l*.28,.965),(.022,.10,.028),M["silver"],.007,2)]
-    I+=[box("lside",(s*.76,1.70,.90),(.05,.95,.50),li,.015,2),box("wb",(s*.62,1.53,.76),(.27,.90,.28),fb,.04,2),box("visor",(s*.36,-.50,1.690),(.34,.16,.018),li,.008,2,(.12,0,0))]
+    I+=[box("lside",(s*.76,1.70,.90),(.05,.95,.50),li,.015,2),box("wb",(s*.62,1.53,.76),(.27,.90,.28),fb,.04,2),box("visor",(s*.37,-.500,1.712),(.32,.13,.014),li,.006,2,(-.42,0,0))]
     for y in (.17,): I+=[box("bp",(s*.685,y,1.41),(.02,.070,.52),li,.008,2,(0,-s*.185,0)),box("bp2",(s*.722,y,.85),(.024,.075,.62),li,.010,2),tube("belt",[(s*.640,y+.03,1.50),(s*.690,y+.05,1.10),(s*.690,y+.08,.62)],.012,M["rubber"],6)]
 I+=[box("rvm",(0,-.64,1.590),(.23,.030,.068),fb,.014,3),box("rvmg",(0,-.623,1.590),(.21,.004,.052),M["mirror"]),cyl("rvs",(0,-.66,1.62),(0,-.63,1.70),.008,fb,8)]
 # ---- everything in its place, one mesh with the normals of the skins
 for o in PARTS:
     for p in o.data.polygons: p.use_smooth=True
 for o in PARTS:
-    if o.name.split(".")[0].endswith("_w"): smooth(o,50)
+    if o.name.split(".")[0].endswith("_w"): smooth(o,50);o.name.startswith("bowl") or o.data.flip_normals();o.data.attributes.new("keep","BOOLEAN","FACE").data.foreach_set("value",[True]*len(o.data.polygons))
 A=PARTS+HALF
 for o in BOTH+I: smooth(o,40)
 ALL=A+[twin(o) for o in A]+BOTH+I

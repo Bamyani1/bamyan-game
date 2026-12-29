@@ -530,7 +530,7 @@ SPECS.utopia = {
   pipe: [0.7, -2.26],
   /* none of the Bugatti's paints */ colors: [0xb4ff00, 0xff2d00, 0x5a0fff, 0x00e6a8, 0xff00a0, 0x00a2ff, 0xffb000, 0x7dff5a, 0x9c0030, 0xff6f91, 0x0a1fd6, 0xe8ff3c],
 };
-/** Nissan Patrol of the late nineties, rebuilt for rough ground: 12 cm higher, 35 inch tyres, both axles locked, a stronger diesel. Real one as it came: 2300 kg, 116 kW, 160 km/h. */
+/** Nissan Patrol of the late nineties, rebuilt for rough ground: 12 cm higher, 35 inch tyres, both axles locked, a stronger diesel. */
 SPECS.patrol = {
   ...hilux,
   file: 'patrol',
@@ -543,13 +543,13 @@ SPECS.patrol = {
   force: 11500,
   power: 150e3,
   top: 46,
-  brake: 9,
+  brake: 8.7,
   change: 0.24,
   lag: 0.12,
   squat: 0.5,
   steer: 0.66,
-  grip: 0.96,
-  loose: 1.32,
+  grip: 0.93,
+  loose: 1.36,
   crawl: 1.95,
   k: 19,
   rest: 0.42,

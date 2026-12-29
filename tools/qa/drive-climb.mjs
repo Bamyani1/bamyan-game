@@ -1,4 +1,5 @@
 // How steep and how rough a vehicle can go: slopes on four grounds, a ledge, a field of rocks, a hill of rocks, across a slope. Usage: node tools/qa/drive-climb.mjs [patrol urus ...] [--beats patrol]
+// First of all real slopes of the map, 20 m long and 25 to 55 degrees steep: how many of them it gets up, straight from a stand.
 // The same test ground as drive.mjs: the game's own physics, nothing drawn, the same numbers every time. --beats: fails unless that one goes at least as far as every other in all of them, and further in most.
 import { createServer } from 'vite';
 import { launch } from './browser.mjs';
@@ -22,9 +23,10 @@ try {
     await new Promise((f) => { P.step = (dt, at, fixed) => { window.__fixed = fixed; P.step = s; f(); }; });
     g.setPaused(true);
   }, kinds);
+  const hill = await p.evaluate(hills, kinds);
   await p.evaluate(lab);
   for (const k of kinds) {
-    all[k] = await p.evaluate((k) => window.__lab(k), k);
+    all[k] = { [`slopes of the map, of ${hill.of}`]: hill[k], ...(await p.evaluate((k) => window.__lab(k), k)) };
     console.log(`\n${k}`);
     for (const [n, v] of Object.entries(all[k])) console.log(`  ${n.padEnd(34)} ${v}`);
   }
@@ -45,6 +47,41 @@ if (best) {
 console.log(bad ? `\n${bad} OFF` : '\nALL PASS');
 process.exit(bad ? 1 : 0);
 
+/** Runs in the page: finds slopes of every steepness, spread over the map, and sends each vehicle up. */
+function hills(kinds) {
+  const g = window.__game, x = g.vehicles.ctx, T = window.THREE, H = (a, b) => g.world.heightAt(a, b), M = new T.Vector3(), L = 20, got = [[], [], [], [], [], []], was = g.player, res = {};
+  for (let i = 0; i < 9000; i++) {
+    const a = i * 2.39996, r = 26 * Math.sqrt(i), px = Math.cos(a) * r, pz = Math.sin(a) * r, gx = (H(px + 2, pz) - H(px - 2, pz)) / 4, gz = (H(px, pz + 2) - H(px, pz - 2)) / 4, s = Math.hypot(gx, gz);
+    if (s < 0.3 || s > 3) continue;
+    const ux = gx / s, uz = gz / s, at = (d) => H(px + ux * d, pz + uz * d);
+    let even = true;
+    for (let d = 0; d < L; d += 2) if (at(d + 2) - at(d) < 0.5) even = false;
+    const k = Math.floor(((Math.atan((at(L) - at(0)) / L) * 180) / Math.PI - 25) / 5);
+    if (even && got[k]?.length < 4 && !got[k].some((q) => Math.hypot(q.x - px, q.z - pz) < 60)) got[k].push({ x: px, z: pz, yaw: Math.atan2(ux, uz) });
+  }
+  g.player = { position: M, velocity: new T.Vector3(), root: new T.Object3D(), yaw: 0, health: 100, maxHealth: 100, state: 'scripted', vehicle: null, camera: { shake() {} }, teleport() {}, damage() {} };
+  for (const k of kinds) {
+    res[k] = 0;
+    for (const s of got.flat()) {
+      for (const c of [...x.list]) c.remove();
+      const c = g.vehicles.spawn(window.__BASE[k] ?? k, { ...s, look: k });
+      c.driver = 'player';
+      for (let t = 0, far = 0; t < 14 && far < L; t += 1 / 60) {
+        const o = c.body.translation(), e = s.yaw - c.yaw;
+        M.copy(o);
+        g.time += 1 / 60;
+        far = (o.x - s.x) * Math.sin(s.yaw) + (o.z - s.z) * Math.cos(s.yaw);
+        if (far >= L) res[k]++;
+        c.ctl.gas = t > 1 ? 1 : 0;
+        c.ctl.steer = Math.max(-1, Math.min(1, Math.atan2(Math.sin(e), Math.cos(e)) * 3));
+        g.physics.step(1 / 60, M, window.__fixed);
+      }
+    }
+  }
+  for (const c of [...x.list]) c.remove();
+  g.player = was;
+  return { ...res, of: got.flat().length };
+}
 /** Runs in the page. */
 function lab() {
   const g = window.__game, x = g.vehicles.ctx, W = g.physics.world, T = window.THREE, R = window.__RAPIER, dt = 1 / 60, Y = 400, GROUP = ((1 << 16) | 0xffff) >>> 0;
