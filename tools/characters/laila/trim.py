@@ -117,37 +117,6 @@ def cargo(p, suit):
         out.append(patch('pocket', S, lambda _: a, lambda _: b, v(Z[0]), v(Z[1]), 18, 0, .0030, shape=puff, sink=.003, steps=[0, .02, .08, .2, .35, .5, .65, .8, .92, 1])); out.append(flap('flap', S, a - .004, b + .004, v(FL[1]), (FL[1] - FL[0]) / (T.HIGH - T.LOW), thick=.0098, corner=.006 / (T.HIGH - T.LOW)))
     return dict(cotton=[p] + out)
 
-def rope(suit, pose, coat_, hood_):
-    """A coil of climbing rope over her right shoulder: long loops, side by side on the shoulder, together at their lower ends."""
-    body = coat_['denim'] + coat_['fleece']; P, F, W, k = [], [], [], 0
-    for q in body: P.append(bend(q.points, q.weights, pose)); F += [[i + k for i in f] for f in q.faces]; W.append(q.weights); k += len(q.points)
-    P, W = np.concatenate(P), np.concatenate(W); T = BVHTree.FromPolygons(P.tolist(), F); rng = np.random.default_rng(5); out = []; r = .0055; top = suit.names.index('R_Clavicle'); chest = suit.names.index('Spine2'); low = suit.names.index('Spine1')
-    def on(x, y0, z, way, off):
-        hit = T.ray_cast(Vector((x, y0, z)), Vector(way), .6)[0]; return None if hit is None else np.array(hit) - np.array(way) * off
-    for k in range(5):
-        xs = -.168 + .0114 * k; end = [.905 - .012 * (k % 3) - .010 * k / 4, .880 - .016 * ((k + 1) % 3)]; line = []; lift = r + .002 + (.0045 if k % 2 else 0)
-        for side_, z1 in ((-1, end[0]), (1, end[1])):  # front, then back
-            part = []
-            for z in np.linspace(z1, 1.36, 22):
-                f = (z - z1) / (1.36 - z1); mid = -.158 + .020 * (1 - f) * (side_ < 0) * -1; x_ = xs * f ** .6 + (mid + (xs + .146) * .55) * (1 - f ** .6); hit = on(x_, side_ * .45, z, (0, -side_, 0), lift); part.append(hit if hit is not None else np.array([x_, part[-1][1] if part else side_ * .15, z]))
-            line.append(np.array(part))
-        front, rear = line; over = []
-        for a in np.linspace(-1, 1, 15)[1:-1]: hit = on(xs, .012 + a * .070, 1.75, (0, 0, -1), lift); over.append(hit)
-        q = np.concatenate([front, over, rear[::-1]]); q = curve(q, 90); g = 9 if k < 4 else 0
-        for e in range(12):
-            q[1:-1] = q[1:-1] * .5 + (q[2:] + q[:-2]) * .25
-            if e % 3 == 2:
-                for i in np.where(q[:, 2] > 1.12)[0]:  # over collar and pockets, not through them
-                    d = unit(q[i] - np.array([q[i][0], .012, min(q[i][2], 1.33)])); hit, _, _, far = T.ray_cast(Vector(q[i] + d * .12), Vector(-d), .2)
-                    if hit is not None and far < .12 + lift: q[i] += d * (.12 + lift - far)
-        out.append(q)
-    loops = []
-    for i, q in enumerate(out):  # each goes on into the next one through a bow at its lower end
-        loops.append(q if i % 2 == 0 else q[::-1])
-        if i + 1 < len(out): a, b = loops[-1][-1], (out[i + 1] if (i + 1) % 2 == 0 else out[i + 1][::-1])[0]; m = (a + b) / 2; w = max(.012, np.linalg.norm(a - b) / 2); loops.append(np.array([a * .85 + m * .15 + [0, 0, -.012], m + [0, 0, -.012 - w * .8], b * .85 + m * .15 + [0, 0, -.012]]))
-    q = curve(np.concatenate(loops), 420); c = near = cKDTree(P).query(q)[1]; z = np.interp(q[:, 2], [.88, 1.15, 1.33, 1.45], [1, .5, .15, 0]); w = np.zeros((len(q), len(suit.names))); w[:, low] = z * .8; w[:, suit.names.index('Spine')] = z * .2; w[:, chest] = 1 - z; hi = np.clip((q[:, 2] - 1.36) / .08, 0, 1) * .5; w[:, chest] -= hi * (1 - z); w[:, top] = hi * (1 - z); w /= w.sum(1, keepdims=True)
-    p, f, uv = tube(q, r, 8); R = solid('rope', (p, f, np.c_[uv[:, 0] / (2 * np.pi * r), uv[:, 1] / .03]), np.repeat(w, 8, 0), suit.names); R.points = unbend(R.points, R.weights, pose); R.uv = [u + np.c_[(u[:, 0] < .5) * (np.ptp(u[:, 0]) > .5), np.zeros(len(u))] for u in R.uv]; return R
-
 def radio(p, suit):
     """A small hand radio clipped to the strip of her jacket, high on her left."""
     from wear import block

@@ -150,12 +150,11 @@ def boots(D, a, reader):
     C.shots = lambda *k, **m: lay(*k, away=away, **m); C.HIDE = [np.array([.080, .0415, .0290]), np.array([.0085, .0088, .0085]), np.array([.050, .036, .025])]; points, faces, uv, part = D['boots']['flat']; C.boot(points, faces, uv, np.array(part), tmp, a.out, reader)
 
 def cloth(D, a, reader=None, n=1024):
-    """Pieces of cloth that repeat without a seam: heather cords, fleece and rope."""
+    """Pieces of cloth that repeat without a seam: heather cords and fleece."""
     read = lambda name, k: cv2.imread(f'{a.scans}/{name}_{k}.jpg').astype(np.float32) / 255; small = lambda im: cv2.resize(im, (n, n), interpolation=cv2.INTER_AREA); keep = lambda name, col, nor, rough: (C.save(f'{a.out}/{name}_col.jpg', srgb(col)), C.save(f'{a.out}/{name}_nor.jpg', nor[..., ::-1] if nor.ndim == 3 else nor), C.save(f'{a.out}/{name}_rough.jpg', np.repeat(rough[..., None], 3, 2), 88))
     tone = lambda name, goal, much: (lambda c: goal * np.exp(much * (c - c.mean((0, 1)))))(np.log(np.maximum(linear(small(read(name, 'col'))[..., ::-1]).mean(2, keepdims=True), 1e-3)))
     keep('jersey', tone('jogging_melange', GREEN, 1.5), small(read('jogging_melange', 'nor')), small(read('jogging_melange', 'rough'))[..., 0] * 0 + .95); c = linear(small(read('curly_teddy_natural', 'col'))[..., ::-1]); keep('fleece', c * np.array([.62, .53, .405]) / c.mean((0, 1)), small(read('curly_teddy_natural', 'nor')), np.full((n, n), .96, np.float32))
     y, x = np.mgrid[0:n, 0:n] / n; rng = np.random.default_rng(2); fuzz = cv2.GaussianBlur(rng.normal(size=(n, n)).astype(np.float32), (0, 0), 1.5) * 3; way = lambda h, k: (lambda v: v / np.linalg.norm(v, axis=2, keepdims=True) * .5 + .5)(np.stack([-(np.roll(h, -1, 1) - np.roll(h, 1, 1)) * k, -(np.roll(h, -1, 0) - np.roll(h, 1, 0)) * k, np.ones_like(h)], -1))[..., ::-1]
-    k = 6; u = (x * k + y * k) % 1; strand = np.sqrt(np.clip(1 - (2 * u - 1) ** 2, 0, 1)); yarn = np.abs(np.sin(np.pi * ((x - y * .5) * 22))); pick = ((np.floor(x * k + y * k) % 6) == 0); h = strand + .18 * yarn + .05 * fuzz; c = np.where(pick[..., None], [.200, .155, .098], [.255, .205, .135]) * (.35 + .55 * strand + .18 * yarn + .06 * fuzz)[..., None]; keep('rope', c, way(np.float32(h), 6), np.full((n, n), .9, np.float32))
 
 if __name__ == '__main__':
     q = argparse.ArgumentParser(); q.add_argument('body'); q.add_argument('dress'); q.add_argument('out'); q.add_argument('--model', required=True); q.add_argument('--pictures', required=True); q.add_argument('--scans', required=True); q.add_argument('--relief', default=HERE); q.add_argument('--only', default='trousers,jacket,knit,boots,cloth'); a = q.parse_args(); os.makedirs(a.out, exist_ok=True); os.makedirs(a.relief, exist_ok=True)

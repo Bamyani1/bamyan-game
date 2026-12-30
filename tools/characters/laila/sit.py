@@ -63,7 +63,7 @@ if __name__ == '__main__':
     old, long = even(grow(line), 60); V, F, k = [], [], 0
     for part, d in pickle.load(open(dress, 'rb')).items():
         for m, L in d.items():
-            for x in [x for x in L if part in ('jacket', 'hood', 'sweater', 'gear') and m != 'flat' and x.name != 'rope']:
+            for x in [x for x in L if part in ('jacket', 'hood', 'sweater', 'gear') and m != 'flat']:
                 q = wear.bend(x.points, x.weights, T); V.append(np.c_[q[:, 0], q[:, 2], -q[:, 1]] * SCALE); F += [[int(i) + k for i in f] for f in x.faces]; k += len(q)
     skin = P['skin']; tri = np.frombuffer(b, '<u4', J['skin']['index'][1], J['skin']['index'][0]).reshape(-1, 3); tri = tri[skin[tri][:, :, 1].min(1) > 1.42]; F += (tri + k).tolist(); V.append(skin); solid = BVHTree.FromPolygons(np.concatenate(V).tolist(), F)
     new = lie(old[:3 if BACK else 7], long * 1.14, solid); (go0, a0), (go1, a1) = (frames(old, woven(old)), frames(new, away(new, solid))) if BACK else (frames(old), frames(new)); far = lambda w, go: np.r_[w, w[-1] + go[-1] * np.linspace(.002, .07, 30)[:, None]]; O, W_ = far(old, go0), far(new, go1); tree = cKDTree(O); s = np.r_[np.linspace(0, long, 60), long + np.linspace(.002, .07, 30)]; ext = lambda a: np.r_[a, np.repeat(a[-1:], 30, 0)]; go0, a0, go1, a1 = map(ext, (go0, a0, go1, a1)); b0, b1 = np.cross(go0, a0), np.cross(go1, a1); hang = np.r_[np.zeros(60), np.linspace(.002, .07, 30)]; W_[60:, 1] -= .25 * hang[60:]

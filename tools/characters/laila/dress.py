@@ -68,5 +68,5 @@ if __name__ == '__main__':
     if want('hood'):
         top = D['sweater']['jersey'][0]; h = trim.hood(suit, stand, top, D['jacket']); D['hood'] = dict(jersey=[jacket.thicker(h, .0045)]); [D['hood'].setdefault(k, []).append(x) for k, x in trim.cords(h, top)]; D['hood']['flat'] = [h]; said('hood')
     if want('gear'):
-        G = D['gear'] = dict(rope=[trim.rope(suit, stand, D['jacket'], D['hood'])]); [G.setdefault(k, []).append(x) for k, x in trim.radio(D['jacket']['flat'][0], suit)]; said('gear')
+        G = D['gear'] = {}; [G.setdefault(k, []).append(x) for k, x in trim.radio(D['jacket']['flat'][0], suit)]; said('gear')
     pickle.dump(D, open(a.out, 'wb'))

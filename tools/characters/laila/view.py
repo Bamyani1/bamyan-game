@@ -6,7 +6,7 @@ import numpy as np
 JAN = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'jan'); sys.path[:0] = [JAN]
 import poses, skin, wear
 
-TONE = dict(cotton=(120, 165, 190), jersey=(70, 95, 75), wool=(95, 90, 88), denim=(95, 90, 88), fleece=(190, 215, 230), leather=(60, 75, 130), dark=(45, 45, 45), rubber=(60, 80, 100), rope=(130, 170, 190), skin=(130, 160, 205), horn=(150, 150, 150), metal=(170, 175, 180), plastic=(40, 42, 40), lit=(120, 190, 160), brass=(150, 150, 150), lace=(40, 50, 80))
+TONE = dict(cotton=(120, 165, 190), jersey=(70, 95, 75), wool=(95, 90, 88), denim=(95, 90, 88), fleece=(190, 215, 230), leather=(60, 75, 130), dark=(45, 45, 45), rubber=(60, 80, 100), skin=(130, 160, 205), horn=(150, 150, 150), metal=(170, 175, 180), plastic=(40, 42, 40), lit=(120, 190, 160), brass=(150, 150, 150), lace=(40, 50, 80))
 def clay(parts, yaw, size=(560, 1120), tall=1.86, mid=(0, 0, 0.90)):
     """parts: (points, faces, colour)"""
     W, H = size; k = H / tall; P, T, C, m = [], [], [], 0

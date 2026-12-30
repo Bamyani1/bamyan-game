@@ -101,13 +101,6 @@
 "rmap": "boot_rough",
 "shine": 0.7
 },
-"rope": {
-"rough": 0.9,
-"map": "rope_col",
-"nor": "rope_nor",
-"bump": 1,
-"shine": 0.6
-},
 "metal": {
 "c": 7301730,
 "rough": 0.5,
