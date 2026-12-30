@@ -231,7 +231,7 @@ if (part('cars')) {
       return r;
     };
     /* in a house at the end of the road a child is not in the way: he stays, and the car does not brake by itself */
-    out['boy, in a house'] = await run('boy', 12, 40, { house: true, secs: 1.2 });
+    out['boy, in a house'] = await run('boy', 12, 40, { house: true, secs: 2.1 });
     /* the man last: the car is dented by him */ for (const kind of ['boy', 'girl', 'story boy', 'man']) {
       if (kind !== 'man') {
         out[`${kind}, car at 6 m/s`] = await run(kind, 6, 12);
@@ -245,7 +245,7 @@ if (part('cars')) {
     return out;
   });
   const home = out['boy, in a house'];
-  ok(home.speed > 12 && home.went < 0.5, 'a car does not stop for a child in a house', home);
+  ok(home.speed > 14 && home.went < 0.5, 'a car does not stop for a child in a house', home);
   for (const [k, r] of Object.entries(out)) k.startsWith('man') ? console.log('    ', k, JSON.stringify(r)) : ok(!r.hurt && !r.down && r.deep < 0.05, k, r);
 }
 console.log(bad ? `${bad} FAILED` : 'ALL PASS');
