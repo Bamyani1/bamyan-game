@@ -107,3 +107,5 @@ MAN = {
 }
 """Long even runs made of his strides: speed looked for, slowest and fastest stride, seconds, radians a second of the curve."""
 EVEN = [(1.5, 1.3, 1.75, 20, 0), (3.3, 2.8, 3.8, 16, 0), (3.9, 3.4, 4.6, 24, 0), (3.7, 3.1, 4.4, 12, 0.6), (5.4, 4.6, 6, 16, 0), (5.4, 4.4, 6, 8, 0.5)]
+# how he jumps: from a stand (F) and out of a run (G), and how he gets down from boxes of 0.5, 0.9 and 1.3 m (I)
+LEAPS = 'F1 F2 F3 F4 G1 G2 G3 G4 G4_2 I4 I10 I14 I16'.split()

@@ -1,10 +1,12 @@
 """A store of steps from the recordings of one man, taken as they are: nothing is bent, only the feet are held to the ground.
 python one.py <out folder> <hold|sty> <bvh>[:from:to[:tag]] ...    tag: any (default), stand, walk, run
-python one.py <out folder> --add <folder of the bvh files> [a json with {take: 'from-to from-to'} or {take: ''} for all of it; else takes_list.MAN]    the game's store, and behind it the man of HOLD as `man`, measured by the store's own mean and spread"""
+python one.py <out folder> --add <folder of the bvh files> [a json with {take: 'from-to from-to'} or {take: ''} for all of it; else takes_list.MAN]
+python one.py <folder of a store> --leaps <folder of the bvh files>    his jumps behind all that
+about --add:    the game's store, and behind it the man of HOLD as `man`, measured by the store's own mean and spread"""
 import sys, os, json
 args = sys.argv[1:]; sys.argv = sys.argv[:1] + ['none']
 from steps import *
-from takes_list import MAN, EVEN
+from takes_list import MAN, EVEN, LEAPS
 VICON = dict(Pelvis='Hips', Spine='Spine', Spine1='Spine1', Spine2='Spine3', Neck='Neck', Head='Head', **sides(dict(side=dict(L='Left', R='Right'), limb=dict(Clavicle='*Shoulder', UpperArm='*Arm', Forearm='*ForeArm', Hand='*Hand', Thigh='*UpLeg', Calf='*Leg', Foot='*Foot', Toe0='*ToeBase'))))
 TABLE = dict(sty=(XSENS, 0.01), hold=(VICON, 1.0))
 def upright(t):
@@ -65,6 +67,18 @@ def add(out, folder, pieces, runs=EVEN):
     Q, H, V, C, F = (x[np.concatenate(keep)] for x in A); new_ = blocks(Q, H, V, C, np.clip((F - np.array(J['mean'])) / np.array(J['std']) * 28, -127, 127).round().astype('i1')); os.makedirs(out, exist_ok=True)
     J.update(frames=m, parts=[p for p in J['parts'] if p['to'] <= n] + name(new)); all_ = b''.join(old[at[i]:at[i] + size[i] * n] + new_[i] for i in range(5)); open(f'{out}/steps.bin', 'wb').write(all_); json.dump(J, open(f'{out}/steps.json', 'w'), separators=(',', ':')); print(n, '+', len(Q), 'moments', round(len(all_) / 1e6, 2), 'MB')
 
+def leapt(out, folder, takes=LEAPS, before=0.75, after=1.2):
+    """Behind the man: how he jumps, and how he gets down from a box, as `leap`. The body is put down by as much as his lower foot is up, since the game itself lifts and drops him. steps.json tells of each where he leaves the ground and where he is on it again."""
+    J = json.load(open(f'{out}/steps.json')); old = open(f'{out}/steps.bin', 'rb').read(); N = J['frames']; n = min([p['from'] for p in J['parts'] if p['tag'] == 'leap'], default=N); size = [len(BODY) * 6, 6, 6, 27, 1]; at = np.cumsum([0] + [k * N for k in size]); A, new, L, m = [], [], [], n
+    for x in takes:
+        t = upright(read_bvh(f'{folder}/{x}.bvh', 1.0, FPS * SMALLER ** 0.5)); R, hip, _ = retarget(sk, t, VICON); R = flat(hinged(R), hip); X = sk.fk(R, hip); up = np.min([X[:, I[f'{S}_{b}'], 1] - sk.p0[I[f'{S}_{b}'], 1] for S in 'LR' for b in ('Foot', 'Toe0')], axis=0); up -= np.percentile(up, 10)
+        feet = [X[:, I[f'{S}_Toe0']] for S in 'LR']; still = np.any([np.linalg.norm(np.gradient(p, axis=0), axis=1) * FPS < 0.6 for p in feet], axis=0); high = gaussian_filter1d(up, 1); best = max(runs(~still, 5), key=lambda r: (high[max(r[0] - 3, 0)] - high[min(r[1] + 3, len(up) - 1)] if x[0] == 'I' else np.ptp(hip[r[0]:r[1], 1])))
+        off, on = best; fall = high[max(off - 3, 0)] - high[min(on + 3, len(up) - 1)]; hip[:, 1] -= high; con = ground(sk, R, hip, lift=(0, 0)); con[off:on] = False; p, yaw = root(sk, R, hip); q = moments(sk, R, hip, sk.fk(R, hip), p, yaw); a, b = max(0, off - int(before * FPS)), min(len(R), on + int(after * FPS)); v = np.linalg.norm(q[2][:, :2], axis=1)
+        A.append([y[a:b] for y in (*q[:3], con, q[3])]); new.append(dict(name=x, from_=m, to=m + b - a, tag='leap', sec=round(a / FPS, 1))); L.append(dict(from_=m, off=m + off - a, on=m + on - a, to=m + b - a, v=round(float(v[max(off - 3, 0):off + 3].mean()), 2), last=round(float(v[on:on + 4].mean()), 2), fall=round(float(fall), 2))); m += b - a
+        print(f'{x:6s} leaves the ground at {off / FPS:5.2f} s with {L[-1]["v"]:.2f} m/s, {(on - off) / FPS:.2f} s in the air, {fall:+.2f} m down, comes down with {L[-1]["last"]:.2f} m/s')
+    Q, H, V, C, F = (np.concatenate(x) for x in zip(*A)); b_ = blocks(Q, H, V, C, np.clip((F - np.array(J['mean'])) / np.array(J['std']) * 28, -127, 127).round().astype('i1')); J.update(frames=m, parts=[p for p in J['parts'] if p['to'] <= n] + name(new), leaps=[{k.rstrip('_'): v for k, v in l.items()} for l in L])
+    all_ = b''.join(old[at[i]:at[i] + size[i] * n] + b_[i] for i in range(5)); open(f'{out}/steps.bin', 'wb').write(all_); json.dump(J, open(f'{out}/steps.json', 'w'), separators=(',', ':')); print(n, '+', len(Q), 'moments', round(len(all_) / 1e6, 2), 'MB')
+
 def build(out, kind, takes):
     Q, H, V, C, F, parts = read(kind, takes); mean = F.mean(0); mean[[0, 3, 6, 9, 12]] = 0; mean[15:21:2] = 0; mean[21:27:2] = 0; std = np.zeros(27)
     for i in (1, 2, 7, 8): mean[i] = mean[i + 3] = (mean[i] + mean[i + 3]) / 2
@@ -73,5 +87,6 @@ def build(out, kind, takes):
     open(f'{out}/steps.bin', 'wb').write(b''.join(blocks(Q, H, V, C, G)))
     json.dump(dict(frames=len(Q), fps=FPS, bones=['Bip01_' + b for b in BODY], mean=[round(x, 5) for x in mean], std=[round(x, 5) for x in std], parts=name(parts)), open(f'{out}/steps.json', 'w'), separators=(',', ':')); print(len(Q), 'moments', round(os.path.getsize(f'{out}/steps.bin') / 1e6, 2), 'MB')
 if __name__ == '__main__':
-    if args[1] == '--add': add(args[0], args[2], json.load(open(args[3])) if len(args) > 3 else MAN)
+    if args[1] == '--leaps': leapt(args[0], args[2])
+    elif args[1] == '--add': add(args[0], args[2], json.load(open(args[3])) if len(args) > 3 else MAN)
     else: build(args[0], args[1], args[2:])
