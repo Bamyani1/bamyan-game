@@ -1926,7 +1926,7 @@ export class Rig {
         on = T.down[i] && !busy;
       if (on && !o.was) o.lost = false;
       o.was = on;
-      if (on && !o.on && !o.lost) {
+      /* the recording has changed and it stands there, but his own foot is still on its way down */ if (on && !o.on && !o.lost && (!this.real || mp[t + 1] * S < 0.07)) {
         o.on = true;
         o.px = wx + o.x;
         o.pz = wz + o.z;
