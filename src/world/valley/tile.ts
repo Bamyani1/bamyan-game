@@ -5,6 +5,7 @@ import type { Parts } from '../../core/parts';
 import { G, groups, RAPIER } from '../../core/physics';
 import type { GroundMaps, Terrain } from '../terrain';
 import { surfaces } from '../ground';
+import { paving } from '../paving';
 import { through } from './through';
 import { edgeOf, middleOf, N, PAD, sample, STEP, TILE } from './format';
 import { ROW } from '../amir/data';
@@ -343,6 +344,7 @@ export class Tile {
         m.matrixAutoUpdate = false;
         m.visible = false;
         this.group.add(m);
+        if (!wet) paving.add(g);
         m.updateMatrixWorld(true);
         this.strips.push({ m, far: wet ? 4000 : 435 });
       }
@@ -488,7 +490,10 @@ export class Tile {
         giveBack(c.m.geometry);
         c.m = null;
       }
-    for (const { m } of this.strips) m.geometry.dispose();
+    for (const { m } of this.strips) {
+      paving.drop(m.geometry);
+      m.geometry.dispose();
+    }
     this.strips = [];
     this.g.scene.remove(this.group);
     if (this.look) {
