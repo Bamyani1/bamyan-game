@@ -129,6 +129,7 @@ export class Treads {
       this.on = this.edges.some((e) => e.d > at - 0.55 && e.d < at + 1.9);
     }
     this.w = clamp(this.w + (this.on ? 4 : -3) * dt);
+    if (!this.w) this.tall = 0;
   }
   /** On stairs nobody walks as on a road: how fast he goes at most, and how long his steps are against those on a flat floor. Null: no stairs. */
   pace(p: THREE.Vector3, v: number): [number, number] | null {
@@ -173,6 +174,7 @@ export class Treads {
   /** how much of his body goes by the line */ get by() {
     return ease(this.w);
   }
+  /** how much higher he goes than the line, m: when he passes over a foot, the leg he stands on is as straight as on a flat floor */ private tall = 0;
   /** he has turned and his way is another one: how much higher the last one was, fading */ private seam = 0;
   /** The way of his body over them: no steps, a ramp. */
   line(x: number, z: number) {
@@ -186,7 +188,7 @@ export class Treads {
       y += this.get(i) * w;
       n += w;
     }
-    return y / n + this.seam;
+    return y / n + this.seam + this.tall;
   }
   /** Where on its step a foot with its ankle at `d` belongs: the ball on it, the tip not in the next one, the heel off the last one. */
   private fit(d: number) {
@@ -214,7 +216,8 @@ export class Treads {
       this.feet[0].known = this.feet[1].known = false;
       return false;
     }
-    const S = T.size;
+    const S = T.size,
+      here = this.along(root.x, root.z);
     for (let i = 0; i < 2; i++) {
       const o = this.feet[i],
         n = T.lands(i),
@@ -234,6 +237,7 @@ export class Treads {
         o.y += (o.y1 - o.y) * (1 - Math.exp(-30 * dt));
         o.x = o.x1;
         o.z = o.z1;
+        if (Math.abs(d - here) < 0.08) this.tall = clamp(this.tall + (o.y - root.y + 0.02) * (1 - Math.exp(-4 * dt)), -0.12, 0.12);
       } else {
         const fresh = !o.all;
         if (fresh) {
