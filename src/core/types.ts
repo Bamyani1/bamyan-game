@@ -408,7 +408,7 @@ export interface AudioApi {
     base?: string,
   ): Promise<void>;
   /** the mission is over */ forget?(id: string): void;
-  /** fetches the sounds of a kind of scene beforehand, so that its first shot is heard */ prepare?(what: 'guns' | 'wolf' | 'town'): Promise<void>;
+  /** fetches the sounds of a kind of scene beforehand, so that its first shot is heard */ prepare?(what: 'her' | 'guns' | 'wolf' | 'town'): Promise<void>;
 }
 
 export interface HeritageApi {

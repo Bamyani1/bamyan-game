@@ -112,6 +112,7 @@ export class Leader {
       this.skill = null;
     }
     this.id = id;
+    if (id === 'roya') void this.g.audio.prepare?.('her');
     if (!plain && !this.skill && (id === 'roya' || id === 'ali')) {
       const w = combat(this.g),
         m = minds(this.g);
