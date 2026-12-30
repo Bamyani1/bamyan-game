@@ -23,7 +23,7 @@ const R5 = (n: number) => Math.max(5, Math.round(n / 5) * 5),
   _a = new THREE.Vector3(),
   UP = V(0, 1, 0);
 const NO: Pair[] = [
-  ["That's hard, brother. But all right, a little less.", 'سخت است، برادر. مگر خیر است، کمی کم می‌کنم.'],
+  ["That's hard, {brother}. But all right, a little less.", 'سخت است، برادر. مگر خیر است، کمی کم می‌کنم.'],
   ['For you, a little less.', 'از خاطر تو، یک کمی ارزانتر.'],
   ["Good, good. I'll take a little off.", 'خوب، خوب. کمی کم می‌کنم.'],
 ];
@@ -525,7 +525,7 @@ export class Tea extends Act {
               ["Here's your tea.", 'بگیر، این هم چایت.'],
             ]
           : [
-              ['Drink your tea, my son. You have time.', 'چایت را بخور، بچیم. وقت داری.'],
+              ['Drink your tea, my {son}. You have time.', 'چایت را بخور، بچیم. وقت داری.'],
               ['You look tired. Sit down and drink some tea.', 'مانده معلوم می‌شوی. بشین، چای بخور.'],
               ['Family price: twenty afghani. Everybody else pays ten!', 'نرخ قوم و خویش: بیست افغانی. دیگرها ده می‌دهند!'],
             ]) as Pair[]

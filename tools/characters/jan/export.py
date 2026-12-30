@@ -485,4 +485,4 @@ def far(sheets, G, D, rest, look):
     print('far', f.write(f'{a.out}/raw/jan_lod1.glb', 'jan_lod1', [f.part(m, mat, np.concatenate(U), dict(COLOR_1=z), z[:, 1] == WORN['canvas'])], rest), 'triangles'); said('done')
 
 
-os.makedirs(f'{a.out}/raw', exist_ok=True); main()
+if __name__ == '__main__': os.makedirs(f'{a.out}/raw', exist_ok=True); main()

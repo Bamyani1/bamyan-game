@@ -60,7 +60,7 @@ const HURRY = () => {
 const LEADER = ([h, all]) => {
   const K = 'bamyan.sangar', N = { jan: 'Arman Mohsen', latif: 'Sohrab', roya: 'Laila', ali: 'Omid' }[h]; let s = {}; try { s = JSON.parse(localStorage.getItem(K) ?? '{}'); } catch { /* a broken save is the test */ return; } localStorage.setItem(K, JSON.stringify({ v: 2, ...s, hero: h, done: [...new Set([...(s.done ?? []), ...all])] }));
   const begin = async () => {
-    const g = window.__game, U = g.ui, L = g.missions?.lead?.lead ? g.missions.lead : null; if (!g.missions?.active) await (L ? L.lead(h) : g.player.become(h)); if (!L) return;
+    const g = window.__game, U = g.ui, L = typeof g.missions?.lead?.id === 'string' ? g.missions.lead : null; /* a test without the missions has a dummy there */ if (!L || !g.missions.active) await (L ? L.lead(h) : g.player.become(h)); if (!L) return;
     const say = U.say.bind(U), en = (q) => (typeof q === 'string' ? q : q[0]).replaceAll('{hero}', g.missions.hero[0]); U.say = (who, text, ...r) => { if (g.missions.run?.data.hero === h && en(who) === N && en(text).includes(N.split(' ')[0])) console.error(`the leader speaks to himself: ${en(who)}: ${en(text)}`); return say(who, text, ...r); };
   };
   /* the game counts as loaded once he is there */ let ready = window.__ready, going = false; Object.defineProperty(window, '__ready', { configurable: true, get: () => ready, set: (v) => { if (!v) ready = v; else if (!going) { going = true; void begin().finally(() => (ready = v)); } } });

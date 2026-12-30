@@ -99,7 +99,7 @@ export class Swim {
     /* each stroke pushes him, between two he glides */ const beat = this.k > 0.5 ? 1 + 0.3 * Math.cos((this.stroke - 0.2) * 2 * Math.PI) : 1,
       want = m * (this.fast ? FAST : EASY) * Math.max(0, Math.cos(off)) * beat * this.room(m);
     this.v += (want - this.v) * e(want > this.v ? 1.9 : 1.2);
-    const to = this.level - HANGS + 0.025 * Math.sin(h.g.time * 1.5);
+    const to = this.level - HANGS + 3 * (1 - h.root.scale.y) /* measured: so her mouth is over the water like his */ + 0.025 * Math.sin(h.g.time * 1.5);
     /* from far below he comes up faster */ this.vy += (clamp(to - h.p.y, -0.8, Math.max(0.8, to - h.p.y - 2.5)) * 9 - this.vy * 5.2) * dt;
     const px = h.p.x,
       py = h.p.y,

@@ -20,6 +20,7 @@ export interface Best {
 }
 export interface Save {
   v: 1;
+  /** whom one plays in free play; without it Arman */ me?: 'roya';
   done: string[];
   money: number;
   sherds: number[];

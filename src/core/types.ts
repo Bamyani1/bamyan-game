@@ -69,6 +69,7 @@ export interface CameraRig {
 
 export interface PlayerApi {
   /** metres that his backpack stands out behind him, 0 without one */ readonly pack: number;
+  /** whose body it is: jan, latif, roya, ali */ readonly who: string;
   root: THREE.Object3D;
   /** Feet position. */
   position: V3;
@@ -407,7 +408,7 @@ export interface AudioApi {
     base?: string,
   ): Promise<void>;
   /** the mission is over */ forget?(id: string): void;
-  /** fetches the sounds of a kind of scene beforehand, so that its first shot is heard */ prepare?(what: 'guns' | 'wolf' | 'town'): Promise<void>;
+  /** fetches the sounds of a kind of scene beforehand, so that its first shot is heard */ prepare?(what: 'her' | 'guns' | 'wolf' | 'town'): Promise<void>;
 }
 
 export interface HeritageApi {

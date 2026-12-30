@@ -5,6 +5,7 @@ import { MeshoptSimplifier } from 'three/addons/libs/meshopt_simplifier.module.j
 import type { Game } from '../../core/types';
 import { standinDef, standinClips } from '../standin';
 import { Hang, hang, outward } from '../hang';
+import { isBraid } from '../braid';
 import { heroFile } from '../jan';
 import { even } from '../even';
 import { CLOTH } from './shade';
@@ -222,8 +223,10 @@ function readDef(scene: THREE.Object3D, low?: THREE.Object3D | null): CharDef | 
     ids = new Map<THREE.Object3D, number>();
   let base = new THREE.Matrix4(),
     first = true;
-  scene.traverse((o) => {
-    if (!joint(o)) return;
+  const all: THREE.Object3D[] = [];
+  scene.traverse((o) => joint(o) && all.push(o));
+  /* what no recording moves comes last */ all.sort((a, b) => +isBraid(a.name) - +isBraid(b.name));
+  all.forEach((o) => {
     const p = o.parent && ids.has(o.parent) ? ids.get(o.parent)! : -1;
     if (p < 0 && first && o.parent) {
       base = o.parent.matrixWorld.clone();

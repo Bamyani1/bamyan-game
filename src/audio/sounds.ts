@@ -1,5 +1,5 @@
 /** Sounds that a scene fetches with `prepare`. */
-export type SoundSet = 'guns' | 'wolf' | 'town' | 'post';
+export type SoundSet = 'her' | 'guns' | 'wolf' | 'town' | 'post';
 /** Mix table: how each file in public/assets/audio is played. */
 export type Bus = 'sfx' | 'amb' | 'ui';
 export interface Sound {
@@ -222,6 +222,15 @@ export const SOUNDS: Record<string, Sound> = {
   power_on: s('power_on', 0.7, 0, 8, 0),
   stone: s('stone', 0.9, 10, 7, 0.08),
   tin_blow: s('tin_blow', 1, 20, 8, 0.02),
+  // Laila's own voice, for each of these sounds of Arman: see own()
+  ...of('her', {
+    her_breath: s('her_breath', 0.55, 2, 2, 0.04),
+    her_breath_hard: s('her_breath_hard', 0.9, 2, 6, 0.03),
+    her_breath_in: s('her_breath_in', 0.7, 0, 5, 0.03),
+    her_breath_out: s('her_breath_out', 0.7, 0, 5, 0.03),
+    her_grunt: s('her_grunt', 0.6, 4, 5, 0.04),
+    her_hurt: s('her_hurt', 0.75, 4, 7, 0.03),
+  }),
   // Sangar: guns, where bullets land, blasts
   ...of('guns', {
     ...gun('gun_auto', 9, 9),
@@ -351,6 +360,8 @@ export const FIGHT = [
   ...['calm', 'near', 'hot', 'drums', 'iron', 'strike', 'relief'].map((n) => 'act_' + n),
   ...['ui_click', 'ui_hover', 'ui_objective', 'ui_toast', 'ui_fail', 'ui_start', 'ui_pass'],
 ];
+/** Breath, effort and pain in the voice of whoever is played. */
+export const own = (who: string, name: 'breath' | 'breath_hard' | 'breath_in' | 'breath_out' | 'grunt' | 'hurt') => (who === 'roya' ? 'her_' + name : name);
 /** Short names other modules may use. */
 export const ALIAS: Record<string, string> = {
   run_wood: 'step_wood',
