@@ -1061,7 +1061,7 @@ export class Hero implements PlayerApi {
   private roam(dt: number, v: number, yaw: number) {
     const T = this.calm,
       h = this.hope;
-    if (!T || this.ways.edge(dt, this.p, this.mx, this.mz)) return false;
+    if (!T) return false;
     const S = this.rig!.bs * this.rig!.root.scale.y * this.rig!.tall;
     const o = this.go,
       goes = o.at === this.tick - 1;
@@ -1076,6 +1076,8 @@ export class Hero implements PlayerApi {
     h.z = Math.cos(yaw) * k;
     this.ways.along(this.p, h, this.sprinting);
     if (Math.hypot(h.x, h.z) > 0.1) h.yaw = Math.atan2(h.x, h.z);
+    const up = Math.min(0.8, Math.abs(this.slope));
+    T.lay = Math.min(this.ways.room(this.p, this.mx, this.mz, h), (1 - (this.slope > 0 ? 0.35 : 0.15) * up) / Math.hypot(1, up));
     T.yaw = this.yaw;
     T.drive(dt, h.x, h.z, h.yaw);
     this.yaw = T.yaw;
@@ -1215,7 +1217,7 @@ export class Hero implements PlayerApi {
     const free = this.state === 'foot' && !this.boarding && !this.busy && this.stun <= 0 && this.down <= 0 && !up;
     const m = free ? this.wish.m : 0;
     let ts = m * this.gait;
-    ts *= this.slope > 0 ? 1 - Math.min(0.45, this.slope * 0.6) : 1 + Math.min(0.08, -this.slope * 0.15);
+    ts *= this.slope > 0 ? 1 - Math.min(0.45, this.slope * 0.6) : 1 + Math.min(0.08, -this.slope * 0.15) - Math.min(0.35, Math.max(0, -this.slope - 0.3)) /* nobody runs down a steep slope at full speed */;
     if (this.wade) ts = Math.min(ts, this.swim.pace);
     ts = Math.min(ts, this.limit);
     const own = !!this.rig?.steps && !this.mount;

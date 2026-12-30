@@ -21,6 +21,9 @@ export class Lead extends Sets {
   /** and for so many seconds after a change much better still, or he would hop from take to take in every stride */ patience = 0.7;
   /** what a foot costs that stands and would stand elsewhere in the new recording, a square metre */ planted = 90;
   /** how firmly he keeps to the way */ firm = 0.6;
+  /** how long his steps are here against those on a flat, open floor: shorter on a hillside, and where he has little room to stop */ lay = 1;
+  private laid = 1;
+  private long = 1;
   /** speed over the ground as shown, in the world, and turning */ vx = 0;
   vz = 0;
   vw = 0;
@@ -65,6 +68,8 @@ export class Lead extends Sets {
     this.sz = [vz, 0];
     this.sy = [this.yaw, 0];
     this.leading = true;
+    this.long = this.stride;
+    this.laid = 1;
     this.wait = 0;
     this.last = this.jumps;
     this.f = this.at;
@@ -84,6 +89,10 @@ export class Lead extends Sets {
   }
   /** One step of the game: he wants to go (x, z) metres a second and to look to `yaw`. Afterwards vx, vz and yaw say what he does. */
   drive(dt: number, x: number, z: number, yaw: number) {
+    this.laid += (this.lay - this.laid) * (1 - Math.exp(-10 * dt));
+    const lay = this.laid;
+    x /= lay;
+    z /= lay;
     const S = this.s,
       V = S.v,
       o = [0, 0, 0],
@@ -133,14 +142,15 @@ export class Lead extends Sets {
       near = own > 0.6 && goal > 0.6 && Math.abs(S.sp[i] - goal) < 0.25 * goal ? goal / S.sp[i] : 1,
       fast = own > 2.8 ? 1.14 : 1.1;
     this.rate += (clamp(near, 0.92, fast) - this.rate) * (1 - Math.exp(-4 * dt));
-    this.stride += (clamp(near / fast, 1, 1.06) - this.stride) * (1 - Math.exp(-4 * dt));
+    this.long += (clamp(near / fast, 1, 1.06) - this.long) * (1 - Math.exp(-4 * dt));
+    this.stride = this.long * lay;
     this.f = Math.min(S.end[i], this.f + dt * 30 * this.rate);
     const c = Math.cos(this.yaw),
       s = Math.sin(this.yaw),
-      g = this.rate * this.stride,
+      g = this.rate * this.long,
       v = [(lx * c + lz * s) * g, (lz * c - lx * s) * g, (V[i * 3 + 2] / 1024) * sg * this.rate];
     if (this.last !== this.jumps) {
-      [this.vx, this.vz, this.vw].forEach((w, k) => (left[k] = w - v[k]));
+      [this.vx / lay, this.vz / lay, this.vw].forEach((w, k) => (left[k] = w - v[k]));
       this.last = this.jumps;
     }
     const e = Math.exp((-Math.LN2 * dt) / (this.melt * 0.7));
@@ -155,6 +165,8 @@ export class Lead extends Sets {
       away[k] = (away[k] + w * dt) * Math.exp(-dt / (0.15 + 2.5 * this.rest));
       v[k] -= w;
     }
+    v[0] *= lay;
+    v[1] *= lay;
     [this.vx, this.vz, this.vw] = v;
     this.now = own;
     this.x += v[0] * dt;

@@ -1944,7 +1944,7 @@ export class Rig {
           if (d > 0.6) o.x = o.z = 0;
         }
       } else {
-        const e = Math.exp(-(busy ? 20 : 13) * dt);
+        const e = Math.exp(-(busy ? 20 : this.real && this.speed < 0.3 ? 8 : 13) * dt);
         o.x *= e;
         o.z *= e;
         if (o.lost && this.speed < 2.5 && Math.hypot(o.x, o.z) < 0.02) o.lost = false; /* the quick step is made: he stands on it again */
@@ -1956,7 +1956,7 @@ export class Rig {
     if (this.standT > 0.18) {
       const o = Math.hypot(l.x, l.z) > Math.hypot(r.x, r.z) ? l : r,
         d = Math.hypot(o.x, o.z);
-      if (d > 0.12) {
+      if (d > 0.12 && (!this.real || d > 0.25 || this.badly(O))) {
         o.on = false;
         o.lost = true;
         o.far = d;
@@ -1987,6 +1987,22 @@ export class Rig {
       this.solve(k[`${n}_Thigh`], k[`${n}_Calf`], F[i], t);
       this.refk(F[i], -1);
     }
+  }
+  /** He stands with his feet across, too close or too far apart. */
+  private badly(O: number[]) {
+    const mp = this.mp,
+      [l, r] = this.lock,
+      S = this.root.scale.y || 1,
+      a = this.heading! + (this.steps?.turn ?? 0),
+      dx = (mp[O[0] * 3] - mp[O[1] * 3]) * S,
+      dz = (mp[O[0] * 3 + 2] - mp[O[1] * 3 + 2]) * S,
+      c = Math.cos(this.heading!),
+      s = Math.sin(this.heading!),
+      x = dx * c + dz * s + l.x - r.x,
+      z = dz * c - dx * s + l.z - r.z,
+      across = x * Math.cos(a) - z * Math.sin(a),
+      along = x * Math.sin(a) + z * Math.cos(a);
+    return across < 0.12 || across > 0.5 || Math.abs(along) > 0.4;
   }
   /** On the move his hips come down only by what his leg is too short for the lower ground, so he does not run uphill in a crouch. */
   private lacks(i: number) {

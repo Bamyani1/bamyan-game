@@ -12,7 +12,7 @@ const PLANS = {
   stairs: [12, [[0, ''], [1, 'AltLeft KeyW'], [1.1, 'KeyW'], [5.6, ''], [7, 'KeyS'], [11, 'AltLeft'], [11.1, '']]],
   runup: [7, [[0, ''], [1, 'KeyW'], [4, '']]],
   edge: [6, [[0, ''], [1, 'KeyW'], [2.55, '']]],
-  wall: [7, [[0, ''], [1, 'KeyW'], [5, '']]],
+  wall: [11, [[0, ''], [1, 'KeyW'], [4, ''], [5, 'KeyS'], [6.2, 'KeyW KeyA'], [8.5, ''], [9, 'AltLeft'], [9.1, 'KeyD'], [10.5, '']]],
   aim: [10, [[0, ''], [1, 'KeyW'], [3, 'Aim KeyW'], [4.5, 'Aim KeyD'], [6, 'KeyW'], [8, '']]],
 };
 async function stage({ place, side }) {
