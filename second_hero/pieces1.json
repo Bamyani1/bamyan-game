@@ -1,0 +1,153 @@
+{
+ "model": "Qwen/Qwen-Image-Edit-2511 (Apache 2.0)",
+ "pipeline": "diffusers QwenImageEditPlusPipeline",
+ "num_inference_steps": 40,
+ "true_cfg_scale": 4.0,
+ "guidance_scale": 1.0,
+ "negative_prompt": " ",
+ "machine": "A100 if one is free. On an L4 or T4 use a 4-bit version of the same model (for example unsloth/Qwen-Image-Edit-2511-GGUF), not another model and not fewer steps.",
+ "what": "Each piece of her clothes alone, for building it in 3D. Same model and settings as views1.json, so it can run right after it without loading anything new; the angles add-on stays off here",
+ "save_as": "<name>.png in second_hero/pieces/",
+ "order": "as listed; some start from a picture made earlier in this list or in views1.json",
+ "pictures": [
+  {
+   "name": "jacket_front",
+   "start_picture": "second_hero/init5/jacket.png",
+   "angles_lora": false,
+   "prompt": "Only the black denim jacket with the cream fleece collar, shown in its worn shape as if on an invisible mannequin, without any person, arms hanging slightly away from the body, open in front as now, with the same buttons, chest pockets, seams and worn patches. No rope, no sweater, no hood: the inside of the back of the jacket is visible in the opening. Seen exactly from the front. Product photograph from far away with a long lens, camera level with the middle of the piece, even light from all sides, no cast shadow, plain light grey background, nothing else in the picture, the whole piece inside the frame, sharp fabric.",
+   "width": 1024,
+   "height": 1024,
+   "seed": 21
+  },
+  {
+   "name": "hoodie_front",
+   "start_picture": "second_hero/init5/jacket.png",
+   "angles_lora": false,
+   "prompt": "Only the dark green hooded sweater, shown in its worn shape as if on an invisible mannequin, without any person, arms hanging slightly away from the body, complete with both sleeves, ribbed hem and cuffs, the hood lying down on the back, two drawstrings. No jacket, no rope. Seen exactly from the front. Product photograph from far away with a long lens, camera level with the middle of the piece, even light from all sides, no cast shadow, plain light grey background, nothing else in the picture, the whole piece inside the frame, sharp fabric.",
+   "width": 1024,
+   "height": 1024,
+   "seed": 21
+  },
+  {
+   "name": "trousers_front",
+   "start_picture": "second_hero/init5/trousers.png",
+   "angles_lora": false,
+   "prompt": "Only the sand coloured cargo trousers with the same pockets, knee seams, washed patches and gathered hems, shown in their worn shape without any person, legs slightly apart. No boots, no jacket. Seen exactly from the front. Product photograph from far away with a long lens, camera level with the middle of the piece, even light from all sides, no cast shadow, plain light grey background, nothing else in the picture, the whole piece inside the frame, sharp fabric.",
+   "width": 832,
+   "height": 1216,
+   "seed": 21
+  },
+  {
+   "name": "boot_outer",
+   "start_picture": "second_hero/init5/boots.png",
+   "angles_lora": false,
+   "prompt": "Only one of the brown leather boots, the right one, laced, with the same worn toe cap and dark padded top, seen exactly from its outer side, standing on nothing. Product photograph from far away with a long lens, camera level with the middle of the piece, even light from all sides, no cast shadow, plain light grey background, nothing else in the picture, the whole piece inside the frame, sharp fabric.",
+   "width": 1024,
+   "height": 1024,
+   "seed": 21
+  },
+  {
+   "name": "jacket_back",
+   "start_picture": [
+    "second_hero/init5/jacket.png",
+    "second_hero/views/body_back_a.png"
+   ],
+   "angles_lora": false,
+   "prompt": "Picture 1 shows the piece from the front, picture 2 shows the same clothes from behind. Only the black denim jacket with the cream fleece collar, shown in its worn shape as if on an invisible mannequin, without any person, arms hanging slightly away from the body, open in front as now, with the same buttons, chest pockets, seams and worn patches. No rope, no sweater, no hood: the inside of the back of the jacket is visible in the opening. Seen exactly from behind. Product photograph from far away with a long lens, camera level with the middle of the piece, even light from all sides, no cast shadow, plain light grey background, nothing else in the picture, the whole piece inside the frame, sharp fabric.",
+   "width": 1024,
+   "height": 1024,
+   "seed": 21
+  },
+  {
+   "name": "hoodie_back",
+   "start_picture": [
+    "second_hero/pieces/hoodie_front.png"
+   ],
+   "angles_lora": false,
+   "prompt": "The same dark green hooded sweater, shown in its worn shape as if on an invisible mannequin, without any person, arms hanging slightly away from the body, seen exactly from behind, the hood lying down on the back. Product photograph from far away with a long lens, camera level with the middle of the piece, even light from all sides, no cast shadow, plain light grey background, nothing else in the picture, the whole piece inside the frame, sharp fabric.",
+   "width": 1024,
+   "height": 1024,
+   "seed": 21
+  },
+  {
+   "name": "trousers_back",
+   "start_picture": [
+    "second_hero/init5/trousers.png",
+    "second_hero/views/body_back_a.png"
+   ],
+   "angles_lora": false,
+   "prompt": "Picture 1 shows the piece from the front, picture 2 shows the same clothes from behind. Only the sand coloured cargo trousers with the same pockets, knee seams, washed patches and gathered hems, shown in their worn shape without any person, legs slightly apart. No boots, no jacket. Seen exactly from behind, with two back pockets. Product photograph from far away with a long lens, camera level with the middle of the piece, even light from all sides, no cast shadow, plain light grey background, nothing else in the picture, the whole piece inside the frame, sharp fabric.",
+   "width": 832,
+   "height": 1216,
+   "seed": 21
+  },
+  {
+   "name": "jacket_left",
+   "start_picture": [
+    "second_hero/pieces/jacket_front.png",
+    "second_hero/views/body_left_a.png"
+   ],
+   "angles_lora": false,
+   "prompt": "Picture 1 shows the piece from the front, picture 2 shows the same clothes from the side. Only the black denim jacket with the cream fleece collar, shown in its worn shape as if on an invisible mannequin, without any person, arms hanging slightly away from the body, open in front as now, with the same buttons, chest pockets, seams and worn patches. No rope, no sweater, no hood: the inside of the back of the jacket is visible in the opening. Seen exactly from its left side, the sleeve hanging in the middle of the picture. Product photograph from far away with a long lens, camera level with the middle of the piece, even light from all sides, no cast shadow, plain light grey background, nothing else in the picture, the whole piece inside the frame, sharp fabric.",
+   "width": 1024,
+   "height": 1024,
+   "seed": 21
+  },
+  {
+   "name": "hoodie_left",
+   "start_picture": [
+    "second_hero/pieces/hoodie_front.png"
+   ],
+   "angles_lora": false,
+   "prompt": "The same dark green hooded sweater, shown in its worn shape as if on an invisible mannequin, without any person, arms hanging slightly away from the body, seen exactly from its left side, the sleeve hanging in the middle of the picture, the hood lying down on the back. Product photograph from far away with a long lens, camera level with the middle of the piece, even light from all sides, no cast shadow, plain light grey background, nothing else in the picture, the whole piece inside the frame, sharp fabric.",
+   "width": 1024,
+   "height": 1024,
+   "seed": 21
+  },
+  {
+   "name": "trousers_left",
+   "start_picture": [
+    "second_hero/init5/trousers.png",
+    "second_hero/views/body_left_a.png"
+   ],
+   "angles_lora": false,
+   "prompt": "Picture 1 shows the piece from the front, picture 2 shows the same clothes from the side. Only the sand coloured cargo trousers with the same pockets, knee seams, washed patches and gathered hems, shown in their worn shape without any person, legs slightly apart. No boots, no jacket. Seen exactly from the left side. Product photograph from far away with a long lens, camera level with the middle of the piece, even light from all sides, no cast shadow, plain light grey background, nothing else in the picture, the whole piece inside the frame, sharp fabric.",
+   "width": 832,
+   "height": 1216,
+   "seed": 21
+  },
+  {
+   "name": "boot_inner",
+   "start_picture": [
+    "second_hero/pieces/boot_outer.png",
+    "second_hero/init5/boots.png"
+   ],
+   "angles_lora": false,
+   "prompt": "The same single brown leather boot seen exactly from its inner side. Product photograph from far away with a long lens, camera level with the middle of the piece, even light from all sides, no cast shadow, plain light grey background, nothing else in the picture, the whole piece inside the frame, sharp fabric.",
+   "width": 1024,
+   "height": 1024,
+   "seed": 21
+  },
+  {
+   "name": "boot_front",
+   "start_picture": [
+    "second_hero/pieces/boot_outer.png",
+    "second_hero/init5/boots.png"
+   ],
+   "angles_lora": false,
+   "prompt": "The same single brown leather boot seen exactly from the front. Product photograph from far away with a long lens, camera level with the middle of the piece, even light from all sides, no cast shadow, plain light grey background, nothing else in the picture, the whole piece inside the frame, sharp fabric.",
+   "width": 1024,
+   "height": 1024,
+   "seed": 21
+  },
+  {
+   "name": "rope",
+   "start_picture": "second_hero/init5/jacket.png",
+   "angles_lora": false,
+   "prompt": "Only the coil of thick beige climbing rope, laid in long loops and tied at the top, hanging, without any person or clothes. Seen exactly from the front. Product photograph from far away with a long lens, camera level with the middle of the piece, even light from all sides, no cast shadow, plain light grey background, nothing else in the picture, the whole piece inside the frame, sharp fabric.",
+   "width": 832,
+   "height": 1216,
+   "seed": 21
+  }
+ ]
+}
