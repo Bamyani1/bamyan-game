@@ -29,9 +29,12 @@ export const N = LEADS.jan[0],
   K = 'Kaka Rahim',
   B = THEM.boss;
 /** The street, the map and the hero himself belong to both games and are written with the names of the old missions. While Sangar is played (`on`, set in missions.ts), `called` gives them the names of this story. */
-export const OLD = { on: false, me: 'Jan Mohsen', kaka: 'Kaka Qurban' };
-/* his own tea house burns down in the first night: the one that is left is not his */ export const called = (s: string) =>
-  OLD.on ? s.replaceAll(OLD.me, N).replaceAll(`${OLD.kaka}'s tea house`, 'The tea house').replaceAll(OLD.kaka, K) : s;
+export const OLD = { on: false, /** Laila is played */ she: false, me: 'Jan Mohsen', kaka: 'Kaka Qurban' };
+/* his own tea house burns down in the first night: the one that is left is not his */ export const called = (s: string) => {
+  s = s.replaceAll('{son}', OLD.she ? 'daughter' : 'son').replaceAll('{brother}', OLD.she ? 'sister' : 'brother');
+  if (OLD.she) s = s.replaceAll(OLD.me, LEADS.roya[0]);
+  return OLD.on ? s.replaceAll(OLD.me, N).replaceAll(`${OLD.kaka}'s tea house`, 'The tea house').replaceAll(OLD.kaka, K) : s;
+};
 /** The friend on the roof, and how he looks. */
 export const MATE = { name: 'Sohrab', dari: 'لطیف', model: 'man_a' as const, look: 60 };
 /** His brother, a grown man: the engineer who built the telephones and the radio of the country. They took him on the night they came. */

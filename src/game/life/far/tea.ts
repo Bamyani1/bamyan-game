@@ -32,7 +32,7 @@ const GUESTS: Guest[] = [
     n: 'The old traveller',
     fa: 'مسافر پیر',
     yes: ['Exactly right. You listened well.', 'درست همین. خوب گوش کرده بودی.'],
-    no: ["No, my son. You didn't listen.", 'نی، بچیم. گوش نکرده بودی.'],
+    no: ["No, my {son}. You didn't listen.", 'نی، بچیم. گوش نکرده بودی.'],
   },
   {
     m: 'woman_c',
