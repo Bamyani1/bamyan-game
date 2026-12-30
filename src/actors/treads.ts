@@ -6,6 +6,7 @@ import type { Rig } from './rig';
 
 const GAP = 0.04,
   SIZE = 128,
+  /** so many of them are known ahead of him */ AHEAD = 48,
   /** highest and lowest edge that is a step, m */ HIGH = 0.36,
   LOW = 0.055,
   from = new THREE.Vector3(),
@@ -96,8 +97,8 @@ export class Treads {
     const v = Math.hypot(x, z);
     if (!leads) this.near = 0;
     else if (v > 0.3) {
-      const d = 0.3 + 0.3 * (this.turn = (this.turn + 1) % 4),
-        y = this.ground(p.x + (x / v) * d, p.y + 0.9, p.z + (z / v) * d, 1.8);
+      const d = 0.3 * (1 + (this.turn = (this.turn + 1) % 4)) * Math.max(1, v / 2.8),
+        y = this.ground(p.x + (x / v) * d, p.y + 0.9, p.z + (z / v) * d, 2);
       if (y !== null && Math.abs(y - p.y - tilt * d) > LOW && Math.abs(y - p.y) < 0.4 + d) this.near = 0.9 / Math.min(v, 2);
       this.near -= dt;
     }
@@ -113,19 +114,19 @@ export class Treads {
         this.lay(p, s ? x * s : this.dx, s ? z * s : this.dz);
       }
       const k = Math.round(this.along(p.x, p.z) / GAP);
-      this.fill(k + 34, 1);
+      this.fill(k + AHEAD, 1);
       this.fill(k - 20, -1);
       this.seam *= Math.exp(-6 * dt);
       if (was !== null) {
         this.seam = 0;
         this.seam = clamp(was - this.line(p.x, p.z), -0.25, 0.25);
       }
-      for (let i = Math.max(this.lo, k - 20) + 2; i < Math.min(this.hi, k + 34) - 1; i++) {
+      for (let i = Math.max(this.lo, k - 20) + 2; i < Math.min(this.hi, k + AHEAD) - 1; i++) {
         const up = this.get(i) - this.get(i - 1);
         if (Math.abs(up) > LOW && Math.abs(this.get(i + 1) - this.get(i)) < 0.03 && Math.abs(this.get(i - 1) - this.get(i - 2)) < 0.03) this.edges.push({ d: (i - 0.5) * GAP, up });
       }
       const at = k * GAP;
-      this.on = this.edges.some((e) => e.d > at - 0.55 && e.d < at + 1.2);
+      this.on = this.edges.some((e) => e.d > at - 0.55 && e.d < at + 1.9);
     }
     this.w = clamp(this.w + (this.on ? 4 : -3) * dt);
   }
@@ -234,13 +235,14 @@ export class Treads {
         o.x = o.x1;
         o.z = o.z1;
       } else {
-        if (!o.all) {
+        const fresh = !o.all;
+        if (fresh) {
           o.all = Math.max(n.t, 0.1);
           o.y0 = o.y;
           o.x0 = o.x;
           o.z0 = o.z;
         }
-        if (n.t > 0.08 || o.all === n.t) {
+        if (n.t > 0.08 || fresh) {
           const tx = root.x + (n.x * c + n.z * s) * S,
             tz = root.z + (n.z * c - n.x * s) * S,
             to = this.along(tx, tz),
