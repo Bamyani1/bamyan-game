@@ -12,6 +12,7 @@ import time
 import cv2
 import numpy as np
 
+import eyepaint
 import facing
 import skin
 
@@ -57,6 +58,7 @@ def main(body, face, task, seg, folder, f3, out, size=2048, part="", reader=None
     write("face_col", colour[:, :, ::-1])
     write("face_nor", normal[:, :, ::-1])
     write("face_rough", np.dstack([skin.thin(head), rough, rough]))
+    eyepaint.paint(body, face, f"{folder}/eyes_close_2.jpg", out)
     say("written")
 
 

@@ -34,7 +34,7 @@ export function create(g: Game): System {
     swans: Boats | null = null,
     edge: Edge | null = null,
     tents = false,
-    old = false,
+    old: ReturnType<typeof shrine> | null = null,
     west = false;
   /** places in the valleys whose sign has yet to be set up */ let signless: Ride[] = NEARBY;
   const add = (o: THREE.Object3D, still = true) => {
@@ -164,9 +164,10 @@ export function create(g: Game): System {
         add(camp(g, J, { x: 300, z: 18700 }));
       }
       if (!old && w.known(SHRINE.x, SHRINE.z) && w.known(812, 18750) && w.known(890, 18730)) {
-        old = true;
-        add(shrine(g, J.lakes.find((l) => l.n.endsWith('Haibat'))!.y));
+        old = shrine(g, J.lakes.find((l) => l.n.endsWith('Haibat'))!.y);
+        add(old.me);
       }
+      old?.update();
       if (!marked && w.known(5880, 20040) && w.known(5930, 20080)) {
         marked = true;
         add(signs(g));
