@@ -37,14 +37,15 @@ def ears(x):
         p, f, uv, n, _, base = earpiece.make(r, used, sg); flat = earpiece.press(x, sg, base); e = wear.Piece('skin', p, f, np.broadcast_to(h.rigid, (len(p), len(h.rigid))).copy(), h.names); e.uv = [np.asarray(q) for q in uv]; out.append((e, n)); print('ear', sg, 'faces', len(f), 'points laid flat', flat, 'x', np.abs(p[:, 0]).min().round(4), np.abs(p[:, 0]).max().round(4))
     return out
 EARS = ears(skin)
-for e in h.eyes(1):
-    k = np.clip(e.colour / np.array([.030, .0128, .0064]), 0, 1); iris = e.colour[:, 0:1] < .031; e.colour = np.where(iris, k * np.array([.054, .029, .0135]), e.colour * np.array([.92, .94, .94])); q_ = e.points; k_ = 'LR'[len(G.get('eye', []))]; hi = h.lid[k_][0]; far = np.interp(q_[:, 0], hi[:, 0], hi[:, 2]) - q_[:, 2]; e.colour = e.colour * (1 - .66 * np.clip(1 - far / .0046, 0, 1) ** .9)[:, None]; add('eye', e, col=e.colour)
-def lashes(h, rng, n=26):
-    for k, (line, _) in h.lid.items():
-        s = 1 if k == 'L' else -1; line = head.curve(line if s > 0 else line[::-1], 40); t = np.round(rng.uniform(.12, .99, n) * 26) / 26 * .75 + .25 * rng.uniform(.12, .99, n); root = np.stack([np.interp(t * 39, np.arange(40), line[:, a]) for a in range(3)], 1)
-        way = np.c_[s * (1.25 * t - .42), np.full(n, -1.), np.full(n, .02)] + rng.normal(0, .08, (n, 3)); way /= np.linalg.norm(way, axis=1, keepdims=True)
-        add('brow', head.solid('lashes', head.hairs(root + way * .0002, way, rng.uniform(.0018, .0032, n) * np.interp(t, [0, .3, 1], [.5, .85, 1.1]), .000095, np.tile([0, 0, .75], (n, 1))), h.rigid, h.names))
-lashes(h, np.random.default_rng(3))
+import mass, skin as paint, eye3, eyeskin, lash, eyeblink, pickle; from rounder import rounder
+HH = paint.Head(f'{W}/body.npz', f'{W}/face3.npz', 64); skin, EY = eyeskin.put(skin, HH, rounder(HH), mass.cam); pickle.dump(EY, open(f'{W}/eyes.pkl', 'wb')); lash.picture(f"{os.environ.get('TEX', dst + '/tex')}/lash.png")
+BLINK = float(os.environ.get('BLINK', 0)); ga, gb = np.radians([float(v) for v in os.environ.get('GAZE', '0,0').split(',')])   # for tests: eyes shut by 0 to 1, look to her left and up by degrees
+for k_, r_ in EY.items():
+    e_ = r_['eye']; lids_ = eyeblink.Lids(e_, r_); s_ = np.sin(ga) * e_.s; turn_ = np.array([[1, 0, 0], [0, np.cos(gb), -np.sin(gb)], [0, np.sin(gb), np.cos(gb)]]) @ np.array([[np.cos(ga), s_, 0], [-s_, np.cos(ga), 0], [0, 0, 1]])
+    q_, f_, a_ = eye3.globe(1); c_ = eye3.shade(e_, r_, q_); right = k_ == 'R'; f_ = [g[::-1] for g in f_] if right else f_; a_ = np.c_[q_[:, 0] * e_.s, q_[:, 2]] / eye3.R
+    o_ = head.solid('eye', (e_.back(q_ @ turn_.T) / 1000, f_, a_), h.ball[k_][2], h.names); o_.colour = c_; add('eye', o_, col=c_, normal=np.stack([g for g in (lambda n: [n[:, 0] * e_.s, -n[:, 1], n[:, 2]])(eye3.out(q_) @ turn_.T)], 1))
+    l_, f_, u_, b_ = lash.sheets(e_, r_); l_ = eyeblink.shut(l_, *lids_.lash(l_, b_), BLINK); add('lash', head.solid('lash', (e_.back(l_) / 1000, f_, u_), h.rigid, h.names)); skin.points = np.array(skin.points); skin.points[r_['idx']] = e_.back(eyeblink.shut(r_['points'], *lids_.patch(), BLINK)) / 1000
+import photocam; EYE = [head.solid('eye', (q, [[0, 1, 2]], q[:, :2]), h.rigid, h.names) for q in [skin.points[::97]]][0]; photocam.save('/tmp/w/h3/photo_cam.json', EYE.points, wear.bend(EYE.points, EYE.weights, T), .97)
 import hair2; LL = np.load(f'{W}/hairline.npy'); hair2.LINE = LL; import hair3
 L = hair3.make(which, h)
 for x in L:
@@ -56,7 +57,7 @@ for e, n in EARS: add('skin', e, normal=n)
 gl = lambda v: np.c_[v[:, 0], v[:, 2], -v[:, 1]]
 V, K, k = [], [], 0
 for key, L in G.items():
-    if key in ('mass', 'hair', 'braid'): continue   # the photo has the shadow under the hair already
+    if key in ('mass', 'hair', 'braid', 'lash'): continue   # the photo has the shadow under the hair already
     for q, n, f, uv, c, *_ in L: V.append(q); K += [[i + k for i in g] for g in f]; k += len(q)
 tree = BVHTree.FromPolygons(np.concatenate(V).tolist(), K); u = np.random.default_rng(1).normal(size=(20, 3)); u /= np.linalg.norm(u, axis=1, keepdims=True)
 def ao(p, n):
@@ -69,11 +70,11 @@ def ao(p, n):
             w += c; r = tree.ray_cast(o, Vector(d), .2)[3]; s += c * (1 if r is None else min(1, (r / .2) ** .7))
         out[i] = s / max(w, 1e-6)
     return out
-top, blob = {}, b''; Kh = np.array([.955, .97, .955]); Kb = np.array([.90, .97, .95])
+top, blob = {}, b''; Kh = np.array([.97, .97, .97]); Kb = np.array([.90, .97, .95])
 for key, L in G.items():
     R = dict(position=[], normal=[], uv=[], color=[], ao=[], index=[]); k = 0
     for q, n, f, uv, c, *sh in L:
-        a = ao(q, n) if key == 'skin' else sh[0] if sh else np.full(len(q), .85); fl = np.concatenate([np.array(g) for g in f]); w = np.concatenate([np.asarray(t) for t in uv]); kk = np.c_[fl, np.round(w * 8192)].astype(np.int64)
+        a = np.maximum(ao(q, n), skin.light if len(q) == len(skin.light) else 0) if key == 'skin' else sh[0] if sh else np.full(len(q), .85); fl = np.concatenate([np.array(g) for g in f]); w = np.concatenate([np.asarray(t) for t in uv]); kk = np.c_[fl, np.round(w * 8192)].astype(np.int64)
         un, first, inv = np.unique(kk, axis=0, return_index=True, return_inverse=True); inv = inv.ravel(); src = fl[first]; g = gl(q[src]); m = np.clip((g[:, 1:2] - 1.45) / .06, 0, 1); g = g * (Kb * (1 - m) + Kh * m)
         R['position'].append(g); R['normal'].append(gl(n[src])); R['uv'].append(w[first]); R['color'].append((c if c is not None else np.ones((len(q), 3)))[src]); R['ao'].append(a[src]); at = 0
         for t in f:
