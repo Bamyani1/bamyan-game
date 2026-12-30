@@ -43,6 +43,7 @@ export class Treads {
   private dx = 0;
   private dz = 1;
   private h = new Float32Array(SIZE);
+  /** where between two of them an edge is, from the middle, in such lengths */ private cut = new Float32Array(SIZE);
   private lo = 0;
   private hi = -1;
   /** the line ends there: a wall or a drop */ private shut = [false, false];
@@ -58,6 +59,19 @@ export class Treads {
   }
   private get(k: number) {
     return this.h[((clamp(k, this.lo, this.hi) % SIZE) + SIZE) % SIZE];
+  }
+  /** The edge between k - 1 and k, to a centimetre. */
+  private find(k: number) {
+    const a = this.get(k - 1),
+      b = this.get(k);
+    let t = 0;
+    if (Math.abs(b - a) > LOW)
+      for (const s of [0.25, 0.125]) {
+        const d = (k - 0.5 + t) * GAP,
+          y = this.ground(this.ox + this.dx * d, Math.max(a, b) + 0.3, this.oz + this.dz * d, 1) ?? a;
+        t += Math.abs(y - a) < Math.abs(y - b) ? s : -s;
+      }
+    this.cut[((k % SIZE) + SIZE) % SIZE] = t;
   }
   /** the height of the ground `d` metres along the way */ at(d: number) {
     return this.get(Math.round(d / GAP));
@@ -75,6 +89,7 @@ export class Treads {
       this.h[((j % SIZE) + SIZE) % SIZE] = y;
       if (by > 0) this.hi = j;
       else this.lo = j;
+      this.find(by > 0 ? j : j + 1);
       if (this.hi - this.lo >= SIZE) {
         if (by > 0) this.lo = this.hi - SIZE + 1;
         else this.hi = this.lo + SIZE - 1;
@@ -123,7 +138,7 @@ export class Treads {
       }
       for (let i = Math.max(this.lo, k - 20) + 2; i < Math.min(this.hi, k + AHEAD) - 1; i++) {
         const up = this.get(i) - this.get(i - 1);
-        if (Math.abs(up) > LOW && Math.abs(this.get(i + 1) - this.get(i)) < 0.03 && Math.abs(this.get(i - 1) - this.get(i - 2)) < 0.03) this.edges.push({ d: (i - 0.5) * GAP, up });
+        if (Math.abs(up) > LOW && Math.abs(this.get(i + 1) - this.get(i)) < 0.03 && Math.abs(this.get(i - 1) - this.get(i - 2)) < 0.03) this.edges.push({ d: (i - 0.5 + this.cut[((i % SIZE) + SIZE) % SIZE]) * GAP, up });
       }
       const at = k * GAP;
       this.on = this.edges.some((e) => e.d > at - 0.55 && e.d < at + 1.9);
@@ -187,6 +202,8 @@ export class Treads {
         w = Math.exp(-0.5 * e * e);
       y += this.get(i) * w;
       n += w;
+      const c = i > this.lo && i <= this.hi ? this.cut[((i % SIZE) + SIZE) % SIZE] : 0;
+      if (c) y -= c * (this.get(i) - this.get(i - 1)) * Math.exp(-0.5 * (e - (0.5 * GAP) / 0.21) ** 2);
     }
     return y / n + this.seam + this.tall;
   }
