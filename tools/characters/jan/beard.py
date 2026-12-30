@@ -39,7 +39,7 @@ def picture(folder, seed=11):
             cv2.fillPoly(C, [q], float(rng.uniform(0.55, 1.15)), cv2.LINE_AA, 4)
         alpha[:, k * w : (k + 1) * w] = cv2.resize(A, (w, H), interpolation=cv2.INTER_AREA)
         tone[:, k * w : (k + 1) * w] = cv2.resize(C, (w, H), interpolation=cv2.INTER_AREA)
-    colour = tone[..., None] * np.array([92, 90, 92])  # blue, green, red: a trace browner than the hair of the head
+    colour = tone[..., None] * np.array([78, 86, 102])  # blue, green, red: a trace browner than the hair of the head
     cv2.imwrite(f"{folder}/beard.png", np.dstack([colour, alpha.clip(0, 1) * 255]).clip(0, 255).astype(np.uint8))
 
 

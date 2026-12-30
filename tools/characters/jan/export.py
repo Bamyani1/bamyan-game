@@ -386,7 +386,7 @@ def main():
     for x in D['head']['eye']:
         p = x.points[np.abs(x.points[:, 1] - x.points[:, 1].min()) > .006]; s = np.linalg.lstsq(np.c_[2 * p, np.ones(len(p))], (p * p).sum(1), rcond=None)[0][:3]; side = 'L' if s[0] > 0 else 'R'; centre.append((side, s)); x.weights = np.tile(np.eye(len(suit.names))[suit.names.index(side + 'Eye')], (len(x.points), 1))
     centre = dict(centre); rest = skeleton([centre['L'], centre['R']]); said('eyes at', {k: np.round(v, 4).tolist() for k, v in centre.items()})
-    G = pieces(D, look); tuck(G['shirt'], G['wool'], .013, .030); tuck(G['trousers'], G['wool']); own = [k for k in G if BUDGET[k][1] == 'head'] if a.only else None; G = unseen(G, {k: v for k, v in Q.items() if k in ('stand', 'aim_game', 'crouch', 'climb', 'sprint', 'reach')}, only=own); said('seen', {k: len(m.F) for k, m in G.items()})
+    G = pieces(D, look); tuck(G['shirt'], G['wool'], .013, .030); tuck(G['trousers'], G['wool']); own = [k for k in G if BUDGET[k][1] == 'head'] if a.only else None; G = G if a.only == 'hair' else unseen(G, {k: v for k, v in Q.items() if k in ('stand', 'aim_game', 'crouch', 'climb', 'sprint', 'reach')}, only=own); said('seen', {k: len(m.F) for k, m in G.items()})
     light = {k: thin(m, BUDGET[k][0] * a.detail) for k, m in G.items() if k != 'skin' and k in (own or G)}; low = light['skin'] = G['skin']
     said('light', {k: len(m.F) for k, m in light.items()}, sum(len(m.F) for m in light.values()))
     baker, f, parts, sheets = a.only != 'hair' and Baker(G, look, a.tex), File(), [], {}

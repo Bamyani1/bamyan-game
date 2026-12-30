@@ -540,7 +540,7 @@ def bloom(P, m):
 def bearded(head, m):
     """How thick the beard stands on every point of the picture."""
     kind = head.tkind[np.maximum(head.who, 0)]
-    return stands(head.P, m) * (kind == 0) * head.on
+    return stands(head.P, m) * (kind < 2) * head.on
 
 
 def stands(P, m):
@@ -554,7 +554,7 @@ def stands(P, m):
     top = lip + (m[2][2] - lip) * 0.80 - 0.0045 * soft((ax - 0.012) / 0.02)
     lash = soft((z - lip - 0.0006) / 0.0016) * soft((top - z) / 0.0055) * soft((corner + 0.008 - ax) / 0.010) * (0.45 + 0.55 * soft((ax - 0.002) / 0.010))
     lash = np.maximum(lash, 0.75 * soft(1.25 - np.hypot(ax - corner - 0.0048, (z - m[61][2] + 0.0005) * 0.85) / 0.0062) * (np.hypot(ax - corner, z - m[61][2]) > 0.0020))
-    tuft = 0.95 * soft((1.35 - np.hypot(x / 0.0074, (z - (low - 0.0078)) / 0.0078)) / 0.9) * soft((low - 0.0006 - z) / 0.0050)
+    tuft = 0.55 * soft((1.35 - np.hypot(x / 0.0074, (z - (low - 0.0078)) / 0.0078)) / 0.9) * soft((low - 0.0010 - z) / 0.0080)
     edge = np.interp(x, *m[[172, 136, 150, 149, 176, 148, 152, 377, 400, 378, 379, 365, 397]][:, [0, 2]].T)
     side = soft((0.060 - ax) / 0.030)
     chin = soft((edge + 0.013 - z) / 0.013) * side * soft((z - edge + 0.016) / 0.018) * soft((-0.030 - P[..., 1]) / 0.030)
@@ -612,8 +612,8 @@ def scalp(head, over, seed=6):
     way -= N * (way * N).sum(1, keepdims=True)
     way /= np.linalg.norm(way, axis=1, keepdims=True)
     hair = np.clip(strokes(head, (v, u), way, rng.uniform(0.005, 0.011, len(v)) * (1 + 0.4 * w[:, 0]), rng.uniform(0.35, 0.8, len(v)) + 0.3 * w[:, 0]), 0, 1)
-    shade = np.maximum(soft((over + 8.5 - 3 * _grain(P)) / 13) ** 1.2, np.interp(z, [1.59, 1.625], [0.35, 0.80]) * whisker)
-    return np.maximum(0.985 * shade, 0.9 * hair * np.maximum(0.45 + 0.55 * soft((over + 5) / 8), whisker))
+    shade = np.maximum(soft((over + 7.5 - 0.8 * _grain(P)) / 14) ** 1.6, np.interp(z, [1.59, 1.625], [0.35, 0.80]) * whisker)
+    return np.maximum(0.985 * shade, 0.30 * hair * np.maximum(soft((over + 7) / 8), whisker))
 
 
 def _grain(P):
