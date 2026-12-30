@@ -25,3 +25,11 @@ The scripts are also on branch ma/project-thread-cqhyin in second_hero/head3d/ (
 ## Not to change here
 Ears, hair, braid (`head/hair2.py`, `hair3.py`, `mass.py`, `hairfix.py`, the lines with `ear_`, `zone`, `nape_`, `shade` in `painther.py`) and clothes: thread "Add a woman as second main character". The rest of the face stays as it is.
 Give back: the changed scripts, `face3.npz` and `body.npz` with the same points in the same order (ears are moved here, eyes there, the two moves are added), and the changed part of the paint.
+
+# Ears, hair and braid (state of 30 Dec, 06:05 UTC)
+`face3.npz` and `body.npz` are unchanged since sheet 3. Copy the small files (`braid_way.npy`, `hair_fix.npy`, `m_front.npy`, `side_line.npy`, `edge.npy`) to /tmp/w/h3 and `under_fix.npy` to /tmp/w/h3/fit8.
+- Ears: `earmodel.py` holds the folds traced from the side view (heights in mm over the rim plane), `earpiece.py` makes the mesh (`make`), presses the old ear flat under it (`press`) and lays the picture into the skin (`lay`, last step of `painther.py`; alone: `python3 earpiece.py fit8`). The right ear mirrors the left one until the new right profile is there.
+- Hair brightness: `bash fixshots.sh fit8 <port>`, then `python3 hairfix.py fit8`, then `fixshots.sh` again. It compares front, side, turned and back with the photo. The correction is kept within .55 to 1.7 of its middle. Without that limit, places hidden behind a lock turned black after a few runs.
+- Braid: way in `braid_way.npy` (low at the nape, over her left shoulder), strands in `head/hair2.py` and `hair3.py`. Fine strands before the ears: `fall()` in `hair3.py`.
+- Pictures: `bash earshots.sh <port> <out.jpg>` for the ears (`CLAY=1` bare shape), `python3 fourpic.py` for everything on one picture.
+- Measured photo/3D brightness of the hair, middle value: front 1.30, side 1.00, turned 1.01, back 1.44 (before the last limit). Triangles: hair 37,300, each ear 1,406.

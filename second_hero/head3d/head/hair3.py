@@ -22,6 +22,7 @@ class Make(S.Make):
         a, e = np.arctan2(d[..., 0], -d[..., 1]), np.arctan2(d[..., 2], np.hypot(d[..., 0], d[..., 1])); aa = np.abs(np.degrees(a))
         e = e + wave * (rng.normal(0, 1, n)[:, None] * np.sin(np.pi * t) * .07 + .025 * np.sin(t * rng.uniform(5, 11, n)[:, None] + rng.uniform(0, 6, n)[:, None]))
         e = np.where((aa > 60) & (aa < 150), np.maximum(e, floor(aa)), e).clip(-.95, 1.55)
+        for _ in range(6): e[:, 1:-1] = (e[:, :-2] + 2 * e[:, 1:-1] + e[:, 2:]) / 4
         ov_ = np.degrees(e) - np.interp(np.abs(np.degrees((a + np.pi) % (2 * np.pi) - np.pi)), S.LINE[:, 0], S.LINE[:, 1]); A_ = np.abs(np.degrees((a + np.pi) % (2 * np.pi) - np.pi)); ok = ((ov_ > -4) | ((A_ > 70) & (A_ < 106) & (np.degrees(e) > -24))).all(1); a, e, t, n = a[ok], e[ok], (t[ok] if t.shape[0] > 1 else t), int(ok.sum())   # no way over the face or the neck
         k = h[0] + (h[1] - h[0]) * rng.random(n)[:, None]; hh = full(a, e) * (k * soft(t / rise + .10)) + lift * np.sin(np.pi * t) * rng.random(n)[:, None]
         for _ in range(5): hh[:, 1:-1] = (hh[:, :-2] + 2 * hh[:, 1:-1] + hh[:, 2:]) / 4
@@ -36,7 +37,7 @@ class Make(S.Make):
         """The mass of the hair as one closed surface from the hairline to the knot, with the locks as soft ridges; the strips only lie on it as fine strands."""
         rng = np.random.default_rng(21); f = np.linspace(0, 2 * np.pi, nf + 1)[:-1]; near = np.radians(np.linspace(4, 178, 500)); d = np.cos(near)[None, :, None] * S.KNOT + np.sin(near)[None, :, None] * (np.sin(f)[:, None, None] * U + np.cos(f)[:, None, None] * R)
         a, e = np.arctan2(d[..., 0], -d[..., 1]), np.arctan2(d[..., 2], np.hypot(d[..., 0], d[..., 1])); ov = np.degrees(e) - np.interp(np.abs(np.degrees(a)), S.LINE[:, 0], S.LINE[:, 1])
-        ov = ov - np.interp(np.abs(np.degrees(a)), [40, 60, 75, 135, 150, 170], [1.5, 0, -1.5, -1.5, -1, -1]); A_, E_ = np.abs(np.degrees(a)), np.degrees(e); gap = (A_ > 70) & (A_ < 106) & (E_ > -24) & (E_ < 2)   # a way may cross the ear, not the face or the neck
+        ov = ov - np.interp(np.abs(np.degrees(a)), [40, 60, 75, 95, 135, 150, 170], [1.5, -.8, -4, -3, -2, -1, -1]); A_, E_ = np.abs(np.degrees(a)), np.degrees(e); gap = (A_ > 70) & (A_ < 106) & (E_ > -24) & (E_ < 2)   # a way may cross the ear, not the face or the neck
         def last(o, g): stop = np.where(~((o > 0) | g))[0]; stop = stop[0] if len(stop) else 499; on = np.where(o[:stop] > 0)[0]; return near[min((on[-1] if len(on) else 0) + 1, 499)]
         end = np.array([last(o, g) for o, g in zip(ov, gap)]); wide = np.concatenate([end[-9:], end, end[:9]]); end = np.minimum(end, np.array([np.sort(wide[k:k + 19])[7] for k in range(nf)]) + .34)
         for _ in range(3): end = (np.roll(end, 1) + 2 * end + np.roll(end, -1)) / 4
@@ -66,24 +67,24 @@ class Make(S.Make):
         A_ = np.abs(np.degrees(np.arctan2(s.mid[:, 0], -(s.mid[:, 1] - MID[1])))); T_ = .62
         s.back(.0070, 90, (.98, 1.01), .0040, [6], m=14, only=np.where(A_ > 42, band(3, 14), -1), wave=.6, tone=T_, rise=.25, root=.9)
         s.back(.0040, 150, (.3, .9), .0050, [7], m=7, only=np.where(A_ > 48, band(-2, 6), -1), reach=(.14, .5), tone=T_ * 1.1, rise=.5, root=1.)
-        s.back(.014, 90, (1.0, 1.06), .0030, [6, 7], m=16, wave=1.5, lift=.003, tone=T_)
-        s.wisps(230)
+        s.back(.014, 90, (1.0, 1.04), .0028, [6, 7], m=16, wave=.9, lift=.0016, tone=T_)
+        s.wisps(190)
         for sg in (-1, 1): s.fall(sg, 5 if sg < 0 else 4)
     def wisps(s, n):
         """Single hairs that rise a little out of the hair and lie down again."""
-        rng = np.random.default_rng(91); p, go, nn = s.top; i, r = rng.integers(0, p.shape[0], n), rng.integers(2, p.shape[1] - 7, n); t = np.linspace(0, 1, 8)[None]; q, g, v = p[i, r], go[i, r], nn[i, r]; sd = np.cross(g, v); long = rng.uniform(.028, .070, n)[:, None]; up = rng.uniform(.002, .0075, n)[:, None] * rng.random(n)[:, None] ** .5
+        rng = np.random.default_rng(91); p, go, nn = s.top; i, r = rng.integers(0, p.shape[0], n), rng.integers(2, p.shape[1] - 7, n); t = np.linspace(0, 1, 8)[None]; q, g, v = p[i, r], go[i, r], nn[i, r]; sd = np.cross(g, v); long = rng.uniform(.045, .100, n)[:, None]; up = rng.uniform(.0010, .0050, n)[:, None] * rng.random(n)[:, None] ** .5
         x = q[:, None] + g[:, None] * (long * (t - .12 * t ** 2))[..., None] + v[:, None] * (up * np.sin(np.pi * t * rng.uniform(.55, 1., n)[:, None]) - .5 * long ** 2 / .085 * t ** 2)[..., None] + sd[:, None] * (rng.normal(0, .007, n)[:, None] * t ** 1.6 + .0012 * np.sin(5 * t + rng.uniform(0, 6, n)[:, None]))[..., None]
-        s.cards(x, .0007 * np.interp(t, [0, .3, 1], [.8, 1, .4]) * rng.uniform(.6, 1.2, n)[:, None], np.full(n, 6), .8, normal=np.broadcast_to(v[:, None], x.shape).copy())
+        s.cards(x, .00042 * np.interp(t, [0, .3, 1], [.8, 1, .5]) * rng.uniform(.6, 1.2, n)[:, None], np.full(n, 6), .8, normal=np.broadcast_to(v[:, None], x.shape).copy())
     def fall(s, sg, n):
         """Fine loose hairs before the ears, on the ways they have in the portrait, short ones at the temple."""
         from scipy.interpolate import PchipInterpolator as Way; rng = np.random.default_rng(60 + sg); t = np.linspace(0, 1, 20); mm = lambda *q: np.array(q, float) / 1000
         at = lambda A, up, off: tuple(S.put(s.skull, np.array([np.radians(sg * A)]), np.radians(np.array([np.interp(A, S.LINE[:, 0], S.LINE[:, 1]) + up])), np.array([off]))[0] * 1000); x = lambda q: tuple(np.array(q) * [sg, 1, 1])
-        ways = (mm(at(56, 5, .004), at(61, 2, .0065), x((76, -36, 1634)), x((80.5, -28, 1622)), x((79.5, -20, 1607)), x((74, -18.5, 1590)), x((66, -24, 1574)), x((57, -31, 1562))), mm(at(54, 4, .003), at(58, 0, .005), x((73, -42, 1622)), x((72, -39, 1602)), x((70, -39, 1586))), mm(at(62, 5, .004), at(67, 3, .007), x((80, -27, 1623)), x((82, -20, 1605))))
-        for g, (many, spread, wide) in zip(ways, ((6, .0009, .0008), (4, .0016, .0006), (3, .0018, .0005))):
+        ways = (mm(at(56, 5, .004), at(61, 2, .0065), x((76, -36, 1634)), x((80.5, -28, 1622)), x((79.5, -20, 1607)), x((74, -18.5, 1590)), x((66, -24, 1574)), x((57, -31, 1562))), mm(at(54, 4, .003), at(58, 0, .005), x((73, -42, 1622)), x((72, -39, 1602)), x((70, -39, 1586))), mm(at(62, 5, .004), at(67, 3, .007), x((80, -27, 1623)), x((82, -20, 1605))), mm(x((65.2, -44, 1660)), x((67.4, -39.5, 1648)), x((69.3, -37.5, 1634)), x((69.8, -35.5, 1618)), x((68.8, -33, 1602))), mm(x((66.5, -37, 1656)), x((68.6, -33, 1645)), x((70.8, -31, 1632)), x((71.5, -28.5, 1618))), mm(x((64, -48, 1660)), x((66, -45, 1646)), x((67.6, -43.5, 1632)), x((67.8, -42, 1616))))
+        for g, (many, spread, wide) in zip(ways, ((6, .0009, .0008), (4, .0016, .0006), (3, .0018, .0005), (16, .0030, .0010), (14, .0028, .0010), (10, .0024, .0007))):
             g = np.asarray(g) - 0; u = np.r_[0, np.cumsum(np.linalg.norm(np.diff(g, axis=0), axis=1))]; u = u / u[-1]; x = np.stack([Way(u, g[:, k])(t) for k in range(3)], -1)[None]; f, a, b = rng.uniform(0, 6.3, (3, many, 1)); own = rng.normal(0, 1, (many, 1, 3)) * [1, 1.3, .6] * spread * t[None, :, None] ** .8; wave = .0021 * t[None] ** .6
             x = x + own + np.stack([wave * np.sin(9 * t[None] + a), wave * np.sin(8 * t[None] + b), 0 * t[None] * f], -1); stop = rng.uniform(.70, 1., (many, 1)); k = t[None] * stop * 19; i = np.clip(k.astype(int), 0, 18); w = (k - i)[..., None]; x = np.take_along_axis(x, i[..., None].repeat(3, 2), 1) * (1 - w) + np.take_along_axis(x, i[..., None].repeat(3, 2) + 1, 1) * w
             s.cards(x, wide * np.interp(t, [0, .3, 1], [.9, 1, .4])[None] * rng.uniform(.6, 1.2, many)[:, None], np.full(many, 6), 1., normal=np.broadcast_to(unit(np.array([sg * .7, -.7, 0.])), x.shape).copy())
-        for n, A, up, lo, hi, off, wide in ((14, (50, 60), (1, 6), .010, .018, .0030, .0032), (10, (48, 60), (0, 3), .008, .014, .0016, .0026)):   # hair combed back over the ear and its short ends before it
+        for n, A, up, lo, hi, off, wide in ((14, (50, 60), (1, 6), .012, .020, .0030, .0030), (12, (50, 62), (0, 4), .014, .024, .0022, .0026), (26, (54, 66), (0, 5), .022, .040, .0034, .0015)):   # hair combed back over the ear and its short ends before it
             a = np.radians(sg * rng.uniform(*A, n)); e = np.radians(np.interp(np.abs(np.degrees(a)), S.LINE[:, 0], S.LINE[:, 1]) + rng.uniform(*up, n)); m = 12; t = np.linspace(0, 1, m); r0 = S.put(s.skull, a, e, off * rng.uniform(.4, 1.1, n)); long = rng.uniform(lo, hi, n)[:, None]
             x = r0[:, None] + np.stack([sg * (.0020 * np.sin(np.pi * t * .8))[None] * rng.uniform(.2, 1.4, n)[:, None], rng.uniform(.35, .85, n)[:, None] * t[None] * long, -long * t[None] ** 1.1], -1); s.cards(x, wide * np.interp(t, [0, .5, 1], [1, .9, .35])[None] * rng.uniform(.6, 1.2, n)[:, None], np.full(n, 7), 1., normal=np.broadcast_to(unit(np.array([sg * .8, -.6, 0.])), x.shape).copy())
     def knot(s):
@@ -107,7 +108,7 @@ def plait(s):
     """One braid that begins behind her left ear, comes forward over the shoulder and ends in a tie, as in the portrait. Three strands, x = a sin(t), z = b sin(2t), a third of a turn apart."""
     from scipy.interpolate import PchipInterpolator as Way; plait_picture(os.environ['TEX']); w = np.load(os.environ.get('WAY', '/tmp/w/h3/braid_way.npy')); d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(w, axis=0), axis=1))]; long = d[-1]; m = 84; L = np.linspace(0, 1, m); mid = Way(d / long, w)(L)
     for _ in range(4): mid[1:-1] = mid[1:-1] * .5 + (mid[2:] + mid[:-2]) * .25
-    go = unit(np.gradient(mid, axis=0)); q = soft((L - .15) / .5)[:, None]; out = unit(np.array([.9, -.25, .30]) * (1 - q) + np.array([.28, -.95, .05]) * q); out = unit(out - go * (out * go).sum(1, keepdims=True)); side = unit(np.cross(go, out)); py = mass.cam(mid)[:, 1]
+    go = unit(np.gradient(mid, axis=0)); q = soft((L - .40) / .45)[:, None]; out = unit((mid - [0, .025, 0]) * [1, 1, 0]); out = unit((out + [0, 0, .25]) * (1 - q) + np.array([.28, -.95, .05]) * q); out = unit(out - go * (out * go).sum(1, keepdims=True)); side = unit(np.cross(go, out)); py = mass.cam(mid)[:, 1]
     big = np.interp(py, [1040, 1165, 1310, 1440, 1560, 1690, 1775, 1815, 1840], [34, 36, 42, 50, 48, 44, 38, 24, 17]) / 45; turns, phase = long / .078, float(os.environ.get('PHASE', '0.15')); C = []
     for k in range(3): f = 2 * np.pi * (turns * L + k / 3 + phase); C.append((mid + side * (.0128 * big * np.sin(f))[:, None] + out * (.0062 * big * np.sin(2 * f))[:, None], f))
     def shade(x, nor):

@@ -30,6 +30,13 @@ def rims(x):
     for _ in range(4): q[both] += .4 * (mean(E, q) - q)[both]
     print('rings moved mm', (np.linalg.norm(q - p, axis=1).max() * 1000).round(2)); x.points = q
 rims(skin)
+def ears(x):
+    """New ears, traced from the side view (earpiece.py), in place of those of the free body."""
+    import earpiece, lines, skin as paint; from rounder import rounder; H = paint.Head(f'{W}/body.npz', f'{W}/face3.npz', 64); r = rounder(H); used = np.zeros(len(r), bool); used[np.unique(H.quads)] = True; out = []
+    for sg in (-1, 1):
+        p, f, uv, n, _, base = earpiece.make(r, used, sg); flat = earpiece.press(x, sg, base); e = wear.Piece('skin', p, f, np.broadcast_to(h.rigid, (len(p), len(h.rigid))).copy(), h.names); e.uv = [np.asarray(q) for q in uv]; out.append((e, n)); print('ear', sg, 'faces', len(f), 'points laid flat', flat, 'x', np.abs(p[:, 0]).min().round(4), np.abs(p[:, 0]).max().round(4))
+    return out
+EARS = ears(skin)
 for e in h.eyes(1):
     k = np.clip(e.colour / np.array([.030, .0128, .0064]), 0, 1); iris = e.colour[:, 0:1] < .031; e.colour = np.where(iris, k * np.array([.054, .029, .0135]), e.colour * np.array([.92, .94, .94])); q_ = e.points; k_ = 'LR'[len(G.get('eye', []))]; hi = h.lid[k_][0]; far = np.interp(q_[:, 0], hi[:, 0], hi[:, 2]) - q_[:, 2]; e.colour = e.colour * (1 - .66 * np.clip(1 - far / .0046, 0, 1) ** .9)[:, None]; add('eye', e, col=e.colour)
 def lashes(h, rng, n=26):
@@ -42,8 +49,10 @@ import hair2; LL = np.load(f'{W}/hairline.npy'); hair2.LINE = LL; import hair3
 L = hair3.make(which, h)
 for x in L:
     c = np.asarray(x.colour) * 2 - 1; q = wear.bend(x.points, x.weights, T); R = np.linalg.lstsq(x.points[:200] - x.points[:200].mean(0), q[:200] - q[:200].mean(0), rcond=None)[0]; f_ = c @ R; f_ = np.c_[f_[:, 0], f_[:, 2], -f_[:, 1]] * .5 + .5; key = x.name if x.name in ('mass', 'braid') else 'hair'; add(key, x, col=f_, normal=x.normal @ R); G[key][-1] += (x.shade,)
+    if key == 'mass': np.savez('/tmp/w/h3/page_move.npz', M=np.linalg.lstsq(np.c_[x.points, np.ones(len(x.points))], q, rcond=None)[0])
 p = np.concatenate([x.points for x in L]); tri = sum(len(x.faces) * 2 for x in L)
 add('skin', skin)
+for e, n in EARS: add('skin', e, normal=n)
 gl = lambda v: np.c_[v[:, 0], v[:, 2], -v[:, 1]]
 V, K, k = [], [], 0
 for key, L in G.items():

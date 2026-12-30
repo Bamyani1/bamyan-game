@@ -10,6 +10,7 @@ try { for (const k of which) { const p = await b.newPage({ viewport: { width: 12
   await p.evaluate((j) => __line(j ? ['jan'] : []), jan); const x = jan ? 0.95 : 0;
   for (const n of ['boots', 'shirt', 'hands', `head_${k}`]) await p.evaluate(([n, x]) => __jan(n, x), [n, x]);
   if (process.env.GREY) await p.evaluate(([SUN, HEMI]) => { const S = globalThis.__scene; const C = S.children.find((o) => o.isLight).color.constructor; S.background = new C(0.72, 0.74, 0.76); S.fog = null; S.environment = null; S.traverse((o) => { if (o.isMesh && !o.geometry.attributes.ao) o.visible = false; if (o.isDirectionalLight) { o.color.setRGB(1, 1, 1); o.intensity *= SUN; } if (o.isHemisphereLight) { o.color.setRGB(1, 1, 1); o.groundColor.setRGB(0.70, 0.70, 0.70); o.intensity *= HEMI; } }); }, [+(process.env.SUN ?? 0.30), +(process.env.HEMI ?? 5.4)]);
+  if (process.env.HIDE) await p.evaluate((h) => { globalThis.__scene.traverse((o) => { if (o.isGroup && o.children.length === 6 && o.children[0].geometry?.attributes.ao) h.forEach((i) => { o.children[i].visible = false; }); }); }, process.env.HIDE.split(',').map(Number));
   await p.evaluate((z) => { globalThis.__zoom = z; }, +(process.env.ZOOM ?? 1));
   for (const [q, ...a] of shots) fs.writeFileSync(`${out}/${k}_${name}${q}.jpg`, Buffer.from((await p.evaluate((a) => __see(...a), a)).split(',')[1], 'base64'));
   await p.close(); } } finally { await b.close(); await s.close(); } process.exit(0);

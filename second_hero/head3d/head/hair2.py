@@ -11,7 +11,7 @@ def put(skull, a, e, h):
     if hasattr(skull, "deep"): return MID + np.stack([np.sin(a) * np.cos(e) * r, -np.cos(a) * np.cos(e) * r, np.sin(e) * r], -1)
     p = np.stack([np.sin(a) * np.cos(e) * r, -np.cos(a) * np.cos(e) * r, np.sin(e) * r], -1); lo = np.radians(-18); rl = skull.radius(a.ravel(), np.full(a.size, lo)).reshape(sh); z = rl * np.tan(e) * np.cos(lo); inn = .020 * soft((-z - .035) / .05); f = rl * np.cos(lo) - inn + h
     return MID + np.where((e < lo)[..., None], np.stack([np.sin(a) * f, -np.cos(a) * f, z], -1), p)
-AT = np.radians([170, -17]); KNOT = np.array([np.sin(AT[0]) * np.cos(AT[1]), -np.cos(AT[0]) * np.cos(AT[1]), np.sin(AT[1])])   # low at the back, a little to her left, where the braid begins (side view)
+AT = np.radians([171, -27]); KNOT = np.array([np.sin(AT[0]) * np.cos(AT[1]), -np.cos(AT[0]) * np.cos(AT[1]), np.sin(AT[1])])   # low at the back, a little to her left, where the braid begins (side view)
 class Deep(J.Skull):
     """The head without ears down to the nape, measured on the rays from its middle."""
     deep = True
