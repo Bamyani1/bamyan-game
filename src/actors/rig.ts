@@ -807,10 +807,9 @@ export class Rig {
       f.raycast = () => {};
       f.onBeforeRender = () => {
         (f.material as THREE.Material).colorWrite = (m.material as THREE.Material).colorWrite;
-        pass(f.geometry, 'soft');
+        pass(f.geometry, true);
       };
-      m.onBeforeShadow = () => pass(m.geometry, 'shadow');
-      f.onAfterRender = m.onAfterShadow = () => pass(m.geometry, 'core');
+      f.onAfterRender = () => pass(f.geometry, false);
       m.add(f);
     }
     this.fringe.material = fringes.get(m.material as THREE.Material)!;

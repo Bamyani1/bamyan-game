@@ -1,6 +1,4 @@
 import * as THREE from 'three';
-// @ts-expect-error three ships this file without types
-import { MeshoptSimplifier } from 'three/addons/libs/meshopt_simplifier.module.js';
 
 /** The new Jan of the test version: head, clothes, gear and hair on one drawing program and its variants. His pictures hold what the others get painted on by look/shade.ts (sunburn, stubble, seams), so none of that is added here.
  *  Made by tools/characters/jan. Red of the roughness picture is the shade from around; `aFlow` of the hair holds the way of the strands and their shade. */
@@ -279,23 +277,17 @@ export function marks(g: THREE.BufferGeometry, bind: Float32Array, hair: boolean
   g.deleteAttribute('color_1');
   if (!hair) sort(g, bind);
 }
-/** The three lists of triangles of his hair, one behind the other: first and how many. */
-type Passes = Record<'core' | 'soft' | 'shadow', [number, number]>;
-/** What is dense is drawn from outside inwards, so that the hair below is not worked out in vain; the half clear ends over it the other way round, as the file has them. Beard, brows and lashes are all half clear. The shadow does with fewer triangles. */
+/** Two lists of the triangles of his hair, one behind the other. What is dense comes first, from outside inwards, so that hair below other hair is not coloured in vain. Then the half clear ends over it, the other way round, as the file has them; beard, brows and lashes are all half clear. */
 export function passes(g: THREE.BufferGeometry) {
-  const ix = g.index!.array, uv = g.attributes.uv, p = g.attributes.position, dense: number[] = [], P = new Float32Array(p.count * 3);
+  const ix = g.index!.array, uv = g.attributes.uv, dense: number[] = [];
   for (let i = ix.length - 3; i >= 0; i -= 3) if (uv.getY(ix[i]) < 0.667) dense.push(ix[i], ix[i + 1], ix[i + 2]);
-  for (let i = 0; i < p.count; i++) for (let k = 0; k < 3; k++) P[i * 3 + k] = p.getComponent(i, k);
-  const [few] = MeshoptSimplifier.simplify(Uint32Array.from(dense), P, 3, Math.floor(dense.length / 12) * 3, 0.02), all = new Uint32Array(dense.length + ix.length + few.length);
-  all.set(dense); all.set(ix, dense.length); all.set(few, dense.length + ix.length);
-  g.setIndex(new THREE.BufferAttribute(p.count > 65535 ? all : Uint16Array.from(all), 1));
-  g.userData.passes = { core: [0, dense.length], soft: [dense.length, ix.length], shadow: [dense.length + ix.length, few.length] } satisfies Passes;
-  g.setDrawRange(0, dense.length);
+  const all = new (g.attributes.position.count > 65535 ? Uint32Array : Uint16Array)(dense.length + ix.length); all.set(dense); all.set(ix, dense.length);
+  g.setIndex(new THREE.BufferAttribute(all, 1)); g.userData.dense = dense.length; g.setDrawRange(0, dense.length);
 }
-/** Before and after a drawing that takes another list than the dense hair. */
-export function pass(g: THREE.BufferGeometry, k: keyof Passes) {
-  const r = (g.userData.passes as Passes | undefined)?.[k];
-  if (r) g.setDrawRange(...r);
+/** Which of the two is drawn now. */
+export function pass(g: THREE.BufferGeometry, ends: boolean) {
+  const n = g.userData.dense as number | undefined;
+  if (n) g.setDrawRange(ends ? n : 0, ends ? g.index!.count - n : n);
 }
 /** The list of triangles in four parts, of which not all are drawn at once: the upper roll of the scarf, the scarf over the nose, the backpack, and the rest. */
 type Parts = Record<'roll' | 'mask' | 'pack' | 'rest', number[]>;

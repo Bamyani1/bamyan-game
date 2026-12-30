@@ -444,7 +444,7 @@ def seen(m, uv, alpha, skin, rays=155, points=8, tries=160):
                 free[live[stop]] = False; live = live[~stop]; o[live] += (d * (far[~stop, None] + 3e-5)).astype(np.float32)
             out += np.bincount(t[free], minlength=len(out))
         return out
-    return (sum(side_by_side(away, np.array_split(D, 4))) > .002 * points * len(D)) | (uv[m.F[:, 0], 1] > .667) & on.any(1)
+    return on.any(1) & ((sum(side_by_side(away, np.array_split(D, 4))) > .002 * points * len(D)) | (uv[m.F[:, 0], 1] > .667))
 
 
 def strips(f, D, low, look):
