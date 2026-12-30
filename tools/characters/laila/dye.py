@@ -42,7 +42,7 @@ KNIT = {
     'hood': {'front': ('up', (90, 60), 1.6, [(480, 160, 470, 160), (890, 160, 880, 160), (550, 330, 550, 330), (790, 330, 790, 330), (672, 380, 670, 372), (672, 250, 672, 270), (430, 260, 450, 250), (920, 260, 900, 250)], []),
         'back': ('back', (340, 150), 1.9, [(202, 130, 198, 150), (499, 130, 464, 150), (345, 257, 314, 260), (345, 84, 318, 85), (240, 88, 226, 89), (450, 88, 438, 91), (235, 200, 222, 200), (465, 195, 430, 205), (345, 170, 318, 170)], [[(100, 0), (560, 0), (560, 78), (432, 78), (300, 74), (222, 80), (100, 90)]]),
         'left': ('left', (380, 150), 2.4, [(590, 250, 589, 250), (560, 60, 558, 60), (350, 120, 352, 118), (560, 272, 565, 300), (450, 40, 455, 46), (520, 160, 520, 160)], [[(60, 0), (520, 0), (515, 36), (455, 48), (350, 118), (250, 230), (60, 230)]])}}
-SAND, DENIM, GREEN, RIB = (np.array(c) for c in ([.182, .132, .084], [.0140, .0140, .0148], [.0350, .0350, .0290], [.0150, .0150, .0105]))
+SAND, DENIM, GREEN, RIB = (np.array(c) for c in ([.165, .119, .074], [.0140, .0140, .0148], [.0350, .0350, .0290], [.0150, .0150, .0105]))
 unit = folds.unit
 
 def shots(f, table, folder, reader, size=1500, **more):
@@ -91,14 +91,14 @@ def trousers(D, a, reader, size=2048):
     W['front'], W['back'] = (W[k] * (1 - own * soft(side / .2)) for k in ('front', 'back')); main = np.maximum(W['front'], W['back'])
     for k, s in (('left', 1), ('right', -1)): W[k] = W[k] * (x * s > .02) * np.maximum(own, 1 - soft(main / .5))
     keys = list(got); weave = Scan(a.scans, 'denim_fabric_05', .20, f); rng = np.random.default_rng(4); fresh = .9 * C.cloud(size, 46, 12)[..., None] * .16 + np.zeros((size, size, 3), np.float32)
-    c, h, _ = C.even(f, [got[k][0] for k in keys], [W[k] for k in keys], np.zeros_like(f.part), [SAND], wide=.10, fold=.45, broad=.45, grain=.85, fresh=fresh); arrows, sure = folds.steep(f, [got[k][2] for k in keys], [W[k] for k in keys]); sure = sure * soft((T.WAIST - .045 - z) / .02)
+    c, h, _ = C.even(f, [got[k][0] for k in keys], [W[k] for k in keys], np.zeros_like(f.part), [SAND], wide=.10, fold=.60, broad=.55, grain=1.25, fresh=fresh); arrows, sure = folds.steep(f, [got[k][2] for k in keys], [W[k] for k in keys]); sure = sure * soft((T.WAIST - .045 - z) / .02)
     S = Seams(f); per = np.hypot(*(np.gradient(f.P[..., k], axis=1) for k in (0, 1))) / np.maximum(np.gradient(column, axis=1), 1e-6); per = np.clip(cv2.GaussianBlur(np.float32(np.abs(per)), (0, 0), 9), .002, .02); along = column * per; pocket = own > .02
     S.sew((column - 24) * per, z, ~pocket & (z < .95), (.0025, .0085)); S.sew((column + 7.8) * per, z, z < .74, (.0025,)); S.sew(z - (.548 - .020 * np.cos(column / 48 * 2 * np.pi)), along, ~pocket, (.003, .009)); S.sew(z - (.462 - .016 * np.cos(column / 48 * 2 * np.pi)), along, np.abs(column - 24) > 3, (.003, .009)); S.sew(z - T.HEM - .024, along, z > 0, (.003,))
     S.sew((column - 38) * per * np.where(z > .81, 1, 9), z, (column > 30) & (z > .81) & (z < .93), (.003, .008)); S.sew(z - .812, along, (column > 38) & (column < 46.5), (.003, .008)); S.sew((46.5 - column) * per, z, (column > 40) & (z > .812) & (z < .93), (.003, .008)); fly = (x > 0) & (y < 0) & (z > .815); S.sew(.036 * np.sqrt(np.clip((z - .815) / .03, 0, 1)) - x, z, fly & (x < .05), (.003, .008))
     for lo, hi, l, r in ((.530, .640, 17.0, 34.5), (.640, .702, 16.7, 34.9)):  # edges of the cargo pockets and of their flaps
         here = (column > l - 1) & (column < r + 1) & (z > lo - .004) & (z < hi); S.sew(np.minimum(np.minimum(column - l, r - column) * per, z - lo), np.where(z - lo < np.minimum(column - l, r - column) * per, along, z), here, (.003, .0085), edge=False)
     high, arrows = folds.risen(f, P, F, U, arrows, sure * (1 - .8 * own), 2); high = high * np.interp(z, [.20, .215, .80, .90], [.3, 1., 1., .4]); heights(a.relief + '/trousers.png', f, high, T.TALL, (512, 1024))
-    dust = soft((.36 - z) / .16) * np.clip(.55 + .8 * C.cloud(size, 40, 9), 0, 1) * .35; c = c * (1 - dust[..., None]) + np.array([.140, .104, .070]) * dust[..., None]; mean = c.mean(2, keepdims=True); c = c * np.exp(.55 * weave.colour.mean(2, keepdims=True))
+    grey = c.mean(2, keepdims=True); c = grey * (SAND / SAND.mean()) * .72 + c * .28; c = c * (1 - np.array([.30, .32, .34]) * soft((.60 - z) / .40)[..., None]); dust = soft((.36 - z) / .16) * np.clip(.55 + .8 * C.cloud(size, 40, 9), 0, 1) * .35; c = c * (1 - dust[..., None]) + np.array([.100, .073, .048]) * dust[..., None]; mean = c.mean(2, keepdims=True); c = c * np.exp(.55 * weave.colour.mean(2, keepdims=True))
     c = c * (1 + .28 * S.worn[..., None]) * (1 - .22 * (S.high < -.0002)[..., None]); c = c * (1 - .65 * S.thread[..., None]) + np.array([.26, .20, .13]) * .65 * S.thread[..., None]
     finish(f, 'trousers', a.out, np.clip(c, 0, .75), arrows, .00011 * weave.high + S.high, .90 - .06 * soft(h) + 0 * mean[..., 0])
 
@@ -147,7 +147,7 @@ def boots(D, a, reader):
     O, I = (lambda x, z: (148 + (x + .001) / q, 838 - z / .00039)), (lambda x, z: (1024 - 148 + (x - .001) / q, 838 - z / .00039)); B = lambda y, z: (512 + y / q, 838 - z / .00039)
     C.BOOT = {'front': ('outer', (0, 0, 1024, 1024), marks(O, [((-.0085, .045), (149, 721)), ((-.0085, .002), (151, 818)), ((.3135, .045), (890, 733))])), 'back': ('inner', (0, 0, 1024, 1024), {k: [((-x, z), I(-x, z)) for (x, z), _ in M] for k, M in marks(O, []).items()}), 'right': ('back', (0, 0, 1024, 1024), {k: [((y, z), B(y, z)) for y in (-.045, 0, .045) for z in (.005, .05, .1, .15, .2, .25)] for k in (0, 1)})}
     lay = C.shots; away = [('outer', 242, 328, 34, (72, 0)), ('outer', 238, 366, 20, (60, 0)), ('outer', 170, 345, 30, (45, -20)), ('inner', 799, 339, 34, (-72, 0)), ('inner', 804, 377, 20, (-60, 0)), ('back', 512, 290, 30, (-66, 0)), ('back', 512, 328, 22, (-60, 0))]
-    C.shots = lambda *k, **m: lay(*k, away=away, **m); C.HIDE = [np.array([.068, .0345, .0245]), np.array([.0085, .0088, .0085]), np.array([.050, .036, .025])]; points, faces, uv, part = D['boots']['flat']; C.boot(points, faces, uv, np.array(part), tmp, a.out, reader)
+    C.shots = lambda *k, **m: lay(*k, away=away, **m); C.HIDE = [np.array([.080, .0415, .0290]), np.array([.0085, .0088, .0085]), np.array([.050, .036, .025])]; points, faces, uv, part = D['boots']['flat']; C.boot(points, faces, uv, np.array(part), tmp, a.out, reader)
 
 def cloth(D, a, reader=None, n=1024):
     """Pieces of cloth that repeat without a seam: heather cords, fleece and rope."""

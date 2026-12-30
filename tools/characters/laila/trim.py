@@ -59,13 +59,13 @@ def coat(p, suit):
     c = fleece(p); c.uv = [np.c_[.03 + u[:, 0], 1.095 + u[:, 1] * .8] / J.WIDE for u in c.uv]; tri = np.array([p.part[i] for i, f in enumerate(p.faces) for _ in range(len(f) - 2)])
     from cloth import follow
     for x in cloth: x.uv = follow(x, p, p.uv, tri)
-    wool = J.thicker(c, .011).split(); wool.points += wool.normals() * (.0055 * (soft_noise(wool.points, .012, 5) - .5) + .0040 * (soft_noise(wool.points, .0055, 9) - .5))[:, None]
+    rim = np.unique([(i + j * 73) for j in range(len(c.points) // 73) for i in range(73) if i in (0, 72) or j == len(c.points) // 73 - 1]); wool = J.thicker(c, .011).split(); wool.points += wool.normals() * (.0055 * (soft_noise(wool.points, .012, 5) - .5) + .0040 * (soft_noise(wool.points, .0055, 9) - .5))[:, None] * J.smooth(cKDTree(c.points[rim]).query(wool.points)[0] / .010)[:, None]
     return dict(denim=[J.thicker(p, .004)] + cloth, fleece=[wool], metal=metal, flat=[p, c])
 
 # the hood as it lies: angle from the middle of the back (0) to the V in front (180); for each row: x, y, z. From the front, the side and the back picture
 A = np.array([0, 45, 90, 135, 180.])
 HOOD = dict(
-    neck=[(0, .066, 1.494), (.052, .048, 1.496), (.068, 0, 1.488), (.050, -.044, 1.466), (-.009, -.066, 1.437)],
+    neck=[(0, .064, 1.466), (.050, .048, 1.468), (.066, 0, 1.462), (.050, -.044, 1.450), (-.009, -.066, 1.430)],
     wall=[(0, .092, 1.500), (.064, .075, 1.508), (.083, .015, 1.512), (.060, -.047, 1.476), (-.009, -.073, 1.441)],
     rim=[(0, .130, 1.519), (.082, .103, 1.528), (.104, .030, 1.536), (.074, -.051, 1.490), (-.009, -.082, 1.447)],
     over=[(0, .156, 1.503), (.104, .127, 1.508), (.128, .036, 1.518), (.090, -.055, 1.481), (-.009, -.087, 1.442)],
@@ -151,7 +151,7 @@ def rope(suit, pose, coat_, hood_):
 def radio(p, suit):
     """A small hand radio clipped to the strip of her jacket, high on her left."""
     from wear import block
-    F = Sheet(p, p.points[:, [0, 2]], (p.sleeve < .45) & (p.normals()[:, 1] < .25) & (p.points[:, 1] < .03)); a, n, w = F.at([[.118, 1.352]]); a, n, w = a[0], n[0], w[0]; u = unit(np.array([0, 0, 1.]) - n * n[2]); e = np.cross(u, n); turn = np.array([-e, n, u]); at = lambda x, y, z: a + e * x + n * y + u * z; out = []
+    F = Sheet(p, p.points[:, [0, 2]], (p.sleeve < .45) & (p.normals()[:, 1] < .25) & (p.points[:, 1] < .03)); a, n, w = F.at([[.131, 1.350]]); a, n, w = a[0], n[0], w[0]; u = unit(np.array([0, 0, 1.]) - n * n[2]); e = np.cross(u, n); turn = np.array([-e, n, u]); at = lambda x, y, z: a + e * x + n * y + u * z; out = []
     add = lambda kind, name, made: out.append((kind, solid(name, made, w, p.names)))
     add('plastic', 'radio', block(at(0, .0145, 0), (.039, .020, .070), turn, .22)); add('plastic', 'aerial', tube([at(-.012, .015, .032), at(-.012, .015, .052), at(-.0125, .0155, .098)], [.0052, .0042, .0034], 10)); add('plastic', 'knob', tube([at(.010, .015, .033), at(.010, .015, .044)], [.0062, .0058], 12)); add('metal', 'clip', block(at(0, .0035, .004), (.020, .006, .050), turn, .3))
     for i in range(5): add('dark', 'slot', block(at(0, .0248, .022 - i * .0046), (.025, .0014, .0018), turn, .3))
