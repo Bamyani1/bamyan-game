@@ -125,9 +125,12 @@ def make(P, faces, H, weights, names, seed=3):
         out.append(cards(name, P, F, N, tree, q, way_of(q, m, None), long, wide, kind, 0.0011 if name == "chin" else 0.0008, weights, names, rng))
     for line, s in zip(skin.BROWS, (-1, 1)):
         t, v, _ = skin.brow_at(P, m, line)
-        d = soft((1.0 - np.abs(v)) / 0.55) * soft((t + 0.06) / 0.22) * soft((1.10 - t) / 0.20) * np.interp(t, [0, 0.2, 0.7, 1.1], [0.8, 1, 0.9, 0.7]) * (P[:, 0] * s > 0) * (P[:, 1] < -0.05)
+        top = lambda t: np.interp(t, [0, 0.35, 0.65], [0.58, 0.66, 0.95])  # near the nose they grow upwards, out of the brow
+        d = soft((np.where(v > 0, top(t), 1.0) - np.abs(v)) / 0.5) * soft((t + 0.06) / 0.22) * soft((1.06 - t) / 0.20) * np.interp(t, [0, 0.2, 0.7, 1.1], [0.8, 1, 0.9, 0.7]) * (P[:, 0] * s > 0) * (P[:, 1] < -0.05)
         q = roots(P, F, d * (d > 0.2), GAP["brow"], rng)
-        n, (t, v) = len(q), skin.brow_at(q, m, line)[:2]
+        t, v, _ = skin.brow_at(q, m, line)
+        on = v < top(t) - 0.1
+        n, q, t, v = on.sum(), q[on], t[on], v[on]
         long = rng.uniform(0.0060, 0.0085, n) * np.interp(t, [-0.05, 0.10, 0.28, 0.8, 1.05], [0.45, 0.62, 1, 1, 0.62]) * (1 - 0.35 * soft((np.abs(v) - 0.3) / 0.6))  # short at the edges, so that no hair stands alone
         kind = np.where(rng.random(n) < np.interp(t, [0, 0.12, 0.3, 0.9, 1.1], [0.15, 0.4, 0.85, 0.75, 0.4]), rng.integers(5, 7, n), 7)
         out.append(cards("brow", P, F, N, tree, q, way_of(q, m, line), long, rng.uniform(0.0026, 0.0036, n), kind, 0.0006, weights, names, rng))

@@ -356,7 +356,7 @@ def join(head, R):
     d = lambda sets, r: soft(1.35 - np.min([_far(P, on, q) for q in sets], 0) / r)
     edge = [head.p[head.lid[k][:, lines.EDGE]] for k in "LR"]
     fold = [head.p[head.lid[k][:, 6]] for k in "LR"]
-    under_ = lambda q: soft((brow_at(P, m, q)[1] + 1.75) / 0.8)  # the pictures break the stray hairs below the brow into dashes
+    under_ = lambda q: (lambda t, v, _: soft((v + 1.50) / 0.7) * soft((1.10 - t) / 0.14))(*brow_at(P, m, q))  # the pictures break the stray hairs below the brow and at its end into dashes
     brow, eye, lip = d([m[s] for s in BROWS], 0.0075) * np.where(P[..., 0] < 0, *(under_(q) for q in BROWS)), np.maximum(d(edge, 0.0065), d(fold, 0.004)), d([head.p[head.mouth[:, lines.BORDER]]], 0.0045)
     x, z = np.abs(P[..., 0]), P[..., 2]
     beard = soft((m[2][2] + 0.002 - z) / 0.004) * soft((0.040 - x) / 0.012) * (P[..., 1] < -0.05) * soft((z - m[152][2] + 0.03) / 0.01)
@@ -612,7 +612,7 @@ def scalp(head, over, seed=6):
     way -= N * (way * N).sum(1, keepdims=True)
     way /= np.linalg.norm(way, axis=1, keepdims=True)
     hair = np.clip(strokes(head, (v, u), way, rng.uniform(0.005, 0.011, len(v)) * (1 + 0.4 * w[:, 0]), rng.uniform(0.35, 0.8, len(v)) + 0.3 * w[:, 0]), 0, 1)
-    shade = np.maximum(soft((over + 7.5 - 0.8 * _grain(P)) / 14) ** 1.6, np.interp(z, [1.59, 1.625], [0.35, 0.80]) * whisker)
+    shade = np.maximum(soft((over + 7.5 - 0.8 * _grain(P)) / 14) ** 1.6, np.interp(z, [1.59, 1.625], [0.12, 0.30]) * whisker)
     return np.maximum(0.985 * shade, 0.30 * hair * np.maximum(soft((over + 7) / 8), whisker))
 
 
@@ -743,6 +743,12 @@ def carved(head, R, r, wide=12.0):
     m = head.mark
     keep = np.maximum.reduce([soft(1.5 - _far(head.P, face, m[[129, 98, 2, 327, 358, 4]]) / 0.012), 0.55 * r["eye"], 0.8 * r["lip"], 0.6 * soft(1.4 - _far(head.P, face, m[[0, 164, 2]]) / 0.008)])  # nose, lids and lips as they are, elsewhere clean skin
     return (total / sure[..., None])[..., :2] * (free * (0.16 + 0.84 * keep))[..., None], free
+
+
+def square(head):
+    """1 where the picture lies evenly on the skin, 0 where it is drawn out, as low on the neck: pores would be stripes there."""
+    a, b = (np.linalg.norm(np.gradient(head.P, axis=k), axis=2) + 1e-7 for k in (0, 1))
+    return cv2.GaussianBlur((1 - soft((np.maximum(a / b, b / a) - 1.8) / 1.2)).astype(np.float32), (0, 0), 6)
 
 
 def relief(head, r, grain, made=None):

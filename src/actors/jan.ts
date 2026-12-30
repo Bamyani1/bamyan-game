@@ -34,7 +34,7 @@ const HAIR = /* glsl */`
         #if NUM_DIR_LIGHTS > 0
         vec3 T = normalize( vFlow ), H = normalize( directionalLights[ 0 ].direction + normalize( vViewPosition ) ); float id = mix( dot( diffuseColor.rgb, vec3( 0.33 ) ) * SPARK, HUSH, pBlur ), a = dot( normalize( T + normal * ( 0.06 + 0.16 * id ) ), H ), c = dot( normalize( T + normal * ( - 0.14 + 0.22 * id ) ), H );
         vec3 sun = reflectedLight.directDiffuse / max( diffuseColor.rgb, vec3( 0.004 ) ); outgoingLight += sun * ( vec3( 0.040, 0.040, 0.042 ) * mix( 1.0, 0.6, pBlur ) * pow( max( 0.0, 1.0 - a * a ), mix( 60.0, 22.0, pBlur ) ) + vec3( 0.017, 0.014, 0.012 ) * pow( max( 0.0, 1.0 - c * c ), 14.0 ) ) * ( 0.4 + id ) * pOcc;
-        vec3 S = normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz * 0.4 + normalize( vViewPosition ) ); float e = dot( normalize( T + normal * ( 0.30 * id - 0.06 ) ), S ); outgoingLight += reflectedLight.indirectDiffuse / max( diffuseColor.rgb, vec3( 0.004 ) ) * vec3( 0.040, 0.040, 0.042 ) * pow( max( 0.0, 1.0 - e * e ), 6.0 ) * ( 0.1 + 2.0 * id ) * pOcc * smoothstep( 0.35, 0.9, vShade ); /* and the sky */
+        vec3 S = normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz * 0.4 + normalize( vViewPosition ) ); float e = dot( normalize( T + normal * ( 0.30 * id - 0.06 ) ), S ); outgoingLight += reflectedLight.indirectDiffuse / max( diffuseColor.rgb, vec3( 0.004 ) ) * vec3( 0.040, 0.040, 0.042 ) * pow( max( 0.0, 1.0 - e * e ), 6.0 ) * ( 0.1 + 2.0 * id ) * pOcc * smoothstep( 0.35, 0.9, vShade ) * SKY; /* and the sky */
         #endif
         outgoingLight -= totalSpecular;
       }
@@ -48,9 +48,14 @@ vec3 pBent( vec3 n, vec3 l ) { vec3 b = vec3( dot( normalize( mix( n, pGeo, 0.85
 #ifdef J_HER
 #define SPARK 9.0
 #define HUSH 0.12
+#define SKY 1.0
+#define FLAT false
 #else
 #define SPARK 5.6
 #define HUSH 0.17 * vShade
+/* with the sun behind him only the sky shows the locks; beard, brows and lashes lie flat on the skin and take none of it */
+#define FLAT ( vMapUv.y > 0.667 )
+#define SKY ( FLAT ? 0.0 : 1.0 + mix( 2.2, 0.7, pBlur ) * ( 1.0 - smoothstep( 0.2, 2.0, dot( reflectedLight.directDiffuse, vec3( 1.0 ) ) / max( 0.0001, dot( reflectedLight.indirectDiffuse, vec3( 1.0 ) ) ) ) ) )
 #endif
 #else
 #define GLOSS 1.0
@@ -241,7 +246,7 @@ ${WET}
       { /* by night the sky draws his edge, as for everybody, and his dark clothes keep a little colour of their own. One bright point on a seam or a strand would only flicker: left out */
         float dk = pow( 1.0 - gDay, 6.0 ), e = 1.0 - saturate( dot( normalize( mix( pGeo, normal, 0.35 ) ), normalize( vViewPosition ) ) ), up = 0.4 + 0.6 * saturate( dot( normal, normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) ) ), edge = 0.05 * gEdge * e * e * e * ( 1.0 - smoothstep( 0.05, 0.22, fwidth( e ) ) ) * mix( 1.0, smoothstep( 0.09, 0.15, length( vec3( abs( vBd.x ) - 0.185, ( vBd.y - 1.375 ) * 0.8, vBd.z + 0.04 ) ) ), weave ) /* not on the bent cloth round the armholes */;
         #ifdef J_HAIR
-        edge *= 0.3; outgoingLight -= 0.5 * dk * reflectedLight.directDiffuse; /* black in the beam of a lamp too */
+        edge *= FLAT ? 0.0 : 0.3; outgoingLight -= 0.5 * dk * reflectedLight.directDiffuse; /* black in the beam of a lamp too */
         #endif
         vec3 own = pow( diffuseColor.rgb, vec3( 0.7 ) ) * mix( 0.085, 0.09, weave ); outgoingLight += dk * up * ( 1.0 - 0.75 * thighs ) * ( mix( own, vec3( dot( own, vec3( 0.33 ) ) ), 0.3 * pSkin ) * mix( vec3( 0.62, 0.78, 1.0 ), vec3( 0.80, 0.78, 0.74 ), pSkin ) + vec3( 0.62, 0.78, 1.0 ) * edge ); }
       #ifdef J_HEAD

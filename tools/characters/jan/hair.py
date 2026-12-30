@@ -280,9 +280,9 @@ def make(tree, points, faces, over, weights, names, seed=5):
     lay("fall", 0.0070, 16, 1, (0.55, 0.95), 0.0090, 14, [4, 5, 7], 0.9, only=np.where((angle > 58) & (angle < 84) & (over > 1) & (over < 16), over, -1), reach=(13, 21), lift=0.35, bulge=0)
     lay("ear", 0.0062, 60, 2, (0.62, 0.95), 0.0125, 16, [2, 3, 4], 0.8, only=np.where((angle > 64) & (angle < 112) & (over > 1) & (over < 15), over, -1), reach=(13, 21), lift=0.25, bulge=0, cover=True)  # the upper half of the ear lies under his hair
     crown = np.where((mid[:, 2] > MID[2] + 0.050) & (mid[:, 1] > -0.050), above, -1)
-    lay("crown", 0.0110, 70, 1, (0.86, 1.00), 0.022, 13, [0, 1, 2], 0.7, only=crown, reach=(17, 30), lift=0.0, root=0.7, up=0.80)  # seen from behind him all the time: no scalp between the locks
-    crest = np.where((np.abs(mid[:, 0]) < 0.034) & (np.abs(mid[:, 1] - 0.012) < 0.055) & (mid[:, 2] > MID[2] + 0.050), above, -1)
-    lay("crest", 0.0072, 48, 1, (0.90, 1.02), 0.017, 10, [0, 1, 2], 0.7, only=crest, reach=(12, 20), lift=0.0, root=0.7, up=0.80)
+    lay("crown", 0.0100, 92, 1, (0.86, 1.00), 0.022, 13, [0, 1, 2], 0.7, only=crown, reach=(17, 30), lift=0.0, root=0.7, up=0.80)  # seen from behind him all the time: no scalp between the locks
+    crest = np.where((np.abs(mid[:, 0]) < 0.040) & (np.abs(mid[:, 1] + 0.002) < 0.072) & (mid[:, 2] > MID[2] + 0.050), above, -1)
+    lay("crest", 0.0070, 110, 1, (0.90, 1.02), 0.017, 10, [0, 1, 2], 0.7, only=crest, reach=(12, 20), lift=0.0, root=0.7, up=0.80)
     lay("temple", 0.0036, 70, 1, (0.05, 0.22), 0.0095, 7, [6], 0.5, only=np.where((angle > 52) & (angle < 80) & (over > 0) & (over < np.interp(angle, [52, 60], [3, 9])), over, -1), reach=(4, 9), root=1.0, lift=0.05, free=1.0, sink=0.85, bulge=0)  # from the corner of the hairline down before the ear
     return out
 
@@ -295,7 +295,7 @@ def picture(folder, w=256, h=2048, seed=4):
     al, li = np.zeros((h, w * KINDS), np.float32), np.zeros((h, w * KINDS), np.float32)
     y = np.arange(h)
     #      hairs, small locks, uneven roots, width at the tip, how far they run together, shortest hair, thickness
-    draw = [(1000, 7, 0.20, 0.96, 0.42, 0.70, 1.6), (1000, 6, 0.20, 0.94, 0.46, 0.68, 1.6), (680, 6, 0.22, 0.94, 0.50, 0.62, 1.6), (420, 5, 0.24, 0.90, 0.54, 0.58, 1.5),
+    draw = [(1000, 7, 0.36, 0.96, 0.42, 0.70, 1.6), (1000, 6, 0.36, 0.94, 0.46, 0.68, 1.6), (680, 6, 0.36, 0.94, 0.50, 0.62, 1.6), (420, 5, 0.24, 0.90, 0.54, 0.58, 1.5),
             (330, 3, 0.20, 0.70, 0.62, 0.66, 1.5), (260, 2, 0.20, 0.55, 0.70, 0.66, 1.5), (120, 9, 0.30, 1.0, 0.36, 0.45, 1.9), (7, 7, 0.10, 1.0, 0.30, 0.60, 1.5)]
     for k, (many, parts, start, apart, pull, least, broad) in enumerate(draw):
         cx, tone = 0.5 + apart * ((np.arange(parts) + 0.5 + rng.uniform(-0.25, 0.25, parts)) / parts - 0.5), rng.uniform(0.92, 1.08, parts)
@@ -309,7 +309,7 @@ def picture(folder, w=256, h=2048, seed=4):
             near = np.clip(t, 0, 1) ** (1.2 if k < 6 else 1.6) * pull
             x = root * (1 - near) + (cx[q] + rng.normal(0, 0.05) * np.clip(1.15 - t, 0, 1)) * near + bend[q] * t**2 + 0.022 * np.sin(y / h * rng.uniform(4, 12) + rng.uniform(0, 6.3)) * (0.3 + t)
             x = w * (0.045 + 0.91 * np.clip(x, 0, 1))
-            begin = start * h * rng.random() ** (0.9 if k == 6 else 1.3)
+            begin = start * h * rng.random() ** (0.9 if k > 2 else 0.75)  # no lock begins with an edge
             thick = broad * rng.uniform(0.75, 1.25) * np.clip(1.10 - t, 0, 1) ** 0.6
             shade = tone[q] * np.interp(root, at, streak) * rng.uniform(0.72, 1.28) * (0.82 + 0.26 * g / many)
             a, x0 = np.clip((y - begin) / (0.035 * h), 0, 1) * (t < 1), np.floor(x).astype(int)
