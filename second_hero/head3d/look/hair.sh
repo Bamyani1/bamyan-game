@@ -1,0 +1,1 @@
+. /tmp/w/h3/env.sh; W=fit8; for n in col nor rough; do cp $W/face_$n.jpg $TEX/; done; python3 head/head3.py plait $W /tmp/w/pageh/l 2>&1 | q | grep -E "Error|error|line [0-9]|plait|outline|drawn"; python3 eyepaint.py $W $TEX 2>&1 | grep -i error; bash /tmp/w/eye/cams.sh 5340; python3 /tmp/w/eye/look.py $1 ${2:-500}

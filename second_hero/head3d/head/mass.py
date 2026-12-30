@@ -1,6 +1,7 @@
 """The mass of Laila's hair: its outline and its picture come from the approved portrait and the views made from it, the rest is drawn to match."""
 import os, numpy as np, cv2
 from scipy.spatial.transform import Rotation
+from scipy.ndimage import gaussian_filter1d
 soft = lambda x: (lambda y: y * y * (3 - 2 * y))(np.clip(x, 0, 1)); unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9)
 Z = np.load(os.environ.get('FRONT', '/tmp/w/h3/front.npz')); VIEWS = {n: np.load(f'/tmp/w/h3/view_{n}.npz') for n in os.environ.get('SIDES', 'side turn back').split() if os.path.exists(f'/tmp/w/h3/view_{n}.npz')}; lin = lambda c: np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
 srgb = lambda c: np.where(c <= .0031308, c * 12.92, 1.055 * np.clip(c, 1e-9, 1) ** (1 / 2.4) - .055)
@@ -46,3 +47,21 @@ def picture(p, n, over, dst, W=4096, H=1024, seed=3):
     thin = way(waves(rng, H, W, 1900, 3)) * .30 + way(waves(rng, H, W, 760, 4)) * .26; c = c * np.exp(thin * soft((t - .10) / .22) * (1 - .5 * soft((t - .85) / .1)))[..., None]   # single strands, finer than the photos show them
     fix = '/tmp/w/h3/hair_fix.npy'; c = c * (cv2.resize(np.load(fix), (W, H), interpolation=cv2.INTER_LINEAR)[..., None] if os.path.exists(fix) else 1)
     cv2.imwrite(f'{dst}/mass_col.png', np.dstack([srgb(c)[..., ::-1].clip(0, 1) * 255, a * 255]).astype(np.uint8)); np.savez('/tmp/w/h3/mass_at.npz', P=P[::4, ::4].astype(np.float32), N=N[::4, ::4].astype(np.float32), seen=seen[::4, ::4])
+def column(rng, W, H, many, rows, amp=1.):
+    """Tones that differ from strand to strand and change slowly along it."""
+    return amp * waves(rng, H, W, many, rows)
+def drawn(p, along, dst, W=4096, H=1024, seed=5):
+    """Her hair drawn strand by strand along the way it is combed: dark, smooth, with soft gaps between the locks. along: 1 where a column runs along the ear. Writes mass_col.png."""
+    rng = np.random.default_rng(seed); n, m = p.shape[:2]; gx, gy = np.meshgrid((np.arange(W, dtype=np.float32) + .5) / W * (n - 1), (np.arange(H, dtype=np.float32) + .5) / H * (m - 1)); big = lambda a: cv2.remap(a.T.astype(np.float32), gx, gy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    arc = np.concatenate([np.zeros((n, 1)), np.cumsum(np.linalg.norm(np.diff(p, axis=1), axis=-1), 1)], 1) * 1000; far = big(arc); round_ = np.linalg.norm(np.roll(p[:-1], -1, 0) - p[:-1], axis=-1).sum(0) * 1000; mm = np.interp(np.arange(H) / H * (m - 1), np.arange(m), round_)[:, None] / W   # how wide one column is
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); sway = 34 * waves(rng, H, W, 11, 3) + 13 * waves(rng, H, W, 40, 5) + 4 * waves(rng, H, W, 150, 6); way = lambda a: cv2.remap(np.concatenate([a, a[:, :8]], 1).astype(np.float32), (xx + sway) % W, yy, cv2.INTER_LINEAR)
+    tone = .42 * waves(rng, H, W, 3400, 5) + .30 * waves(rng, H, W, 1500, 5) + .12 * waves(rng, H, W, 520, 4) + .10 * waves(rng, H, W, 90, 3)
+    for many, deep, wide in ((56, .70, 4.), (140, .42, 2.5), (380, .30, 1.6)):   # the gaps between the locks come and go along the way
+        at = (np.arange(many) + rng.uniform(-.38, .38, many)) * W / many; d = np.min(np.abs((np.arange(W)[:, None] - at[None] + W / 2) % W - W / 2), 1); here = soft(.45 + .9 * waves(rng, H, W, many, 5)); tone = tone - deep * np.exp(-(d / wide) ** 2)[None] * here
+    c = np.array([.0110, .0103, .0102]) * np.exp(way(tone))[..., None]; c = c * (1 + .10 * way(waves(rng, H, W, 700, 3))[..., None] * np.array([1., .2, -.4]))
+    a_ = np.abs(np.degrees(np.arctan2(p[:, 0, 0], -p[:, 0, 1]))); front = np.interp(np.arange(W) / W * (n - 1), np.arange(n), soft((62 - a_) / 14))[None]
+    temple = np.interp(np.arange(W) / W * (n - 1), np.arange(n), soft((a_ - 40) / 6) * soft((74 - a_) / 8))[None]
+    nape = np.interp(np.arange(W) / W * (n - 1), np.arange(n), soft((a_ - 100) / 12))[None]
+    ear = np.interp(np.arange(W) / W * (n - 1), np.arange(n), gaussian_filter1d(along.astype(float), 1.5))[None]; own = lambda f_, t_, n_, e_: (f_ + (t_ - f_) * temple + (n_ - f_) * nape) * (1 - ear) + e_ * ear
+    start = np.abs(way(waves(rng, H, W, 2300, 2))) * own(20, 11, 6, 3) + np.abs(way(waves(rng, H, W, 300, 2))) * own(3.5, 5, 3.5, 2) - .5; a = soft((far - start) / own(6, 4, 2.5, 1.5) + .10); a[:, :2] = a[:, 2:3]
+    cv2.imwrite(f'{dst}/mass_col.png', np.dstack([srgb(c)[..., ::-1].clip(0, 1) * 255, a * 255]).astype(np.uint8)); print('hair drawn, middle tone', np.median(c.reshape(-1, 3), 0).round(4), 'columns mm', (round_.max() / W).round(3))

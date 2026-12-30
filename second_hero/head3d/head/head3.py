@@ -45,7 +45,7 @@ for k_, r_ in EY.items():
     q_, f_, a_ = eye3.globe(1); c_ = eye3.shade(e_, r_, q_); right = k_ == 'R'; f_ = [g[::-1] for g in f_] if right else f_; a_ = np.c_[q_[:, 0] * e_.s, q_[:, 2]] / eye3.R
     o_ = head.solid('eye', (e_.back(q_ @ turn_.T) / 1000, f_, a_), h.ball[k_][2], h.names); o_.colour = c_; add('eye', o_, col=c_, normal=np.stack([g for g in (lambda n: [n[:, 0] * e_.s, -n[:, 1], n[:, 2]])(eye3.out(q_) @ turn_.T)], 1))
     l_, f_, u_, b_ = lash.sheets(e_, r_); l_ = eyeblink.shut(l_, *lids_.lash(l_, b_), BLINK); add('lash', head.solid('lash', (e_.back(l_) / 1000, f_, u_), h.rigid, h.names)); skin.points = np.array(skin.points); skin.points[r_['idx']] = e_.back(eyeblink.shut(r_['points'], *lids_.patch(), BLINK)) / 1000
-import photocam; EYE = [head.solid('eye', (q, [[0, 1, 2]], q[:, :2]), h.rigid, h.names) for q in [skin.points[::97]]][0]; photocam.save('/tmp/w/h3/photo_cam.json', EYE.points, wear.bend(EYE.points, EYE.weights, T), .97)
+import photocam; EYE = [head.solid('eye', (q, [[0, 1, 2]], q[:, :2]), h.rigid, h.names) for q in [skin.points[::97]]][0]; photocam.save('/tmp/w/h3/photo_cam.json', EYE.points, wear.bend(EYE.points, EYE.weights, T), .97); photocam.views('/tmp/w/h3', EYE.points, wear.bend(EYE.points, EYE.weights, T), .97)
 import hair2; LL = np.load(f'{W}/hairline.npy'); hair2.LINE = LL; import hair3
 L = hair3.make(which, h)
 for x in L:
