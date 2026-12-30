@@ -334,7 +334,7 @@ export class Menus {
     const g = this.g;
     this.mode = 'title';
     g.audio.music('title');
-    void portraits(g, ['jan', 'latif']);
+    void portraits(g, ['jan', 'latif', 'roya']);
     if (!g.q.get('t')) {
       g.sky.set(14.8);
       g.sky.frozen = true;
@@ -367,6 +367,34 @@ export class Menus {
     this.g.input.el.focus({ preventScroll: true });
     this.g.input.flush();
   }
+  /** Before free play: Arman or Laila, the one of last time in front. */
+  private whom(to: 'free' | 'tale-free') {
+    const S = this.story;
+    this.asking = {
+      id: to,
+      t: '',
+      s: '',
+      yes: '',
+      f: () => {},
+      page: (r) =>
+        heroes(
+          r,
+          this.g,
+          { title: 'Free play', dari: 'بازی آزاد' },
+          ['jan', 'roya'],
+          S.me,
+          (h) => {
+            if (this.leaving) return;
+            S.me = h === 'roya' ? h : 'jan';
+            this.begin(to);
+          },
+          () => this.back(),
+          true,
+        ),
+    };
+    this.sheet = null;
+    this.draw();
+  }
   private begin(fresh: boolean | 'tale' | 'free' | 'tale-free' | 'range', id?: string) {
     const g = this.g;
     if (this.leaving) return;
@@ -380,6 +408,7 @@ export class Menus {
       await this.hud.fade(1, 0.7);
       await this.job;
       this.mode = 'none';
+      this.sheet = this.asking = null;
       this.root.textContent = '';
       if (!g.q.get('t')) g.sky.frozen = false;
       g.input.el.focus({ preventScroll: true });
@@ -412,6 +441,7 @@ export class Menus {
       explore(): void;
       range(): void;
       exploreTale(): void;
+      me: 'jan' | 'roya';
       taleFree: boolean;
       inTale: boolean;
       checkpoint(): void;
@@ -563,7 +593,7 @@ export class Menus {
           sfa: st.middle ? `در بین «${st.middle.dari}»` : d >= n.length ? 'داستان خلاص شد، آزاد بگرد' : `بعدی: ${n[d]?.dari}`,
           f: () => this.begin(false),
         });
-      a.push({ id: 'free', t: 'Free play', fa: 'بازی آزاد', s: 'Your story is kept.', sfa: 'داستان‌تان می‌ماند.', f: () => this.begin('free') });
+      a.push({ id: 'free', t: 'Free play', fa: 'بازی آزاد', s: 'Your story is kept.', sfa: 'داستان‌تان می‌ماند.', f: () => this.whom('free') });
       if (TESTERS) a.push(this.asks);
       else a.push({ id: 'range', t: 'Shooting range', fa: 'میدان نشان‌زنی', f: () => this.begin('range') });
       return [
@@ -731,7 +761,7 @@ export class Menus {
       else if (this.sheet === 'sangar') this.sangar(s);
       else if (this.sheet === 'said') this.said(s);
       else if (this.sheet === 'end')
-        thanks(s, this.g, this.story.went, this.story.tale.list.every((q) => q.done), () => (title ? this.begin('free') : this.close()));
+        thanks(s, this.g, this.story.went, this.story.tale.list.every((q) => q.done), () => (title ? this.whom('free') : this.close()));
       else {
         el('h2', '', s, 'Credits');
         for (const [h, ps] of creditLines()) {
@@ -832,7 +862,7 @@ export class Menus {
       el('i', '', b);
       el('span', 'fa', el('span', '', b, 'Free play'), 'بازی آزاد');
       el('em', '', b, 'Play');
-      b.onclick = () => this.begin('tale-free');
+      b.onclick = () => this.whom('tale-free');
       const p = el('p', 'b-hint', s, 'Bamyan, after your missions.');
       el('span', 'fa', p, 'بامیان، بعد از ماموریت‌هایت.');
     }

@@ -7,7 +7,8 @@ class Lids:
     def __init__(self, e, r):
         """e: eye.Eye, r: what eye.build made."""
         P = r['points'][:r['base']].reshape(r['rows'], r['n'], 3); U = r['UP']; self.r, self.P, self.U = r, P, U; order = lambda q: q[np.argsort(q[:, 0])]
-        self.up, self.low, self.fold = order(P[3, :U + 1]), order(np.r_[P[1, U:], P[1, :1]]), order(P[10, :U + 1]); self.a, self.b = self.up[0, 0], self.up[-1, 0]; self.rows = np.interp(np.arange(r['rows'] + 1), [0, 3, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15], [1, 1, .97, .84, .68, .52, .42, .35, .26, .14, .05, 0])
+        self.up, self.low, self.fold = order(P[3, :U + 1]), order(np.r_[P[1, U:], P[1, :1]]), order(P[10, :U + 1]); self.a, self.b = self.up[0, 0], self.up[-1, 0]; self.rows = np.interp(np.arange(r['rows'] + 1), [0, 3, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15], [1, 1, .97, .84, .66, .46, .31, .24, .19, .12, .05, 0])   # above the fold little moves: the lid itself unrolls
+        self.own = np.interp(np.arange(r['rows'] + 1), [2, 3, 10, 12.5], [0, 1, 1, 0])   # so much of a row belongs to the lid that a blink shows
     def z(self, l, x): return np.interp(x, l[:, 0], l[:, 2])
     def lift(self, x): return 1.1 * soft(np.minimum(x - self.a, self.b - x) / 6)
     def fall(self, x): o = self.z(self.up, x) - self.z(self.low, x); return np.maximum(o - self.lift(x) + .45 * soft(o / 2), 0) * (x > self.a) * (x < self.b)

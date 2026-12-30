@@ -30,6 +30,15 @@ export abstract class Dress extends Act {
   }
   /** Clothes that fit him, under the name they have for him. */
   protected fit = (slot: Slot, c: Cloth) => fits(this.g.q, slot, c);
+  /** Laila keeps what she has on: nothing else is cut for her yet. */ private get his() {
+    return this.L.hero.who === 'jan';
+  }
+  can() {
+    return this.his && super.can();
+  }
+  why(): Pair | null {
+    return this.his ? super.why() : ['Nothing here in your size yet'];
+  }
   /** Parts of the body for which there is a choice. */
   private get parts() {
     return CLOTHES.filter((p) => p.list.filter((c) => this.fit(p.slot, c)).length > 1);

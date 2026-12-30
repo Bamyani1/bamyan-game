@@ -11,7 +11,7 @@ import { Fresh } from './fresh';
 import { Knob, Mixer } from './mixer';
 import { Music } from './music';
 import { Radio } from './radio';
-import { EARLY, LIFE, SOUNDS, STATES } from './sounds';
+import { EARLY, LIFE, own, SOUNDS, STATES } from './sounds';
 import type { OwnSound } from './mixer';
 import { Voices } from './spoken';
 import { streetVoices } from './street';
@@ -170,18 +170,18 @@ export function create(g: Game): System {
   });
   g.on('player:swing', ({ pos }) => {
     at('swing', pos, 0.9);
-    if (Math.random() < 0.45) at('grunt', pos, 0.75, 1, 0.3);
+    if (Math.random() < 0.45) at(own(g.player.who, 'grunt'), pos, 0.75, 1, 0.3);
   });
   g.on('player:damage', ({ n }) => {
     if (g.time < hurtT) return;
     hurtT = g.time + 0.45;
     const p = g.player.position;
     at(n > 15 ? 'hit_hard' : 'hit', p, 0.5 + Math.min(0.5, n / 30), 0.95, 1.2);
-    at('hurt', p, 1, 1, 1.5);
+    at(own(g.player.who, 'hurt'), p, 1, 1, 1.5);
   });
   g.on('player:dead', () => {
     const p = g.player.position;
-    at('hurt', p, 1, 0.82, 1);
+    at(own(g.player.who, 'hurt'), p, 1, 0.82, 1);
     if (g.player.vehicle) at('body_fall', p, 0.8, 0.9);
   });
   g.on('npc:hit', ({ npc, pos, blocked }) => {
@@ -356,7 +356,7 @@ export function create(g: Game): System {
           air = true;
           const p = g.player.position;
           at('cloth', p, 1, 1, 1);
-          at('grunt', p, 0.4, 1.05, 1.5);
+          at(own(g.player.who, 'grunt'), p, 0.4, 1.05, 1.5);
         } else if (vy <= 0.1) air = false;
         airY = vy;
         // a run that stops at once slides on loose ground

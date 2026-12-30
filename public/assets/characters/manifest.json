@@ -741,8 +741,8 @@
   },
   "jan": {
    "file": "jan.glb",
-   "triangles": 132674,
-   "sizeKB": 6816,
+   "triangles": 145264,
+   "sizeKB": 7226,
    "height": 1.764,
    "rigScale": 1,
    "materials": 4,
@@ -750,6 +750,19 @@
     "file": "jan_lod1.glb",
     "triangles": 7687,
     "sizeKB": 290
+   }
+  },
+  "laila": {
+   "file": "laila.glb",
+   "triangles": 118660,
+   "sizeKB": 5364,
+   "height": 1.7,
+   "rigScale": 0.97,
+   "materials": 4,
+   "lod1": {
+    "file": "laila_lod1.glb",
+    "triangles": 5951,
+    "sizeKB": 242
    }
   }
  },
