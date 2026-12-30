@@ -1,0 +1,2 @@
+. /tmp/w/h3/env.sh
+[ -n "$PAINT" ] && (python3 painther.py fit8 fit8 left=/tmp/w/views/clean_side.png:90 right34=/tmp/w/views/clean_turn.png:-44 2>&1 | q | tail -1); PAINT= bash round.sh /tmp/w/h3/fit8 $1 2>&1 | tail -1; cd /home/user/bamyan-game; SHOTS='[["a",0,0.45,1.36,1.60,1800,1800,1.60],["b",0,-0.35,1.36,1.60,1800,1800,1.60],["c",0,2.6,1.5,1.60,1800,1800,1.58]]' NAME=game_ ZOOM=2.4 timeout 150 node /tmp/w/h3/head/look6.mjs /tmp/w/h3/o $(($1+1)) plait 2>&1 | tail -3; cd /tmp/w/h3; python3 compare.py /tmp/w/t4/cmp.jpg; bash zz.sh
