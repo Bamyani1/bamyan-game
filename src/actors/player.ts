@@ -16,6 +16,7 @@ import { carAt, chin, settle, shared, shoved, standOff, strikeTime, velOf, type 
 import { Steps, ease as spring, steps, turn } from './steps';
 import { Sets } from './sets';
 import { Lead } from './lead';
+import { Leap } from './leap';
 import { Way } from './way';
 import { Board, type Cabin, openDoor } from './board';
 import type { Closer } from '../fight/close';
@@ -98,7 +99,7 @@ export class Hero implements PlayerApi {
   mz = 0;
   private strafe = false;
   wish = { x: 0, z: 0, m: 0 };
-  private gait = JOG;
+  gait = JOG;
   /** m/s of the version that is on */ private get jog() {
     return next.on ? PACE.run : JOG;
   }
@@ -223,7 +224,7 @@ export class Hero implements PlayerApi {
     const r = (this.rig = new Rig(def, lib, this.root));
     if (this.g.q.get('scarf') === 'up') wears([...r.full, ...r.low], { up: true }); /* over his nose, to look at it */
     if (st) {
-      r.steps = new Lead(st);
+      r.steps = new Leap(st);
       r.foresee = this.foresee;
     }
     this.watch(r);
@@ -1063,7 +1064,7 @@ export class Hero implements PlayerApi {
     const T = this.calm,
       h = this.hope;
     if (!T) return false;
-    const S = this.rig!.bs * this.rig!.root.scale.y * this.rig!.tall;
+    const S = (T.size = this.rig!.bs * this.rig!.root.scale.y * this.rig!.tall);
     const o = this.go,
       goes = o.at === this.tick - 1;
     if (!T.leading || !goes) {
@@ -1331,7 +1332,11 @@ export class Hero implements PlayerApi {
       this.mx = Math.sin(this.yaw) * this.s;
       this.mz = Math.cos(this.yaw) * this.s;
     }
-    if (!this.roams && this.rig?.steps instanceof Lead) this.rig.steps.release();
+    const T = this.rig?.steps;
+    if (!this.roams && T instanceof Leap) {
+      if (this.ground && T.flies) T.stop();
+      T.release();
+    }
     if (this.fallYaw !== null) {
       if (this.down > 0 || this.state === 'dead') this.yaw += wrap(this.fallYaw - this.yaw) * (1 - Math.exp(-13 * dt));
       else this.fallYaw = null;
@@ -1495,6 +1500,7 @@ export class Hero implements PlayerApi {
         this.ground = false;
       }
     }
+    if (!this.ground) this.over.soar(dt);
     // very deep fall outside any floor: put the hero back on the terrain
     const hy = w.heightAt(this.p.x, this.p.z);
     if (this.p.y < hy - 1.2 && !this.ground) {

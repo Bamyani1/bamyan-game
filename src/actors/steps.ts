@@ -1,5 +1,6 @@
 import type { Game } from '../core/types';
 import { get } from '../core/get';
+import type { Take } from './leap';
 
 /** How many numbers a moment is known by: both feet (place, speed), the speed of the hips, the way ahead and the direction ahead in 1/3, 2/3 and one second. */
 /** one spread of a number, in the store */ const ONE = 28,
@@ -53,10 +54,11 @@ export class Store {
   readonly std: number[];
   readonly tags: string[];
   readonly parts: Part[];
+  readonly leaps: Take[];
   /** the same bone on the other side */ other: number[];
   constructor(
     b: ArrayBuffer,
-    j: { frames: number; bones: string[]; mean: number[]; std: number[]; parts: Part[] },
+    j: { frames: number; bones: string[]; mean: number[]; std: number[]; parts: Part[]; leaps?: Take[] },
   ) {
     const n = (this.n = j.frames),
       B = j.bones.length;
@@ -64,6 +66,7 @@ export class Store {
     this.mean = j.mean;
     this.std = j.std;
     this.parts = j.parts;
+    this.leaps = j.leaps ?? [];
     this.tags = [...new Set(j.parts.map((p) => p.tag))];
     let o = 0;
     const cut = (k: number) => {

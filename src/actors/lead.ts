@@ -26,6 +26,10 @@ export class Lead extends Sets {
   brief = 1.5;
   /** how firmly he keeps to the way */ firm = 0.6;
   /** how long his steps are here against those on a flat, open floor: shorter on a hillside, and where he has little room to stop */ lay = 1;
+  /** the recording goes on whatever he wants, this much quicker than recorded: a jump */ protected tied = false;
+  protected pace = 1;
+  /** and only his body goes with it, not his place */ protected spot = false;
+  /** metres of the game to one of the store */ size = 1;
   private laid = 1;
   private long = 1;
   /** speed over the ground as shown, in the world, and turning */ vx = 0;
@@ -35,13 +39,13 @@ export class Lead extends Sets {
   private sz = [0, 0];
   private sy = [0, 0];
   /** what is left of the speed before the last change of recording */ private left = [0, 0, 0];
-  private last = -1;
-  /** seconds since the last change, or since he wanted something else */ private since = 9;
+  protected last = -1;
+  /** seconds since the last change, or since he wanted something else */ protected since = 9;
   private want = [0, 0, 0];
-  /** the recording's own clock; `at`, what is shown, runs beside it from picture to picture */ private f = 0;
+  /** the recording's own clock; `at`, what is shown, runs beside it from picture to picture */ protected f = 0;
   /** What the body is away from the game's place, in the world, and how far it is turned: from before the recording led, and from swaying where he stands. Standing people shift about, the game's place stays. */ private away = [0, 0, 0];
   private rest = 0;
-  private man: number;
+  protected man: number;
   /** how many moments he goes on standing from each one, at most 120 */ private stood: Uint8Array;
   private static stands = new WeakMap<Store, Uint8Array>();
   constructor(s: Store) {
@@ -53,6 +57,9 @@ export class Lead extends Sets {
       Lead.stands.set(s, this.stood);
       for (let i = s.n - 2; i >= 0; i--) if (s.sp[i] < 0.12) this.stood[i] = i < s.end[i] - 8 ? Math.min(120, this.stood[i + 1] + 1) : 0;
     }
+  }
+  /** he is seen as recorded, with nothing laid over it */ get shows() {
+    return this.leading;
   }
   get can() {
     return !!this.man && this.upright && !this.bears;
@@ -129,7 +136,7 @@ export class Lead extends Sets {
     this.since += dt;
     this.clock += dt;
     if (Math.hypot(this.vx, this.vz) > 0.5) this.seen[(this.f | 0) >> 4] = this.clock;
-    if (this.fresh || this.wait <= 0 || S.end[this.f | 0] - this.f < 5 || !(S.tag[this.f | 0] & this.man)) {
+    if (!this.tied && (this.fresh || this.wait <= 0 || S.end[this.f | 0] - this.f < 5 || !(S.tag[this.f | 0] & this.man))) {
       const way = this.yaw + wrap(sy[0] - this.yaw),
         goal = Math.hypot(x, z),
         k = 1 + (this.brisk - 1) * clamp((goal - 2.9) / 0.6, 0, 1);
@@ -152,7 +159,7 @@ export class Lead extends Sets {
       goal = Math.hypot(x, z),
       near = own > 0.6 && goal > 0.6 && Math.abs(S.sp[i] - goal) < 0.25 * goal ? goal / S.sp[i] : 1,
       fast = own > 2.8 ? 1.14 : 1.1;
-    this.rate += (clamp(near, 0.92, fast) - this.rate) * (1 - Math.exp(-4 * dt));
+    this.rate += this.tied ? this.pace - this.rate : (clamp(near, 0.92, fast) - this.rate) * (1 - Math.exp(-4 * dt));
     this.long += (clamp(near / fast, 1, 1.06) - this.long) * (1 - Math.exp(-4 * dt));
     this.stride = this.long * lay;
     this.f = Math.min(S.end[i], this.f + dt * 30 * this.rate);
@@ -170,10 +177,10 @@ export class Lead extends Sets {
       goal > 0.5 && own > 0.5 ? wrap(Math.atan2(sx[0], sz[0]) - Math.atan2(v[0], v[1])) : wrap(sy[0] - this.yaw);
     v[2] += clamp(off * 5, -1, 1) * (0.25 * Math.abs(v[2]) + this.firm * Math.min(1, own));
     const { away } = this;
-    this.rest += ((goal < 0.05 && own < 0.3 && Math.abs(wrap(sy[0] - this.yaw)) < 0.3 ? 1 : 0) - this.rest) * (1 - Math.exp(-6 * dt));
+    this.rest += this.spot ? 1 - this.rest : ((goal < 0.05 && own < 0.3 && Math.abs(wrap(sy[0] - this.yaw)) < 0.3 ? 1 : 0) - this.rest) * (1 - Math.exp(-6 * dt));
     for (let k = 0; k < 3; k++) {
       const w = v[k] * this.rest;
-      away[k] = (away[k] + w * dt) * Math.exp(-dt / (0.15 + 2.5 * this.rest));
+      away[k] = (away[k] + w * (this.spot ? 0.35 : 1) * dt) * Math.exp(-dt / (0.15 + 2.5 * this.rest));
       v[k] -= w;
     }
     v[0] *= lay;

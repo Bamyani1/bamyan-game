@@ -1813,7 +1813,7 @@ export class Rig {
   }));
   /** A real man's recording leads him: nothing is laid over it. */
   private get real() {
-    return this.steps instanceof Lead && this.steps.leading;
+    return this.steps instanceof Lead && this.steps.shows;
   }
   private follow(T: Steps, dt: number) {
     const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -1966,7 +1966,8 @@ export class Rig {
         o.far = d;
       }
     }
-    const slow = busy || this.real ? 0 : 1 - smooth((this.speed - 3) / 0.8);
+    const slow = busy || this.real ? 0 : 1 - smooth((this.speed - 3) / 0.8),
+      ball = this.real ? this.ball * this.bs : 0;
     for (let i = 0; i < 2; i++) {
       const o = this.lock[i],
         d = Math.hypot(o.x, o.z),
@@ -1978,9 +1979,12 @@ export class Rig {
       o.wz = wz;
       if (o.on) o.low += (mp[y + 1] - o.low) * (1 - Math.exp(-10 * dt));
       /* what moves over the ground is off the ground: in the short steps of a tap the recordings let it drag */ const want =
-        o.on || way > 20 ? 0 : slow * smooth((way - 0.3) / 1.2) * Math.max(0, 0.075 / S - mp[y + 1] + o.low);
+        this.real && T.down[i] && !busy
+          ? Math.max(-0.07, Math.min(0.09, ball - mp[y + 1])) /* the weight goes from one recording to another: what is left of the old one must not press him into the ground */
+          : o.on || way > 20 ? 0 : slow * smooth((way - 0.3) / 1.2) * Math.max(0, 0.075 / S - mp[y + 1] + o.low);
       o.up += (want - o.up) * (1 - Math.exp(-(want > o.up ? 30 : 16) * dt));
-      if (d < 0.001 && o.up < 0.002) continue;
+      if (this.real && T.down[i] && !busy) o.up = Math.max(o.up, ball - 0.006 - mp[y + 1]);
+      if (d < 0.001 && Math.abs(o.up) < 0.002) continue;
       const n = i ? 'R' : 'L',
         t = sT[i].fromArray(mp, F[i] * 3);
       t.y += o.up;
@@ -1992,6 +1996,13 @@ export class Rig {
       this.refk(F[i], -1);
     }
   }
+  /** how high the ball of the foot is over a flat sole */ private get ball() {
+    if (this.balls !== null) return this.balls;
+    qb.identity();
+    for (let b = this.key.L_Foot; b >= 0; b = this.def.bones[b].parent) qb.premultiply(this.def.bones[b].quat);
+    return (this.balls = this.lib.ankle + va.fromArray(this.def.flat!.pos, this.key.L_Toe0 * 3).applyQuaternion(qb).y);
+  }
+  private balls: number | null = null;
   /** He stands with his feet across, too close or too far apart. */
   private badly(O: number[]) {
     const mp = this.mp,
