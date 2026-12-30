@@ -93,7 +93,17 @@ export class Beams extends Effect {
       };
     this.march = step(
       MARCH,
-      { ...own, tCloudSh: U.tCloudSh, gShadowAt: U.gShadowAt, gSunDir: U.gSunDir, gMist: U.gMist, gCloudSun: U.gCloudSun, gTime: U.gTime, gBeam: U.gBeam, gBeamTown: U.gBeamTown },
+      {
+        ...own,
+        tCloudSh: U.tCloudSh,
+        gShadowAt: U.gShadowAt,
+        gSunDir: U.gSunDir,
+        gMist: U.gMist,
+        gCloudSun: U.gCloudSun,
+        gTime: U.gTime,
+        gBeam: U.gBeam,
+        gBeamTown: U.gBeamTown,
+      },
       { STEPS: fine ? 24 : 14 },
     );
     u.get('tBeam')!.value = this.small[1].texture;
