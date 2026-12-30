@@ -137,8 +137,8 @@ export class Lead extends Sets {
   drive(dt: number, x: number, z: number, yaw: number) {
     this.laid += (this.lay - this.laid) * (1 - Math.exp(-(this.lay > this.laid ? 3.5 : 10) * dt));
     const lay = this.laid;
-    x /= lay;
-    z /= lay;
+    x /= this.lay;
+    z /= this.lay;
     const S = this.s,
       V = S.v,
       o = [0, 0, 0],

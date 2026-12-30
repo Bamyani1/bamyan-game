@@ -20,6 +20,9 @@ const PLANS = {
   stairsup: [5, [[0, 'AltLeft KeyW'], [0.1, 'KeyW'], [5, '']]],
   stairsdown: [5, [[0, 'AltLeft KeyW'], [0.1, 'KeyW'], [5, '']]],
   stairsdownrun: [3.5, [[0, ''], [0.2, 'KeyW'], [3.5, '']]],
+  stairsturn: [7, [[0, 'AltLeft KeyW'], [0.1, 'KeyW'], [2.9, ''], [4.2, 'KeyD'], [5.2, 'KeyS'], [7, '']]],
+  kerb: [6, [[0, 'AltLeft KeyW'], [0.1, 'KeyW'], [6, '']]],
+  kerbrun: [3, [[0, ''], [0.2, 'KeyW'], [3, '']]],
   stairsrun: [6, [[0, ''], [0.2, 'KeyW'], [2.6, ''], [3.2, 'KeyS'], [5.5, '']]],
   drop: [4.5, [[0, ''], [0.2, 'KeyW'], [2.6, '']]],
   dropwalk: [7, [[0, ''], [1, 'AltLeft KeyW'], [1.1, 'KeyW'], [4.5, ''], [5, 'AltLeft'], [5.1, '']]],
@@ -36,6 +39,7 @@ async function stage({ place, side, tall }) {
       if (what === 'hill') { let best = null; for (let r = 40; r < 900 && !best; r += 12) for (let a = 0; a < 6.28 && !best; a += 0.2) { const x = h.x + Math.sin(a) * r, z = h.z + Math.cos(a) * r; let ok = true; for (let d = -8; d <= 14; d += 2) { const e = w.heightAt(x, z + d + 1) - w.heightAt(x, z + d - 1); if (e < 0.7 || e > 1.3) ok = false; } if (ok) best = [x, z, 0]; } q = best; } if (!q) { const [a, b] = g.vehicles.route({ x: 60, y: 0, z: -232 }, { x: 700, y: 0, z: -262 }); q = [a[0], a[1], Math.atan2(b[0] - a[0], b[1] - a[1])]; } 
       const box = async (d, half, hx, hy, tall) => { const T = await import('/@id/three'), a = q[2], x = q[0] + Math.sin(a) * d, z = q[1] + Math.cos(a) * d, y = w.heightAt(q[0], q[1]); const c = g.physics.staticBox(x, y + tall - hy, z, hx, hy, half, a), m = new T.Mesh(new T.BoxGeometry(hx * 2, hy * 2, half * 2), new T.MeshStandardMaterial({ color: 0x9a8f80 })); m.position.set(x, y + tall - hy, z); m.rotation.y = a; m.updateMatrixWorld(true); g.scene.add(m); window.__boxes.push({ c, m }); };
       if (what.startsWith('stairs') || what === 'runup') { for (let i = 0; i < 6; i++) await box((what.startsWith('stairs') ? 3 : 6) + i * 0.3, 0.15, 1.5, 0.5, (i + 1) * 0.17); await box((what.startsWith('stairs') ? 3 : 6) + 6 * 0.3 + 1.85, 2, 1.5, 0.5, 6 * 0.17); }
+      if (what.startsWith('kerb')) await box(what === 'kerb' ? 3.8 : 5.8, 0.8, 1.5, 0.5, 0.18);
       if (what === 'edge') await box(1, 5, 2, 1.5, 3); const high = what.startsWith('drop') ? +tall : 0; if (high) await box(0, 4, 2, high / 2, high); if (what === 'wall') await box(6, 0.2, 3, 1.5, 3);
       const top = what.startsWith('stairsdown') ? w.heightAt(q[0], q[1]) + 6 * 0.17 : 0; if (top) q = [q[0] + Math.sin(q[2]) * 7.4, q[1] + Math.cos(q[2]) * 7.4, q[2] + Math.PI];
       P.teleport(...q, top ? top : what === 'edge' ? w.heightAt(q[0], q[1]) + 3 : high ? w.heightAt(q[0], q[1]) + high : undefined); P.camera.reset(q[2] ?? 0); P.camera.yaw = q[2] ?? 0; g.vehicles.setTraffic?.(0); for (let i = 0; i < 90; i++) await __clock.step(); },
