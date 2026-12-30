@@ -60,24 +60,24 @@
  ],
  "part2": [
   {
-   "name": "body_left_t4",
-   "start_picture": "second_hero/init4/body.png",
+   "name": "body_left_braid_t4",
+   "start_picture": "second_hero/init4/body_h2.png",
    "angles_lora": true,
-   "prompt": "<sks> left side view eye-level shot medium shot",
+   "prompt": "<sks> left side view eye-level shot medium shot. Her dark hair is combed back into one braid that comes from the nape, lies forward over her left shoulder and ends on her chest with a small dark tie.",
    "seed": 11
   },
   {
-   "name": "body_back_t4",
-   "start_picture": "second_hero/init4/body.png",
+   "name": "body_back_braid_t4",
+   "start_picture": "second_hero/init4/body_h2.png",
    "angles_lora": true,
-   "prompt": "<sks> back view eye-level shot medium shot",
+   "prompt": "<sks> back view eye-level shot medium shot. Her dark hair is combed back into one braid that starts at the nape and goes forward over her left shoulder.",
    "seed": 11
   },
   {
-   "name": "body_right_t4",
-   "start_picture": "second_hero/init4/body.png",
+   "name": "body_right_braid_t4",
+   "start_picture": "second_hero/init4/body_h2.png",
    "angles_lora": true,
-   "prompt": "<sks> right side view eye-level shot medium shot",
+   "prompt": "<sks> right side view eye-level shot medium shot. Her dark hair is combed back; the one braid lies over the other shoulder, her left one.",
    "seed": 11
   },
   {
@@ -93,7 +93,7 @@
    "name": "upper_back_t4",
    "start_picture": [
     "second_hero/pieces/upper_front_t4.png",
-    "second_hero/views/body_back_t4.png"
+    "second_hero/views/body_back_braid_t4.png"
    ],
    "angles_lora": false,
    "prompt": "Picture 1 shows the clothes from the front, picture 2 shows them worn, from behind. Only her upper clothes as they are worn together: the black denim jacket with the cream fleece collar over the dark green hooded sweater, shown as if on an invisible mannequin, without any person, no head, no neck, no hands. The jacket is open in front as now and shows the green sweater with its two drawstrings; the green hood lies down on the back over the cream collar; the ribbed green hem looks out a little under the jacket. Arms hang slightly away from the body. Same buttons, chest pockets, seams and worn patches. No rope, no bag, no trousers. Seen exactly from behind. Product photograph from far away with a long lens, camera level with the middle of the piece, even light from all sides, no cast shadow, plain light grey background, nothing else in the picture, the whole piece inside the frame, sharp fabric.",
@@ -105,7 +105,7 @@
    "name": "upper_left_t4",
    "start_picture": [
     "second_hero/pieces/upper_front_t4.png",
-    "second_hero/views/body_left_t4.png"
+    "second_hero/views/body_left_braid_t4.png"
    ],
    "angles_lora": false,
    "prompt": "Picture 1 shows the clothes from the front, picture 2 shows them worn, from the side. Only her upper clothes as they are worn together: the black denim jacket with the cream fleece collar over the dark green hooded sweater, shown as if on an invisible mannequin, without any person, no head, no neck, no hands. The jacket is open in front as now and shows the green sweater with its two drawstrings; the green hood lies down on the back over the cream collar; the ribbed green hem looks out a little under the jacket. Arms hang slightly away from the body. Same buttons, chest pockets, seams and worn patches. No rope, no bag, no trousers. Seen exactly from its left side: the open front points to the left edge of the picture, the hood to the right edge, the left sleeve hangs in the middle. Product photograph from far away with a long lens, camera level with the middle of the piece, even light from all sides, no cast shadow, plain light grey background, nothing else in the picture, the whole piece inside the frame, sharp fabric.",
@@ -117,7 +117,7 @@
    "name": "upper_right_t4",
    "start_picture": [
     "second_hero/pieces/upper_front_t4.png",
-    "second_hero/views/body_right_t4.png"
+    "second_hero/views/body_right_braid_t4.png"
    ],
    "angles_lora": false,
    "prompt": "Picture 1 shows the clothes from the front, picture 2 shows them worn, from the side. Only her upper clothes as they are worn together: the black denim jacket with the cream fleece collar over the dark green hooded sweater, shown as if on an invisible mannequin, without any person, no head, no neck, no hands. The jacket is open in front as now and shows the green sweater with its two drawstrings; the green hood lies down on the back over the cream collar; the ribbed green hem looks out a little under the jacket. Arms hang slightly away from the body. Same buttons, chest pockets, seams and worn patches. No rope, no bag, no trousers. Seen exactly from its right side: the open front points to the right edge of the picture, the hood to the left edge, the right sleeve hangs in the middle. Product photograph from far away with a long lens, camera level with the middle of the piece, even light from all sides, no cast shadow, plain light grey background, nothing else in the picture, the whole piece inside the frame, sharp fabric.",
