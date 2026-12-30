@@ -17,7 +17,7 @@ export interface FaceDef {
   inv: THREE.Quaternion;
   size: number;
   /** how much an eyelid bone must move for one metre of lid */ lid: number;
-  /** how far his upper lid closes and how far it hangs when open, metres; without: as everybody */ shut?: [number, number];
+  /** how far his upper lid closes, how far it hangs when open and how far it comes forward, metres; without: as everybody */ shut?: [number, number, number];
   eyes: number[];
   top: number[];
   low: number[];
@@ -351,7 +351,8 @@ export function prepare(bones: BoneDef[], full: MeshDef[], low: MeshDef[], world
   world.get(bones[head].name)!.decompose(new THREE.Vector3(), inv, new THREE.Vector3());
   inv.invert();
   let lid = 0,
-    own = false;
+    own = false,
+    her = false;
   const tops = [at('LEyeBlinkTop'), at('REyeBlinkTop')];
   for (const [L, far] of [
     [full, false],
@@ -369,6 +370,7 @@ export function prepare(bones: BoneDef[], full: MeshDef[], low: MeshDef[], world
         name = ([m.mat].flat()[0] as THREE.Material).name;
       if (!si || !world.get(bones[m.joints[0]].name)) continue;
       own ||= isJan(name);
+      her ||= name.startsWith('laila_');
       const kind = isJan(name)
         ? 'jan'
         : /_head/.test(name)
@@ -466,7 +468,7 @@ export function prepare(bones: BoneDef[], full: MeshDef[], low: MeshDef[], world
     inv,
     size,
     lid: 1 / Math.max(0.3, lid),
-    shut: own ? [0.0114 / size, 0.0003] : undefined,
+    shut: her ? [0.0077 / size, 0.0003, 0.0008 / size] : own ? [0.0114 / size, 0.0003, 0.0035] : undefined,
     eyes: [le, re],
     top: tops,
     low: [at('LEyeBlinkBottom'), at('REyeBlinkBottom')],

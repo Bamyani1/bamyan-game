@@ -50,6 +50,12 @@ def head(B0, B1, suit, T, line, D):
     p, f = B0('lash', 'position'), B0('lash', 'index'); e = np.r_[f[:, :2], f[:, 1:]]; part = connected_components(coo_matrix((np.ones(len(e)), e.T), (len(p),) * 2))[1]; d, i = cKDTree(B0('skin', 'position')).query(p); W['lash'] = np.zeros((len(p), n))
     for k in np.unique(part): on = np.where(part == k)[0]; W['lash'][on] = W['skin'][i[on[d[on].argmin()]]]  # a lash goes with the lid that it grows from
     for g in ('mass', 'hair', 'braid'): W[g] = one(top, len(B0(g, 'position')))
+    # lids and lashes close by the way that lids.py found for each point
+    K = np.load(f'{face}/lids.npz'); col = lambda s, k: next(j for j, q in enumerate(suit.names) if q.endswith(f'{s}EyeBlink{k}')); every = [col(s, k) for s in 'LR' for k in ('Top', 'Bottom')]
+    for g in ('skin', 'lash'):
+        W[g][:, top] += W[g][:, every].sum(1); W[g][:, every] = 0; d, i = cKDTree(E.gl(wear.bend(K[g][:, :3], np.tile(np.eye(S.weights.shape[1])[his.names.index(suit.names[top])], (len(K[g]), 1)), Q['stand'])) * SIZE).query(B0(g, 'position')); print(g, 'points of the lids found', (d < 3e-4).sum(), 'of', len(K[g]))
+        for v in np.where(d < 3e-4)[0]:
+            up, low = np.minimum(K[g][i[v], 3:], 1); s = 'L' if B0(g, 'position')[v, 0] > 0 else 'R'; low = min(low, 1 - up); W[g][v] *= 1 - up - low; W[g][v, col(s, 'Top')], W[g][v, col(s, 'Bottom')] = up, low
     M = {}; m = np.linalg.inv(T[top][:3, :3])
     for g in W:
         if g not in B1.j: continue

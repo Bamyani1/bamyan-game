@@ -81,7 +81,7 @@ class Missions implements MissionsApi {
     return this.run?.mission.kids !== false;
   }
   /** The name of whoever leads, in English and Dari. */ get hero() {
-    return LEADS[(this.run?.data.hero as HeroId | undefined) ?? 'jan'];
+    return LEADS[(this.run?.data.hero as HeroId | undefined) ?? this.lead.id];
   }
   get why() {
     const m = this.active ? this.run?.mission : null;
@@ -171,8 +171,18 @@ class Missions implements MissionsApi {
     this.save();
     travel(to, this.g.sky.time, at);
   }
+  /** Whom one plays in free play, Arman or Laila. */
+  get me() {
+    return this.saveData.me ?? 'jan';
+  }
+  set me(id: 'jan' | 'roya') {
+    if (id === 'roya') this.saveData.me = id;
+    else delete this.saveData.me;
+    this.save();
+  }
   /** From the title straight into the bazaar, with no mission. The place in the story stays as it is: Continue still leads there. */
   explore() {
+    void this.lead.lead(this.me, true);
     this.salsal = true;
     wayBack();
     this.g.started = true;
@@ -217,6 +227,7 @@ class Missions implements MissionsApi {
   private aims: (() => void) | null = null;
   /** Sangar's own free play: Bamyan as its story has left it. Nothing done there goes into the save of chapter one, which lies aside meanwhile. */
   exploreTale() {
+    void this.lead.lead(this.me, true);
     wayBack();
     this.g.started = true;
     this.g.emit('game:start', {});

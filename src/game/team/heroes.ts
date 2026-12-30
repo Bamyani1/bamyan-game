@@ -72,6 +72,10 @@ const _v = new THREE.Vector3(),
   _w = new THREE.Vector3();
 export class Leader {
   id: HeroId = 'jan';
+  /** in free play all are alike: nobody tires sooner, and nobody has the skills of a fight */ private plain = false;
+  private get trait() {
+    return TRAITS[this.plain ? 'jan' : this.id];
+  }
   private turn: Promise<void> = Promise.resolve();
   private at: { car: Body; yaw: number; t: number; knock: number; hands: Hands; bench: V3 } | null = null;
   private near: Body | null = null;
@@ -87,7 +91,7 @@ export class Leader {
       pos: () => g.player.position,
       enabled: () => {
         if (this.at) return true;
-        /* no other key help while he works */ this.near = TRAITS[this.id].mends && g.player.state === 'foot' ? this.broken() : null;
+        /* no other key help while he works */ this.near = this.trait.mends && g.player.state === 'foot' ? this.broken() : null;
         return !!this.near;
       },
       run: () => {
@@ -100,14 +104,15 @@ export class Leader {
     return this.g.player as unknown as Hero;
   }
   /** Changes the body, one after the other when it is asked for in quick succession: the last one counts. Call it while the screen is black. */
-  lead(id: HeroId): Promise<void> {
+  lead(id: HeroId, plain = false): Promise<void> {
     this.stop();
-    if (id !== this.id) {
+    this.plain = plain;
+    if (id !== this.id || plain) {
       this.skill?.end();
       this.skill = null;
     }
     this.id = id;
-    if (!this.skill && (id === 'roya' || id === 'ali')) {
+    if (!plain && !this.skill && (id === 'roya' || id === 'ali')) {
       const w = combat(this.g),
         m = minds(this.g);
       this.skill = id === 'roya' ? new Radio(this.g, w, m) : new Marksman(this.g, w, m);
@@ -138,7 +143,7 @@ export class Leader {
   }
   update(dt: number) {
     const P = this.g.player,
-      T = TRAITS[this.id];
+      T = this.trait;
     this.hero.voice = this.id === 'jan' && !OLD.on ? OLD.me : LEADS[this.id][0];
     if (T.tires > 1 && P.stamina < this.puff && P.state === 'foot') P.stamina = Math.max(0, P.stamina - (this.puff - P.stamina) * (T.tires - 1));
     this.puff = P.stamina;
