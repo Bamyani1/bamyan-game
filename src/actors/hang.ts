@@ -83,7 +83,7 @@ export function hang(bones: BoneDef[], meshes: MeshDef[], world: Map<string, THR
       name = ([m.mat].flat()[0] as THREE.Material).name,
       own = /^jan_/.test(name),
       scarf = own || /_cowl/.test(name);
-    if (!bd || !si || /^(woman|w_|c_dress|girl)|_(head|hat|cap|opacity|hair|beard)|^jan_(?!cloth|far)/.test(name)) continue;
+    if (!bd || !si || /^(woman|w_|c_dress|girl)|_(head|hat|cap|opacity|hair|beard)|^jan_(?!cloth|far)|^laila_/.test(name)) continue;
     const J = new Uint16Array(si.count * 4),
       W = new Float32Array(si.count * 4),
       split = /_(coat|chapan)$/.test(name),

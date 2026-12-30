@@ -38,7 +38,7 @@ def lie(start, long, solid, m=60):
     gap = [solid.find_nearest(Vector(p))[3] for p in x]; print('braid', round(long, 3), 'm, gap to the clothes in mm', np.round(np.array(gap)[::6] * 1e3, 1)); return x
 
 if __name__ == '__main__':
-    body, dress, head, line, out = sys.argv[1:6]; T = poses_.own(body, sys.argv[6] if len(sys.argv) > 6 else 'stand'); J = json.load(open(head + '.json')); b = bytearray(open(head + '.bin', 'rb').read()); view = lambda g, a: np.frombuffer(b, '<f4', J[g][a][1], J[g][a][0]).reshape(-1, 3).copy(); P, N = ({g: view(g, a) for g in J} for a in ('position', 'normal'))
+    body, dress, head, line, out = sys.argv[1:6]; T = poses_.own(body, sys.argv[6] if len(sys.argv) > 6 else 'stand'); J = json.load(open(head + '.json')); b = bytearray(open(head + '.bin', 'rb').read()); view = lambda g, a: np.frombuffer(b, '<f4', J[g][a][1], J[g][a][0]).reshape(-1, 3).copy(); P, N = ({g: view(g, a) for g in J} for a in ('position', 'normal')); FLOW = {g: view(g, 'color') * 2 - 1 for g in ('braid', 'hair') if g in J}
     top = P['skin'][:, 1].max() + .012; line = np.array(json.load(open(line)))
     def grow(p, w=1.): q = np.stack([p[:, 0] * BIG, top + (p[:, 1] - top) * BIG, p[:, 2] * BIG], 1); return p + (q - p) * w
     for g, p in P.items(): P[g] = grow(p, ease((p[:, 1:2] - 1.40) / .06) if g == 'skin' else 1.)
@@ -52,7 +52,7 @@ if __name__ == '__main__':
     for g in ('braid', 'hair'):
         if g not in P: continue
         p, n = P[g], N[g]; d, i = tree.query(p); t = ((p - O[i]) * go0[i]).sum(1); w = np.ones(len(p)) if g == 'braid' else 1 - ease((d - .024) / .010); w = (w * ease((s[i] - .012) / .02))[:, None]; turn = lambda v: go1[i] * (v * go0[i]).sum(1, keepdims=True) + a1[i] * (v * a0[i]).sum(1, keepdims=True) + b1[i] * (v * b0[i]).sum(1, keepdims=True)
-        P[g] = p + (W_[i] + turn(p - O[i]) - p) * w; N[g] = unit(n + (turn(n) - n) * w)
+        P[g] = p + (W_[i] + turn(p - O[i]) - p) * w; N[g] = unit(n + (turn(n) - n) * w); c = FLOW[g]; at, k = J[g]['color']; b[at:at + k * 4] = (unit(c + (turn(c) - c) * w) * .5 + .5).astype('<f4').tobytes()
     for g in P:
         for a, v in (('position', P[g]), ('normal', N[g])): at, c = J[g][a]; b[at:at + c * 4] = v.astype('<f4').tobytes()
     json.dump(J, open(out + '.json', 'w')); open(out + '.bin', 'wb').write(b); json.dump(even(new, 8)[0].round(4).tolist(), open(out + '_line.json', 'w')); print(even(new, 8)[0].round(3).tolist())
