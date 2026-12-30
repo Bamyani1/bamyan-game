@@ -16,12 +16,13 @@ function depth() {
       C.forEach((p, k) => { const l = p.distanceTo(w); if (l >= best[k][0]) return; if (!on) { nn.fromBufferAttribute(G.normal, i).transformDirection(X); on = true; } best[k][0] = l; best[k][1] = v.subVectors(p, w).dot(nn); }); } }
   return best.map((b) => b[1]);
 }
+const aims = () => { const a = (rig as unknown as { braid: { t: Float64Array } }).braid?.t ?? []; return braid.map((_, k) => [...a.slice(k * 3, k * 3 + 3)]); };
 const line = () => braid.map((i) => [...now.mp.slice(i * 3, i * 3 + 3)]); let t = 0;
 Object.assign(window, {
   __rig: rig, __def: def,
   __go(sec: number, o: { v?: number; turn?: number; crouch?: number; wind?: number; clip?: string; every?: number; fps?: number }) {
-    const dt = 1 / (o.fps ?? 60), out: { t: number; p: number[][]; d?: number[] }[] = []; wind.y = -(o.wind ?? 0); if (o.clip) rig.play(o.clip as never);
-    for (let i = 0; i < sec / dt; i++) { rig.speed += Math.max(-8 * dt, Math.min(6 * dt, (o.v ?? 0) - rig.speed)); rig.crouch += Math.max(-3 * dt, Math.min(3 * dt, (o.crouch ?? 0) - rig.crouch)); const yaw = (rig.heading ?? 0) + (o.turn ?? 0) * dt; rig.heading = yaw; rig.root.rotation.y = yaw; rig.root.position.x += Math.sin(yaw) * rig.speed * dt; rig.root.position.z += Math.cos(yaw) * rig.speed * dt; rig.update(dt); t += dt; out.push({ t, p: line(), ...(o.every && i % o.every === 0 ? { d: depth() } : {}) }); }
+    const dt = 1 / (o.fps ?? 60), out: { t: number; p: number[][]; q: number[][]; d?: number[] }[] = []; wind.y = -(o.wind ?? 0); if (o.clip) rig.play(o.clip as never);
+    for (let i = 0; i < sec / dt; i++) { rig.speed += Math.max(-8 * dt, Math.min(6 * dt, (o.v ?? 0) - rig.speed)); rig.crouch += Math.max(-3 * dt, Math.min(3 * dt, (o.crouch ?? 0) - rig.crouch)); const yaw = (rig.heading ?? 0) + (o.turn ?? 0) * dt; rig.heading = yaw; rig.root.rotation.y = yaw; rig.root.position.x += Math.sin(yaw) * rig.speed * dt; rig.root.position.z += Math.cos(yaw) * rig.speed * dt; rig.update(dt); t += dt; out.push({ t, p: line(), q: aims(), ...(o.every && i % o.every === 0 ? { d: depth() } : {}) }); }
     return out;
   },
   __pic(a: number, dist: number, up: number, mid: number, wide = 700, high = 700, fov = 0) { const p = rig.root.position, y = rig.heading ?? 0; rig.root.updateMatrixWorld(true); r.setSize(wide, high, false); if (fov) cam.fov = fov; cam.aspect = wide / high; cam.position.set(p.x + Math.sin(a + y) * dist, up, p.z + Math.cos(a + y) * dist); cam.lookAt(p.x, mid, p.z); cam.updateProjectionMatrix(); sun.position.set(p.x + Math.sin(y + 0.7) * 6.4, 7, p.z + Math.cos(y + 0.7) * 6.4); sun.target.position.copy(p); toSun.value.subVectors(sun.position, p).normalize(); scene.updateMatrixWorld(true); r.render(scene, cam); return r.domElement.toDataURL('image/jpeg', 0.92); },

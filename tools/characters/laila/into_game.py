@@ -1,10 +1,10 @@
 """Makes the light Laila of the game out of her clothes and her head, with the tools of Arman's export.py.
 
-  into_game.py <work: body.npz, dress.pkl> <her face: body.npz, face3.npz> <head as painted> <head from sit.py> <out> --tex <pictures> [--libs <xatlas, embreex>] [--rig weights.default.json]
+  into_game.py <work: body.npz, dress.pkl> <her face: body.npz, face3.npz> <head as painted> <head from sit.py> <out> --tex <pictures> [--libs <xatlas, embreex>] [--rig weights.default.json] [--again: only hair and braid are new]
 
 The two heads are the same points, <name>.json with <name>.bin: before and after sit.py. Writes <out>/raw/laila.glb and laila_lod1.glb; ../jan/glb.mjs packs them."""
 import json, os, pickle, sys
-HERE = os.path.dirname(os.path.abspath(__file__)); body, face, raw, sat, out = sys.argv[1:6]; sys.argv = ['export.py', face, out, *sys.argv[6:]]; sys.path[:0] = [HERE, os.path.join(HERE, '..', 'jan')]
+HERE = os.path.dirname(os.path.abspath(__file__)); AGAIN = '--again' in sys.argv; sys.argv = [x for x in sys.argv if x != '--again']; body, face, raw, sat, out = sys.argv[1:6]; sys.argv = ['export.py', face, out, *sys.argv[6:]]; sys.path[:0] = [HERE, os.path.join(HERE, '..', 'jan')]
 import bpy  # noqa: F401
 import cv2
 import numpy as np
@@ -13,6 +13,7 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 import export as E, head as heads, pose, poses, wear
+ease = lambda t: (lambda t: t * t * (3 - 2 * t))(np.clip(t, 0, 1))
 SIZE = .97  # the skeleton has the size of the clips; the game draws her this much smaller
 CLOTH, SKIN, HARD, EYE = E.CLOTH, E.SKIN, E.HARD, E.EYE
 E.BUDGET.clear(); E.BUDGET.update({
@@ -40,7 +41,7 @@ def clothes(D):
     return {k: E.join([m for q in L for m in q.values()]) for k, L in G.items()}
 
 
-def head(B0, B1, suit, T, line):
+def head(B0, B1, suit, T, line, D):
     """The painted head back in the resting pose, each point with its joints: the skin those of the free body under it, lids and lips with the joints of the face, the braid its own."""
     his = wear.Suit(f'{face}/body.npz'); E.face_weights(his); S = heads.Head(his, f'{face}/body.npz', f'{face}/face3.npz').skin(1)[0]; names, _, Q = poses.load(E.a.stand, E.a.aim, E.a.hard); near = cKDTree(E.gl(wear.bend(S.points, S.weights, Q['stand'])) * SIZE)
     d, i = near.query(B0('skin', 'position'), k=3); w = 1 / (d + 1e-5); W = {'skin': (S.weights[i] * w[..., None]).sum(1) / w.sum(1)[:, None]}; print('skin to the free body, mm: most', (d[:, 0].max() * 1e3).round(1), 'half', (np.median(d[:, 0]) * 1e3).round(2))
@@ -55,10 +56,15 @@ def head(B0, B1, suit, T, line):
         P, N = B1(g, 'position') / SIZE, B1(g, 'normal'); a, b = (wear.unbend(tool(P + N * k), W[g], T) for k in (0, 1e-3)); F = B1(g, 'index'); uv = B1(g, 'uv', 2); c = B1(g, 'color'); q = E.Mesh(a, F, E.unit(b - a), uv[F], W[g], c if g == 'eye' else np.ones((len(a), 3))); q.at, q.shade, q.flow = uv, B1(g, 'ao', 1), (c * 2 - 1) @ m.T; M[g] = q
     # the braid: along its line from one joint to the next
     knot = np.array(json.load(open(line))); knots = tool(knot / SIZE); rest = wear.unbend(knots, one(top, len(knots)), T); L = len(knots)
+    # near its end it goes with the clothes that it lies on, as in src/actors/braid.ts: brought back to the resting pose by their joints
+    cloth = [x for part in ('jacket', 'hood', 'sweater', 'gear') for m, q in D[part].items() if m != 'flat' for x in q]; C, CW = np.concatenate([wear.bend(x.points, x.weights, T) for x in cloth]), np.concatenate([x.weights[:, :n] for x in cloth]); d, i = cKDTree(C).query(knots, k=40); f = 1 / (d ** 2 + 1e-5)
+    along = np.r_[0, np.cumsum(np.linalg.norm(np.diff(knots, axis=0), axis=1))]; low = ease((along / along[-1] - .12) / .5); KW = one(top, L) * (1 - low)[:, None] + (CW[i] * (f / f.sum(1)[:, None])[..., None]).sum(1) * low[:, None]
+    gl = lambda p: np.c_[p[:, 0], p[:, 2], -p[:, 1]]; X = np.linalg.inv(np.einsum('vb,bij->vij', KW, T)) @ T[top]; carry = lambda p, w, k: tool(np.einsum('vb,bij,vj->vi', w, X[:, :3], np.c_[gl(p), np.full(len(p), k)]))
     for g in ('braid', 'hair'):
         p = M[g].P; best, at = np.full(len(p), 9.), np.zeros(len(p))
-        for s in range(L - 1): v = rest[s + 1] - rest[s]; t = np.clip(((p - rest[s]) @ v) / (v @ v), 0, 1); d = np.linalg.norm(p - rest[s] - t[:, None] * v, axis=1); on = d < best; best[on], at[on] = d[on], (s + t)[on]
-        a = np.clip(at - .5, 0, L - 2); lo = a.astype(int); w = np.zeros((len(p), L)); w[np.arange(len(p)), lo] = 1 - (a - lo); w[np.arange(len(p)), np.minimum(lo + 1, L - 1)] += a - lo; v = rest[1] - rest[0]; own = np.where(at < 1, np.clip((p - rest[0]) @ v / np.linalg.norm(v) / .03, 0, 1), 1) if g == 'braid' else np.clip((.040 - best) / .012, 0, 1) * (at > .35); M[g].W = np.c_[M[g].W * (1 - own)[:, None], w * own[:, None]]
+        for s in range(L - 1): v = rest[s + 1] - rest[s]; t = np.clip(((p - rest[s]) @ v) / (v @ v), 0, 1); d = np.linalg.norm(p - rest[s] - (t if s < L - 2 else np.clip(((p - rest[s]) @ v) / (v @ v), 0, 3))[:, None] * v, axis=1); on = d < best; best[on], at[on] = d[on], (s + t)[on]
+        a = np.clip(at - .5, 0, L - 2); lo = a.astype(int); w = np.zeros((len(p), L)); w[np.arange(len(p)), lo] = 1 - (a - lo); w[np.arange(len(p)), np.minimum(lo + 1, L - 1)] += a - lo; v = rest[1] - rest[0]; own = np.where(at < 1, np.clip((p - rest[0]) @ v / np.linalg.norm(v) / .03, 0, 1), 1) if g == 'braid' else np.clip((.040 - best) / .012, 0, 1) * (at > .35); o = own[:, None]; M[g].P, M[g].N, M[g].flow = p * (1 - o) + carry(p, w, 1) * o, E.unit(M[g].N * (1 - o) + carry(M[g].N, w, 0) * o), E.unit(M[g].flow * (1 - o) + carry(M[g].flow, w, 0) * o); M[g].W = np.c_[M[g].W * (1 - own)[:, None], w * o]
+    rest = carry(rest, np.eye(L), 1)
     for g in M: M[g].W = np.c_[M[g].W, np.zeros((len(M[g].P), n + L - M[g].W.shape[1]))]
     return M, rest
 
@@ -106,15 +112,11 @@ def unseen(G, stands):
     return G
 
 
-def main():
-    look = json.load(open(f'{HERE}/look.json')); look['cap'] = dict(c=0x15110f, rough=.8); D = pickle.load(open(f'{body}/dress.pkl', 'rb')); suit = wear.Suit(f'{body}/body.npz'); stand = pose.own(f'{body}/body.npz', 'stand'); D['skin'] = dict(hand=[heads.Head(suit, f'{body}/body.npz', f'{face}/face3.npz').skin(0)[1]])
-    H, braid = head(Bundle(raw), Bundle(sat), suit, stand, sat + '_line.json'); eyes = []
-    for s in (1, -1): p = H['eye'].P; p = p[(p[:, 0] * s > 0)]; p = p[p[:, 1] > p[:, 1].min() + .004]; eyes.append(np.linalg.lstsq(np.c_[2 * p, np.ones(len(p))], (p * p).sum(1), rcond=None)[0][:3])
-    rest = skeleton(eyes, braid); E.said('eyes at', np.round(eyes, 4).tolist()); G = clothes(D)
-    for m in G.values(): m.W = np.c_[m.W, np.zeros((len(m.P), len(braid)))]
+def bake(G, H, look):
+    """Fewer triangles, and one set of pictures for the head, the cloth and the gear."""
     E.tuck(G['sweater'], G['denim'], .006, .030); E.tuck(G['trousers'], G['sweater']); G['skin'], G['eye'] = H['skin'], H['eye']; G = unseen(G, [pose.own(f'{body}/body.npz', k) for k in ('stand', 'aim_game', 'crouch', 'climb', 'sprint', 'reach')]); E.said('seen', {k: len(m.F) for k, m in G.items()})
     light = {k: E.thin(m, E.BUDGET[k][0] * E.a.detail) if len(m.F) > E.BUDGET[k][0] else m for k, m in G.items() if k != 'skin'}; light['skin'] = G['skin']; E.said('light', {k: len(m.F) for k, m in light.items()}, sum(len(m.F) for m in light.values()), 'and hair', sum(len(H[g].F) for g in SHEET))
-    baker, f, parts, sheets, tex = E.Baker(G, look, E.a.tex), E.File(), [], {}, E.a.tex
+    baker, sheets = E.Baker(G, look, E.a.tex), {}
     for sheet in ('head', 'cloth', 'gear'):
         keys = [k for k in light if E.BUDGET[k][1] == sheet]; n = E.SIZE[sheet]
         if sheet == 'head': m = light['skin']; q = np.unique(np.c_[m.F.ravel(), np.round(m.uv.reshape(-1, 2) * 16384)].astype(np.int64), axis=0, return_index=True, return_inverse=True); i = q[1]; laid, per = [(m.F.ravel()[i], q[2].reshape(-1, 3), m.uv.reshape(-1, 2)[i])], n / .75
@@ -124,11 +126,25 @@ def main():
         im = E.atlas(baker, [(k, q, uv[q.F]) for k, q, uv in zip(keys, L, U)], n, per, sheet == 'cloth')
         if sheet == 'head': im[0] = np.array(Image.open(E.found('face_col.jpg')).convert('RGB').resize((n, n), Image.LANCZOS))
         for q in L: q.uv = np.zeros((len(q.F), 3, 2))
-        m = E.join(L); uv = np.concatenate(U); sheets[sheet] = (m, uv, np.concatenate(kind), im); E.said('baked', sheet)
+        m = E.join(L); uv = np.concatenate(U); E.said('baked', sheet)
         if sheet == 'gear': im[2] = cv2.resize(im[2], (n // 2, n // 2), interpolation=cv2.INTER_AREA)
         for q, name in zip(im, ('col', 'nor', 'orm')): Image.fromarray(q).save(f'{out}/raw/{sheet}_{name}.png')
-        mat = f.material('laila_' + sheet, f.picture(im[0], 88), f.picture(im[1], 90), f.picture(im[2], 84), **({} if sheet == 'head' else dict(doubleSided=True))); z = np.zeros((len(m.P), 4)); z[:, 0] = np.concatenate(kind); z[:, 3] = 255
-        z[:, 1] = np.concatenate([np.full(len(v), 2 if k == 'trousers' else 0) for k, (v, _, _) in zip(keys, laid)]); parts.append(f.part(m, mat, uv, dict(COLOR_1=z)))
+        z = np.zeros((len(m.P), 4)); z[:, 0] = np.concatenate(kind); z[:, 3] = 255
+        z[:, 1] = np.concatenate([np.full(len(v), 2 if k == 'trousers' else 0) for k, (v, _, _) in zip(keys, laid)]); sheets[sheet] = (m, uv, z, im)
+    return G, sheets
+
+
+def main():
+    look = json.load(open(f'{HERE}/look.json')); look['cap'] = dict(c=0x15110f, rough=.8); D = pickle.load(open(f'{body}/dress.pkl', 'rb')); suit = wear.Suit(f'{body}/body.npz'); stand = pose.own(f'{body}/body.npz', 'stand'); D['skin'] = dict(hand=[heads.Head(suit, f'{body}/body.npz', f'{face}/face3.npz').skin(0)[1]])
+    H, braid = head(Bundle(raw), Bundle(sat), suit, stand, sat + '_line.json', D); eyes = []
+    for s in (1, -1): p = H['eye'].P; p = p[(p[:, 0] * s > 0)]; p = p[p[:, 1] > p[:, 1].min() + .004]; eyes.append(np.linalg.lstsq(np.c_[2 * p, np.ones(len(p))], (p * p).sum(1), rcond=None)[0][:3])
+    rest = skeleton(eyes, braid); E.said('eyes at', np.round(eyes, 4).tolist()); G = clothes(D)
+    for m in G.values(): m.W = np.c_[m.W, np.zeros((len(m.P), len(braid)))]
+    store = f'{out}/baked.pkl'
+    if AGAIN: G, sheets = pickle.load(open(store, 'rb'))
+    else: G, sheets = bake(G, H, look); pickle.dump((G, sheets), open(store, 'wb'))
+    f, parts = E.File(), []
+    for sheet, (m, uv, z, im) in sheets.items(): parts.append(f.part(m, f.material('laila_' + sheet, f.picture(im[0], 88), f.picture(im[1], 90), f.picture(im[2], 84), **({} if sheet == 'head' else dict(doubleSided=True))), uv, dict(COLOR_1=z)))
     parts.append(strips(f, H)); print('near', f.write(f'{out}/raw/laila.glb', 'laila', parts, rest), 'triangles'); far(G, H, rest, look)
 
 
