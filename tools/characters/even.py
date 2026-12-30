@@ -33,7 +33,8 @@ class Even:
             if t < S or (begin is None and t < 2 * S): continue
             q = D[t - S][o.near[g]] + o.far[g]; j = q.argmin(1); q = q[np.arange(len(g)), j] + first; b = q < D[t][e]; D[t][e[b]] = q[b]; P[t][e[b]] = -2 - g[b]; A[t] = dict(zip(g[b], o.near[g[b], j[b]]))
         best = np.full(o.m, 1e9); best[o.out] = D[-1][o.out]   # it ends where another stride can take over
-        j = int(best.argmin()); t = T - 1; out = []; assert best[j] < 1e8, 'no way through'
+        j = int(best.argmin()); t = T - 1; out = []
+        if best[j] > 1e8: return None   # nothing ends just then
         while t >= 0:
             p = P[t, j]; b = -2 - p
             if p < -1: out += [o.on[k][b] for k in range(S - 1, -1, -1)]; t -= S; j = A[t + S][b] if t >= 0 else -1
@@ -43,7 +44,7 @@ class Even:
         """He runs so long, always with the strides not shown for longest. The body in the room: turns, hips; and where it changes from take to take."""
         worn = np.zeros(o.m); same = {int(x): i for i, x in enumerate(o.f)}; way = []; cost = []
         while len(way) < seconds * FPS:
-            new, c = o.path(int(piece * FPS) + 1, worn, way[-1] if way else None); way += new[1:] if way else new; cost.append(c); worn *= 0.75
+            new, c = next(x for x in (o.path(int(piece * FPS) + j, worn, way[-1] if way else None) for j in range(1, 40)) if x); way += new[1:] if way else new; cost.append(c); worn *= 0.75
             for x in np.unique(np.concatenate([o.f[new] + j for j in range(-4, 5)])):   # it wears out the mirrored stride as well
                 for y, k in ((x, tired), ((x + o.n) % (2 * o.n), tired * 0.6)):
                     if int(y) in same: worn[same[int(y)]] += k

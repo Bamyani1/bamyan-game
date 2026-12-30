@@ -9,6 +9,7 @@ import { frames } from './frames';
 import { Hang, hipsOf } from './hang';
 import { throng, type Far } from './throng';
 import type { Steps } from './steps';
+import { Lead } from './lead';
 import { Vital, type Mien } from './alive';
 import { jumper } from './knit';
 import type { Lease } from './keeper';
@@ -999,6 +1000,7 @@ export class Rig {
       if (over > 0) qa.multiply(qb.set(0, 0, -Math.sin(over / 2), Math.cos(over / 2))).toArray(this.pose, n * 4);
     }
   }
+  /** how much further up he looks than recorded: the men in most studios watch the ground before them */ private chin = 0.12;
   /** From a clip over to the recorded steps, or back. */
   private blend(T: Steps, w: number) {
     const P = this.pose,
@@ -1115,6 +1117,7 @@ export class Rig {
     if (this.phase < 0) this.phase += 5040;
     const at = (c: Clip) => ((this.phase + c.phase) / c.cycles) * c.dur;
     if (T) {
+      this.chin += ((this.real ? 0 : 0.12) - this.chin) * (1 - Math.exp(-5 * dt));
       T.glide += ((leap ? 1 : 0) - T.glide) * (1 - Math.exp(-18 * dt));
       this.follow(T, dt);
       let o = 1 - cw;
@@ -1125,7 +1128,7 @@ export class Rig {
       this.sample(L.get('idle'), this.idleT, 1, null, coarse);
       T.write(this.pose, (this.stepBone ??= Int16Array.from(T.s.bones, (n) => L.idx.get(n) ?? -1)));
       this.straight();
-      const own = this.manner * (1 - smooth(this.bears.w));
+      const own = this.real ? 0 : this.manner * (1 - smooth(this.bears.w));
       if (own > 0) {
         /* own arms and shoulders over the recorded steps */ this.sample(L.get(this.idle), this.idleT, own * (1 - mv), L.upper, coarse);
         this.sample(L.get(this.idle), this.idleT, own * (1 - this.swing) * mv, L.arms, coarse);
@@ -1218,7 +1221,7 @@ export class Rig {
     }
     this.moved();
     this.fk();
-    if (T && this.own > 0.01) this.headUp(this.own * smooth((v - 0.8) / 1.6));
+    if (T && this.own > 0.01 && !this.real) this.headUp(this.own * smooth((v - 0.8) / 1.6));
     if (this.tall > 1 && this.over.some((x) => LIFTS.has(x.c.name))) this.toes();
     if (Math.abs(this.shiftX) + Math.abs(this.shiftY) > 5e-4 && !T?.fours) this.shift();
     /* before the steps get his feet back: a picture later both of them jumped for a moment as he stood up */ if (this.hunker <= 0.001) this.spots = null;
@@ -1380,7 +1383,7 @@ export class Rig {
     const { mp, mq, lq, li, pose } = this;
     const yaw = (w: number) => qa.setFromAxisAngle(UP, this.lookYaw * w);
     const side = va.set(Math.cos(this.lookYaw), 0, -Math.sin(this.lookYaw)),
-      up = this.lookPitch + 0.12 * this.stepW; /* the recorded men look at the ground before them */
+      up = this.lookPitch + this.chin * this.stepW;
     /* bending low he folds in the hips, as recorded: the pelvis takes over what the small of his back can't */ const low = this.bend * 0.45,
       hips = low * smooth((this.bend - 0.25) / 0.45);
     this.mod('Pelvis', qa.setFromAxisAngle(X, hips));
@@ -1800,6 +1803,10 @@ export class Rig {
     low: 0,
     up: 0,
   }));
+  /** A real man's recording leads him: nothing is laid over it. */
+  private get real() {
+    return this.steps instanceof Lead && this.steps.leading;
+  }
   private follow(T: Steps, dt: number) {
     const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
     const P = this.root.position,
@@ -1836,6 +1843,12 @@ export class Rig {
     }
     this.lastX = P.x;
     this.lastZ = P.z;
+    if (this.real) {
+      this.aside *= Math.exp(-11 * dt);
+      T.exact = false;
+      T.update(dt, P.x / S, P.z / S, h, Math.hypot(this.vx, this.vz) / S);
+      return;
+    }
     if (this.foresee) this.foresee(T.ahead);
     else T.drift(P.x, P.z, h, this.vx, this.vz, this.spin);
     const A = T.ahead;
@@ -1920,7 +1933,7 @@ export class Rig {
         o.z = o.pz - wz;
         const d = Math.hypot(o.x, o.z),
           /* one foot steps after the other: while the first is on its way the second waits, as far as his leg reaches */ other = this.lock[1 - i];
-        if (d > (T.leads ? 0.3 : other.lost && this.speed < 1.5 && Math.hypot(other.x, other.z) > 0.05 ? 0.42 : 0.2)) {
+        if (d > (T.leads || this.real ? 0.3 : other.lost && this.speed < 1.5 && Math.hypot(other.x, other.z) > 0.05 ? 0.42 : 0.2)) {
           o.on = false;
           o.lost = true;
           o.far = d;
@@ -1945,7 +1958,7 @@ export class Rig {
         o.far = d;
       }
     }
-    const slow = busy ? 0 : 1 - smooth((this.speed - 3) / 0.8);
+    const slow = busy || this.real ? 0 : 1 - smooth((this.speed - 3) / 0.8);
     for (let i = 0; i < 2; i++) {
       const o = this.lock[i],
         d = Math.hypot(o.x, o.z),

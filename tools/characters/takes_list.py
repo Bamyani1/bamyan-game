@@ -44,4 +44,4 @@ POSTURE = dict(Crouched=(-0.17, 0), P006_sprint=(0.24, 0), P006=(0.06, 0), Male1
 STIFF = ('Walk1', 'WalkStopTurn1', 'WalkPivotTurn1', 'TurnOnSpot1', 'Acceleration1', 'Circles1', 'Run1', 'RunPivotTurn1', 'FreeRoaming2')   # the man of O3DE: toes turned in, arms like sticks
 MAN = []
 """Long even runs made of his strides: speed looked for, slowest and fastest stride, seconds, radians a second of the curve."""
-EVEN = [(1.5, 1.3, 1.75, 20, 0), (3.6, 2.9, 4.2, 24, 0), (3.6, 2.9, 4.2, 12, 0.6), (5.4, 4.6, 6, 16, 0), (5.4, 4.4, 6, 8, 0.5)]
+EVEN = [(1.5, 1.3, 1.75, 20, 0), (3.3, 2.8, 3.8, 16, 0), (3.9, 3.4, 4.6, 24, 0), (3.7, 3.1, 4.4, 12, 0.6), (5.4, 4.6, 6, 16, 0), (5.4, 4.4, 6, 8, 0.5)]

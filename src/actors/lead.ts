@@ -18,6 +18,7 @@ export class Lead extends Sets {
   /** another moment must be this much better than going on */ loyal = 0.82;
   /** in a run he plays this much quicker than recorded, and looks for steps that much slower: a jog that lasts the man only did at 3.2 m/s */ brisk = 1.1;
   /** and for so many seconds after a change much better still, or he would hop from take to take in every stride */ patience = 0.7;
+  /** what a foot costs that stands and would stand elsewhere in the new recording, a square metre */ planted = 90;
   /** how firmly he keeps to the way */ firm = 0.6;
   /** speed over the ground as shown, in the world, and turning */ vx = 0;
   vz = 0;
@@ -30,6 +31,8 @@ export class Lead extends Sets {
   /** seconds since the last change, or since he wanted something else */ private since = 9;
   private want = [0, 0, 0];
   /** the recording's own clock; `at`, what is shown, runs beside it from picture to picture */ private f = 0;
+  /** What the body is away from the game's place, in the world, and how far it is turned: from before the recording led, and from swaying where he stands. Standing people shift about, the game's place stays. */ private away = [0, 0, 0];
+  private rest = 0;
   private man: number;
   constructor(s: Store) {
     super(s);
@@ -39,9 +42,17 @@ export class Lead extends Sets {
   get can() {
     return !!this.man && this.upright && !this.bears;
   }
+  override reset(x: number, z: number, yaw: number) {
+    super.reset(x, z, yaw);
+    this.leading = false;
+  }
   /** From now on the recording leads: he is here, looks there and goes this fast. */
   take(x: number, z: number, yaw: number, vx: number, vz: number) {
     if (this.fresh) this.reset(x, z, yaw);
+    const c = Math.cos(yaw),
+      s = Math.sin(yaw);
+    this.away = [this.ox * c + this.oz * s, this.oz * c - this.ox * s, this.turn];
+    this.rest = 0;
     this.led = null;
     this.x = x;
     this.z = z;
@@ -62,8 +73,13 @@ export class Lead extends Sets {
     if (!this.leading) return;
     this.leading = false;
     this.wait = 0;
+    this.x += this.away[0];
+    this.z += this.away[1];
+    this.yaw += this.away[2];
     this.go[0] = this.vx;
     this.go[1] = this.vz;
+    this.keep.fill(0);
+    this.had = this.jumps;
   }
   /** One step of the game: he wants to go (x, z) metres a second and to look to `yaw`. Afterwards vx, vz and yaw say what he does. */
   drive(dt: number, x: number, z: number, yaw: number) {
@@ -130,6 +146,13 @@ export class Lead extends Sets {
     /* a little help towards where he wants to go: never more than feet on the ground can hide */ const off =
       goal > 0.5 && own > 0.5 ? wrap(Math.atan2(sx[0], sz[0]) - Math.atan2(v[0], v[1])) : wrap(sy[0] - this.yaw);
     v[2] += clamp(off * 5, -1, 1) * (0.25 * Math.abs(v[2]) + this.firm * Math.min(1, own));
+    const { away } = this;
+    this.rest += ((goal < 0.05 && own < 0.3 && Math.abs(wrap(sy[0] - this.yaw)) < 0.3 ? 1 : 0) - this.rest) * (1 - Math.exp(-6 * dt));
+    for (let k = 0; k < 3; k++) {
+      const w = v[k] * this.rest;
+      away[k] = (away[k] + w * dt) * Math.exp(-dt / (0.15 + 2.5 * this.rest));
+      v[k] -= w;
+    }
     [this.vx, this.vz, this.vw] = v;
     this.now = own;
     this.x += v[0] * dt;
@@ -158,6 +181,19 @@ export class Lead extends Sets {
         const a = clock - seen[i >> 4];
         return a < 20 ? (1 - a / 20) * 0.6 : 0;
       };
+    /* a foot he stands on must not have to go elsewhere in the new recording: metres it would be off */ const { c, f, std } = S,
+      feet = [0, 3].map((o, i) => ((c[now] >> (this.mirror ? 1 - i : i)) & 1 && sp[now] < 2.5 ? [(_q[o] * std[o]) / 28, (_q[o + 2] * std[o + 2]) / 28] : null)),
+      astray = (i: number, m: number) => {
+        let e = 0;
+        for (let k = 0; k < 2; k++) {
+          const at = feet[k];
+          if (!at || !((c[i] >> (m ? 1 - k : k)) & 1)) continue;
+          const n = m ? 3 - k * 3 : k * 3,
+            o = i * D + n;
+          e += ((f[o] * std[n] * (m ? -1 : 1)) / 28 - at[0]) ** 2 + ((f[o + 2] * std[n + 2]) / 28 - at[1]) ** 2;
+        }
+        return e * this.planted;
+      };
     const own = this.fresh || left < 8 || !(S.tag[now] & this.man) ? 1e9 : this.price(now, this.mirror ? _m : _q, 1e9) + pen(now);
     this.cost = own;
     let best = own * this.loyal - 0.08 - 1.5 * clamp(1 - this.since / this.patience, 0, 1),
@@ -182,7 +218,7 @@ export class Lead extends Sets {
           if (!(m ? b : a) || (near && this.mirror === !!m)) continue;
           let c = this.price(i, m ? _m : _q, best);
           if (c >= best) continue;
-          c += worn(i) + pen(i);
+          c += worn(i) + pen(i) + astray(i, m);
           if (c < best) {
             best = c;
             at = i;
@@ -199,10 +235,12 @@ export class Lead extends Sets {
   }
   override update(dt: number, x: number, z: number, yaw: number, speed: number) {
     if (!this.leading) return super.update(dt, x, z, yaw, speed);
-    const e = Math.exp(-dt / 0.12);
-    this.ox *= e;
-    this.oz *= e;
-    this.turn *= e;
+    const [ax, az, at] = this.away,
+      c = Math.cos(yaw),
+      s = Math.sin(yaw);
+    this.ox = ax * c - az * s;
+    this.oz = ax * s + az * c;
+    this.turn = at;
     this.x = x;
     this.z = z;
     this.at = Math.min(this.s.end[this.at | 0], this.at + dt * 30 * this.rate);
