@@ -13,6 +13,7 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 import export as E, head as heads, pose, poses, wear
+from sit import whole
 ease = lambda t: (lambda t: t * t * (3 - 2 * t))(np.clip(t, 0, 1))
 SIZE = .97  # the skeleton has the size of the clips; the game draws her this much smaller
 CLOTH, SKIN, HARD, EYE = E.CLOTH, E.SKIN, E.HARD, E.EYE
@@ -69,7 +70,7 @@ def head(B0, B1, suit, T, line, D):
     for g in ('braid', 'hair'):
         p = M[g].P; best, at = np.full(len(p), 9.), np.zeros(len(p))
         for s in range(L - 1): v = rest[s + 1] - rest[s]; t = np.clip(((p - rest[s]) @ v) / (v @ v), 0, 1); d = np.linalg.norm(p - rest[s] - (t if s < L - 2 else np.clip(((p - rest[s]) @ v) / (v @ v), 0, 3))[:, None] * v, axis=1); on = d < best; best[on], at[on] = d[on], (s + t)[on]
-        a = np.clip(at - .5, 0, L - 2); lo = a.astype(int); w = np.zeros((len(p), L)); w[np.arange(len(p)), lo] = 1 - (a - lo); w[np.arange(len(p)), np.minimum(lo + 1, L - 1)] += a - lo; v = rest[1] - rest[0]; own = np.where(at < 1, np.clip((p - rest[0]) @ v / np.linalg.norm(v) / .03, 0, 1), 1) if g == 'braid' else np.clip((.040 - best) / .012, 0, 1) * (at > .35); o = own[:, None]; M[g].P, M[g].N, M[g].flow = p * (1 - o) + carry(p, w, 1) * o, E.unit(M[g].N * (1 - o) + carry(M[g].N, w, 0) * o), E.unit(M[g].flow * (1 - o) + carry(M[g].flow, w, 0) * o); M[g].W = np.c_[M[g].W * (1 - own)[:, None], w * o]
+        a = np.clip(at - .5, 0, L - 2); lo = a.astype(int); w = np.zeros((len(p), L)); w[np.arange(len(p)), lo] = 1 - (a - lo); w[np.arange(len(p)), np.minimum(lo + 1, L - 1)] += a - lo; v = rest[1] - rest[0]; own = np.where(at < 1, np.clip((p - rest[0]) @ v / np.linalg.norm(v) / .03, 0, 1), 1) if g == 'braid' else whole(M[g].F, (best < .045) * (at > .35) * 1.); o = own[:, None]; M[g].P, M[g].N, M[g].flow = p * (1 - o) + carry(p, w, 1) * o, E.unit(M[g].N * (1 - o) + carry(M[g].N, w, 0) * o), E.unit(M[g].flow * (1 - o) + carry(M[g].flow, w, 0) * o); M[g].W = np.c_[M[g].W * (1 - own)[:, None], w * o]
     rest = carry(rest, np.eye(L), 1)
     for g in M: M[g].W = np.c_[M[g].W, np.zeros((len(M[g].P), n + L - M[g].W.shape[1]))]
     return M, rest
