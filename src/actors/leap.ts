@@ -145,12 +145,11 @@ export class Leap extends Lead {
       this.ahead[i * 3 + 1] = this.z + vz * t;
       this.ahead[i * 3 + 2] = this.yaw;
     });
-    if (this.touch < 0) {
-      this.runs = v > 2.2 && hard < 8;
-      if (this.runs ? soon < 0.13 : soon < 0.27 || !this.j) this.reach(soon, v, hard);
-    }
-    /* the recording is where the game is: up when he is up, and with his legs out when the ground comes */ const end = this.touch >= 0 ? this.touch : (this.j ? this.j.on - Math.min(8, 0.6 * (this.j.on - this.j.off)) : this.f),
-      left = this.touch >= 0 ? soon : soon - 0.27;
+    this.runs = this.touch < 0 ? v > 2.2 && hard < 8 : this.runs;
+    /* so long before he is down he gets ready for it */ const ready = this.runs ? (hard > 5 ? 0.22 : 0.14) : 0.27;
+    if (this.touch < 0 && (soon < ready || (!this.runs && !this.j))) this.reach(soon, v, hard);
+    /* the recording is where the game is: up when he is up, and with his legs out when the ground comes */ const end = this.touch >= 0 ? this.touch : (this.j ? this.j.on - Math.min(ready * FPS, 0.6 * (this.j.on - this.j.off)) : this.f),
+      left = this.touch >= 0 ? soon : soon - ready;
     this.rate = this.j || this.touch >= 0 ? clamp((end - this.f) / FPS / Math.max(left, 0.02), 0, 1.8) : 0.28;
     this.f = Math.min(this.s.end[this.f | 0], this.f + dt * FPS * this.rate);
   }
@@ -170,7 +169,9 @@ export class Leap extends Lead {
         for (let m = 0; m < 2; m++) {
           let e = 1;
           while (e < k && !S.c[i - e - 1]) e++;
-          const c = this.price(i - e, m ? _m : _q, 1e9) + (S.sp[i] - v) ** 2;
+          /* the foot that catches him is out ahead, the more so the harder he comes down */ const o = S.c[i] & 1 ? 2 : 5,
+            z = S.mean[o] + (S.f[i * D + o] * S.std[o]) / 28,
+            c = this.price(i - e, m ? _m : _q, 1e9) + (S.sp[i] - v) ** 2 * 3 + Math.max(0, 0.25 - z) ** 2 * (hard > 5 ? 120 : 30);
           if (c < least) {
             least = c;
             at = i - e;

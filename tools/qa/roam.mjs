@@ -1,5 +1,5 @@
 // How the hero moves in the real game, with real keys and the clock moved by hand: speeds, ways, sliding feet, feet above or in the ground.
-// node tools/qa/roam.mjs <outdir> [calm,turns,sprint,straight,hill,stairs,runup,edge,wall,stand,jumps,leaps,drop,dropwalk,dropjump,aim] [--tall 1.2: metres down in the drops] [--store <folder>] [--place x,z,yaw] [--pics 0.25: a picture every so many seconds] [--from 1 --to 9] [--side 1.6: the camera stands so far round him, radians; without it the player's own view] [--size 320x300] [--who jan]
+// node tools/qa/roam.mjs <outdir> [calm,turns,sprint,straight,hill,stairs,runup,edge,wall,stand,jumps,leaps,sprintjump,drop,dropwalk,dropjump,aim] [--tall 1.2: metres down in the drops] [--store <folder>] [--place x,z,yaw] [--pics 0.25: a picture every so many seconds] [--from 1 --to 9] [--side 1.6: the camera stands so far round him, radians; without it the player's own view] [--size 320x300] [--who jan]
 import fs from 'fs'; import os from 'os'; import path from 'path'; import { createServer } from 'vite'; import { launch } from './browser.mjs'; import { clock } from './clock.mjs';
 const [, , out = 'work/roam', want = 'calm', ...more] = process.argv, opt = (k, d) => (more.includes(k) ? more[more.indexOf(k) + 1] : d), ROOT = path.resolve(import.meta.dirname, '../..'), [W, H] = opt('--size', '320x300').split('x').map(Number); fs.mkdirSync(out, { recursive: true });
 /** seconds, and from which second which keys are held; `view`: the view turns to so many degrees */
@@ -16,7 +16,8 @@ const PLANS = {
   stand: [16, [[0, ''], [0.5, 'KeyW'], [2, ''], [9, 'KeyA'], [9.6, '']]],
   /* on the spot, forward out of a stand, out of a walk, a run, a run that ends, a sprint; and down from 0.6, 1.2 and 2.4 m, walking and running */ jumps: [16, [[0, ''], [1, 'Space'], [1.1, ''], [3, 'Space KeyW'], [3.5, ''], [5.5, 'AltLeft KeyW'], [5.6, 'KeyW'], [7, 'Space KeyW'], [7.1, 'KeyW'], [8.5, 'AltLeft KeyW'], [8.6, ''], [16, '']]],
   leaps: [13, [[0, ''], [1, 'KeyW'], [2.5, 'Space KeyW'], [2.6, 'KeyW'], [4, 'Space KeyW'], [4.1, 'KeyW'], [5.5, 'Space KeyW'], [5.6, ''], [8, 'KeyW ShiftLeft'], [10, 'Space KeyW ShiftLeft'], [10.1, 'KeyW ShiftLeft'], [11.5, '']]],
-  drop: [6, [[0, ''], [1, 'KeyW'], [3.4, '']]],
+  sprintjump: [5, [[0, 'KeyW ShiftLeft'], [2, 'Space KeyW ShiftLeft'], [2.1, 'KeyW ShiftLeft'], [3.5, 'Space KeyW ShiftLeft'], [3.6, '']]],
+  drop: [4.5, [[0, ''], [0.2, 'KeyW'], [2.6, '']]],
   dropwalk: [7, [[0, ''], [1, 'AltLeft KeyW'], [1.1, 'KeyW'], [4.5, ''], [5, 'AltLeft'], [5.1, '']]],
   dropjump: [6, [[0, ''], [1, 'KeyW'], [1.9, 'Space KeyW'], [2, 'KeyW'], [2.9, '']]],
   aim: [10, [[0, ''], [1, 'KeyW'], [3, 'Aim KeyW'], [4.5, 'Aim KeyD'], [6, 'KeyW'], [8, '']]],
