@@ -7,6 +7,16 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path
 import numpy as np
 import boots, jacket, pose, shirt, trim, trousers, wear
 
+def clear(p, tree, gap=.009, wide=40):
+    """Keeps the cloth off the leg; where it has to give way, the cloth around goes along, so no edge of the leg shows."""
+    n = p.normals(); deep = np.zeros(len(p.points))
+    for i, q in enumerate(p.points):
+        hit, way, _, _ = tree.find_nearest(q.tolist()); d = gap - (q - np.array(hit)) @ np.array(way); deep[i] = d if 0 < d < .03 else 0
+    at = np.unique(np.round(p.points, 6), axis=0, return_inverse=True)[1].ravel(); E = np.unique(np.sort(np.array([[at[f[k]], at[f[k - 1]]] for f in p.faces for k in range(len(f))]), 1), axis=0); m = at.max() + 1; need = np.zeros(m); np.maximum.at(need, at, deep); go = need.copy(); many = np.bincount(E.ravel(), minlength=m)
+    for _ in range(wide): go = np.maximum(need, (np.bincount(E[:, 0], go[E[:, 1]], m) + np.bincount(E[:, 1], go[E[:, 0]], m)) / many)
+    for _ in range(4): go = go * .5 + .5 * (np.bincount(E[:, 0], go[E[:, 1]], m) + np.bincount(E[:, 1], go[E[:, 0]], m)) / many
+    p.points = p.points + n * go[at][:, None]
+
 def legs(suit, skin):
     """Sand-coloured cargo trousers: wide at hip and thigh, gathered over the boot."""
     T = trousers
@@ -14,7 +24,7 @@ def legs(suit, skin):
     T.HIP = np.array([[.74, .187, .128, .126], [.78, .188, .132, .126], [.84, .187, .134, .124], [.88, .180, .133, .117], [.92, .170, .130, .109], [.97, .158, .126, .101]])
     T.LIMB = np.array([[.20, .115, .010, .050, .056], [.225, .115, .010, .056, .062], [.25, .115, .008, .074, .083], [.30, .114, .008, .080, .083], [.35, .113, .008, .081, .080], [.40, .112, .006, .078, .087], [.45, .110, .004, .074, .092],
                        [.50, .109, .000, .071, .096], [.55, .107, -.006, .074, .098], [.60, .104, -.012, .083, .102], [.65, .101, -.015, .090, .108], [.70, .097, -.016, .096, .112], [.76, .094, -.010, .099, .122]])
-    T.TOP = .752; T.RELIEF = '-'; return T.make(suit, (skin.points, skin.faces))
+    T.TOP = .752; T.RELIEF = '-'; T.outside = clear; return T.make(suit, (skin.points, skin.faces))
 
 def feet(suit):
     """Red-brown laced boots with a black padded edge, read off the side picture boot_outer (toe to the right)."""
