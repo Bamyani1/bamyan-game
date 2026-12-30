@@ -190,7 +190,7 @@ class Body {
     if (this.up <= 0) {
       this.low = Math.max(this.low, deep * go);
       /* what the arm is still too short: more of the back, begun softly */ this.more +=
-        (clamp(need * 26, -0.3, 6) * go - this.more) * (1 - Math.exp(-dt * 30));
+        ((light ? clamp(need * 14, -0.3, 2.6) : clamp(need * 26, -0.3, 6)) * go - this.more) * (1 - Math.exp(-dt * (light ? 9 : 30)));
       this.extra = clamp(this.extra + this.more * dt, 0, 1);
       this.lean = Math.max(this.lean * 0.98, (0.62 * deep + (y < 1.3 && !light ? 0.07 : 0)) * go);
       this.lean = Math.min(this.lean, 1.2);
@@ -308,7 +308,7 @@ class Body {
       f.y = o.localToWorld(b.copy(t)).y;
       r.footW[i] = ease(this.firm);
     }
-    r.plants = true;
+    r.plants = this.firm >= 1 && quiet(this.who) && W.every((w) => w.t >= 1) ? 2 : 1;
   }
   /** `still`: he neither walks nor turns. */
   feet(r: Rig, dt: number, still: boolean, to: { x: number; z: number; yaw: number } | null = null) {
@@ -425,6 +425,7 @@ class Grasp {
   private rise = 0;
   private stand = V();
   private yaw = 0;
+  /** how quickly his hand goes there, 0..1 */ private pace = 0;
   /** how far ahead of him it lies best when he bends down to it, 0: he does not */ private deep = 0;
   private pushed: number;
   /** seconds since the key */ private since0 = 0;
@@ -631,7 +632,10 @@ class Grasp {
       const d = Math.hypot(this.stand.x - w.position.x, this.stand.z - w.position.z),
         near = this.run ? this.ahead() < 0.75 : d < (B.on2 ? 0.12 : 0.3) && Math.abs(wrap(this.yaw - w.yaw)) < 1,
         go = !this.sat && (H ? !!this.guide : d < 1.9);
-      B.u = Math.min(go && !near && this.g.time - this.t0 < this.T[0] + 0.9 ? Math.max(B.u, 0.3) : 1, B.u + dt / this.T[0]);
+      const top = go && !near && this.g.time - this.t0 < this.T[0] + 0.9 ? Math.max(B.u, 0.3) : 1;
+      /* his hand waits on the way up to it and goes on softly, as a jerk of it would go through his chest */ this.pace +=
+        ((top < 1 ? clamp((top - B.u) * 8) : 1) - this.pace) * (H && !this.run ? 1 - Math.exp(-14 * dt) : 1);
+      B.u = Math.min(top, B.u + (dt / this.T[0]) * this.pace);
       walks = !this.run && go && !near && d > (B.on2 ? 0.3 : this.deep ? 0.32 : 0.6);
       if (this.run && H) H.limit = RUNS;
       /* he begins to turn softly */ if (this.guide) this.guide.yaw = w.yaw + wrap(this.yaw - w.yaw) * ease((this.g.time - this.t0) / 0.16);

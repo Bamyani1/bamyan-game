@@ -342,6 +342,7 @@ export class Steps {
   hy = 0;
   hz = 0;
   /** left and right foot on the ground */ down = [false, false];
+  /** Something else has put his feet down and he stands still: where both are, seen from the recording. The next moment is looked for from there. */ stance: number[] | null = null;
   /** how far the body may be from the game's place, metres and radians */ slack = 0.16;
   turnSlack = 0.75;
   /** he has to stand exactly where the game has him: something is about to take hold of him there */ exact = false;
@@ -547,6 +548,8 @@ export class Steps {
       i = Math.min(this.s.n - 1, Math.round(this.at)) * D;
     for (let d = 0; d < 15; d++) _q[d] = f[i + d];
     if (this.mirror) this.flip(_q, 15);
+    const at = this.stance;
+    if (at) for (let d = 0; d < 15; d++) if (d > 5 || d % 3 !== 1) _q[d] = clamp((((d < 6 ? at[(d > 2 ? 2 : 0) + (d % 3) / 2] : 0) - mean[d]) / std[d]) * ONE, -127, 127);
     const c = Math.cos(this.yaw),
       s = Math.sin(this.yaw),
       A = this.ahead;

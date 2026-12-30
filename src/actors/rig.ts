@@ -239,7 +239,7 @@ export class Rig {
   /** the sole pitched on the ankle, radians: up at the toes to stand against a wall, below 0 to push off them */ footTilt = [0, 0];
   /** the knee turned out to its side, radians */ kneeOut = [0, 0];
   /** the foot keeps the turn it has in the clip, 1, or lies flat, 0 */ footK = 0;
-  /** the feet stand on the ground where `footT` says: the steps go on from there */ plants = false;
+  /** the feet stand on the ground where `footT` says: the steps go on from there. 1: a foot is still on its way, 2: he stands on both */ plants = 0;
   /** palms on things (activities), and a bend of the back in radians */ palms: [Palm, Palm] = [palm(), palm()];
   bend = 0;
   /** what of it was asked for with `bow` */ private bowed = 0;
@@ -1260,7 +1260,8 @@ export class Rig {
     if (this.sink > 0.001) for (let i = 1; i < this.mp.length; i += 3) this.mp[i] -= this.sink * this.bs;
     if (fours || this.four > 0) this.paws(dt, fours);
     for (let i = 0; i < 2; i++) if (this.footW[i] > 0.01) this.rest(i);
-    this.plants = false;
+    if (this.steps && this.plants < 2) this.steps.stance = null;
+    this.plants = 0;
     if (this.folded || this.lapW) this.handsOn(dt);
     if (this.laps > 0.01) this.onThighs();
     if (this.handW[0] > 0.01) this.limb('L', this.handT[0], this.handW[0]);
@@ -2540,6 +2541,15 @@ export class Rig {
       o.pz = P.z + (z * c - x * n) * S;
       o.x += ((x - x0) * c + (z - z0) * n) * S;
       o.z += ((z - z0) * c - (x - x0) * n) * S;
+      const T = this.steps;
+      if (T && this.plants > 1) {
+        const g = this.bs * this.tall,
+          dx = this.mp[f * 3] / g - T.ox,
+          dz = this.mp[f * 3 + 2] / g - T.oz,
+          ct = Math.cos(T.turn),
+          st = Math.sin(T.turn);
+        (T.stance ??= [0, 0, 0, 0]).splice(i * 2, 2, dx * ct - dz * st, dz * ct + dx * st);
+      }
     }
     if (this.footTilt[i]) {
       qa.fromArray(this.mq, f * 4)

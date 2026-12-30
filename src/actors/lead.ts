@@ -236,14 +236,14 @@ export class Lead extends Sets {
     /* he has arrived and looks where he wants to: he stands, and doesn't potter about on the spot */ const stays = goal < 0.05 && Math.hypot(this.vx, this.vz) < 0.6 && Math.abs(wrap(this.want[2] - this.yaw)) < 0.5,
       /* above 3 m/s what a moment is known by no longer tells speeds apart */ pen = (i: number) => {
         const e = Math.max(0, sp[i] - 3) - over;
-        return (over || sp[i] > 3 ? e * e * 2 : 0) + (stays ? Math.max(0, sp[i] - 0.1) * this.still + (i === now ? 0 : (1 - this.stood[i] / 120) * this.brief) : 0);
+        return (over || sp[i] > 3 ? e * e * 2 : 0) + (stays ? Math.max(0, sp[i] - 0.1) * this.still + (this.stance && sp[i] > 0.12 ? 4 : 0) + (i === now ? 0 : (1 - this.stood[i] / 120) * this.brief) : 0);
       },
       worn = (i: number) => {
         const a = clock - seen[i >> 4];
         return a < 20 ? (1 - a / 20) * 0.6 : 0;
       };
     /* a foot he stands on must not have to go elsewhere in the new recording: metres it would be off */ const { c, f, std, v } = S,
-      feet = [0, 3].map((o, i) => ((c[now] >> (this.mirror ? 1 - i : i)) & 1 ? [(_q[o] * std[o]) / 28, (_q[o + 2] * std[o + 2]) / 28] : null)),
+      feet = [0, 3].map((o, i) => (this.stance || (c[now] >> (this.mirror ? 1 - i : i)) & 1 ? [(_q[o] * std[o]) / 28, (_q[o + 2] * std[o + 2]) / 28] : null)),
       cy = Math.cos(this.yaw),
       sy = Math.sin(this.yaw),
       gx = (this.vx * cy - this.vz * sy) / this.laid,
