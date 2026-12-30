@@ -24,6 +24,8 @@ from embreex.mesh_construction import TriangleMesh
 from PIL import Image
 from scipy.ndimage import distance_transform_edt
 from scipy.spatial import cKDTree
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 
 import head as heads, lidmove, poses, skin, wear
 
@@ -447,6 +449,14 @@ def seen(m, uv, alpha, skin, rays=155, points=8, tries=160):
     return on.any(1) & ((sum(side_by_side(away, np.array_split(D, 4))) > .002 * points * len(D)) | (uv[m.F[:, 0], 1] > .667))
 
 
+def through_ears(m, uv, skin):
+    """The locks of which a part comes out through the front of an ear: they go."""
+    e, k = np.concatenate([m.F[:, [0, 1]], m.F[:, [1, 2]], m.F[:, [2, 0]]]), np.tile(np.arange(len(m.F)), 3); q = (np.abs(m.P[e[:, 0], 0]) > .066) & (uv[e[:, 0], 1] < .667); e, k = e[q], k[q]; a, d = m.P[e[:, 0]], m.P[e[:, 1]] - m.P[e[:, 0]]; far = np.linalg.norm(d, axis=1) + 1e-9
+    q = scene(skin.P[skin.F]).run(a.astype(np.float32), (d / far[:, None]).astype(np.float32), query='INTERSECT', output=1); p = a + d * (q['tfar'] / far)[:, None]; x = np.abs(p[:, 0]); n = normals(skin.P, skin.F)[skin.F[np.maximum(q['primID'], 0), 0], 0] * np.sign(p[:, 0])
+    out = k[(q['primID'] >= 0) & (q['tfar'] < far) & (x > .076) & (p[:, 1] > -.016) & (p[:, 1] < .0125) & (p[:, 2] > 1.60) & (p[:, 2] < 1.648) & (n > .1)]
+    lock = connected_components(coo_matrix((np.ones(len(m.F) * 2), (m.F[:, [0, 0]].ravel(), m.F[:, 1:].ravel())), shape=(len(m.P),) * 2), directed=False)[1][m.F[:, 0]]; return np.isin(lock, lock[out])
+
+
 def strips(f, D, low, look):
     """Hair, beard, brows and lashes as they are: strips with the way of the hairs in the points, all in one picture."""
     L, U, flow = [], [], []; im = np.zeros((1536, 2048, 4), np.uint8); tree = cKDTree(low.P)
@@ -458,7 +468,7 @@ def strips(f, D, low, look):
         src = np.array([k[0] for k in key]); uv = np.array([k[1:] for k in key]).clip(0, 1); X, Y, w, h = SHEETS[getattr(x, 'sheet', 'strands')]; W = low.W[tree.query(x.points)[1]] if getattr(x, 'grown', False) else x.weights
         L.append(Mesh(x.points[src], F, x.normal[src], np.zeros((len(F), 3, 2)), W[src])); U.append((uv * [w - 3, h - 3] + [X + 1.5, Y + 1.5]) / [2048, 1536]); flow.append(np.c_[gl(x.colour * 2 - 1) * .5 + .5, x.shade][src])
     m = join(L); mat = f.material('jan_hair', f.picture(im, 84, True), colour=look['hair'].get('c', 0xffffff), alphaMode='MASK', alphaCutoff=.4, doubleSided=True); Image.fromarray(im).save(f'{a.out}/raw/hair.png')
-    uv, on = np.concatenate(U), seen(m, np.concatenate(U), im[..., 3] / 255., low); used = np.unique(m.F[on]); said('hair', len(on), 'triangles, seen', on.sum())
+    uv = np.concatenate(U); on = ~through_ears(m, uv, low); on[on] = seen(Mesh(m.P, m.F[on], m.N), uv, im[..., 3] / 255., low); used = np.unique(m.F[on]); said('hair', len(on), 'triangles, seen', on.sum())
     return f.part(m.keep(on), mat, uv[used], dict(COLOR_1=np.round(np.concatenate(flow)[used].clip(0, 1) * 255)))
 
 
