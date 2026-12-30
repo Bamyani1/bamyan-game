@@ -19,7 +19,7 @@
 "wet": true
 },
 "bootleather": {
-"rough": 1.25,
+"rough": 1.5,
 "rmap": "boot_rough",
 "map": "boot_col",
 "nor": "boot_nor",

@@ -89,6 +89,19 @@ def skeleton(eyes, braid):
     E.NAMES[:] = [nodes[i]['name'] for i in joints]; return nodes, joints, np.stack([M[i] for i in joints[:len(M)]] + more)
 
 
+def roots(im, H):
+    """The painted beginning of her hair over the forehead: the grey shine of the photo between the hairs becomes skin, and under the first strands it is dark, or she looks grey-haired from some way off."""
+    a = (im / 255.) ** 2.2; n = len(a); on = np.zeros((n, n), np.float32); x0, x1, y0, y1 = (round(k * n) for k in (.265, .735, .765, .90)); on[y0:y1, x0:x1] = 1; on = cv2.GaussianBlur(on, (0, 0), n * .008)[..., None]
+    L = a @ [.21, .72, .07]; S = np.median(a[round(.70 * n):round(.74 * n), round(.45 * n):round(.55 * n)].reshape(-1, 3), 0); top = S @ [.21, .72, .07]; grey = ease((a[..., 2] / np.maximum(a[..., 0], .002) - S[2] / S[0] - .06) / .30)
+    grey = cv2.GaussianBlur(grey, (0, 0), n / 700)[..., None]; k = np.minimum(L / top, 1.15)[..., None]; hue = S * ease(k / .7) + top * np.array([1.12, .98, .88]) * (1 - ease(k / .7)); a = a + (hue * k ** 1.55 - a) * on * grey
+    # how far each spot of the skin is from the hair over it
+    b = np.stack(np.meshgrid(*[np.arange(9) / 8] * 2), -1).reshape(-1, 2); b = b[b.sum(1) <= 1]; b = np.c_[b, 1 - b.sum(1)]; spread = lambda m, x: np.einsum('kc,fci->fki', b, x).reshape(-1, x.shape[-1]); m, s = H['mass'], H['skin']
+    own = np.array(Image.open(E.found('mass_col.png')).convert('RGBA'))[..., 3]; q = spread(m, m.uv); q = own[(q[:, 1] % 1 * (own.shape[0] - 1)).astype(int), (q[:, 0] % 1 * (own.shape[1] - 1)).astype(int)] > 110; hair = cKDTree(spread(m, m.P[m.F])[q])
+    uv = s.uv.mean(1); f = (uv[:, 1] > .72) & (uv[:, 1] < .95) & (abs(uv[:, 0] - .5) < .3); u, p = spread(s, s.uv[f]), spread(s, s.P[s.F[f]]); d = hair.query(p)[0]; z = 512; i = (u * z).astype(int).clip(0, z - 1); D, C = np.zeros((z, z)), np.zeros((z, z)); np.add.at(D, (i[:, 1], i[:, 0]), ease((.0070 - d) / .0050) * ease((.225 - abs(u[:, 0] - .5)) / .07)); np.add.at(C, (i[:, 1], i[:, 0]), 1)
+    D, C = (cv2.GaussianBlur(x, (0, 0), 1.6) for x in (D / np.maximum(C, 1), (C > 0) * 1.)); D = cv2.resize(D / np.maximum(C, .05), (n, n), interpolation=cv2.INTER_CUBIC).clip(0, 1)[..., None]; print('skin to the hair over it, mm', np.percentile(d * 1e3, [5, 25, 50, 75]).round(1))
+    return np.round((a * (1 - .85 * D) + np.array([.0095, .0080, .0070]) * .85 * D).clip(0, 1) ** (1 / 2.2) * 255).astype(np.uint8)
+
+
 def strips(f, H):
     """Mass, strands, braid and lashes in one picture, with the way of the hairs in the points."""
     im = np.zeros((2048, 2048, 4), np.uint8); L, U, C = [], [], []
@@ -150,6 +163,7 @@ def main():
     if AGAIN: G, sheets = pickle.load(open(store, 'rb'))
     else: G, sheets = bake(G, H, look); pickle.dump((G, sheets), open(store, 'wb'))
     f, parts = E.File(), []
+    sheets['head'][3][0] = roots(sheets['head'][3][0], H)
     for sheet, (m, uv, z, im) in sheets.items(): parts.append(f.part(m, f.material('laila_' + sheet, f.picture(im[0], 88), f.picture(im[1], 90), f.picture(im[2], 84), **({} if sheet == 'head' else dict(doubleSided=True))), uv, dict(COLOR_1=z)))
     parts.append(strips(f, H)); print('near', f.write(f'{out}/raw/laila.glb', 'laila', parts, rest), 'triangles'); far(G, H, rest, look)
 

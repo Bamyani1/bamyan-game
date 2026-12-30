@@ -78,7 +78,7 @@ await see('4_crouches');
 ok('after a new start Laila stands in front', (await open()) === 'lead-roya');
 r = await choose('jan');
 ok('chosen Arman: he walks there', r.who === 'jan' && r.size === 1 && r.me === null, JSON.stringify(r));
-await nap(BLIND ? 1 : 6);
+await nap(BLIND ? 1 : 12);
 await see('5_arman');
 say(bad ? `${bad} BAD` : 'all good');
 await b.close();
