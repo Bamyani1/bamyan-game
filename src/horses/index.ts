@@ -41,6 +41,7 @@ export class Riding {
   private easy = 0;
   private told = '';
   private known = 0;
+  /** the horse he has just left: a moment later it is solid again */ private soft: { s: Steed; t: number } | null = null;
   private wait: { f: () => boolean; max: number; r: () => void } | null = null;
   private whistled = -9;
   private n = 0;
@@ -209,9 +210,12 @@ export class Riding {
     g.audio.play('cloth', { pos: s.p });
     await this.until(() => this.u <= 0, 5);
     if (this.cur !== s) return;
-    const p = this.seat.ground(V());
+    const p = this.seat.ground(V(), 0.76);
     this.leave(false);
+    /* his hands still come back from the saddle */ s.bumps(false);
+    this.soft = { s, t: 0.5 };
     this.hero.place(p.x, g.world.floorAt(p.x, p.z, p.y + 0.6), p.z, this.seat.yaw);
+    this.hero.reach.follow();
   }
   /** The horse shies and he falls beside it, unhurt. It runs off a little way and comes when he whistles. Only a mission asks for this. */
   thrown(from: THREE.Vector3) {
@@ -516,6 +520,11 @@ export class Riding {
         hypot(o.p.x - P.position.x, o.p.z - P.position.z) > 300
       )
         o.put(o.home.x, o.home.z, o.home.yaw);
+    }
+    if (this.soft && (this.soft.t -= dt) <= 0) {
+      const { s } = this.soft;
+      this.soft = null;
+      if (s !== this.cur && this.list.includes(s)) s.bumps(true);
     }
     if (this.cur) {
       if (this.state === 'on') this.u = min(1, this.u + dt / ON);

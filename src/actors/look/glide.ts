@@ -7,6 +7,39 @@ const a = new THREE.Vector3(),
 export const soft = (s: number) => s * s * s * (10 + s * (6 * s - 15)),
   /** and what is left of the speed it had, times the time */ rest = (s: number) => s * (1 + s * s * (s * (8 - 3 * s) - 6));
 
+/** Out of his own step into a way that is laid out for him, the saddle of a horse for example: hips, feet and turn begin where they are, with the speed they have, and what lies between fades. */
+export class Onset {
+  private t = 9;
+  private off: { p: THREE.Vector3; v: THREE.Vector3; new: boolean }[] = [];
+  private skew = 0;
+  constructor(private dur = 0.42) {}
+  start(at: readonly { p: THREE.Vector3; v: THREE.Vector3 }[], skew: number) {
+    this.t = 0;
+    this.skew = skew;
+    this.off = at.map((o) => ({ p: o.p.clone(), v: o.v.clone(), new: true }));
+  }
+  stop() {
+    this.t = 9;
+  }
+  step(dt: number) {
+    this.t += dt;
+  }
+  /** what is left of the turn */ get turn() {
+    return this.t < this.dur ? this.skew * (1 - soft(this.t / this.dur)) : 0;
+  }
+  /** Adds what is left to the place on the way. */
+  from(i: number, p: THREE.Vector3) {
+    const o = this.off[i];
+    if (!o || this.t >= this.dur) return p;
+    if (o.new) {
+      o.p.sub(p);
+      o.new = false;
+    }
+    const s = this.t / this.dur;
+    return p.addScaledVector(o.p, 1 - soft(s)).addScaledVector(o.v, this.dur * rest(s));
+  }
+}
+
 /** A hand on its way from one thing to the next, or back to its own movement. It keeps the speed it has and comes to rest at the new place, wherever that goes meanwhile. All in the space of the figure. */
 export class Glide {
   /** where it is, and how it is turned */ readonly p = new THREE.Vector3();

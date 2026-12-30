@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import type { Rig } from '../actors/rig';
+import { along } from '../actors/astride';
+import { Onset } from '../actors/look/glide';
 import type { Horse } from '../world/animals/horse';
 /** How a rider gets into the saddle and sits in it: hands on horn and cantle, left foot into the stirrup, the right leg over the croup; then his hips go with the back of the horse and his hands with its head. */
 const ss = THREE.MathUtils.smoothstep,
@@ -36,23 +38,10 @@ const OVER: [number, THREE.Vector3][] = [
   [0.78, V(-0.36, 1.36, -0.4)],
   [0.94, V(-0.33, 0.83, 0.1)],
 ];
-const path = (P: [number, THREE.Vector3][], u: number, out: THREE.Vector3) => {
-  let i = 1;
-  while (i < P.length - 1 && P[i][0] < u) i++;
-  const [a, p] = P[i - 1],
-    [b, q] = P[i],
-    t = THREE.MathUtils.clamp((u - a) / (b - a), 0, 1);
-  return out.lerpVectors(p, q, t * t * (3 - 2 * t) * 0.6 + t * 0.4);
-};
-const soft = (P: [number, THREE.Vector3][], u: number, out: THREE.Vector3) => {
-  out.set(0, 0, 0);
-  for (const d of [-0.05, -0.025, 0, 0.025, 0.05]) out.addScaledVector(path(P, u + d, _h), 0.2);
-  return out;
-};
-
 /** Whoever sits there: the hero or somebody of the story. */
 export interface Sitter {
   root: THREE.Object3D;
+  /** where hips and feet of the hero are, and how fast they go */ reach?: { ends: readonly { p: THREE.Vector3; v: THREE.Vector3 }[] };
 }
 export class Seat {
   /** Both reins in the left hand, the right one free for a gun or a rope. */ one = false;
@@ -75,6 +64,8 @@ export class Seat {
   /** he sits behind the rider and holds on to him */ behind = false;
   private last = 0;
   private hy = 0.6;
+  private onset = new Onset();
+  private hero = false;
   start(P: Sitter, h: Horse, now: boolean, behind = false) {
     this.behind = behind;
     this.hips = behind ? BACK : HIPS;
@@ -87,17 +78,20 @@ export class Seat {
     this.last = 0;
     this.grip = now ? 1 : 0;
     this.lag.set(0, 0, 0);
+    this.hero = !!P.reach;
+    if (now || !P.reach) this.onset.stop();
+    else this.onset.start(P.reach.ends, wrap(_e.setFromQuaternion(P.root.quaternion, 'YXZ').y - this.look(0)));
   }
   end(r?: Rig | null) {
     this.h = null;
     if (!r) return;
     r.footW[0] = r.footW[1] = r.palms[0].w = r.palms[1].w = r.bend = r.elbows = r.twist = 0;
-    r.palms[0].elbow = r.palms[1].elbow = undefined;
-    r.loose = false;
+    r.palms[0].elbow = r.palms[1].elbow = r.palms[0].on = r.palms[1].on = undefined;
+    r.loose = r.still = false;
   }
   /** Beside the horse, on the ground. */
-  ground(out: THREE.Vector3) {
-    return this.h!.at('spine2', _a.set(0.7 * this.side, 0, 0.02), out);
+  ground(out: THREE.Vector3, far = 0.7) {
+    return this.h!.at('spine2', _a.set(far * this.side, 0, 0.02), out);
   }
   /** For the camera and everything that asks where he is: under him, not up in the saddle. */
   feet(out: THREE.Vector3, u: number) {
@@ -136,7 +130,10 @@ export class Seat {
     this.hy = hy;
     const hx = hip.x,
       hz = hip.z;
-    r.heading = null;
+    /* on the ground his own standing goes on under it, until the clip of the saddle has come */ const low = this.hero && u < 0.6;
+    r.heading = this.hero && u < 0.84 ? this.look(u) : null;
+    r.still = low;
+    this.onset.step(dt);
     r.ikOn = 0;
     r.loose = true;
     r.speed = 0;
@@ -156,20 +153,21 @@ export class Seat {
     const rise = (trot * 0.045 * (1 + sin(h.beat * 2 * PI)) + two * 0.1) * sit;
     this.bob += (rise - this.bob) * e(16);
     // seat in the world; the hips take up most of the pitching of the back
-    const seat = u < 1 ? soft(WAY, u, _b) : _b.copy(this.hips);
+    const seat = u < 1 ? along(WAY, u, null, _b) : _b.copy(this.hips);
     this.at(seat, _b);
     const y = this.look(u);
     h.turned('spine2', _q);
     _e.setFromQuaternion(_q, 'YXZ');
     this.pitch += (_e.x * 0.45 - this.pitch) * e(14);
     this.sway += (_e.z * 0.75 - this.sway) * e(12);
-    R.quaternion.setFromEuler(_e.set(this.pitch * sit, y, this.sway * sit, 'YXZ'));
+    R.quaternion.setFromEuler(_e.set(this.pitch * sit, y + this.onset.turn, this.sway * sit, 'YXZ'));
+    this.onset.from(0, _b);
     _b.y += this.bob;
     R.position.copy(_b).sub(_c.set(hx, hy, hz).applyQuaternion(R.quaternion));
     R.updateMatrixWorld();
     if (this.behind) return this.cling(r);
     // over the horn on the way up, upright or forward in the saddle
-    r.bend = u < 1 ? 0.12 * ss(u, 0, 0.15) + 0.5 * ss(u, 0.3, 0.52) * (1 - ss(u, 0.74, 0.96)) + this.lean * ss(u, 0.9, 1) : this.lean;
+    r.bend = u < 1 ? 0.12 * ss(u, 0, 0.15) * (1 - ss(u, 0.84, 1)) + 0.5 * ss(u, 0.3, 0.52) * (1 - ss(u, 0.74, 0.96)) + this.lean * ss(u, 0.9, 1) : this.lean;
     r.twist = THREE.MathUtils.clamp(h.spin * 0.18, -0.2, 0.2) * sit;
     r.elbows = 0.25 * sit;
     // feet: the near one in the stirrup first, the far one over the croup
@@ -188,20 +186,15 @@ export class Seat {
           T.y += sin(PI * k) * 0.22;
         } else T.copy(_b);
       } else if (u < 0.24) this.at(_h.set(0.62, 0.09, -0.12), T);
-      else if (u < 0.94) {
-        soft(OVER, u, _a);
-        this.at(_c.copy(_a), T);
-      } else {
-        this.at(_h.copy(OVER[OVER.length - 1][1]), _c);
-        T.copy(_c).lerp(_b, ss(u, 0.94, 1));
-      }
-      R.worldToLocal(T);
-      r.footW[i] = u < 0.05 ? ss(u, 0, 0.05) : 1;
+      else this.at(along(OVER, u, null, _h), T).lerp(_b, ss(u, 0.84, 1));
+      R.worldToLocal(this.onset.from(1 + i, T));
+      r.footW[i] = low || u >= 0.05 ? 1 : ss(u, 0, 0.05);
     }
+    /* down again his steps go on from where his feet are */ if (low && off && u < 0.2) r.plants = u < 0.05 ? 2 : 1;
     // hands: horn and cantle, then the reins
     this.free += ((this.one && u >= 1 ? 1 : 0) - this.free) * e(7);
     const take = ss(u, 0.8, 0.98),
-      w0 = ss(u, 0.02, 0.12);
+      w0 = u > (off ? 0.1 : 0.03) ? 1 : 0;
     _q2.copy(R.quaternion).invert();
     for (let i = 0; i < 2; i++) {
       const o = r.palms[i],
@@ -210,6 +203,7 @@ export class Seat {
       r.handW[i] = 0;
       o.w = i ? w0 * (1 - this.free) : w0;
       o.dir = 1;
+      o.on = i && this.one ? undefined : !w0 ? null : take > 0.3 ? 'rein' : near ? 'horn' : u < 0.6 ? 'cantle' : 'pommel';
       const g = this.hold[i];
       if (take < 1) {
         if (near) {
@@ -226,7 +220,6 @@ export class Seat {
       o.n.set(-x * (0.35 + 0.6 * take), -(1 - 0.65 * take), -0.12).normalize();
       o.grip = 0.75 + 0.25 * take;
       (o.elbow ??= V()).set(x * 0.45, -1, -0.45);
-      if (take < 0.5) o.elbow = undefined;
     }
     void on;
     void cos;

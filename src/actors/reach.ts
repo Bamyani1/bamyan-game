@@ -585,9 +585,19 @@ export class Reach {
   } | null = null;
   seenP = new THREE.Vector3();
   private seenV = new THREE.Vector3();
-  /** hips and feet in the world, and how fast they go: a car takes him over with that */ private ends = (['Pelvis', 'L_Foot', 'R_Foot'] as const).map((k) => ({ k, p: new THREE.Vector3(), v: new THREE.Vector3() }));
+  /** hips and feet in the world, and how fast they go: a car takes him over with that */ readonly ends = (['Pelvis', 'L_Foot', 'R_Foot'] as const).map((k) => ({ k, p: new THREE.Vector3(), v: new THREE.Vector3() }));
+  /** where his body was drawn last, and how fast that goes */ private at = new THREE.Vector3();
+  private goes = new THREE.Vector3();
+  /** He stands at his new place already, his body comes over to it with the speed it has. */
+  follow() {
+    this.h.trail.copy(this.at).sub(this.h.p);
+    this.h.trail.y += 0.02;
+    this.h.trailing.copy(this.goes);
+  }
   felt(r: Rig, dt: number) {
     if (this.h.riding || dt <= 0) return;
+    this.goes.subVectors(this.h.root.position, this.at).divideScalar(dt).clampLength(0, 2);
+    this.at.copy(this.h.root.position);
     for (const o of this.ends) {
       r.bone(o.k, _d);
       o.v.subVectors(_d, o.p).divideScalar(dt).clampLength(0, 4);

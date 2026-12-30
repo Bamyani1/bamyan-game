@@ -30,7 +30,7 @@ type Key = [time: number, place: THREE.Vector3];
 const m0 = V(),
   m1 = V();
 /** A place on a way through these, without a corner; where two follow each other at the same place he stays. */
-function along(K: Key[], t: number, start: THREE.Vector3 | null, out: THREE.Vector3) {
+export function along(K: Key[], t: number, start: THREE.Vector3 | null, out: THREE.Vector3) {
   let i = 0;
   while (i < K.length - 2 && K[i + 1][0] <= t) i++;
   const [ta, A] = K[i],

@@ -83,7 +83,7 @@ function along(c: Cabin, s: number, k: number) {
     cs = Math.cos(ang),
     g = smooth((k - 0.15) / 0.85),
     f = smooth(k / 0.5),
-    at = (D[1] - D[0]) * (1 - 0.33 * g) + 0.02 * (1 - g),
+    at = (D[1] - D[0]) * (1 - 0.55 * g) + 0.02 * (1 - g),
     deep = c.hw - c.skin + 0.12 * f + 0.05 * Math.sin(Math.PI * g);
   h.set(s * (c.hw - 0.03 + sn * at - cs * deep), edgeOf(c) + (innerOf(c) - edgeOf(c)) * smooth(k / 0.7), D[1] - cs * at - sn * deep);
   a.set(s * (cs * f - sn * (1 - f)), 0, sn * f + cs * (1 - f));
@@ -121,6 +121,7 @@ const GRIP: Record<Grip, number> = { handle: 0.8, edge: 0.55, inner: 0.55, post:
   /** seconds from one front seat to the other */ OVER = 0.5,
   /** seconds to slide a door open from outside, and from inside until he moves */ RAIL = 0.5,
   INNER = 0.36,
+  /** the hand goes to the handle and the door is on its way before his foot goes out */ OPENS = 0.34,
   /** moments before the end at which he sits at the latest, and at which he stands */ SEATED = 17,
   STANDS = 22,
   /** seconds in which his own standing takes over from the movement made for the door */ FADE = 0.42;
@@ -227,7 +228,7 @@ export class Board {
       .map(([hand, what, from, to]) => {
         if (what === 'handle' && edge) return { hand, what, from, to: edge[2] };
         if (what !== 'inner' || !edge) return { hand, what, from, to };
-        return out ? { hand, what, from, to: edge[3], slide: [to, edge[2] + 7] } : { hand, what, from: edge[2], to, slide: [edge[3], from] };
+        return out ? { hand, what, from: -OPENS * RATE + 10, to: edge[3], slide: [to, edge[2] + 7] } : { hand, what, from: edge[2], to, slide: [edge[3], from] };
       });
     this.sits = n - SEATED;
     const last = (n - 1) * SPOT.all,
@@ -267,7 +268,7 @@ export class Board {
     }
     this.turn = out ? wrap(yaw * s - W.at[(n - 1) * SPOT.all + SPOT.yaw]) : wrap(y0 - _m[SPOT.yaw]);
     const slides = c.rail && c.open(s) < 0.6;
-    if (out) this.before = Math.max(this.before, slides ? INNER : 0);
+    if (out) this.before = c.door ? this.before + OPENS : Math.max(this.before, slides ? INNER : 0);
     /* the last step to the door comes first */ else this.before = Math.max(0, Math.min(0.18, (this.off[0].length() - 0.05) * 1.2)) + (slides ? RAIL : 0);
     this.settle = 0.3 + (out ? 0 : Math.min(0.35, Math.abs(this.turn) * 0.25 + this.off[0].length() * 0.3));
     this.dur = this.before + (out ? n - STANDS : this.sits + 2) / RATE + (this.across && !out ? OVER - 0.05 : 0);
@@ -382,9 +383,10 @@ export class Board {
       void r.play(seat, { fade: 0.35, loop: true });
     }
     if (c.door) {
-      const open = out ? this.when('inner')![2] - 3 : this.when('handle')![2] + 1,
-        shut = out ? this.when('push')![2] : this.when('inner')![2] + 1;
-      if (this.moved < 1 && f >= open && (f > open + 9 || r.there(this.side > 0 ? 0 : 1))) this.moved = (c.move(this.side, true), 1);
+      const open = out ? -OPENS * RATE : this.when('handle')![2] + 1,
+        shut = out ? this.when('push')![2] : this.when('inner')![2] + 1,
+        near = this.side > 0 ? 0 : 1;
+      if (this.moved < 1 && f >= open && (f > open + (out ? 16 : 9) || (r.palms[near].on && r.there(near)))) this.moved = (c.move(this.side, true), 1);
       if (this.moved < 2 && (f >= shut || this.gone)) this.moved = (c.move(this.side, false), 2);
     }
     if (c.rail) {

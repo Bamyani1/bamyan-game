@@ -507,7 +507,11 @@ export class Boats {
     if (this.sail?.b === b) this.sail = null;
     P.aboard = null;
     P.pose = null;
-    if (P.rig) P.rig.footW[0] = P.rig.footW[1] = P.rig.palms[0].w = P.rig.palms[1].w = P.rig.bend = 0;
+    if (P.rig) {
+      P.rig.footW[0] = P.rig.footW[1] = P.rig.palms[0].w = P.rig.palms[1].w = P.rig.bend = 0;
+      P.rig.palms[0].on = P.rig.palms[1].on = undefined;
+      P.rig.still = false;
+    }
     if (!this.g.missions.active && P.state !== 'dead') {
       void P.play(null);
       P.setControl(true);
@@ -547,16 +551,21 @@ export class Boats {
         T.y += 0.06 * Math.sin(Math.PI * f);
         this.g.player.root.worldToLocal(T);
       } else this.toHero(_v.set((i ? -1 : 1) * 0.11 + PEDAL.x, PEDAL.y + 0.02 + 0.09 * Math.sin(a), PEDAL.z + 0.09 * Math.cos(a)), T);
-      r.footW[i] = A ? ss(u, 0, 0.05) : 1;
+      r.footW[i] = 1;
     }
+    r.still = !!A;
+    /* on land again his steps go on from where his feet are */ if (A && A.way < 0 && u < 0.32) r.plants = u < 0.04 ? 2 : 1;
     /* the left hand on the side while he climbs over it, the right one on the lever when he sits */
-    const hold = A ? ss(u, 0.04, 0.2) * (1 - ss(u, 0.78, 0.94)) : 0,
-      lever = A ? ss(u, 0.8, 0.98) : 1,
+    const lean = A ? ss(u, 0.04, 0.2) * (1 - ss(u, 0.78, 0.94)) : 0,
+      hold = A && u > 0.06 && u < 0.8 ? 1 : 0,
+      lever = !A || u > 0.8 ? 1 : 0,
       z = A && A.way > 0 ? 0.34 - 0.3 * ss(u, 0.3, 0.7) : 0,
       L = r.palms[0],
       R = r.palms[1];
     r.handW[0] = r.handW[1] = 0;
     L.w = hold;
+    L.on = hold ? 'side' : null;
+    R.on = lever ? 'lever' : null;
     if (hold > 0) {
       this.toHero(_v.set(0.77, 0.46 + 0.19 * Math.sqrt(1 - ((z + 0.28) / 0.8) ** 2), z), L.p);
       this.along(A!.way > 0 ? -1 : 0.5, -0.1, A!.way > 0 ? 0.35 : 1, L.f);
@@ -572,7 +581,7 @@ export class Boats {
       R.dir = 1;
       R.grip = 0.85;
     }
-    r.bend = Math.max(0.14 * lever, 0.4 * hold * (1 - ss(u, 0.5, 0.8)));
+    r.bend = Math.max(0.14 * ss(u, 0.8, 0.98), 0.4 * lean * (1 - ss(u, 0.5, 0.8)));
     if (A) r.crouch = 0;
   }
   /** A direction in the boat, as he sees it. */
