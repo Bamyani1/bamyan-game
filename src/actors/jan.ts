@@ -134,7 +134,7 @@ export function jan(m: THREE.MeshStandardMaterial, u: Record<string, THREE.IUnif
         #endif
         pBlur = smoothstep( 0.0005, 0.0022, length( fwidth( vViewPosition.xy ) ) ); /* a point of the screen holds many hairs: their light and colour run together, and the ragged ends go */
         #ifdef J_HER
-        diffuseColor.rgb = mix( diffuseColor.rgb * 0.21, vec3( 0.0085, 0.0076, 0.0070 ), 0.25 * pBlur ); diffuseColor.a = mix( diffuseColor.a, smoothstep( 0.1, 0.55, diffuseColor.a ), pBlur );
+        diffuseColor.rgb = mix( diffuseColor.rgb * 0.21, vec3( 0.0085, 0.0076, 0.0070 ), 0.25 * pBlur ); diffuseColor.a = mix( diffuseColor.a, smoothstep( 0.1, 0.55, diffuseColor.a ), pBlur ) * ( 1.0 - min( 1.0, 1.8 * pBlur ) * step( vMapUv.x, 0.5 ) * step( 0.25, vMapUv.y ) * step( vMapUv.y, 0.75 ) ); /* single loose hairs would become a row of dots */
         #else
         diffuseColor.rgb = mix( diffuseColor.rgb, diffuse * vec3( 0.115, 0.102, 0.100 ), 0.8 * pBlur ); diffuseColor.a = mix( diffuseColor.a, smoothstep( 0.1, 0.55, diffuseColor.a ) - 0.8 * smoothstep( 0.80, 0.94, vMapUv.y ) - 0.8 * ( 1.0 - smoothstep( 0.015, 0.05, vMapUv.y ) ), pBlur );
         #endif

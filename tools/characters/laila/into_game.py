@@ -111,6 +111,25 @@ def strips(f, H):
     m = E.join(L); mat = f.material('laila_hair', f.picture(im, 86, True), alphaMode='MASK', alphaCutoff=.4, doubleSided=True); Image.fromarray(im).save(f'{out}/raw/hair.png'); return f.part(m, mat, np.concatenate(U), dict(COLOR_1=np.round(np.concatenate(C).clip(0, 1) * 255)))
 
 
+def cling(x, cloth, names, stands, r=.0055, n=8, WAY=.008):
+    """The rope goes with the cloth it lies on, and so far out that the cloth does not come through it in any of the poses."""
+    C, W = np.concatenate([q.points for q in cloth]), np.concatenate([q.weights for q in cloth]); at, k = [], 0
+    for q in cloth: at += [np.asarray(f)[[0, 1, 2]] + k for f in q.faces]; k += len(q.points)
+    at = np.array(at); arm = [j for j, q in enumerate(names) if 'arm' in q.lower()]
+    c = x.points.reshape(-1, n, 3); mid = c.mean(1); near = cKDTree(C).query(mid, k=400); f = np.exp(-(near[0] / .022) ** 2) + 1e-9; w = np.einsum('vk,vkb->vb', f / f.sum(1)[:, None], W[near[1]]); w[:, arm] = 0; w /= w.sum(1)[:, None]
+    along = lambda a, wide: np.stack([np.convolve(np.pad(q, 40, 'edge'), wide, 'same')[40:-40] for q in a.T], 1); g = np.exp(-(np.arange(-24, 25) / 8.) ** 2); w = along(w, g / g.sum()); own = x.weights.reshape(-1, n, W.shape[1])[:, 0]; w = own * .15 + w * .85; move = np.zeros_like(mid); g = np.exp(-(np.arange(-12, 13) / 4.) ** 2); g /= g.sum()
+    for step in range(14):
+        worst = []
+        for T in stands:
+            P, Q = wear.bend(C, W, T), wear.bend(mid + move, w, T); N = np.zeros_like(P); m = np.cross(P[at[:, 1]] - P[at[:, 0]], P[at[:, 2]] - P[at[:, 0]])
+            for j in range(3): np.add.at(N, at[:, j], m)
+            N = E.unit(N); d, i = cKDTree(P).query(Q, k=12); out = np.where(d < d[:, :1] + .004, np.einsum('vkj,vkj->vk', Q[:, None] - P[i], N[i]), np.nan); need = np.clip(r + .0012 - np.nanmedian(out, 1), 0, .004); worst.append((need > .0025).sum())
+            turn = np.linalg.inv(np.einsum('vb,bij->vij', w, T)[:, :3, :3]); move += along(np.einsum('vij,vj->vi', turn, N[i[:, 0]]) * need[:, None], g) * .5
+        d, i = cKDTree(mid).query(mid, k=60); k = np.exp(-(d / .022) ** 2); k[(mid[i, 1] > .0) != (mid[:, None, 1] > .0)] *= .02; move = (move[i] * (k / k.sum(1)[:, None])[..., None]).sum(1)  # the loops stay side by side
+        move *= np.minimum(1, WAY / np.maximum(np.linalg.norm(move, axis=1), 1e-9))[:, None]
+    print('rope: points under the cloth in each pose', worst, 'of', len(mid), 'moved mm, most', (np.linalg.norm(move, axis=1).max() * 1e3).round(1)); x.points = (c + move[:, None]).reshape(-1, 3); x.weights = np.repeat(w, n, 0)
+
+
 def unseen(G, stands):
     """Drops what nobody ever sees, in any of the poses."""
     far = E.around(22, 3); keys = [k for k in G if k != 'eye']
@@ -155,6 +174,7 @@ def bake(G, H, look):
 
 def main():
     look = json.load(open(f'{HERE}/look.json')); look['cap'] = dict(c=0x15110f, rough=.8); D = pickle.load(open(f'{body}/dress.pkl', 'rb')); suit = wear.Suit(f'{body}/body.npz'); stand = pose.own(f'{body}/body.npz', 'stand'); D['skin'] = dict(hand=[heads.Head(suit, f'{body}/body.npz', f'{face}/face3.npz').skin(0)[1]])
+    cling(D['gear']['rope'][0], D['jacket']['denim'] + D['jacket']['fleece'], suit.names, [pose.own(f'{body}/body.npz', k) for k in ('stand', 'aim_game', 'crouch', 'climb', 'sprint', 'reach')])
     H, braid = head(Bundle(raw), Bundle(sat), suit, stand, sat + '_line.json', D); eyes = []
     for s in (1, -1): p = H['eye'].P; p = p[(p[:, 0] * s > 0)]; p = p[p[:, 1] > p[:, 1].min() + .004]; eyes.append(np.linalg.lstsq(np.c_[2 * p, np.ones(len(p))], (p * p).sum(1), rcond=None)[0][:3])
     rest = skeleton(eyes, braid); E.said('eyes at', np.round(eyes, 4).tolist()); G = clothes(D)
