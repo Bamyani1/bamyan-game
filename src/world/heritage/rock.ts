@@ -9,12 +9,20 @@ const JOINTS = /* glsl */ `uniform float uCracks; float gDk=1.,gLit=1.;
       void joint(float s,vec3 g,float w,float px,vec3 N,vec3 V,float vn,inout vec3 n){ g-=N*dot(g,N); float m=length(g); w*=smoothstep(.3,.7,m); if(w<.001) return; g/=m; s/=m; float a=abs(s); if(a>w*4.+px) return;
         float k=dot(V,g)/vn, D=w*4.5, t=min(D,(k>0.?w-s:w+s)/max(abs(k),.02)), i=smoothstep(w+px*.7,w-px*.7,a)*min(1.,w*1.7/px), kl=dot(uSun,g)/max(dot(uSun,N),.08);
         n+=g*sign(s)*-.75*smoothstep(w*4.,w,a)*(1.-i)*min(1.,w*3./px); /* worn edges */ gDk*=1.-.22*smoothstep(w*4.,w,a); if(t>0.){ n=mix(n,t<D?-sign(k)*g+N*.25:N,i); gDk*=1.-i*(.9-.85*exp(-t/w*.36)); gLit*=1.-i*smoothstep(w*.8,w*1.2,abs(s+k*t+kl*t)); } }
+      /* The finest roughness (c) moves a joint by a centimetre at most: it is worked out only beside a joint, and where a block ends */
       void joints(vec3 P,float Yb,float hi,float k,float px,vec3 N,vec3 V,inout vec3 n,inout vec3 al){
-        float vn=max(-dot(V,N),.2), a=v3(P*.85)-.5, b=v3(P*3.1+9.)-.5, c=v3(P*vec3(19.,27.,19.)+3.)-.5, e=b*.1+c*.02; float wide=(.2+2.*smoothstep(-.15,.3,a*.6+b*.7))*(1.+.9*c);
-        /* beds */ float y=Yb*1.9+a*.35+e*1.6, i=floor(y), r=h3(vec3(i,5.,1.)), s=(y-i-.6+(r-.5)*.55)/1.9, on=smoothstep(.42,.66,v3(vec3(P.xz*.6,i*3.7))*(1.-.65*hi)+(fract(r*13.)-.5)*.45)*k; n.y+=.4*on*smoothstep(.0,-.02,s)*smoothstep(-.15,-.03,s)*(.5+a); /* the soft bed below has crumbled back a little */ joint(s,vec3(0.,1.,0.),mix(.007,.026,r*r)*wide*on,px,N,V,vn,n);
-        /* upright joints: they run through a few beds, thin out and end */ float g=Yb*mix(.42,.16,hi)+a*.8, f=floor(g), q=smoothstep(.0,.3,g-f)*smoothstep(1.,.7,g-f); float id=0.;
-        for(int j=0;j<2;j++){ vec3 d=j<1?vec3(.94,0.,-.34):vec3(.42,.12,.9); float x=dot(P,d)*(j<1?.8:.62)+a*.55+e*1.2+h3(vec3(f,float(j),9.)), l=floor(x); vec3 h=vec3(l,f,float(j)); float z=h3(h); joint((x-l-.5+(h3(h+7.)-.5)*.7)/.75,d,mix(.005,.026,z*z)*(.4+.6*wide)*step(.42,z)*q*k,px,N,V,vn,n); id+=l*3.1; }
-        /* each block has weathered a little on its own */ float o=h3(vec3(i,id,f)); al*=1.+(o-.5)*.16*on; n+=(vec3(o,fract(o*7.3),fract(o*31.7))-.5)*.16*on; }`;
+        const vec3 d1=vec3(.94,0.,-.34), d2=vec3(.42,.12,.9), size=vec3(1.9,.75,.75);
+        float a=v3(P*.85)-.5, b=v3(P*3.1+9.)-.5, c=0., wide=.2+2.*smoothstep(-.15,.3,a*.6+b*.7), g=Yb*mix(.42,.16,hi)+a*.8, f=floor(g), q=smoothstep(.0,.3,g-f)*smoothstep(1.,.7,g-f);
+        /* x: beds, y and z: upright joints, which run through a few beds, thin out and end */ vec3 y=vec3(Yb*1.9+a*.35+b*.16,vec2(dot(P,d1)*.8,dot(P,d2)*.62)+a*.55+b*.12+vec2(h3(vec3(f,0.,9.)),h3(vec3(f,1.,9.)))), m=abs(fract(y)-.5), dy=vec3(.032,.024,.024);
+        #define FINE c=v3(P*vec3(19.,27.,19.)+3.)-.5
+        bool fine=max(m.x,max(m.y,m.z))>.482; if(fine){ FINE; y+=c*dy; }
+        vec3 i=floor(y), h1=vec3(i.y,f,0.), h2=vec3(i.z,f,1.); float r=h3(vec3(i.x,5.,1.)), on=smoothstep(.42,.66,v3(vec3(P.xz*.6,i.x*3.7))*(1.-.65*hi)+(fract(r*13.)-.5)*.45)*k; vec2 z=vec2(h3(h1),h3(h2));
+        vec3 s=(y-i-vec3(.6,.5,.5)+(vec3(r,h3(h1+7.),h3(h2+7.))-.5)*vec3(.55,.7,.7))/size, w=vec3(mix(.007,.026,r*r)*on,mix(vec2(.005),vec2(.026),z*z)*step(.42,z)*q*k);
+        vec3 most=w*(vec3(0.,.4,.4)+vec3(1.45,.87,.87)*wide), near=step(.001,most)*step(abs(s),most*4.+px+dy*.5/size); bool any_=near.x+near.y+near.z>0.;
+        if(!fine&&(any_||(on>0.&&abs(s.x+.01)<.02))){ FINE; s+=c*dy/size; } wide*=1.+.9*c;
+        n.y+=.4*on*smoothstep(.0,-.02,s.x)*smoothstep(-.15,-.03,s.x)*(.5+a); /* the soft bed below has crumbled back a little */
+        if(any_){ float vn=max(-dot(V,N),.2); w*=vec3(wide,vec2(.4+.6*wide)); joint(s.x,vec3(0.,1.,0.),w.x,px,N,V,vn,n); joint(s.y,d1,w.y,px,N,V,vn,n); joint(s.z,d2,w.z,px,N,V,vn,n); }
+        /* each block has weathered a little on its own */ float o=h3(vec3(i.x,i.y*3.1+i.z*3.1,f)); al*=1.+(o-.5)*.16*on; n+=(vec3(o,fract(o*7.3),fract(o*31.7))-.5)*.16*on; }`;
 /** A texture set with its mean linear colour. */
 export interface TexSet {
   col: THREE.Texture | null;

@@ -9,7 +9,7 @@ import argparse, io, json, multiprocessing, os, pickle, re, struct, sys, time
 
 a = argparse.ArgumentParser()
 a.add_argument('work'); a.add_argument('out'); a.add_argument('--tex', required=True); a.add_argument('--libs', default='')
-a.add_argument('--look', default=''); a.add_argument('--hero', default='public/assets/characters/hero.glb'); a.add_argument('--detail', type=float, default=1.0)
+a.add_argument('--look', default=''); a.add_argument('--hero', default='public/assets/characters/hero.glb'); a.add_argument('--detail', type=float, default=1.0); a.add_argument('--only', default='', help='head: a new head, beard and hair on the jan.glb that is there, his clothes stay as they are; hair: only beard and hair')
 a.add_argument('--rig', default='/tmp/w/mpfbx/data/rigs/standard/weights.default.json')
 a.add_argument('--stand', default='/mnt/project-files/sangar/part1/sewing/scratch/pose_stand.npz'); a.add_argument('--aim', default='/mnt/project-files/sangar/part1/sewing/scratch/pose_aim.npz')
 a.add_argument('--hard', default='/mnt/project-files/characters/base/hard_poses/hard_poses.npz')
@@ -25,7 +25,7 @@ from PIL import Image
 from scipy.ndimage import distance_transform_edt
 from scipy.spatial import cKDTree
 
-import head as heads, poses, skin, wear
+import head as heads, lidmove, poses, skin, wear
 
 START = time.time()
 unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-12)
@@ -35,7 +35,7 @@ CLOTH, SKIN, HARD, EYE, ROLL, MASK, TEETH = 0, 1, 2, 4, 5, 6, 7  # the same numb
 """Key: triangles near, picture it is baked into, how much finer than the rest there, kind of surface, triangles far away."""
 BUDGET = {
     'wool': (12000, 'cloth', 1, CLOTH, 1500), 'leather': (700, 'cloth', 1, HARD, 100), 'horn': (500, 'cloth', 1.4, HARD, 0), 'trousers': (9000, 'cloth', 1, CLOTH, 1100), 'shirt': (1300, 'cloth', .8, CLOTH, 80),
-    'scarf': (2700, 'cloth', 1.3, CLOTH, 300), 'scarfroll': (1300, 'cloth', 1.3, ROLL, 120), 'scarfup': (1900, 'cloth', 1.2, MASK, 160), 'fringe': (700, 'cloth', 1.4, CLOTH, 0), 'hand': (4400, 'cloth', 3, SKIN, 300), 'eye': (700, 'cloth', 4.5, EYE, 0), 'teeth': (1500, 'cloth', 4.5, TEETH, 0), 'lowteeth': (800, 'cloth', 4.5, TEETH, 0),
+    'scarf': (2700, 'cloth', 1.3, CLOTH, 300), 'scarfroll': (1300, 'cloth', 1.3, ROLL, 120), 'scarfup': (1900, 'cloth', 1.2, MASK, 160), 'fringe': (700, 'cloth', 1.4, CLOTH, 0), 'hand': (4400, 'cloth', 3, SKIN, 300), 'eye': (3000, 'head', 1, EYE, 0), 'teeth': (1500, 'cloth', 4.5, TEETH, 0), 'lowteeth': (800, 'cloth', 4.5, TEETH, 0),
     'bootleather': (3400, 'gear', 1.35, HARD, 420), 'dark': (500, 'gear', .8, HARD, 0), 'rubber': (1300, 'gear', .8, HARD, 200), 'brass': (700, 'gear', 1, HARD, 0), 'lace': (1500, 'gear', 1, HARD, 0),
     'canvas': (6000, 'gear', 1, CLOTH, 1700), 'webbing': (900, 'gear', .8, CLOTH, 120), 'strap': (700, 'gear', .8, CLOTH, 140), 'plastic': (450, 'gear', .8, HARD, 0), 'steel': (360, 'gear', 1, HARD, 60),
     'skin': (0, 'head', 1, SKIN, 900), 'cap': (0, '', 1, HARD, 500),
@@ -99,7 +99,7 @@ def pieces(D, look):
     G = {}
     for part, d in D.items():
         for m, L in d.items():
-            if m in ('hair', 'brow', 'flat'): continue  # flat: the sheet a picture was laid on, not a piece
+            if m in ('hair', 'beard', 'lash', 'flat'): continue  # flat: the sheet a picture was laid on, not a piece
             for x in L:
                 key = {('boots', 'leather'): 'bootleather', ('trousers', 'cotton'): 'trousers', ('shirt', 'jersey'): 'shirt'}.get((part, m), m)
                 key = {'roll': 'scarfroll', 'mask': 'scarfup'}.get(x.name, key) if key == 'scarf' else 'hand' if key == 'skin' and x.name == 'hands' else x.name if key == 'teeth' else key
@@ -107,7 +107,7 @@ def pieces(D, look):
                 for i, f in enumerate(x.faces):
                     t = np.zeros((len(f), 2)) if x.uv is None else x.uv[i]
                     for j in range(1, len(f) - 1): F.append((f[0], f[j], f[j + 1])); uv.append((t[0], t[j], t[j + 1]))
-                G.setdefault(key, []).append(Mesh(q, F, None, np.array(uv, float), x.weights, getattr(x, 'colour', None)))
+                G.setdefault(key, []).append(Mesh(q, F, getattr(x, 'normal', None), np.array(uv, float), x.weights, getattr(x, 'colour', None)))
     return {k: join(v) for k, v in G.items()}
 
 
@@ -123,10 +123,15 @@ def face_weights(suit):
         i, w = np.array(L[f'oculi01.{s}'], float).T; i = i.astype(int); x = suit.points[i, 0] * x0; o = np.clip((x - .018) / .022, 0, 1); m = np.clip(1 - x / .012, 0, 1); q = lambda k: next(j for j, y in enumerate(N) if y.endswith(k))
         f[i, q(s + 'OuterEyebrow')] += w * o; f[i, q(s + 'InnerEyebrow')] += w * (1 - o) * (1 - m); f[i, q('MMiddleEyebrow')] += w * (1 - o) * m
     f /= np.maximum(all_, 1e-9)[:, None]
-    for s, pair in skin.blink(skin.Head(f'{a.work}/body.npz', f'{a.work}/face3.npz', 16)).items():  # his own lids: they just close with the blink of the game
-        for k, w in zip(('Top', 'Bottom'), pair): j = N.index(f'{s}EyeBlink{k}'); f[:, j] = 0; f[:len(w), j] = w
+    f[:, [N.index(f'{s}EyeBlink{k}') for s in 'LR' for k in ('Top', 'Bottom')]] = 0  # his new lids have ways of their own: blink()
     f *= np.clip(1 / np.maximum(f.sum(1), 1e-9), 0, 1)[:, None]
     suit.weights = W * (1 - f.sum(1, keepdims=True)) + f
+
+
+def blink(x, names, most):
+    """Points of lids and lashes go with the joints of a blink as lidmove.py says; most: the greatest way down, the full weight in the game."""
+    on = np.where(x.lid.any(1))[0]; up, low = x.lid[on, 0] / most, x.lid[on, 1]; low = np.minimum(low, 1 - np.minimum(up, 1)); up = np.minimum(up, 1); W = x.weights = x.weights.astype(float); W[on] *= (1 - up - low)[:, None]
+    for i, s in ((x.points[on, 0] > 0, 'L'), (x.points[on, 0] <= 0, 'R')): W[on[i], names.index(s + 'EyeBlinkTop')] += up[i]; W[on[i], names.index(s + 'EyeBlinkBottom')] += low[i]
 
 
 # ---- thinner ----
@@ -154,14 +159,14 @@ def tuck(under, over, gap=.004, along=0):
     under.P = under.P + move
 
 
-def unseen(G, look, rays=22):
+def unseen(G, look, rays=22, only=None):
     """Drops what nobody ever sees: from both sides of every point some rays must get away, in any of the poses."""
     far = around(rays, 3)
 
     def count(job):
         free = {k: np.zeros(len(G[k].P)) for k in G if k not in INSIDE}; T, away = job
-        keys = [k for k in free if k not in away]; P = {k: wear.bend(G[k].P, G[k].W, T) for k in keys}; s = scene(np.concatenate([P[k][G[k].F] for k in keys]))
-        for k in keys:
+        keys = [k for k in free if k not in away]; ask = [k for k in keys if k in (only or keys)]; P = {k: wear.bend(G[k].P, G[k].W, T) for k in keys}; s = scene(np.concatenate([P[k][G[k].F] for k in keys]))
+        for k in ask:
             n = normals(P[k], G[k].F)
             for side in (1, -1):
                 for d in far:
@@ -169,7 +174,7 @@ def unseen(G, look, rays=22):
                     hit = s.run((P[k] + n * side * .0012).astype(np.float32)[on], d.astype(np.float32)[on], query='OCCLUDED'); free[k][np.where(on)[0][hit < 0]] += 1
         return free
     free = [*side_by_side(count, [(T, w) for T in look.values() for w in (['scarfup'], ['scarfroll'], ['scarfup', *PACK])])]; free = {k: sum(f[k] for f in free) for k in free[0]}  # the scarf round the neck and over the nose, and without the backpack
-    for k in free:
+    for k in [k for k in free if k in (only or free)]:
         if k == 'skin': free[k][G[k].P[:, 2] > 1.49] = 9
         if k == 'trousers': free[k][(G[k].P[:, 2] > .33) & (G[k].P[:, 2] < .97)] = 9  # the legs are seen from all sides when he spreads them
         if k == 'shirt': free[k][(G[k].P[:, 2] < .93) & (G[k].P[:, 1] < .02)] = 9  # its hem shows between the edges of the jacket when he bends
@@ -178,27 +183,14 @@ def unseen(G, look, rays=22):
     return G
 
 
-def thin(m, count, kind='COLLAPSE', steps=4):
-    """Fewer triangles; uv only survives when a mesh is taken back to the cage that it was refined from."""
-    me = bpy.data.meshes.new('t'); me.from_pydata(m.P.tolist(), [], m.F.tolist() if kind == 'COLLAPSE' else m.quads); me.update()
-    o = bpy.data.objects.new('t', me); bpy.context.scene.collection.objects.link(o); d = o.modifiers.new('d', 'DECIMATE'); d.decimate_type = kind
-    if kind == 'COLLAPSE': d.ratio = min(1, count / len(m.F)); d.use_collapse_triangulate = True
-    else: d.iterations = steps
+def thin(m, count):
+    """Fewer triangles."""
+    me = bpy.data.meshes.new('t'); me.from_pydata(m.P.tolist(), [], m.F.tolist()); me.update()
+    o = bpy.data.objects.new('t', me); bpy.context.scene.collection.objects.link(o); d = o.modifiers.new('d', 'DECIMATE'); d.decimate_type = 'COLLAPSE'; d.ratio = min(1, count / len(m.F)); d.use_collapse_triangulate = True
     e = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); e.calc_loop_triangles()
-    P = np.zeros(len(e.vertices) * 3); e.vertices.foreach_get('co', P); F = np.zeros(len(e.loop_triangles) * 3, int); e.loop_triangles.foreach_get('vertices', F); uv = None if kind == 'COLLAPSE' else corners(P.reshape(-1, 3), F.reshape(-1, 3), m)
-    bpy.data.objects.remove(o); r = Mesh(P.reshape(-1, 3), F.reshape(-1, 3), None, uv); A = r.P[r.F]; r = r.keep(np.linalg.norm(np.cross(A[:, 1] - A[:, 0], A[:, 2] - A[:, 0]), axis=1) > 1e-12)
+    P = np.zeros(len(e.vertices) * 3); e.vertices.foreach_get('co', P); F = np.zeros(len(e.loop_triangles) * 3, int); e.loop_triangles.foreach_get('vertices', F)
+    bpy.data.objects.remove(o); r = Mesh(P.reshape(-1, 3), F.reshape(-1, 3)); A = r.P[r.F]; r = r.keep(np.linalg.norm(np.cross(A[:, 1] - A[:, 0], A[:, 2] - A[:, 0]), axis=1) > 1e-12)
     return hang(r, m)
-
-
-def corners(P, F, high):
-    """uv for the cage: its points are points of the fine mesh, so a corner takes the uv of the fine corner that lies towards the same side, all three out of one part of the layout."""
-    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
-    n = len(high.F); v = high.F.ravel(); same = np.unique(np.c_[v, np.round(high.uv.reshape(-1, 2) * 1e5)], axis=0, return_inverse=True)[1].ravel(); t = np.repeat(np.arange(n), 3); part = connected_components(coo_matrix((np.ones(3 * n), (t, n + same)), (n + same.max() + 1,) * 2))[1][:n]
-    at = cKDTree(high.P).query(P)[1]; order = np.argsort(v, kind='stable'); start = np.searchsorted(v[order], np.arange(len(high.P) + 1)); mid = high.P[high.F].mean(1); out = np.zeros((len(F), 3, 2)); centre = P[F].mean(1)
-    for i, f in enumerate(F):
-        C = [order[start[q]:start[q + 1]] for q in at[f]]; look = [unit(mid[c // 3] - high.P[q]) @ unit(centre[i] - high.P[q]) for c, q in zip(C, at[f])]; votes = [part[c[w.argmax()] // 3] for c, w in zip(C, look)]; votes = max(set(votes), key=votes.count)
-        for k, (c, w) in enumerate(zip(C, look)): w = w + 9 * (part[c // 3] == votes); best = c[w.argmax()]; out[i, k] = high.uv[best // 3, best % 3]
-    return out
 
 
 def hang(low, high, k=4):
@@ -300,6 +292,18 @@ class File:
         P, N = taller(*fuller(m.P, m.N, m.W, NAMES, pack), m.W, NAMES); i = np.argsort(-m.W, 1)[:, :4]; w = np.take_along_axis(m.W, i, 1); w /= w.sum(1, keepdims=True); q = np.round(w * 255).astype(int); q[:, 0] += 255 - q.sum(1); i[q == 0] = 0
         at = dict(POSITION=self.put(gl(P).astype(np.float32), 5126, 'VEC3', box=True), NORMAL=self.put(gl(N).astype(np.float32), 5126, 'VEC3'), TEXCOORD_0=self.put(uv.astype(np.float32), 5126, 'VEC2'), JOINTS_0=self.put(i.astype(np.uint8), 5121, 'VEC4'), WEIGHTS_0=self.put(q.astype(np.uint8), 5121, 'VEC4', True), **{k: self.put(v.astype(np.uint8), 5121, 'VEC4', True) for k, v in extra.items()})
         return dict(attributes=at, indices=self.put(m.F.astype(np.uint32).ravel(), 5125, 'SCALAR'), material=material)
+    def take(self, path, names):
+        """Parts of a file written before, by their material, without the eyeballs that once lay in the clothes."""
+        d = open(path, 'rb').read(); n = struct.unpack('<I', d[12:16])[0]; j, b, out = json.loads(d[20:20 + n]), d[28 + n:], []; cut = lambda v: b[(q := j['bufferViews'][v]).get('byteOffset', 0):][:q['byteLength']]
+        def number(i, x=None): q = dict(j['accessors'][i]); q['bufferView'] = self.view(cut(q['bufferView']) if x is None else x.tobytes()); q.update({} if x is None else dict(count=len(x))); self.j['accessors'].append(q); return len(self.j['accessors']) - 1
+        def picture(t): i = j['images'][j['textures'][t['index']]['extensions']['EXT_texture_webp']['source']]; self.j['images'].append(dict(bufferView=self.view(cut(i['bufferView'])), mimeType=i['mimeType'])); self.j['textures'].append(dict(sampler=0, extensions=dict(EXT_texture_webp=dict(source=len(self.j['images']) - 1)))); return dict(index=len(self.j['textures']) - 1)
+        for p in j['meshes'][0]['primitives']:
+            m = json.loads(json.dumps(j['materials'][p['material']]))
+            if m['name'] not in names: continue
+            for k in ('baseColorTexture', 'metallicRoughnessTexture'): m['pbrMetallicRoughness'][k] = picture(m['pbrMetallicRoughness'][k])
+            m['normalTexture'] = picture(m['normalTexture']); self.j['materials'].append(m); F = np.frombuffer(cut(j['accessors'][p['indices']]['bufferView']), '<u4').reshape(-1, 3); kind = np.frombuffer(cut(j['accessors'][p['attributes']['COLOR_1']]['bufferView']), np.uint8).reshape(-1, 4)[:, 0]
+            out.append(dict(attributes={k: number(v) for k, v in p['attributes'].items()}, indices=number(p['indices'], F[(kind[F[:, 0]] != EYE) | (m['name'] == 'jan_head')].ravel()), material=len(self.j['materials']) - 1))
+        return out
     def write(self, path, name, parts, rest):
         nodes, skin, bind = rest; self.j['meshes'] = [dict(name=name, primitives=parts)]; nodes = json.loads(json.dumps(nodes)); k = next(i for i, x in enumerate(nodes) if 'mesh' in x); nodes[k] = dict(name=name, mesh=0, skin=0)
         inv = self.put(np.linalg.inv(bind).transpose(0, 2, 1).astype(np.float32).reshape(-1, 16), 5126, 'MAT4'); self.j.update(nodes=nodes, skins=[dict(name='Rig', joints=skin, inverseBindMatrices=inv)], scene=0, scenes=[dict(name='Scene', nodes=[next(i for i, x in enumerate(nodes) if x['name'] == 'Rig')])], extensionsUsed=['EXT_texture_webp'], extensionsRequired=['EXT_texture_webp'])
@@ -376,49 +380,52 @@ def atlas(baker, parts, n, per, bare=False):
 
 def main():
     look = looks(); D = pickle.load(open(f'{a.out}/dress.pkl', 'rb')); names, _, Q = poses.load(a.stand, a.aim, a.hard); suit = wear.Suit(f'{a.work}/body.npz'); JOINT.update(suit.joint); face_weights(suit); bpy.ops.wm.read_factory_settings(use_empty=True)
-    skin = D['head']['skin'][0]; same = heads.Head(suit, f'{a.work}/body.npz', f'{a.work}/face3.npz').skin()[0]; assert len(same.points) == len(skin.points), 'build the head again'; skin.weights = same.weights
+    face = D['head']['skin'][0]; same = heads.Head(suit, f'{a.work}/body.npz', f'{a.work}/face3.npz').face(skin.Head(f'{a.work}/body.npz', f'{a.work}/face3.npz', 16))[0]; assert len(same.points) == len(face.points), 'build the head again'; face.weights = same.weights; most = face.lid[:, 0].max(); said('F.shut in src/actors/look/build.ts, mm: down', round(lidmove.DOWN * most, 2), 'forward', round(lidmove.OUT * most, 2))
+    for x in [face, *D['head']['lash']]: blink(x, suit.names, most)
     centre = []
     for x in D['head']['eye']:
         p = x.points[np.abs(x.points[:, 1] - x.points[:, 1].min()) > .006]; s = np.linalg.lstsq(np.c_[2 * p, np.ones(len(p))], (p * p).sum(1), rcond=None)[0][:3]; side = 'L' if s[0] > 0 else 'R'; centre.append((side, s)); x.weights = np.tile(np.eye(len(suit.names))[suit.names.index(side + 'Eye')], (len(x.points), 1))
     centre = dict(centre); rest = skeleton([centre['L'], centre['R']]); said('eyes at', {k: np.round(v, 4).tolist() for k, v in centre.items()})
-    G = pieces(D, look); tuck(G['shirt'], G['wool'], .013, .030); tuck(G['trousers'], G['wool']); G = unseen(G, {k: v for k, v in Q.items() if k in ('stand', 'aim_game', 'crouch', 'climb', 'sprint', 'reach')}); said('seen', {k: len(m.F) for k, m in G.items()})
-    light = {k: thin(m, BUDGET[k][0] * a.detail) for k, m in G.items() if k != 'skin'}
-    whole = pieces(dict(head=dict(skin=[skin])), look)['skin']; whole.quads = skin.faces; low = thin(whole, 0, 'UNSUBDIV'); near = cKDTree(G['skin'].P).query(low.P)[0] < .012; low = low.keep(near[low.F].any(1)); light['skin'] = low
+    G = pieces(D, look); tuck(G['shirt'], G['wool'], .013, .030); tuck(G['trousers'], G['wool']); own = [k for k in G if BUDGET[k][1] == 'head'] if a.only else None; G = G if a.only == 'hair' else unseen(G, {k: v for k, v in Q.items() if k in ('stand', 'aim_game', 'crouch', 'climb', 'sprint', 'reach')}, only=own); said('seen', {k: len(m.F) for k, m in G.items()})
+    light = {k: thin(m, BUDGET[k][0] * a.detail) for k, m in G.items() if k != 'skin' and k in (own or G)}; low = light['skin'] = G['skin']
     said('light', {k: len(m.F) for k, m in light.items()}, sum(len(m.F) for m in light.values()))
-    baker, f, parts, sheets = Baker(G, look, a.tex), File(), [], {}
-    for sheet in ('head', 'cloth', 'gear'):
+    baker, f, parts, sheets = a.only != 'hair' and Baker(G, look, a.tex), File(), [], {}
+    for sheet in dict(head=['head'], hair=[]).get(a.only, ('head', 'cloth', 'gear')):
         keys = [k for k in light if BUDGET[k][1] == sheet]; n = SIZE[sheet]
-        if sheet == 'head': m = light['skin']; keyuv = m.F.ravel(); q = np.unique(np.c_[keyuv, np.round(m.uv.reshape(-1, 2) * 16384)].astype(np.int64), axis=0, return_index=True, return_inverse=True); i = q[1]; laid, per = [(keyuv[i], q[2].reshape(-1, 3), m.uv.reshape(-1, 2)[i])], n / .75
+        if sheet == 'head':
+            m = light['skin']; keyuv = m.F.ravel(); q = np.unique(np.c_[keyuv, np.round(m.uv.reshape(-1, 2) * 16384)].astype(np.int64), axis=0, return_index=True, return_inverse=True); i = q[1]; laid, per = {'skin': (keyuv[i], q[2].reshape(-1, 3), m.uv.reshape(-1, 2)[i])}, n / .75
+            e = light['eye']; right = e.P[:, 0] < 0; c = np.where(right[:, None], centre['R'], centre['L']); laid['eye'] = np.arange(len(e.P)), e.F, (e.P - c)[:, [0, 2]] / .0135 * [.034, .021] + np.where(right[:, None], [.872, .0245], [.948, .0245]); laid = [laid[k] for k in keys]  # the balls, seen from the front, lie where the picture had the inside of the old lids
         else: laid, per = unwrap([(light[k], BUDGET[k][2]) for k in keys], n)
         L, U, kind, worn = [], [], [], []
         for k, (v, F, uv) in zip(keys, laid): m = light[k]; q = Mesh(m.P[v], F, m.N[v], None, m.W[v]); L.append(q); U.append(uv); kind.append(np.full(len(v), BUDGET[k][3])); worn.append(np.full(len(v), WORN.get(k, 0)))
         im = atlas(baker, [(k, q, uv[q.F]) for k, q, uv in zip(keys, L, U)], n, per, sheet == 'cloth')
-        if sheet == 'head': im[0] = np.array(Image.open(found('face_col.jpg')).convert('RGB').resize((n, n)))
+        if sheet == 'head': skin_ = np.array(Image.open(found('face_col.jpg')).convert('RGB').resize((n, n))); box = np.s_[:int(.047 * n), int(.834 * n):int(.986 * n)]; skin_[box] = im[0][box]; im[0] = skin_
         for q in L: q.uv = np.zeros((len(q.F), 3, 2))
         m = join(L); uv = np.concatenate(U); sheets[sheet] = (m, uv, np.concatenate(kind), im); said('baked', sheet)
         if sheet == 'gear': im[2] = cv2.resize(im[2], (n // 2, n // 2), interpolation=cv2.INTER_AREA)  # shade and shine need less
         for q, name in zip(im, ('col', 'nor', 'orm')): Image.fromarray(q).save(f'{a.out}/raw/{sheet}_{name}.png')
         mat = f.material('jan_' + sheet, f.picture(im[0], 86), f.picture(im[1], 90), f.picture(im[2], 84), **({} if sheet == 'head' else dict(doubleSided=True)))
         z = np.zeros((len(m.P), 4)); z[:, 0] = np.concatenate(kind); z[:, 1] = np.concatenate(worn); z[:, 3] = 255; parts.append(f.part(m, mat, uv, dict(COLOR_1=z), z[:, 1] == WORN['canvas']))
-    parts.append(strips(f, D['head'], low, look)); print('near', f.write(f'{a.out}/raw/jan.glb', 'jan', parts, rest), 'triangles'); far(sheets, G, D, rest, look)
+    if a.only: parts += f.take(f'{a.out}/raw/jan.glb', ['jan_head'] * (a.only == 'hair') + ['jan_cloth', 'jan_gear'])
+    parts.append(strips(f, D['head'], low, look)); print('near', f.write(f'{a.out}/raw/jan.glb', 'jan', parts, rest), 'triangles')
+    if not a.only: far(sheets, G, D, rest, look)
+
+
+"""Where each picture of the hair lies in one of 2048 x 1536: x, y, width, height. The numbers are in src/actors/jan.ts too."""
+SHEETS = dict(strands=(0, 0, 2048, 1024), beard=(0, 1024, 1024, 512), lash=(1024, 1024, 1024, 352))
 
 
 def strips(f, D, low, look):
-    """Hair and lashes as they are: strips with the way of the hairs in the points. The lashes get their own corner of the picture, painted here."""
-    L, U, flow = [], [], []; im = np.array(Image.open(found('strands.png')).convert('RGBA').resize((1024, 1024))); tree = cKDTree(low.P); lash = 32
-    for x in D['hair'] + D['brow']:
-        hair = getattr(x, 'shade', None) is not None; F, uv, key = [], [], {}; src = []
-        for q, t in zip(x.faces, x.uv):
-            c = [key.setdefault((i, round(float(u[0]), 5), round(float(u[1]), 5)), len(key)) for i, u in zip(q, t)]; F += [(c[0], c[j], c[j + 1]) for j in range(1, len(c) - 1)]
-        src = np.array([k[0] for k in key]); uv = np.array([k[1:] for k in key]); N = x.normal if hair else unit(x.points - np.array([0, .02, 1.66])); W = x.weights; c = np.zeros((len(x.points), 4)); c[:, 3] = x.shade if hair else .12; c[:, :3] = gl(x.colour * 2 - 1) * .5 + .5 if hair else [.5, .5, 1]
-        if not hair:  # a lash goes with the lid that it grows from
-            from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
-            f3 = np.array([(q[0], q[j], q[j + 1]) for q in x.faces for j in range(1, len(q) - 1)]); e = np.concatenate([f3[:, :2], f3[:, 1:]]); label = connected_components(coo_matrix((np.ones(len(e)), e.T), (len(x.points),) * 2))[1]; d, i = tree.query(x.points); W = np.zeros((len(x.points), low.W.shape[1]))
-            for l in np.unique(label): on = np.where(label == l)[0]; W[on] = low.W[i[on[d[on].argmin()]]]
-            F = [t for t in F if label[[k[0] for k in key][t[0]]] % 3 == 0]
-            uv = np.tile([1 - lash / 2048, lash / 2048], (len(uv), 1))
-        L.append(Mesh(x.points[src], F, N[src], np.zeros((len(F), 3, 2)), W[src])); U.append(uv); flow.append(c[src])
-    im[:lash, -lash:] = [150, 140, 135, 255]; m = join(L); mat = f.material('jan_hair', f.picture(im, 84, True), colour=look['hair'].get('c', 0xffffff), alphaMode='MASK', alphaCutoff=.4, doubleSided=True)
+    """Hair, beard, brows and lashes as they are: strips with the way of the hairs in the points, all in one picture."""
+    L, U, flow = [], [], []; im = np.zeros((1536, 2048, 4), np.uint8); tree = cKDTree(low.P)
+    for k, (x, y, w, h) in SHEETS.items():
+        p = np.array(Image.open(found(k + '.png')).convert('RGBA')).astype(np.float32); p[..., :3] *= p[..., 3:] / 255; p = cv2.resize(p, (w, h), interpolation=cv2.INTER_AREA); own = p[..., 3] > 40; p[..., :3] = p[..., :3] / np.maximum(p[..., 3:], 1) * 255; p[..., :3] = spread(p[..., :3], own); im[y:y + h, x:x + w] = p.clip(0, 255)
+    for x in D['hair'] + D['beard'] + D['lash']:
+        F, key = [], {}
+        for q, t in zip(x.faces, x.uv): c = [key.setdefault((i, round(float(u[0]), 5), round(float(u[1]), 5)), len(key)) for i, u in zip(q, t)]; F += [(c[0], c[j], c[j + 1]) for j in range(1, len(c) - 1)]
+        src = np.array([k[0] for k in key]); uv = np.array([k[1:] for k in key]).clip(0, 1); X, Y, w, h = SHEETS[getattr(x, 'sheet', 'strands')]; W = low.W[tree.query(x.points)[1]] if getattr(x, 'grown', False) else x.weights
+        L.append(Mesh(x.points[src], F, x.normal[src], np.zeros((len(F), 3, 2)), W[src])); U.append((uv * [w - 3, h - 3] + [X + 1.5, Y + 1.5]) / [2048, 1536]); flow.append(np.c_[gl(x.colour * 2 - 1) * .5 + .5, x.shade][src])
+    m = join(L); mat = f.material('jan_hair', f.picture(im, 84, True), colour=look['hair'].get('c', 0xffffff), alphaMode='MASK', alphaCutoff=.4, doubleSided=True); Image.fromarray(im).save(f'{a.out}/raw/hair.png')
     return f.part(m, mat, np.concatenate(U), dict(COLOR_1=np.round(np.concatenate(flow).clip(0, 1) * 255)))
 
 

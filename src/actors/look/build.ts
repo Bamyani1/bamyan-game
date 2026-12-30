@@ -17,7 +17,7 @@ export interface FaceDef {
   inv: THREE.Quaternion;
   size: number;
   /** how much an eyelid bone must move for one metre of lid */ lid: number;
-  /** how far his upper lid closes and how far it hangs when open, metres; without: as everybody */ shut?: [number, number];
+  /** how far his upper lid closes, how far it hangs when open and how far it comes forward, metres; without: as everybody */ shut?: [number, number, number];
   eyes: number[];
   top: number[];
   low: number[];
@@ -466,7 +466,7 @@ export function prepare(bones: BoneDef[], full: MeshDef[], low: MeshDef[], world
     inv,
     size,
     lid: 1 / Math.max(0.3, lid),
-    shut: own ? [0.0114 / size, 0.0003] : undefined,
+    shut: own ? [0.0077 / size, 0.0003, 0.0008 / size] : undefined,
     eyes: [le, re],
     top: tops,
     low: [at('LEyeBlinkBottom'), at('REyeBlinkBottom')],

@@ -1,4 +1,4 @@
-"""Jan's skin, used by paint.py: finds the camera of each picture from the marks of the face, straightens the picture until the marks meet, takes the light out and joins the views; then hair, folds, pores and shine. Also where his lids shut (blink)."""
+"""Jan's skin, used by paint.py: finds the camera of each picture from the marks of the face, straightens the picture until the marks meet, takes the light out and joins the views; then hair, folds, pores and shine."""
 
 import cv2
 import numpy as np
@@ -356,7 +356,8 @@ def join(head, R):
     d = lambda sets, r: soft(1.35 - np.min([_far(P, on, q) for q in sets], 0) / r)
     edge = [head.p[head.lid[k][:, lines.EDGE]] for k in "LR"]
     fold = [head.p[head.lid[k][:, 6]] for k in "LR"]
-    brow, eye, lip = d([m[s] for s in BROWS], 0.0075), np.maximum(d(edge, 0.0065), d(fold, 0.004)), d([head.p[head.mouth[:, lines.BORDER]]], 0.0045)
+    under_ = lambda q: soft((brow_at(P, m, q)[1] + 1.75) / 0.8)  # the pictures break the stray hairs below the brow into dashes
+    brow, eye, lip = d([m[s] for s in BROWS], 0.0075) * np.where(P[..., 0] < 0, *(under_(q) for q in BROWS)), np.maximum(d(edge, 0.0065), d(fold, 0.004)), d([head.p[head.mouth[:, lines.BORDER]]], 0.0045)
     x, z = np.abs(P[..., 0]), P[..., 2]
     beard = soft((m[2][2] + 0.002 - z) / 0.004) * soft((0.040 - x) / 0.012) * (P[..., 1] < -0.05) * soft((z - m[152][2] + 0.03) / 0.01)
     kind = head.tkind[np.maximum(head.who, 0)]
@@ -395,9 +396,9 @@ def join(head, R):
     e = np.where((there > 0.03)[..., None], e, fill(e, there > 0.03))
     b = np.where((_over(P) > -9)[..., None], 0.35 * b + 0.65 * e, b)
     even = e.mean(2, keepdims=True) - np.median(e[bare], 0).mean()
-    broad = e - 0.50 * even
+    broad = e - 0.68 * even
     hue = broad - broad.mean(2, keepdims=True)
-    broad = broad - 0.30 * (hue - np.median(hue[bare], 0))
+    broad = broad - 0.72 * (hue - np.median(hue[bare], 0))  # one tone of skin: the light of the pictures was yellow on one side and red on the other
     low = np.maximum(soft((1.548 - z) / 0.035) * soft((P[..., 1] + 0.066) / 0.022), soft((1.520 - z) / 0.018) * soft((0.0 + P[..., 1] + 0.095) / 0.02))[..., None]  # the throat in one colour, so that the two parts of the picture meet
     d, t, b = y - a, a - b, b - e
     # the temple and the skull behind the ear carry only broken pieces of hair and ear in the pictures: plain skin there
@@ -408,13 +409,14 @@ def join(head, R):
     side = soft((x - 0.052) / 0.014) * (1 - above * 0.4)  # towards the ears the pictures are stretched
     up = above[..., None]
     edge_ = 1 - 0.7 * soft((x - 0.040) / 0.012)[..., None]  # where the cheek turns away a lock of hair threw its shade
-    pale = lambda q, lo, hi: np.clip(q.mean(2, keepdims=True), lo, hi) + 1.25 * np.clip(q - q.mean(2, keepdims=True), -0.08, 0.08)  # the red and brown spots stay, the marks of old wounds are held back
+    even_ = lambda q, lo, hi: np.clip(q.mean(2, keepdims=True), -lo, hi) + 0.35 * np.clip(q - q.mean(2, keepdims=True), -0.03, 0.03)
     broad = broad * (1 - bald[..., None]) + np.median(broad[bare], 0) * bald[..., None]
-    live = broad + 0.85 * bloom(P, m) + (1 - low) * (1 - np.maximum(bald, 0.45 * spread_))[..., None] * (1.10 * np.clip(b, -0.26 * edge_, 0.16) + 1.45 * pale(t, (-0.10 - 0.05 * up) * edge_, 0.08) + (0.65 + 0.40 * up) * (1 - 0.5 * side[..., None]) * pale(d, -0.10 - 0.08 * up, 0.08 + 0.04 * up))
+    live = broad + 0.85 * bloom(P, m) + (1 - low) * (1 - np.maximum(bald, 0.45 * spread_))[..., None] * (0.42 * even_(b, 0.10, 0.08) + 0.30 * even_(t, 0.05, 0.05) + (0.45 + 0.35 * up) * (1 - 0.5 * side[..., None]) * even_(d, 0.06, 0.06))  # clean skin: spots, pits and old wounds of the pictures stay out, the pores stay
     keep = np.clip(np.maximum.reduce([brow, eye, hole, soft((dense - 0.05) / 0.25)]), 0, 1)[..., None]
     lit = np.maximum(eye, brow)[..., None]
     hairy = soft((dense - 0.05) / 0.25)[..., None]
-    own = broad + np.where(b < 0, 1 - 0.75 * hairy, 1) * np.minimum(b, 0.03 + 0.12 * lit) + (1 - 0.35 * hairy) * np.minimum(t, 0.02 + 0.10 * lit) + np.where(d < 0, 1.3 - 0.4 * hairy * (1 - lit), 0.35 + 0.5 * lit) * np.maximum(d, -0.75 + 0.35 * hairy * (1 - lit))  # brows, lids and beard as they are, without the bright rims of the beard
+    stub = np.maximum(hairy * (1 - lit), hole[..., None])
+    own = broad + (1 - 0.8 * stub) * np.minimum(b, 0.03) + (1 - 0.8 * stub) * np.minimum(t, 0.02) + np.where(d < 0, 1.3, 0.35 + 0.5 * lit) * (1 - 0.7 * stub) * np.maximum(d, -0.75 + 0.35 * stub)  # brows, lids and beard as they are, without the bright rims of the beard
     under = (soft((-head.N[..., 2] - 0.35) / 0.25) * soft((m[152][2] + 0.008 - z) / 0.005))[..., None] * hairy  # below the chin the pictures hold only shade: drawn hairs do it alone
     own = own * (1 - under) + live * under
     y = live * (1 - keep) + own * keep
@@ -432,8 +434,8 @@ def join(head, R):
     lum = (np.clip(0.76 * soft_ @ tone, 0.045, 0.128) * (1 - 0.45 * corner))[..., None]
     part = np.interp(P[..., 0], m[[78, 82, 13, 312, 308], 0], m[[78, 82, 13, 312, 308], 2])  # where the lips meet
     top = soft((z - part + 0.0006) / 0.0012)[..., None]
-    own = 0.35 * soft_ / np.maximum(soft_ @ tone, 1e-4)[..., None] + 0.65 * (np.array([1.86, 0.68, 0.62]) * top + np.array([2.05, 0.57, 0.80]) * (1 - top))
-    lum = lum * (0.60 * top + 1.10 * (1 - top)) * (1 - 0.55 * np.exp(-(((z - part) / 0.0009) ** 2)))[..., None]
+    own = 0.25 * soft_ / np.maximum(soft_ @ tone, 1e-4)[..., None] + 0.75 * (np.array([1.76, 0.72, 0.68]) * top + np.array([1.88, 0.67, 0.71]) * (1 - top))
+    lum = lum * (0.98 * top + 1.12 * (1 - top)) * (1 - 0.55 * np.exp(-(((z - part) / 0.0009) ** 2)))[..., None]
     fine = np.log(np.maximum(c @ tone, 1e-3)) - smooth(np.log(np.maximum(c, 1e-3)), face, 6 * px)[0] @ tone
     c = c * (1 - inside[..., None]) + own * lum * np.exp(0.9 * np.clip(fine, -0.35, 0.22))[..., None] * inside[..., None]
     fold = folds(head)
@@ -447,14 +449,14 @@ def join(head, R):
     c = np.where((kind == 2)[..., None], np.array([0.20, 0.08, 0.06]), c)
     c = np.where((kind == 3)[..., None], np.array([0.05, 0.012, 0.010]), c)
     c = fill(c, on)
-    return dict(colour=c, brow=brow, eye=eye, lip=inside, beard=dense, hair=dark, face=face, goal=goal, fold=fold, bare=face * (1 - dark) * (1 - 0.6 * inside), above=above, seen=seen)
+    return dict(colour=c, brow=brow, eye=eye, lip=inside, beard=dense, hair=dark, face=face, goal=goal, fold=fold, bare=face * (1 - dark) * (1 - 0.6 * inside), above=above, seen=seen, hole=hole)
 
 
 FOLDS = [  # line of marks on his right side and the same on his left, depth in mm, half width in mm: beside the nose, under the eyes, round the wings, under the lip
-    ((129, 203, 206, 216), (358, 423, 426, 436), 0.55, 2.6),
-    ((226, 31, 228, 229, 230, 231, 232, 233), (446, 261, 448, 449, 450, 451, 452, 453), 0.30, 1.7),
+    ((129, 203, 206, 216), (358, 423, 426, 436), 0.26, 2.8),
+    ((226, 31, 228, 229, 230, 231, 232, 233), (446, 261, 448, 449, 450, 451, 452, 453), 0.14, 1.8),
     ((198, 129, 64), (420, 358, 294), 0.70, 1.3),
-    ((61, 57), (291, 287), 0.55, 1.6),
+    ((61, 57), (291, 287), 0.30, 1.6),
 ]
 
 
@@ -536,60 +538,42 @@ def bloom(P, m):
 
 
 def bearded(head, m):
-    """How thick the beard stands: moustache, corners of the mouth, tuft under the lip and the line of the chin."""
-    P = head.P
+    """How thick the beard stands on every point of the picture."""
+    kind = head.tkind[np.maximum(head.who, 0)]
+    return stands(head.P, m) * (kind < 2) * head.on
+
+
+def stands(P, m):
+    """How thick the beard stands at a place, 0 to 1: moustache, corners of the mouth, tuft under the lip and the line of the chin. Short and tidy, every edge runs out softly."""
     x, z = P[..., 0], P[..., 2]
     ax = np.abs(x)
     lip = np.interp(x, m[[61, 40, 37, 0, 267, 270, 291], 0], m[[61, 40, 37, 0, 267, 270, 291], 2])
     low = np.interp(x, m[[61, 91, 84, 17, 314, 321, 291], 0], m[[61, 91, 84, 17, 314, 321, 291], 2])
     corner = np.abs(m[61][0] - m[291][0]) / 2
-    front = soft((-0.055 - P[..., 1]) / 0.02) * (head.tkind[np.maximum(head.who, 0)] == 0) * head.on
-    top = lip + (m[2][2] - lip) * 0.90 - 0.0055 * soft((ax - 0.010) / 0.02)
-    lash = soft((z - lip - 0.0004) / 0.001) * soft((top - z) / 0.004) * soft((corner + 0.009 - ax) / 0.007) * (0.62 + 0.38 * soft((ax - 0.003) / 0.010))
-    lash = np.maximum(lash, 0.8 * soft(1.2 - np.hypot(ax - corner - 0.0050, (z - m[61][2] + 0.0010) * 0.90) / 0.0065) * (np.hypot(ax - corner, z - m[61][2]) > 0.0018))
-    tuft = 0.9 * soft(1.15 - np.hypot(x / 0.0095, (z - (low - 0.0060)) / 0.0065)) * (z < low - 0.0012)
+    front = soft((-0.055 - P[..., 1]) / 0.02)
+    top = lip + (m[2][2] - lip) * 0.80 - 0.0045 * soft((ax - 0.012) / 0.02)
+    lash = soft((z - lip - 0.0006) / 0.0016) * soft((top - z) / 0.0055) * soft((corner + 0.008 - ax) / 0.010) * (0.45 + 0.55 * soft((ax - 0.002) / 0.010))
+    lash = np.maximum(lash, 0.75 * soft(1.25 - np.hypot(ax - corner - 0.0048, (z - m[61][2] + 0.0005) * 0.85) / 0.0062) * (np.hypot(ax - corner, z - m[61][2]) > 0.0020))
+    tuft = 0.55 * soft((1.35 - np.hypot(x / 0.0074, (z - (low - 0.0078)) / 0.0078)) / 0.9) * soft((low - 0.0010 - z) / 0.0080)
     edge = np.interp(x, *m[[172, 136, 150, 149, 176, 148, 152, 377, 400, 378, 379, 365, 397]][:, [0, 2]].T)
-    chin = soft((edge + 0.016 - z) / 0.011) * soft((0.044 - ax) / 0.026) * soft((z - edge + 0.026) / 0.018) * soft((-0.036 - P[..., 1]) / 0.030)
-    jaw = 0.10 * soft((edge + 0.022 - z) / 0.014) * soft((0.066 - ax) / 0.018) * (P[..., 1] < -0.02) * soft((z - edge + 0.02) / 0.012)
-    rim = 0.95 * soft(1.25 - np.abs(z - edge - 0.0005) / 0.0065) * soft((0.056 - ax) / 0.020) * soft((-0.022 - P[..., 1]) / 0.020)  # the dark line along the jaw
-    dense = np.clip(np.maximum.reduce([lash, tuft, 0.85 * chin, jaw, rim]), 0, 1) * np.maximum(front, chin > 0)
-    return dense
+    side = soft((0.060 - ax) / 0.030)
+    chin = soft((edge + 0.013 - z) / 0.013) * side * soft((z - edge + 0.016) / 0.018) * soft((-0.030 - P[..., 1]) / 0.030)
+    return np.clip(np.maximum.reduce([lash * front, tuft * front, chin]), 0, 1)
 
 
 def grown(head, c, m, dense, seed=8):
-    """His brows, moustache and chin beard made denser with drawn hairs, over a soft shade of stubble."""
-    rng, P, S = np.random.default_rng(seed), head.P, head.on.shape[0]
+    """The soft shade of short stubble and brows on the skin; the hairs themselves are strips (beard.py)."""
+    P, S = head.P, head.on.shape[0]
     x, z = P[..., 0], P[..., 2]
     front = soft((-0.055 - P[..., 1]) / 0.02) * (head.tkind[np.maximum(head.who, 0)] == 0) * head.on
-    grey = np.array([0.016, 0.0115, 0.010])
-    c = c + (((c @ np.array([0.3, 0.59, 0.11]))[..., None] * np.array([1.12, 0.98, 0.90])) - c) * cv2.GaussianBlur((0.6 * dense).astype(np.float32), (0, 0), 6 * S / 2048)[..., None]  # no red between the hairs
-    shade = cv2.GaussianBlur((0.42 * dense).astype(np.float32), (0, 0), 5 * S / 2048)[..., None]
-    c = c * (1 - shade) + np.array([0.044, 0.036, 0.031]) * shade
-    roots = np.argwhere((rng.random(dense.shape) < dense * 0.021 * (2048 / S) ** 1.2 * (1 + 0.5 * (z < m[17][2])) ) & (dense > 0.02))
-    y, u = roots[:, 0], roots[:, 1]
-    q, N = P[y, u], head.N[y, u]
-    up = (q[:, 2] > m[13][2])[:, None]
-    way = np.where(up, np.c_[np.sign(q[:, 0]) * (0.45 + 22 * np.abs(q[:, 0])), 0 * y, -0.75 * np.ones(len(y))], np.c_[-np.sign(q[:, 0]) * 0.15, 0 * y, -np.ones(len(y))])
-    way = way / np.linalg.norm(way, axis=1, keepdims=True) + rng.normal(0, 0.24, way.shape)
-    way -= N * (way * N).sum(1, keepdims=True)
-    hair = strokes(head, (y, u), way, rng.uniform(0.0030, 0.0068, len(y)), rng.uniform(0.55, 1.10, len(y)))
-    for k, s in zip(BROWS, (-1, 1)):
-        line = m[k]
-        inner, outer = line[[0, 9]].mean(0), line[4:6].mean(0)
-        t = np.clip((x - inner[0]) / (outer[0] - inner[0]), -0.1, 1.32)
-        up_, down = np.interp(t, np.linspace(0, 1, 5), line[:5, 2]), np.interp(t, np.linspace(0, 1, 5), line[[9, 8, 7, 6, 5], 2])
-        mid, half = (up_ + down) / 2 + 0.0008 + 0.0030 * soft((t - 0.45) / 0.55), np.abs(up_ - down) / 2 * np.interp(t, [0, 0.2, 0.6, 1.0, 1.30], [1.15, 1.6, 1.5, 1.15, 0.3])
-        v = (z - mid) / np.maximum(half, 0.0012)
-        there = soft((1.15 - np.abs(v)) / 0.6) * soft((t + 0.06) / 0.14) * soft((1.18 - t) / 0.24) * front
-        roots = np.argwhere((rng.random(there.shape) < there * np.interp(t, [0.4, 0.8], [0.0066, 0.0098]) * (2048 / S) ** 1.2) & (there > 0.05))
-        y, u = roots[:, 0], roots[:, 1]
-        tt, vv = t[y, u], v[y, u]
-        way = np.c_[s * np.interp(tt, [0, 0.15, 1], [0.30, 0.95, 1.0]), 0 * tt, np.interp(tt, [0, 0.15, 0.5, 1], [1.2, 0.65, 0.22, -0.25]) - 0.40 * vv] + rng.normal(0, 0.10, (len(y), 3))
-        N = head.N[y, u]
-        way -= N * (way * N).sum(1, keepdims=True)
-        hair = np.maximum(hair, strokes(head, (y, u), way, rng.uniform(0.0055, 0.0095, len(y)), rng.uniform(0.45, 0.95, len(y))))
-        k_ = cv2.GaussianBlur((np.interp(t, [0.4, 0.8], [0.22, 0.34]) * there * soft((1.0 - np.abs(v)) / 0.8)).astype(np.float32), (0, 0), 6 * S / 2048)[..., None]
-        c = c * (1 - k_) + np.array([0.040, 0.028, 0.023]) * k_
+    blur = lambda a, r: cv2.GaussianBlur(a.astype(np.float32), (0, 0), r * S / 2048)[..., None]
+    speck = np.clip(1 + 0.30 * uneven(P, 0.0030, 0.0009, seed) + 0.22 * uneven(P, 0.012, 0.004, seed + 1), 0.4, 1.6)
+    k = blur(dense * speck, 2.5)
+    c = c * np.exp(-k * np.array([0.72, 0.80, 0.82]))
+    for q, s in zip(BROWS, (-1, 1)):
+        t, v, half = brow_at(P, m, q)
+        there = soft((1.10 - np.abs(v)) / 0.9) * soft((t + 0.05) / 0.20) * soft((1.12 - t) / 0.30) * front
+        c = c * np.exp(-blur(there * speck, 3) * np.interp(t, [0, 0.3, 1], [0.45, 0.75, 0.6])[..., None] * np.array([0.85, 0.95, 0.98]))
     for k in "LR":  # a dark line of lashes along the upper lid, wet red along the lower one
         ring = head.p[head.lid[k][:, lines.EDGE]]
         up_, low = lines.halves(ring[:, [0, 2]])
@@ -598,8 +582,18 @@ def grown(head, c, m, dense, seed=8):
         c = c * (1 - k_) + np.array([0.030, 0.016, 0.012]) * k_
         wet = 0.55 * soft(1.4 - _far(P, front > 0, head.p[head.lid[k][low, 1]], False) / 0.0006)[..., None] * (front > 0)[..., None]
         c = c * (1 - wet) + np.array([0.34, 0.13, 0.10]) * wet
-    hair = np.clip(hair, 0, 1)[..., None] * 0.88
-    return c * (1 - hair) + grey * hair
+    return c
+
+
+def brow_at(P, m, line):
+    """Where a place lies in a brow: along it (0 at the nose, 1 at its end), across it (-1 to 1) and half its height."""
+    x, z, line = P[..., 0], P[..., 2], m[line]
+    inner, outer = line[[0, 9]].mean(0), line[4:6].mean(0)
+    t = np.clip((x - inner[0]) / (outer[0] - inner[0]), -0.1, 1.32)
+    up, down = np.interp(t, np.linspace(0, 1, 5), line[:5, 2]), np.interp(t, np.linspace(0, 1, 5), line[[9, 8, 7, 6, 5], 2])
+    mid = (up + down) / 2 + 0.0008 + 0.0030 * soft((t - 0.45) / 0.55)
+    half = np.maximum(np.abs(up - down) / 2 * np.interp(t, [0, 0.2, 0.6, 1.0, 1.30], [1.15, 1.6, 1.5, 1.15, 0.3]), 0.0012)
+    return t, (z - mid) / half, half
 
 
 def scalp(head, over, seed=6):
@@ -618,8 +612,8 @@ def scalp(head, over, seed=6):
     way -= N * (way * N).sum(1, keepdims=True)
     way /= np.linalg.norm(way, axis=1, keepdims=True)
     hair = np.clip(strokes(head, (v, u), way, rng.uniform(0.005, 0.011, len(v)) * (1 + 0.4 * w[:, 0]), rng.uniform(0.35, 0.8, len(v)) + 0.3 * w[:, 0]), 0, 1)
-    shade = np.maximum(soft((over + 8.5 - 3 * _grain(P)) / 13) ** 1.2, np.interp(z, [1.59, 1.625], [0.35, 0.80]) * whisker)
-    return np.maximum(0.985 * shade, 0.9 * hair * np.maximum(0.45 + 0.55 * soft((over + 5) / 8), whisker))
+    shade = np.maximum(soft((over + 7.5 - 0.8 * _grain(P)) / 14) ** 1.6, np.interp(z, [1.59, 1.625], [0.35, 0.80]) * whisker)
+    return np.maximum(0.985 * shade, 0.30 * hair * np.maximum(soft((over + 7) / 8), whisker))
 
 
 def _grain(P):
@@ -746,7 +740,9 @@ def carved(head, R, r, wide=12.0):
     rims = np.concatenate([head.p[head.lid[k][:, lines.EDGE]] for k in "LR"] + [head.p[head.mouth[:, lines.SEAM]]])
     free = soft((_far(head.P, face, rims) - 0.0008) / 0.0015) * np.clip(1 - r["hair"] - 0.5 * r["brow"] - 0.5 * r["beard"], 0, 1) * ~ears(head.P) * face
     free = cv2.GaussianBlur((free * soft(sure / 0.01)).astype(np.float32), (0, 0), 3)
-    return (total / sure[..., None])[..., :2] * free[..., None], free
+    m = head.mark
+    keep = np.maximum.reduce([soft(1.5 - _far(head.P, face, m[[129, 98, 2, 327, 358, 4]]) / 0.012), 0.55 * r["eye"], 0.8 * r["lip"], 0.6 * soft(1.4 - _far(head.P, face, m[[0, 164, 2]]) / 0.008)])  # nose, lids and lips as they are, elsewhere clean skin
+    return (total / sure[..., None])[..., :2] * (free * (0.16 + 0.84 * keep))[..., None], free
 
 
 def relief(head, r, grain, made=None):
@@ -760,14 +756,14 @@ def relief(head, r, grain, made=None):
     nose = soft(1.3 - _far(P, head.on, head.mark[[4, 5, 195]]) / 0.022)
     plain = r["bare"] * (1 - np.clip(r["eye"] + r["brow"] + r["beard"] + r["lip"], 0, 1))
     pore = 0.016 * grain * bare * (1 - 0.75 * r["lip"]) * (1 - 0.5 * r["eye"]) * (0.8 + 0.5 * nose)
-    height = pore + 0.11 * fine * bare * ((0.35 + 0.6 * r["above"]) * plain + 0.55 * r["eye"] + 0.9 * r["lip"] + 0.35 * r["beard"] + 0.5 * r["brow"]) + 0.07 * fine * r["hair"] + 0.45 * wide * plain + r["fold"]  # in mm
+    height = pore + 0.11 * fine * bare * ((0.35 + 0.6 * r["above"]) * plain + 0.55 * r["eye"] + 0.9 * r["lip"] + 0.35 * r["beard"] + 0.5 * r["brow"]) + 0.07 * fine * r["hair"] + 0.12 * wide * plain + r["fold"]  # in mm
     if made:  # what was read out of the pictures takes the place of what their light only hinted at
-        height -= made[1] * (0.45 * wide * plain + 0.7 * r["fold"])
+        height -= made[1] * (0.12 * wide * plain + 0.7 * r["fold"])
     size = [np.maximum(np.linalg.norm(np.gradient(P, axis=k), axis=2) * 1000, 0.02) for k in (1, 0)]  # mm in one pixel
     slope = [np.clip(cv2.Sobel(height.astype(np.float32), cv2.CV_32F, 1 - k, k, ksize=3) / 8 / size[k], -1.2, 1.2) * head.on for k in (0, 1)]
     if made:
         slope = [slope[k] + made[0][..., k] for k in (0, 1)]
-    n = np.stack([-slope[0], -slope[1], np.ones_like(height)], -1)
+    n = np.stack([-slope[0], -slope[1], np.ones_like(height) + 6 * r["hole"]], -1)  # the pictures only see dark in the nostrils
     n /= np.linalg.norm(n, axis=2, keepdims=True)
     oily = np.maximum(nose, soft(1.2 - _far(P, head.on, head.mark[[10, 151, 9]]) / 0.03) * 0.7)
     rough = 0.59 - 0.11 * oily - 0.02 * r["lip"] + 0.40 * r["hair"] + 0.12 * r["beard"] + 0.03 * np.clip(grain, -2, 2)
@@ -778,30 +774,3 @@ def relief(head, r, grain, made=None):
         wet = np.maximum(soft(1.6 - _far(P, r["face"] > 0, ring[low], False) / 0.0007), soft(1.4 - np.linalg.norm(P - inner, axis=2) / 0.0022))
         rough = rough * (1 - wet) + 0.12 * wet
     return n * 0.5 + 0.5, np.clip(rough, 0.10, 0.95)
-
-
-def blink(head, drop=11.4, rise=1.2, least=0.3):
-    """Weights of the joints of the lids, so that the game's own blink just closes his eyes: {'L': (upper, lower), 'R': ...}.
-
-    The game moves an upper lid of the full weight 11.4 mm down and a lower one 1.6 mm up, and takes a weight of 0.3 as full: his eye is only 8 mm open.
-    """
-    p, out = head.p * 1000, {}
-    for k in "LR":
-        ring = head.lid[k]
-        hi, lo = (ring[half] for half in lines.halves(p[ring[:, lines.EDGE]][:, [0, 2]]))
-        a, b = p[hi[:, lines.EDGE]], p[lo[:, lines.EDGE]]
-        by = np.argsort(a[:, 0]), np.argsort(b[:, 0])
-        up, low = (lambda x, q=q[i]: np.interp(x, q[:, 0], q[:, 2]) for q, i in ((a, by[0]), (b, by[1])))
-        lift = lambda x: rise * soft(np.minimum(x - b[:, 0].min(), b[:, 0].max() - x) / 7)
-        fall = lambda x: np.maximum(up(x) - low(x) - lift(x) + 0.35 * soft((up(x) - low(x)) / 2), 0)
-        x, z = p[:, 0], p[:, 2]
-        near = (np.abs(x - a[:, 0].mean()) < 22) & (np.abs(z - a[:, 2].mean()) < 30) & (p[:, 1] < -40)
-        high = z - up(x)  # further up the skin follows more evenly
-        even = np.mean([fall(x + d) for d in np.linspace(-6, 6, 13)], 0)
-        top = np.where(near & (high >= 0), (fall(x) + (even - fall(x)) * soft(high / 4)) * (1 - soft((high + 1) / 14)), 0)
-        bottom = np.where(near & (z <= low(x)), lift(x) * (1 - soft((low(x) - z) / 11)), 0)
-        for r in range(lines.EDGE + 2):  # the edge moves as one piece
-            for v, w, line, zero in ((hi, top, fall, bottom), (lo, bottom, lift, top)):
-                w[v[:, r]], zero[v[:, r]] = line(p[v[:, lines.EDGE], 0]), 0
-        out[k] = top / drop * least, bottom / 1.6 * least
-    return out

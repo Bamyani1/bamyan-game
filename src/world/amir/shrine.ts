@@ -94,10 +94,11 @@ function terrace() {
       pane(w + 5.4, -7.5, 0.55, 1.35, 1.9, s + 0.12, dark),
       pane(b - 1.4, -7.5, 0.5, 1.3, 1.8, s + 0.12, dark),
     ],
+    bars: THREE.BufferGeometry[] = [],
     rail = (y: number) => box(a, y, s - 0.24, b, y + 0.045, s - 0.2, 0xb9bbb4, THIN);
-  L.push(rail(1.12), rail(0.32));
-  for (let x = a + 0.15; x < b; x += 0.3) L.push(box(x - 0.011, 0.3, s - 0.23, x + 0.011, 1.13, s - 0.21, 0xb9bbb4, THIN));
-  return L;
+  bars.push(rail(1.12), rail(0.32));
+  for (let x = a + 0.15; x < b; x += 0.3) bars.push(box(x - 0.011, 0.3, s - 0.23, x + 0.011, 1.13, s - 0.21, 0xb9bbb4, THIN));
+  return [L, bars];
 }
 /** Flagstones over the level ground along the water, where it is dry. */
 function quay(g: Game, y: number) {
@@ -166,7 +167,9 @@ function look() {
 }
 /** Wants the ground there to be loaded. */
 export function shrine(g: Game, water: number) {
-  const me = new THREE.Mesh(mergeGeometries([...house(), ...terrace(), quay(g, water)])!, look()),
+  const [walls, bars] = terrace(),
+    me = new THREE.Mesh(mergeGeometries([...house(), ...walls, quay(g, water)])!, look()),
+    railing = new THREE.Mesh(mergeGeometries(bars)!, me.material),
     { x, y, z } = SHRINE,
     [w, e, n, s] = T,
     solid = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) =>
@@ -175,7 +178,8 @@ export function shrine(g: Game, water: number) {
       );
   me.name = 'shrine';
   me.position.set(x, y, z);
-  me.castShadow = me.receiveShadow = true;
+  me.castShadow = me.receiveShadow = railing.receiveShadow = true;
+  me.add(railing);
   solid(w, FOOT, n, e, 0.06, s);
   solid(-W, 0, -DEEP, W, HIGH, -2.3);
   for (const q of [-1, 1]) solid(Math.min(q * 2.5, q * W), 0, -2.3, Math.max(q * 2.5, q * W), HIGH, 0.1);
@@ -183,5 +187,6 @@ export function shrine(g: Game, water: number) {
   solid(w, 0, s - 3.2, w + 3, 1.15, s);
   solid(e - 3.4, 0, s - 3.2, e, 1.35, s);
   solid(w + 3, 0, s - 0.3, e - 3.4, 1.15, s - 0.1);
-  return me;
+  /** With the light from the south the railing shades the terrace beside it. From the north its shadow falls on the shore eight metres and more below, where the sun, half a degree wide, blurs such thin bars away. */
+  return { me, update: () => void (railing.castShadow = g.sky.lightDir.z > 0) };
 }
