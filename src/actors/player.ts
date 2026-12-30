@@ -1469,7 +1469,7 @@ export class Hero implements PlayerApi {
       v.x += car.x;
       v.z += car.z;
     }
-    /* on stairs he is carried along over the edges, at one speed; else he stops short at each of them */ const ride = this.treads.on && this.ground && Math.hypot(v.x, v.z) > 0.002 ? this.treads.rides(this.p, v.x, v.z, this.hh, R, this.col) : null;
+    /* on stairs he is carried along over the edges, at one speed; else he stops short at each of them */ const ride = this.treads.on && this.ground && Math.hypot(v.x, v.z) > 1e-5 ? this.treads.rides(this.p, v.x, v.z, this.hh, R, this.col) : null;
     let o = ride === null ? (this.kcc.computeColliderMovement(this.col, v, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, groups(G.PLAYER, SOLID | G.PROP | G.VEHICLE | G.FACE), pass), this.kcc.computedMovement()) : { x: v.x, y: ride, z: v.z };
     if (ride === null && this.ground && o.x * v.x + o.z * v.z < (v.x * v.x + v.z * v.z) * 0.6) {
       /* the solver loses a step now and then on flat floors: once more without the push down (found by the train thread) */ v.y = 0;
@@ -1821,7 +1821,7 @@ export class Hero implements PlayerApi {
     this.position.lerpVectors(this.pp, this.p, al);
     this.rise *= Math.exp(-13 * dt);
     this.position.y -= this.rise;
-    if (this.treads.w > 0 && this.ground) this.position.y += (this.treads.line(this.position.x, this.position.z) + 0.02 - this.position.y) * this.treads.w;
+    if (this.treads.w > 0 && this.ground) this.position.y += (this.treads.line(this.position.x, this.position.z) + 0.02 - this.position.y) * this.treads.by;
     this.lead.multiplyScalar(Math.exp(-13 * dt));
     this.position.x -= this.lead.x;
     this.position.z -= this.lead.z;

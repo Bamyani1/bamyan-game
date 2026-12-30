@@ -17,20 +17,23 @@ const clamp = (x: number, a = 0, b = 1) => (x < a ? a : x > b ? b : x),
     return u * u * (3 - 2 * u);
   };
 
-/** One foot: the height it stands on or goes to, how far it is moved along the way, and the same as it left the ground. */
+/** One foot: the height it stands on and how far it is moved, now, as it left the ground (0) and where it comes down (1). */
 class Foot {
   y = 0;
-  off = 0;
+  x = 0;
+  z = 0;
   y0 = 0;
-  off0 = 0;
+  x0 = 0;
+  z0 = 0;
   y1 = 0;
-  off1 = 0;
+  x1 = 0;
+  z1 = 0;
   /** seconds of this step in all; 0: it stands */ all = 0;
   known = false;
 }
 
 export class Treads {
-  /** steps are near, and how much of the body goes by them, 0..1 */ on = false;
+  /** steps are near, and for how long: 0..1 */ on = false;
   w = 0;
   private near = 0;
   private turn = 0;
@@ -101,23 +104,30 @@ export class Treads {
     this.on = false;
     this.edges.length = 0;
     if (this.near > 0) {
+      let was: number | null = null;
       const d = this.along(p.x, p.z),
         aside = Math.abs((p.x - this.ox) * this.dz - (p.z - this.oz) * this.dx);
       if (this.hi < this.lo || aside > 0.12 || d < this.lo * GAP - 0.1 || d > this.hi * GAP + 0.1 || (v > 0.3 && (x * this.dx + z * this.dz) / v < 0.97)) {
         const s = v > 0.3 ? 1 / v : 0;
+        was = this.w > 0 ? this.line(p.x, p.z) : null;
         this.lay(p, s ? x * s : this.dx, s ? z * s : this.dz);
       }
       const k = Math.round(this.along(p.x, p.z) / GAP);
       this.fill(k + 34, 1);
       this.fill(k - 20, -1);
+      this.seam *= Math.exp(-6 * dt);
+      if (was !== null) {
+        this.seam = 0;
+        this.seam = clamp(was - this.line(p.x, p.z), -0.25, 0.25);
+      }
       for (let i = Math.max(this.lo, k - 20) + 2; i < Math.min(this.hi, k + 34) - 1; i++) {
         const up = this.get(i) - this.get(i - 1);
         if (Math.abs(up) > LOW && Math.abs(this.get(i + 1) - this.get(i)) < 0.03 && Math.abs(this.get(i - 1) - this.get(i - 2)) < 0.03) this.edges.push({ d: (i - 0.5) * GAP, up });
       }
       const at = k * GAP;
-      this.on = this.edges.some((e) => e.d > at - 0.55 && e.d < at + 0.75);
+      this.on = this.edges.some((e) => e.d > at - 0.55 && e.d < at + 1.2);
     }
-    this.w = clamp(this.w + (this.on ? 6 : -4) * dt);
+    this.w = clamp(this.w + (this.on ? 4 : -3) * dt);
   }
   /** On stairs nobody walks as on a road: how fast he goes at most, and how long his steps are against those on a flat floor. Null: no stairs. */
   pace(p: THREE.Vector3, v: number): [number, number] | null {
@@ -159,6 +169,10 @@ export class Treads {
     }
     return y;
   }
+  /** how much of his body goes by the line */ get by() {
+    return ease(this.w);
+  }
+  /** he has turned and his way is another one: how much higher the last one was, fading */ private seam = 0;
   /** The way of his body over them: no steps, a ramp. */
   line(x: number, z: number) {
     const d = this.along(x, z),
@@ -171,7 +185,7 @@ export class Treads {
       y += this.get(i) * w;
       n += w;
     }
-    return y / n;
+    return y / n + this.seam;
   }
   /** Where on its step a foot with its ankle at `d` belongs: the ball on it, the tip not in the next one, the heel off the last one. */
   private fit(d: number) {
@@ -187,6 +201,12 @@ export class Treads {
     }
     return lo > hi ? (lo + hi) / 2 : clamp(d, lo, hi);
   }
+  /** The ground under the ball of a foot whose ankle is there; it may be on another step than his body. */
+  private under(x: number, z: number) {
+    const d = this.along(x, z) + 0.13,
+      y = this.at(d);
+    return this.ground(x + this.dx * 0.13, y + 0.4, z + this.dz * 0.13, 0.9) ?? y;
+  }
   /** The feet for this picture. False: no steps here. */
   tread(r: Rig, T: Lead, root: THREE.Vector3, yaw: number, dt: number) {
     if (!(this.w > 0) || this.hi < this.lo) {
@@ -201,39 +221,46 @@ export class Treads {
         c = Math.cos(a),
         s = Math.sin(a);
       r.bone(i ? 'R_Foot' : 'L_Foot', from);
-      const d = this.along(from.x, from.z) - o.off;
+      const { x, z } = from,
+        d = this.along(x, z);
       if (!o.known) {
         o.known = true;
-        o.off = o.off1 = 0;
-        o.y = o.y1 = this.at(d + 0.13);
-        o.all = 0;
+        o.x = o.x1 = o.z = o.z1 = o.all = 0;
+        o.y = o.y1 = this.under(x, z);
       }
       if (!n) {
         o.all = 0;
         o.y += (o.y1 - o.y) * (1 - Math.exp(-30 * dt));
-        o.off = o.off1;
+        o.x = o.x1;
+        o.z = o.z1;
       } else {
         if (!o.all) {
           o.all = Math.max(n.t, 0.1);
           o.y0 = o.y;
-          o.off0 = o.off;
+          o.x0 = o.x;
+          o.z0 = o.z;
         }
         if (n.t > 0.08 || o.all === n.t) {
-          const to = this.along(root.x + (n.x * c + n.z * s) * S, root.z + (n.z * c - n.x * s) * S),
-            put = this.fit(to);
-          o.off1 = clamp(put - to, -0.3, 0.3);
-          o.y1 = this.at(put + 0.13);
+          const tx = root.x + (n.x * c + n.z * s) * S,
+            tz = root.z + (n.z * c - n.x * s) * S,
+            to = this.along(tx, tz),
+            off = clamp(this.fit(to) - to, -0.3, 0.3);
+          o.x1 = this.dx * off;
+          o.z1 = this.dz * off;
+          o.y1 = this.under(tx + o.x1, tz + o.z1);
         }
         const u = clamp(1 - n.t / o.all),
+          g = ease(u),
           up = o.y1 > o.y0;
-        o.off = o.off0 + (o.off1 - o.off0) * ease(u);
+        o.x = o.x0 + (o.x1 - o.x0) * g;
+        o.z = o.z0 + (o.z1 - o.z0) * g;
         let y = o.y0 + (o.y1 - o.y0) * (up ? ease(u / 0.65) : ease((u - 0.35) / 0.65));
-        /* over the edges on its way */ if (u > 0.05 && u < 0.9) for (let e = -0.06; e < 0.34; e += 0.05) y = Math.max(y, this.at(d + o.off + e) + 0.02);
+        /* over the edges on its way */ if (u > 0.05 && u < 0.9) for (let e = -0.06; e < 0.34; e += 0.05) y = Math.max(y, this.at(d + e) + 0.02);
         o.y += (y - o.y) * (1 - Math.exp(-35 * dt));
       }
       r.footY[i] = o.y - root.y;
-      r.footIn[i].x = this.dx * o.off;
-      r.footIn[i].z = this.dz * o.off;
+      r.footIn[i].x = o.x;
+      r.footIn[i].z = o.z;
       r.footN[i].set(0, 1, 0);
     }
     return true;
