@@ -3,7 +3,8 @@ import { Lead } from './lead';
 
 const D = 27,
   FPS = 30,
-  G = 9.81;
+  G = 9.81,
+  /** the picture is one step of the game behind */ STEP = 1 / 60;
 const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
 const _m = new Float32Array(D);
 
@@ -35,7 +36,9 @@ export class Leap extends Lead {
   private held = 0;
   /** the moment in which he stands upright again after he came down */ private rise = 0;
   /** how much lower his hips are than where the game throws them, m: he falls no faster than anybody, the game does */ private dip = 0;
+  /** he has jumped, and not only stepped off an edge */ private hops = false;
   private side = [0, 0];
+  /** seconds until he is seen to touch the ground */ private late = 0;
   /** he came down in this step of the game: the next one leads him, until then nothing is looked for */ private just = false;
   constructor(s: Store) {
     super(s);
@@ -45,7 +48,7 @@ export class Leap extends Lead {
     return this.doing === 'air';
   }
   override get shows() {
-    return this.leading || this.doing === 'air';
+    return this.leading || this.just || this.doing === 'air';
   }
   override reset(x: number, z: number, yaw: number) {
     super.reset(x, z, yaw);
@@ -132,7 +135,8 @@ export class Leap extends Lead {
       this.doing = 'air';
       this.tied = false;
       this.touch = -1;
-      this.t = jumps ? 0 : 0.1;
+      this.t = 0;
+      this.hops = jumps;
       this.f = this.at;
       this.side = [this.ox, this.oz];
     }
@@ -204,7 +208,7 @@ export class Leap extends Lead {
     if (this.comes) return this.comes;
     const { c, sp, tag, parts } = this.s,
       out: number[] = (this.comes = []);
-    for (const p of parts) if (tag[p.from] & this.man) for (let i = p.from + 3; i < p.to - 14; i++) if (c[i] && !c[i - 1] && !c[i - 2] && sp[i] > 1.8) out.push(i);
+    for (const p of parts) if (tag[p.from] & this.man) for (let i = p.from + 8; i < p.to - 14; i++) if (c[i] && !c[i - 1] && !c[i - 2] && sp[i] > 1.8) out.push(i);
     return out;
   }
   private comes: number[] | null = null;
@@ -214,7 +218,7 @@ export class Leap extends Lead {
       if (this.doing === 'off') this.stop();
       return -1;
     }
-    this.ho[1] -= this.dip;
+    this.ho[1] -= this.dip / this.size;
     this.dip = 0;
     if (this.touch < 0) this.reach(0.03, Math.hypot(this.vx, this.vz), hard);
     if (this.touch < 0) {
@@ -222,8 +226,9 @@ export class Leap extends Lead {
       return -1;
     }
     if (Math.abs(this.touch - this.f) > 1.5) this.leap(this.touch, this.mirror);
-    this.f = this.at = this.touch;
+    this.f = this.touch;
     this.just = true;
+    this.late = STEP;
     if (this.runs) {
       this.stop();
       this.held = 0;
@@ -259,6 +264,11 @@ export class Leap extends Lead {
     if (this.doing !== 'air') this.stop();
   }
   override update(dt: number, x: number, z: number, yaw: number, speed: number) {
+    if (this.late > 0) {
+      const d = Math.min(dt, this.late);
+      this.late -= d;
+      dt -= d;
+    }
     if (this.doing !== 'air' && !(this.just && !this.leading)) return super.update(dt, x, z, yaw, speed);
     this.x = x;
     this.z = z;
@@ -272,7 +282,7 @@ export class Leap extends Lead {
     this.at = Math.min(this.s.end[this.at | 0], this.at + dt * FPS * this.rate);
     this.at += clamp(this.f - this.at, -3, 3) * (1 - Math.exp(-8 * dt));
     this.settle(dt, this.melt);
-    this.dip = Math.min(0.2, ((13.5 - G) * all * all) / 8) * 4 * u * (1 - u);
+    this.dip = this.hops && this.doing === 'air' ? Math.min(0.2, ((13.5 - G) * all * all) / 8) * 4 * u * (1 - u) : 0;
     this.hy -= this.dip / this.size;
   }
 }

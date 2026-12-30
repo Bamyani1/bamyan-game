@@ -298,14 +298,23 @@ export class Hero implements PlayerApi {
   }
   private slip = new THREE.Vector3();
   /** Only the rim of him rests on an edge, there is nothing under his middle: he slides off to the open side, unless he walks back. */
+  /** Nothing under him there, a step down at least. */
+  private beneath(x: number, z: number) {
+    return !this.g.physics.raycast(_w.set(this.p.x + x, this.p.y + 0.4, this.p.z + z), DOWN, 0.75, SOLID | G.PROP | G.VEHICLE);
+  }
+  /** seconds in which the edge he has just left doesn't hold him any more */ private brink = 0;
+  /** He goes over an edge, and doesn't only stand at it. */
+  private leaves() {
+    const v = Math.hypot(this.mx, this.mz);
+    return this.roams && v > 0.8 && !this.over.leaps && !this.treads.on && this.beneath(0, 0) && this.beneath((this.mx / v) * 0.2, (this.mz / v) * 0.2);
+  }
   private slips(dt: number) {
-    const o = _slip.set(0, 0, 0),
-      ray = (x: number, z: number) => !this.g.physics.raycast(_w.set(this.p.x + x, this.p.y + 0.4, this.p.z + z), DOWN, 0.75, SOLID | G.PROP | G.VEHICLE);
-    if (this.state === 'foot' && !this.guide && !this.busy && !this.posing && !this.over.vault && !this.over.hang && !this.skid.on && ray(0, 0))
+    const o = _slip.set(0, 0, 0);
+    if (this.state === 'foot' && !this.guide && !this.busy && !this.posing && !this.over.vault && !this.over.hang && !this.skid.on && this.beneath(0, 0))
       for (let i = 0; i < 8; i++) {
         const x = Math.sin(i * 0.7854),
           z = Math.cos(i * 0.7854);
-        if (ray(x * 0.26, z * 0.26)) o.set(o.x + x, 0, o.z + z);
+        if (this.beneath(x * 0.26, z * 0.26)) o.set(o.x + x, 0, o.z + z);
       }
     const back = o.normalize().x * this.wish.x + o.z * this.wish.z;
     o.multiplyScalar(back * this.wish.m > -0.1 ? 1.6 : 0);
@@ -1435,7 +1444,14 @@ export class Hero implements PlayerApi {
         /* the slower he is the less his weight presses, or he slides down the slope while he stops */ if (run > 0.1 || t.dist < 0.48)
           fall = -(this.gn.x * this.mx + this.gn.z * this.mz) / this.gn.y - 0.6 * Math.min(1, run / 0.6 + 0.02);
       }
-      if (!t) this.slips(dt);
+      if (!t && this.leaves()) {
+        /* he runs off an edge: he falls from rest, and is not pulled down round it */ this.ground = false;
+        this.vy = fall = this.over.fallV = 0;
+        this.over.air = 0.1;
+        this.brink = 0.15;
+        this.slip.set(0, 0, 0);
+        this.kcc.disableSnapToGround();
+      } else if (!t) this.slips(dt);
       else this.slip.set(0, 0, 0);
     }
     {
@@ -1490,7 +1506,8 @@ export class Hero implements PlayerApi {
       this.held += dt;
       this.vy = -3.1;
     } else this.held = 0;
-    const hit = ride !== null || this.kcc.computedGrounded() || this.held > 0.15 || (this.ground && block);
+    this.brink -= dt;
+    const hit = !(this.brink > 0 && this.beneath(0, 0)) && (ride !== null || this.kcc.computedGrounded() || this.held > 0.15 || (this.ground && block));
     if (this.vy > 0 && o.y < this.vy * dt * 0.4) this.vy = 0;
     if (!this.ground) this.over.fallV = Math.max(this.over.fallV, Math.min(-this.vy, down));
     if (hit && this.vy <= 0) {

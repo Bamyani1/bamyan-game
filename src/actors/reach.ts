@@ -30,14 +30,19 @@ const _a = V(),
 export class Knees {
   x = 0;
   private v = 0;
+  /** the picture is one step of the game behind: seconds until he is seen to come down */ private late = 0;
   /** lands at this speed, m/s */ land(speed: number) {
     this.v = Math.max(this.v, Math.min(7, speed * 0.72));
+    this.late = 1 / 60;
   }
   /** gathers before a jump */ gather(down: number) {
     this.v = Math.max(this.v, down);
   }
   step(dt: number) {
     if (!this.x && !this.v) return;
+    const wait = Math.min(dt, this.late);
+    this.late -= wait;
+    dt -= wait;
     const n = Math.max(1, Math.ceil(dt / 0.01)),
       h = dt / n;
     for (let i = 0; i < n; i++) {
