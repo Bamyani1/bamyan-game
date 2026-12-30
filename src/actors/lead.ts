@@ -1,4 +1,5 @@
-import { _q, ease, Steps, turn } from './steps';
+import { _q, ease, turn, type Store } from './steps';
+import { Sets } from './sets';
 
 const D = 27,
   RUN = 16,
@@ -7,112 +8,163 @@ const wrap = (a: number) => a - TAU * Math.floor((a + Math.PI) / TAU);
 const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
 const _m = new Float32Array(D);
 
-/** A trial. The recording leads and the game follows: he goes where the recorded man went, as fast as that man really set off, stopped and turned. Only the wish comes from the player. */
-export class Lead extends Steps {
-  /** seconds for half of the way to a new speed and to a new direction, as the player's wish is laid out ahead */ half = 0.2;
+/** The hero. While he is calm the recording of one real man leads and the game follows: he goes where that man went, as fast as he really set off, stopped and turned, and only the wish comes from the player.
+ *  Aiming, fighting, crouched or in the air the game leads as for everybody else, see Sets. */
+export class Lead extends Sets {
+  /** the recording leads */ leading = false;
+  /** seconds for half of the way to a new speed and to a new direction, as the wish is laid out ahead */ half = 0.2;
   round = 0.18;
   /** seconds in which half of what differs between two recordings is gone */ melt = 0.14;
-  /** the speed and the direction of the wish, eased */ private sx = [0, 0, 0];
-  private sz = [0, 0, 0];
-  private sy = [0, 0];
-  /** speed over the ground as shown */ vx = 0;
+  /** another moment must be this much better than going on */ loyal = 0.82;
+  /** in a run he plays this much quicker than recorded, and looks for steps that much slower: a jog that lasts the man only did at 3.2 m/s */ brisk = 1.1;
+  /** and for so many seconds after a change much better still, or he would hop from take to take in every stride */ patience = 0.7;
+  /** how firmly he keeps to the way */ firm = 0.6;
+  /** speed over the ground as shown, in the world, and turning */ vx = 0;
   vz = 0;
   vw = 0;
-  private kx = 0;
-  private kz = 0;
-  private kw = 0;
+  /** the speed and the direction of the wish, eased */ private sx = [0, 0];
+  private sz = [0, 0];
+  private sy = [0, 0];
+  /** what is left of the speed before the last change of recording */ private left = [0, 0, 0];
   private last = -1;
-  private wishes = [0, 0, 0];
-
+  /** seconds since the last change, or since he wanted something else */ private since = 9;
+  private want = [0, 0, 0];
+  /** the recording's own clock; `at`, what is shown, runs beside it from picture to picture */ private f = 0;
+  private man: number;
+  constructor(s: Store) {
+    super(s);
+    this.man = s.only('man');
+    this.every = 0.1;
+  }
+  get can() {
+    return !!this.man && this.upright && !this.bears;
+  }
+  /** From now on the recording leads: he is here, looks there and goes this fast. */
+  take(x: number, z: number, yaw: number, vx: number, vz: number) {
+    if (this.fresh) this.reset(x, z, yaw);
+    this.led = null;
+    this.x = x;
+    this.z = z;
+    this.yaw = yaw;
+    this.vx = vx;
+    this.vz = vz;
+    this.vw = 0;
+    this.sx = [vx, 0];
+    this.sz = [vz, 0];
+    this.sy = [this.yaw, 0];
+    this.leading = true;
+    this.wait = 0;
+    this.last = this.jumps;
+    this.f = this.at;
+  }
+  /** The game leads again. */
+  release() {
+    if (!this.leading) return;
+    this.leading = false;
+    this.wait = 0;
+    this.go[0] = this.vx;
+    this.go[1] = this.vz;
+  }
+  /** One step of the game: he wants to go (x, z) metres a second and to look to `yaw`. Afterwards vx, vz and yaw say what he does. */
   drive(dt: number, x: number, z: number, yaw: number) {
     const S = this.s,
-      o = [0, 0, 0];
-    if (Math.hypot(x - this.wishes[0], z - this.wishes[1]) > 0.5 || Math.abs(wrap(yaw - this.wishes[2])) > 0.4) this.wait = 0;
-    this.wishes = [x, z, yaw];
-    ease(this.sx[0], this.sx[1], x, this.half, dt, o);
-    this.sx = [o[1], o[2], 0];
-    ease(this.sz[0], this.sz[1], z, this.half, dt, o);
-    this.sz = [o[1], o[2], 0];
-    turn(this.sy[0], this.sy[1], yaw, this.round, dt, o);
-    this.sy = [o[0], o[1]];
-    const way = wrap(this.sy[0] - this.yaw);
-    Steps.times.forEach((t, i) => {
-      ease(this.sx[0], this.sx[1], x, this.half, t, o);
-      this.ahead[i * 3] = this.x + o[0];
-      ease(this.sz[0], this.sz[1], z, this.half, t, o);
-      this.ahead[i * 3 + 1] = this.z + o[0];
-      turn(this.yaw + way, this.sy[1], yaw, this.round, t, o);
-      this.ahead[i * 3 + 2] = o[0];
-    });
+      V = S.v,
+      o = [0, 0, 0],
+      { want, sx, sz, sy, left } = this;
+    if (Math.hypot(x - want[0], z - want[1]) > 0.5 || Math.abs(wrap(yaw - want[2])) > 0.4) {
+      this.wait = 0;
+      this.since = 9;
+    }
+    want[0] = x;
+    want[1] = z;
+    want[2] = yaw;
+    ease(sx[0], sx[1], x, this.half, dt, o);
+    sx[0] = o[1];
+    sx[1] = o[2];
+    ease(sz[0], sz[1], z, this.half, dt, o);
+    sz[0] = o[1];
+    sz[1] = o[2];
+    turn(sy[0], sy[1], yaw, this.round, dt, o);
+    sy[0] = o[0];
+    sy[1] = o[1];
     this.wait -= dt;
+    this.since += dt;
     this.clock += dt;
-    const V = S.v,
-      moves = Math.hypot(this.vx, this.vz);
-    if (moves > 0.5) this.seen[(this.at | 0) >> 4] = this.clock;
-    if (this.fresh || this.wait <= 0 || S.end[this.at | 0] - this.at < 5) {
-      this.look();
+    if (Math.hypot(this.vx, this.vz) > 0.5) this.seen[(this.f | 0) >> 4] = this.clock;
+    if (this.fresh || this.wait <= 0 || S.end[this.f | 0] - this.f < 5 || !(S.tag[this.f | 0] & this.man)) {
+      const way = this.yaw + wrap(sy[0] - this.yaw),
+        goal = Math.hypot(x, z),
+        k = 1 + (this.brisk - 1) * clamp((goal - 2.9) / 0.6, 0, 1);
+      Lead.times.forEach((t, i) => {
+        ease(sx[0], sx[1], x, this.half, t, o);
+        this.ahead[i * 3] = this.x + o[0] / k;
+        ease(sz[0], sz[1], z, this.half, t, o);
+        this.ahead[i * 3 + 1] = this.z + o[0] / k;
+        turn(way, sy[1], yaw, this.round, t, o);
+        this.ahead[i * 3 + 2] = o[0];
+      });
+      this.look(goal / k);
       this.wait = this.every;
     }
-    const i = this.at | 0,
+    const i = this.f | 0,
       sg = this.mirror ? -1 : 1,
       lx = (V[i * 3] / 1024) * sg,
       lz = V[i * 3 + 1] / 1024,
       own = Math.hypot(lx, lz),
       goal = Math.hypot(x, z),
-      steady = own > 0.6 && goal > 0.6 && Math.abs(own - goal) < 0.25 * goal ? clamp(goal / own, 0.92, 1.1) : 1;
-    this.rate += (steady - this.rate) * (1 - Math.exp(-4 * dt));
-    this.stride = 1;
-    this.at = Math.min(S.end[i], this.at + dt * 30 * this.rate);
+      near = own > 0.6 && goal > 0.6 && Math.abs(S.sp[i] - goal) < 0.25 * goal ? goal / S.sp[i] : 1,
+      fast = own > 2.8 ? 1.14 : 1.1;
+    this.rate += (clamp(near, 0.92, fast) - this.rate) * (1 - Math.exp(-4 * dt));
+    this.stride += (clamp(near / fast, 1, 1.06) - this.stride) * (1 - Math.exp(-4 * dt));
+    this.f = Math.min(S.end[i], this.f + dt * 30 * this.rate);
     const c = Math.cos(this.yaw),
-      s = Math.sin(this.yaw);
-    let vx = (lx * c + lz * s) * this.rate,
-      vz = (lz * c - lx * s) * this.rate,
-      vw = (V[i * 3 + 2] / 1024) * sg * this.rate;
+      s = Math.sin(this.yaw),
+      g = this.rate * this.stride,
+      v = [(lx * c + lz * s) * g, (lz * c - lx * s) * g, (V[i * 3 + 2] / 1024) * sg * this.rate];
     if (this.last !== this.jumps) {
-      this.kx = this.vx - vx;
-      this.kz = this.vz - vz;
-      this.kw = this.vw - vw;
+      [this.vx, this.vz, this.vw].forEach((w, k) => (left[k] = w - v[k]));
       this.last = this.jumps;
     }
-    const k = Math.exp((-Math.LN2 * dt) / (this.melt * 0.7));
-    this.kx *= k;
-    this.kz *= k;
-    this.kw *= k;
-    vx += this.kx;
-    vz += this.kz;
-    vw += this.kw;
-    /* a little help to face where he wants to: never more than feet on the ground can hide */ const off = wrap(this.sy[0] - this.yaw);
-    vw += clamp(off * 3, -1, 1) * (0.25 * Math.abs(vw) + 0.45 * Math.min(1, own));
-    this.vx = vx;
-    this.vz = vz;
-    this.vw = vw;
+    const e = Math.exp((-Math.LN2 * dt) / (this.melt * 0.7));
+    for (let k = 0; k < 3; k++) v[k] += left[k] *= e;
+    /* a little help towards where he wants to go: never more than feet on the ground can hide */ const off =
+      goal > 0.5 && own > 0.5 ? wrap(Math.atan2(sx[0], sz[0]) - Math.atan2(v[0], v[1])) : wrap(sy[0] - this.yaw);
+    v[2] += clamp(off * 5, -1, 1) * (0.25 * Math.abs(v[2]) + this.firm * Math.min(1, own));
+    [this.vx, this.vz, this.vw] = v;
     this.now = own;
-    this.x += vx * dt;
-    this.z += vz * dt;
-    this.yaw += vw * dt;
+    this.x += v[0] * dt;
+    this.z += v[1] * dt;
+    this.yaw += v[2] * dt;
     if (own > 0.2) {
       this.dx = lx / own;
       this.dz = lz / own;
     }
   }
-  private look() {
+  private look(goal: number) {
     const S = this.s,
+      { seen, clock } = this,
+      sp = S.sp,
       now = Math.min(S.n - 1, Math.round(this.at)),
-      left = S.end[now] - now;
+      left = S.end[now] - now,
+      over = Math.max(0, goal - 3);
     this.query();
     _m.set(_q);
     this.flip(_m);
-    const own = this.fresh || left < 8 ? 1e9 : this.price(now, this.mirror ? _m : _q, 1e9);
+    /* above 3 m/s what a moment is known by no longer tells speeds apart */ const pen = (i: number) => {
+        const e = Math.max(0, sp[i] - 3) - over;
+        return over || sp[i] > 3 ? e * e * 2 : 0;
+      },
+      worn = (i: number) => {
+        const a = clock - seen[i >> 4];
+        return a < 20 ? (1 - a / 20) * 0.6 : 0;
+      };
+    const own = this.fresh || left < 8 || !(S.tag[now] & this.man) ? 1e9 : this.price(now, this.mirror ? _m : _q, 1e9) + pen(now);
     this.cost = own;
-    let best = own * 0.9 - 0.08,
+    let best = own * this.loyal - 0.08 - 1.5 * clamp(1 - this.since / this.patience, 0, 1),
       at = -1,
       mir = false;
-    const worn = (i: number) => {
-      const a = this.clock - this.seen[i >> 4];
-      return a < 20 ? (1 - a / 20) * 0.6 : 0;
-    };
     for (const p of S.parts) {
-      if (!(S.tag[p.from] & this.allow)) continue;
+      if (!(S.tag[p.from] & this.man)) continue;
       const hi = p.to - 20;
       for (let i = p.from, stop = 0, a = true, b = true; i < hi; i++) {
         if (i >= stop) {
@@ -126,43 +178,35 @@ export class Lead extends Steps {
           }
         }
         const near = i > now - 9 && i < now + 9;
-        for (const m of [false, true]) {
-          if (!(m ? b : a) || (near && this.mirror === m)) continue;
-          const c = this.price(i, m ? _m : _q, best) + worn(i);
+        for (let m = 0; m < 2; m++) {
+          if (!(m ? b : a) || (near && this.mirror === !!m)) continue;
+          let c = this.price(i, m ? _m : _q, best);
+          if (c >= best) continue;
+          c += worn(i) + pen(i);
           if (c < best) {
             best = c;
             at = i;
-            mir = m;
+            mir = !!m;
           }
         }
       }
     }
-    if (at >= 0) {
-      this.leap(at, mir);
-      this.cost = best;
-    }
+    if (at < 0) return;
+    this.leap(at, mir);
+    this.f = at;
+    this.since = 0;
+    this.cost = best;
   }
-  override update(dt: number) {
-    const y = (2 * Math.LN2) / this.melt,
-      k = Math.exp(-y * dt);
-    for (const [o, w] of [
-      [this.o, this.w],
-      [this.ho, this.hw],
-    ])
-      for (let n = 0; n < o.length; n++) {
-        const j = w[n] + o[n] * y;
-        o[n] = k * (o[n] + j * dt);
-        w[n] = k * (w[n] - j * y * dt);
-      }
-    this.ox = this.oz = this.turn = 0;
-    this.raw(this.at, this.mirror, this.pose);
-    const h = this.hips(this.at, this.mirror, [0, 0, 0]);
-    this.hx = h[0] + this.ho[0];
-    this.hy = h[1] + this.ho[1];
-    this.hz = h[2] + this.ho[2];
-    const g = this.s.c[Math.min(this.s.n - 1, Math.round(this.at))],
-      left = this.mirror ? 2 : 1;
-    this.down[0] = !!(g & left);
-    this.down[1] = !!(g & (3 - left));
+  override update(dt: number, x: number, z: number, yaw: number, speed: number) {
+    if (!this.leading) return super.update(dt, x, z, yaw, speed);
+    const e = Math.exp(-dt / 0.12);
+    this.ox *= e;
+    this.oz *= e;
+    this.turn *= e;
+    this.x = x;
+    this.z = z;
+    this.at = Math.min(this.s.end[this.at | 0], this.at + dt * 30 * this.rate);
+    this.at += clamp(this.f - this.at, -3, 3) * (1 - Math.exp(-8 * dt));
+    this.settle(dt, this.melt);
   }
 }

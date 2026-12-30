@@ -42,3 +42,4 @@ KEEP = ('Male1_A11_', 'Male1_A12_', 'Male2_A11_', 'Male2_A12_')
 POSTURE = dict(Crouched=(-0.17, 0), P006_sprint=(0.24, 0), P006=(0.06, 0), Male1=(-0.06, 0.03), Male2=(0, 0.01), Female1=(-0.06, 0.02), m_run_fast_02=(-0.14, 0), m_run_fast_01=(0.05, 0.02))
 
 STIFF = ('Walk1', 'WalkStopTurn1', 'WalkPivotTurn1', 'TurnOnSpot1', 'Acceleration1', 'Circles1', 'Run1', 'RunPivotTurn1', 'FreeRoaming2')   # the man of O3DE: toes turned in, arms like sticks
+MAN = []

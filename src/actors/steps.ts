@@ -390,7 +390,7 @@ export class Steps {
     this.floor = s.only('crawl');
     this.fast = s.only('run', 'gunrun');
     this.aims = s.only('gunaim');
-    this.up = 0xffff & ~(this.low | this.floor);
+    this.up = 0xffff & ~(this.low | this.floor | s.only('man'));
     this.allow = this.up & ~this.guns;
   }
   protected low: number;
@@ -979,8 +979,12 @@ export class Steps {
     dz = this.z - z;
     this.ox = dx * cy - dz * sy;
     this.oz = dx * sy + dz * cy;
-    // what is left of the last jump dies away
-    const y = (2 * Math.LN2) / 0.13,
+    this.settle(dt, 0.13);
+  }
+  /** The pose of this moment, and what is left of the last jump dies away: half of it in `half` seconds. */
+  protected settle(dt: number, half: number) {
+    const S = this.s,
+      y = (2 * Math.LN2) / half,
       k = Math.exp(-y * dt),
       { o, w } = this;
     for (let n = 0; n < o.length; n++) {
