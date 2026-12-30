@@ -1072,13 +1072,14 @@ export class Hero implements PlayerApi {
       T.take(this.p.x / S, this.p.z / S, this.yaw, this.mx / S, this.mz / S);
     }
     if (v > 0) h.yaw = yaw;
+    /* nobody runs through a room at full speed, unless he has to */ if (this.ways.room) v = Math.min(v, this.sprinting ? this.jog : 2.4);
     const k = (v * (1 - this.stuck)) / S;
     h.x = Math.sin(yaw) * k;
     h.z = Math.cos(yaw) * k;
     this.ways.along(this.p, h, this.sprinting);
     if (Math.hypot(h.x, h.z) > 0.1) h.yaw = Math.atan2(h.x, h.z);
     const up = Math.min(0.8, Math.abs(this.slope));
-    T.lay = Math.min(this.ways.room(this.p, this.mx, this.mz, h), (1 - (this.slope > 0 ? 0.35 : 0.15) * up) / Math.hypot(1, up));
+    T.lay = Math.min(this.ways.left(this.p, this.mx, this.mz, h), (1 - (this.slope > 0 ? 0.35 : 0.15) * up) / Math.hypot(1, up));
     T.yaw = this.yaw;
     T.drive(dt, h.x, h.z, h.yaw);
     this.yaw = T.yaw;

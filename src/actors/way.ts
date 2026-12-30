@@ -5,7 +5,7 @@ const from = new THREE.Vector3(),
   n = new THREE.Vector3(),
   dir = new THREE.Vector3(),
   DOWN = new THREE.Vector3(0, -1, 0),
-  WALLS = SOLID | G.PROP | G.VEHICLE;
+  WALLS = SOLID | G.PROP | G.VEHICLE | G.FACE;
 
 /** What lies on the hero's way while a recording leads him: people in a studio had neither walls nor drops, so he learns of them in time. */
 export class Way {
@@ -13,6 +13,16 @@ export class Way {
   /** the wall before him, straight out of it, and how far it is */ private wall = new THREE.Vector3();
   private far = 9;
   constructor(private physics: () => Physics) {}
+  /** 1 in a room: a ceiling above him and walls on three sides at least. An arcade is none. */ room = 0;
+  private met = [false, false, false, false, false];
+  private look = 0;
+  private closed(p: THREE.Vector3) {
+    const i = (this.look = (this.look + 1) % 5),
+      a = (i * Math.PI) / 2;
+    dir.set(i < 4 ? Math.sin(a) : 0, i < 4 ? 0 : 1, i < 4 ? Math.cos(a) : 0);
+    this.met[i] = !!this.physics().raycast(from.set(p.x, p.y + 1.4, p.z), dir, i < 4 ? 6 : 2.6, SOLID | G.FACE);
+    if (i === 4) this.room = this.met[4] && this.met.filter(Boolean).length > (this.room ? 2 : 3) ? 1 : 0;
+  }
   private short = 1;
   /** How far it is to a wall along `dir`, 9: none; `n` points out of it. Something is a wall if it stands upright: stairs are met too, but further off the higher one looks. */
   private ahead(p: THREE.Vector3, reach: number) {
@@ -33,10 +43,10 @@ export class Way {
     return to;
   }
   /** He goes (x, z) m/s but doesn't want to go on that way, `w`: how much shorter than recorded his last steps must be so that he stands before a wall or a drop. */
-  room(p: THREE.Vector3, x: number, z: number, w: { x: number; z: number }) {
+  left(p: THREE.Vector3, x: number, z: number, w: { x: number; z: number }) {
     const v = Math.hypot(x, z),
       m = Math.hypot(w.x, w.z);
-    this.n++;
+    if (this.n++ % 4 === 0) this.closed(p);
     if (v < 0.5 || (m > 0.6 * v && w.x * x + w.z * z > 0.6 * v * m)) return (this.short = 1);
     if (this.n % 3) return this.short;
     const need = 0.15 + 0.4 * v,
