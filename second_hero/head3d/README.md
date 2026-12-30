@@ -1,4 +1,4 @@
-# Laila's head: how to build, draw and measure it (state of 30 Dec, 05:25 UTC, the head on head_beside_portrait_3.jpg)
+# Laila's head: how to build, draw and measure it (state of 30 Dec, 06:42 UTC, the head on head_beside_portrait_4.jpg)
 
 Set up: `bash /mnt/project-files/characters/second_hero/handover_eyes/setup.sh` (all paths in the scripts are /tmp/w). If the paint reads a picture it has not seen before, it also needs normal-model-vitl16_384.onnx from github.com/microsoft/DAViD (MIT) in /tmp/w/models/. If it stops with `libEGL.so.1`: `apt-get install -y libegl1 libgles2`.
 The scripts are also on branch ma/project-thread-cqhyin in second_hero/head3d/ (from commit 75229fbb), so changes can be merged there. Copy them to /tmp/w/h3 before running.
@@ -47,3 +47,11 @@ Give back: the changed scripts, `face3.npz` and `body.npz` with the same points 
 - Braid: way in `braid_way.npy` (low at the nape, over her left shoulder), strands in `head/hair2.py` and `hair3.py`. Fine strands before the ears: `fall()` in `hair3.py`.
 - Pictures: `bash earshots.sh <port> <out.jpg>` for the ears (`CLAY=1` bare shape), `python3 fourpic.py` for everything on one picture.
 - Measured photo/3D brightness of the hair, middle value: front 1.30, side 1.00, turned 1.01, back 1.44 (before the last limit). Triangles: hair 37,300, each ear 1,406.
+
+## Since sheet 3 (30 Dec, 06:42 UTC)
+- The one sheet: `eyes.sh <port> front`, `tune.sh <port> 2`, then side by side `eyes.sh <port> all look`, the four views `sh_s`, `sh_m`, `sh_b`, `sh_q` with `head/look6.mjs` (yaw 1.5, -.77, 3.1416, .6; x and height 1.36, 1.57; 1500 px; GREY=1 ZOOM=2.05) and `earshots.sh <port> <out.jpg>`, then `python3 headsheet.py <out.jpg>`. `fixshots.sh` takes the paint of the eyes away again, so run the eyes after it.
+- Temples: `templeline.py` reads the lower hairline from the side photo into `TEMPLE` in `head/hair3.py`; `temple()` lays the strands, the last block of `fall()` the short ones before the ear. Cards must be thin at both ends there: a wide root shows as a black step from the front.
+- Kinds of strands: 0-1 full, 2-3 with gaps, 4-5 run to a point, 6 short, 7 single hairs (nearly empty).
+- `neck.py` takes out the colour step at the seam under the ear. `earcmp.py` lays the ears beside the photo at the same scale.
+- `hairfix.py`: run it only once after a change of camera or shape. Run again and again it makes hidden places black.
+- Still off: hair from the side a little greyer and less smooth than the photo, nose in profile a little more pointed, right ear and right profile mirrored from the left until the photo is there.
