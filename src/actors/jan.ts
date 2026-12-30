@@ -32,7 +32,7 @@ const HAIR = /* glsl */`
       #ifdef J_HAIR
       { /* the sun runs over the strands as two bands across them, the second one brown (Kajiya and Kay) */
         #if NUM_DIR_LIGHTS > 0
-        vec3 T = normalize( vFlow ), H = normalize( directionalLights[ 0 ].direction + normalize( vViewPosition ) ); float id = mix( dot( diffuseColor.rgb, vec3( 0.33 ) ) * SPARK, 0.12, pBlur ), a = dot( normalize( T + normal * ( 0.06 + 0.16 * id ) ), H ), c = dot( normalize( T + normal * ( - 0.14 + 0.22 * id ) ), H );
+        vec3 T = normalize( vFlow ), H = normalize( directionalLights[ 0 ].direction + normalize( vViewPosition ) ); float id = mix( dot( diffuseColor.rgb, vec3( 0.33 ) ) * SPARK, HUSH, pBlur ), a = dot( normalize( T + normal * ( 0.06 + 0.16 * id ) ), H ), c = dot( normalize( T + normal * ( - 0.14 + 0.22 * id ) ), H );
         vec3 sun = reflectedLight.directDiffuse / max( diffuseColor.rgb, vec3( 0.004 ) ); outgoingLight += sun * ( vec3( 0.040, 0.040, 0.042 ) * mix( 1.0, 0.6, pBlur ) * pow( max( 0.0, 1.0 - a * a ), mix( 60.0, 22.0, pBlur ) ) + vec3( 0.017, 0.014, 0.012 ) * pow( max( 0.0, 1.0 - c * c ), 14.0 ) ) * ( 0.4 + id ) * pOcc;
         vec3 S = normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz * 0.4 + normalize( vViewPosition ) ); float e = dot( normalize( T + normal * ( 0.30 * id - 0.06 ) ), S ); outgoingLight += reflectedLight.indirectDiffuse / max( diffuseColor.rgb, vec3( 0.004 ) ) * vec3( 0.040, 0.040, 0.042 ) * pow( max( 0.0, 1.0 - e * e ), 6.0 ) * ( 0.1 + 2.0 * id ) * pOcc * smoothstep( 0.35, 0.9, vShade ); /* and the sky */
         #endif
@@ -47,8 +47,10 @@ vec3 pBent( vec3 n, vec3 l ) { vec3 b = vec3( dot( normalize( mix( n, pGeo, 0.85
 #define GLOSS 0.0
 #ifdef J_HER
 #define SPARK 9.0
+#define HUSH 0.12
 #else
 #define SPARK 5.6
+#define HUSH 0.17 * vShade
 #endif
 #else
 #define GLOSS 1.0
@@ -122,7 +124,7 @@ export function jan(m: THREE.MeshStandardMaterial, u: Record<string, THREE.IUnif
         #ifdef J_HER
         diffuseColor.rgb = mix( diffuseColor.rgb * 0.21, vec3( 0.0085, 0.0076, 0.0070 ), 0.5 * pBlur ); diffuseColor.a = mix( diffuseColor.a, smoothstep( 0.1, 0.55, diffuseColor.a ), pBlur );
         #else
-        diffuseColor.rgb = mix( diffuseColor.rgb, diffuse * vec3( 0.115, 0.102, 0.100 ), 0.8 * pBlur ); diffuseColor.a = vMapUv.y > 0.667 ? 0.449 * diffuseColor.a : mix( diffuseColor.a, smoothstep( 0.1, 0.55, diffuseColor.a ) - 0.8 * smoothstep( 0.533, 0.627, vMapUv.y ) - 0.8 * ( 1.0 - smoothstep( 0.010, 0.033, vMapUv.y ) ), pBlur ); /* beard, brows and lashes lie below the strands in the picture (SHEETS in export.py): fine single hairs, all of them half clear */
+        diffuseColor.rgb = mix( diffuseColor.rgb, diffuse * vec3( 0.150, 0.130, 0.120 ) * ( 0.1 + 1.1 * vShade ), 0.8 * pBlur ); /* from afar the locks still differ */ diffuseColor.a = vMapUv.y > 0.667 ? 0.449 * diffuseColor.a : mix( diffuseColor.a, smoothstep( 0.1, 0.55, diffuseColor.a ) - 0.8 * smoothstep( 0.533, 0.627, vMapUv.y ) - 0.8 * ( 1.0 - smoothstep( 0.010, 0.033, vMapUv.y ) ), pBlur ); /* beard, brows and lashes lie below the strands in the picture (SHEETS in export.py): fine single hairs, all of them half clear */
         #endif
         #ifdef J_FRINGE
         if ( diffuseColor.a >= J_FRINGE ) discard; diffuseColor.a = max( 0.0, diffuseColor.a ) / J_FRINGE;
@@ -149,7 +151,11 @@ export function jan(m: THREE.MeshStandardMaterial, u: Record<string, THREE.IUnif
       #endif`)
       .replace('#include <roughnessmap_fragment>', /* glsl */`#include <roughnessmap_fragment>
       #ifdef J_HAIR
+        #ifdef J_HER
         pOcc = mix( vShade, 0.6, 0.6 * pBlur );
+        #else
+        pOcc = mix( vShade, 0.8, 0.4 * pBlur );
+        #endif
       #elif defined( USE_ROUGHNESSMAP )
         pOcc = texelRoughness.r;
         #ifdef J_CLOTH
