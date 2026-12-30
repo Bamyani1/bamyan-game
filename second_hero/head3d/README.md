@@ -14,11 +14,17 @@ The scripts are also on branch ma/project-thread-cqhyin in second_hero/head3d/ (
 ## The eyes (rebuilt, branch ma/project-thread-9p3rm2)
 Nothing in `face3.npz`, `body.npz` or the pictures of `painther.py` changed. The skin inside the ninth ring round each old eye is cut out of the finer mesh and a new piece is set in when the head is put together, so ears, hair and clothes merge without touching it.
 - `trace3.py`: lines of the lids, the fold and the pupils, traced on f3.png. `eye3.py`: the new lids with a thick edge, one fold, the pink corner and an eyeball of 12 mm; heights from the scanned eye of ICT-FaceKit (MIT, github.com/USC-ICT/ICT-FaceKit). `eyeskin.py` sets them into the skin. `lash.py` draws lash.png and its sheets.
-- `eyepaint.py <fit> <tex>`: paints skin and brows round the eyes from the photo. It runs after `painther.py` and only writes the pictures of the page. `eyetone.py`: tone against the photo (`eye_fix.npy`). `tune.sh <port> 3` makes eye_fix.npy anew (45 s): do this once after every new paint.
+- `eyepaint.py <fit> <tex>`: paints skin and brows round the eyes from the photo. It runs after `painther.py` and only writes the pictures of the page. `eyetone.py`: tone against the photo (`eye_fix.npy`). `tune.sh <port> 3` makes eye_fix.npy anew (75 s), measured with the lids as on the photo, and then paints the chosen shape: do this once after every new paint.
 - `head/eyeshader.mjs`: iris behind a clear front, white, shine. Joined to the look page by `head/look6.mjs`.
 - `photocam.py`: the camera of the photo in the page. View `f` of look6.mjs now uses it. The old view stood about 6 cm lower and was 0.8 degrees less tilted, and the export made the head 1.5 percent too narrow for its height (Kh in head3.py, now .97 for all three).
 - After a new paint: `bash eyes.sh <port> front`, `bash tune.sh <port> 3`, then `bash eyes.sh <port> all look` and `bash states.sh <port>`, then `python3 eyesheet.py o <out.jpg>` for the sheet of the eyes.
 - `eyes.sh <port> [front|all] [look]` builds, paints and draws; `states.sh <port>` draws half shut, shut and looking aside (`BLINK`, `GAZE` for head3.py). `check/go.sh` also lays the eyes beside the photo and measures colours.
+
+### Narrower, with an Asian look (Bamyani chose E3 on 30 Dec, eyes_narrower_1.jpg)
+- E3 is what head3.py and eyepaint.py make without any setting. `almond.py` moves the traced lines of the lids; `EYES_SHAPE` is the strength (0 as on the photo, .4 = E1, .7 = E2, 1 = E3) and has to be the same for both scripts.
+- The lids no longer lie where they do on the photo, on purpose: `check/pair.py`, `check/meas.py` and `eyes.py` only fit strength 0. The skin keeps the paint of the photo, moved along with the lids.
+- `bash shapes.sh <port> front|all e1=.4 e2=.7 e3=1` builds, paints and draws them (35 s or 2 min), each with its own pictures in tex/<name>. `python3 shapesheet.py o <out.jpg> "plait=Now" "e1=E1  light" ...` lays them on one sheet.
+- Measured open at the middle, her left and right eye: now 9.9 and 10.1 mm, E1 9.0 and 9.2, E2 8.3 and 8.5, E3 7.7 and 7.9. The lids shut fully at every strength and never touch the ball.
 
 ### For the game
 - The balls turn round new middles, tool axes in metres: L (0.02915, -0.08203, 1.63742), R (-0.02897, -0.08178, 1.63782), before the pose and the scale of the export.

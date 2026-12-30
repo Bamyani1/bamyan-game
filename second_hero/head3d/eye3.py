@@ -4,7 +4,7 @@ Lengths are millimetres round the middle of the eyeball: x away from the nose, d
 import numpy as np, lines, skin
 from collections import defaultdict
 from scipy.interpolate import PchipInterpolator, RBFInterpolator, CubicSpline
-from trace3 import SEE
+from almond import seen, STRENGTH
 R, BULGE, IRIS = 12.0, 1.35, 5.72      # radius of the white, how far the clear front stands out, radius of the iris
 UP, LOW = 52, 60                       # columns along the upper and the lower lid
 soft = lambda x: (lambda y: y * y * (3 - 2 * y))(np.clip(x, 0, 1))
@@ -16,7 +16,7 @@ def smooth(line, t):
 class Eye:
     def __init__(self, H, p, k, cam):
         """H: skin.Head, p: its points after the rounding, k: L or R, cam: metres to pixels of the photo."""
-        self.k, self.s, self.cam, self.H, self.p = k, 1 if k == 'L' else -1, cam, H, p; T = self.T = SEE[k]; c0, r0 = H.ball[k]
+        self.k, self.s, self.cam, self.H, self.p = k, 1 if k == 'L' else -1, cam, H, p; T = self.T = seen(k); c0, r0 = H.ball[k]
         self.c = self.at(np.array([T['pupil']]), np.array([c0[1] * 1000 - r0 * 1000 - .55]))[0]; self.c[1] += R + BULGE   # the front of the eye stays where it was
         self.c /= 1000; self.old = p[H.lid[k]]                          # [column, ring]
     def at(self, px, y):
@@ -61,6 +61,7 @@ def build(e, piece, ring9, normal):
     Bn = np.zeros((n, 2)); Bn[::2] = Bpx; Bn[1::2] = (Bpx + np.roll(Bpx, -1, 0)) / 2
     fE, fF = e.flat(E), e.flat(F); upper = np.arange(n) <= UP
     lip = np.where(upper, along(LIP_UP, fE[:, 0]), along(LIP_LOW, fE[:, 0]))
+    if STRENGTH: old = e.flat(join(*(smooth(seen(e.k, 0)[a], t_) for a, t_ in (('up', tu), ('low', tl))))); lip = lip + .6 * np.maximum(ball(fE[:, 0], fE[:, 1]) - ball(old[:, 0], old[:, 1]), 0) * soft((10.5 - np.abs(fE[:, 0])) / 3)   # a lid that lies lower lies on a rounder place of the ball
     # the height of the skin as one smooth sheet through the lids and the face around
     q = e.own(piece * 1000); front = (q[:, 1] > -6) & (-normal[:, 1] > .30) & (np.abs(q[:, 0]) < 26) & (np.abs(q[:, 2] + 2) < 28); far = np.min(np.linalg.norm(q[:, None, [0, 2]] - np.r_[fF, b[:, [0, 2]]][None], axis=-1), 1)
     import matplotlib.path as mp
@@ -74,7 +75,7 @@ def build(e, piece, ring9, normal):
     rows, px = [], []
     strong = np.r_[soft(np.minimum(tu / .16, (1 - tu) / .12)), np.zeros(LOW - 1)]          # the fold runs out at both ends
     def height(P, s):
-        f = e.flat(P); d = sheet(f); return d + strong * (-.34 * np.exp(-(s / .46) ** 2) + .30 * np.exp(-((s - 1.0) / .75) ** 2) * (s > 0) + .10 * np.exp(-((s + .9) / .6) ** 2))
+        f = e.flat(P); d = sheet(f); return d + strong * (-.34 * np.exp(-(s / .46) ** 2) + (.30 + .40 * STRENGTH) * np.exp(-((s - 1.0 - .3 * STRENGTH) / (.75 + .5 * STRENGTH)) ** 2) * (s > 0) + .10 * np.exp(-((s + .9) / .6) ** 2))
     L1 = np.linalg.norm(fF - fE, axis=1)
     for u in SKIN_IN: P = E + (F - E) * u; rows.append(e.put(P, height(P, -(1 - u) * L1) - (.16 if u == 0 else 0))); px.append(P)
     L2 = np.linalg.norm(e.flat(Bn) - fF, axis=1)
@@ -84,6 +85,7 @@ def build(e, piece, ring9, normal):
     down = np.array([0, 1.]) * mm; open_ = np.abs(np.interp(E[:, 0], *(np.array(T['low'], float)[np.argsort(np.array(T['low'])[:, 0])].T)) - np.interp(E[:, 0], *(np.array(T['up'], float)[np.argsort(np.array(T['up'])[:, 0])].T))) / mm
     W[:UP + 1] = E[:UP + 1] + down * (-.10 + .62 * inner[:UP + 1, None]) * soft(open_[:UP + 1, None] / 1.2 + .1)
     W[[0, UP]] = E[[0, UP]] + [[1.2 * -e.s, 0], [1.6 * e.s, -.6]]
+    if STRENGTH: x_ = e.flat(W)[:, 0]; W[:, 0] -= np.maximum(x_ - 6, 0) * max(1 - 4.9 / (x_.max() - 6), 0) * e.s * mm   # beyond the ball there is no white: the wet edge of the lids covers that corner
     def ground(f):
         d = ball(f[:, 0], f[:, 1]); x = f[:, 0] - np.minimum(.20 * (f[:, 1] + 3.0) ** 2, 1.3); k = soft((-9.35 - x) / 2.3); bay = along(BAY, x) + .55 * np.exp(-((x + 12.1) / 1.15) ** 2 - ((f[:, 1] + 4.4) / 1.1) ** 2); near = ball(np.maximum(f[:, 0], -9.9), np.maximum(f[:, 1], -5.0))
         return np.where(x < -8.2, (1 - k) * near + k * bay - .9 * soft((x + 9.55) / .7), d + .04)

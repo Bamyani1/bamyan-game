@@ -38,7 +38,7 @@ def ears(x):
     return out
 EARS = ears(skin)
 import mass, skin as paint, eye3, eyeskin, lash, eyeblink, pickle; from rounder import rounder
-HH = paint.Head(f'{W}/body.npz', f'{W}/face3.npz', 64); skin, EY = eyeskin.put(skin, HH, rounder(HH), mass.cam); pickle.dump(EY, open(f'{W}/eyes.pkl', 'wb')); lash.picture(f"{os.environ.get('TEX', dst + '/tex')}/lash.png")
+HH = paint.Head(f'{W}/body.npz', f'{W}/face3.npz', 64); skin, EY = eyeskin.put(skin, HH, rounder(HH), mass.cam); pickle.dump(EY, open(f"{W}/{os.environ.get('EYES_PKL', 'eyes.pkl')}", 'wb')); lash.picture(f"{os.environ.get('TEX', dst + '/tex')}/lash.png")
 BLINK = float(os.environ.get('BLINK', 0)); ga, gb = np.radians([float(v) for v in os.environ.get('GAZE', '0,0').split(',')])   # for tests: eyes shut by 0 to 1, look to her left and up by degrees
 for k_, r_ in EY.items():
     e_ = r_['eye']; lids_ = eyeblink.Lids(e_, r_); s_ = np.sin(ga) * e_.s; turn_ = np.array([[1, 0, 0], [0, np.cos(gb), -np.sin(gb)], [0, np.sin(gb), np.cos(gb)]]) @ np.array([[np.cos(ga), s_, 0], [-s_, np.cos(ga), 0], [0, 0, 1]])
