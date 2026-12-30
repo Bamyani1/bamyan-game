@@ -23,38 +23,38 @@
  "save_as": "part 1 and body pictures in second_hero/views/<name>.png, upper and boot pictures in second_hero/pieces/<name>.png; push after every two",
  "part1": [
   {
-   "name": "head_left_t4",
-   "start_picture": "second_hero/init4/head.png",
+   "name": "head_left_braid_t4",
+   "start_picture": "second_hero/init4/head_h2.png",
    "angles_lora": true,
-   "prompt": "<sks> left side view eye-level shot close-up",
+   "prompt": "<sks> left side view eye-level shot close-up. Her dark hair is combed back into one thick braid; the braid comes from the nape and hangs forward over her left shoulder.",
    "seed": 11
   },
   {
-   "name": "head_left34_t4",
-   "start_picture": "second_hero/init4/head.png",
+   "name": "head_left34_braid_t4",
+   "start_picture": "second_hero/init4/head_h2.png",
    "angles_lora": true,
-   "prompt": "<sks> front-left quarter view eye-level shot close-up",
+   "prompt": "<sks> front-left quarter view eye-level shot close-up. Her dark hair is combed back into one thick braid; the braid comes from the nape and hangs forward over her left shoulder.",
    "seed": 11
   },
   {
-   "name": "head_right34_t4",
-   "start_picture": "second_hero/init4/head.png",
+   "name": "head_right34_braid_t4",
+   "start_picture": "second_hero/init4/head_h2.png",
    "angles_lora": true,
-   "prompt": "<sks> front-right quarter view eye-level shot close-up",
+   "prompt": "<sks> front-right quarter view eye-level shot close-up. Her dark hair is combed back; the one thick braid lies over the other shoulder, her left one, and is hardly seen from here.",
    "seed": 11
   },
   {
-   "name": "head_back_t4",
-   "start_picture": "second_hero/init4/head.png",
+   "name": "head_back_braid_t4",
+   "start_picture": "second_hero/init4/head_h2.png",
    "angles_lora": true,
-   "prompt": "<sks> back view eye-level shot close-up",
+   "prompt": "<sks> back view eye-level shot close-up. Her dark hair is combed back into one thick braid; the braid starts at the nape and goes forward over her left shoulder.",
    "seed": 11
   },
   {
-   "name": "head_right_t4",
-   "start_picture": "second_hero/init4/head.png",
+   "name": "head_right_braid_t4",
+   "start_picture": "second_hero/init4/head_h2.png",
    "angles_lora": true,
-   "prompt": "<sks> right side view eye-level shot close-up",
+   "prompt": "<sks> right side view eye-level shot close-up. Her dark hair is combed back; the one thick braid lies over the other shoulder, her left one, and is hardly seen from here.",
    "seed": 11
   }
  ],
@@ -170,5 +170,6 @@
    "height": 1024,
    "seed": 21
   }
- ]
+ ],
+ "part1_note": "New hair since 30 Dec 03:57 UTC: the braid. These five replace head_*_t4, which are not needed any more. Do these first; the same names are the same views as before."
 }
