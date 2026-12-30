@@ -277,6 +277,18 @@ export function marks(g: THREE.BufferGeometry, bind: Float32Array, hair: boolean
   g.deleteAttribute('color_1');
   if (!hair) sort(g, bind);
 }
+/** Two lists of the triangles of his hair, one behind the other. What is dense comes first, from outside inwards, so that hair below other hair is not coloured in vain. Then the half clear ends over it, the other way round, as the file has them; beard, brows and lashes are all half clear. */
+export function passes(g: THREE.BufferGeometry) {
+  const ix = g.index!.array, uv = g.attributes.uv, dense: number[] = [];
+  for (let i = ix.length - 3; i >= 0; i -= 3) if (uv.getY(ix[i]) < 0.667) dense.push(ix[i], ix[i + 1], ix[i + 2]);
+  const all = new (g.attributes.position.count > 65535 ? Uint32Array : Uint16Array)(dense.length + ix.length); all.set(dense); all.set(ix, dense.length);
+  g.setIndex(new THREE.BufferAttribute(all, 1)); g.userData.dense = dense.length; g.setDrawRange(0, dense.length);
+}
+/** Which of the two is drawn now. */
+export function pass(g: THREE.BufferGeometry, ends: boolean) {
+  const n = g.userData.dense as number | undefined;
+  if (n) g.setDrawRange(ends ? n : 0, ends ? g.index!.count - n : n);
+}
 /** The list of triangles in four parts, of which not all are drawn at once: the upper roll of the scarf, the scarf over the nose, the backpack, and the rest. */
 type Parts = Record<'roll' | 'mask' | 'pack' | 'rest', number[]>;
 function sort(g: THREE.BufferGeometry, bind: Float32Array) {

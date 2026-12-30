@@ -104,6 +104,7 @@ const ends = [new THREE.Vector3(), new THREE.Vector3()],
   v2 = new THREE.Vector3(),
   q1 = new THREE.Quaternion(),
   q2 = new THREE.Quaternion(),
+  _m = new THREE.Matrix4(),
   UP = new THREE.Vector3(0, 1, 0);
 /** From a point to the nearest one on the line a-b. */
 function away(p: THREE.Vector3, a: THREE.Vector3, b: THREE.Vector3, out: THREE.Vector3) {
@@ -198,6 +199,7 @@ export class Braid {
   /** the capsules now: two ends each */ private c: THREE.Vector3[];
   /** the spots of the clothes now, and their normals */ private bp: Float32Array;
   private bn: Float32Array;
+  /** how each bone under the clothes is turned now */ private turns: number[][];
   private new = true;
   private at = new THREE.Vector3();
   private last = new THREE.Vector3();
@@ -206,6 +208,7 @@ export class Braid {
     [this.x, this.v, this.t, this.was, this.push, this.o] = Array.from({ length: 6 }, () => new Float64Array(plan.n * 3));
     this.c = plan.body.flatMap(() => [new THREE.Vector3(), new THREE.Vector3()]);
     [this.bp, this.bn] = [new Float32Array(plan.bed.n * 3), new Float32Array(plan.bed.n * 3)];
+    this.turns = plan.bed.bones.map(() => new THREE.Matrix4().toArray());
   }
   static of(def: CharDef) {
     const p = plan(def);
@@ -351,7 +354,8 @@ export class Braid {
   private lay(mp: Float32Array, mq: Float32Array) {
     const { bed, turn } = this.plan,
       { bp, bn } = this,
-      R = bed.bones.map((b) => new THREE.Matrix4().makeRotationFromQuaternion(q1.fromArray(mq, b * 4).multiply(turn.get(b)!)).elements);
+      R = this.turns;
+    bed.bones.forEach((b, k) => _m.makeRotationFromQuaternion(q1.fromArray(mq, b * 4).multiply(turn.get(b)!)).toArray(R[k]));
     bp.fill(0);
     bn.fill(0);
     for (let i = 0; i < bed.n; i++)
@@ -361,8 +365,12 @@ export class Braid {
         const j = bed.j[i * 4 + c],
           m = R[j],
           o = i * 12 + c * 3,
-          [x, y, z] = [bed.p[o], bed.p[o + 1], bed.p[o + 2]],
-          [X, Y, Z] = [bed.no[o], bed.no[o + 1], bed.no[o + 2]];
+          x = bed.p[o],
+          y = bed.p[o + 1],
+          z = bed.p[o + 2],
+          X = bed.no[o],
+          Y = bed.no[o + 1],
+          Z = bed.no[o + 2];
         for (let a = 0; a < 3; a++) {
           bp[i * 3 + a] += w * (m[a] * x + m[a + 4] * y + m[a + 8] * z + mp[bed.bones[j] * 3 + a]);
           bn[i * 3 + a] += w * (m[a] * X + m[a + 4] * Y + m[a + 8] * Z);
