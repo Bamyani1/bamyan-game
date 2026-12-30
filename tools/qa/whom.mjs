@@ -60,6 +60,9 @@ if (!BLIND) await p.screenshot({ path: `${OUT}/0_page.jpg`, type: 'jpeg', qualit
 let r = await choose('roya');
 ok('chosen Laila: she walks there', r.who === 'roya' && r.size < 1, JSON.stringify(r));
 ok('and it is saved', r.me === 'roya');
+await p.evaluate(() => __game.ui.menus.pause());
+ok('the pause menu is the pause menu, not the question again', await p.evaluate(() => !document.querySelector('[data-id^=lead-]') && !!document.querySelector('[data-id=resume]')));
+await p.evaluate(() => __game.ui.menus.close());
 ok('the money of the old game is still there', (await p.evaluate(() => __game.missions.money)) === 340);
 await nap(BLIND ? 2 : 14);
 if (!BLIND) await p.waitForFunction(() => getComputedStyle(document.querySelector('.b-fade')).opacity < 0.02, null, { timeout: 60000 });

@@ -408,6 +408,7 @@ export class Menus {
       await this.hud.fade(1, 0.7);
       await this.job;
       this.mode = 'none';
+      this.sheet = this.asking = null;
       this.root.textContent = '';
       if (!g.q.get('t')) g.sky.frozen = false;
       g.input.el.focus({ preventScroll: true });
@@ -525,7 +526,7 @@ export class Menus {
   quit(lead = false) {
     const g = this.g;
     this.mode = 'none';
-    this.sheet = this.asking = null;
+    this.sheet = null;
     this.root.textContent = '';
     g.setPaused(false);
     this.hud.setWaypoint(null);
