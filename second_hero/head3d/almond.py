@@ -1,8 +1,8 @@
 """Laila's eyes in another shape than on the photo: a smaller opening, a longer almond, the outer corner higher, a lower and fuller upper lid with a fold over the inner corner.
-strength 0: as on the photo, 1: clear (env EYES_SHAPE). The skin keeps the paint of the photo: `back` says which place of the photo a place of the new lids comes from."""
+strength 0: as on the photo, 1: clear, chosen by Bamyani on 30 Dec as E3 (env EYES_SHAPE). The skin keeps the paint of the photo: `back` says which place of the photo a place of the new lids comes from."""
 import os, numpy as np
 from trace3 import SEE
-MM = 5.72; STRENGTH = float(os.environ.get('EYES_SHAPE', 0)); soft = lambda x: (lambda y: y * y * (3 - 2 * y))(np.clip(x, 0, 1)); by = lambda x, *q: np.interp(x, [a for a, _ in q], [b for _, b in q])
+MM = 5.72; STRENGTH = float(os.environ.get('EYES_SHAPE', 1)); soft = lambda x: (lambda y: y * y * (3 - 2 * y))(np.clip(x, 0, 1)); by = lambda x, *q: np.interp(x, [a for a, _ in q], [b for _, b in q])
 def seen(k, t=None):
     """The lines of the eye k, moved. mm round the pupil: x away from the nose, z up."""
     t = STRENGTH if t is None else t; T = SEE[k]
