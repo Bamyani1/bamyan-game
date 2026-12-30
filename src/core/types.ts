@@ -69,6 +69,7 @@ export interface CameraRig {
 
 export interface PlayerApi {
   /** metres that his backpack stands out behind him, 0 without one */ readonly pack: number;
+  /** whose body it is: jan, latif, roya, ali */ readonly who: string;
   root: THREE.Object3D;
   /** Feet position. */
   position: V3;

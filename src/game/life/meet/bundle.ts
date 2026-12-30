@@ -205,7 +205,7 @@ export class Bundle extends Meet {
       void this.g.ui.say(
         'The woman with the bundle',
         n > 2
-          ? ["You're like my own son now. Sit, and eat something.", 'تو حالا مثل بچه خودم استی. بشین، یک چیزی بخور.']
+          ? ["You're like my own {son} now. Sit, and eat something.", 'تو حالا مثل بچه خودم استی. بشین، یک چیزی بخور.']
           : [
               "You carried my firewood! Look, it's still burning in the stove. Eat something.",
               'تو چوبم را آورده بودی! ببین، هنوز در بخاری می‌سوزد. یک چیزی بخور.',

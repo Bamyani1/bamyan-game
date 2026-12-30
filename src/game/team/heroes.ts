@@ -144,6 +144,7 @@ export class Leader {
   update(dt: number) {
     const P = this.g.player,
       T = this.trait;
+    OLD.she = this.id === 'roya';
     this.hero.voice = this.id === 'jan' && !OLD.on ? OLD.me : LEADS[this.id][0];
     if (T.tires > 1 && P.stamina < this.puff && P.state === 'foot') P.stamina = Math.max(0, P.stamina - (this.puff - P.stamina) * (T.tires - 1));
     this.puff = P.stamina;
