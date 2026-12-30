@@ -6,7 +6,7 @@ import { jacket } from '../winter';
 import { pack } from '../throng';
 import { even } from '../even';
 import { joined, type Solid } from '../join';
-import { isJan, marks } from '../jan';
+import { isJan, marks, passes } from '../jan';
 import { CLOTH, SKIN, SHOE, TROUSER, EYE, type Dye, type Part, hemOf, dress, made, stuff } from './shade';
 import type { BoneDef, CharDef, MeshDef } from './library';
 
@@ -438,6 +438,7 @@ export function prepare(bones: BoneDef[], full: MeshDef[], low: MeshDef[], world
         out[i * 4 + 3] = k;
       }
       if (kind === 'jan') marks(g, out, /_hair$/.test(name));
+      if (name === 'jan_hair') passes(g);
       if (kind === 'body' && /^(woman_[ab]|w_|c_dress)/.test(name)) skirt(g, out);
       if (kind === 'body' && !far) shoes(g, out, M);
       if (kind === 'hair' && !/_hair$/.test(name)) round(g, out, M, mid, size);
