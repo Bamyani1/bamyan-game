@@ -13,6 +13,7 @@ const _m = new Float32Array(D);
 export class Lead extends Sets {
   /** the recording leads */ leading = false;
   /** seconds for half of the way to a new speed and to a new direction, as the wish is laid out ahead */ half = 0.2;
+  /** and setting off: nobody dashes out of a stand only to jog */ gently = 0.28;
   round = 0.18;
   /** seconds in which half of what differs between two recordings is gone */ melt = 0.14;
   /** another moment must be this much better than going on */ loyal = 0.82;
@@ -94,10 +95,11 @@ export class Lead extends Sets {
     want[0] = x;
     want[1] = z;
     want[2] = yaw;
-    ease(sx[0], sx[1], x, this.half, dt, o);
+    const half = Math.hypot(x, z) > Math.hypot(sx[0], sz[0]) + 0.5 && Math.hypot(x, z) < 4.6 ? this.gently : this.half;
+    ease(sx[0], sx[1], x, half, dt, o);
     sx[0] = o[1];
     sx[1] = o[2];
-    ease(sz[0], sz[1], z, this.half, dt, o);
+    ease(sz[0], sz[1], z, half, dt, o);
     sz[0] = o[1];
     sz[1] = o[2];
     turn(sy[0], sy[1], yaw, this.round, dt, o);
@@ -112,9 +114,9 @@ export class Lead extends Sets {
         goal = Math.hypot(x, z),
         k = 1 + (this.brisk - 1) * clamp((goal - 2.9) / 0.6, 0, 1);
       Lead.times.forEach((t, i) => {
-        ease(sx[0], sx[1], x, this.half, t, o);
+        ease(sx[0], sx[1], x, half, t, o);
         this.ahead[i * 3] = this.x + o[0] / k;
-        ease(sz[0], sz[1], z, this.half, t, o);
+        ease(sz[0], sz[1], z, half, t, o);
         this.ahead[i * 3 + 1] = this.z + o[0] / k;
         turn(way, sy[1], yaw, this.round, t, o);
         this.ahead[i * 3 + 2] = o[0];
