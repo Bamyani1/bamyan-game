@@ -2133,8 +2133,8 @@ export class Person implements FighterNpc {
   private shielded(v: Vehicle) {
     const x = v.position.x - this.position.x,
       z = v.position.z - this.position.z,
-      l = Math.hypot(x, z) - rel(v, this.position.x, this.position.z).hl - 0.4;
-    return l > 0 && !!this.feel(Math.atan2(x, z), l, 0.75);
+      l = Math.hypot(x, z) - rel(v, this.position.x, this.position.z).hl;
+    return l > 0 && !!this.feel(Math.atan2(x, z), l, 0.75, G.STATIC);
   }
   /** Step off the road for cars, jump when there is no time left. */
   private traffic(dt: number) {
@@ -2329,14 +2329,14 @@ export class Person implements FighterNpc {
       z = q.point.z + Math.cos(a) * 0.05;
     return w.floorAt(x, z, this.position.y + 0.6) > this.position.y + 0.3 ? h : q; /* a step or a platform is there to be climbed */
   }
-  private feel(a: number, l: number, up: number) {
+  private feel(a: number, l: number, up: number, what?: number) {
     _v.set(this.position.x, this.position.y + up, this.position.z);
     _w.set(Math.sin(a), 0, Math.cos(a));
     const h = this.c.g.physics.raycast(
       _v,
       _w,
       l,
-      G.STATIC | G.PROP | G.TERRAIN | (this.downT > 0 ? 0 : G.VEHICLE) /* the car that hit him must not hold him: clearOf() */,
+      what ?? G.STATIC | G.PROP | G.TERRAIN | (this.downT > 0 ? 0 : G.VEHICLE) /* the car that hit him must not hold him: clearOf() */,
     );
     return h && h.normal.y < 0.6 ? h : null;
   }

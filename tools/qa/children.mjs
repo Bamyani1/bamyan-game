@@ -246,7 +246,7 @@ if (part('cars')) {
   });
   const home = out['boy, in a house'];
   ok(home.speed > 14 && home.went < 0.5, 'a car does not stop for a child in a house', home);
-  for (const [k, r] of Object.entries(out)) k.startsWith('man') ? console.log('    ', k, JSON.stringify(r)) : ok(!r.hurt && !r.down && r.deep < 0.05, k, r);
+  for (const [k, r] of Object.entries(out)) k.startsWith('man') ? console.log('    ', k, JSON.stringify(r)) : ok(!r.hurt && !r.down && r.deep < 0.05 && (!/28 m/.test(k) || r.speed > 25), k, r); /* on an open road he gets away in time, and nobody has to brake */
 }
 console.log(bad ? `${bad} FAILED` : 'ALL PASS');
 await b.close();
