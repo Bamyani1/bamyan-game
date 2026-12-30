@@ -16,6 +16,7 @@ import type { Hold } from './hold';
 import { Ride } from './ride';
 import { even } from './even';
 import { senses } from './mind';
+import { paving } from '../world/paving';
 import { chief, Hide } from './hide';
 
 const _v = new THREE.Vector3(),
@@ -2346,8 +2347,15 @@ export class Person implements FighterNpc {
       r.steps.every = this.sharp ? 0.12 : 0.2;
     } else if (!on && L.delete(this)) r.stepping = false;
   }
+  /** by how much a road is drawn higher than the ground that carries him; -1: not known yet */ private tar = -1;
+  private paved(p: { x: number; y: number; z: number }, n?: THREE.Vector3) {
+    const h = this.c.g.world.heightAt(p.x, p.z);
+    return Math.abs(p.y - h) < 0.12 ? paving.over(p.x, p.z, h, n) : 0;
+  }
   private pose(dt: number, scared: boolean) {
     this.root.position.copy(this.position);
+    if (this.camD < 40) this.tar += (this.paved(this.position) - this.tar) * (this.tar < 0 ? 1 : 1 - Math.exp(-12 * dt));
+    this.root.position.y += Math.max(0, this.tar);
     this.root.rotation.y = this.yaw;
     const r = this.rig;
     if (!r) return;
@@ -2469,7 +2477,7 @@ export class Person implements FighterNpc {
           _v.y = this.position.y + 0.6;
           const h = g.physics.raycast(_v, DOWN, 1.1, SOLID);
           if (h && h.normal.y > 0.5) {
-            r.footY[i] = h.point.y - this.position.y;
+            r.footY[i] = h.point.y + this.paved(h.point, h.normal) - this.root.position.y;
             r.footN[i].set(h.normal.x * c - h.normal.z * s, h.normal.y, h.normal.x * s + h.normal.z * c);
           }
         }

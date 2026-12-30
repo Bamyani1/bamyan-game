@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Game, System } from '../core/types';
 import { four, fourPicture, noise } from '../core/noise';
+import { paving } from './paving';
 import { joinRivers, riverStrip, Strip } from './strips';
 import { Stream } from './stream';
 import { waterMat } from './water';
@@ -110,6 +111,7 @@ export function create(g: Game): System {
       me.receiveShadow = true;
       me.renderOrder = paved ? 2 : 1;
       me.name = 'road';
+      paving.add(e);
       pieces.push(me);
       root.add(me);
     }
