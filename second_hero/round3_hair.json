@@ -1,0 +1,110 @@
+{
+ "model": "Tongyi-MAI/Z-Image-Turbo",
+ "pipeline": "diffusers ZImageImg2ImgPipeline",
+ "num_inference_steps": 20,
+ "guidance_scale": 0.0,
+ "note": "20 steps on purpose: the strength runs only the last 6 to 15 of them.",
+ "save_as": "<name>.jpg",
+ "order": "as listed: all _a, then all _b, then all _c",
+ "pictures": [
+  {
+   "name": "H2_a",
+   "start_picture": "second_hero/init3/H2.jpg",
+   "strength": 0.5,
+   "seed": 118,
+   "width": 1024,
+   "height": 1024,
+   "prompt": "A woman with black hair combed back into one thick loose braid that lies forward over her left shoulder on the jacket, a few loose strands at the temples. She has an oval face, dark brown eyes, dark natural eyebrows, a straight nose and calm closed lips. Light olive skin with faint shadows under the eyes. She is an adult in her mid twenties with mature features, an invented person, serious and calm, no make-up, real skin with pores and fine hairs. Real natural hair, single strands and small flyaway hairs visible, matt, not styled. Charcoal T-shirt, open olive-brown wool work jacket. Portrait photograph, straight front view, soft overcast daylight, plain light grey background, sharp focus."
+  },
+  {
+   "name": "H3_a",
+   "start_picture": "second_hero/init3/H3.jpg",
+   "strength": 0.5,
+   "seed": 118,
+   "width": 1024,
+   "height": 1024,
+   "prompt": "A woman with straight thick black hair cut at the jaw, parted at the side, tucked behind her left ear, the ends a little uneven as if she cut it herself. She has an oval face, dark brown eyes, dark natural eyebrows, a straight nose and calm closed lips. Light olive skin with faint shadows under the eyes. She is an adult in her mid twenties with mature features, an invented person, serious and calm, no make-up, real skin with pores and fine hairs. Real natural hair, single strands and small flyaway hairs visible, matt, not styled. Charcoal T-shirt, open olive-brown wool work jacket. Portrait photograph, straight front view, soft overcast daylight, plain light grey background, sharp focus."
+  },
+  {
+   "name": "H4_a",
+   "start_picture": "second_hero/init3/H4.jpg",
+   "strength": 0.5,
+   "seed": 118,
+   "width": 1024,
+   "height": 1024,
+   "prompt": "A woman with straight open black hair that falls to her shoulders, parted at the side, tucked behind her left ear, a little messy from the wind. She has an oval face, dark brown eyes, dark natural eyebrows, a straight nose and calm closed lips. Light olive skin with faint shadows under the eyes. She is an adult in her mid twenties with mature features, an invented person, serious and calm, no make-up, real skin with pores and fine hairs. Real natural hair, single strands and small flyaway hairs visible, matt, not styled. Charcoal T-shirt, open olive-brown wool work jacket. Portrait photograph, straight front view, soft overcast daylight, plain light grey background, sharp focus."
+  },
+  {
+   "name": "H1_a",
+   "start_picture": "second_hero/init3/H1.jpg",
+   "strength": 0.3,
+   "seed": 118,
+   "width": 1024,
+   "height": 1024,
+   "prompt": "A woman with black hair tied back in a low knot, a few loose strands at the temples. She has an oval face, dark brown eyes, dark natural eyebrows, a straight nose and calm closed lips. Light olive skin with faint shadows under the eyes. She is an adult in her mid twenties with mature features, an invented person, serious and calm, no make-up, real skin with pores and fine hairs. Real natural hair, single strands and small flyaway hairs visible, matt, not styled. Charcoal T-shirt, open olive-brown wool work jacket. Portrait photograph, straight front view, soft overcast daylight, plain light grey background, sharp focus."
+  },
+  {
+   "name": "H2_b",
+   "start_picture": "second_hero/init3/H2.jpg",
+   "strength": 0.65,
+   "seed": 118,
+   "width": 1024,
+   "height": 1024,
+   "prompt": "A woman with black hair combed back into one thick loose braid that lies forward over her left shoulder on the jacket, a few loose strands at the temples. She has an oval face, dark brown eyes, dark natural eyebrows, a straight nose and calm closed lips. Light olive skin with faint shadows under the eyes. She is an adult in her mid twenties with mature features, an invented person, serious and calm, no make-up, real skin with pores and fine hairs. Real natural hair, single strands and small flyaway hairs visible, matt, not styled. Charcoal T-shirt, open olive-brown wool work jacket. Portrait photograph, straight front view, soft overcast daylight, plain light grey background, sharp focus."
+  },
+  {
+   "name": "H3_b",
+   "start_picture": "second_hero/init3/H3.jpg",
+   "strength": 0.65,
+   "seed": 118,
+   "width": 1024,
+   "height": 1024,
+   "prompt": "A woman with straight thick black hair cut at the jaw, parted at the side, tucked behind her left ear, the ends a little uneven as if she cut it herself. She has an oval face, dark brown eyes, dark natural eyebrows, a straight nose and calm closed lips. Light olive skin with faint shadows under the eyes. She is an adult in her mid twenties with mature features, an invented person, serious and calm, no make-up, real skin with pores and fine hairs. Real natural hair, single strands and small flyaway hairs visible, matt, not styled. Charcoal T-shirt, open olive-brown wool work jacket. Portrait photograph, straight front view, soft overcast daylight, plain light grey background, sharp focus."
+  },
+  {
+   "name": "H4_b",
+   "start_picture": "second_hero/init3/H4.jpg",
+   "strength": 0.65,
+   "seed": 118,
+   "width": 1024,
+   "height": 1024,
+   "prompt": "A woman with straight open black hair that falls to her shoulders, parted at the side, tucked behind her left ear, a little messy from the wind. She has an oval face, dark brown eyes, dark natural eyebrows, a straight nose and calm closed lips. Light olive skin with faint shadows under the eyes. She is an adult in her mid twenties with mature features, an invented person, serious and calm, no make-up, real skin with pores and fine hairs. Real natural hair, single strands and small flyaway hairs visible, matt, not styled. Charcoal T-shirt, open olive-brown wool work jacket. Portrait photograph, straight front view, soft overcast daylight, plain light grey background, sharp focus."
+  },
+  {
+   "name": "H1_b",
+   "start_picture": "second_hero/init3/H1.jpg",
+   "strength": 0.45,
+   "seed": 118,
+   "width": 1024,
+   "height": 1024,
+   "prompt": "A woman with black hair tied back in a low knot, a few loose strands at the temples. She has an oval face, dark brown eyes, dark natural eyebrows, a straight nose and calm closed lips. Light olive skin with faint shadows under the eyes. She is an adult in her mid twenties with mature features, an invented person, serious and calm, no make-up, real skin with pores and fine hairs. Real natural hair, single strands and small flyaway hairs visible, matt, not styled. Charcoal T-shirt, open olive-brown wool work jacket. Portrait photograph, straight front view, soft overcast daylight, plain light grey background, sharp focus."
+  },
+  {
+   "name": "H2_c",
+   "start_picture": "second_hero/init3/H2.jpg",
+   "strength": 0.75,
+   "seed": 211,
+   "width": 1024,
+   "height": 1024,
+   "prompt": "A woman with black hair combed back into one thick loose braid that lies forward over her left shoulder on the jacket, a few loose strands at the temples. She has an oval face, dark brown eyes, dark natural eyebrows, a straight nose and calm closed lips. Light olive skin with faint shadows under the eyes. She is an adult in her mid twenties with mature features, an invented person, serious and calm, no make-up, real skin with pores and fine hairs. Real natural hair, single strands and small flyaway hairs visible, matt, not styled. Charcoal T-shirt, open olive-brown wool work jacket. Portrait photograph, straight front view, soft overcast daylight, plain light grey background, sharp focus."
+  },
+  {
+   "name": "H3_c",
+   "start_picture": "second_hero/init3/H3.jpg",
+   "strength": 0.75,
+   "seed": 211,
+   "width": 1024,
+   "height": 1024,
+   "prompt": "A woman with straight thick black hair cut at the jaw, parted at the side, tucked behind her left ear, the ends a little uneven as if she cut it herself. She has an oval face, dark brown eyes, dark natural eyebrows, a straight nose and calm closed lips. Light olive skin with faint shadows under the eyes. She is an adult in her mid twenties with mature features, an invented person, serious and calm, no make-up, real skin with pores and fine hairs. Real natural hair, single strands and small flyaway hairs visible, matt, not styled. Charcoal T-shirt, open olive-brown wool work jacket. Portrait photograph, straight front view, soft overcast daylight, plain light grey background, sharp focus."
+  },
+  {
+   "name": "H4_c",
+   "start_picture": "second_hero/init3/H4.jpg",
+   "strength": 0.75,
+   "seed": 211,
+   "width": 1024,
+   "height": 1024,
+   "prompt": "A woman with straight open black hair that falls to her shoulders, parted at the side, tucked behind her left ear, a little messy from the wind. She has an oval face, dark brown eyes, dark natural eyebrows, a straight nose and calm closed lips. Light olive skin with faint shadows under the eyes. She is an adult in her mid twenties with mature features, an invented person, serious and calm, no make-up, real skin with pores and fine hairs. Real natural hair, single strands and small flyaway hairs visible, matt, not styled. Charcoal T-shirt, open olive-brown wool work jacket. Portrait photograph, straight front view, soft overcast daylight, plain light grey background, sharp focus."
+  }
+ ]
+}
