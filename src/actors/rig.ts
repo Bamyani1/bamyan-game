@@ -22,7 +22,8 @@ export * from './look/shade';
 import { sameSkin, joinShade, solid, crowds, crowdGeo, cutOf, bodyOf, woolen } from './look/build';
 export * from './look/build';
 import { type Clip, type Cloth, type MeshDef, type CharDef, FPS, HIPS, SETTLE, type Library } from './look/library';
-import { LIFTED, LOADS } from './look/loads';
+import { LIFTED, LOADS, PICKS } from './look/loads';
+import { reaching } from './look/reach';
 export * from './look/library';
 
 const _v = new THREE.Vector3(),
@@ -30,7 +31,7 @@ const _v = new THREE.Vector3(),
   _s = new THREE.Vector3();
 
 const LEAPS = new Set(['jump_start', 'fall']);
-/** between lying or sitting and standing his longer legs lift him only as far as they are straight */ const LIFTS = new Set(['getup_front', ...SETTLE, ...LOADS]);
+/** between lying or sitting and standing his longer legs lift him only as far as they are straight */ const LIFTS = new Set(['getup_front', ...SETTLE, ...LOADS, ...PICKS]);
 /** here the hips lie on a seat or on the ground, however long the legs are */ const SEATED = /^(sit_|ride|drive)/;
 interface Over {
   c: Clip;
@@ -129,6 +130,7 @@ export interface Palm {
   miss: number;
   /** how far a target is cut back while the body still turns to it */ held: number;
   /** where the elbow points, when it must not find its own way */ elbow?: THREE.Vector3;
+  /** 0..1 chest, shoulder and elbow go with the hand: look/reach.ts */ body?: number;
 }
 const REST = [new THREE.Vector3(0.62, -0.25, -0.74), new THREE.Vector3(-0.62, -0.25, -0.74), new THREE.Vector3(0.4, -0.75, -0.5)];
 /** where his wrists lie, metres from the raised knee: to his left, up, ahead */ const LAP = [
@@ -1264,6 +1266,9 @@ export class Rig {
     if (T && !coarse && this.own > 0.01) this.loosely(v);
     if (this.atEase) this.rests(dt, v);
     this.bearing(dt, T);
+    for (let i = 0; i < 2; i++)
+      if (this.palms[i].body && this.palms[i].w > 0.01) this.along(i);
+      else for (const o of this.goes[i]) o.set(0, 0, 0);
     for (let i = 0; i < 2; i++) if (this.palms[i].w > 0.01) this.touch(i);
     this.limp?.(dt);
     this.limits?.check(real);
@@ -2638,11 +2643,50 @@ export class Rig {
     }
   }
   /** Puts a palm on its target, turns it and curls the fingers. */
+  private want = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  private has = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  private goes = [0, 1].map(() => [new THREE.Vector3(), new THREE.Vector3()]);
+  /** His chest and shoulder go along with a hand on its way: by what belongs to the new place more than to where the hand is in the pose. */
+  private along(i: number) {
+    const F = this.frameOf(i),
+      o = this.palms[i],
+      { mp, key } = this;
+    if (!F || key.Pelvis < 0) return;
+    const w = o.w * o.body!,
+      size = this.bs * this.tall,
+      s = i ? -1 : 1,
+      hip = key.Pelvis * 3;
+    sA.fromArray(mp, F.h * 3);
+    sB.copy(o.p).addScaledVector(o.f, -0.08 * size);
+    const has = reaching(sA.sub(tN.fromArray(mp, hip)).divideScalar(size), s, this.has),
+      want = reaching(sB.sub(tN).divideScalar(size), s, this.want);
+    /* a body has weight: it follows the hand a little later */ const soon = 1 - Math.exp(-16 * this.lapse),
+      goes = this.goes[i];
+    for (const k of [0, 1]) want[k].copy(goes[k].lerp(want[k].sub(has[k]), soon)).multiplyScalar(w);
+    const by = want[0].length();
+    if (by > 1e-4) {
+      tR.setFromAxisAngle(tN.copy(want[0]).divideScalar(by), by / 2);
+      this.turn('Spine1', tR);
+      this.turn('Spine2', tR);
+      /* his eyes stay on what he looks at */ this.turn('Neck', tR.invert());
+    }
+    if (this.clav[i] === -2) this.clav[i] = this.def.bones.findIndex((b) => b.name.endsWith(i ? 'R_Clavicle' : 'L_Clavicle'));
+    const c = this.clav[i];
+    const up = want[1].length();
+    if (c >= 0 && up > 1e-4) {
+      qa.fromArray(this.mq, c * 4)
+        .premultiply(tR.setFromAxisAngle(want[1].divideScalar(up), up))
+        .normalize()
+        .toArray(this.mq, c * 4);
+      this.refk(c, -1, F.h);
+    }
+    o.elbow ??= want[2];
+  }
   private touch(i: number) {
     const F = this.frameOf(i),
       o = this.palms[i];
     if (!F) return;
-    this.collar(i, o.p, o.w);
+    this.collar(i, o.p, o.w * (1 - (o.body ?? 0)));
     const { mq, mp, lq } = this,
       s = i ? 'R' : 'L',
       q = tQ.fromArray(mq, F.h * 4);

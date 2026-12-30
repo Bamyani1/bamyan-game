@@ -3,6 +3,7 @@ import type { Game, V3 } from '../core/types';
 import { link } from '../combat/view/link';
 import type { Person } from './person';
 import type { Hero, Lay } from './player';
+import { BRISK, LIFTED, LOW, PICK, PICKED, row, UP_WITH, when } from './look/loads';
 import type { Rig } from './rig';
 /** The hand is there before the thing moves: take, press, turn, lift, give. `both`: a long gun out of somebody's hands, with both of his; `at` is the gun itself. */
 export type How = 'take' | 'press' | 'turn' | 'lift' | 'give' | 'both';
@@ -110,6 +111,19 @@ class Body {
   /** the hands are on a long gun: fingers and palms, seen from him */ on2: [V3, V3][] | null = null;
   /** the feet keep their place while the back bends: the legs hang on it */ private foot = [V(), V()];
   private firm = 0;
+  /** He bends as in a recording: which one, how far into it he goes down, and from where he comes up again. */ private as: { name: string; down: number; from: number; rises: boolean; short: number } | null = null;
+  /** The recorded way down to something as low as this, if there is one. */
+  bends(r: Rig, y: number) {
+    const two = this.hands.length > 1,
+      name = two ? 'lift' : this.hands[0] ? 'pick' : 'pick_l',
+      L = two ? UP_WITH : PICK,
+      low = two ? LOW.lift : LOW.pick,
+      size = r.tall * r.bs,
+      h = y / size + (two ? 0 : 0.06);
+    if (this.hero?.state !== 'foot' || this.on2 || h > 0.8 || !r.lib.clips.has(name)) return null;
+    const from = when(L, h, 0, low + 1, L.length - 1);
+    return { name, down: when(L, h, 0, 0, low), from, rises: false, short: 0, far: row(L, from, 1) * size, secs: ((two ? LIFTED : PICKED) - from) / BRISK };
+  }
   constructor(
     readonly who: Hero | Person,
     private how: How | 'get',
@@ -149,6 +163,7 @@ class Body {
     if (!isHero(w) && own) w.act = this.pose0;
     if (!r || !own) return;
     if (this.firm) r.footW[0] = r.footW[1] = 0;
+    if (this.as) r.let(this.as.name, 0.3);
     if (!isHero(w)) {
       r.bend = this.bend0;
       r.crouch = 0;
@@ -157,6 +172,7 @@ class Body {
   }
   /** Where the hands are to go, seen from him, and how the knees and the back bring them there. */
   stoop(r: Rig, dt: number, free: boolean, walks = false) {
+    if (this.as || (free && !walks && this.up <= 0 && this.u < 0.5 && (this.as = this.bends(r, this.goal[this.hands[0]].y)))) return this.recorded(r, dt, this.as!);
     const back = 1 - ease(this.up * 1.15);
     let need = -1,
       y = 9;
@@ -168,14 +184,15 @@ class Body {
       need = Math.max(need, r.local(i ? 'R_UpperArm' : 'L_UpperArm', a).distanceTo(g) - arm);
       y = Math.min(y, g.y);
     }
-    const deep = clamp((0.95 - y) / 0.85),
+    /* on a table: his back does it, as chest and shoulder go with the hand */ const light = !!this.hero && !this.on2 && y > 0.7 * r.tall * r.bs,
+      deep = light ? 0 : clamp((0.95 - y) / 0.85),
       /* nobody bends while he still walks there */ go = walks ? 0 : ease(this.u * 1.05);
     if (this.up <= 0) {
       this.low = Math.max(this.low, deep * go);
       /* what the arm is still too short: more of the back, begun softly */ this.more +=
         (clamp(need * 26, -0.3, 6) * go - this.more) * (1 - Math.exp(-dt * 30));
       this.extra = clamp(this.extra + this.more * dt, 0, 1);
-      this.lean = Math.max(this.lean * 0.98, (0.62 * deep + (y < 1.3 ? 0.07 : 0)) * go);
+      this.lean = Math.max(this.lean * 0.98, (0.62 * deep + (y < 1.3 && !light ? 0.07 : 0)) * go);
       this.lean = Math.min(this.lean, 1.2);
     }
     const low = this.low * back;
@@ -185,14 +202,7 @@ class Body {
     if (this.hero) r.bow(lean);
     else r.bend = Math.max(this.bend0, lean);
     if (free) r.busy = Math.max(r.busy, 0.9 * back);
-    /* his eyes are on it until he has it */ this.look += ((this.up > 0.35 ? 0 : 1) - this.look) * (1 - Math.exp(-dt * 10));
-    const g = this.goal[this.hands[0]],
-      e = r.local('Head', a),
-      flat = Math.hypot(g.x - e.x, g.z - e.z);
-    r.lookYaw += (clamp(Math.atan2(g.x, Math.max(0.05, g.z)), -0.9, 0.9) - r.lookYaw) * this.look;
-    r.lookPitch += (clamp(Math.atan2(g.y - e.y, Math.max(0.15, flat)) + r.bend + (this.on2 ? 0.35 : 0), -0.75, 0.6) - r.lookPitch) * this.look;
-    r.eyeYaw *= 1 - this.look;
-    r.eyePitch += (-0.12 - r.eyePitch) * this.look;
+    this.sees(r, dt);
     const j = 1 - this.hands[0],
       o = r.palms[j];
     this.leans ??= free && this.hands.length < 2 && !o.w && !r.handW[j] && r.carry < 0.01;
@@ -204,6 +214,35 @@ class Body {
     o.grip = 0.35;
     o.elbow = undefined;
     o.w = o.dir = ease((low - 0.4) / 0.5);
+  }
+  private recorded(r: Rig, dt: number, A: NonNullable<Body['as']>) {
+    if (!this.bent) {
+      this.bent = true;
+      void r.play(A.name, { speed: 0, fade: 0.3, hold: true });
+    }
+    if (!A.rises) {
+      r.seek(A.name, A.down * ease(this.u));
+      if (this.up > 0) {
+        A.rises = true;
+        void r.play(A.name, { from: A.from, to: this.hands.length > 1 ? LIFTED : PICKED, speed: BRISK, fade: 0.2, fadeOut: 0.3 });
+      } else if (this.u >= 1) A.short = clamp(A.short + clamp(r.palms[this.hands[0]].miss - 0.01, 0, 0.2) * 9 * dt, 0, 0.5);
+    }
+    /* he walks on with it */ if (A.rises && this.up > 0.3 && (this.who as Hero).wish.m > 0.2) r.let(A.name, 0.25);
+    r.bow(A.short * (1 - ease(this.up * 1.6)));
+    r.busy = Math.max(r.busy, 0.9 * (1 - ease(this.up * 1.15)));
+    this.sees(r, dt);
+  }
+  private bent = false;
+  /** his eyes are on it until he has it */
+  private sees(r: Rig, dt: number) {
+    this.look += ((this.up > 0.35 ? 0 : 1) - this.look) * (1 - Math.exp(-dt * 10));
+    const g = this.goal[this.hands[0]],
+      e = r.local('Head', a),
+      flat = Math.hypot(g.x - e.x, g.z - e.z);
+    r.lookYaw += (clamp(Math.atan2(g.x, Math.max(0.05, g.z)), -0.9, 0.9) - r.lookYaw) * this.look;
+    r.lookPitch += (clamp(Math.atan2(g.y - e.y, Math.max(0.15, flat)) + (this.as ? 0.9 * ease(this.u) * (1 - ease(this.up)) : r.bend) + (this.on2 ? 0.35 : 0), -0.75, 0.6) - r.lookPitch) * this.look;
+    r.eyeYaw *= 1 - this.look;
+    r.eyePitch += (-0.12 - r.eyePitch) * this.look;
   }
   /** `still`: he neither walks nor turns. */
   feet(r: Rig, dt: number, still: boolean) {
@@ -249,6 +288,7 @@ class Body {
       o.w = ease(this.u * 2.2) * (1 - ease((this.v - 0.5) / 0.5));
       o.grip = this.fist();
       o.elbow = undefined;
+      if (this.hero && !this.on2 && this.hands.length < 2) o.body = 1;
     }
     if (this.u < 1) this.miss = 1;
   }
@@ -318,6 +358,7 @@ class Grasp {
   private rise = 0;
   private stand = V();
   private yaw = 0;
+  /** how far ahead of him it lies best when he bends down to it, 0: he does not */ private deep = 0;
   private pushed: number;
   /** seconds since the key */ private since0 = 0;
   private subs: (() => void)[] = [];
@@ -366,6 +407,11 @@ class Grasp {
         [V(), V()],
         [V(), V()],
       ];
+    const down = hero?.rig && !this.run ? this.me.bends(hero.rig, this.spot.y - P.y) : null;
+    if (down) {
+      this.deep = down.far;
+      this.T = [Math.max(this.T[0], 0.15 + down.down / 1.35), Math.max(this.T[1], down.secs)];
+    }
     this.place(side, dx / d, dz / d, d);
     this.me.begin();
     if (hero) {
@@ -456,7 +502,9 @@ class Grasp {
     const both = this.me.hands.length > 1,
       far = this.o.to
         ? Math.min(d, 0.5)
-        : clamp(d, both ? 0.42 : NEAR[0], both || this.o.how === 'press' ? 0.52 : this.spot.y - this.start.y < 0.5 && d < 0.85 ? 0.72 : NEAR[1]),
+        : this.deep
+          ? clamp(d, this.deep - 0.1, this.deep + 0.06)
+          : clamp(d, both ? 0.42 : NEAR[0], both || this.o.how === 'press' ? 0.52 : this.spot.y - this.start.y < 0.5 && d < 0.85 ? 0.72 : NEAR[1]),
       out = both ? 0 : Math.asin(clamp(0.13 / far, 0, 0.35)) * (side ? -1 : 1);
     this.stand.set(this.spot.x - x * far, 0, this.spot.z - z * far);
     this.yaw = Math.atan2(x, z) - out;
@@ -517,7 +565,7 @@ class Grasp {
         near = this.run ? this.ahead() < 0.75 : d < (B.on2 ? 0.12 : 0.3) && Math.abs(wrap(this.yaw - w.yaw)) < 1,
         go = !this.sat && (H ? !!this.guide : d < 1.9);
       B.u = Math.min(go && !near && this.g.time - this.t0 < this.T[0] + 0.9 ? Math.max(B.u, 0.3) : 1, B.u + dt / this.T[0]);
-      walks = !this.run && go && !near && d > (B.on2 ? 0.3 : 0.6);
+      walks = !this.run && go && !near && d > (B.on2 ? 0.3 : this.deep ? 0.32 : 0.6);
       if (this.run && H) H.limit = RUNS;
       /* he begins to turn softly */ if (this.guide) this.guide.yaw = w.yaw + wrap(this.yaw - w.yaw) * ease((this.g.time - this.t0) / 0.16);
       if (B.on2) this.along(this.o.at as THREE.Object3D, 0);

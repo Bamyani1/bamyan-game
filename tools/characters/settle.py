@@ -19,7 +19,7 @@ def pack(folder, recorded):
         ground(sk, R, hip); R, hip = R[a:b], hip[a:b]; out[name + '_q'] = (even(m2q(R)) * 32767).round().astype('<i2'); out[name + '_p'] = hip.astype('f4')
     np.savez_compressed(STORE, **out)
 
-MAN = dict(to_chair=('E1', 6.5, 8.6), from_chair=('E1', 10.1, 12.1), lift=('L5', 5.7, 8.0), lay=('L5', 12.2, 14.4))   # take of HOLD, from second to second
+MAN = dict(to_chair=('E1', 6.5, 8.6), from_chair=('E1', 10.1, 12.1), lift=('L5', 5.7, 8.0), lay=('L5', 12.2, 14.4), pick=('SingleHandAR_002', 206.2, 209.2))   # take of HOLD, from second to second
 def man(folder):
     """The seat as the man of the steps does it, in the place of the two older recordings."""
     out = dict(np.load(STORE)); argv = sys.argv; sys.argv = argv[:1]; import one; sys.argv = argv; sk = Skeleton()
@@ -51,6 +51,9 @@ def step(n, a, b, A, B, high):
     """A foot at A until frame a, on the ground at B from frame b, and through the air between."""
     t = np.clip((np.arange(n) - a) / (b - a), 0, 1); return A + (B - A) * sm(t)[:, None] + np.array([0, high, 0]) * (np.sin(np.pi * t) ** 2)[:, None]
 
+def mirror(sk, R, h):
+    M = np.diag([-1, 1, 1.]); other = [I[b.replace('L_', 'x_').replace('R_', 'L_').replace('x_', 'R_')] for b in BODY]; T = R @ np.swapaxes(sk.R0, -1, -2); return M @ T[:, other] @ M @ sk.R0, h * [-1, 1, 1]
+
 def build():
     sk = Skeleton(); d = np.load(STORE); read = lambda n: (q2m(unit(d[n + '_q'].astype(float))), d[n + '_p'].astype(float)); foot = lambda R, h, s: sk.fk(R, h)[:, I[f'{s}_Foot']]
     R0, h0 = read('stand'); R0, h0 = R0[0], h0[0]; R0 = rot('y', -facing(sk, R0[None], h0[None]))[0] @ R0; h0 = h0 * [0, 1, 0]; stand = {s: foot(R0[None], h0[None], s)[0] for s in 'LR'}; out = {}
@@ -75,9 +78,10 @@ def build():
         for s, a in (('L', 1), ('R', 5)): solve(sk, R, h, s, step(n, a, a + 9, stand[s], sat[s], 0.025))
         out[name] = (R, h) if down else (R[::-1], h[::-1])
     # a load from the ground to his chest and down again: the soles of his feet are under him where they are when he stands. The game reads the height and the distance of his hands in src/actors/reach.ts
-    for name in ('lift', 'lay'):
-        R, h = read(name); R, h = turned(R, h, facing(sk, R, h)[20:40].mean(), 0); at = sum(foot(R, h, s)[30] - stand[s] for s in 'LR') / 2; h = h - at * [1, 0, 1]; out[name] = R, h; X = sk.fk(R, h); X = (X[:, I['L_Hand']] + X[:, I['R_Hand']]) / 2
+    for name in ('lift', 'lay', 'pick'):
+        R, h = read(name); R, h = turned(R, h, facing(sk, R, h)[20:40].mean(), 0); at = sum(foot(R, h, s)[30] - stand[s] for s in 'LR') / 2; h = h - at * [1, 0, 1]; out[name] = R, h; X = sk.fk(R, h); X = X[:, I['R_Hand']] if name == 'pick' else (X[:, I['L_Hand']] + X[:, I['R_Hand']]) / 2
         print(name, 'hands: ' + ', '.join(f'[{y:.2f}, {z:.2f}, {q:.2f}]' for y, z, q in zip(X[::3, 1], X[::3, 2], h[::3, 1])), 'feet', [foot(R, h, s)[30].round(2).tolist() for s in 'LR'], 'at rest', [stand[s].round(2).tolist() for s in 'LR'])
+    out['pick_l'] = mirror(sk, *out['pick'])   # with the left hand
     return sk, out
 def write(sk, out):
     b = b''

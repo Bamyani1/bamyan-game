@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 // @ts-expect-error three ships this file without types
 import { MeshoptSimplifier } from 'three/addons/libs/meshopt_simplifier.module.js';
-import { LOADS } from './loads';
+import { LOADS, PICKS } from './loads';
 import type { Game } from '../../core/types';
 import { standinDef, standinClips } from '../standin';
 import { Hang, hang, outward } from '../hang';
@@ -460,7 +460,7 @@ export function library(g: Game) {
         };
         const lib = bake(gl.animations, def, sp);
         for (const a of sits?.animations ?? []) bakeClip(lib, def, a, sp);
-        if (settle) readClips(lib, settle, [...SETTLE, ...LOADS]);
+        if (settle) readClips(lib, settle, [...SETTLE, ...LOADS, ...PICKS]);
         if (cabin && plan) {
           const names = (plan as Plan).clips.map((c) => c.name);
           readWays(lib, cabin, readClips(lib, cabin, names), plan);

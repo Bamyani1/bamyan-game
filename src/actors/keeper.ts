@@ -61,7 +61,7 @@ const GRACE = 0.06,
 export class Lease {
   private mark = new Float64Array(PARTS.length);
   private idle = new Float32Array(PARTS.length);
-  private bow: Pick<Palm, 'elbow' | 'index'>[] = [{}, {}];
+  private bow: Pick<Palm, 'elbow' | 'index' | 'body'>[] = [{}, {}];
   constructor(
     private r: Rig,
     private state: () => string,
@@ -99,8 +99,8 @@ export class Lease {
       if (v && v !== mark[i]) p.set(r, (mark[i] = v * (1 + 1e-9)));
     });
     r.palms.forEach((o, i) => {
-      this.bow[i] = { elbow: o.elbow, index: o.index };
-      o.elbow = o.index = undefined;
+      this.bow[i] = { elbow: o.elbow, index: o.index, body: o.body };
+      o.elbow = o.index = o.body = undefined;
     });
   }
 }

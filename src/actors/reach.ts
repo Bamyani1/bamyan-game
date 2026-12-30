@@ -4,7 +4,7 @@ import { SOLID } from '../core/physics';
 import type { Vehicle } from '../core/types';
 import { Board, type Cabin } from './board';
 import { Hold } from './hold';
-import { LIFTED, LOADS } from './look/loads';
+import { BRISK, DOWN_WITH, LIFTED, LOADS, LOW, row, UP_WITH, when } from './look/loads';
 import type { Person } from './person';
 import type { Hero } from './player';
 import type { Rig } from './rig';
@@ -58,27 +58,6 @@ export class Knees {
   }
 }
 
-/** Where his hands are in the recordings `lift` and `lay`, every tenth of a second: height, how far ahead of him, and the height of his hips. tools/characters/settle.py prints them. */
-type Row = readonly [number, number, number];
-// prettier-ignore
-const UP_WITH: Row[] = [[0.81, 0.08, 0.83], [0.76, 0.14, 0.82], [0.68, 0.21, 0.8], [0.56, 0.29, 0.78], [0.42, 0.36, 0.75], [0.3, 0.42, 0.72], [0.2, 0.47, 0.68], [0.12, 0.5, 0.64], [0.07, 0.51, 0.62], [0.04, 0.52, 0.61], [0.04, 0.52, 0.61], [0.05, 0.51, 0.62], [0.08, 0.51, 0.64], [0.14, 0.52, 0.67], [0.24, 0.53, 0.71], [0.37, 0.55, 0.73], [0.54, 0.57, 0.75], [0.72, 0.58, 0.77], [0.91, 0.56, 0.8], [1.08, 0.53, 0.82], [1.22, 0.49, 0.84], [1.3, 0.44, 0.85]];
-// prettier-ignore
-const DOWN_WITH: Row[] = [[1.17, 0.37, 0.84], [1.08, 0.42, 0.83], [0.93, 0.47, 0.82], [0.75, 0.5, 0.8], [0.56, 0.52, 0.78], [0.39, 0.53, 0.76], [0.26, 0.53, 0.72], [0.17, 0.53, 0.68], [0.11, 0.54, 0.65], [0.08, 0.55, 0.61], [0.07, 0.56, 0.59], [0.06, 0.56, 0.58], [0.1, 0.57, 0.6], [0.2, 0.54, 0.65], [0.33, 0.45, 0.7], [0.46, 0.34, 0.74], [0.6, 0.24, 0.78], [0.71, 0.18, 0.81], [0.79, 0.16, 0.84], [0.84, 0.16, 0.85], [0.86, 0.18, 0.86]];
-/** the hands are lowest at these rows */ const LOW_UP = 10,
-  LOW_DOWN = 11,
-  /** he is quicker than the man of the recordings */ BRISK = 1.25;
-const row = (L: Row[], t: number, k: 0 | 1 | 2) => {
-  const x = clamp(t * 10, 0, L.length - 1),
-    i = Math.min(L.length - 2, x | 0);
-  return L[i][k] + (L[i + 1][k] - L[i][k]) * (x - i);
-};
-/** Seconds into a recording at which this number comes by between two rows. */
-const when = (L: Row[], v: number, k: 0 | 2, a: number, b: number) => {
-  const up = L[b][k] > L[a][k];
-  if (up ? v <= L[a][k] : v >= L[a][k]) return a / 10;
-  for (let i = a; i < b; i++) if (up ? L[i + 1][k] >= v : L[i + 1][k] <= v) return (i + (v - L[i][k]) / (L[i + 1][k] - L[i][k])) / 10;
-  return b / 10;
-};
 /** Both feet stay where they are while he bends, or go to where he can bend from. */
 class Stand {
   private w = 0;
@@ -151,12 +130,12 @@ export class Lift {
       { half, mid } = this.load,
       y = (a.y + mid) / size;
     if (!this.t) {
-      this.far = row(UP_WITH, when(UP_WITH, y, 0, LOW_UP + 1, 21), 1) * size;
+      this.far = row(UP_WITH, when(UP_WITH, y, 0, LOW.lift + 1, 21), 1) * size;
       this.wait += dt;
       if (dt <= 0 || (this.wait < 1.3 && (Math.abs(a.z - this.far) > 0.1 || Math.abs(a.x) > 0.1))) return;
-      const low = when(UP_WITH, y, 0, 0, LOW_UP);
+      const low = when(UP_WITH, y, 0, 0, LOW.lift);
       this.grab = Math.max(0.42, low / BRISK);
-      this.from = when(UP_WITH, y, 0, LOW_UP + 1, 21);
+      this.from = when(UP_WITH, y, 0, LOW.lift + 1, 21);
       /* the last step ends while he bends already */ this.feet.begin(r, size);
       void r.play('lift', { to: Math.max(0.03, low), speed: low / this.grab, fade: 0.36, hold: true });
     }
@@ -261,13 +240,13 @@ export class Release {
     const low = clamp((1 - _a.y) / 0.9),
       far = Math.hypot(_a.x, _a.y - 1.25 + 0.55 * low, _a.z);
     if (!this.rises) {
-      const to = when(DOWN_WITH, (_a.y + this.load.mid) / (r.tall * r.bs), 0, 0, LOW_DOWN);
+      const to = when(DOWN_WITH, (_a.y + this.load.mid) / (r.tall * r.bs), 0, 0, LOW.lay);
       this.c += clamp(to - this.c, 0, 2.4 * dt);
       r.seek('lay', this.c);
       if (far > 1.25 || !this.o.parent || _a.z < 0.1 || this.rest > 0.08 || this.t > 1.5 || (goes && this.t > 0.5)) {
         this.rises = true;
         const hip = row(DOWN_WITH, this.c, 2);
-        if (hip < 0.81) void r.play('lay', { from: when(DOWN_WITH, hip, 2, LOW_DOWN, 20), speed: BRISK, fade: 0.2, fadeOut: 0.3 });
+        if (hip < 0.81) void r.play('lay', { from: when(DOWN_WITH, hip, 2, LOW.lay, 20), speed: BRISK, fade: 0.2, fadeOut: 0.3 });
         else r.let('lay', 0.3);
       }
     } else this.from = Math.max(0, this.from - dt / 0.3);
@@ -336,11 +315,12 @@ export class Push {
       }
     } else p.lerp(r.palm(this.side, _c), 1 - Math.exp(-4 * dt));
     o.p.copy(p);
+    o.body = 1;
     o.dir = 1;
     o.grip = this.pull ? 0.45 : 0.08;
     o.w = ease(this.w);
     /* he leans in as far as his arm is too short */ this.lean = clamp(this.lean + (on ? (o.miss - 0.02) * 14 : -this.lean * 6) * dt, 0, 0.34);
-    r.bow((0.1 + this.lean) * o.w);
+    r.bow(this.lean * o.w);
   }
 }
 
