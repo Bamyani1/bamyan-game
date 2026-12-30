@@ -2040,6 +2040,8 @@ export class Rig {
       const t = T[i],
         low = 1 - smooth((t.y - 0.12) / 0.25);
       t.y += this.fy[i];
+      /* on a slope the whole sole lies on it, so the ankle stands higher above the ground */ const lies = this.real ? 1 : 0.85;
+      if (this.real) t.y += 0.098 * this.bs * Math.min(0.3, 1 / Math.max(0.5, this.footN[i].y) - 1) * low * W;
       if (off > 0.004) {
         const o = this.footOff[i],
           S = this.root.scale.y || 1,
@@ -2055,7 +2057,7 @@ export class Rig {
         UP,
         vd
           .copy(UP)
-          .lerp(this.footN[i], 0.85 * low * W)
+          .lerp(this.footN[i], lies * low * W)
           .normalize(),
       );
       qa.fromArray(this.mq, F[i] * 4)

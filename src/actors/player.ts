@@ -1074,7 +1074,7 @@ export class Hero implements PlayerApi {
     const k = (v * (1 - this.stuck)) / S;
     h.x = Math.sin(yaw) * k;
     h.z = Math.cos(yaw) * k;
-    this.ways.along(this.p, h);
+    this.ways.along(this.p, h, this.sprinting);
     if (Math.hypot(h.x, h.z) > 0.1) h.yaw = Math.atan2(h.x, h.z);
     T.yaw = this.yaw;
     T.drive(dt, h.x, h.z, h.yaw);
