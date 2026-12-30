@@ -201,13 +201,13 @@ export class Leap extends Lead {
     this.touch = b.j.on;
   }
   /** the moments in which he comes down on a foot out of a run */ private get falls() {
-    if (this.lands) return this.lands;
+    if (this.comes) return this.comes;
     const { c, sp, tag, parts } = this.s,
-      out: number[] = (this.lands = []);
+      out: number[] = (this.comes = []);
     for (const p of parts) if (tag[p.from] & this.man) for (let i = p.from + 3; i < p.to - 14; i++) if (c[i] && !c[i - 1] && !c[i - 2] && sp[i] > 1.8) out.push(i);
     return out;
   }
-  private lands: number[] | null = null;
+  private comes: number[] | null = null;
   /** He is down, `hard` m/s fast. How much harder than the man in the recording ever came down, or -1: no recording showed him in the air. */
   land(hard: number) {
     if (this.doing !== 'air') {

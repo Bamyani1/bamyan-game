@@ -105,6 +105,34 @@ export class Lead extends Sets {
     this.keep.fill(0);
     this.had = this.jumps;
   }
+  /** When and where foot i, 0 the left one, comes down next: seconds, and metres aside and ahead of where he is now. Null: it stands, or it doesn't come down within a second. */
+  lands(i: number) {
+    const { c, v, f, mean, std, end } = this.s,
+      m = this.mirror,
+      bit = m ? 1 - i : i,
+      a = Math.min(end[this.at | 0], Math.round(this.at)),
+      last = Math.min(end[a], a + 30);
+    if ((c[a] >> bit) & 1) return null;
+    let j = a,
+      x = 0,
+      z = 0,
+      w = 0;
+    for (; j < last && !((c[j] >> bit) & 1); j++) {
+      const p = (j === a ? 1 + a - this.at : 1) / 30 / 1024,
+        s = Math.sin(w),
+        k = Math.cos(w);
+      x += (v[j * 3] * k + v[j * 3 + 1] * s) * p;
+      z += (v[j * 3 + 1] * k - v[j * 3] * s) * p;
+      w += v[j * 3 + 2] * p;
+    }
+    if (j >= last) return null;
+    const o = j * D + bit * 3,
+      fx = mean[bit * 3] + (f[o] * std[bit * 3]) / 28,
+      fz = mean[bit * 3 + 2] + (f[o + 2] * std[bit * 3 + 2]) / 28;
+    x += fx * Math.cos(w) + fz * Math.sin(w);
+    z += fz * Math.cos(w) - fx * Math.sin(w);
+    return { t: (j - this.at) / 30 / Math.max(0.5, this.rate), x: (m ? -x : x) * this.stride, z: z * this.stride };
+  }
   /** One step of the game: he wants to go (x, z) metres a second and to look to `yaw`. Afterwards vx, vz and yaw say what he does. */
   drive(dt: number, x: number, z: number, yaw: number) {
     this.laid += (this.lay - this.laid) * (1 - Math.exp(-10 * dt));

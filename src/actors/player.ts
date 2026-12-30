@@ -17,6 +17,7 @@ import { Steps, ease as spring, steps, turn } from './steps';
 import { Sets } from './sets';
 import { Lead } from './lead';
 import { Leap } from './leap';
+import { Treads } from './treads';
 import { Way } from './way';
 import { Board, type Cabin, openDoor } from './board';
 import type { Closer } from '../fight/close';
@@ -1053,6 +1054,7 @@ export class Hero implements PlayerApi {
   /** A recording leads his feet and his place: he brakes until he stands, or plants a foot and runs back. Where he was going when it began. */
   private led: { x: number; z: number; /** how fast he came: the steps he brakes with sound like it */ v: number } | null = null;
   private readonly ways = new Way(() => this.g.physics);
+  private readonly treads = new Treads(() => this.g.physics);
   private hope = { x: 0, z: 0, yaw: 0 };
   /** The recording that leads him while he is calm, with room to run out. Null: the keys lead, as when he aims and fights. */
   private get calm() {
@@ -1074,13 +1076,15 @@ export class Hero implements PlayerApi {
     }
     if (v > 0) h.yaw = yaw;
     /* nobody runs through a room at full speed, unless he has to */ if (this.ways.room) v = Math.min(v, this.sprinting ? this.jog : 2.4);
+    const stairs = this.treads.pace(this.p, v);
+    if (stairs) v = stairs[0];
     const k = (v * (1 - this.stuck)) / S;
     h.x = Math.sin(yaw) * k;
     h.z = Math.cos(yaw) * k;
     this.ways.along(this.p, h, this.sprinting);
     if (Math.hypot(h.x, h.z) > 0.1) h.yaw = Math.atan2(h.x, h.z);
     const up = Math.min(0.8, Math.abs(this.slope));
-    T.lay = Math.min(this.ways.left(this.p, this.mx, this.mz, h), (1 - (this.slope > 0 ? 0.35 : 0.15) * up) / Math.hypot(1, up));
+    T.lay = Math.min(this.ways.left(this.p, this.mx, this.mz, h), (1 - (this.slope > 0 ? 0.35 : 0.15) * up) / Math.hypot(1, up), stairs ? stairs[1] : 1);
     T.yaw = this.yaw;
     T.drive(dt, h.x, h.z, h.yaw);
     this.yaw = T.yaw;
@@ -1452,6 +1456,7 @@ export class Hero implements PlayerApi {
         this.owe -= pay;
       } else this.owe = 0;
     }
+    this.treads.step(this.p, this.mx, this.mz, this.roams && this.ground, this.mx || this.mz ? -(this.gn.x * this.mx + this.gn.z * this.mz) / Math.hypot(this.mx, this.mz) / this.gn.y : 0, dt);
     const tight = this.room.free(this.p, this.hh, R, _w);
     if (tight) {
       this.p.add(tight.clampLength(0, 1.2 * dt));
@@ -1464,9 +1469,9 @@ export class Hero implements PlayerApi {
       v.x += car.x;
       v.z += car.z;
     }
-    this.kcc.computeColliderMovement(this.col, v, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, groups(G.PLAYER, SOLID | G.PROP | G.VEHICLE | G.FACE), pass);
-    let o = this.kcc.computedMovement();
-    if (this.ground && o.x * v.x + o.z * v.z < (v.x * v.x + v.z * v.z) * 0.6) {
+    /* on stairs he is carried along over the edges, at one speed; else he stops short at each of them */ const ride = this.treads.on && this.ground && Math.hypot(v.x, v.z) > 0.002 ? this.treads.rides(this.p, v.x, v.z, this.hh, R, this.col) : null;
+    let o = ride === null ? (this.kcc.computeColliderMovement(this.col, v, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, groups(G.PLAYER, SOLID | G.PROP | G.VEHICLE | G.FACE), pass), this.kcc.computedMovement()) : { x: v.x, y: ride, z: v.z };
+    if (ride === null && this.ground && o.x * v.x + o.z * v.z < (v.x * v.x + v.z * v.z) * 0.6) {
       /* the solver loses a step now and then on flat floors: once more without the push down (found by the train thread) */ v.y = 0;
       this.kcc.computeColliderMovement(this.col, v, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, groups(G.PLAYER, SOLID | G.PROP | G.VEHICLE | G.FACE), pass);
       o = this.kcc.computedMovement();
@@ -1485,7 +1490,7 @@ export class Hero implements PlayerApi {
       this.held += dt;
       this.vy = -3.1;
     } else this.held = 0;
-    const hit = this.kcc.computedGrounded() || this.held > 0.15 || (this.ground && block);
+    const hit = ride !== null || this.kcc.computedGrounded() || this.held > 0.15 || (this.ground && block);
     if (this.vy > 0 && o.y < this.vy * dt * 0.4) this.vy = 0;
     if (!this.ground) this.over.fallV = Math.max(this.over.fallV, Math.min(-this.vy, down));
     if (hit && this.vy <= 0) {
@@ -1816,6 +1821,7 @@ export class Hero implements PlayerApi {
     this.position.lerpVectors(this.pp, this.p, al);
     this.rise *= Math.exp(-13 * dt);
     this.position.y -= this.rise;
+    if (this.treads.w > 0 && this.ground) this.position.y += (this.treads.line(this.position.x, this.position.z) + 0.02 - this.position.y) * this.treads.w;
     this.lead.multiplyScalar(Math.exp(-13 * dt));
     this.position.x -= this.lead.x;
     this.position.z -= this.lead.z;
@@ -2276,8 +2282,10 @@ export class Hero implements PlayerApi {
       r.ikOn += (ik - r.ikOn) * e(12);
       if (r.ikOn > 0.02 || r.kneel + r.hunker > 0.05) {
         const s = Math.sin(this.yaw),
-          c = Math.cos(this.yaw);
-        for (let i = 0; i < 2; i++) {
+          c = Math.cos(this.yaw),
+          T = r.steps;
+        r.planned = T instanceof Leap && T.leading && this.treads.tread(r, T, this.root.position, this.yaw, dt);
+        for (let i = 0; i < 2 && !r.planned; i++) {
           r.bone(i ? 'R_Foot' : 'L_Foot', _v);
           const was = this.footAt[i],
             fx = dt > 0 ? (_v.x - was.x) / dt : 0,

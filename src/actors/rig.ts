@@ -217,6 +217,7 @@ export class Rig {
   /** the chest leans to his right, radians */ tilt = 0;
   /** feet: ground height under each foot relative to the root, and its normal in model space */
   ikOn = 0;
+  /** what `footY` and `footIn` say is where the feet are now, planned ahead on stairs: nothing is eased */ planned = false;
   footY = [0, 0];
   /** where a foot that has no ground goes instead, metres in the world from its place in the clip; `footOff`: how far it is by now */ footIn = [0, 1].map(() => ({ x: 0, z: 0 }));
   footOff = [0, 1].map(() => ({ x: 0, z: 0 }));
@@ -2042,8 +2043,9 @@ export class Rig {
     for (let i = 0; i < 2; i++) {
       const o = this.footOff[i],
         q = this.footIn[i];
-      o.x += (q.x - o.x) * e;
-      o.z += (q.z - o.z) * e;
+      const sure = this.planned ? 1 : e;
+      o.x += (q.x - o.x) * sure;
+      o.z += (q.z - o.z) * sure;
       off += Math.abs(o.x) + Math.abs(o.z);
       /* the hillside is followed at once, wherever the foot is in its step: eased, it hung 10 cm behind the ground on every way uphill. Only what sticks out of it, a stair, is eased */
       const n = this.footN[i],
@@ -2054,11 +2056,11 @@ export class Rig {
       steep = Math.max(steep, Math.hypot(g.x, g.z));
       const slope = g.x * this.mp[at] + g.z * this.mp[at + 2],
         to = (Math.max(-0.45, Math.min(0.45, this.footY[i])) - slope) * w;
-      g.y += (to - g.y) * (to > g.y ? 1 - Math.exp(-22 * dt) : e); /* up onto a stair quicker than down from it */
+      g.y += (to - g.y) * (this.planned ? 1 : to > g.y ? 1 - Math.exp(-22 * dt) : e); /* up onto a stair quicker than down from it */
       this.fy[i] = slope * W + g.y;
     }
     let want = Math.max(-0.4, Math.min(0, this.fy[0], this.fy[1]));
-    const go = smooth((this.speed - 0.6) / 1.2) * smooth(steep / 0.2);
+    const go = this.planned ? 1 : smooth((this.speed - 0.6) / 1.2) * smooth(steep / 0.2);
     if (want < -0.02 && go > 0) want += (-Math.max(this.lacks(0), this.lacks(1)) - want) * go;
     this.drop += (want - this.drop) * e;
     if (Math.abs(this.fy[0]) + Math.abs(this.fy[1]) + Math.abs(this.drop) + this.squat + off < 0.004) return;
