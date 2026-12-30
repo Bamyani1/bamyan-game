@@ -1,0 +1,37 @@
+{
+ "what": "Arman's head pictures again with clean skin. Same pictures, only the skin changes. Everything else has to stay in its place, because the pictures are laid on his 3D head",
+ "model": "as in second_hero/t4.json on a T4, or second_hero/views1.json on a strong card (Qwen-Image-Edit-2511, Apache 2.0). No angles add-on",
+ "angles_lora": false,
+ "size": "1200 x 1200 as the start picture; if the model needs multiples of 16, make 1200 = 75 x 16",
+ "seed": 11,
+ "save_as": "arman_head/clean/<name>.png, same frame as the start picture, no crop",
+ "order": "front first: look whether he is still the same man and whether nose, lips and eyes lie where they were. If his face changed, use the second prompt",
+ "pictures": [
+  {
+   "name": "front",
+   "start_picture": "arman_head/in/front.png",
+   "prompt": "Retouch only the skin of this man. He is 22 years old and healthy: clear, even, warm tan skin with fine natural pores and a soft natural shine, like a careful studio portrait. Remove all pits, scars, blotches, red and dark spots, dirt, scratches and dry patches on cheeks, nose, forehead and chin. Smooth the deep lines on the forehead to almost nothing. Clean lips in a natural rose brown without cracks. The jaw and cheeks are clean shaven without single dark hairs. Keep everything else exactly as in the picture: the same man, the same shape of the face, nose, lips, ears, jaw and eyes, the same look, the same hair, brows, moustache and short beard on the chin, the same head position, framing, light and plain grey background."
+  },
+  {
+   "name": "left34",
+   "start_picture": "arman_head/in/left34.png",
+   "prompt": "Retouch only the skin of this man. He is 22 years old and healthy: clear, even, warm tan skin with fine natural pores and a soft natural shine, like a careful studio portrait. Remove all pits, scars, blotches, red and dark spots, dirt, scratches and dry patches on cheeks, nose, forehead and chin. Smooth the deep lines on the forehead to almost nothing. Clean lips in a natural rose brown without cracks. The jaw and cheeks are clean shaven without single dark hairs. Keep everything else exactly as in the picture: the same man, the same shape of the face, nose, lips, ears, jaw and eyes, the same look, the same hair, brows, moustache and short beard on the chin, the same head position, framing, light and plain grey background."
+  },
+  {
+   "name": "left",
+   "start_picture": "arman_head/in/left.png",
+   "prompt": "Retouch only the skin of this man. He is 22 years old and healthy: clear, even, warm tan skin with fine natural pores and a soft natural shine, like a careful studio portrait. Remove all pits, scars, blotches, red and dark spots, dirt, scratches and dry patches on cheeks, nose, forehead and chin. Smooth the deep lines on the forehead to almost nothing. Clean lips in a natural rose brown without cracks. The jaw and cheeks are clean shaven without single dark hairs. Keep everything else exactly as in the picture: the same man, the same shape of the face, nose, lips, ears, jaw and eyes, the same look, the same hair, brows, moustache and short beard on the chin, the same head position, framing, light and plain grey background."
+  },
+  {
+   "name": "right34",
+   "start_picture": "arman_head/in/right34.png",
+   "prompt": "Retouch only the skin of this man. He is 22 years old and healthy: clear, even, warm tan skin with fine natural pores and a soft natural shine, like a careful studio portrait. Remove all pits, scars, blotches, red and dark spots, dirt, scratches and dry patches on cheeks, nose, forehead and chin. Smooth the deep lines on the forehead to almost nothing. Clean lips in a natural rose brown without cracks. The jaw and cheeks are clean shaven without single dark hairs. Keep everything else exactly as in the picture: the same man, the same shape of the face, nose, lips, ears, jaw and eyes, the same look, the same hair, brows, moustache and short beard on the chin, the same head position, framing, light and plain grey background."
+  },
+  {
+   "name": "right",
+   "start_picture": "arman_head/in/right.png",
+   "prompt": "Retouch only the skin of this man. He is 22 years old and healthy: clear, even, warm tan skin with fine natural pores and a soft natural shine, like a careful studio portrait. Remove all pits, scars, blotches, red and dark spots, dirt, scratches and dry patches on cheeks, nose, forehead and chin. Smooth the deep lines on the forehead to almost nothing. Clean lips in a natural rose brown without cracks. The jaw and cheeks are clean shaven without single dark hairs. Keep everything else exactly as in the picture: the same man, the same shape of the face, nose, lips, ears, jaw and eyes, the same look, the same hair, brows, moustache and short beard on the chin, the same head position, framing, light and plain grey background."
+  }
+ ],
+ "second_prompt": "Clean this man's skin: no pits, no scars, no blotches, no forehead lines, even warm tan. Change nothing else at all."
+}
