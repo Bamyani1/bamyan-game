@@ -131,14 +131,16 @@ export class Mirror {
       R = E.renderer,
       from = E.target,
       env = g.scene.environment;
-    if (!g.world.atLakes || !env || this.ice.value > 0.99) return;
+    E.lakes = g.world.atLakes ? this.scene : null;
+    if (!E.lakes || !env || this.ice.value > 0.99) return;
     const best = E.level === 'ultra',
       k = best ? 1 : 2,
       n = best ? 44 : 28,
       w = Math.ceil(from.width / k),
       h = Math.ceil(from.height / k),
       gone = this.last.of !== from || this.last.w !== from.width || this.last.h !== from.height;
-    if (gone && to[1].width > 1) return void this.out.uMir.value.set(to[1].width / from.width, to[1].height / from.height); /* for one picture the mirror stays as it was */
+    if (gone && to[1].width > 1)
+      return void this.out.uMir.value.set(to[1].width / from.width, to[1].height / from.height); /* for one picture the mirror stays as it was */
     if (gone) this.seen.value = 0;
     if (to[0].width !== w || to[0].height !== h) for (const t of to) t.setSize(w, h);
     if (this.mat.defines.STEPS !== n) {
