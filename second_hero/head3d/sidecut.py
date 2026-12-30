@@ -1,7 +1,0 @@
-"""The outline of the face in the side view: rows, x of the edge (brow and lashes left out). Writes side_line.npy (ordered points from the hairline to the throat)."""
-import cv2, numpy as np
-im = cv2.imread('/tmp/w/views/head_left_braid_t4.png').astype(np.float32); bg = cv2.GaussianBlur(im, (0, 0), 3); ref = np.array([cv2.blur(im[y:y + 1, 5:120], (1, 1)).reshape(-1, 3).mean(0) for y in range(im.shape[0])]); d = np.linalg.norm(cv2.GaussianBlur(im, (0, 0), 1.0) - ref[:, None], axis=2); m = (d > 42).astype(np.uint8)
-n, l, st, _ = cv2.connectedComponentsWithStats(m); m = (l == 1 + st[1:, 4].argmax()).astype(np.uint8); m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)); c = max(cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0], key=len)[:, 0].astype(float)
-i = np.argmin(np.hypot(*(c - [262, 270]).T)); j = np.argmin(np.hypot(*(c - [425, 770]).T)); a = c[i:j + 1] if i < j else np.r_[c[i:], c[:j + 1]]; b = np.r_[c[j:], c[:i + 1]] if i < j else c[j:i + 1]; q = a if a[:, 0].mean() < b[:, 0].mean() else b[::-1]
-q = q[~(((q[:, 1] > 352) & (q[:, 1] < 400)) | ((q[:, 1] > 404) & (q[:, 1] < 436)))]; s = np.r_[0, np.cumsum(np.hypot(*np.diff(q, axis=0).T))]; t = np.arange(0, s[-1], 2.0); q = np.stack([np.interp(t, s, cv2.GaussianBlur(q[:, k:k + 1], (1, 9), 2)[:, 0]) for k in (0, 1)], 1); np.save('side_line.npy', q); print(len(q), q[::25].round(0).tolist())
-o = im.astype(np.uint8).copy(); [cv2.circle(o, (int(round(x)), int(round(y))), 1, (0, 255, 0), -1) for x, y in q]; cv2.imwrite('/tmp/w/t4/sideline.png', o[230:790, 150:500])

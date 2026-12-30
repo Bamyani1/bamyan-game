@@ -1,3 +1,0 @@
-# fixshots.sh <fit> <port>: head together, then the four pictures that hairfix.py compares (small and quick)
-. /tmp/w/h3/env.sh; for n in col nor rough; do cp $1/face_$n.jpg $TEX/; done; python3 head/head3.py plait $1 /tmp/w/pageh/l 2>&1 | q | tail -1 | cut -c1-60; cd /home/user/bamyan-game
-SHOTS='[["f",0.0006,-0.0152,1.2775,1.6017,1500,1500,1.6025],["s",0,1.5,1.36,1.575,1500,1500,1.6045],["m",0,-0.77,1.36,1.575,1500,1500,1.6045],["b",0,3.1416,1.36,1.575,1500,1500,1.6045]]' GREY=1 ZOOM=2.863 timeout 100 node /tmp/w/h3/head/look6.mjs /tmp/w/h3/o $2 plait 2>&1 | tail -2; cd /tmp/w/h3/o; for k in f s m b; do mv plait_$k.jpg fix_$k.jpg; done

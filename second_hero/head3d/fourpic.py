@@ -1,4 +1,0 @@
-from PIL import Image
-L=Image.LANCZOS; W=Image.new('RGB',(2400,2400)); P=Image.open('/tmp/w/v2/pH2.png').convert('RGB').crop((150,50,874,774)).resize((1200,1200),L); W.paste(P,(0,0)); W.paste(Image.open('/tmp/w/h3/o/plait_f.jpg').resize((1200,1200),L),(1200,0)); E=Image.open('/tmp/w/t4/ears.jpg'); W.paste(E.resize((1200,800),L),(0,1200)); 
-for i,k in enumerate('mb'): W.paste(Image.open(f'/tmp/w/h3/o/fix_{k}.jpg').resize((600,600),L),(1200+i*600,1200))
-F=Image.open('/tmp/w/h3/o/plait_f.jpg'); n=F.size[0]; W.paste(P.crop((180,480,330,780)).resize((300,600),L),(1200,1800)); W.paste(F.crop((int(n*.15),int(n*.4),int(n*.275),int(n*.65))).resize((300,600),L),(1500,1800)); W.paste(P.crop((900,480,1050,780)).resize((300,600),L),(1800,1800)); W.paste(F.crop((int(n*.75),int(n*.4),int(n*.875),int(n*.65))).resize((300,600),L),(2100,1800)); W.save('/tmp/w/t4/four.jpg',quality=92)
