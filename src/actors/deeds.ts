@@ -21,7 +21,7 @@ const DEEDS: Deed[] = [
     on: (h) => h.boarding || !!h.reach.slide,
     end(h) {
       h.reach.unboard();
-      h.reach.slide = null;
+      h.reach.unslide();
     },
   },
   { name: 'takedown', rank: 3, on: (h) => !!h.reach.grab, end: (h) => h.reach.letDown() },

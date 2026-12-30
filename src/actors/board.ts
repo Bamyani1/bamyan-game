@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Rig } from './rig';
+import { rest, soft } from './look/glide';
 import { type Grip, type Way, moment, nearest, SPOT, turned } from './ways';
 
 /** What somebody has to know of a car to get in: all in its own space, metres. `side` 1 is its left. */
@@ -121,11 +122,9 @@ const GRIP: Record<Grip, number> = { handle: 0.8, edge: 0.55, inner: 0.55, post:
   /** seconds to slide a door open from outside, and from inside until he moves */ RAIL = 0.5,
   INNER = 0.36,
   /** moments before the end at which he sits at the latest, and at which he stands */ SEATED = 17,
-  STANDS = 22;
+  STANDS = 22,
+  /** seconds in which his own standing takes over from the movement made for the door */ FADE = 0.42;
 const X = V(),
-  P0 = V(),
-  F0 = V(),
-  N0 = V(),
   _m: number[] = [];
 
 /** Into a vehicle and out of it by its door: a recorded way (ways.ts), brought from the vehicle it was made for to this one. What he does outside keeps its place outside, what he does in the doorway goes with the doorway, and the seat is the seat.
@@ -147,6 +146,7 @@ export class Board {
     [V(), V(), V()],
   ];
   /** and at the start, because he does not stand just there */ private off = [V(), V(), V()];
+  /** he keeps the speed he comes with */ private came = [V(), V(), V()];
   private turn = 0;
   private settle = 0.3;
   private seat = V();
@@ -181,6 +181,7 @@ export class Board {
     readonly side: 1 | -1,
     spot: THREE.Vector3,
     yaw: number,
+    /** how fast hips and feet go now, in the world */ speeds: THREE.Vector3[] = [],
   ) {
     const s = side,
       W = (this.W = Board.way(c, out, r)!),
@@ -226,7 +227,7 @@ export class Board {
       .map(([hand, what, from, to]) => {
         if (what === 'handle' && edge) return { hand, what, from, to: edge[2] };
         if (what !== 'inner' || !edge) return { hand, what, from, to };
-        return out ? { hand, what, from, to: edge[3], slide: [to, edge[2]] } : { hand, what, from: edge[2], to, slide: [edge[3], from] };
+        return out ? { hand, what, from, to: edge[3], slide: [to, edge[2] + 7] } : { hand, what, from: edge[2], to, slide: [edge[3], from] };
       });
     this.sits = n - SEATED;
     const last = (n - 1) * SPOT.all,
@@ -256,7 +257,14 @@ export class Board {
     if (low) for (let f = 0; f < H![3] + 10; f++) this.duck[f] += low * smooth((f - H![2] + 7) / 7) * (1 - smooth((f - H![3]) / 9));
     // from where he is into the movement
     this.spot(0);
-    if (!out) this.p.forEach((v, i) => this.off[i].copy(here[i]).sub(v));
+    if (!out) {
+      q.copy(c.root.quaternion).invert();
+      this.p.forEach((v, i) => {
+        this.off[i].copy(here[i]).sub(v);
+        const j = i && s < 0 ? 3 - i : i;
+        if (speeds[j]) flat(this.came[i].copy(speeds[j]).applyQuaternion(q));
+      });
+    }
     this.turn = out ? wrap(yaw * s - W.at[(n - 1) * SPOT.all + SPOT.yaw]) : wrap(y0 - _m[SPOT.yaw]);
     const slides = c.rail && c.open(s) < 0.6;
     if (out) this.before = Math.max(this.before, slides ? INNER : 0);
@@ -309,6 +317,11 @@ export class Board {
     }
     return m;
   }
+  /** Adds what is left of the place he came from. */
+  private from(v: THREE.Vector3, i: number) {
+    const s = Math.min(1, this.t / this.settle);
+    return v.addScaledVector(this.off[i], 1 - soft(s)).addScaledVector(this.came[i], this.settle * rest(s));
+  }
   private get f() {
     return Math.max(0, Math.min(this.W.n - 1, (this.t - this.before) * RATE));
   }
@@ -334,6 +347,14 @@ export class Board {
   }
   /** Moments at which a hand first and last holds this. */ private when(g: Grip) {
     return this.W.holds.find((x) => x[1] === g);
+  }
+  /** This foot has got where he stands outside. */
+  private stands(i: number, f: number) {
+    const o = SPOT.feet[i],
+      A = this.W.at,
+      k = Math.floor(f) * SPOT.all + o,
+      z = (this.W.n - 1) * SPOT.all + o;
+    return Math.hypot(A[k] - A[z], A[k + 1] - A[z + 1], A[k + 2] - A[z + 2]) < 0.015;
   }
   /** What he wears on his back is still or again outside with him. */ get outside() {
     const m = moment(this.W, this.f, _m);
@@ -363,16 +384,16 @@ export class Board {
     if (c.door) {
       const open = out ? this.when('inner')![2] - 3 : this.when('handle')![2] + 1,
         shut = out ? this.when('push')![2] : this.when('inner')![2] + 1;
-      if (this.moved < 1 && f >= open && (out || f > open + 6 || r.palms[this.side > 0 ? 0 : 1].w > 0.7)) this.moved = (c.move(this.side, true), 1);
+      if (this.moved < 1 && f >= open && (f > open + 9 || r.there(this.side > 0 ? 0 : 1))) this.moved = (c.move(this.side, true), 1);
       if (this.moved < 2 && (f >= shut || this.gone)) this.moved = (c.move(this.side, false), 2);
     }
     if (c.rail) {
       if (this.moved < 1 && this.t >= (out ? 0.12 : this.before - RAIL + 0.2)) this.moved = (c.move(this.side, true), 1);
       if (this.moved === 1 && (f >= (out ? W.n - STANDS - 2 : this.sits + 2) || this.gone)) this.moved = (c.move(this.side, false), 2);
     }
-    if (out && this.did === 2 && (this.gone || f >= W.n - 6)) {
+    if (out && this.did === 2 && this.t >= this.dur) {
       this.did = 4;
-      r.stop(false, this.gone ? 0.2 : 0.4);
+      r.stop(false, FADE);
     }
     if (this.gone ? this.t > this.gone + 0.2 : f > W.n + (out ? 6 : 0) && this.t > this.dur) this.done = true;
     return this.t < this.dur;
@@ -388,7 +409,7 @@ export class Board {
       out = 1 - m[SPOT.share] - inside,
       yaw = s * (m[SPOT.yaw] + this.turn * (this.out ? smooth(1 - inside) : new_)),
       p = r.local('Pelvis', h).multiply(body.scale);
-    a.copy(this.p[0]).addScaledVector(this.off[0], new_);
+    this.from(a.copy(this.p[0]), 0);
     a.x -= 2 * (this.hips[2].x + this.W.ref.hip[0]) * x;
     a.y += 0.05 * Math.sin(Math.PI * x);
     a.x *= s;
@@ -414,19 +435,27 @@ export class Board {
     const { c, side: s, W, t } = this,
       f = this.f,
       n = W.n,
-      end = this.gone ? 1 - smooth((t - this.gone) / 0.2) : this.out ? 1 - smooth((f - n + 6) / 6) : 1,
+      /* outside his own feet go on from where they stand now */ mine = this.out && t >= this.dur,
+      still = mine && [0, 1].every((i) => this.stands(i, f)),
+      end = this.gone || (still && this.t > this.dur + FADE + 0.05) ? 0 : 1,
       new_ = 1 - smooth(t / this.settle);
     this.spot(f);
+    const k0 = Math.floor(f),
+      duck = this.duck[k0] + (this.duck[Math.min(n - 1, k0 + 1)] - this.duck[k0]) * (f - k0);
     if (t < this.dur) {
-      r.bend = this.duck[Math.round(f)];
-      r.pitch = r.roll = 0;
+      r.bend = duck;
+      r.pitch = r.roll = r.thrown = 0;
+    } else if (mine) {
+      r.bend = 0;
+      r.bow(duck);
     }
+    if (mine && end) r.plants = still ? 2 : 1;
     r.footK = this.out ? smooth(((t - this.before) * RATE) / 7) : 1 - smooth((f - this.sits) / 12);
     for (let j = 0; j < 2; j++) {
       const i = s > 0 ? j : 1 - j,
         x = this.slid((j === this.near) === this.out ? 0.03 : -0.03),
         o = this.off[j + 1];
-      a.copy(this.p[j + 1]).addScaledVector(o, new_);
+      this.from(a.copy(this.p[j + 1]), j + 1);
       a.y += 0.35 * Math.min(0.2, o.length()) * Math.sin(Math.PI * new_) + 0.05 * Math.sin(Math.PI * x);
       a.x -= 2 * (this.hips[2].x + W.ref.hip[0]) * x;
       a.x *= s;
@@ -436,47 +465,49 @@ export class Board {
     }
     for (let i = 0; i < 2; i++) {
       const P = r.palms[i],
-        me = (i === 0) === s > 0 ? 'L' : 'R';
-      let all = 0,
-        grip = 0;
-      P0.set(0, 0, 0);
-      F0.set(0, 0, 0);
-      N0.set(0, 0, 0);
-      const hold = (w: number, g: number, own = false) => {
-        if (w < 0.001) return;
-        if (!own) {
-          body.worldToLocal(c.root.localToWorld(h));
-          toBody(c.root, body, b.normalize());
-          toBody(c.root, body, a.normalize());
-          /* no further than the arm is long */ w *= 1 - smooth((h.distanceTo(r.local(i ? 'R_UpperArm' : 'L_UpperArm', X)) - 0.62 * r.bs) / 0.16);
-        }
-        P0.addScaledVector(own ? P.p : h, w);
-        F0.addScaledVector(own ? P.f : b, w);
-        N0.addScaledVector(own ? P.n : a, w);
-        all += w;
-        grip += g * w;
+        me = (i === 0) === s > 0 ? 'L' : 'R',
+        shoulder = r.local(i ? 'R_UpperArm' : 'L_UpperArm', X),
+        arm = 0.68 * r.bs;
+      let on: string | null = null;
+      const hold = (what: string, grip: number) => {
+        body.worldToLocal(c.root.localToWorld(h));
+        /* what is too far away he stretches for, if it is not hopeless */ if (h.distanceTo(shoulder) > (P.on === what ? 1.1 : 1) * r.bs) return;
+        on = what;
+        P.p.copy(h.sub(shoulder).clampLength(0, arm).add(shoulder));
+        P.f.copy(toBody(c.root, body, b.normalize()));
+        P.n.copy(toBody(c.root, body, a.normalize()));
+        P.grip = grip;
       };
-      if (wheel && this.out) hold(1 - smooth(((t - this.before) * RATE) / 6), 1, true);
+      const steers = () => {
+        on = 'wheel';
+        /* his palms are set to it already */ P.grip = 1;
+      };
+      if (wheel && this.out && (t - this.before) * RATE < 2) steers();
       if (c.rail) {
         const u = this.out ? t : t - this.before + RAIL,
-          q = this.out ? n - STANDS - 2 : this.sits + 2,
-          first = me === (this.out ? 'L' : 'R'),
-          w = first ? smooth(u / 0.18) * (1 - smooth((u - 0.4) / 0.15)) : smooth((f - q + 5) / 5) * (1 - smooth((f - q - 13) / 6));
-        if (w > 0.001) {
+          at = this.out ? n - STANDS - 2 : this.sits + 2,
+          first = me === (this.out ? 'L' : 'R');
+        if (first ? u > 0.02 && u < 0.5 : f > at - 9 && f < at + 16) {
           onRail(c, s, first !== this.out);
-          hold(w * end, GRIP.edge);
+          hold('rail', GRIP.edge);
         }
       }
-      let free = this.sits - 8;
+      let free = this.sits - 8,
+        busy = -9;
       for (const { hand, what, from, to, slide } of this.holds) {
         if (hand !== me) continue;
         if (what === 'wheel') {
-          if (wheel) hold(this.across ? smooth((this.slid(0) - 0.6) / 0.4) : smooth((f - free) / 10), 1, true);
+          if (wheel && (this.across ? this.slid(0) > 0.7 : f > free)) steers();
           continue;
         }
         free = Math.max(free, to + 1);
-        const w = Math.max(smooth((f - from + 6) / 6), what === 'handle' ? this.held : 0) * (1 - smooth((f - to) / 6)) * end;
-        if (w < 0.001) continue;
+        const shuts = what === 'inner' && !this.out && f > to && c.open(s) > 0.02;
+        if (shuts) free = f + 1;
+        if (this.gone || !((f >= Math.max(busy, from - (what === 'push' ? 14 : 10)) || (what === 'handle' && this.held > 0.3)) && (f <= to || shuts))) {
+          busy = to;
+          continue;
+        }
+        busy = to;
         if (c.door && what === 'handle') atDoor(c, s);
         else if (c.door && slide) {
           const k = clamp((f - slide[0]) / (slide[1] - slide[0]));
@@ -491,15 +522,10 @@ export class Board {
           b.set(-0.25 * s, 0.95, 0);
           a.set(-s, 0, 0.2);
         } else continue;
-        hold(w, GRIP[what]);
+        hold(what, GRIP[what]);
       }
-      if (all > 0.001) {
-        P.p.copy(P0).divideScalar(all);
-        P.f.copy(F0).normalize();
-        P.n.copy(N0).normalize();
-        P.grip = grip / all;
-      }
-      P.w = P.dir = Math.min(1, all);
+      P.on = this.done ? undefined : on;
+      P.w = P.dir = on ? 1 : 0;
     }
     r.elbows = wheel ? 0.55 * (this.out ? 0 : smooth((f - this.sits + 3) / 20)) : 0;
   }

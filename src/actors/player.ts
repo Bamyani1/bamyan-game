@@ -26,7 +26,7 @@ import { Mind } from './mind';
 import { Skid, slides } from './skid';
 import { Swim, swims } from './swim';
 import { Ski } from '../ski';
-import { clamp } from './view_math';
+import { clamp, spring as calm } from './view_math';
 import { surface } from './ground';
 import { Deeds } from './deeds';
 import { Lease } from './keeper';
@@ -61,7 +61,8 @@ interface Attack {
 }
 /** a dodge: seconds, and speed at its start in m/s */ const DODGE = 0.34,
   HOP = 6.6;
-const _v = new THREE.Vector3(),
+const _s = { v: 0 },
+  _v = new THREE.Vector3(),
   _e = new THREE.Vector3(),
   _w = new THREE.Vector3(),
   _slip = new THREE.Vector3(),
@@ -332,7 +333,7 @@ export class Hero implements PlayerApi {
     return {
       how: falls ? 'falls' : bends ? 'bends' : over ? 'climbs' : !own || this.posing ? 'led' : this.reach.load ? 'holds' : this.reach.bow > 0 ? 'low' : 'up',
       lean: crawls ? 2.6 : own && foot && !this.posing ? 1.02 : 1.7,
-      room: foot && !this.boarding && !this.board && !this.limp ? this.room : null,
+      room: foot && !this.boarding && !this.board && !this.reach.slide?.up && !this.limp ? this.room : null,
       arms: (own || falls) && foot && !this.posing && !this.arms?.now && !this.reach.load && this.reach.grip < 0.03 && !over,
       stands: !now && !crawls && foot && this.ground && !this.posing && !this.crouching && this.real < 0.1 && !this.hop && !this.over.hang,
       back: this.pack,
@@ -454,6 +455,7 @@ export class Hero implements PlayerApi {
     this.body.setTranslation({ x, y: this.p.y + this.hh + R, z }, true);
   }
   trail = new THREE.Vector3();
+  /** how fast that goes: he comes out of a car with the speed he has */ trailing = new THREE.Vector3();
   /** No punches while a ball or a tool is in play. */
   peaceful = false;
   /** He carries a rifle: no fists. While he aims he walks slowly and faces where the view looks. The rifle itself is in game/sangar. */ gun: {
@@ -628,7 +630,8 @@ export class Hero implements PlayerApi {
     this.rig?.jolt.still();
     this.knees.still();
     this.camera.release();
-    this.guide = this.reach.slide = null;
+    this.guide = null;
+    this.reach.unslide();
     this.teleport(x, z, yaw);
   }
 
@@ -640,6 +643,10 @@ export class Hero implements PlayerApi {
   /** The car has him: he can do nothing else. */ get boarding() {
     const B = this.board;
     return !!B && B.t < B.dur;
+  }
+  /** He swings himself into a saddle or out of it. */ get mounting() {
+    const S = this.reach.slide?.up;
+    return !!S && S.t < S.dur * 0.88;
   }
 
   // ---- damage and combat ----
@@ -1230,7 +1237,7 @@ export class Hero implements PlayerApi {
           : -(this.gn.x * sx + this.gn.z * sz) / (e * this.gn.y);
     }
     const up = this.reach.lift;
-    const free = this.state === 'foot' && !this.boarding && !this.busy && this.stun <= 0 && this.down <= 0 && !up;
+    const free = this.state === 'foot' && !this.boarding && !this.mounting && !this.busy && this.stun <= 0 && this.down <= 0 && !up;
     const m = free ? this.wish.m : 0;
     let ts = m * this.gait;
     ts *= this.slope > 0 ? 1 - Math.min(0.45, this.slope * 0.6) : 1 + Math.min(0.08, -this.slope * 0.15) - Math.min(0.35, Math.max(0, -this.slope - 0.3)) /* nobody runs down a steep slope at full speed */;
@@ -2038,8 +2045,8 @@ export class Hero implements PlayerApi {
       if (!this.board) r?.stop(undefined, this.reach.slide ? this.reach.slide.dur * 0.8 : 0.2);
       if (r) {
         r.handW[0] = r.handW[1] = r.footW[0] = r.footW[1] = 0;
-        if (!this.reach.slide?.was) r.palms[0].w = r.palms[1].w = 0;
-        r.bend = r.elbows = r.twist = this.reach.reach = r.palms[0].miss = r.palms[1].miss = 0;
+        if (!this.reach.slide?.up) r.palms[0].w = r.palms[1].w = 0;
+        r.bend = r.elbows = r.twist = r.thrown = r.rights = this.reach.reach = r.palms[0].miss = r.palms[1].miss = 0;
       }
       if (this.state === 'dead') {
         this.teleportSoft(_w.copy(this.position).add(_d.set(Math.cos(this.yaw) * 1.7, 0.3, -Math.sin(this.yaw) * 1.7)), this.yaw);
@@ -2082,9 +2089,13 @@ export class Hero implements PlayerApi {
       if (this.rig) this.rig.laps += ((this.sitting && this.sinkT <= 0 ? 1 : 0) - this.rig.laps) * (1 - Math.exp(-5 * dt));
       this.seat += ((this.sitting === 'sit_ground' ? 0.035 : 0) - this.seat) * (1 - Math.exp(-4 * dt));
       this.root.position.y += this.swim.lift - this.seat;
-      if (this.trail.lengthSq() > 1e-6) {
+      if (this.trail.lengthSq() + this.trailing.lengthSq() > 1e-6) {
+        for (const k of ['x', 'y', 'z'] as const) {
+          _s.v = this.trailing[k];
+          this.trail[k] = calm(this.trail[k], _s, 0, 0.22, dt);
+          this.trailing[k] = _s.v;
+        }
         this.root.position.add(this.trail);
-        this.trail.multiplyScalar(Math.exp(-7 * dt));
       }
       this.root.rotation.set(this.swim.lean, this.yaw, 0, 'YXZ');
       this.ski.place(this.root);
@@ -2099,8 +2110,7 @@ export class Hero implements PlayerApi {
     }
     if (this.board && r && dt > 0) this.reach.aboardStep(this.board, dt, r);
     else if (this.reach.slide) this.reach.blend(this.reach.slide, dt);
-    this.reach.seenP.copy(this.root.position);
-    this.reach.seenQ.copy(this.root.quaternion);
+    this.reach.saw(dt);
     if (dt > 0) {
       this.deeds.step(dt);
       this.reach.keep(this.deeds.now === 'fall', this.state === 'foot' && this.ground && this.down <= 0 && this.stun <= 0 && !this.limp && !this.busy, dt);
@@ -2254,7 +2264,7 @@ export class Hero implements PlayerApi {
         !!this.atk;
       r.busy += ((act ? 1 : 0) - r.busy) * e(act ? 14 : 5);
     }
-    r.heading = (this.riding && !this.boarding) || this.mount || this.roped || this.ski.on ? null : this.yaw;
+    r.heading = (this.riding && !this.boarding && !this.reach.slide?.up) || this.mount || this.roped || this.ski.on ? null : this.yaw;
     this.skid.show(dt, r);
     this.swim.show(dt, r);
     r.tilt += (this.lean - r.tilt) * e(30);
@@ -2404,7 +2414,9 @@ export class Hero implements PlayerApi {
       s.free =
         this.ready && this.ground && !this.reach.letGo && !this.posing && this.reach.grip < 0.03 && this.dodge <= 0 && !this.mount && cam.mode !== 'photo';
       s.strain = this.atk || this.over.vault || this.over.hang || this.reach.lift ? 1 : 0;
-      s.reach = this.riding ? 0.8 : 1.15 - Math.min(0.65, this.real * 0.1);
+      s.reach = this.riding ? (s.drives < -0.6 ? 1.35 : 0.8) : 1.15 - Math.min(0.65, this.real * 0.1);
+      s.drives = this.riding ? (this.vehicle?.speed ?? 0) : 0;
+      s.turns = this.riding ? ((this.vehicle as unknown as { yawRate?: number } | null)?.yawRate ?? 0) : 0;
       s.way = this.wish.m > 0.2 ? Math.atan2(this.wish.x, this.wish.z) : this.yaw;
       s.low = this.crouching && this.ground && this.state === 'foot' && !this.kneeling && !this.fours;
       s.voice = this.voice;
@@ -2450,6 +2462,7 @@ export class Hero implements PlayerApi {
     }
     this.ski.pose(r, dt);
     r.update(dt);
+    this.reach.felt(r, dt);
     this.ski.posed(r, dt);
     this.posed?.(r);
     for (const l of this.lays) if (l.on) l.posed?.(r);

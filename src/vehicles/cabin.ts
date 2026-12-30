@@ -9,9 +9,13 @@ const X = new THREE.Vector3(1, 0, 0),
   p = new THREE.Vector3(),
   q = new THREE.Vector3(),
   e = new THREE.Vector3(),
-  n = new THREE.Vector3();
+  n = new THREE.Vector3(),
+  n_ = new THREE.Vector3(),
+  qi = new THREE.Quaternion();
+/** Never more than `most`, and softly up to there. */
+const soften = (x: number, most: number) => most * Math.tanh(x / most);
 /** Where a hand rests: angle on the rim above the horizontal, and how far it may be taken along before it grips anew. */
-const HOME = 0.32,
+const HOME = 0.02,
   UP = 1.05,
   DOWN = -0.62;
 /** A point on the rim. i: 0 left, 1 right. a: angle above the horizontal, on that hand's side. */
@@ -74,26 +78,45 @@ export class Hands {
     r.handW[0] = r.handW[1] = 0;
   }
 }
-/** People in a car are thrown a little to the outside of a bend, forward when it brakes and back when it pulls away; they settle with a small swing. Metres sideways and lengthways at one metre above the seat. */
+/** People in a car are weights on springs: a bend throws them to the outside, the brakes forward, a bump up and down again, and on a slope they right themselves by half. Followed in the world, so every hole in the road counts. Metres at one metre above the seat. */
 export class Sway {
   x = 0;
   z = 0;
-  private vx = 0;
-  private vz = 0;
-  private v0 = 0;
-  private az = 0;
-  update(dt: number, speed: number, yawRate: number, snug = 1) {
+  /** up out of the seat */ y = 0;
+  private at = new THREE.Vector3();
+  private v = new THREE.Vector3();
+  private was = new THREE.Vector3();
+  private seat = new THREE.Vector3();
+  private known = false;
+  update(dt: number, car: THREE.Object3D, s: [number, number, number], snug = 1) {
     if (dt <= 0) return;
-    dt = Math.min(dt, 0.05);
-    const acc = clamp((speed - this.v0) / dt, -14, 14);
-    this.v0 = speed;
-    this.az += (acc - this.az) * Math.min(1, dt * 12);
-    const tx = clamp(-speed * yawRate, -9, 9) * 0.017 * snug,
-      tz = clamp(-this.az, -5, 9) * 0.016 * snug;
-    this.vx += ((tx - this.x) * 60 - this.vx * 9) * dt;
-    this.vz += ((tz - this.z) * 60 - this.vz * 9) * dt;
-    this.x = clamp(this.x + this.vx * dt, -0.2, 0.2);
-    this.z = clamp(this.z + this.vz * dt, -0.12, 0.2);
+    const T = p.set(s[0], s[1] + 0.55, s[2]).applyQuaternion(car.quaternion).add(car.position);
+    this.seat.set(s[0], s[1], s[2]).applyQuaternion(car.quaternion).add(car.position);
+    /* half upright, whatever the car stands on */ T.x += (this.seat.x - T.x) * 0.5;
+    T.z += (this.seat.z - T.z) * 0.5;
+    if (!this.known || T.distanceToSquared(this.was) > 9) {
+      this.at.copy(T);
+      this.v.set(0, 0, 0);
+      this.known = true;
+      this.was.copy(T);
+      return;
+    }
+    const n = Math.max(1, Math.ceil(dt / 0.009)),
+      h = Math.min(dt, 0.06) / n;
+    e.subVectors(T, this.was).divideScalar(dt);
+    for (let i = 1; i <= n; i++) {
+      q.lerpVectors(this.was, T, i / n).sub(this.at);
+      n_.subVectors(e, this.v);
+      this.v.x += (q.x * 62 + n_.x * 9) * h;
+      this.v.z += (q.z * 62 + n_.z * 9) * h;
+      this.v.y += (q.y * 420 + n_.y * 15) * h;
+      this.at.addScaledVector(this.v, h);
+    }
+    this.was.copy(T);
+    q.subVectors(this.at, T).applyQuaternion(qi.copy(car.quaternion).invert());
+    this.x = soften(q.x * snug, 0.2);
+    this.z = q.z < 0 ? soften(q.z * snug, 0.1) : soften(q.z * snug, 0.2);
+    this.y = soften(q.y, 0.04);
   }
   /** Leans a figure whose origin is its seat: what is higher moves further, the legs stay. */
   lean(m: THREE.Matrix4, s: [number, number, number]) {

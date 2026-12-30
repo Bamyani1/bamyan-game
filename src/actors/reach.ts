@@ -3,8 +3,10 @@ import * as THREE from 'three';
 import { SOLID } from '../core/physics';
 import type { Vehicle } from '../core/types';
 import { Board, type Cabin } from './board';
+import { spring } from './view_math';
 import { Hold } from './hold';
 import { BRISK, DOWN_WITH, LIFTED, LOADS, LOW, row, UP_WITH, when } from './look/loads';
+import { Astride, type Bike, fist } from './astride';
 import type { Person } from './person';
 import type { Hero } from './player';
 import type { Rig } from './rig';
@@ -16,7 +18,9 @@ const V = () => new THREE.Vector3(),
     return x * x * (3 - 2 * x);
   },
   part = (u: number, a: number, b: number) => ease((u - a) / (b - a));
-const _a = V(),
+const _s = { v: 0 },
+  _e = new THREE.Euler(),
+  _a = V(),
   _b = V(),
   _c = V(),
   _q = new THREE.Quaternion(),
@@ -325,16 +329,6 @@ export class Push {
 }
 
 /** What a two-wheeler tells its rider, vehicle space. */
-interface Bike {
-  look?: string;
-  cabin?(): unknown;
-  /** how far beside it he stands */ wide?: number;
-  foot?: number;
-  steer?: number;
-  handAt?(i: number, out: THREE.Vector3): THREE.Vector3 | null;
-  footAt?(i: number, out: THREE.Vector3): THREE.Vector3 | null;
-  barTurn?(d: THREE.Vector3): THREE.Vector3;
-}
 /** What he takes hold of and sits on: loads, doors, cars, saddles, a man from behind, the ground under him. It knows the hero; the words others call stay on him. */
 export class Reach {
   constructor(private h: Hero) {}
@@ -442,8 +436,8 @@ export class Reach {
     if (!c || !r || !Board.way(c, !!to, r)) return false;
     on.root.updateWorldMatrix(true, false);
     this.unboard();
-    this.slide = null;
-    this.h.board = new Board(c, !!to, r, this.h.root, side, to ? on.root.worldToLocal(_v.copy(to)) : _v.set(0, 0, 0), turn);
+    this.unslide();
+    this.h.board = new Board(c, !!to, r, this.h.root, side, to ? on.root.worldToLocal(_v.copy(to)) : _v.set(0, 0, 0), turn, this.ends.map((o) => o.v));
     this.h.board.held = to ? 0 : this.grip;
     this.grip = 0;
     this.boardOn = on;
@@ -457,6 +451,7 @@ export class Reach {
     if (!r) return;
     r.still = false;
     r.footK = 0;
+    for (const p of r.palms) p.on = undefined;
     if (!left) return;
     r.footW[0] = r.footW[1] = r.palms[0].w = r.palms[1].w = 0;
     r.bend = r.elbows = 0;
@@ -472,8 +467,18 @@ export class Reach {
     } else if (r.still) {
       r.still = false;
       if (B.out) {
-        this.h.trail.copy(this.seenP).sub(this.h.root.position);
-        this.h.root.position.copy(this.seenP);
+        /* on with the speed the car gave him, then into his own place */ this.h.trailing.copy(this.seenV);
+        this.h.trail.copy(this.seenP).addScaledVector(this.seenV, dt).sub(this.h.root.position);
+        this.h.root.position.add(this.h.trail);
+        /* and he looks where he looks */ this.h.yaw = _e.setFromQuaternion(this.seenQ, 'YXZ').y;
+        this.h.root.rotation.set(0, this.h.yaw, 0, 'YXZ');
+      } else {
+        const on = this.boardOn!,
+          back = _q.copy(on.root.quaternion).invert();
+        this.slip.copy(this.seenP).addScaledVector(this.seenV, dt).sub(this.h.root.position).applyQuaternion(back);
+        this.slips.copy(this.seenV).applyQuaternion(back);
+        this.askew = _e.setFromQuaternion(back.multiply(this.seenQ), 'YXZ').y;
+        this.sit(on, 0);
       }
     } else if (B.out && this.h.wish.m > 0.2) B.leave();
   }
@@ -576,9 +581,26 @@ export class Reach {
     on: Vehicle;
     out: boolean;
     low: boolean;
-    /** where feet and hands were, in the vehicle's space */ was: THREE.Vector3[] | null;
+    /** the way into a saddle or out of it */ up: Astride | null;
   } | null = null;
   seenP = new THREE.Vector3();
+  private seenV = new THREE.Vector3();
+  /** hips and feet in the world, and how fast they go: a car takes him over with that */ private ends = (['Pelvis', 'L_Foot', 'R_Foot'] as const).map((k) => ({ k, p: new THREE.Vector3(), v: new THREE.Vector3() }));
+  felt(r: Rig, dt: number) {
+    if (this.h.riding || dt <= 0) return;
+    for (const o of this.ends) {
+      r.bone(o.k, _d);
+      o.v.subVectors(_d, o.p).divideScalar(dt).clampLength(0, 4);
+      o.p.copy(_d);
+    }
+  }
+  /** Where his body is in this picture. */
+  saw(dt: number) {
+    const o = this.h.root;
+    if (dt > 0) this.seenV.subVectors(o.position, this.seenP).divideScalar(dt).clampLength(0, 2);
+    this.seenP.copy(o.position);
+    this.seenQ.copy(o.quaternion);
+  }
   seenQ = new THREE.Quaternion();
   grip = 0;
   gripOn: Cabin | null = null;
@@ -586,29 +608,39 @@ export class Reach {
   /** From where he is now into the seat, or out of it, in this many seconds. Called just before he changes. */
   glide(on: Vehicle, dur: number, low: boolean) {
     const r = this.h.rig,
-      was = !low && r ? (['L_Foot', 'R_Foot', 'L_Hand', 'R_Hand'] as const).map((k) => on.root.worldToLocal(r.bone(k, new THREE.Vector3()))) : null;
+      out = this.h.vehicle === on;
+    let up: Astride | null = null;
+    if (!low && r) {
+      if (out) for (const o of this.ends) r.bone(o.k, o.p);
+      const seat = on.root.worldToLocal((on.root.getObjectByName('seat') ?? on.root).getWorldPosition(new THREE.Vector3())),
+        side = Math.sign(on.root.worldToLocal(_w.copy(this.h.root.position)).x) || 1;
+      up = new Astride(on as unknown as Bike, out, side, this.h.root, r, this.ends, seat);
+      dur = up.dur;
+    }
     this.slide = {
       t: 0,
       dur,
       on,
       low,
-      was,
-      out: this.h.vehicle === on,
+      up,
+      out,
       p: on.root.worldToLocal(this.seenP.clone()),
       q: on.root.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(this.seenQ),
     };
   }
   /** Under a roof the head goes down before the body goes in, and comes up after it is out. */
+  unslide() {
+    if (this.h.rig) this.slide?.up?.done(this.h.rig);
+    this.slide = null;
+  }
   blend(s: NonNullable<Reach['slide']>, dt: number) {
-    s.t += dt / s.dur;
-    if (s.t >= 1) {
-      this.slide = null;
-      if (s.was && s.out && this.h.rig) {
-        const r = this.h.rig;
-        r.footW[0] = r.footW[1] = r.palms[0].w = r.palms[1].w = 0;
-      }
-      return;
+    if (s.up && this.h.rig) {
+      if (s.out && !s.up.t) s.up.leaves(Math.sign(s.on.root.worldToLocal(_w.copy(this.h.position)).x) || 1);
+      if (s.up.step(dt, this.h.root, this.h.rig)) return;
+      return this.unslide();
     }
+    s.t += dt / s.dur;
+    if (s.t >= 1) return void (this.slide = null);
     const t = s.t,
       over = ease(s.low ? (s.out ? Math.min(1, t / 0.8) : Math.max(0, (t - 0.15) / 0.85)) : t),
       up = ease(s.low ? (s.out ? Math.max(0, (t - 0.3) / 0.7) : Math.min(1, t / 0.7)) : t);
@@ -618,58 +650,13 @@ export class Reach {
     o.position.set(_v.x + (o.position.x - _v.x) * over, _v.y + (o.position.y - _v.y) * up, _v.z + (o.position.z - _v.z) * over);
     o.quaternion.copy(_q.slerp(o.quaternion, over));
     o.updateMatrixWorld();
-    if (s.was && this.h.rig) this.astraddle(s, this.h.rig);
-    else if (!s.out && this.h.rig)
+    if (!s.out && this.h.rig)
       for (const w of [this.h.rig.handW, this.h.rig.footW]) {
         w[0] *= over;
         w[1] *= over;
       }
   }
 
-  /** On or off a two-wheeler: one foot stays on the ground beside it, the other leg swings over the back of the saddle, the hands stay with the bars. */
-  private astraddle(s: NonNullable<Reach['slide']>, r: Rig) {
-    const B = s.on as unknown as Bike,
-      t = Math.min(1, s.t),
-      c = s.was!,
-      side = s.out ? (this.h.root.position.x === 0 ? 1 : Math.sign(s.on.root.worldToLocal(_w.copy(this.h.position)).x) || 1) : Math.sign(s.p.x) || 1;
-    const near = side > 0 ? 0 : 1;
-    for (let i = 0; i < 2; i++) {
-      const u =
-          i === near
-            ? ease(Math.max(0, Math.min(1, s.out ? t / 0.35 : (t - 0.6) / 0.4)))
-            : ease(Math.max(0, Math.min(1, s.out ? (t - 0.12) / 0.8 : (t - 0.08) / 0.72))),
-        a = _v.copy(c[i]),
-        b = _d;
-      if (s.out) {
-        b.set(side * (B.wide ?? 0.62) + (i ? -0.1 : 0.1), 0.1, c[i].z * 0.3 - 0.2);
-        s.on.root.localToWorld(b);
-        b.y = this.h.position.y + 0.1;
-        s.on.root.worldToLocal(b);
-      } else if (!B.footAt?.(i, b)) continue;
-      if (!s.out && i === near)
-        a.y += (0.1 - a.y) * ease(Math.min(1, t / 0.16)); /* he may have been in the middle of a step: this foot comes down and carries him */
-      const o = r.footT[i],
-        arch = Math.sin(Math.PI * u);
-      o.lerpVectors(a, b, u);
-      if (i !== near) {
-        r.bow(0.62 * arch);
-        /* chest down over the tank while the leg goes round */ o.y += Math.max(0, 1.02 - (a.y + b.y) / 2) * arch;
-        o.z -= (B.look === 'cargo' ? 0.05 : 0.62) * arch; /* a box stands behind that saddle: the knee goes over it */
-      } else o.y += 0.07 * arch;
-      s.on.root.localToWorld(o);
-      this.h.root.worldToLocal(o);
-      r.footW[i] = s.out ? 1 - ease(Math.max(0, (t - 0.8) / 0.2)) : 1;
-      const p = r.palms[i],
-        g = ease(Math.min(1, t / 0.45));
-      if (s.out) {
-        if (B.handAt?.(i, _d)) {
-          s.on.root.localToWorld(_d);
-          this.h.root.worldToLocal(p.p.copy(_d));
-          p.w = i === near ? 1 - ease(Math.min(1, t / 0.75)) : 1 - g;
-        } else p.w = 0;
-      } else p.w *= g;
-    }
-  }
   /** the hand on a door */ atDoor = new Push();
   /** Out of the slide: on at a run when he is asked to, else he stays low. */
   getOn(up = this.h.g.input.down('ShiftLeft') && this.h.wish.m > 0.4) {
@@ -707,6 +694,10 @@ export class Reach {
     this.rests = true;
   }
   seat: THREE.Object3D | null = null;
+  /** what is left of the last way into the seat, in the space of the car, and how fast it goes */ private slip = new THREE.Vector3();
+  private slips = new THREE.Vector3();
+  /** and how far he still sits turned to the door */ private askew = 0;
+  private skews = { v: 0 };
   /** the car leans his body, vehicles/cabin.ts */ sways = false;
   /** Puts the hips on the seat and the hands on the wheel. */
   sit(v: Vehicle, dt: number) {
@@ -715,6 +706,8 @@ export class Reach {
     o.getWorldPosition(this.h.root.position);
     v.root.getWorldQuaternion(this.h.root.quaternion);
     if (!r) return;
+    this.askew = Math.abs(this.askew) < 1e-4 ? 0 : spring(this.askew, this.skews, 0, 0.3, dt);
+    if (this.askew) this.h.root.quaternion.multiply(_q.setFromAxisAngle(UP, this.askew));
     const hip = r.local('Pelvis', _v);
     const low = v.kind === 'motorbike' || v.kind === 'zarang' || v.kind === 'truck' ? 0 : Math.max(0, r.local('Head', _d).y - hip.y - 0.5);
     /* tall people slide down so the head clears the roof */ const y = (hip.y > 0.05 ? hip.y : 0.5) + low,
@@ -724,10 +717,20 @@ export class Reach {
       this.h.root.position.add(_d.set(0.05 * f, -0.035 * f, 0).applyQuaternion(this.h.root.quaternion));
     }
     this.h.root.position.sub(_w.set(hip.x, y - 0.1 + (this.seat ? 0 : -0.55), hip.z).applyQuaternion(this.h.root.quaternion));
+    if (this.slip.lengthSq() + this.slips.lengthSq() > 1e-7) {
+      for (const k of ['x', 'y', 'z'] as const) {
+        _s.v = this.slips[k];
+        this.slip[k] = spring(this.slip[k], _s, 0, 0.25, dt);
+        this.slips[k] = _s.v;
+      }
+      this.h.root.position.add(_d.copy(this.slip).applyQuaternion(v.root.quaternion));
+    }
+    /* a bump lifts him out of the seat */ this.h.root.position.y += (v as unknown as { sway?: { y: number } }).sway?.y ?? 0;
     this.h.root.updateMatrixWorld();
     const w = (v as unknown as { model?: { wheel?: { pos: THREE.Vector3; axis: THREE.Vector3 } | null } }).model?.wheel,
       bike = v.kind === 'motorbike' || v.kind === 'zarang';
     this.sways = !!w && !bike;
+    r.thrown = r.rights = 0;
     if (this.sways)
       (v as unknown as { hold(r: Rig, root: THREE.Object3D, dt: number): void }).hold(r, this.h.root, dt); /* hands on the wheel: vehicles/cabin.ts */
     else {
@@ -754,23 +757,14 @@ export class Reach {
     this.reach = Math.max(0, Math.min(0.35, this.reach + (far > 0.02 ? Math.min(2.5, far * 25) : -0.3) * dt));
     /* full lock: he leans after the grip */ r.elbows = push ? 0.75 : 0.9;
     r.twist = (B.steer ?? 0) * (push ? 0.7 : 0.4);
-    r.bend = (push ? 0.3 : 0.12) + this.reach;
+    r.bend = (push ? 0.3 : 0.12) + this.reach + 0.9 * ((v as unknown as { sway?: { z: number } }).sway?.z ?? 0);
+    r.rights = -0.75 * Math.asin(clamp(_d.set(1, 0, 0).applyQuaternion(v.root.quaternion).y, -1, 1));
     for (let i = 0; i < 2; i++) {
-      const o = r.palms[i],
-        x = i ? -1 : 1;
+      const o = r.palms[i];
       if (B.handAt?.(i, _d)) {
         v.root.localToWorld(_d);
         this.h.root.worldToLocal(o.p.copy(_d));
-        if (push) {
-          o.f.set(x * 0.3, -0.5, 0.8);
-          o.n.set(-x * 0.55, -0.8, -0.3);
-        } else {
-          o.f.set(x * 0.12, -0.3, 0.94);
-          o.n.set(0, -0.95, -0.3);
-        }
-        B.barTurn?.(o.f);
-        B.barTurn?.(o.n);
-        o.f.normalize();
+        fist(B, i, o);
         o.w = o.dir = o.grip = 1;
       } else o.w = 0;
       if (B.footAt?.(i, _d)) {

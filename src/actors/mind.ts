@@ -186,6 +186,8 @@ export interface Self {
   /** seconds since he was hurt */ hurtT: number;
   /** dead, or in an action that owns the whole body */ off: boolean;
   riding: boolean;
+  /** how fast what he drives goes, back below 0, and how fast it turns to the left, radians */ drives: number;
+  turns: number;
   /** a scene has the camera */ cine: boolean;
   /** the opponent he has locked on, the thing he can use */ lock: THREE.Vector3 | null;
   use: THREE.Vector3 | null;
@@ -269,6 +271,8 @@ export class Mind {
     hurtT: 9,
     off: false,
     riding: false,
+    drives: 0,
+    turns: 0,
     cine: false,
     lock: null,
     use: null,
@@ -535,6 +539,12 @@ export class Mind {
           to = wrap(s.way - s.yaw);
         ty += ((Math.abs(to) > 2.4 ? 0 : clamp(to, -0.4, 0.4)) - ty) * go;
         tp *= 1 - 0.6 * go;
+        if (s.riding && !s.aim) {
+          /* at the wheel he looks where he will be in a second; backwards over his shoulder */ const back = s.drives < -0.6,
+            on = back ? 1 : 0.75 * clamp(Math.abs(s.drives) / 5);
+          ty += ((back ? -s.reach : clamp(s.turns * 0.9, -0.7, 0.7)) - ty) * on;
+          tp *= 1 - 0.7 * on;
+        }
         // nothing to look at: the eyes wander, more when he stands
         if (!s.aim && (this.idleT -= dt) < 0) {
           const away = this.iy === 0 && this.ip === 0;

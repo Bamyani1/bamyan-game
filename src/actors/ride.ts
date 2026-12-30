@@ -6,7 +6,7 @@ import type { Person } from './person';
 /** What this has to know of a car: vehicles/car.ts. */
 interface Car extends Vehicle {
   model: { hw: number; hl: number };
-  sway: { x: number; z: number };
+  sway: { x: number; y: number; z: number };
   cabin?(k: number): Cabin | null;
   way?(k: number): number | null;
 }
@@ -259,7 +259,9 @@ export class Ride {
     } else {
       this.hold();
       r.heading = null;
-      r.roll = car.sway.x * -0.8;
+      r.roll = 0;
+      r.thrown = car.sway.x * -1.1;
+      p.root.position.y += car.sway.y;
       r.bend = car.sway.z * 0.8;
       if (this.leave && !p.down) this.ready();
     }

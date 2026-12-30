@@ -24,6 +24,7 @@ export * from './look/build';
 import { type Clip, type Cloth, type MeshDef, type CharDef, FPS, HIPS, SETTLE, type Library } from './look/library';
 import { LIFTED, LOADS, PICKS } from './look/loads';
 import { reaching } from './look/reach';
+import { Glide } from './look/glide';
 export * from './look/library';
 
 const _v = new THREE.Vector3(),
@@ -131,6 +132,9 @@ export interface Palm {
   /** how far a target is cut back while the body still turns to it */ held: number;
   /** where the elbow points, when it must not find its own way */ elbow?: THREE.Vector3;
   /** 0..1 chest, shoulder and elbow go with the hand: look/reach.ts */ body?: number;
+  /** What it holds, null: nothing. Set, the hand finds its own soft way from one to the next and `w` is not asked: look/glide.ts */ on?: string | null;
+  /** how the hand itself is turned, instead of `f` and `n`, and how much fingers and elbow go along if not `w` */ turn?: THREE.Quaternion;
+  hold?: number;
 }
 const REST = [new THREE.Vector3(0.62, -0.25, -0.74), new THREE.Vector3(-0.62, -0.25, -0.74), new THREE.Vector3(0.4, -0.75, -0.5)];
 /** where his wrists lie, metres from the raised knee: to his left, up, ahead */ const LAP = [
@@ -219,6 +223,8 @@ export class Rig {
   lookPitch = 0;
   aimPitch = 0;
   /** the chest leans to his right, radians */ tilt = 0;
+  /** the seat he sits on throws him to that side: his eyes stay level */ thrown = 0;
+  /** what he sits on leans, and he holds his head against it, radians */ rights = 0;
   /** feet: ground height under each foot relative to the root, and its normal in model space */
   ikOn = 0;
   /** what `footY` and `footIn` say is where the feet are now, planned ahead on stairs: nothing is eased */ planned = false;
@@ -1269,10 +1275,12 @@ export class Rig {
     if (T && !coarse && this.own > 0.01) this.loosely(v);
     if (this.atEase) this.rests(dt, v);
     this.bearing(dt, T);
+    const his = this.palms.map((_, i) => this.glides(i, real));
     for (let i = 0; i < 2; i++)
       if (this.palms[i].body && this.palms[i].w > 0.01) this.along(i);
       else for (const o of this.goes[i]) o.set(0, 0, 0);
     for (let i = 0; i < 2; i++) if (this.palms[i].w > 0.01) this.touch(i);
+    for (let i = 0; i < 2; i++) this.glided(i, his[i], real);
     this.limp?.(dt);
     this.limits?.check(real);
     if (!coarse && this.lod < 1) live(this, dt);
@@ -1439,15 +1447,15 @@ export class Rig {
       );
       this.mod(`${s}_Calf` as KeyBone, on ? qa.setFromAxisAngle(X, swing(t, 0.75, 0.1)) : qa.identity());
     }
-    if (Math.abs(this.tilt) > 1e-4) {
-      for (const [k, w] of [
-        ['Spine', 0.45],
-        ['Spine1', 0.35],
-        ['Spine2', 0.2],
-        ['Neck', -0.25],
-        ['Head', -0.25],
+    if (Math.abs(this.tilt) + Math.abs(this.thrown) + Math.abs(this.rights) > 1e-4) {
+      for (const [k, w, t, l] of [
+        ['Spine', 0.45, 0.45, 0.1],
+        ['Spine1', 0.35, 0.35, 0.05],
+        ['Spine2', 0.2, 0.2, 0.05],
+        ['Neck', -0.25, -0.4, 0.35],
+        ['Head', -0.25, -0.45, 0.45],
       ] as const)
-        this.give(k, qb.setFromAxisAngle(Z, this.tilt * w));
+        this.give(k, qb.setFromAxisAngle(Z, this.tilt * w + this.thrown * t + this.rights * l));
     }
     this.jolt.bend(this.give);
     if (this.fine) this.vital.bend(this.give, this.lay);
@@ -2677,6 +2685,46 @@ export class Rig {
         .normalize();
     }
   }
+  private ways = [new Glide(), new Glide()];
+  /** That hand has got where it was going. */
+  there(i: number) {
+    return !this.ways[i].on;
+  }
+  private way = [palm(), palm()];
+  /** A hand that finds its own way: until glided() its place on that way stands for its target. The target is given back. */
+  private glides(i: number, dt: number) {
+    const o = this.palms[i],
+      G = this.ways[i],
+      F = o.on !== undefined || G.busy ? this.frameOf(i) : null;
+    if (!F) return null;
+    /* whoever sets no `on` takes the hand over from where it is */ const on = o.on !== undefined ? o.on : o.w > 0.5 ? '' : null;
+    if (on === null) G.step(null, this.palm(i, tC), tQ.fromArray(this.mq, F.h * 4), 0, dt);
+    else {
+      tN.copy(o.n).addScaledVector(o.f, -o.n.dot(o.f)).normalize();
+      tQ.setFromRotationMatrix(tM.makeBasis(o.f, tN, tC.copy(o.f).cross(tN))).multiply(F.inv);
+      G.step(on, o.p, tQ, o.grip, dt);
+    }
+    const P = this.way[i];
+    P.p.copy(G.p);
+    P.turn = G.turn;
+    P.f.copy(o.f);
+    P.grip = G.grip;
+    P.hold = G.held;
+    P.body = o.body;
+    P.elbow = o.elbow;
+    P.w = P.dir = on !== null || G.on ? 1 : 0;
+    this.palms[i] = P;
+    return o;
+  }
+  private glided(i: number, o: Palm | null, dt: number) {
+    if (o) {
+      o.miss = this.palms[i].miss;
+      this.palms[i] = o;
+    } else if (this.steps) {
+      const F = this.frameOf(i);
+      if (F) this.ways[i].saw(this.palm(i, tC), tQ.fromArray(this.mq, F.h * 4), this.palms[i].w, this.palms[i].grip, dt);
+    } else this.ways[i].forget();
+  }
   /** Puts a palm on its target, turns it and curls the fingers. */
   private want = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
   private has = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
@@ -2687,7 +2735,7 @@ export class Rig {
       o = this.palms[i],
       { mp, key } = this;
     if (!F || key.Pelvis < 0) return;
-    const w = o.w * o.body!,
+    const w = (o.hold ?? o.w) * o.body!,
       size = this.bs * this.tall,
       s = i ? -1 : 1,
       hip = key.Pelvis * 3;
@@ -2721,13 +2769,17 @@ export class Rig {
     const F = this.frameOf(i),
       o = this.palms[i];
     if (!F) return;
-    this.collar(i, o.p, o.w * (1 - (o.body ?? 0)));
+    const held = o.hold ?? o.w;
+    this.collar(i, o.p, held * (1 - (o.body ?? 0)));
     const { mq, mp, lq } = this,
       s = i ? 'R' : 'L',
       q = tQ.fromArray(mq, F.h * 4);
     if (o.dir > 0.01) {
-      tN.copy(o.n).addScaledVector(o.f, -o.n.dot(o.f)).normalize();
-      tR.setFromRotationMatrix(tM.makeBasis(o.f, tN, tC.copy(o.f).cross(tN))).multiply(F.inv);
+      if (o.turn) tR.copy(o.turn);
+      else {
+        tN.copy(o.n).addScaledVector(o.f, -o.n.dot(o.f)).normalize();
+        tR.setFromRotationMatrix(tM.makeBasis(o.f, tN, tC.copy(o.f).cross(tN))).multiply(F.inv);
+      }
       q.slerp(tR, o.dir * o.w).toArray(mq, F.h * 4);
     }
     const first = o.index ?? o.grip;
@@ -2737,14 +2789,14 @@ export class Rig {
       F.joints.forEach((k, n) => k.to.setFromAxisAngle(k.ax, 0.12 + (n < 3 ? first : o.grip) * 1.05).multiply(k.bind));
     }
     for (const k of F.joints)
-      if (o.w > 0.999) k.to.toArray(lq, k.j * 4);
+      if (held > 0.999) k.to.toArray(lq, k.j * 4);
       else
         qb.fromArray(lq, k.j * 4)
-          .slerp(k.to, o.w)
+          .slerp(k.to, held)
           .toArray(lq, k.j * 4);
     // A hand close to the belly: the elbow goes out to the side, not into the ribs.
     const ua = this.key[`${s}_UpperArm`],
-      near = Math.max(0, Math.min(1, (0.5 - tC.fromArray(mp, ua * 3).distanceTo(o.p)) / 0.2)) * o.w;
+      near = Math.max(0, Math.min(1, (0.5 - tC.fromArray(mp, ua * 3).distanceTo(o.p)) / 0.2)) * held;
     if (near > 0.01 && !o.elbow) {
       qc.setFromAxisAngle(Z, (i ? -0.85 : 0.85) * near);
       qa.fromArray(mq, ua * 4)
@@ -2762,15 +2814,15 @@ export class Rig {
       sT[0].fromArray(mp, F.h * 3).lerp(tN, o.w),
       false,
       i ? -1 : 1,
-      o.elbow && o.w > 0.02
+      o.elbow && held > 0.02
         ? tC
             .copy(sB.fromArray(mp, this.key[`${s}_Forearm`] * 3))
             .sub(sA.fromArray(mp, ua * 3))
             .normalize()
-            .lerp(o.elbow, o.w)
+            .lerp(o.elbow, held)
         : null,
     );
-    this.wring(i, F.h, o.w);
+    this.wring(i, F.h, held);
     this.refk(F.h, -1);
     o.miss = tC
       .copy(F.palm)

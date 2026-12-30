@@ -1236,7 +1236,7 @@ export class Visual {
     }
   }
   /** drop: suspension offset from rest per wheel, positive = wheel lower. */
-  wheels(steer: number) {
+  wheels(steer: number, /** the wheel in his hands, which has to be turned */ helm = steer) {
     const m = this.model;
     const f = m.fork;
     if (f && this.fork) {
@@ -1268,7 +1268,7 @@ export class Visual {
         mesh.instanceMatrix.needsUpdate = true;
       }
     for (const { mesh, use } of this.flaps) if (mesh.visible) pose(mesh, use, this.turn[use[10]], this.lift[use[10]]);
-    if (this.sw?.visible && m.wheel) this.sw.quaternion.setFromAxisAngle(m.wheel.axis, steer * TURNS);
+    if (this.sw?.visible && m.wheel) this.sw.quaternion.setFromAxisAngle(m.wheel.axis, helm * TURNS);
   }
   /** Pushes body vertices near p (root space) along dir. */
   bash(p: THREE.Vector3, dir: THREE.Vector3, depth: number, rad: number) {

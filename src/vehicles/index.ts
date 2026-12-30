@@ -450,6 +450,7 @@ export function create(g: Game): System {
     }
     api.enter(c);
     if (H.board) lock = g.time + H.board.dur;
+    else if (saddle(c)) lock = g.time + 1.1;
     q.step = 'shut';
     q.t = 0;
   }
@@ -781,7 +782,7 @@ export function create(g: Game): System {
     const I = g.input,
       C = c.ctl,
       B = hero().board;
-    if (g.player.state === 'scripted' || g.ui.blocking === true || (B && B.t < B.dur * 0.85) /* first both legs in */) {
+    if (g.player.state === 'scripted' || g.ui.blocking === true || (B && B.t < B.dur * 0.85) /* first both legs in */ || hero().mounting) {
       C.gas = 0;
       C.steer = 0;
       C.brake = 0.6;
