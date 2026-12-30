@@ -1,0 +1,181 @@
+{
+ "model": "Tongyi-MAI/Z-Image-Turbo",
+ "pipeline": "diffusers ZImageImg2ImgPipeline",
+ "num_inference_steps": 20,
+ "guidance_scale": 0.0,
+ "note": "20 steps on purpose: the low strength runs only the last 6 to 12 of them. Same seed everywhere, so that only the named thing differs.",
+ "save_as": "<name>.jpg",
+ "order": "all _a first, then all _b",
+ "pictures": [
+  {
+   "name": "G0_a",
+   "what": "F2 as she is",
+   "start_picture": "second_hero/init2/G0.jpg",
+   "strength": 0.3,
+   "seed": 118,
+   "width": 1024,
+   "height": 1024,
+   "prompt": "A woman with a long narrow face, a straight nose, dark brown eyes, heavy low dark eyebrows and calm closed lips. Light olive skin with faint shadows under the eyes. She is an adult in her mid twenties with mature features, an invented person, serious and calm, no make-up, real skin with pores and fine hairs. Black hair tied back in a low knot, loose strands at the temples. Charcoal T-shirt, open olive-brown wool work jacket. Portrait photograph, straight front view, soft overcast daylight, plain light grey background, sharp focus."
+  },
+  {
+   "name": "G1_a",
+   "what": "softer brows",
+   "start_picture": "second_hero/init2/G1.jpg",
+   "strength": 0.3,
+   "seed": 118,
+   "width": 1024,
+   "height": 1024,
+   "prompt": "A woman with a long narrow face, a straight nose, dark brown eyes, slim softly arched dark eyebrows with a clear gap between them and calm closed lips. Light olive skin with faint shadows under the eyes. She is an adult in her mid twenties with mature features, an invented person, serious and calm, no make-up, real skin with pores and fine hairs. Black hair tied back in a low knot, loose strands at the temples. Charcoal T-shirt, open olive-brown wool work jacket. Portrait photograph, straight front view, soft overcast daylight, plain light grey background, sharp focus."
+  },
+  {
+   "name": "G2_a",
+   "what": "larger grey-green eyes",
+   "start_picture": "second_hero/init2/G2.jpg",
+   "strength": 0.3,
+   "seed": 118,
+   "width": 1024,
+   "height": 1024,
+   "prompt": "A woman with a long narrow face, a straight nose, large grey-green eyes, heavy low dark eyebrows and calm closed lips. Light olive skin with faint shadows under the eyes. She is an adult in her mid twenties with mature features, an invented person, serious and calm, no make-up, real skin with pores and fine hairs. Black hair tied back in a low knot, loose strands at the temples. Charcoal T-shirt, open olive-brown wool work jacket. Portrait photograph, straight front view, soft overcast daylight, plain light grey background, sharp focus."
+  },
+  {
+   "name": "G3_a",
+   "what": "finer nose, fuller mouth",
+   "start_picture": "second_hero/init2/G3.jpg",
+   "strength": 0.3,
+   "seed": 118,
+   "width": 1024,
+   "height": 1024,
+   "prompt": "A woman with a long narrow face, a slim fine straight nose, dark brown eyes, heavy low dark eyebrows and full closed lips. Light olive skin with faint shadows under the eyes. She is an adult in her mid twenties with mature features, an invented person, serious and calm, no make-up, real skin with pores and fine hairs. Black hair tied back in a low knot, loose strands at the temples. Charcoal T-shirt, open olive-brown wool work jacket. Portrait photograph, straight front view, soft overcast daylight, plain light grey background, sharp focus."
+  },
+  {
+   "name": "G4_a",
+   "what": "leaner face",
+   "start_picture": "second_hero/init2/G4.jpg",
+   "strength": 0.3,
+   "seed": 118,
+   "width": 1024,
+   "height": 1024,
+   "prompt": "A woman with a long narrow face, a straight nose, high clear cheekbones, lean cheeks and a slim jaw, dark brown eyes, heavy low dark eyebrows and calm closed lips. Light olive skin. She is an adult in her mid twenties with mature features, an invented person, serious and calm, no make-up, real skin with pores and fine hairs. Black hair tied back in a low knot, loose strands at the temples. Charcoal T-shirt, open olive-brown wool work jacket. Portrait photograph, straight front view, soft overcast daylight, plain light grey background, sharp focus."
+  },
+  {
+   "name": "G5_a",
+   "what": "old scars",
+   "start_picture": "second_hero/init2/G5.jpg",
+   "strength": 0.3,
+   "seed": 118,
+   "width": 1024,
+   "height": 1024,
+   "prompt": "A woman with a long narrow face, a straight nose, dark brown eyes, heavy low dark eyebrows and calm closed lips. Light olive skin with faint shadows under the eyes. An old healed scar cuts through her left eyebrow and goes on as a thin line below that eye, and a thin pale old scar runs across her right cheekbone. The scars are fine and fully healed. She is an adult in her mid twenties with mature features, an invented person, serious and calm, no make-up, real skin with pores and fine hairs. Black hair tied back in a low knot, loose strands at the temples. Charcoal T-shirt, open olive-brown wool work jacket. Portrait photograph, straight front view, soft overcast daylight, plain light grey background, sharp focus."
+  },
+  {
+   "name": "G6_a",
+   "what": "sun and wind",
+   "start_picture": "second_hero/init2/G6.jpg",
+   "strength": 0.3,
+   "seed": 118,
+   "width": 1024,
+   "height": 1024,
+   "prompt": "A woman with a long narrow face, a straight nose, dark brown eyes, heavy low dark eyebrows and calm closed lips. Sun-browned skin, wind-burnt cheeks and nose, natural uneven freckles, slightly chapped lips, first fine lines beside the eyes, a little dust on forehead and cheeks. She is an adult in her mid twenties with mature features, an invented person, serious and calm, no make-up, real skin with pores and fine hairs. Black hair tied back in a low knot, loose strands at the temples. Charcoal T-shirt, open olive-brown wool work jacket. Portrait photograph, straight front view, soft overcast daylight, plain light grey background, sharp focus."
+  },
+  {
+   "name": "G7_a",
+   "what": "braid",
+   "start_picture": "second_hero/init2/G7.jpg",
+   "strength": 0.45,
+   "seed": 118,
+   "width": 1024,
+   "height": 1024,
+   "prompt": "A woman with a long narrow face, a straight nose, dark brown eyes, heavy low dark eyebrows and calm closed lips. Light olive skin with faint shadows under the eyes. She is an adult in her mid twenties with mature features, an invented person, serious and calm, no make-up, real skin with pores and fine hairs. Black hair combed back into one thick braid that lies forward over her left shoulder on the jacket, loose strands at the temples. Charcoal T-shirt, open olive-brown wool work jacket. Portrait photograph, straight front view, soft overcast daylight, plain light grey background, sharp focus."
+  },
+  {
+   "name": "G8_a",
+   "what": "short hair",
+   "start_picture": "second_hero/init2/G8.jpg",
+   "strength": 0.45,
+   "seed": 118,
+   "width": 1024,
+   "height": 1024,
+   "prompt": "A woman with a long narrow face, a straight nose, dark brown eyes, heavy low dark eyebrows and calm closed lips. Light olive skin with faint shadows under the eyes. She is an adult in her mid twenties with mature features, an invented person, serious and calm, no make-up, real skin with pores and fine hairs. Straight black hair cut at the jaw, parted at the side, tucked behind her left ear, a little uneven as if she cut it herself. Charcoal T-shirt, open olive-brown wool work jacket. Portrait photograph, straight front view, soft overcast daylight, plain light grey background, sharp focus."
+  },
+  {
+   "name": "G1_b",
+   "what": "softer brows",
+   "start_picture": "second_hero/init2/G1.jpg",
+   "strength": 0.45,
+   "seed": 118,
+   "width": 1024,
+   "height": 1024,
+   "prompt": "A woman with a long narrow face, a straight nose, dark brown eyes, slim softly arched dark eyebrows with a clear gap between them and calm closed lips. Light olive skin with faint shadows under the eyes. She is an adult in her mid twenties with mature features, an invented person, serious and calm, no make-up, real skin with pores and fine hairs. Black hair tied back in a low knot, loose strands at the temples. Charcoal T-shirt, open olive-brown wool work jacket. Portrait photograph, straight front view, soft overcast daylight, plain light grey background, sharp focus."
+  },
+  {
+   "name": "G2_b",
+   "what": "larger grey-green eyes",
+   "start_picture": "second_hero/init2/G2.jpg",
+   "strength": 0.45,
+   "seed": 118,
+   "width": 1024,
+   "height": 1024,
+   "prompt": "A woman with a long narrow face, a straight nose, large grey-green eyes, heavy low dark eyebrows and calm closed lips. Light olive skin with faint shadows under the eyes. She is an adult in her mid twenties with mature features, an invented person, serious and calm, no make-up, real skin with pores and fine hairs. Black hair tied back in a low knot, loose strands at the temples. Charcoal T-shirt, open olive-brown wool work jacket. Portrait photograph, straight front view, soft overcast daylight, plain light grey background, sharp focus."
+  },
+  {
+   "name": "G3_b",
+   "what": "finer nose, fuller mouth",
+   "start_picture": "second_hero/init2/G3.jpg",
+   "strength": 0.45,
+   "seed": 118,
+   "width": 1024,
+   "height": 1024,
+   "prompt": "A woman with a long narrow face, a slim fine straight nose, dark brown eyes, heavy low dark eyebrows and full closed lips. Light olive skin with faint shadows under the eyes. She is an adult in her mid twenties with mature features, an invented person, serious and calm, no make-up, real skin with pores and fine hairs. Black hair tied back in a low knot, loose strands at the temples. Charcoal T-shirt, open olive-brown wool work jacket. Portrait photograph, straight front view, soft overcast daylight, plain light grey background, sharp focus."
+  },
+  {
+   "name": "G4_b",
+   "what": "leaner face",
+   "start_picture": "second_hero/init2/G4.jpg",
+   "strength": 0.45,
+   "seed": 118,
+   "width": 1024,
+   "height": 1024,
+   "prompt": "A woman with a long narrow face, a straight nose, high clear cheekbones, lean cheeks and a slim jaw, dark brown eyes, heavy low dark eyebrows and calm closed lips. Light olive skin. She is an adult in her mid twenties with mature features, an invented person, serious and calm, no make-up, real skin with pores and fine hairs. Black hair tied back in a low knot, loose strands at the temples. Charcoal T-shirt, open olive-brown wool work jacket. Portrait photograph, straight front view, soft overcast daylight, plain light grey background, sharp focus."
+  },
+  {
+   "name": "G5_b",
+   "what": "old scars",
+   "start_picture": "second_hero/init2/G5.jpg",
+   "strength": 0.45,
+   "seed": 118,
+   "width": 1024,
+   "height": 1024,
+   "prompt": "A woman with a long narrow face, a straight nose, dark brown eyes, heavy low dark eyebrows and calm closed lips. Light olive skin with faint shadows under the eyes. An old healed scar cuts through her left eyebrow and goes on as a thin line below that eye, and a thin pale old scar runs across her right cheekbone. The scars are fine and fully healed. She is an adult in her mid twenties with mature features, an invented person, serious and calm, no make-up, real skin with pores and fine hairs. Black hair tied back in a low knot, loose strands at the temples. Charcoal T-shirt, open olive-brown wool work jacket. Portrait photograph, straight front view, soft overcast daylight, plain light grey background, sharp focus."
+  },
+  {
+   "name": "G6_b",
+   "what": "sun and wind",
+   "start_picture": "second_hero/init2/G6.jpg",
+   "strength": 0.45,
+   "seed": 118,
+   "width": 1024,
+   "height": 1024,
+   "prompt": "A woman with a long narrow face, a straight nose, dark brown eyes, heavy low dark eyebrows and calm closed lips. Sun-browned skin, wind-burnt cheeks and nose, natural uneven freckles, slightly chapped lips, first fine lines beside the eyes, a little dust on forehead and cheeks. She is an adult in her mid twenties with mature features, an invented person, serious and calm, no make-up, real skin with pores and fine hairs. Black hair tied back in a low knot, loose strands at the temples. Charcoal T-shirt, open olive-brown wool work jacket. Portrait photograph, straight front view, soft overcast daylight, plain light grey background, sharp focus."
+  },
+  {
+   "name": "G7_b",
+   "what": "braid",
+   "start_picture": "second_hero/init2/G7.jpg",
+   "strength": 0.6,
+   "seed": 118,
+   "width": 1024,
+   "height": 1024,
+   "prompt": "A woman with a long narrow face, a straight nose, dark brown eyes, heavy low dark eyebrows and calm closed lips. Light olive skin with faint shadows under the eyes. She is an adult in her mid twenties with mature features, an invented person, serious and calm, no make-up, real skin with pores and fine hairs. Black hair combed back into one thick braid that lies forward over her left shoulder on the jacket, loose strands at the temples. Charcoal T-shirt, open olive-brown wool work jacket. Portrait photograph, straight front view, soft overcast daylight, plain light grey background, sharp focus."
+  },
+  {
+   "name": "G8_b",
+   "what": "short hair",
+   "start_picture": "second_hero/init2/G8.jpg",
+   "strength": 0.6,
+   "seed": 118,
+   "width": 1024,
+   "height": 1024,
+   "prompt": "A woman with a long narrow face, a straight nose, dark brown eyes, heavy low dark eyebrows and calm closed lips. Light olive skin with faint shadows under the eyes. She is an adult in her mid twenties with mature features, an invented person, serious and calm, no make-up, real skin with pores and fine hairs. Straight black hair cut at the jaw, parted at the side, tucked behind her left ear, a little uneven as if she cut it herself. Charcoal T-shirt, open olive-brown wool work jacket. Portrait photograph, straight front view, soft overcast daylight, plain light grey background, sharp focus."
+  }
+ ]
+}
