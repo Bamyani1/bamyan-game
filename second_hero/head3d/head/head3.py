@@ -30,6 +30,13 @@ def rims(x):
     for _ in range(4): q[both] += .4 * (mean(E, q) - q)[both]
     print('rings moved mm', (np.linalg.norm(q - p, axis=1).max() * 1000).round(2)); x.points = q
 rims(skin)
+def ears(x):
+    """New ears, traced from the side view (earpiece.py), in place of those of the free body."""
+    import earpiece, lines, skin as paint; from rounder import rounder; H = paint.Head(f'{W}/body.npz', f'{W}/face3.npz', 64); r = rounder(H); used = np.zeros(len(r), bool); used[np.unique(H.quads)] = True; out = []
+    for sg in (-1, 1):
+        p, f, uv, n, _, base = earpiece.make(r, used, sg); flat = earpiece.press(x, sg, base); e = wear.Piece('skin', p, f, np.broadcast_to(h.rigid, (len(p), len(h.rigid))).copy(), h.names); e.uv = [np.asarray(q) for q in uv]; out.append((e, n)); print('ear', sg, 'faces', len(f), 'points laid flat', flat, 'x', np.abs(p[:, 0]).min().round(4), np.abs(p[:, 0]).max().round(4))
+    return out
+EARS = ears(skin)
 import mass, skin as paint, eye3, eyeskin, lash, eyeblink, pickle; from rounder import rounder
 HH = paint.Head(f'{W}/body.npz', f'{W}/face3.npz', 64); skin, EY = eyeskin.put(skin, HH, rounder(HH), mass.cam); pickle.dump(EY, open(f'{W}/eyes.pkl', 'wb')); lash.picture(f"{os.environ.get('TEX', dst + '/tex')}/lash.png")
 BLINK = float(os.environ.get('BLINK', 0)); ga, gb = np.radians([float(v) for v in os.environ.get('GAZE', '0,0').split(',')])   # for tests: eyes shut by 0 to 1, look to her left and up by degrees
@@ -43,8 +50,10 @@ import hair2; LL = np.load(f'{W}/hairline.npy'); hair2.LINE = LL; import hair3
 L = hair3.make(which, h)
 for x in L:
     c = np.asarray(x.colour) * 2 - 1; q = wear.bend(x.points, x.weights, T); R = np.linalg.lstsq(x.points[:200] - x.points[:200].mean(0), q[:200] - q[:200].mean(0), rcond=None)[0]; f_ = c @ R; f_ = np.c_[f_[:, 0], f_[:, 2], -f_[:, 1]] * .5 + .5; key = x.name if x.name in ('mass', 'braid') else 'hair'; add(key, x, col=f_, normal=x.normal @ R); G[key][-1] += (x.shade,)
+    if key == 'mass': np.savez('/tmp/w/h3/page_move.npz', M=np.linalg.lstsq(np.c_[x.points, np.ones(len(x.points))], q, rcond=None)[0])
 p = np.concatenate([x.points for x in L]); tri = sum(len(x.faces) * 2 for x in L)
 add('skin', skin)
+for e, n in EARS: add('skin', e, normal=n)
 gl = lambda v: np.c_[v[:, 0], v[:, 2], -v[:, 1]]
 V, K, k = [], [], 0
 for key, L in G.items():
@@ -65,7 +74,7 @@ top, blob = {}, b''; Kh = np.array([.97, .97, .97]); Kb = np.array([.90, .97, .9
 for key, L in G.items():
     R = dict(position=[], normal=[], uv=[], color=[], ao=[], index=[]); k = 0
     for q, n, f, uv, c, *sh in L:
-        a = np.maximum(ao(q, n), skin.light) if key == 'skin' else sh[0] if sh else np.full(len(q), .85); fl = np.concatenate([np.array(g) for g in f]); w = np.concatenate([np.asarray(t) for t in uv]); kk = np.c_[fl, np.round(w * 8192)].astype(np.int64)
+        a = np.maximum(ao(q, n), skin.light if len(q) == len(skin.light) else 0) if key == 'skin' else sh[0] if sh else np.full(len(q), .85); fl = np.concatenate([np.array(g) for g in f]); w = np.concatenate([np.asarray(t) for t in uv]); kk = np.c_[fl, np.round(w * 8192)].astype(np.int64)
         un, first, inv = np.unique(kk, axis=0, return_index=True, return_inverse=True); inv = inv.ravel(); src = fl[first]; g = gl(q[src]); m = np.clip((g[:, 1:2] - 1.45) / .06, 0, 1); g = g * (Kb * (1 - m) + Kh * m)
         R['position'].append(g); R['normal'].append(gl(n[src])); R['uv'].append(w[first]); R['color'].append((c if c is not None else np.ones((len(q), 3)))[src]); R['ao'].append(a[src]); at = 0
         for t in f:
