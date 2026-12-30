@@ -1,13 +1,18 @@
-"""Jan's head: eyes, lashes, the skin and the hair in broad locks, parted and swept back to the neck."""
+"""His head: the skin with new eyes, lashes, beard and brows, and the hair in broad locks, parted and swept back to the neck."""
 
 import numpy as np
 from mathutils.bvhtree import BVHTree
 
+import beard
+import eye
+import eyeskin
 import hair as locks
+import lash
+import lidmove
 import lines
 import skin
 from skin import layout
-from wear import Piece, curve, solid
+from wear import Piece, solid
 
 
 def soft(x):
@@ -15,25 +20,40 @@ def soft(x):
     return x * x * (3 - 2 * x)
 
 
-def hairs(roots, ways, long, thick, droop, steps=5, sides=3):
-    """Many thin hairs as one mesh. ways: direction at the root; droop: what is added to the direction along the hair."""
-    n = len(roots)
-    t = np.linspace(0, 1, steps)
-    line = np.asarray(roots)[:, None] + np.asarray(ways)[:, None] * (t[None, :, None] * np.asarray(long)[:, None, None]) + np.asarray(droop)[:, None] * (t[None, :, None] ** 2 * np.asarray(long)[:, None, None])
-    way = np.gradient(line, axis=1)
-    way /= np.linalg.norm(way, axis=2, keepdims=True) + 1e-12
-    a = np.cross(way, np.array([0.3, 0.5, 0.8]))
-    a /= np.linalg.norm(a, axis=2, keepdims=True) + 1e-12
-    b = np.cross(way, a)
-    c = np.linspace(0, 2 * np.pi, sides, endpoint=False)
-    r = np.broadcast_to(np.asarray(thick, float), n)[:, None, None, None] * (1 - 0.85 * t**1.5)[None, :, None, None]
-    p = line[:, :, None] + r * (a[:, :, None] * np.cos(c)[None, None, :, None] + b[:, :, None] * np.sin(c)[None, None, :, None])
-    base = np.arange(n)[:, None, None] * steps * sides
-    i, j = np.meshgrid(np.arange(steps - 1), np.arange(sides), indexing="ij")
-    f = np.stack([i * sides + j, i * sides + (j + 1) % sides, (i + 1) * sides + (j + 1) % sides, (i + 1) * sides + j], -1).reshape(1, -1, 4) + base
-    f = f.reshape(-1, 4).tolist()
-    uv = np.tile(np.c_[np.tile(np.arange(sides) / sides, steps), np.repeat(t, sides)], (n, 1))
-    return p.reshape(-1, 3), f, uv
+def rims(x, H):
+    """The edge of the nostrils as a smooth ring; the finer mesh leaves it jagged. H: skin.Head."""
+    import cv2
+
+    R, tw = np.array(lines.RIM), lines.twins(H.raw, H.quads)
+    c = np.array(lines.nostril(H.quads)[0])
+    c = np.setdiff1d(np.r_[c, tw[c]], np.r_[R, tw[R]])
+    m = np.zeros((8192, 8192), np.uint8)
+    cv2.fillPoly(m, [np.round(H.uv[i] * 8192).astype(np.int32) for i in np.where(np.isin(H.quads, c).any(1))[0]], 1)
+    cave = np.array([m[tuple((np.asarray(u).mean(0) * 8192).astype(int)[::-1].clip(0, 8191))] for u in x.uv], bool)
+    side = {}
+    for i, f in enumerate(x.faces):
+        for a, b in zip(f, [*f[1:], f[0]]):
+            side.setdefault((min(a, b), max(a, b)), []).append(cave[i])
+    ring, E = np.array([k for k, v in side.items() if len(v) == 2 and v[0] != v[1]]), np.array(list(side))
+    on = np.unique(ring)
+
+    def mean(E, q):
+        s, n = np.zeros_like(q), np.zeros(len(q))
+        for i in (0, 1):
+            np.add.at(s, E[:, i], q[E[:, 1 - i]])
+            np.add.at(n, E[:, i], 1)
+        return s / np.maximum(n, 1)[:, None]
+
+    q = x.points.copy()
+    for _ in range(12):
+        for k in (0.55, -0.50):
+            q[on] += k * (mean(ring, q) - q)[on]
+    beside = lambda who: np.setdiff1d(np.unique(np.concatenate([f for f, c in zip(x.faces, cave) if not c and np.isin(f, who).any()])), on)
+    out = beside(on)
+    both = np.union1d(out, beside(out))
+    for _ in range(4):
+        q[both] += 0.4 * (mean(E, q) - q)[both]
+    x.points = q
 
 
 class Head:
@@ -55,44 +75,31 @@ class Head:
             c = (q.min(0) + q.max(0)) / 2
             self.ball[k] = (c, np.linalg.norm(q - c, axis=1).mean(), self.w[u].mean(0))
         self.rigid = np.eye(len(self.names))[self.skull]
-        self.lid = {}
-        for k, ring in skin.Head(path, spots, 16).lid.items():  # edge of the upper and the lower lid, from the low to the high x
-            edge = self.p[ring[:, lines.EDGE]]
-            self.lid[k] = [edge[half] for half in lines.halves(edge[:, [0, 2]])]
 
-    def eyes(self, fine=2):
-        out, n = [], (12, 24, 48)[fine]
-        for k, (c, r, w) in self.ball.items():
-            a, b = np.r_[np.linspace(0, 0.5, (6, 14, 26)[fine]), np.linspace(0.5, np.pi, (5, 9, 16)[fine])[1:]], np.linspace(0, 2 * np.pi, n, endpoint=False)
-            pts = np.array([[np.sin(u) * np.cos(v), -np.cos(u), np.sin(u) * np.sin(v)] for u in a for v in b])
-            # the clear dome stands a little out
-            dome = np.repeat(1 + 0.045 * soft((0.42 - a) / 0.30), n)[:, None]
-            faces = [[i * n + j, (i + 1) * n + j, (i + 1) * n + (j + 1) % n, i * n + (j + 1) % n] for i in range(len(a) - 1) for j in range(n)]
-            e = solid("eye", (c + pts * dome * (r - 0.0002), faces, np.c_[np.repeat(a, n), np.tile(b, len(a))]), w, self.names)
-            ang, v = np.repeat(a, n) * r, np.tile(b, len(a))
-            col = np.where((ang < 0.0060)[:, None], [0.030, 0.0128, 0.0064], [0.27, 0.222, 0.190])  # rays, veins and pupil are drawn by the material
-            # the upper lid and its lashes throw their shade on the ball, both corners lie deeper and redder
-            q, (hi, lo) = e.points, self.lid[k]
-            top, low = np.interp(q[:, 0], hi[:, 0], hi[:, 2]), np.interp(q[:, 0], lo[:, 0], lo[:, 2])
-            shade = (1 - 0.70 * soft(1.05 - (top - q[:, 2]) / 0.0042)) * (1 - 0.30 * soft(1 - (q[:, 2] - low) / 0.0016))
-            end = soft(1.1 - np.minimum(q[:, 0] - hi[0, 0], hi[-1, 0] - q[:, 0]) / 0.0070)
-            e.colour = col * np.clip(shade * (1 - 0.42 * end), 0.08, 1)[:, None] * (1 - np.array([0, 0.24, 0.27]) * end[:, None])
-            out.append(e)
-        return out
-
-    def lashes(self, rng, n=95):
-        """The upper lashes, in small bundles; the lower ones are drawn into the picture of the skin."""
-        out = []
-        for k, (line, _) in self.lid.items():
-            s = 1 if k == "L" else -1
-            line = curve(line if s > 0 else line[::-1], 40)  # from the nose outwards
-            t = rng.uniform(0.10, 0.99, n)
-            root = np.stack([np.interp(t * 39, np.arange(40), line[:, a]) for a in range(3)], 1)
-            t = np.where(rng.random(n) < 0.6, np.round(t * 24) / 24, t)
-            way = np.c_[s * (1.15 * t - 0.45), np.full(n, -1.0), np.full(n, -0.30)] + rng.normal(0, 0.06, (n, 3))
-            way /= np.linalg.norm(way, axis=1, keepdims=True)
-            out.append(solid("lashes", hairs(root + way * 0.0002, way, rng.uniform(0.0034, 0.0056, n) * np.interp(t, [0, 0.3, 1], [0.6, 0.9, 1.1]), 0.00015, np.tile([0, 0, 0.50], (n, 1))), self.rigid, self.names))
-        return out
+    def face(self, H):
+        """The skin of head and neck with both new eyes in it (eye.py), the eyeballs and the lashes. H: skin.Head. x.lid: how far each point goes with the upper and the lower lid (lidmove.py)."""
+        x = self.skin(1)[0]
+        rims(x, H)
+        x, eyes = eyeskin.put(x, H, eyeskin.rounded(H), lines.Close())
+        x.lid, balls, lashes = np.zeros((len(x.points), 2)), [], []
+        for k, r in eyes.items():
+            e = r["eye"]
+            lids = lidmove.Lids(e, r)
+            x.lid[r["idx"]] = np.stack(lids.patch(), 1)
+            turn = lambda n: np.stack([n[:, 0] * e.s, -n[:, 1], n[:, 2]], 1)
+            q, f, _ = eye.globe(1)
+            f = [g if k == "L" else g[::-1] for g in f]
+            b = solid("eye", (e.back(q) / 1000, f, np.zeros((len(q), 2))), self.ball[k][2], self.names)
+            b.colour, b.normal = eye.shade(e, r, q), turn(eye.out(q))
+            q, f, uv, root = lash.sheets(e, r)
+            n = solid("lash", (e.back(q) / 1000, f, uv), self.rigid, self.names)
+            n.lid, n.sheet = np.stack(lids.lash(q, root), 1), "lash"
+            way = turn(q - root + [0, 1e-3, 0])
+            n.colour = way / np.linalg.norm(way, axis=1, keepdims=True) * 0.5 + 0.5
+            n.normal, n.shade = np.tile([0.0, -1.0, 0.0], (len(q), 1)), np.full(len(q), 0.12)
+            balls.append(b)
+            lashes.append(n)
+        return x, balls, lashes
 
     def skin(self, fine=2):
         """Head and neck, fine enough to be painted, and both hands."""
@@ -188,17 +195,17 @@ def hair(head):
     return locks.make(head.tree, head.p, head.faces, np.where(mid[:, 2] > 1.58, scalp(mid)[2] + 5.0 + 4.0 * soft((np.abs(scalp(mid)[0]) - 45) / 10) * soft((84 - np.abs(scalp(mid)[0])) / 8), -1), head.rigid, head.names)
 
 
-def make(suit, body, spots, fine=2):
-    """fine: 2 for close views, 1 in the game, 0 far away; the picture of the skin fits all three."""
-    h, rng = Head(suit, body, spots), np.random.default_rng(22)
-    done = dict(skin=h.skin(fine), eye=h.eyes(fine), brow=h.lashes(rng), hair=hair(h))
-    q = done["skin"][0].points  # under the hair the scalp swells, so that no sky shows between the locks
+def make(suit, body, spots):
+    h, H = Head(suit, body, spots), skin.Head(body, spots, 64)
+    face, balls, lashes = h.face(H)
+    done = dict(skin=[face, h.skin(2)[1]], eye=balls, lash=lashes, beard=beard.make(face.points, face.faces, H, h.rigid, h.names), hair=hair(h))
+    q = face.points  # under the hair the scalp swells, so that no sky shows between the locks
     q += (q - MID) / np.linalg.norm(q - MID, axis=1, keepdims=True) * (0.80 * LESS * locks.volume(q) * soft((scalp(q)[2] - 9) / 22) * soft((q[:, 2] - MID[2] - 0.015) / 0.03))[:, None]
     skull = locks.Skull(h.tree)
     for x in done["hair"]:
         high, out = skull.off(x.points)  # the locks lie closer to the head, but keep their waves and the tips that turn out
         x.points = x.points - out * ((1 - LESS) * np.clip(high, 0, locks.volume(x.points)))[:, None]
-    for x in done["skin"][:1] + done["eye"] + done["brow"] + done["hair"]:
+    for x in [face, *balls, *lashes, *done["beard"], *done["hair"]]:
         p, on = x.points, 1.0 if x in done["hair"] else soft((x.points[:, 2] - 1.55) / 0.06)
         p[:, 1] -= np.maximum(p[:, 1] - BACK, 0) * (1 - LONG) * on
         x.points = NAPE + (p - NAPE) * (1 + (SIZE - 1) * soft((p[:, 2] - 1.44) / 0.07))[:, None]
