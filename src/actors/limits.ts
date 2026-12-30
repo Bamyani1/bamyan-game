@@ -126,6 +126,7 @@ class Limb {
   }
 }
 export class Limits {
+  /** how far his chest may bend over his hips now */ private fold = 0;
   /** the chest is raised this far, away from the wall `at` in the world */ private tilt = 0;
   private at = V();
   /** the whole body moves over this far in the world */ private over = V();
@@ -282,7 +283,9 @@ export class Limits {
       if (far > 0 && fix.on) r.turn('Spine1', q.setFromAxisAngle(UP, -Math.sign(t) * far));
       /* the chest bent over the hips, whichever way he lies or stands */ a.copy(this.long).applyQuaternion(q.fromArray(r.mq, K.Pelvis * 4));
       b.copy(this.long).applyQuaternion(q.fromArray(r.mq, K.Spine2 * 4).multiply(q2.invert()));
-      const over = a.angleTo(b) - (A.lean > 1.2 ? 1.6 : BACK);
+      const most = A.lean > 1.2 ? 1.6 : BACK;
+      /* from sitting to getting up his back doesn't jump to what is allowed there */ this.fold = most > this.fold ? most : this.fold + (most - this.fold) * (1 - Math.exp(-5 * dt));
+      const over = a.angleTo(b) - this.fold;
       this.say('joint', 'chest', over > 0.05 ? over : 0, A.state, dt);
       if (over > 0 && fix.on) r.turn('Spine1', q.setFromAxisAngle(c.crossVectors(b, a).normalize(), over));
     }
