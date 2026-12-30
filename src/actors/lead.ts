@@ -135,7 +135,7 @@ export class Lead extends Sets {
   }
   /** One step of the game: he wants to go (x, z) metres a second and to look to `yaw`. Afterwards vx, vz and yaw say what he does. */
   drive(dt: number, x: number, z: number, yaw: number) {
-    this.laid += (this.lay - this.laid) * (1 - Math.exp(-10 * dt));
+    this.laid += (this.lay - this.laid) * (1 - Math.exp(-(this.lay > this.laid ? 3.5 : 10) * dt));
     const lay = this.laid;
     x /= lay;
     z /= lay;

@@ -122,13 +122,14 @@ export class Treads {
   /** On stairs nobody walks as on a road: how fast he goes at most, and how long his steps are against those on a flat floor. Null: no stairs. */
   pace(p: THREE.Vector3, v: number): [number, number] | null {
     const at = this.along(p.x, p.z),
-      E = this.edges.filter((e) => e.d > at - 0.5 && e.d < at + 1);
-    if (!this.on || E.length < 2 || E[0].d > at + 0.35) return null;
+      E = this.edges.filter((e) => e.d > at - 0.5);
+    if (E.length < 2) return null;
     const tread = (E[E.length - 1].d - E[0].d) / (E.length - 1),
       /* one step at a time in a walk, two in a run: steps a second, and the speed at which the man of the recordings takes so many */ [n, beat, own] =
         v < 2 ? [1, 2.1, 1.6] : [Math.max(1, Math.round(0.62 / tread)), v < 4.8 ? 3.1 : 3.5, v < 4.8 ? 3.3 : 4.2],
-      goes = n * tread * beat;
-    return goes < Math.min(v, own) ? [goes, clamp(goes / own, 0.3, 1)] : null;
+      /* he slows down on his way there */ ahead = Math.max(0, E[0].d - at - 0.2),
+      goes = Math.sqrt((n * tread * beat) ** 2 + 2 * (v < 2 ? 1.6 : 5) * ahead);
+    return goes < v ? [goes, clamp(goes / own, 0.3, 1)] : null;
   }
   /** He goes on by (x, z): how far up or down he comes with it, or null if something is in his way there. */
   rides(p: THREE.Vector3, x: number, z: number, half: number, r: number, self: InstanceType<typeof RAPIER.Collider>) {
