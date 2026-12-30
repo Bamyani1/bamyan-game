@@ -15,9 +15,9 @@ def fleece(p):
     """Turn-down collar of thick cream fleece: stands under the hood, falls wide over the shoulder, blunt points on the chest."""
     line = p.points[J.neckline(p)]; way = np.r_[0, np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))]; N = 73; s = np.linspace(0, 1, N); B = np.stack([np.interp(s * way[-1], way, line[:, k]) for k in range(3)], 1)
     for _ in range(20): B[1:-1] = B[1:-1] * .5 + (B[2:] + B[:-2]) * .25
-    O = unit(B[:, :2] - [0, .012]); tip = np.abs(2 * s - 1) ** 3; side = np.sign(2 * s - 1); long = .052 + .024 * tip; pts = []
+    O = unit(B[:, :2] - [0, .012]); tip = np.abs(2 * s - 1) ** 3; side = np.sign(2 * s - 1); long = .054 + .026 * tip; pts = []
     for o, h in [(-.003, 0.), (-.004, .009), (-.002, .017), (.004, .022), (.011, .022)]: pts.append(np.c_[B[:, :2] + O * (o + .004), B[:, 2] + h * (1 - .75 * tip) - .003])
-    low = tree(p); down = unit(np.c_[O * .95, np.full(N, -.80)] + np.c_[side * tip * .95, -.10 * tip, .42 * tip]); crest = pts[-1]
+    low = tree(p); down = unit(np.c_[O * .95, np.full(N, -.80)] + np.c_[side * tip * 1.35, -.10 * tip, .55 * tip]); crest = pts[-1]
     for k in np.linspace(0, 1, 9)[1:]:
         q = crest + down * (long * k)[:, None]
         for i in range(N):
@@ -35,7 +35,7 @@ def coat(p, suit):
     press = lambda S, at, high, size: metal.append(button('b', *(lambda a, m, w: (a[0] + m[0] * high, m[0], up_, size, p.names, w[0]))(*S.at([at]))))
     for s, k in ((-1, 1), (1, 2)):
         inner, outer = (lambda t: edge(t, k) + s * .0012), (lambda t: edge(t, k) + s * .036); l, r = (outer, inner) if s < 0 else (inner, outer); cloth.append(patch(f'strip{k}', F, l, r, HEM + BAND + .002, 1.40, 5, 40, .0022, sink=.002))
-        a, b = sorted((s * .098, s * .172)); m = (a + b) / 2; point = lambda t, a=a, b=b, m=m: np.interp(t, [1.168, 1.186], [m, a]), ; left = lambda t: np.interp(t, [1.166, 1.186], [m - .006, a + .005]); right = lambda t: np.interp(t, [1.166, 1.186], [m + .006, b - .005])
+        a, b = sorted((s * .092, s * .162)); m = (a + b) / 2; left = lambda t: np.interp(t, [1.166, 1.186], [m - .006, a + .005]); right = lambda t: np.interp(t, [1.166, 1.186], [m + .006, b - .005])
         cloth.append(patch(f'pocket{k}', F, left, right, 1.166, 1.285, 12, 16, .0024, .0020)); cloth.append(flap(f'flap{k}', F, a - .003, b + .003, 1.302, .046, .020, .0056)); press(F, (m, 1.302 - .034), .0060, .0062)
         for t in (1.281, 1.184, 1.085, .990): press(F, (edge(t, k) + s * .018, t), .0026, .0078)
     a = np.arctan2(q[:, 0], -(q[:, 1] - .01)); low = trunk & (q[:, 2] < HEM + .12); L, R = a[low & (a > 0)].min() + .010, a[low & (a < 0)].max() - .010; back = Sheet(p, np.c_[np.where(a < 0, a + 2 * np.pi, a), q[:, 2]], low)
@@ -60,14 +60,14 @@ def coat(p, suit):
 # the hood as it lies: angle from the middle of the back (0) to the V in front (180); for each row: x, y, z. From the front, the side and the back picture
 A = np.array([0, 45, 90, 135, 180.])
 HOOD = dict(
-    neck=[(0, .066, 1.466), (.052, .048, 1.462), (.070, .000, 1.445), (.054, -.045, 1.415), (0, -.070, 1.384)],
-    wall=[(0, .098, 1.488), (.068, .080, 1.488), (.086, .015, 1.468), (.066, -.048, 1.424), (0, -.076, 1.387)],
-    rim=[(0, .146, 1.518), (.088, .114, 1.518), (.108, .030, 1.494), (.080, -.052, 1.438), (.002, -.084, 1.394)],
-    over=[(0, .172, 1.500), (.112, .138, 1.497), (.130, .036, 1.477), (.094, -.056, 1.430), (.004, -.088, 1.390)],
-    out=[(0, .188, 1.440), (.124, .152, 1.446), (.139, .040, 1.450), (.100, -.056, 1.420), (.004, -.088, 1.384)],
-    low=[(0, .186, 1.378), (.104, .152, 1.400), (.134, .042, 1.430), (.098, -.054, 1.410), (.003, -.085, 1.379)],
-    under=[(0, .160, 1.350), (.080, .134, 1.384), (.118, .036, 1.424), (.088, -.050, 1.406), (.002, -.080, 1.377)],
-    back=[(0, .120, 1.392), (.060, .096, 1.415), (.092, .020, 1.436), (.072, -.046, 1.408), (.001, -.075, 1.378)])
+    neck=[(0, .066, 1.494), (.052, .048, 1.490), (.068, .000, 1.470), (.050, -.044, 1.440), (0, -.066, 1.410)],
+    wall=[(0, .098, 1.514), (.066, .080, 1.514), (.083, .015, 1.494), (.060, -.047, 1.450), (0, -.073, 1.414)],
+    rim=[(0, .146, 1.540), (.086, .114, 1.540), (.104, .030, 1.518), (.074, -.051, 1.464), (.003, -.082, 1.420)],
+    over=[(0, .172, 1.522), (.110, .138, 1.518), (.128, .036, 1.500), (.090, -.055, 1.455), (.006, -.087, 1.415)],
+    out=[(0, .190, 1.458), (.124, .154, 1.464), (.139, .040, 1.468), (.098, -.056, 1.440), (.007, -.088, 1.405)],
+    low=[(0, .188, 1.388), (.104, .154, 1.412), (.134, .042, 1.442), (.096, -.054, 1.424), (.006, -.085, 1.397)],
+    under=[(0, .160, 1.356), (.080, .134, 1.392), (.118, .036, 1.432), (.086, -.050, 1.418), (.004, -.080, 1.394)],
+    back=[(0, .120, 1.396), (.060, .096, 1.422), (.092, .020, 1.446), (.070, -.046, 1.420), (.002, -.075, 1.396)])
 
 def hood(suit, pose, sweater, coat_):
     """Built as she stands, let down on the jacket under its own weight, then taken back to the resting pose."""
@@ -78,12 +78,12 @@ def hood(suit, pose, sweater, coat_):
     solids = [sweater] + [x for x in coat_['denim'][:1] + coat_['fleece']]; P, F, k = [], [], 0
     for x in solids: P.append(bend(x.points, x.weights, pose)); F += [[i + k for i in f] for f in x.faces]; k += len(x.points)
     P = np.concatenate(P); under = BVHTree.FromPolygons(P.tolist(), F); t = np.repeat(np.linspace(0, 1, M), N); front = np.tile(np.abs(th), M)
-    out = unit(np.c_[pts[:, :2] - [0, .01], np.full(len(pts), .06)])
-    for _ in range(3):
-        for i in np.where(t > .45)[0]:
-            hit, n, _, d = under.find_nearest(Vector(pts[i])); n = np.array(n); n = n if n @ out[i] > -.2 else -n; off = (pts[i] - np.array(hit)) @ n
-            if off < .005 and d < .06: pts[i] += n * (.005 - off)
-    pins = (t < .10) | (t > .97) | (front > 172); b, bn = skin(P, F); longer = lambda m, d: 1 + .035 * soft_noise(m, .05, 3)
+    for e in range(6):  # out of what it lies on, then smooth again, the last time only out
+        for i in np.where(t > .40)[0]:
+            hit, n, _, d = under.find_nearest(Vector(pts[i])); off = (pts[i] - np.array(hit)) @ np.array(n)
+            if off < .004 and d < .05: pts[i] += np.array(n) * (.004 - off)
+        if e < 5: G = pts.reshape(M, N, 3); G[1:-1, 1:-1] = G[1:-1, 1:-1] * .4 + .15 * (G[:-2, 1:-1] + G[2:, 1:-1] + G[1:-1, :-2] + G[1:-1, 2:])
+    pins = (t < .10) | (t > .97) | (front > 146); b, bn = skin(*[(bend(x.points, x.weights, pose), x.faces) for x in coat_['denim'][:1]][0]); longer = lambda m, d: 1 + .035 * soft_noise(m, .05, 3)
     x = fall(pts, faces, pins, b, bn, longer, weight=.42, bend=2.4e-5, stay=9, worn=.05, seconds=.7, thick=.005, seed=11, rough=.001)
     W = np.zeros((len(x), len(suit.names))); near = cKDTree(P); w_all = np.concatenate([s.weights for s in solids]); arm = [i for i, a in enumerate(suit.names) if any(k in a for k in ('UpperArm', 'Forearm', 'Hand', 'Finger'))]; w_all = w_all.copy(); chest = suit.names.index('Spine2'); w_all[:, chest] += w_all[:, arm].sum(1); w_all[:, arm] = 0
     d, i = near.query(x, 12); k = 1 / (d + .01); W = np.einsum('vk,vkb->vb', k, w_all[i]) / k.sum(1)[:, None]; W /= W.sum(1, keepdims=True); p = Piece('hood', x, faces, W, suit.names); p.soften_weights(8); p.points = unbend(x, p.weights, pose)
@@ -93,7 +93,7 @@ def cords(hood_, sweater):
     """Two flat cords from the hood down the front of the sweater, with metal ends."""
     M, N = hood_.shape; X = hood_.points.reshape(M, N, 3); t = tree(sweater); near = cKDTree(sweater.points); out = []
     for s, long in ((1, .205), (-1, .150)):
-        c = N // 2 + s * int(N / 2 * 158 / 180); a = X[int(hood_.rim) + 5, c]; a = a + [0, -.003, 0]; L = [a + [0, .004, .002], a]
+        c = N // 2 + s * int(N / 2 * 161 / 180); a = X[int(hood_.rim) + 4, c]; a = a + [0, -.003, 0]; L = [a + [0, .004, .002], a]
         for k in np.linspace(.08, 1, 12):
             q = a + np.array([s * .004 * np.sin(5 * k), -.02, -long * k]); hit = t.ray_cast(Vector(q + [0, -.25, 0]), Vector((0, 1, 0)))[0]; L.append(np.array([q[0], (hit[1] if hit else a[1]) - .0040, q[2]]))
         L = curve(L, 30); w = sweater.weights[near.query(L)[1]]; out.append(('jersey', solid('cord', tube(L, .0026, 6, flat=.7), np.repeat(w, 6, 0), sweater.names))); e = L[-1]; out.append(('metal', solid('end', tube([e + [0, 0, .003], e - [0, 0, .008], e - [0, 0, .019]], [.0030, .0032, .0028], 8), w[-1], sweater.names)))
@@ -101,13 +101,53 @@ def cords(hood_, sweater):
 
 def ribbed(p):
     """Draws the lower edge of the sweater in, with the cloth lying over it."""
-    z = p.points[:, 2]; c = np.c_[np.zeros_like(z), np.full_like(z, .002)]; d = p.points[:, :2] - c; r = np.linalg.norm(d, axis=1); by = .011 * np.exp(-(((z - 1.000) / .022) ** 2)) - .004 * (z < .968); p.points[:, :2] = c + d * ((r + by) / r)[:, None]; return p
+    z = p.points[:, 2]; c = np.c_[np.zeros_like(z), np.full_like(z, .002)]; d = p.points[:, :2] - c; r = np.linalg.norm(d, axis=1); by = .011 * np.exp(-(((z - .998) / .022) ** 2)) - .005 * (z < .968); p.points[:, :2] = c + d * ((r + by) / r)[:, None]; return p
 
 def cargo(p, suit):
     """Bellows pockets with a flap on the outside of each thigh; the rest is in the pictures."""
     import trousers as T
-    S = Surface(p); out = []; v = lambda z: T.spot(0, z, 0)[1]; C, Z, FL = (15.0, 33.5), (.530, .682), (.640, .702)
+    S = Surface(p); out = []; v = lambda z: T.spot(0, z, 0)[1]; C, Z, FL = (17.0, 34.5), (.530, .682), (.640, .702)
     for s in (0, 1):
-        a, b = (T.spot(c, 0, s)[0] for c in (C if s == 0 else C[::-1])); puff = lambda u, t: .0085 * (np.sin(np.pi * u) ** .5) * np.sin(np.pi * np.clip(t * .9, 0, 1)) ** .6
-        out.append(patch('pocket', S, lambda _: a, lambda _: b, v(Z[0]), v(Z[1]), 18, 0, .0030, shape=puff, sink=.003, steps=[0, .02, .08, .2, .35, .5, .65, .8, .92, 1])); out.append(flap('flap', S, a - .004, b + .004, v(FL[1]), (FL[1] - FL[0]) / (T.HIGH - T.LOW), thick=.0105, corner=.006 / (T.HIGH - T.LOW)))
+        a, b = (T.spot(c, 0, s)[0] for c in (C if s == 0 else C[::-1])); puff = lambda u, t: .0070 * (np.sin(np.pi * u) ** .5) * np.sin(np.pi * np.clip(t, 0, 1)) ** .6
+        out.append(patch('pocket', S, lambda _: a, lambda _: b, v(Z[0]), v(Z[1]), 18, 0, .0030, shape=puff, sink=.003, steps=[0, .02, .08, .2, .35, .5, .65, .8, .92, 1])); out.append(flap('flap', S, a - .004, b + .004, v(FL[1]), (FL[1] - FL[0]) / (T.HIGH - T.LOW), thick=.0098, corner=.006 / (T.HIGH - T.LOW)))
     return dict(cotton=[p] + out)
+
+def rope(suit, pose, coat_, hood_):
+    """A coil of climbing rope over her right shoulder: long loops, side by side on the shoulder, together at their lower ends."""
+    x = coat_['denim'][0]; body = [x] + coat_['fleece']; P, F, W, k = [], [], [], 0
+    for q in body: P.append(bend(q.points, q.weights, pose)); F += [[i + k for i in f] for f in q.faces]; W.append(q.weights); k += len(q.points)
+    P, W = np.concatenate(P), np.concatenate(W); T = BVHTree.FromPolygons(P.tolist(), F); rng = np.random.default_rng(5); out = []; r = .0055; top = suit.names.index('R_Clavicle'); chest = suit.names.index('Spine2'); low = suit.names.index('Spine1')
+    def on(x, y0, z, way, off):
+        hit = T.ray_cast(Vector((x, y0, z)), Vector(way), .6)[0]; return None if hit is None else np.array(hit) - np.array(way) * off
+    for k in range(5):
+        xs = -.168 + .0114 * k; end = [.905 - .012 * (k % 3) - .010 * k / 4, .880 - .016 * ((k + 1) % 3)]; line = []; lift = r + .002 + (.0045 if k % 2 else 0)
+        for side_, z1 in ((-1, end[0]), (1, end[1])):  # front, then back
+            part = []
+            for z in np.linspace(z1, 1.36, 22):
+                f = (z - z1) / (1.36 - z1); mid = -.158 + .020 * (1 - f) * (side_ < 0) * -1; x_ = xs * f ** .6 + (mid + (xs + .146) * .55) * (1 - f ** .6); hit = on(x_, side_ * .45, z, (0, -side_, 0), lift); part.append(hit if hit is not None else np.array([x_, part[-1][1] if part else side_ * .15, z]))
+            line.append(np.array(part))
+        front, rear = line; over = []
+        for a in np.linspace(-1, 1, 15)[1:-1]: hit = on(xs, .012 + a * .070, 1.75, (0, 0, -1), lift); over.append(hit)
+        q = np.concatenate([front, over, rear[::-1]]); q = curve(q, 90); g = 9 if k < 4 else 0
+        for e in range(12):
+            q[1:-1] = q[1:-1] * .5 + (q[2:] + q[:-2]) * .25
+            if e % 3 == 2:
+                for i in np.where(q[:, 2] > 1.30)[0]:  # over the collar, not through it
+                    hit, n, _, _ = T.find_nearest(Vector(q[i])); deep = lift - (q[i] - np.array(hit)) @ np.array(n)
+                    if 0 < deep < .04: q[i] += np.array(n) * deep
+        out.append(q)
+    loops = []
+    for i, q in enumerate(out):  # each goes on into the next one through a bow at its lower end
+        loops.append(q if i % 2 == 0 else q[::-1])
+        if i + 1 < len(out): a, b = loops[-1][-1], (out[i + 1] if (i + 1) % 2 == 0 else out[i + 1][::-1])[0]; m = (a + b) / 2; w = max(.012, np.linalg.norm(a - b) / 2); loops.append(np.array([a * .85 + m * .15 + [0, 0, -.012], m + [0, 0, -.012 - w * .8], b * .85 + m * .15 + [0, 0, -.012]]))
+    q = curve(np.concatenate(loops), 420); c = near = cKDTree(P).query(q)[1]; z = np.interp(q[:, 2], [.88, 1.15, 1.33, 1.45], [1, .5, .15, 0]); w = np.zeros((len(q), len(suit.names))); w[:, low] = z * .8; w[:, suit.names.index('Spine')] = z * .2; w[:, chest] = 1 - z; hi = np.clip((q[:, 2] - 1.36) / .08, 0, 1) * .5; w[:, chest] -= hi * (1 - z); w[:, top] = hi * (1 - z); w /= w.sum(1, keepdims=True)
+    p, f, uv = tube(q, r, 8); R = solid('rope', (p, f, np.c_[uv[:, 0] / (2 * np.pi * r), uv[:, 1] / .03]), np.repeat(w, 8, 0), suit.names); R.points = unbend(R.points, R.weights, pose); return R
+
+def radio(p, suit):
+    """A small hand radio clipped to the strip of her jacket, high on her left."""
+    from wear import block
+    F = Sheet(p, p.points[:, [0, 2]], (p.sleeve < .45) & (p.normals()[:, 1] < .25) & (p.points[:, 1] < .03)); a, n, w = F.at([[.118, 1.352]]); a, n, w = a[0], n[0], w[0]; u = unit(np.array([0, 0, 1.]) - n * n[2]); e = np.cross(u, n); turn = np.array([e, n, u]); at = lambda x, y, z: a + e * x + n * y + u * z; out = []
+    add = lambda kind, name, made: out.append((kind, solid(name, made, w, p.names)))
+    add('plastic', 'radio', block(at(0, .0165, 0), (.046, .023, .082), turn, .22)); add('plastic', 'aerial', tube([at(-.014, .016, .038), at(-.014, .016, .060), at(-.0145, .0165, .112)], [.0052, .0042, .0034], 10)); add('plastic', 'knob', tube([at(.012, .016, .039), at(.012, .016, .051)], [.0062, .0058], 12)); add('metal', 'clip', block(at(0, .0035, .004), (.020, .006, .050), turn, .3))
+    for i in range(5): add('dark', 'slot', block(at(0, .0283, .024 - i * .0055), (.030, .0016, .0024), turn, .3))
+    add('lit', 'window', block(at(0, .0283, -.010), (.026, .0014, .011), turn, .2)); add('dark', 'key', block(at(0, .0284, -.026), (.028, .0022, .009), turn, .3)); return out

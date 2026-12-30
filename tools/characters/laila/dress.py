@@ -11,9 +11,9 @@ def legs(suit, skin):
     """Sand-coloured cargo trousers: wide at hip and thigh, gathered over the boot."""
     T = trousers
     # half widths read from the front and the back picture, half depths from the side, as Arman's tables
-    T.HIP = np.array([[.74, .186, .120, .126], [.78, .186, .122, .126], [.84, .184, .122, .124], [.88, .176, .121, .116], [.92, .166, .119, .108], [.97, .155, .115, .100]])
+    T.HIP = np.array([[.74, .187, .128, .126], [.78, .188, .132, .126], [.84, .187, .134, .124], [.88, .180, .133, .117], [.92, .170, .130, .109], [.97, .158, .126, .101]])
     T.LIMB = np.array([[.20, .115, .010, .050, .056], [.225, .115, .010, .056, .062], [.25, .115, .008, .074, .083], [.30, .114, .008, .080, .083], [.35, .113, .008, .081, .080], [.40, .112, .006, .078, .087], [.45, .110, .004, .074, .092],
-                       [.50, .109, .000, .071, .096], [.55, .107, -.006, .074, .098], [.60, .104, -.010, .083, .102], [.65, .101, -.010, .090, .108], [.70, .097, -.007, .094, .114], [.76, .093, .000, .096, .120]])
+                       [.50, .109, .000, .071, .096], [.55, .107, -.006, .074, .098], [.60, .104, -.012, .083, .102], [.65, .101, -.015, .090, .108], [.70, .097, -.016, .096, .112], [.76, .094, -.010, .099, .122]])
     T.TOP = .752; T.RELIEF = '-'; return T.make(suit, (skin.points, skin.faces))
 
 def feet(suit):
@@ -31,13 +31,13 @@ def feet(suit):
 
 def sweater(suit, under):
     """The hooded sweater under the jacket, without its hood: loose, with a ribbed edge that holds it in at the hip."""
-    S = shirt; S.HEM, S.TOP = .915, 1.462; return trim.ribbed(S.make(suit, under))
+    S = shirt; S.HEM, S.TOP = .915, 1.458; return trim.ribbed(S.make(suit, under))
 
 def coat(suit, stand, solid):
     """The black denim jacket: short and straight, open in front."""
     J = jacket; J.RELIEF = '-'; J.HEM, J.BAND, J.CUFF = .888, .042, .050
-    J.OPEN = np.array([[1.46, -.078, .078], [1.41, -.066, .070], [1.35, -.050, .060], [1.276, -.047, .058], [1.10, -.066, .073], [.88, -.104, .110]])
-    J.TRUNK = np.array([[.88, .190, .150, .000], [.94, .192, .150, .000], [1.00, .190, .148, .000], [1.10, .187, .146, .002], [1.20, .185, .144, .004], [1.30, .180, .134, .008], [1.38, .155, .11, .012], [1.44, .098, .08, .014]])
+    J.OPEN = np.array([[1.47, -.070, .072], [1.42, -.056, .062], [1.35, -.048, .058], [1.276, -.047, .058], [1.10, -.066, .073], [.88, -.104, .110]])
+    J.TRUNK = np.array([[.88, .190, .150, .000], [.94, .192, .150, .000], [1.00, .193, .150, .000], [1.10, .194, .150, .000], [1.20, .194, .148, .002], [1.30, .186, .138, .007], [1.38, .155, .11, .012], [1.44, .098, .08, .014]])
     J.SLEEVE = [.055, .056, .057, .057, .055, .050, .046]; return J.make(suit, stand, solid)
 
 def both(*meshes):
@@ -56,4 +56,6 @@ if __name__ == '__main__':
         arms, top = skin.without(('Thigh', 'Calf', 'Foot', 'Toe'), .3), D['sweater']['jersey'][0]; solid = both(*[(wear.bend(x.points, x.weights, stand), x.faces) for x in (arms, low, top)]); D['jacket'] = trim.coat(coat(suit, stand, solid), suit); said('jacket')
     if want('hood'):
         top = D['sweater']['jersey'][0]; h = trim.hood(suit, stand, top, D['jacket']); D['hood'] = dict(jersey=[jacket.thicker(h, .0045)]); [D['hood'].setdefault(k, []).append(x) for k, x in trim.cords(h, top)]; D['hood']['flat'] = [h]; said('hood')
+    if want('gear'):
+        G = D['gear'] = dict(rope=[trim.rope(suit, stand, D['jacket'], D['hood'])]); [G.setdefault(k, []).append(x) for k, x in trim.radio(D['jacket']['flat'][0], suit)]; said('gear')
     pickle.dump(D, open(a.out, 'wb'))

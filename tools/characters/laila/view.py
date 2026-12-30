@@ -6,7 +6,7 @@ import numpy as np
 JAN = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'jan'); sys.path[:0] = [JAN]
 import poses, skin, wear
 
-TONE = dict(cotton=(120, 165, 190), jersey=(70, 95, 75), wool=(95, 90, 88), denim=(95, 90, 88), fleece=(190, 215, 230), leather=(60, 75, 130), dark=(45, 45, 45), rubber=(60, 80, 100), rope=(130, 170, 190), skin=(130, 160, 205), horn=(150, 150, 150), metal=(170, 175, 180), brass=(150, 150, 150), lace=(40, 50, 80))
+TONE = dict(cotton=(120, 165, 190), jersey=(70, 95, 75), wool=(95, 90, 88), denim=(95, 90, 88), fleece=(190, 215, 230), leather=(60, 75, 130), dark=(45, 45, 45), rubber=(60, 80, 100), rope=(130, 170, 190), skin=(130, 160, 205), horn=(150, 150, 150), metal=(170, 175, 180), plastic=(40, 42, 40), lit=(120, 190, 160), brass=(150, 150, 150), lace=(40, 50, 80))
 def clay(parts, yaw, size=(560, 1120), tall=1.86, mid=(0, 0, 0.90)):
     """parts: (points, faces, colour)"""
     W, H = size; k = H / tall; P, T, C, m = [], [], [], 0
@@ -30,7 +30,10 @@ def row(D, path, only=None, pose=None):
         for kind, ps in L.items():
             if kind != 'flat': parts += [(wear.bend(x.points, x.weights, pose), x.faces, TONE.get(kind, (140, 140, 140))) for x in ps]
     return [clay(parts, y) for y in (0, 90, 180, 270)]
-if __name__ == '__main__':
+if __name__ == '__main__' and os.environ.get('NEAR'):
+    D = pickle.load(open(sys.argv[1], 'rb')); from pose import own; P = os.environ.get('BODY', '/tmp/w/l/body.npz'); pose, (s, b) = own(P), body(P); parts = [(wear.bend(b.points, b.weights, pose), b.faces, TONE['skin'])] + [(wear.bend(x.points, x.weights, pose), x.faces, TONE.get(k, (140, 140, 140))) for L in D.values() for k, ps in L.items() if k != 'flat' for x in ps]; z, h = map(float, os.environ['NEAR'].split(','))
+    cv2.imwrite(sys.argv[2], np.hstack([clay(parts, y, (620, 760), h, (0, 0, z)) for y in (0, 40, 90, 180)]))
+elif __name__ == '__main__':
     D = pickle.load(open(sys.argv[1], 'rb')); im = np.hstack(row(D, os.environ.get('BODY', '/tmp/w/l/body.npz'), sys.argv[3].split(',') if len(sys.argv) > 3 else None)); H = im.shape[0]
     ref = [cv2.imread('/tmp/w/new/p/' + f) for f in ('B6.jpg', 'body_left_braid_t4.png', 'body_back_braid_t4.png')]; box = [(92, 1460, 416), (45, 1012, 512), (83, 977, 545)]; out = []
     for a, (t, l, c) in zip(ref, box):
