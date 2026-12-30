@@ -153,6 +153,6 @@ def radio(p, suit):
     from wear import block
     F = Sheet(p, p.points[:, [0, 2]], (p.sleeve < .45) & (p.normals()[:, 1] < .25) & (p.points[:, 1] < .03)); a, n, w = F.at([[.131, 1.350]]); a, n, w = a[0], n[0], w[0]; u = unit(np.array([0, 0, 1.]) - n * n[2]); e = np.cross(u, n); turn = np.array([-e, n, u]); at = lambda x, y, z: a + e * x + n * y + u * z; out = []
     add = lambda kind, name, made: out.append((kind, solid(name, made, w, p.names)))
-    add('plastic', 'radio', block(at(0, .0145, 0), (.039, .020, .070), turn, .22)); add('plastic', 'aerial', tube([at(-.012, .015, .032), at(-.012, .015, .052), at(-.0125, .0155, .098)], [.0052, .0042, .0034], 10)); add('plastic', 'knob', tube([at(.010, .015, .033), at(.010, .015, .044)], [.0062, .0058], 12)); add('metal', 'clip', block(at(0, .0035, .004), (.020, .006, .050), turn, .3))
+    add('plastic', 'radio', block(at(0, .0145, 0), (.039, .020, .070), turn, .22)); add('plastic', 'aerial', tube([at(-.012, .015, .032), at(-.012, .015, .046), at(-.0125, .0155, .060)], [.0052, .0044, .0040], 10)); add('plastic', 'knob', tube([at(.010, .015, .033), at(.010, .015, .044)], [.0062, .0058], 12)); add('metal', 'clip', block(at(0, .0035, .004), (.020, .006, .050), turn, .3))
     for i in range(5): add('dark', 'slot', block(at(0, .0248, .022 - i * .0046), (.025, .0014, .0018), turn, .3))
     add('lit', 'window', block(at(0, .0248, -.008), (.021, .0012, .008), turn, .2)); add('dark', 'key', block(at(0, .0249, -.022), (.024, .0020, .008), turn, .3)); return out
