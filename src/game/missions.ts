@@ -754,7 +754,6 @@ class Missions implements MissionsApi {
       n = k;
     }
     await Promise.race([this.body, this.till(g.time + 15)]);
-    /* her surfaces are new to the graphics chip */ if (this.lead.id !== 'jan') for (let t = 0; t < 30 && (t < 3 || g.engine.gate.busy); t++) await this.till(g.time + 0.1);
     g.engine.rush = false;
     if (me === this.token) await g.ui.fade(0, 0.9);
   }
