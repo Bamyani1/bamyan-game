@@ -1,12 +1,12 @@
 {
-  "note": "How everybody in the game steps: public/assets/characters/steps.bin, put on the game's skeleton by tools/characters/steps.py. Standing, walking and running are finished clips (clips.py puts them on our skeleton and keeps them in clips.npz; steps.py --clips). Crouching and side steps are made by Kimodo (tools/characters/kimodo.py asks for them, made.py puts them right, made.npz holds them); crawling is recorded. With a rifle in his hands he steps with movements made for a rifle (gun.py asks for them, closes both hands around it and keeps them in gun.npz). Sitting down and getting up: public/assets/characters/settle.bin, built by settle.py from settle.npz. Getting into and out of vehicles: public/assets/characters/cabin.bin, asked from Kimodo and put on our skeleton by cabin.py. The hero, while he is calm, goes as one recorded man went: one.py puts him on our skeleton, even.py makes long even runs of his strides, takes_list.py names the pieces that are in the game. Player: src/actors/steps.ts, sets.ts and lead.ts, our own.",
+  "note": "How everybody in the game steps: public/assets/characters/steps.bin, put on the game's skeleton by tools/characters/steps.py. Standing, walking and running are finished clips (clips.py puts them on our skeleton and keeps them in clips.npz; steps.py --clips). Crouching and side steps are made by Kimodo (tools/characters/kimodo.py asks for them, made.py puts them right, made.npz holds them); crawling is recorded. With a rifle in his hands he steps with movements made for a rifle (gun.py asks for them, closes both hands around it and keeps them in gun.npz). Sitting down, getting up, lifting, setting down and taking: public/assets/characters/settle.bin, built by settle.py from settle.npz. Getting into and out of vehicles: public/assets/characters/cabin.bin, asked from Kimodo and put on our skeleton by cabin.py. The hero, while he is calm, goes as one recorded man went: one.py puts him on our skeleton, even.py makes long even runs of his strides, takes_list.py names the pieces that are in the game. Player: src/actors/steps.ts, sets.ts and lead.ts, our own.",
   "sources": [
     {
       "name": "HOLD: Humanoid Omniskill Loco-manipulation Dataset",
       "author": "RAI Institute and Boston Dynamics; human performer Jonathan Foster",
       "licence": "CC BY 4.0",
       "url": "https://github.com/rai-opensource/hold",
-      "used": "how the hero stands, sets off, walks, runs, sprints, turns and stops while he is calm. Changed: put on our skeleton, played a little quicker, pieces cut out, strides joined into long even runs"
+      "used": "how the hero stands, sets off, walks, runs, sprints, turns and stops while he is calm; how he sits down on a seat and gets up, lifts, carries and sets down a load, takes something small with one hand (settle.npz), and how chest, shoulder and elbow go with a hand that reaches (src/actors/look/reach.data.ts, fitted by tools/characters/reach.py). Changed: put on our skeleton, played a little quicker, pieces cut out, strides joined into long even runs"
     },
     {
       "name": "Kimodo-SOMA-RP-v1.2, the model that made the crouching, the side steps, all movements with a rifle and the ways into and out of vehicles",
@@ -35,7 +35,7 @@
       "author": "Microsoft",
       "licence": "MIT",
       "url": "https://github.com/microsoft/Microsoft-Rocketbox",
-      "used": "standing, walking, running and sprinting, how these start and stop, and turning on the spot, in clips.npz; sitting down on a seat and getting up from it, in settle.npz"
+      "used": "standing, walking, running and sprinting, how these start and stop, and turning on the spot, in clips.npz; the pose he stands in before and after, in settle.npz"
     }
   ],
   "changes": "Turned onto our skeleton, scaled to the length of its legs, feet held still where they stand. Finished clips: 30 moments a second, loops led round several times. Made movements: crouched, the hips stay at one height, the back is bent alike and the elbows are at the ribs. With a rifle: the back a little more upright, the chest turned behind the rifle, the rifle laid where the hands carry it and both hands closed around it. Sitting: the feet stay on their places and the hips come down where the seat is. Vehicles: the hips come to rest exactly in the seat, the feet go over the sill, and in the game hands, hips and feet are brought to the parts of each vehicle. Recorded crawling: heads that look at the ground lifted, taken over from the store of commit 4f0bff3e",

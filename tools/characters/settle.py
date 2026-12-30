@@ -1,4 +1,5 @@
-"""How he sits down and gets up -> public/assets/characters/settle.bin. The ground: movements by Kimodo (NVIDIA). A seat: two recordings of Microsoft Rocketbox (MIT), docs/credits/v3_steps.json.
+"""How he sits down and gets up, lifts, sets down and takes something -> public/assets/characters/settle.bin. The ground: movements by Kimodo (NVIDIA). All else: a man recorded for HOLD (CC BY 4.0). docs/credits/v3_steps.json.
+python settle.py --man <folder of HOLD>            takes his pieces into settle.npz
 python settle.py                                  builds the file from settle.npz
 python settle.py --pack <folder of the movements> <folder of the recordings, one npz each: names, R, P>"""
 import sys, os
