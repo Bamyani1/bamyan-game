@@ -21,6 +21,10 @@ p.on('pageerror', (e) => log('PAGEERROR', e.message));
 await p.routeWebSocket(/.*/, () => {});
 let n = 0;
 const nap = (s) => p.waitForTimeout(s * 1000),
+  /** free play, as Arman */ roam = async () => {
+    await p.click('[data-id=free]');
+    await p.click('[data-id=lead-jan]');
+  },
   shot = async (name) => {
     const f = `${String(n++).padStart(3, '0')}_${name}.jpg`;
     await p.screenshot({ path: path.join(OUT, f), type: 'jpeg', quality: 80 }).catch((e) => log('no picture', e.message.slice(0, 80)));
@@ -181,7 +185,7 @@ const scenes = {
   },
   async free() {
     await open('');
-    await p.click('[data-id=free]');
+    await roam();
     await idle(30, 3, 'idle');
     await press('KeyJ', 'journal');
     await press('KeyJ', 'journal_closed');
@@ -212,7 +216,7 @@ const scenes = {
   },
   async cliff() {
     await open('');
-    await p.click('[data-id=free]');
+    await roam();
     await nap(8);
     for (const [n, x, z, tx, tz] of [
       ['avenue', -331, -500, -500, -700],
@@ -245,7 +249,7 @@ const scenes = {
       await p.keyboard.press('Escape');
       await nap(1);
     }
-    await p.click('[data-id=free]');
+    await roam();
     await idle(14, +opt('--every', 0.8), 'opens');
     await idle(12, 4, 'free');
     await press('Escape', 'pause');
@@ -255,7 +259,7 @@ const scenes = {
   async tea() {
     await p.addInitScript(() => localStorage.setItem('bamyan.sangar', JSON.stringify({ v: 2, done: ['s01_night'] })));
     await open('');
-    await p.click('[data-id=free]');
+    await roam();
     await nap(8);
     const [x, z, sx, sz] = await p.evaluate(() => {
       const a = (window.__tea = __game.missions.free.life.acts.find((q) => q.info.id === 'tea')),
@@ -309,7 +313,7 @@ const scenes = {
     await look('questions');
     await p.keyboard.press('Escape');
     await nap(1);
-    await p.click('[data-id=free]');
+    await roam();
     await idle(12, 0.5, 'begins');
     log('acts', await p.evaluate(() => __game.missions.free.life.acts.map((a) => [a.info.id, Math.round(a.spot.x), Math.round(a.spot.z)].join(' ')).join(', ')));
     log('tea', await p.evaluate(() => __game.missions.free.life.acts.find((a) => a.info.id === 'tea').label()[0]));
@@ -339,7 +343,7 @@ const scenes = {
   /** The ride past the great niche, steered along its course with the keyboard. */
   async ride() {
     await open('?testers');
-    await p.click('[data-id=free]');
+    await roam();
     await nap(8);
     await put(-684, -574, -690, -566);
     await look('host');
