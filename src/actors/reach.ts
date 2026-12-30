@@ -33,7 +33,7 @@ export class Knees {
   /** the picture is one step of the game behind: seconds until he is seen to come down */ private late = 0;
   /** lands at this speed, m/s */ land(speed: number) {
     this.v = Math.max(this.v, Math.min(7, speed * 0.72));
-    this.late = 1 / 60;
+    this.late = 1.5 / 60;
   }
   /** gathers before a jump */ gather(down: number) {
     this.v = Math.max(this.v, down);

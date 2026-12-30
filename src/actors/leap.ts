@@ -8,7 +8,7 @@ const D = 27,
 const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
 const _m = new Float32Array(D);
 
-/** A recorded jump, or the way down from a box: the first moment, the one in which he leaves the ground, the one in which he is on it again, the last; m/s over the ground at both, and how far down it went. */
+/** A recorded jump, or the way down from a box: its first moment, leaving the ground, being down again, its last; m/s over the ground at both, and how far down it went. */
 export interface Take {
   from: number;
   off: number;
@@ -135,7 +135,7 @@ export class Leap extends Lead {
       this.doing = 'air';
       this.tied = false;
       this.touch = -1;
-      this.t = 0;
+      this.t = -STEP;
       this.hops = jumps;
       this.f = this.at;
       this.side = [this.ox, this.oz];
@@ -228,13 +228,13 @@ export class Leap extends Lead {
     if (Math.abs(this.touch - this.f) > 1.5) this.leap(this.touch, this.mirror);
     this.f = this.touch;
     this.just = true;
-    this.late = STEP;
+    this.late = STEP * 1.5;
     if (this.runs) {
       this.stop();
       this.held = 0;
       this.wait = 0.12;
       this.since = 0;
-      return hard * 0.8;
+      return hard * clamp(0.8 + (hard - 4) * 0.15, 0.8, 1.15);
     }
     const j = this.j!,
       { h } = this.s;

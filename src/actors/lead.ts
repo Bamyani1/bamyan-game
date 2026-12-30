@@ -8,7 +8,7 @@ const wrap = (a: number) => a - TAU * Math.floor((a + Math.PI) / TAU);
 const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
 const _m = new Float32Array(D);
 
-/** The hero. While he is calm the recording of one real man leads and the game follows: he goes where that man went, as fast as he really set off, stopped and turned, and only the wish comes from the player.
+/** The hero. While he is calm the recording of one real man leads and the game follows: he goes where that man went, and only the wish comes from the player.
  *  Aiming, fighting, crouched or in the air the game leads as for everybody else, see Sets. */
 export class Lead extends Sets {
   /** the recording leads */ leading = false;
@@ -17,15 +17,15 @@ export class Lead extends Sets {
   round = 0.18;
   /** seconds in which half of what differs between two recordings is gone */ melt = 0.14;
   /** another moment must be this much better than going on */ loyal = 0.82;
-  /** in a run he plays this much quicker than recorded, and looks for steps that much slower: a jog that lasts the man only did at 3.2 m/s */ brisk = 1.1;
-  /** and for so many seconds after a change much better still, or he would hop from take to take in every stride */ patience = 0.7;
-  /** what a foot costs that stands and would stand elsewhere in the new recording, a square metre; and in a run, where it is soon in the air again */ planted = 90;
+  /** in a run he plays this much quicker than recorded: a jog that lasts the man only did at 3.2 m/s */ brisk = 1.1;
+  /** and for so many seconds after a change much better still */ patience = 0.7;
+  /** what a foot costs that would stand elsewhere in the new recording, a square metre; and in a run */ planted = 90;
   hurried = 25;
   /** what it costs to go about where he should stand, for each m/s */ still = 6;
-  /** and who stands well goes on standing as he stands, unless something else fits this much better; and what a stand costs that is over at once, against one of four seconds */ settled = 0.6;
+  /** who stands well goes on so, unless something else fits this much better; and what a stand costs that is over at once */ settled = 0.6;
   brief = 1.5;
   /** how firmly he keeps to the way */ firm = 0.6;
-  /** how long his steps are here against those on a flat, open floor: shorter on a hillside, and where he has little room to stop */ lay = 1;
+  /** how long his steps are here against those on a flat, open floor */ lay = 1;
   /** the recording goes on whatever he wants, this much quicker than recorded: a jump */ protected tied = false;
   protected pace = 1;
   /** and only his body goes with it, not his place */ protected spot = false;
@@ -43,7 +43,7 @@ export class Lead extends Sets {
   /** seconds since the last change, or since he wanted something else */ protected since = 9;
   private want = [0, 0, 0];
   /** the recording's own clock; `at`, what is shown, runs beside it from picture to picture */ protected f = 0;
-  /** What the body is away from the game's place, in the world, and how far it is turned: from before the recording led, and from swaying where he stands. Standing people shift about, the game's place stays. */ private away = [0, 0, 0];
+  /** What the body is away from the game's place, in the world, and how far it is turned: standing people shift about, the game's place stays. */ private away = [0, 0, 0];
   private rest = 0;
   protected man: number;
   /** how many moments he goes on standing from each one, at most 120 */ private stood: Uint8Array;
@@ -242,7 +242,7 @@ export class Lead extends Sets {
         const a = clock - seen[i >> 4];
         return a < 20 ? (1 - a / 20) * 0.6 : 0;
       };
-    /* a foot he stands on must not have to go elsewhere in the new recording: metres it would be off, once what is left of his speed has carried the body on */ const { c, f, std, v } = S,
+    /* a foot he stands on must not have to go elsewhere in the new recording: metres it would be off */ const { c, f, std, v } = S,
       feet = [0, 3].map((o, i) => ((c[now] >> (this.mirror ? 1 - i : i)) & 1 ? [(_q[o] * std[o]) / 28, (_q[o + 2] * std[o + 2]) / 28] : null)),
       cy = Math.cos(this.yaw),
       sy = Math.sin(this.yaw),

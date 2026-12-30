@@ -24,7 +24,7 @@ export class Way {
     if (i === 4) this.room = this.met[4] && this.met.filter(Boolean).length > (this.room ? 2 : 3) ? 1 : 0;
   }
   private short = 1;
-  /** How far it is to a wall along `dir`, 9: none; `n` points out of it. Something is a wall if it stands upright: stairs are met too, but further off the higher one looks. */
+  /** How far it is to a wall along `dir`, 9: none; `n` points out of it. Stairs are met too, but further off the higher one looks. */
   private ahead(p: THREE.Vector3, reach: number) {
     let was = -9,
       to = 9;
@@ -42,7 +42,7 @@ export class Way {
     }
     return to;
   }
-  /** He goes (x, z) m/s but doesn't want to go on that way, `w`: how much shorter than recorded his last steps must be so that he stands before a wall or a drop. */
+  /** He goes (x, z) m/s and wants to stop: how much shorter his last steps must be so that he stands before a wall or a drop. */
   left(p: THREE.Vector3, x: number, z: number, w: { x: number; z: number }) {
     const v = Math.hypot(x, z),
       m = Math.hypot(w.x, w.z);
