@@ -525,7 +525,7 @@ export class Menus {
   quit(lead = false) {
     const g = this.g;
     this.mode = 'none';
-    this.sheet = null;
+    this.sheet = this.asking = null;
     this.root.textContent = '';
     g.setPaused(false);
     this.hud.setWaypoint(null);
