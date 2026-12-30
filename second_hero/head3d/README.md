@@ -1,4 +1,4 @@
-# Laila's head: how to build, draw and measure it (state of 30 Dec, 06:42 UTC, the head on head_beside_portrait_4.jpg)
+# Laila's head: how to build, draw and measure it (newest part: "Nose, profile and hair" at the end, the head on head_beside_portrait_5.jpg)
 
 Set up: `bash /mnt/project-files/characters/second_hero/handover_eyes/setup.sh` (all paths in the scripts are /tmp/w). If the paint reads a picture it has not seen before, it also needs normal-model-vitl16_384.onnx from github.com/microsoft/DAViD (MIT) in /tmp/w/models/. If it stops with `libEGL.so.1`: `apt-get install -y libegl1 libgles2`.
 The scripts are also on branch ma/project-thread-cqhyin in second_hero/head3d/ (from commit 75229fbb), so changes can be merged there. Copy them to /tmp/w/h3 before running.
@@ -55,3 +55,21 @@ Give back: the changed scripts, `face3.npz` and `body.npz` with the same points 
 - `neck.py` takes out the colour step at the seam under the ear. `earcmp.py` lays the ears beside the photo at the same scale.
 - `hairfix.py`: run it only once after a change of camera or shape. Run again and again it makes hidden places black.
 - Still off: hair from the side a little greyer and less smooth than the photo, nose in profile a little more pointed, right ear and right profile mirrored from the left until the photo is there.
+
+# Nose, profile and hair (30 Dec, 08:00 UTC, sheet 5)
+Where this part differs from the parts above, this part counts. `hairfix.py`, `fixshots.sh`, `hair_fix.npy`, `edge.npy` and `TEMPLE` are no longer used by the hair.
+- Cameras of the photos: `photocam.views()` writes `photo_cam_side/turn/back/left.json` at each build. The views `side`, `turn`, `back`, `left` of `head/look6.mjs` stand exactly where the photo was taken. The side photo is seen from 84 degrees, a little from above and tilted by 3 degrees, so a plain side view makes every nose look more hooked. `view_left.npz` is the new front-left photo (`look/leftcam.py`).
+- Nose and profile: `sil.py fit8` compares the outline of the face with the side photo row by row. `nosework.py fit8_e3 fit8` moves the outline onto it and builds the wings of the nose with their crease (table WING). Only `points` in `body.npz` changed, at most 8.5 mm (under the hair), 4.5 mm in the finished skin; the order of the points is the same.
+- Paint: `painther.py` darkens the crease behind the wings, keeps the way into the nostrils soft and paints hair on the skin of the temple.
+- Hair: `head/flow.py` combs it. It solves how hair flows from the hairline (`FRONT`, `EAR`, `NAPE` in `head/hair3.py`, degrees round the head and up) to the braid, over the ear along its edge. `shell()` lays one closed surface along these ways and fits it to the outlines of the photos, `mass.drawn()` draws every strand into `mass_col.png` and thins the edges in its alpha, which costs no triangles. `comb()` and `wisps()` lay a few fine strands on it, `fall()` the loose ones before the ear.
+- `crown()`: the three strands of the braid go on upwards over the back of the head. They are the first 1,248 points of the part `braid`; all points after them are the braid as it was, unmoved. `braid_way.npy` is unchanged.
+- Shine of the hair: only in `head/look6.mjs`, `vec3( .040, .042, .047 )` in place of `vec3( .050, .053, .060 )`, in every light. `eyeshader.mjs` is unchanged.
+- Build and look, 35 s: `bash look/hair.sh <tag>`, then `look/big.py <tag>`. Nose from near, also as clay: `look/nose.sh <port> <tag>`. Sheet with before and now: `look/final.sh <port>`, then `headsheet2.py <out.jpg>` (it expects the old head as `head_old` with its pictures in `tex/old`).
+- Triangles: hair 34,010 (surface 14,000, fine strands 10,230, braid 9,780), before 43,870. Skin with ears 39,684, eyes 4,896, lashes 4,440.
+- Still different from the photo: her hair is combed more evenly, with fewer loose tufts and curls; the braid starts smaller; the right side is mirrored until the photo is there.
+
+## For a second head (Arman)
+- `skin.py`, `eye3.py`, `eyeskin.py`, `lash.py`, `eyepaint.py`, `earmodel.py`, `earpiece.py`, `sil.py`, `photocam.py` and `head/flow.py` go by the point numbers of the MakeHuman head, so they should work on his if it has the same points (not tried yet). Per person are: the photos with their cameras (`view_*.npz`), the traced lines (`trace3.py`, `lines.py`, `earmodel.py`), the hairline and the table in `nosework.py`.
+- Paths (/tmp/w/h3, /tmp/w/views, pH2.png) are fixed in the scripts, so use a copy of the folder for him. The scripts in `look/` lie in /tmp/w/eye when they run.
+- Four photos of the same face are needed: front, side, front-left and back, with even light. Fit their cameras first: a side view from the wrong angle looked like a wrong nose here.
+
