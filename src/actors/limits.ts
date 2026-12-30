@@ -126,6 +126,7 @@ class Limb {
   }
 }
 export class Limits {
+  /** how far his back may bend now */ private lean = 0;
   /** the chest is raised this far, away from the wall `at` in the world */ private tilt = 0;
   private at = V();
   /** the whole body moves over this far in the world */ private over = V();
@@ -251,11 +252,12 @@ export class Limits {
       B = r.def.bones,
       Q = (k: KeyBone, o: THREE.Quaternion) => o.fromArray(r.mq, K[k] * 4);
     if (K.Neck < 0 || K.Spine1 < 0) return;
+    /* what he does next may allow him to bend further: his back doesn't jump there */ this.lean += this.fresh || !this.lean ? A.lean - this.lean : (A.lean - this.lean) * (1 - Math.exp(-12 * dt));
     /* the back */ let most = 0;
     for (let n = 0; n < 2; n++) {
       r.local('Neck', a).sub(r.local('Pelvis', b));
       const flat = Math.hypot(a.x, a.z),
-        far = Math.atan2(flat, a.y) - A.lean;
+        far = Math.atan2(flat, a.y) - this.lean;
       if (far <= 0 || flat < 1e-4) break;
       most = Math.max(most, far);
       if (!fix.on) break;
