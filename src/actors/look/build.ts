@@ -351,8 +351,7 @@ export function prepare(bones: BoneDef[], full: MeshDef[], low: MeshDef[], world
   world.get(bones[head].name)!.decompose(new THREE.Vector3(), inv, new THREE.Vector3());
   inv.invert();
   let lid = 0,
-    own = false,
-    her = false;
+    own = false;
   const tops = [at('LEyeBlinkTop'), at('REyeBlinkTop')];
   for (const [L, far] of [
     [full, false],
@@ -370,7 +369,6 @@ export function prepare(bones: BoneDef[], full: MeshDef[], low: MeshDef[], world
         name = ([m.mat].flat()[0] as THREE.Material).name;
       if (!si || !world.get(bones[m.joints[0]].name)) continue;
       own ||= isJan(name);
-      her ||= name.startsWith('laila_');
       const kind = isJan(name)
         ? 'jan'
         : /_head/.test(name)
@@ -468,7 +466,7 @@ export function prepare(bones: BoneDef[], full: MeshDef[], low: MeshDef[], world
     inv,
     size,
     lid: 1 / Math.max(0.3, lid),
-    shut: her ? [0.0077 / size, 0.0003, 0.0008 / size] : own ? [0.0114 / size, 0.0003, 0.0035] : undefined,
+    shut: own ? [0.0077 / size, 0.0003, 0.0008 / size] : undefined,
     eyes: [le, re],
     top: tops,
     low: [at('LEyeBlinkBottom'), at('REyeBlinkBottom')],
