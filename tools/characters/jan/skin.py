@@ -356,7 +356,8 @@ def join(head, R):
     d = lambda sets, r: soft(1.35 - np.min([_far(P, on, q) for q in sets], 0) / r)
     edge = [head.p[head.lid[k][:, lines.EDGE]] for k in "LR"]
     fold = [head.p[head.lid[k][:, 6]] for k in "LR"]
-    brow, eye, lip = d([m[s] for s in BROWS], 0.0075), np.maximum(d(edge, 0.0065), d(fold, 0.004)), d([head.p[head.mouth[:, lines.BORDER]]], 0.0045)
+    under_ = lambda q: soft((brow_at(P, m, q)[1] + 1.75) / 0.8)  # the pictures break the stray hairs below the brow into dashes
+    brow, eye, lip = d([m[s] for s in BROWS], 0.0075) * np.where(P[..., 0] < 0, *(under_(q) for q in BROWS)), np.maximum(d(edge, 0.0065), d(fold, 0.004)), d([head.p[head.mouth[:, lines.BORDER]]], 0.0045)
     x, z = np.abs(P[..., 0]), P[..., 2]
     beard = soft((m[2][2] + 0.002 - z) / 0.004) * soft((0.040 - x) / 0.012) * (P[..., 1] < -0.05) * soft((z - m[152][2] + 0.03) / 0.01)
     kind = head.tkind[np.maximum(head.who, 0)]
@@ -414,7 +415,8 @@ def join(head, R):
     keep = np.clip(np.maximum.reduce([brow, eye, hole, soft((dense - 0.05) / 0.25)]), 0, 1)[..., None]
     lit = np.maximum(eye, brow)[..., None]
     hairy = soft((dense - 0.05) / 0.25)[..., None]
-    own = broad + np.where(b < 0, 1 - 0.75 * hairy, 1) * np.minimum(b, 0.03 + 0.12 * lit) + (1 - 0.35 * hairy) * np.minimum(t, 0.02 + 0.10 * lit) + np.where(d < 0, 1.3 - 0.4 * hairy * (1 - lit), 0.35 + 0.5 * lit) * np.maximum(d, -0.75 + 0.35 * hairy * (1 - lit))  # brows, lids and beard as they are, without the bright rims of the beard
+    stub = np.maximum(hairy * (1 - lit), hole[..., None])
+    own = broad + (1 - 0.8 * stub) * np.minimum(b, 0.03 + 0.12 * lit) + (1 - 0.8 * stub) * np.minimum(t, 0.02 + 0.10 * lit) + np.where(d < 0, 1.3, 0.35 + 0.5 * lit) * (1 - 0.7 * stub) * np.maximum(d, -0.75 + 0.35 * stub)  # brows, lids and beard as they are, without the bright rims of the beard
     under = (soft((-head.N[..., 2] - 0.35) / 0.25) * soft((m[152][2] + 0.008 - z) / 0.005))[..., None] * hairy  # below the chin the pictures hold only shade: drawn hairs do it alone
     own = own * (1 - under) + live * under
     y = live * (1 - keep) + own * keep
@@ -432,8 +434,8 @@ def join(head, R):
     lum = (np.clip(0.76 * soft_ @ tone, 0.045, 0.128) * (1 - 0.45 * corner))[..., None]
     part = np.interp(P[..., 0], m[[78, 82, 13, 312, 308], 0], m[[78, 82, 13, 312, 308], 2])  # where the lips meet
     top = soft((z - part + 0.0006) / 0.0012)[..., None]
-    own = 0.35 * soft_ / np.maximum(soft_ @ tone, 1e-4)[..., None] + 0.65 * (np.array([1.86, 0.68, 0.62]) * top + np.array([2.05, 0.57, 0.80]) * (1 - top))
-    lum = lum * (0.60 * top + 1.10 * (1 - top)) * (1 - 0.55 * np.exp(-(((z - part) / 0.0009) ** 2)))[..., None]
+    own = 0.25 * soft_ / np.maximum(soft_ @ tone, 1e-4)[..., None] + 0.75 * (np.array([1.76, 0.72, 0.68]) * top + np.array([1.88, 0.67, 0.71]) * (1 - top))
+    lum = lum * (0.84 * top + 1.12 * (1 - top)) * (1 - 0.55 * np.exp(-(((z - part) / 0.0009) ** 2)))[..., None]
     fine = np.log(np.maximum(c @ tone, 1e-3)) - smooth(np.log(np.maximum(c, 1e-3)), face, 6 * px)[0] @ tone
     c = c * (1 - inside[..., None]) + own * lum * np.exp(0.9 * np.clip(fine, -0.35, 0.22))[..., None] * inside[..., None]
     fold = folds(head)

@@ -41,3 +41,8 @@ def put(sk, H, p, cam):
     for r in eyes.values(): r['idx'] = np.searchsorted(used, r['idx']); assert r['idx'].max() < len(used)
     cuts = np.cumsum([0] + [len(f) for f in faces]); out = wear.Piece(sk.name, points[used], [inv[a:b].tolist() for a, b in zip(cuts, cuts[1:])], weights[used], sk.names); out.uv = uvs; out.light = low[used]   # so much light from around at least: thin wet skin
     return out, eyes
+
+
+def rounded(H):
+    """The points of the head where they end up in the finer mesh."""
+    import wear; used, f = np.unique(H.quads, return_inverse=True); q = wear.Piece('r', H.p[used], [list(dict.fromkeys(a)) for a in f.reshape(-1, 4).tolist()], np.ones((len(used), 1)), ['-']).finer(1).points[:len(used)]; p = H.p.copy(); p[used] = q; return p

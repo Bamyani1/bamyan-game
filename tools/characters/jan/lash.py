@@ -8,7 +8,7 @@ def picture(dst, seed=7):
         q = np.r_[np.c_[xs - w / 2, ys], np.c_[xs + w / 2, ys][::-1]]; cv2.fillPoly(A, [np.round(q * z * 16).astype(np.int32)], 1., cv2.LINE_AA, 4)
     for side, rows in ROWS.items():
         for y0, h in rows:
-            up = side == 'up'; many = 58 if up else 34; x = (np.arange(many) + rng.uniform(.1, .9, many)) / many * W; tuft = np.round(x / W * (17 if up else 12) + rng.normal(0, .12)) / (17 if up else 12) * W
+            up = side == 'up'; many = 84 if up else 34; x = (np.arange(many) + rng.uniform(.1, .9, many)) / many * W; tuft = np.round(x / W * (22 if up else 12) + rng.normal(0, .12)) / (22 if up else 12) * W
             for a, b in zip(x, tuft):
                 f = np.interp(a / W, [0, .22, .5, .8, 1], [1., 1., .85, .75, .6]) if up else np.interp(a / W, [0, .3, .7, 1], [1.1, 1.3, .95, .6])   # dense and strong outside, thin and few towards the nose
                 if rng.random() > .45 + .55 * f: continue
@@ -23,8 +23,8 @@ def sheets(e, r):
         up = side == 'up'; root = E[1:U - 5] if up else E[np.r_[np.arange(n - 1, U + 8, -1)]]; t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(root, axis=0), axis=1))]; t /= t[-1]; m = len(root); V = np.linspace(0, 1, 7 if up else 4)   # t: from the outer corner to the nose
         nx, nd = root[:, 0], np.sqrt(np.maximum(144 - root[:, 0] ** 2, 9)); ln = np.hypot(nx, nd); nx, nd = nx / ln, nd / ln
         for i, (y0, hh) in enumerate(rows):
-            if up: long = np.interp(t, [0, .10, .30, .55, .8, 1], [5.0, 6.0, 5.4, 4.6, 3.6, 2.2]) * (1, .9, .78)[i]; rise = (.50, .66, .36)[i]; sink = (.10, .02, .16)[i]; side_ = np.interp(t, [0, .3, .6, 1], [.42, .22, .0, -.20])
-            else: long = np.interp(t, [0, .15, .45, .8, 1], [3.0, 4.2, 4.0, 3.0, 1.8]) * (1, .8)[i]; rise = (-.30, -.42)[i]; sink = (.42, .55)[i]; side_ = np.interp(t, [0, .3, .6, 1], [.34, .24, .05, -.12])
+            if up: long = np.interp(t, [0, .10, .30, .55, .8, 1], [5.6, 6.2, 5.4, 4.6, 3.6, 2.2]) * (1, .9, .78)[i]; rise = (.50, .66, .30)[i] * np.interp(t, [0, .35], [.25, 1]); sink = (.12, .02, .22)[i]; side_ = np.interp(t, [0, .3, .6, 1], [.62, .30, .02, -.20])   # outside they lie flat, sweep out and hang a little
+            else: long = np.interp(t, [0, .15, .45, .8, 1], [3.0, 4.2, 4.0, 3.0, 1.8]) * (1, .8)[i]; rise = np.full(m, (-.30, -.42)[i]); sink = (.42, .55)[i]; side_ = np.interp(t, [0, .3, .6, 1], [.34, .24, .05, -.12])
             for v in V:
                 fwd = v * (.92 - .20 * v) if up else v * (.75 - .1 * v); z = -sink * v + (rise + sink * .4) * v ** 2 * 1.15; lat = side_ * v
                 pts.append(np.c_[root[:, 0] + long * (nx * fwd + lat), root[:, 1] + long * nd * fwd, root[:, 2] + long * z]); base.append(root); uv.append(np.c_[t, np.full(m, (y0 + 2 + (hh - 4) * v) / H)])
