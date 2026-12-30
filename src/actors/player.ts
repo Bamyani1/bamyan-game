@@ -1258,10 +1258,11 @@ export class Hero implements PlayerApi {
       /* one step up to the thing he lifts, facing it */ const x = up.place.x - this.p.x,
         z = up.place.z - this.p.z,
         d = Math.hypot(x, z) || 1,
-        v = up.reaching ? Math.max(-0.8, Math.min(2.4, (d - 0.5) * 7)) : 0;
+        off = d - up.far,
+        v = up.reaching && Math.abs(off) > 0.08 ? Math.max(-0.6, Math.min(1.4, off * 5)) : 0;
       if (up.reaching && d > 0.2) this.yaw += wrap(Math.atan2(x, z) - this.yaw) * (1 - Math.exp(-13 * dt));
-      this.s = approach(this.s, Math.abs(v), 16 * dt);
-      const k = (Math.sign(v) * this.s) / d;
+      this.s = approach(this.s, Math.abs(v), (v ? 8 : 12) * dt);
+      const k = (Math.sign(off) * this.s) / d;
       this.mx = up.reaching ? x * k : 0;
       this.mz = up.reaching ? z * k : 0;
     } else if (free && this.guide && Math.hypot(this.guide.x - this.p.x, this.guide.z - this.p.z) < 0.4) {
@@ -2101,7 +2102,7 @@ export class Hero implements PlayerApi {
     this.ski.look(dt);
     if (next.on) this.tell(dt);
     if (r && dt > 0) this.animate(dt, r);
-    if (r && this.reach.arms && !this.reach.lift) r.hold(this.reach.load!, this.reach.across ? 0 : 0.02, this.reach.across ? 0.02 : 0.06);
+    if (r && this.reach.arms && !this.reach.lift && !this.reach.close) r.hold(this.reach.load!, this.reach.across ? 0 : 0.02, this.reach.across ? 0.02 : 0.06);
     sb.yaw = v ? v.yaw : this.yaw;
     sb.speed = v ? v.speed : this.real;
     sb.crouch = this.low + 1.15 * ease(this.skid.low);
@@ -2421,11 +2422,12 @@ export class Hero implements PlayerApi {
     this.arms?.pose(r, dt);
     this.mind?.hands(r);
     if (this.over.hang && !this.riding && !this.over.hang.pose(r, this.root, this.over.hang.t, dt)) this.over.hang = null;
+    this.reach.bear(r, dt);
     const up = this.reach.lift;
     /* he begins when he stands on his feet */ if (up) up.before(r, this.root, up.t > 0 || (this.ground && this.riseT <= 0 && this.dodge <= 0) ? dt : 0);
-    else if (this.reach.letGo && (this.state !== 'foot' || this.reach.load || !this.reach.letGo.before(r, this.root, dt))) {
+    else if (this.reach.letGo && (this.state !== 'foot' || this.reach.load || !this.reach.letGo.before(r, this.root, dt, this.wish.m > 0.2))) {
       this.reach.letGo = null;
-      r.palms[0].w = r.palms[1].w = 0;
+      this.reach.free(r);
     }
     if (!this.riding) {
       const at =
@@ -2451,7 +2453,7 @@ export class Hero implements PlayerApi {
       up.after(r, this.root, this.reach.across ? 0 : 0.02, this.reach.across ? 0.02 : 0.06);
       if (up.done) {
         this.reach.lift = null;
-        r.palms[0].w = r.palms[1].w = 0;
+        this.reach.free(r, !this.reach.close);
       }
     }
   }

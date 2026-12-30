@@ -22,6 +22,7 @@ export * from './look/shade';
 import { sameSkin, joinShade, solid, crowds, crowdGeo, cutOf, bodyOf, woolen } from './look/build';
 export * from './look/build';
 import { type Clip, type Cloth, type MeshDef, type CharDef, FPS, HIPS, SETTLE, type Library } from './look/library';
+import { LIFTED, LOADS } from './look/loads';
 export * from './look/library';
 
 const _v = new THREE.Vector3(),
@@ -29,7 +30,7 @@ const _v = new THREE.Vector3(),
   _s = new THREE.Vector3();
 
 const LEAPS = new Set(['jump_start', 'fall']);
-/** between lying or sitting and standing his longer legs lift him only as far as they are straight */ const LIFTS = new Set(['getup_front', ...SETTLE]);
+/** between lying or sitting and standing his longer legs lift him only as far as they are straight */ const LIFTS = new Set(['getup_front', ...SETTLE, ...LOADS]);
 /** here the hips lie on a seat or on the ground, however long the legs are */ const SEATED = /^(sit_|ride|drive)/;
 interface Over {
   c: Clip;
@@ -200,6 +201,7 @@ export class Rig {
   private over: Over[] = [];
   // locomotion inputs
   speed = 0;
+  /** 0..1 what he carries is in front of his chest, as the man of the recordings has it, and not over his forearms */ laden = 0;
   crouch = 0;
   carry = 0;
   scared = 0;
@@ -886,6 +888,7 @@ export class Rig {
   /** He has been moved by `z` under the clips that play: they stay where they are. */
   leaves(z: number) {
     for (const x of this.over) x.z -= z;
+    this.limits?.leaves(z * this.bs);
   }
   /** Speed of the whole-body clip that plays now, from here on. */
   tempo(name: string, rate: number) {
@@ -896,6 +899,10 @@ export class Rig {
         return;
       }
     }
+  }
+  /** Leads a clip that has no speed of its own to this moment. */
+  seek(name: string, t: number) {
+    for (const x of this.over) if (x.c.name === name && !x.out) x.t = t;
   }
   playing(name?: string) {
     return this.over.some((x) => !x.out && (!name || x.c.name === name));
@@ -1165,8 +1172,11 @@ export class Rig {
       this.py += (Math.sin(this.idleT * 5.3) * 0.007 - 0.012) * w;
     }
     if (this.carry > 0.001) {
-      this.sample(L.get('carry_idle'), this.idleT, this.carry, L.upper, coarse);
-      this.sample(L.get('carry_walk'), at(L.get('carry_walk')), this.carry * mv, L.upper, coarse);
+      const own = this.laden > 0.001 && L.clips.get('lift'),
+        c = this.carry * (own ? 1 - this.laden : 1);
+      this.sample(L.get('carry_idle'), this.idleT, c, L.upper, coarse);
+      this.sample(L.get('carry_walk'), at(L.get('carry_walk')), c * mv, L.upper, coarse);
+      if (own) this.sample(own, LIFTED, this.carry * this.laden, L.laden, coarse);
     }
     // overrides, oldest first; a newer one at full weight retires those below
     for (let pass = 0; pass < 2; pass++)

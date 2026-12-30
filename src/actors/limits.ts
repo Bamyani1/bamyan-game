@@ -214,6 +214,10 @@ export class Limits {
     mp.set(this.good.subarray(0, n));
     mq.set(this.good.subarray(n));
   }
+  /** His root moved ahead by `z` and his body stays: no jump. */
+  leaves(z: number) {
+    this.hip.p.z -= z;
+  }
   /** The hips are led over a jump, and all of him with them. */
   private hips(A: Leave, dt: number) {
     const { mp, mq, key, root } = this.r,

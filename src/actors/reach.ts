@@ -4,6 +4,7 @@ import { SOLID } from '../core/physics';
 import type { Vehicle } from '../core/types';
 import { Board, type Cabin } from './board';
 import { Hold } from './hold';
+import { LIFTED, LOADS } from './look/loads';
 import type { Person } from './person';
 import type { Hero } from './player';
 import type { Rig } from './rig';
@@ -57,93 +58,194 @@ export class Knees {
   }
 }
 
-const GRAB = 0.36,
-  UPRIGHT = 0.92;
-/** Bends down to a thing, takes it with both hands and stands up with it. */
+/** Where his hands are in the recordings `lift` and `lay`, every tenth of a second: height, how far ahead of him, and the height of his hips. tools/characters/settle.py prints them. */
+type Row = readonly [number, number, number];
+// prettier-ignore
+const UP_WITH: Row[] = [[0.81, 0.08, 0.83], [0.76, 0.14, 0.82], [0.68, 0.21, 0.8], [0.56, 0.29, 0.78], [0.42, 0.36, 0.75], [0.3, 0.42, 0.72], [0.2, 0.47, 0.68], [0.12, 0.5, 0.64], [0.07, 0.51, 0.62], [0.04, 0.52, 0.61], [0.04, 0.52, 0.61], [0.05, 0.51, 0.62], [0.08, 0.51, 0.64], [0.14, 0.52, 0.67], [0.24, 0.53, 0.71], [0.37, 0.55, 0.73], [0.54, 0.57, 0.75], [0.72, 0.58, 0.77], [0.91, 0.56, 0.8], [1.08, 0.53, 0.82], [1.22, 0.49, 0.84], [1.3, 0.44, 0.85]];
+// prettier-ignore
+const DOWN_WITH: Row[] = [[1.17, 0.37, 0.84], [1.08, 0.42, 0.83], [0.93, 0.47, 0.82], [0.75, 0.5, 0.8], [0.56, 0.52, 0.78], [0.39, 0.53, 0.76], [0.26, 0.53, 0.72], [0.17, 0.53, 0.68], [0.11, 0.54, 0.65], [0.08, 0.55, 0.61], [0.07, 0.56, 0.59], [0.06, 0.56, 0.58], [0.1, 0.57, 0.6], [0.2, 0.54, 0.65], [0.33, 0.45, 0.7], [0.46, 0.34, 0.74], [0.6, 0.24, 0.78], [0.71, 0.18, 0.81], [0.79, 0.16, 0.84], [0.84, 0.16, 0.85], [0.86, 0.18, 0.86]];
+/** the hands are lowest at these rows */ const LOW_UP = 10,
+  LOW_DOWN = 11,
+  /** he is quicker than the man of the recordings */ BRISK = 1.25;
+const row = (L: Row[], t: number, k: 0 | 1 | 2) => {
+  const x = clamp(t * 10, 0, L.length - 1),
+    i = Math.min(L.length - 2, x | 0);
+  return L[i][k] + (L[i + 1][k] - L[i][k]) * (x - i);
+};
+/** Seconds into a recording at which this number comes by between two rows. */
+const when = (L: Row[], v: number, k: 0 | 2, a: number, b: number) => {
+  const up = L[b][k] > L[a][k];
+  if (up ? v <= L[a][k] : v >= L[a][k]) return a / 10;
+  for (let i = a; i < b; i++) if (up ? L[i + 1][k] >= v : L[i + 1][k] <= v) return (i + (v - L[i][k]) / (L[i + 1][k] - L[i][k])) / 10;
+  return b / 10;
+};
+/** Both feet stay where they are while he bends, or go to where he can bend from. */
+class Stand {
+  private w = 0;
+  private at = [V(), V()];
+  begin(r: Rig, k: number) {
+    this.w = 0;
+    for (let i = 0; i < 2; i++) {
+      r.local(i ? 'R_Foot' : 'L_Foot', _d);
+      const x = (i ? -0.2 : 0.12) * k,
+        z = (i ? 0.03 : 0.01) * k;
+      _d.set(_d.x - x, 0, _d.z - z).clampLength(0, 0.12);
+      this.at[i].set(x + _d.x, 0.105 * k, z + _d.z);
+    }
+  }
+  step(r: Rig, on: boolean, dt: number) {
+    this.w = clamp(this.w + (on ? dt : -dt) / 0.3);
+    for (let i = 0; i < 2; i++) {
+      r.footT[i].copy(this.at[i]);
+      r.footW[i] = ease(this.w);
+    }
+    r.footK = 1;
+  }
+  static off(r: Rig) {
+    r.footW[0] = r.footW[1] = r.footK = 0;
+  }
+}
+/** Steps up to a thing, bends his knees, takes it with both hands and stands up with it: the recording of a man who lifts a box, down only as far as this thing lies. */
 export class Lift {
   t = 0;
+  private wait = 0;
+  private grab = 9;
+  private from = 0;
+  private taken = false;
+  private feet = new Stand();
   private p0 = V();
   private q0 = new THREE.Quaternion();
   private p1 = new THREE.Vector3(0, 1.02, 0.42);
   private now = V();
-  private half: number;
-  private mid: number;
-  /** `turn`: how the thing lies in his arms */
+  /** how far ahead of him it lies best */ far = 0.52;
+  /** `turn`: how the thing lies in his arms; `load`: where he will hold it before his chest, else it comes to lie over his forearms */
   constructor(
     private o: THREE.Object3D,
-    size: THREE.Vector3,
+    private load: Load,
     private turn: number,
+    private close: boolean,
   ) {
     o.getWorldPosition(this.p0);
     o.getWorldQuaternion(this.q0);
-    this.half = clamp((turn ? size.z : size.x) / 2, 0.1, 0.32);
-    this.mid = Math.min(0.06, size.y * 0.25); /* low on its sides, where the hands carry it later */
+  }
+  private get end() {
+    return this.grab + (LIFTED - this.from) / BRISK;
   }
   get done() {
-    return this.t >= UPRIGHT;
+    return this.taken && this.t >= this.end;
   }
   /** he may still step up to it */ get reaching() {
-    return this.t < GRAB;
+    return this.t <= 0;
   }
   get place() {
     return this.p0;
   }
   /** 0 to 1, for the arms of the carrying clip */ get held() {
-    return part(this.t, GRAB, UPRIGHT);
+    return this.taken ? part(this.t, this.grab, this.end) : 0;
   }
   before(r: Rig, root: THREE.Object3D, dt: number) {
-    this.t += dt;
     root.updateMatrixWorld();
-    const t = this.t,
-      k = part(t, GRAB + 0.05, UPRIGHT),
-      n = this.now;
-    root.worldToLocal(_a.copy(this.p0));
-    const low = clamp((1 - _a.y) / 0.9),
-      c = part(t, 0, GRAB) * (1 - part(t, GRAB, UPRIGHT - 0.1)) * low;
-    r.crouch = Math.max(r.crouch, c);
-    r.bow(0.7 * c);
-    /* first straight up and to the body, then forward into the arms */ n.set(
-      _a.x + (this.p1.x - _a.x) * k,
-      _a.y + (this.p1.y - _a.y) * k,
-      _a.z + (this.p1.z - _a.z) * k - Math.sin(Math.PI * k) * 0.06,
-    );
-    const w = part(t, 0.02, GRAB) * (1 - part(t, 0.74, UPRIGHT));
-    for (let i = 0; i < 2; i++) hold(r, i, n, this.half, this.mid, w);
+    const n = this.now,
+      size = r.tall * r.bs,
+      a = root.worldToLocal(_a.copy(this.p0)),
+      { half, mid } = this.load,
+      y = (a.y + mid) / size;
+    if (!this.t) {
+      this.far = row(UP_WITH, when(UP_WITH, y, 0, LOW_UP + 1, 21), 1) * size;
+      this.wait += dt;
+      if (dt <= 0 || (this.wait < 1.3 && (Math.abs(a.z - this.far) > 0.1 || Math.abs(a.x) > 0.1))) return;
+      const low = when(UP_WITH, y, 0, 0, LOW_UP);
+      this.grab = Math.max(0.42, low / BRISK);
+      this.from = when(UP_WITH, y, 0, LOW_UP + 1, 21);
+      /* the last step ends while he bends already */ this.feet.begin(r, size);
+      void r.play('lift', { to: Math.max(0.03, low), speed: low / this.grab, fade: 0.36, hold: true });
+    }
+    this.t += dt;
+    if (!this.taken && this.t >= this.grab) {
+      this.taken = true;
+      void r.play('lift', { from: this.from, to: LIFTED, speed: BRISK, fade: 0.25, fadeOut: 0.3 });
+    }
+    const c = this.from + Math.max(0, this.t - this.grab) * BRISK,
+      k = ease((c - this.from) / (LIFTED - this.from)),
+      along = (i: 0 | 1, own: number, last: number) => {
+        const q = row(UP_WITH, c, i) * size,
+          q0 = row(UP_WITH, this.from, i) * size,
+          q1 = row(UP_WITH, LIFTED, i) * size;
+        return q + (own - q0) * (1 - k) + (last - q1) * k;
+      };
+    if (this.close) this.load.before(r, this.p1, 0);
+    n.set(a.x * (1 - k) + this.p1.x * k, along(0, a.y + mid, this.p1.y + mid) - mid, along(1, a.z, this.p1.z));
+    const w = part(this.t, this.grab - 0.35, this.grab) * (this.close ? 1 : 1 - part(this.t, this.end - 0.2, this.end));
+    /* it lies too far away for his arms: he bends over to it */ r.bow(clamp((a.z - this.far) / 0.6, 0, 0.6) * part(this.t, 0, this.grab) * (1 - k));
+    this.feet.step(r, this.t < this.end - 0.25, dt);
+    for (let i = 0; i < 2; i++) hold(r, i, n, half, mid, w, this.load.yaw * k);
   }
   after(r: Rig, root: THREE.Object3D, dy: number, dz: number) {
     const o = this.o;
-    if (this.t < GRAB) {
-      root.worldToLocal(o.position.copy(this.p0));
-    } else {
+    if (!this.taken) root.worldToLocal(o.position.copy(this.p0));
+    else if (this.close) o.position.copy(this.now);
+    else {
       r.hold(o, dy, dz);
-      o.position.lerpVectors(this.now, _a.copy(o.position), part(this.t, 0.72, UPRIGHT));
+      o.position.lerpVectors(this.now, _a.copy(o.position), part(this.t, this.end - 0.2, this.end));
     }
     root.getWorldQuaternion(_q).invert().multiply(this.q0);
-    o.quaternion.copy(_q).slerp(_q1.setFromAxisAngle(UP, this.turn), part(this.t, GRAB, UPRIGHT));
+    o.quaternion.copy(_q).slerp(_q1.setFromAxisAngle(UP, this.turn + (this.close ? this.load.yaw : 0)), this.held);
   }
 }
+/** his elbows hang beside him, left and right */ const HANGS = [new THREE.Vector3(0.4, -0.9, -0.2), new THREE.Vector3(-0.4, -0.9, -0.2)];
 /** A palm against the side of a thing, a little under it. */
-function hold(r: Rig, i: number, p: THREE.Vector3, half: number, mid: number, w: number) {
+function hold(r: Rig, i: number, p: THREE.Vector3, half: number, mid: number, w: number, yaw = 0) {
   const o = r.palms[i],
     s = i ? -1 : 1;
-  o.p.set(p.x + s * half, p.y + mid, p.z - 0.02);
-  o.f.set(-s * 0.25, -0.35, 1).normalize();
-  o.n.set(-s, 0.25, 0.1).normalize();
+  o.p.set(s * half, mid, -0.02).applyAxisAngle(UP, yaw).add(p);
+  o.f.set(-s * 0.25, -0.35, 1).normalize().applyAxisAngle(UP, yaw);
+  o.n.set(-s, 0.25, 0.1).normalize().applyAxisAngle(UP, yaw);
+  o.elbow = HANGS[i];
   o.dir = 1;
   o.grip = 0.2;
   o.w = w;
 }
-/** The hands stay with a thing that is set down until it lies still, and he goes down with it. */
+/** What he carries before his chest: it leans against him and goes with him, and both hands stay on it. */
+class Load {
+  half: number;
+  mid: number;
+  private deep: number;
+  yaw = 0;
+  private calm = 0;
+  constructor(size: THREE.Vector3, across: boolean) {
+    this.half = clamp((across ? size.z : size.x) / 2, 0.1, 0.32);
+    this.mid = Math.min(0.06, size.y * 0.25); /* low on its sides */
+    this.deep = clamp(size.z / 2, 0.05, 0.3);
+  }
+  /** its place, from where his chest was a picture ago */
+  before(r: Rig, out: THREE.Vector3, dt: number) {
+    const s = r.tall * r.bs,
+      c = r.local('Spine1', out);
+    if (!this.calm) this.calm = c.y;
+    this.calm += (c.y - this.calm) * (1 - Math.exp(-1.2 * dt));
+    r.local('L_UpperArm', _c).sub(r.local('R_UpperArm', _d));
+    this.yaw = clamp(Math.atan2(-_c.z, _c.x) * 0.8, -0.5, 0.5);
+    const y = 1.02 * s + c.y - this.calm,
+      far = 0.15 * s + this.deep;
+    return out.set(c.x + Math.sin(this.yaw) * far, y, c.z + Math.cos(this.yaw) * far);
+  }
+}
+/** He sets a thing down: his body goes down as it does, as recorded, his hands stay with it until it lies still, and he stands up again. */
 export class Release {
   private t = 0;
+  private c = 0;
   private from = 1;
   private rest = 0;
+  private rises = false;
   private last = V();
+  private feet = new Stand();
   constructor(
     private o: THREE.Object3D,
-    private half: number,
+    private load: Load,
+    private close: boolean,
   ) {}
-  before(r: Rig, root: THREE.Object3D, dt: number) {
+  /** `goes`: he wants to walk on */
+  before(r: Rig, root: THREE.Object3D, dt: number, goes: boolean) {
     this.t += dt;
     root.updateMatrixWorld();
     this.o.getWorldPosition(_a);
@@ -151,16 +253,31 @@ export class Release {
     this.last.copy(_a);
     this.rest = still ? this.rest + dt : 0;
     root.worldToLocal(_a);
-    if (this.t <= dt && _a.distanceTo(r.local('L_Hand', _b).add(r.local('R_Hand', _c)).multiplyScalar(0.5)) > 0.45)
-      return false; /* it is somewhere else at once */
+    if (this.t <= dt) {
+      if (_a.distanceTo(r.local('L_Hand', _b).add(r.local('R_Hand', _c)).multiplyScalar(0.5)) > 0.45) return false; /* it is somewhere else at once */
+      this.feet.begin(r, r.tall * r.bs);
+      void r.play('lay', { speed: 0, fade: 0.25, hold: true });
+    }
     const low = clamp((1 - _a.y) / 0.9),
       far = Math.hypot(_a.x, _a.y - 1.25 + 0.55 * low, _a.z);
-    if (far > 1.25 || !this.o.parent || _a.z < 0.1 || this.rest > 0.08 || this.t > 1.3) this.from = Math.max(0, this.from - dt / 0.3);
-    const w = ease(this.from) * ease(this.t / 0.16);
-    r.crouch = Math.max(r.crouch, w * low);
-    r.bow(0.55 * w * low);
-    for (let i = 0; i < 2; i++) hold(r, i, _a, this.half, 0.06, w);
-    return this.from > 0;
+    if (!this.rises) {
+      const to = when(DOWN_WITH, (_a.y + this.load.mid) / (r.tall * r.bs), 0, 0, LOW_DOWN);
+      this.c += clamp(to - this.c, 0, 2.4 * dt);
+      r.seek('lay', this.c);
+      if (far > 1.25 || !this.o.parent || _a.z < 0.1 || this.rest > 0.08 || this.t > 1.5 || (goes && this.t > 0.5)) {
+        this.rises = true;
+        const hip = row(DOWN_WITH, this.c, 2);
+        if (hip < 0.81) void r.play('lay', { from: when(DOWN_WITH, hip, 2, LOW_DOWN, 20), speed: BRISK, fade: 0.2, fadeOut: 0.3 });
+        else r.let('lay', 0.3);
+      }
+    } else this.from = Math.max(0, this.from - dt / 0.3);
+    if (this.rises && goes) r.let('lay', 0.25);
+    const down = r.playing('lay'),
+      w = ease(this.from) * (this.close ? 1 : ease(this.t / 0.16));
+    this.feet.step(r, down, dt);
+    this.load.yaw *= Math.exp(-6 * dt);
+    for (let i = 0; i < 2; i++) hold(r, i, _a, this.load.half, this.load.mid, w, this.load.yaw);
+    return this.from > 0 || down || r.footW[0] > 0;
   }
 }
 /** What a door tells about the leaf in front of somebody: where a hand belongs, the way it is pushed and how far it stands open. */
@@ -247,14 +364,34 @@ export class Reach {
   rests = false;
   lift: Lift | null = null;
   letGo: Release | null = null;
-  private girth = 0.2;
+  private bulk = new Load(new THREE.Vector3(0.4, 0.3, 0.3), false);
+  /** before his chest, both hands on it */ close = false;
   load: THREE.Object3D | null = null;
   /** A long load lies across both forearms. */ across = false;
   /** He is down and what he carried lies beside him: it is still his, and he takes it up again when he stands. */ private spilt = -1;
   private under = 0;
   /** it rolls so far to the side that has room, off his legs */ private aside = new THREE.Vector3();
+  /** His feet are his own again, his hands too if they hold nothing, and he straightens up. */
+  free(r: Rig, hands = true) {
+    if (hands)
+      for (const o of r.palms) {
+        o.w = 0;
+        o.elbow = undefined;
+      }
+    Stand.off(r);
+    for (const k of LOADS) r.let(k, 0.25);
+  }
   /** in his arms, not beside him */ get arms() {
     return !!this.load && this.spilt < 0;
+  }
+  /** Each picture, before his body is posed. */
+  bear(r: Rig, dt: number) {
+    r.laden += ((this.close ? 1 : 0) - r.laden) * (1 - Math.exp(-9 * dt));
+    if (!this.close || !this.arms || this.lift) return;
+    const o = this.load!;
+    this.bulk.before(r, o.position, dt);
+    o.quaternion.setFromAxisAngle(UP, this.bulk.yaw);
+    for (let i = 0; i < 2; i++) hold(r, i, o.position, this.bulk.half, this.bulk.mid, 1, this.bulk.yaw);
   }
   /** Each frame: `down` he falls or lies, `up` he stands and has his hands free. */
   keep(down: boolean, up: boolean, dt: number) {
@@ -262,6 +399,7 @@ export class Reach {
     if (!o) return;
     if (this.spilt < 0) {
       if (!down || o.parent !== this.h.root) return;
+      if (this.h.rig) this.free(this.h.rig);
       this.lift = null;
       this.spilt = 0;
       this.h.g.scene.attach(o);
@@ -284,9 +422,11 @@ export class Reach {
     this.spilt = -1;
     if (this.load && !o) {
       if (this.load.parent === this.h.root) this.h.g.scene.attach(this.load);
-      if (this.h.state === 'foot' && !this.lift && !this.h.riding) this.letGo = new Release(this.load, this.girth);
+      if (this.h.state === 'foot' && !this.lift && !this.h.riding) this.letGo = new Release(this.load, this.bulk, this.close);
+      else if (this.h.rig) this.free(this.h.rig);
     }
     this.load = o;
+    if (this.h.rig && (this.lift || (o && this.letGo))) this.free(this.h.rig);
     this.lift = null;
     if (o) {
       this.letGo = null;
@@ -303,11 +443,11 @@ export class Reach {
       o.updateMatrixWorld(true);
       _box.setFromObject(o).getSize(_v);
       this.across = _v.z > _v.x * 1.3;
-      this.girth = Math.max(0.1, Math.min(0.32, (this.across ? _v.z : _v.x) / 2));
+      this.bulk = new Load(_v, this.across);
+      this.close = !this.across && _v.y > 0.02;
       if (near) {
-        const size = _v.clone();
         lies.decompose(o.position, o.quaternion, _d);
-        this.lift = new Lift(o, size, this.across ? Math.PI / 2 : 0);
+        this.lift = new Lift(o, this.bulk, this.across ? Math.PI / 2 : 0, this.close);
       } else if (this.across) o.rotation.y = Math.PI / 2;
       this.h.root.add(o);
       this.h.endAttack();

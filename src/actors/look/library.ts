@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 // @ts-expect-error three ships this file without types
 import { MeshoptSimplifier } from 'three/addons/libs/meshopt_simplifier.module.js';
+import { LOADS } from './loads';
 import type { Game } from '../../core/types';
 import { standinDef, standinClips } from '../standin';
 import { Hang, hang, outward } from '../hang';
@@ -161,6 +162,7 @@ export class Library {
   /** into vehicles and out of them */ ways = new Map<string, Way>();
   upper: Float32Array;
   /** arms and hands only */ arms: Float32Array;
+  /** the arms, and his back a little: a load before his chest */ laden: Float32Array;
   /** height of the ankle over a foot flat on the ground, as measured from the walk */ ankle = 0.1;
   private said = new Set<string>();
   constructor(
@@ -169,6 +171,7 @@ export class Library {
   ) {
     names.forEach((n, i) => this.idx.set(n, i));
     this.arms = Float32Array.from(names, (n) => (/Arm|Forearm|Hand|Finger/.test(n) ? 1 : /Clavicle/.test(n) ? 0.5 : 0));
+    this.laden = this.arms.map((w, i) => (w > 0 ? 1 : /Spine[12]/.test(names[i]) ? 0.5 : /Neck|Head/.test(names[i]) ? 0.3 : 0));
     this.upper = Float32Array.from(names, (n) =>
       /Clavicle|Arm|Forearm|Hand|Finger/.test(n) ? 1 : /Neck|Head/.test(n) ? 0.7 : /Spine2/.test(n) ? 0.85 : /Spine1/.test(n) ? 0.55 : 0,
     );
@@ -457,7 +460,7 @@ export function library(g: Game) {
         };
         const lib = bake(gl.animations, def, sp);
         for (const a of sits?.animations ?? []) bakeClip(lib, def, a, sp);
-        if (settle) readClips(lib, settle, SETTLE);
+        if (settle) readClips(lib, settle, [...SETTLE, ...LOADS]);
         if (cabin && plan) {
           const names = (plan as Plan).clips.map((c) => c.name);
           readWays(lib, cabin, readClips(lib, cabin, names), plan);
