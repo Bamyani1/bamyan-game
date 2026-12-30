@@ -2,6 +2,7 @@ import { link } from '../combat/view/link';
 import type { Game, Npc, Surface, V3 } from '../core/types';
 import type { Close } from './close';
 import type { Mixer } from './mixer';
+import { own } from './sounds';
 
 type Gait = 'crouch' | 'walk' | 'run' | 'sprint';
 /** The ground may say more than the map does. */
@@ -116,7 +117,7 @@ export class Fresh {
   private breath(out: boolean, hard: number) {
     const v = (0.3 + 1.1 * hard) * (this.m.talks ? 0.35 : 1) * (0.9 + Math.random() * 0.2);
     this.panted = this.g.time;
-    this.c.sound(out ? 'breath' : 'breath_in', { vol: out ? v : v * 0.5, rate: out ? 0.94 + 0.12 * hard : 1 + 0.35 * hard, top: 5000 + 7000 * hard });
+    this.c.sound(own(this.g.player.who, out ? 'breath' : 'breath_in'), { vol: out ? v : v * 0.5, rate: out ? 0.94 + 0.12 * hard : 1 + 0.35 * hard, top: 5000 + 7000 * hard });
   }
   private body(kind: 'vault' | 'climb' | 'land' | 'kneel' | 'slide', surface: Surface, hard: number) {
     const c = this.c,
@@ -136,7 +137,7 @@ export class Fresh {
       s(drop, 0.45 + 0.75 * hard);
       if (ground === 'bags') s('own_step_bags', 0.9);
       if (WOOD.test(ground) || hard > 0.4) s('own_haul', 0.4 + 0.5 * hard, 0.03);
-      if (hard > 0.65) s('hurt', 0.5);
+      if (hard > 0.65) s(own(this.g.player.who, 'hurt'), 0.5);
     } else if (kind === 'kneel') {
       s('own_haul', 0.35, 0);
       s(drop, 0.2 + 0.2 * hard, 0.14, 0.1);

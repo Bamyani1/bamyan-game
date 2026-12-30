@@ -871,6 +871,6 @@ export class Held {
 export function bare(r: Rig, on: boolean, hands = true) {
   for (const m of [...r.full, ...r.low]) {
     const n = (m.material as THREE.Material).name ?? '';
-    m.layers.mask = on && !(hands && /_body|^jan_cloth/.test(n)) ? 0 : 1;
+    m.layers.mask = on && !(hands && /_body|^(jan|laila)_cloth/.test(n)) ? 0 : 1;
   }
 }

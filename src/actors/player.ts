@@ -284,8 +284,9 @@ export class Hero implements PlayerApi {
     const ok = await this.swap(
       async () => (l ? (await character(this.g, l.m)).def : outfit(this.g, w)),
       (r) => {
+        this.root.scale.setScalar(who === 'roya' ? CAST.roya.is.build![1] : 1);
         if (!l) return r.setMaterial(colours(w));
-        Object.assign(r, l.way);
+        if (who !== 'roya') Object.assign(r, l.way);
         apparel(r, 'hero:' + who, l);
         r.setMaterial((m) => dyed(m, 'hero:' + who, m.userData.dye ?? {})); /* his alone: the camera hides him by them */
       },
@@ -327,10 +328,10 @@ export class Hero implements PlayerApi {
     };
   }
   /** metres that what he wears on his back stands out behind his chest: it keeps out of walls too */ get pack() {
-    return this.day?.on ? PACK : 0;
+    return this.who === 'jan' && this.day?.on ? PACK : 0;
   }
   /** snow on him, his scarf and his backpack through the day */ private get day() {
-    return this.who === 'jan' && heroFile(this.g.q) === 'jan' ? (this.days ??= new JanDay()) : null;
+    return (this.who === 'jan' && heroFile(this.g.q) === 'jan') || this.who === 'roya' ? (this.days ??= new JanDay()) : null;
   }
   private days: JanDay | null = null;
   /** the walls round him */ readonly room = new Room(

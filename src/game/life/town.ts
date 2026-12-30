@@ -742,7 +742,7 @@ interface Drop {
 const FOLK: [NpcModel, string, Pair][] = [
   ['man_a', 'The clerk', ["For us? At last! We've been waiting for weeks!", 'از ماست؟ آخر رسید! چند هفته انتظارش بودیم.']],
   ['woman_c', 'A neighbour', ['Put it here, please. God bless you.', 'همینجا بمان، لطفاً. خیر ببینی.']],
-  ['elder_man', 'The doorman', ["Thank you, my son. I'll carry it inside.", 'تشکر، بچیم. مه داخل می‌برمش.']],
+  ['elder_man', 'The doorman', ["Thank you, my {son}. I'll carry it inside.", 'تشکر، بچیم. مه داخل می‌برمش.']],
   ['man_b', 'The keeper', ['Yes, this is the right place. Thank you.', 'بلی، جایش همینجاست. تشکر.']],
 ];
 /** The trades that belong to a shop on the map. */

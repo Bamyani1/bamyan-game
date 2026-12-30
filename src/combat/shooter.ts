@@ -3,6 +3,7 @@ import type { Camera } from '../actors/camera';
 import type { Hero } from '../actors/player';
 import type { Rig } from '../actors/rig';
 import { Aside } from '../actors/room';
+import { own } from '../audio/sounds';
 import { next } from '../core/next';
 import { G, SOLID } from '../core/physics';
 import type { Game, V3 } from '../core/types';
@@ -666,8 +667,8 @@ export class Shooter implements Cross {
   steady(dt: number, q: Gun, k: number, glass: boolean) {
     const g = this.g,
       hold = glass && k > 0.8 && g.input.down('ShiftLeft') && this.puff <= 0 && this.breath > 0;
-    if (hold && !this.holding) g.audio.play('breath_in', { vol: 0.5 });
-    if (this.holding && !hold && glass) g.audio.play('breath_out', { vol: 0.5 });
+    if (hold && !this.holding) g.audio.play(own(g.player.who, 'breath_in'), { vol: 0.5 });
+    if (this.holding && !hold && glass) g.audio.play(own(g.player.who, 'breath_out'), { vol: 0.5 });
     this.holding = hold;
     this.breath = clamp(this.breath + (hold ? -dt / HOLDS : dt / 5), 0, 1);
     if (hold && this.breath <= 0) this.puff = 2.2;

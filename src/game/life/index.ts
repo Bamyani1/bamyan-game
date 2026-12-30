@@ -318,7 +318,7 @@ export class Life {
   /** Cold uses up strength: nothing in summer, twice as fast on a winter day in thin clothes. */
   get chill() {
     const c = this.g.sky.look.cold;
-    return c < 0.3 || this.g.player.vehicle ? 0 : Math.max(0, c - warmth({ ...FIRST, ...this.save.own?.wear }, heroFile(this.g.q) === 'jan'));
+    return c < 0.3 || this.g.player.vehicle ? 0 : Math.max(0, c - (this.g.player.who === 'roya' ? 0.8 : warmth({ ...FIRST, ...this.save.own?.wear }, heroFile(this.g.q) === 'jan')));
   }
   private chilled = 0;
   private froze = -1;

@@ -59,7 +59,7 @@ const FOLK: { m: NpcModel; n: string; way: Pair; bye: Pair }[] = [
     m: 'woman_c',
     n: 'A grandmother',
     way: ["These apricots are for my daughter. I've already eaten half of them.", 'این زردآلوها از دخترم است. نیمش را خودم خوردم.'],
-    bye: ["Take some apricots, my son. You're too thin.", 'چند دانه زردآلو بگیر، بچیم. بسیار لاغر استی.'],
+    bye: ["Take some apricots, my {son}. You're too thin.", 'چند دانه زردآلو بگیر، بچیم. بسیار لاغر استی.'],
   },
   {
     m: 'man_c',

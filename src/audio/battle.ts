@@ -4,6 +4,7 @@ import type { Cry, Fighter, Soldier } from '../combat/types';
 import { partOne, type Action } from './action';
 import type { Fresh } from './fresh';
 import type { Mixer } from './mixer';
+import { own } from './sounds';
 
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 declare module '../core/types' {
@@ -138,7 +139,7 @@ export class Battle {
     }
     if (h < 0.36 && this.g.time - this.fresh.panted > 2.5 && (this.puff -= dt) <= 0) {
       this.puff = rnd(1.9, 2.4) - 0.5 * k;
-      this.m.shot('breath_hard', 0.5 + 0.5 * k, 1, true, p.x, p.y + 1.6, p.z);
+      this.m.shot(own(P.who, 'breath_hard'), 0.5 + 0.5 * k, 1, true, p.x, p.y + 1.6, p.z);
     }
   }
   reset() {

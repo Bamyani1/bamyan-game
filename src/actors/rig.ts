@@ -6,6 +6,7 @@ import { drape, unskirted, WAIST, waist, worn, type Limb } from './skirt';
 import { plain, shape } from './laid';
 import { forge } from '../core/forge';
 import { frames } from './frames';
+import { Braid, isBraid } from './braid';
 import { Hang, hipsOf } from './hang';
 import { throng, type Far } from './throng';
 import type { Steps } from './steps';
@@ -249,6 +250,7 @@ export class Rig {
   /** leg swing for a kick, 0..1 through the motion, per leg */ kick = [0, 0];
   private hf: (HandFrame | null)[] = [null, null];
   /** skirt and scarf, on bones after the last one of the body */ private cloth: Hang | null;
+  private braid: Braid | null;
   private body: number;
   /** Takes over the finished pose, before face and skirt: a body that falls (combat/fall.ts). */ limp: ((dt: number) => void) | null = null;
   /** breath, cold, a start and what the face shows: actors/alive.ts */ vital = new Vital();
@@ -291,8 +293,9 @@ export class Rig {
     public root: THREE.Group = new THREE.Group(),
   ) {
     const n = def.bones.length,
-      first = def.bones.findIndex((b) => b.name.startsWith('cloth_'));
+      first = def.bones.findIndex((b) => b.name.startsWith('cloth_') || isBraid(b.name));
     this.cloth = Hang.of(def);
+    this.braid = Braid.of(def);
     this.body = first < 0 ? n : first;
     this.mp = new Float32Array(n * 3);
     this.mq = new Float32Array(n * 4);
@@ -1251,8 +1254,9 @@ export class Rig {
     this.limits?.check(real);
     if (!coarse && this.lod < 1) live(this, dt);
     mould(this);
-    if (this.lod < 1) this.cloth?.step(dt, this.mp, this.mq, this.root, this.heading);
-    else this.cloth?.rest();
+    for (const c of [this.cloth, this.braid])
+      if (this.lod < 1) c?.step(dt, this.mp, this.mq, this.root, this.heading);
+      else c?.rest();
     this.write();
     const own = this.bows;
     if (own) this.bend = this.bend < 0.002 ? 0 : this.bend * Math.exp(-9 * real);
