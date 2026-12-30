@@ -8,13 +8,16 @@ def picture(dst, seed=7):
         q = np.r_[np.c_[xs - w / 2, ys], np.c_[xs + w / 2, ys][::-1]]; cv2.fillPoly(A, [np.round(q * z * 16).astype(np.int32)], 1., cv2.LINE_AA, 4)
     for side, rows in ROWS.items():
         for y0, h in rows:
-            up = side == 'up'; many = 84 if up else 34; x = (np.arange(many) + rng.uniform(.1, .9, many)) / many * W; tuft = np.round(x / W * (22 if up else 12) + rng.normal(0, .12)) / (22 if up else 12) * W
+            up = side == 'up'; many = 118 if up else 34; x = (np.arange(many) + rng.uniform(.1, .9, many)) / many * W; tuft = np.round(x / W * (22 if up else 12) + rng.normal(0, .12)) / (22 if up else 12) * W
             for a, b in zip(x, tuft):
                 f = np.interp(a / W, [0, .22, .5, .8, 1], [1., 1., .85, .75, .6]) if up else np.interp(a / W, [0, .3, .7, 1], [1.1, 1.3, .95, .6])   # dense and strong outside, thin and few towards the nose
                 if rng.random() > .45 + .55 * f: continue
-                pull = (b - a) * rng.uniform(.2, .7) * (1 if up else .35); hair(a, y0, h, pull * .4 + rng.normal(0, 5), rng.uniform(.62, 1.) if rng.random() < .8 else rng.uniform(.3, .6), f * (rng.uniform(5.2, 7.6) if up else rng.uniform(3.2, 5.6)), pull * .6 + rng.normal(0, 6 if up else 3))
+                pull = (b - a) * rng.uniform(.2, .7) * (1 if up else .35); hair(a, y0, h, pull * .4 + rng.normal(0, 5), rng.uniform(.62, 1.) if rng.random() < .8 else rng.uniform(.3, .6), f * (rng.uniform(7.0, 10.5) if up else rng.uniform(3.2, 5.6)), pull * .6 + rng.normal(0, 6 if up else 3))
     for r in ROWS.values():
         for y0, h in r: A[y0 * z:(y0 + h) * z] *= np.linspace(1, .6, h * z)[:, None]
+    along = np.interp(np.arange(W * z) / (W * z), [0, .06, .75, 1], [.6, 1, 1, .35])
+    for y0, h in ROWS['up']:  # the roots stand so close that they are one dark line
+        deep = np.arange(h * z)[:, None] / (h * z) / (.20 * along + .02); A[y0 * z:(y0 + h) * z] = np.maximum(A[y0 * z:(y0 + h) * z], np.clip((1 - deep) / .45, 0, .97))
     a = cv2.resize(A, (W, H), interpolation=cv2.INTER_AREA).clip(0, 1); im = np.dstack([np.full((H, W, 3), (27, 32, 44), np.uint8), (a * 255).astype(np.uint8)]); cv2.imwrite(dst, im)
 def sheets(e, r):
     """Points (x, d, z), faces, uv, places on the lid of all sheets of one eye. e: eye.Eye, r: what eye.build made."""
@@ -30,4 +33,10 @@ def sheets(e, r):
                 pts.append(np.c_[root[:, 0] + long * (nx * fwd + lat), root[:, 1] + long * nd * fwd, root[:, 2] + long * z]); base.append(root); uv.append(np.c_[t, np.full(m, (y0 + 2 + (hh - 4) * v) / H)])
             for a in range(len(V) - 1): fs += [[k + a * m + j, k + a * m + j + 1, k + (a + 1) * m + j + 1, k + (a + 1) * m + j] for j in range(m - 1)]
             k += len(V) * m
+    # the dark line of the roots lies on the lid like a narrow ribbon and moves with its edge, so a blink cannot stretch it
+    j = np.arange(1, U - 3); way = P[3:12, j]; s = np.r_[np.zeros((1, len(j))), np.cumsum(np.linalg.norm(np.diff(way, axis=0), axis=2), 0)]; root = E[j]; t = np.linspace(0, 1, len(j)); high = 1.75 * np.interp(t, [0, .12, .7, 1], [.7, 1, .9, .35])
+    nx, nd = root[:, 0], np.sqrt(np.maximum(144 - root[:, 0] ** 2, 9)); ln = np.hypot(nx, nd)
+    for v in np.linspace(0, 1, 5):
+        at = np.stack([[np.interp(min(v * h, s[-1, c]), s[:, c], way[:, c, a]) for a in range(3)] for c, h in enumerate(high)]); pts.append(at + np.c_[nx / ln, nd / ln, np.zeros(len(j))] * .14); base.append(root); uv.append(np.c_[t, np.full(len(j), (2 + 40 * v) / H)])
+    m = len(j); fs += [[k + a * m + c, k + a * m + c + 1, k + (a + 1) * m + c + 1, k + (a + 1) * m + c] for a in range(4) for c in range(m - 1)]
     return np.concatenate(pts), fs, np.concatenate(uv), np.concatenate(base)
