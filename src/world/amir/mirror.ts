@@ -131,7 +131,8 @@ export class Mirror {
       R = E.renderer,
       from = E.target,
       env = g.scene.environment;
-    if (!g.world.atLakes || !env || this.ice.value > 0.99) return;
+    E.lakes = g.world.atLakes ? this.scene : null;
+    if (!E.lakes || !env || this.ice.value > 0.99) return;
     const best = E.level === 'ultra',
       k = best ? 1 : 2,
       n = best ? 44 : 28,

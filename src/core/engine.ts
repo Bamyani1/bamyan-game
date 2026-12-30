@@ -308,6 +308,7 @@ export class Engine {
     gFogSun: { value: new THREE.Color() },
     /** mist on the valley floor: height of the floor, 1 / its depth, how thick */ gMist: { value: new THREE.Vector3(0, 1 / 20, 0) },
     /** haze near the eye in which the sun draws beams, per metre; 0: none (post/beams.ts) */ gBeam: { value: 0 },
+    /** 1 among houses: beams stand out there, and the haze between them stays thin */ gBeamTown: { value: 0 },
     /** how much of the haze past 4 km is missing on clear days: the dry air at 2,500 m hides little, so the ranges round Bamyan keep the colour of their rock */ gAir: { value: 0 },
     gNight: { value: 0 },
     /** hour of the evening, after midnight counted on: 25 is one o'clock */ gHour: { value: 12 },
@@ -354,6 +355,7 @@ export class Engine {
   before: (() => void)[] = [];
   /** the same, but when everything already stands in its place */ placed: (() => void)[] = [];
   /** small pictures that the world's own needs, just before it */ first: (() => void)[] = [];
+  /** the lakes that are shown, for steps that need to know where water lies (world/amir/mirror.ts) */ lakes: THREE.Scene | null = null;
   /** right after drawing */ drawn: (() => void)[] = [];
   /** the quality that is on the screen; settings.quality is ahead of it while shaders are made */ level: Settings['quality'];
   private turn = 0;
