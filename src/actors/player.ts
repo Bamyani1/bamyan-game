@@ -1266,9 +1266,15 @@ export class Hero implements PlayerApi {
       this.mx = up.reaching ? x * k : 0;
       this.mz = up.reaching ? z * k : 0;
     } else if (free && this.guide && Math.hypot(this.guide.x - this.p.x, this.guide.z - this.p.z) < 0.4) {
-      const k = 1 - Math.exp(-12 * dt);
-      this.mx += ((this.guide.x - this.p.x) * 4.5 - this.mx) * k;
-      this.mz += ((this.guide.z - this.p.z) * 4.5 - this.mz) * k;
+      /* the last step: off softly, and to a stand where he wants to be */ const k = 1 - Math.exp(-12 * dt),
+        x = this.guide.x - this.p.x,
+        z = this.guide.z - this.p.z,
+        to = Math.min(1, 1.25 / (4.5 * Math.hypot(x, z) + 1e-6)) * 4.5,
+        ax = x * to - this.mx,
+        az = z * to - this.mz,
+        g = Math.min(1, (7 * dt) / (Math.hypot(ax, az) + 1e-6));
+      this.mx += ax * g;
+      this.mz += az * g;
       this.s = Math.hypot(this.mx, this.mz);
       this.yaw += wrap(this.guide.yaw - this.yaw) * k;
     } else if (own && next.on && (this.faces || this.aimYaw !== null)) {

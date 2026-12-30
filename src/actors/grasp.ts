@@ -244,8 +244,75 @@ class Body {
     r.eyeYaw *= 1 - this.look;
     r.eyePitch += (-0.12 - r.eyePitch) * this.look;
   }
+  /** Where he stands well, reached by steps: from and to where each foot goes, in the world, and how far it is, 0..1. */ private way: { a: V3; b: V3; t: number }[] | null = null;
+  private goes = 0;
+  /** Hero: `to` is where he will stand for it, null once he is there. One foot after the other goes to its place and stays, none of them slides. */
+  private tread(r: Rig, dt: number, on: boolean, to: { x: number; z: number; yaw: number } | null) {
+    const o = r.root,
+      was = this.firm,
+      size = r.bs;
+    this.firm = clamp(was + (on ? dt / 0.1 : -dt / 0.12));
+    if (!was && !this.firm) return;
+    if (!was || !this.way) {
+      this.goes = 0;
+      this.way = this.foot.map((f, i) => {
+        o.localToWorld(r.local(i ? 'R_Foot' : 'L_Foot', f));
+        return { a: f.clone(), b: f.clone(), t: 1 };
+      });
+    }
+    this.goes += dt;
+    const W = this.way,
+      y = r.lib.ankle * size,
+      x0 = to?.x ?? o.position.x,
+      z0 = to?.z ?? o.position.z,
+      yaw = to?.yaw ?? o.rotation.y,
+      c = Math.cos(yaw),
+      n = Math.sin(yaw);
+    let next = -1,
+      worst = 0;
+    for (let i = 0; i < 2; i++) {
+      const w = W[i],
+        side = (i ? -0.12 : 0.12) * size,
+        x = (w.t < 1 ? w.b.x : this.foot[i].x) - x0,
+        z = (w.t < 1 ? w.b.z : this.foot[i].z) - z0,
+        /* a little ahead or behind is how people stand */ far = clamp(z * c + x * n, -0.07, 0.09);
+      a.set(x0 + side * c + far * n, 0, z0 - side * n + far * c);
+      const off = Math.hypot(a.x - x0 - x, a.z - z0 - z),
+        high = this.goes <= dt && o.worldToLocal(b.copy(this.foot[i])).y > y + 0.03 ? 1 : 0;
+      if (w.t < 1) w.t = Math.min(1, w.t + dt / (0.2 + 0.24 * Math.hypot(w.b.x - w.a.x, w.b.z - w.a.z)));
+      else if (off + high > Math.max(this.goes < 0.7 ? 0.05 : 0.11, worst) && this.up <= 0) {
+        worst = off + high;
+        next = i;
+        d0.copy(a);
+      }
+    }
+    if (next >= 0 && W[1 - next].t > 0.85) {
+      W[next].a.copy(this.foot[next]);
+      W[next].b.copy(d0);
+      W[next].t = 0;
+    }
+    for (let i = 0; i < 2; i++) {
+      const w = W[i],
+        k = ease(w.t),
+        f = this.foot[i];
+      f.x = w.a.x + (w.b.x - w.a.x) * k;
+      f.z = w.a.z + (w.b.z - w.a.z) * k;
+      const t = o.worldToLocal(r.footT[i].copy(f)),
+        ground = y + r.footY[i] * r.ikOn,
+        d = Math.hypot(w.b.x - w.a.x, w.b.z - w.a.z);
+      if (w.t >= 1) t.y = ground;
+      else {
+        const y0 = o.worldToLocal(b.copy(w.a)).y;
+        t.y = ground + Math.max(0, y0 - ground) * (1 - k) + Math.min(0.055, 0.02 + d * 0.12) * Math.sin(Math.PI * w.t);
+      }
+      f.y = o.localToWorld(b.copy(t)).y;
+      r.footW[i] = ease(this.firm);
+    }
+    r.plants = true;
+  }
   /** `still`: he neither walks nor turns. */
-  feet(r: Rig, dt: number, still: boolean) {
+  feet(r: Rig, dt: number, still: boolean, to: { x: number; z: number; yaw: number } | null = null) {
+    if (this.hero) return this.tread(r, dt, !!to || (still && this.v < 0.6), to);
     const o = r.root,
       was = this.firm;
     this.firm = clamp(was + (still && this.v < 0.6 ? dt / 0.14 : -dt / 0.12));
@@ -577,7 +644,13 @@ class Grasp {
       }
     }
     const free = !(H && armed(H));
-    B.feet(r, dt, !this.sat && !this.run && quiet(w) && (this.touched || Math.abs(wrap(this.yaw - w.yaw)) < 0.2));
+    const G = H && !this.run ? this.guide : null;
+    B.feet(
+      r,
+      dt,
+      !this.sat && !this.run && quiet(w) && (this.touched || Math.abs(wrap(this.yaw - w.yaw)) < 0.2),
+      G && Math.hypot(G.x - w.position.x, G.z - w.position.z) < 0.4 ? { x: G.x, z: G.z, yaw: this.yaw } : null,
+    );
     B.stoop(r, dt, free, walks);
     B.reach(r);
     if (!this.touched && !this.off && B.u >= 1) {

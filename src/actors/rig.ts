@@ -239,6 +239,7 @@ export class Rig {
   /** the sole pitched on the ankle, radians: up at the toes to stand against a wall, below 0 to push off them */ footTilt = [0, 0];
   /** the knee turned out to its side, radians */ kneeOut = [0, 0];
   /** the foot keeps the turn it has in the clip, 1, or lies flat, 0 */ footK = 0;
+  /** the feet stand on the ground where `footT` says: the steps go on from there */ plants = false;
   /** palms on things (activities), and a bend of the back in radians */ palms: [Palm, Palm] = [palm(), palm()];
   bend = 0;
   /** what of it was asked for with `bow` */ private bowed = 0;
@@ -1259,6 +1260,7 @@ export class Rig {
     if (this.sink > 0.001) for (let i = 1; i < this.mp.length; i += 3) this.mp[i] -= this.sink * this.bs;
     if (fours || this.four > 0) this.paws(dt, fours);
     for (let i = 0; i < 2; i++) if (this.footW[i] > 0.01) this.rest(i);
+    this.plants = false;
     if (this.folded || this.lapW) this.handsOn(dt);
     if (this.laps > 0.01) this.onThighs();
     if (this.handW[0] > 0.01) this.limb('L', this.handT[0], this.handW[0]);
@@ -1997,7 +1999,11 @@ export class Rig {
       /* what moves over the ground is off the ground: in the short steps of a tap the recordings let it drag */ const want =
         this.real && T.down[i] && !busy
           ? Math.max(-0.07, Math.min(0.09, ball - mp[y + 1])) /* the weight goes from one recording to another: what is left of the old one must not press him into the ground */
-          : o.on || way > 20 ? 0 : slow * smooth((way - 0.3) / 1.2) * Math.max(0, 0.075 / S - mp[y + 1] + o.low);
+          : o.on || way > 20
+            ? 0
+            : /* he stands, and a foot goes back to where the recording has it: a step, not a slide */ this.real && !busy && this.speed < 0.6
+              ? smooth((d - 0.03) / 0.05) * Math.max(0, 0.06 - mp[y + 1] + o.low)
+              : slow * smooth((way - 0.3) / 1.2) * Math.max(0, 0.075 / S - mp[y + 1] + o.low);
       o.up += (want - o.up) * (1 - Math.exp(-(want > o.up ? 30 : 16) * dt));
       if (this.real && T.down[i] && !busy) o.up = Math.max(o.up, ball - 0.006 - mp[y + 1]);
       if (d < 0.001 && Math.abs(o.up) < 0.002) continue;
@@ -2514,8 +2520,27 @@ export class Rig {
         c = Math.cos(open);
       pole = tN.set((i ? -1 : 1) * Math.sin(open), d.z * c, -d.y * c);
     }
+    const t = k[`${s}_Toe0`] * 3,
+      x0 = this.mp[t],
+      z0 = this.mp[t + 2];
     this.solve(k[`${s}_Thigh`], k[`${s}_Calf`], f, to, true, 0, pole);
     this.level(f, w);
+    if (this.plants && t >= 0) {
+      const o = this.lock[i],
+        P = this.root.position,
+        S = this.root.scale.y || 1,
+        h = this.heading ?? this.root.rotation.y,
+        c = Math.cos(h),
+        n = Math.sin(h),
+        x = this.mp[t],
+        z = this.mp[t + 2];
+      o.on = o.was = true;
+      o.lost = false;
+      o.px = P.x + (x * c + z * n) * S;
+      o.pz = P.z + (z * c - x * n) * S;
+      o.x += ((x - x0) * c + (z - z0) * n) * S;
+      o.z += ((z - z0) * c - (x - x0) * n) * S;
+    }
     if (this.footTilt[i]) {
       qa.fromArray(this.mq, f * 4)
         .premultiply(qb.setFromAxisAngle(X, -this.footTilt[i] * w))
