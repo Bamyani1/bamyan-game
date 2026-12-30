@@ -4,7 +4,7 @@ python one.py <out folder> --add <folder of the bvh files> [takes_list.MAN by de
 import sys, os, json
 args = sys.argv[1:]; sys.argv = sys.argv[:1] + ['none']
 from steps import *
-from takes_list import MAN
+from takes_list import MAN, EVEN
 VICON = dict(Pelvis='Hips', Spine='Spine', Spine1='Spine1', Spine2='Spine3', Neck='Neck', Head='Head', **sides(dict(side=dict(L='Left', R='Right'), limb=dict(Clavicle='*Shoulder', UpperArm='*Arm', Forearm='*ForeArm', Hand='*Hand', Thigh='*UpLeg', Calf='*Leg', Foot='*Foot', Toe0='*ToeBase'))))
 TABLE = dict(sty=(XSENS, 0.01), hold=(VICON, 1.0))
 def upright(t):
@@ -30,9 +30,18 @@ def read(kind, takes):
         parts.append(dict(name=os.path.basename(f)[:-4], from_=at, to=at + n, tag=tag or 'any', sec=round(a / FPS, 1))); at += n; print(f'{parts[-1]["name"]:40s} {n:6d} moments  speed {np.median(sp):.2f} / {np.percentile(sp, 95):.2f}  size {k:.3f}', flush=True)
     return (*(np.concatenate(x) for x in (Q, H, V, C, F)), parts)
 def blocks(Q, H, V, C, G): return [pack(Q), (H * 16384).round().astype('<i2').tobytes(), (V * 1024).round().astype('<i2').tobytes(), G.tobytes(), (C[:, 0] + 2 * C[:, 1]).astype('u1').tobytes()]
-def add(out, folder, takes):
+def evened(Q, H, V, parts, runs):
+    """Long even runs out of his strides: [speed looked for, slowest and fastest stride, seconds, radians a second of the curve]."""
+    from even import Even
+    end = np.concatenate([np.full(p['to'] - p['from_'], p['to'] - 1) for p in parts]); out = []; at = parts[-1]['to']
+    for goal, low, high, sec, turn in runs:
+        R, hip, _, cut, _, s = Even(Q, H, V, end, goal, low, high, turn=turn).run(sec); con = ground(sk, R, hip); p, yaw = root(sk, R, hip); q, h, v, g = moments(sk, R, hip, sk.fk(R, hip), p, yaw); n = len(q)
+        out.append((q, h, v, con, g)); parts.append(dict(name=f'even_{goal}_{turn}', from_=at, to=at + n, tag='man', sec=0)); at += n; print(f'{parts[-1]["name"]:40s} {n:6d} moments  speed {s.mean():.2f}, {s.min():.2f} to {s.max():.2f}  {len(cut)} changes')
+    return [np.concatenate(x) for x in zip(*out)]
+
+def add(out, folder, takes, runs=EVEN):
     J = json.load(open(f'{OUT}/steps.json')); old = open(f'{OUT}/steps.bin', 'rb').read(); N = J['frames']; n = min([p['from'] for p in J['parts'] if p['tag'] == 'man'], default=N); size = [len(BODY) * 6, 6, 6, 27, 1]; at = np.cumsum([0] + [k * N for k in size])
-    Q, H, V, C, F, parts = read('hold', [f'{folder}/{x[0]}.bvh:{x[1]}:{x[2] or ""}:man' for x in takes]); new = blocks(Q, H, V, C, np.clip((F - np.array(J['mean'])) / np.array(J['std']) * 28, -127, 127).round().astype('i1'))
+    Q, H, V, C, F, parts = read('hold', [f'{folder}/{x[0]}.bvh:{x[1]}:{x[2] or ""}:man' for x in takes]); Q, H, V, C, F = (np.concatenate(x) for x in zip((Q, H, V, C, F), evened(Q, H, V, parts, runs))) if runs else (Q, H, V, C, F); new = blocks(Q, H, V, C, np.clip((F - np.array(J['mean'])) / np.array(J['std']) * 28, -127, 127).round().astype('i1'))
     for p in parts: p['from_'] += n; p['to'] += n
     os.makedirs(out, exist_ok=True); J.update(frames=n + len(Q), parts=[p for p in J['parts'] if p['to'] <= n] + name(parts)); all_ = b''.join(old[at[i]:at[i] + size[i] * n] + new[i] for i in range(5)); open(f'{out}/steps.bin', 'wb').write(all_); json.dump(J, open(f'{out}/steps.json', 'w'), separators=(',', ':')); print(n, '+', len(Q), 'moments', round(len(all_) / 1e6, 2), 'MB')
 
