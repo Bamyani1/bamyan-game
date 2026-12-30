@@ -55,7 +55,7 @@ vec3 pBent( vec3 n, vec3 l ) { vec3 b = vec3( dot( normalize( mix( n, pGeo, 0.85
 #define HUSH 0.17 * vShade
 /* with the sun behind him only the sky shows the locks; beard, brows and lashes lie flat on the skin and take none of it */
 #define FLAT ( vMapUv.y > 0.667 )
-#define SKY ( FLAT ? 0.0 : 1.0 + mix( 2.2, 0.7, pBlur ) * ( 1.0 - smoothstep( 0.2, 2.0, dot( reflectedLight.directDiffuse, vec3( 1.0 ) ) / max( 0.0001, dot( reflectedLight.indirectDiffuse, vec3( 1.0 ) ) ) ) ) )
+#define SKY ( FLAT ? 0.0 : 1.0 + mix( 0.7, 0.3, pBlur ) * ( 1.0 - smoothstep( 0.2, 2.0, dot( reflectedLight.directDiffuse, vec3( 1.0 ) ) / max( 0.0001, dot( reflectedLight.indirectDiffuse, vec3( 1.0 ) ) ) ) ) )
 #endif
 #else
 #define GLOSS 1.0
@@ -73,7 +73,7 @@ const EYE = /* glsl */ `
           float a = t0 * 13.0 + 1.1 * sin( r0 * 1.3 + t0 * 3.0 ) + 0.5 * sin( r0 * 3.1 ), b = t0 * 21.0 + 1.3 * sin( r0 * 0.9 - t0 * 4.0 ), vein = max( smoothstep( 0.965, 1.0, cos( a ) ), 0.7 * smoothstep( 0.975, 1.0, cos( b ) ) ) * smoothstep( 0.45, 0.95, abs( cos( t0 ) ) ) * smoothstep( 7.6, 10.8, r0 );
           vec3 white = vec3( 0.325, 0.292, 0.286 ) * mix( vec3( 1.0 ), vec3( 1.0, 0.90, 0.88 ), smoothstep( 7.0, 11.0, r0 ) ) * mix( vec3( 1.0 ), vec3( 1.0, 0.62, 0.56 ), 0.22 * vein ); pLook = vec2( r0, t0 ); 
           #ifndef J_HER
-          iris *= vec3( 0.52, 0.47, 0.44 ); /* his are nearly black */
+          iris *= vec3( 0.58, 0.46, 0.39 ) * mix( 0.5, 1.5, ray ); white *= vec3( 0.86, 0.80, 0.75 ); /* his are nearly black */
           #endif
           diffuseColor.rgb = mix( iris, white, smoothstep( 5.30, 6.12, r0 ) ) * lids;
         }`;

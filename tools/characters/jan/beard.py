@@ -11,7 +11,7 @@ from wear import Piece
 
 soft = skin.soft
 KINDS, W, H = 8, 1024, 512  # side by side in the picture: 0-2 thick stubble, 3-4 thin, 5-6 brow, 7 a few brow hairs that stand alone
-GAP = {"lip": 0.0017, "chin": 0.0025, "brow": 0.0017}  # metres between two cards
+GAP = {"lip": 0.0017, "chin": 0.0023, "brow": 0.0018}  # metres between two cards
 
 
 def unit(v):
@@ -24,7 +24,7 @@ def picture(folder, seed=11):
     rng, z = np.random.default_rng(seed), 4
     w = W // KINDS
     #       hairs, roots down to, length, lean, bend, thickness in points
-    draw = [(13, 0.45, (0.30, 0.55), 0.14, 0.18, 2.2)] * 3 + [(3, 0.60, (0.18, 0.40), 0.22, 0.16, 1.9)] * 2 + [(12, 0.45, (0.38, 0.55), 0.08, 0.12, 2.2)] * 2 + [(3, 0.45, (0.35, 0.55), 0.10, 0.12, 2.0)]
+    draw = [(13, 0.45, (0.30, 0.55), 0.14, 0.18, 2.2)] * 3 + [(3, 0.40, (0.38, 0.60), 0.14, 0.09, 1.9)] * 2 + [(12, 0.45, (0.38, 0.55), 0.08, 0.12, 2.2)] * 2 + [(3, 0.45, (0.35, 0.55), 0.10, 0.12, 2.0)]
     alpha, tone = np.zeros((H, W), np.float32), np.full((H, W), 0.8, np.float32)
     for k, (many, down, long, lean, bend, thick) in enumerate(draw):
         A = np.zeros((H * z, w * z), np.float32)
@@ -39,7 +39,7 @@ def picture(folder, seed=11):
             cv2.fillPoly(C, [q], float(rng.uniform(0.55, 1.15)), cv2.LINE_AA, 4)
         alpha[:, k * w : (k + 1) * w] = cv2.resize(A, (w, H), interpolation=cv2.INTER_AREA)
         tone[:, k * w : (k + 1) * w] = cv2.resize(C, (w, H), interpolation=cv2.INTER_AREA)
-    colour = tone[..., None] * np.array([78, 86, 102])  # blue, green, red: a trace browner than the hair of the head
+    colour = tone[..., None] * np.array([70, 74, 82])  # blue, green, red
     cv2.imwrite(f"{folder}/beard.png", np.dstack([colour, alpha.clip(0, 1) * 255]).clip(0, 255).astype(np.uint8))
 
 
@@ -125,13 +125,13 @@ def make(P, faces, H, weights, names, seed=3):
         out.append(cards(name, P, F, N, tree, q, way_of(q, m, None), long, wide, kind, 0.0011 if name == "chin" else 0.0008, weights, names, rng))
     for line, s in zip(skin.BROWS, (-1, 1)):
         t, v, _ = skin.brow_at(P, m, line)
-        top = lambda t: np.interp(t, [0, 0.35, 0.65], [0.58, 0.66, 0.95])  # near the nose they grow upwards, out of the brow
-        d = soft((np.where(v > 0, top(t), 1.0) - np.abs(v)) / 0.5) * soft((t + 0.06) / 0.22) * soft((1.06 - t) / 0.20) * np.interp(t, [0, 0.2, 0.7, 1.1], [0.8, 1, 0.9, 0.7]) * (P[:, 0] * s > 0) * (P[:, 1] < -0.05)
+        top = lambda t: np.interp(t, [0, 0.35, 0.65], [0.85, 1.00, 1.35])  # near the nose they grow upwards, out of the brow
+        d = soft((np.where(v > 0, top(t), 1.0) - np.abs(v)) / 0.8) * soft((t + 0.06) / 0.22) * soft((1.09 - t) / 0.20) * np.interp(t, [0, 0.2, 0.7, 1.1], [0.8, 1, 0.9, 0.7]) * (P[:, 0] * s > 0) * (P[:, 1] < -0.05)
         q = roots(P, F, d * (d > 0.2), GAP["brow"], rng)
         t, v, _ = skin.brow_at(q, m, line)
         on = v < top(t) - 0.1
         n, q, t, v = on.sum(), q[on], t[on], v[on]
-        long = rng.uniform(0.0060, 0.0085, n) * np.interp(t, [-0.05, 0.10, 0.28, 0.8, 1.05], [0.45, 0.62, 1, 1, 0.62]) * (1 - 0.35 * soft((np.abs(v) - 0.3) / 0.6))  # short at the edges, so that no hair stands alone
+        long = rng.uniform(0.0060, 0.0085, n) * np.interp(t, [-0.05, 0.10, 0.28, 0.8, 1.05], [0.55, 0.75, 1, 1, 0.75]) * (1 - 0.35 * soft((np.abs(v) - 0.3) / 0.6))  # short at the edges, so that no hair stands alone
         kind = np.where(rng.random(n) < np.interp(t, [0, 0.12, 0.3, 0.9, 1.1], [0.15, 0.4, 0.85, 0.75, 0.4]), rng.integers(5, 7, n), 7)
         out.append(cards("brow", P, F, N, tree, q, way_of(q, m, line), long, rng.uniform(0.0026, 0.0036, n), kind, 0.0006, weights, names, rng))
     return out
