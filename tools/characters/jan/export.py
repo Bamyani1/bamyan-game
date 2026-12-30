@@ -9,7 +9,7 @@ import argparse, io, json, multiprocessing, os, pickle, re, struct, sys, time
 
 a = argparse.ArgumentParser()
 a.add_argument('work'); a.add_argument('out'); a.add_argument('--tex', required=True); a.add_argument('--libs', default='')
-a.add_argument('--look', default=''); a.add_argument('--hero', default='public/assets/characters/hero.glb'); a.add_argument('--detail', type=float, default=1.0); a.add_argument('--only', default='', help='head: a new head, beard and hair on the jan.glb that is there, his clothes stay as they are')
+a.add_argument('--look', default=''); a.add_argument('--hero', default='public/assets/characters/hero.glb'); a.add_argument('--detail', type=float, default=1.0); a.add_argument('--only', default='', help='head: a new head, beard and hair on the jan.glb that is there, his clothes stay as they are; hair: only beard and hair')
 a.add_argument('--rig', default='/tmp/w/mpfbx/data/rigs/standard/weights.default.json')
 a.add_argument('--stand', default='/mnt/project-files/sangar/part1/sewing/scratch/pose_stand.npz'); a.add_argument('--aim', default='/mnt/project-files/sangar/part1/sewing/scratch/pose_aim.npz')
 a.add_argument('--hard', default='/mnt/project-files/characters/base/hard_poses/hard_poses.npz')
@@ -159,14 +159,14 @@ def tuck(under, over, gap=.004, along=0):
     under.P = under.P + move
 
 
-def unseen(G, look, rays=22):
+def unseen(G, look, rays=22, only=None):
     """Drops what nobody ever sees: from both sides of every point some rays must get away, in any of the poses."""
     far = around(rays, 3)
 
     def count(job):
         free = {k: np.zeros(len(G[k].P)) for k in G if k not in INSIDE}; T, away = job
-        keys = [k for k in free if k not in away]; P = {k: wear.bend(G[k].P, G[k].W, T) for k in keys}; s = scene(np.concatenate([P[k][G[k].F] for k in keys]))
-        for k in keys:
+        keys = [k for k in free if k not in away]; ask = [k for k in keys if k in (only or keys)]; P = {k: wear.bend(G[k].P, G[k].W, T) for k in keys}; s = scene(np.concatenate([P[k][G[k].F] for k in keys]))
+        for k in ask:
             n = normals(P[k], G[k].F)
             for side in (1, -1):
                 for d in far:
@@ -174,7 +174,7 @@ def unseen(G, look, rays=22):
                     hit = s.run((P[k] + n * side * .0012).astype(np.float32)[on], d.astype(np.float32)[on], query='OCCLUDED'); free[k][np.where(on)[0][hit < 0]] += 1
         return free
     free = [*side_by_side(count, [(T, w) for T in look.values() for w in (['scarfup'], ['scarfroll'], ['scarfup', *PACK])])]; free = {k: sum(f[k] for f in free) for k in free[0]}  # the scarf round the neck and over the nose, and without the backpack
-    for k in free:
+    for k in [k for k in free if k in (only or free)]:
         if k == 'skin': free[k][G[k].P[:, 2] > 1.49] = 9
         if k == 'trousers': free[k][(G[k].P[:, 2] > .33) & (G[k].P[:, 2] < .97)] = 9  # the legs are seen from all sides when he spreads them
         if k == 'shirt': free[k][(G[k].P[:, 2] < .93) & (G[k].P[:, 1] < .02)] = 9  # its hem shows between the edges of the jacket when he bends
@@ -293,7 +293,7 @@ class File:
         at = dict(POSITION=self.put(gl(P).astype(np.float32), 5126, 'VEC3', box=True), NORMAL=self.put(gl(N).astype(np.float32), 5126, 'VEC3'), TEXCOORD_0=self.put(uv.astype(np.float32), 5126, 'VEC2'), JOINTS_0=self.put(i.astype(np.uint8), 5121, 'VEC4'), WEIGHTS_0=self.put(q.astype(np.uint8), 5121, 'VEC4', True), **{k: self.put(v.astype(np.uint8), 5121, 'VEC4', True) for k, v in extra.items()})
         return dict(attributes=at, indices=self.put(m.F.astype(np.uint32).ravel(), 5125, 'SCALAR'), material=material)
     def take(self, path, names):
-        """Parts of a file written before, by their material, without the eyeballs."""
+        """Parts of a file written before, by their material, without the eyeballs that once lay in the clothes."""
         d = open(path, 'rb').read(); n = struct.unpack('<I', d[12:16])[0]; j, b, out = json.loads(d[20:20 + n]), d[28 + n:], []; cut = lambda v: b[(q := j['bufferViews'][v]).get('byteOffset', 0):][:q['byteLength']]
         def number(i, x=None): q = dict(j['accessors'][i]); q['bufferView'] = self.view(cut(q['bufferView']) if x is None else x.tobytes()); q.update({} if x is None else dict(count=len(x))); self.j['accessors'].append(q); return len(self.j['accessors']) - 1
         def picture(t): i = j['images'][j['textures'][t['index']]['extensions']['EXT_texture_webp']['source']]; self.j['images'].append(dict(bufferView=self.view(cut(i['bufferView'])), mimeType=i['mimeType'])); self.j['textures'].append(dict(sampler=0, extensions=dict(EXT_texture_webp=dict(source=len(self.j['images']) - 1)))); return dict(index=len(self.j['textures']) - 1)
@@ -302,7 +302,7 @@ class File:
             if m['name'] not in names: continue
             for k in ('baseColorTexture', 'metallicRoughnessTexture'): m['pbrMetallicRoughness'][k] = picture(m['pbrMetallicRoughness'][k])
             m['normalTexture'] = picture(m['normalTexture']); self.j['materials'].append(m); F = np.frombuffer(cut(j['accessors'][p['indices']]['bufferView']), '<u4').reshape(-1, 3); kind = np.frombuffer(cut(j['accessors'][p['attributes']['COLOR_1']]['bufferView']), np.uint8).reshape(-1, 4)[:, 0]
-            out.append(dict(attributes={k: number(v) for k, v in p['attributes'].items()}, indices=number(p['indices'], F[kind[F[:, 0]] != EYE].ravel()), material=len(self.j['materials']) - 1))
+            out.append(dict(attributes={k: number(v) for k, v in p['attributes'].items()}, indices=number(p['indices'], F[(kind[F[:, 0]] != EYE) | (m['name'] == 'jan_head')].ravel()), material=len(self.j['materials']) - 1))
         return out
     def write(self, path, name, parts, rest):
         nodes, skin, bind = rest; self.j['meshes'] = [dict(name=name, primitives=parts)]; nodes = json.loads(json.dumps(nodes)); k = next(i for i, x in enumerate(nodes) if 'mesh' in x); nodes[k] = dict(name=name, mesh=0, skin=0)
@@ -386,11 +386,11 @@ def main():
     for x in D['head']['eye']:
         p = x.points[np.abs(x.points[:, 1] - x.points[:, 1].min()) > .006]; s = np.linalg.lstsq(np.c_[2 * p, np.ones(len(p))], (p * p).sum(1), rcond=None)[0][:3]; side = 'L' if s[0] > 0 else 'R'; centre.append((side, s)); x.weights = np.tile(np.eye(len(suit.names))[suit.names.index(side + 'Eye')], (len(x.points), 1))
     centre = dict(centre); rest = skeleton([centre['L'], centre['R']]); said('eyes at', {k: np.round(v, 4).tolist() for k, v in centre.items()})
-    G = pieces(D, look); tuck(G['shirt'], G['wool'], .013, .030); tuck(G['trousers'], G['wool']); G = unseen(G, {k: v for k, v in Q.items() if k in ('stand', 'aim_game', 'crouch', 'climb', 'sprint', 'reach')}); said('seen', {k: len(m.F) for k, m in G.items()})
-    light = {k: thin(m, BUDGET[k][0] * a.detail) for k, m in G.items() if k != 'skin'}; low = light['skin'] = G['skin']
+    G = pieces(D, look); tuck(G['shirt'], G['wool'], .013, .030); tuck(G['trousers'], G['wool']); own = [k for k in G if BUDGET[k][1] == 'head'] if a.only else None; G = unseen(G, {k: v for k, v in Q.items() if k in ('stand', 'aim_game', 'crouch', 'climb', 'sprint', 'reach')}, only=own); said('seen', {k: len(m.F) for k, m in G.items()})
+    light = {k: thin(m, BUDGET[k][0] * a.detail) for k, m in G.items() if k != 'skin' and k in (own or G)}; low = light['skin'] = G['skin']
     said('light', {k: len(m.F) for k, m in light.items()}, sum(len(m.F) for m in light.values()))
-    baker, f, parts, sheets = Baker(G, look, a.tex), File(), [], {}
-    for sheet in ('head',) if a.only else ('head', 'cloth', 'gear'):
+    baker, f, parts, sheets = a.only != 'hair' and Baker(G, look, a.tex), File(), [], {}
+    for sheet in dict(head=['head'], hair=[]).get(a.only, ('head', 'cloth', 'gear')):
         keys = [k for k in light if BUDGET[k][1] == sheet]; n = SIZE[sheet]
         if sheet == 'head':
             m = light['skin']; keyuv = m.F.ravel(); q = np.unique(np.c_[keyuv, np.round(m.uv.reshape(-1, 2) * 16384)].astype(np.int64), axis=0, return_index=True, return_inverse=True); i = q[1]; laid, per = {'skin': (keyuv[i], q[2].reshape(-1, 3), m.uv.reshape(-1, 2)[i])}, n / .75
@@ -406,7 +406,7 @@ def main():
         for q, name in zip(im, ('col', 'nor', 'orm')): Image.fromarray(q).save(f'{a.out}/raw/{sheet}_{name}.png')
         mat = f.material('jan_' + sheet, f.picture(im[0], 86), f.picture(im[1], 90), f.picture(im[2], 84), **({} if sheet == 'head' else dict(doubleSided=True)))
         z = np.zeros((len(m.P), 4)); z[:, 0] = np.concatenate(kind); z[:, 1] = np.concatenate(worn); z[:, 3] = 255; parts.append(f.part(m, mat, uv, dict(COLOR_1=z), z[:, 1] == WORN['canvas']))
-    if a.only: parts += f.take(f'{a.out}/raw/jan.glb', ('jan_cloth', 'jan_gear'))
+    if a.only: parts += f.take(f'{a.out}/raw/jan.glb', ['jan_head'] * (a.only == 'hair') + ['jan_cloth', 'jan_gear'])
     parts.append(strips(f, D['head'], low, look)); print('near', f.write(f'{a.out}/raw/jan.glb', 'jan', parts, rest), 'triangles')
     if not a.only: far(sheets, G, D, rest, look)
 

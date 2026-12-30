@@ -557,7 +557,7 @@ def stands(P, m):
     tuft = 0.95 * soft((1.35 - np.hypot(x / 0.0074, (z - (low - 0.0078)) / 0.0078)) / 0.9) * soft((low - 0.0006 - z) / 0.0050)
     edge = np.interp(x, *m[[172, 136, 150, 149, 176, 148, 152, 377, 400, 378, 379, 365, 397]][:, [0, 2]].T)
     side = soft((0.060 - ax) / 0.030)
-    chin = soft((edge + 0.013 - z) / 0.013) * side * soft((z - edge + 0.022) / 0.020) * soft((-0.030 - P[..., 1]) / 0.030)
+    chin = soft((edge + 0.013 - z) / 0.013) * side * soft((z - edge + 0.016) / 0.018) * soft((-0.030 - P[..., 1]) / 0.030)
     return np.clip(np.maximum.reduce([lash * front, tuft * front, chin]), 0, 1)
 
 

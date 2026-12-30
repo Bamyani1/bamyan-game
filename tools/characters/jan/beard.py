@@ -24,7 +24,7 @@ def picture(folder, seed=11):
     rng, z = np.random.default_rng(seed), 4
     w = W // KINDS
     #       hairs, roots down to, length, lean, bend, thickness in points
-    draw = [(16, 0.42, (0.34, 0.58), 0.09, 0.14, 2.3)] * 3 + [(8, 0.55, (0.24, 0.45), 0.14, 0.14, 2.1)] * 2 + [(15, 0.42, (0.42, 0.62), 0.05, 0.10, 2.4)] * 2 + [(5, 0.35, (0.45, 0.65), 0.07, 0.10, 2.2)]
+    draw = [(13, 0.45, (0.30, 0.55), 0.14, 0.18, 2.2)] * 3 + [(3, 0.60, (0.18, 0.40), 0.22, 0.16, 1.9)] * 2 + [(12, 0.45, (0.38, 0.55), 0.08, 0.12, 2.2)] * 2 + [(3, 0.45, (0.35, 0.55), 0.10, 0.12, 2.0)]
     alpha, tone = np.zeros((H, W), np.float32), np.full((H, W), 0.8, np.float32)
     for k, (many, down, long, lean, bend, thick) in enumerate(draw):
         A = np.zeros((H * z, w * z), np.float32)
@@ -119,9 +119,9 @@ def make(P, faces, H, weights, names, seed=3):
     for name, d in (("lip", dense * lip), ("chin", dense * (1 - lip))):
         q = roots(P, F, d, GAP[name], rng)
         n, thick = len(q), skin.stands(q, m)
-        long = rng.uniform(0.0055, 0.0085, n) * (0.70 + 0.30 * thick)
+        long = rng.uniform(0.0050, 0.0085, n) * (0.60 + 0.40 * thick)
         wide = rng.uniform(0.0034, 0.0046, n) * (1.25 if name == "chin" else 1.0)
-        kind = np.where(rng.random(n) < 0.25 + 0.75 * thick, rng.integers(0, 3, n), rng.integers(3, 5, n))
+        kind = np.where(rng.random(n) < soft((thick - 0.25) / 0.6), rng.integers(0, 3, n), rng.integers(3, 5, n))
         out.append(cards(name, P, F, N, tree, q, way_of(q, m, None), long, wide, kind, 0.0011 if name == "chin" else 0.0008, weights, names, rng))
     for line, s in zip(skin.BROWS, (-1, 1)):
         t, v, _ = skin.brow_at(P, m, line)
