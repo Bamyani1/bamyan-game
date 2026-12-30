@@ -125,7 +125,7 @@ def make(P, faces, H, weights, names, seed=3):
         out.append(cards(name, P, F, N, tree, q, way_of(q, m, None), long, wide, kind, 0.0011 if name == "chin" else 0.0008, weights, names, rng))
     for line, s in zip(skin.BROWS, (-1, 1)):
         t, v, _ = skin.brow_at(P, m, line)
-        d = soft((1.0 - np.abs(v)) / 0.55) * soft((t + 0.08) / 0.12) * soft((1.18 - t) / 0.2) * np.interp(t, [0, 0.2, 0.7, 1.1], [0.6, 1, 0.9, 0.6]) * (P[:, 0] * s > 0) * (P[:, 1] < -0.05)
+        d = soft((1.0 - np.abs(v)) / 0.55) * soft((t + 0.08) / 0.12) * soft((1.10 - t) / 0.15) * np.interp(t, [0, 0.2, 0.7, 1.1], [0.6, 1, 0.9, 0.6]) * (P[:, 0] * s > 0) * (P[:, 1] < -0.05)
         q = roots(P, F, d, GAP["brow"], rng)
         n, t = len(q), skin.brow_at(q, m, line)[0]
         long = rng.uniform(0.0060, 0.0085, n) * np.interp(t, [0, 0.2, 0.8, 1.2], [0.80, 1, 1, 0.85])

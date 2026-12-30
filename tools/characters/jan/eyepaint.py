@@ -16,14 +16,16 @@ MM, soft = lines.MM, skin.soft
 
 
 def anew(body, face):
-    """The finer skin of the head with both new eyes in it, and what eye.build made of each."""
+    """The finer skin of the head with both new eyes in it, what eye.build made of each, and skin.Head."""
     import bpy  # noqa: F401, brings mathutils
     import eyeskin
     import head
     import wear
 
     H = skin.Head(body, face, 64)
-    return *eyeskin.put(head.Head(wear.Suit(body), body, face).skin(1)[0], H, eyeskin.rounded(H), lines.Close()), H
+    x = head.Head(wear.Suit(body), body, face).skin(1)[0]
+    head.rims(x, H)
+    return *eyeskin.put(x, H, eyeskin.rounded(H), lines.Close()), H
 
 
 def at(im, q):
