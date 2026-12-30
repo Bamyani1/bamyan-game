@@ -1373,7 +1373,7 @@ export class Town {
       this.fbox(u, 0, u.fy + u.h1 - 0.6, -di, w, u.top - 0.3, 0);
     } else this.fbox(u, 0, u.fy, -u.d, w, u.top - 0.3, 0);
     if (!u.of) this.fbox(u, 0, u.top - 0.4, front(u) - 0.24, w, u.top + 0.07, front(u) + 0.07);
-    /* the arched walk before it has a roof or a terrace */ if (u.face === 2) this.fbox(u, 0, u.fy + u.h1, 0, w, front(u) ? u.top - 0.3 : u.fy + u.h1 + HEAD, OUT);
+    /* the arched walk before it has a roof or a terrace */ if (u.face === 2) this.fbox(u, 0, u.fy + u.h1, 0, w, front(u) ? u.top - 0.3 : u.fy + u.h1 + HEAD - 0.03, OUT);
     const [x, z] = Town.pt(u, w / 2, (2.05 - (u.open && !u.lite ? 4 : 0)) / 2);
     this.floor(x, z, u.ax, u.az, w / 2, (2.05 + (u.open && !u.lite ? 4 : 0)) / 2, u.fy);
   }

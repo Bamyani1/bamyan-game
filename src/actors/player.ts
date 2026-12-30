@@ -1495,6 +1495,20 @@ export class Hero implements PlayerApi {
     const wh = Math.hypot(v.x, v.z);
     /* who stands still stays: his own weight would slide him along the ground, down the gentlest slope */ if (firm && wh < 1e-4 && Math.abs(this.gn.x * o.x + this.gn.y * o.y + this.gn.z * o.z) < 0.004)
       o.x = o.y = o.z = 0;
+    if (this.ground && wh > 0.004) {
+      /* a corner or a post stops him or pushes him aside at once: the picture shows it as a sway */ const x = o.x - v.x,
+        z = o.z - v.z,
+        l = this.lead,
+        s = this.side;
+      if (Math.hypot(x - s.x, z - s.z) > 0.006 && Math.hypot(l.x, l.z) < 0.06) {
+        l.x += x - s.x;
+        l.z += z - s.z;
+        this.pp.x += x - s.x;
+        this.pp.z += z - s.z;
+      }
+      s.x += (x - s.x) * 0.15;
+      s.z += (z - s.z) * 0.15;
+    }
     this.p.x += o.x;
     this.p.y += o.y;
     this.p.z += o.z;
@@ -1564,6 +1578,7 @@ export class Hero implements PlayerApi {
   private rise = 0;
   private owe = 0;
   private lead = new THREE.Vector3();
+  /** what walls and corners take him off his way in one step, lately */ private side = { x: 0, z: 0 };
   private footAt = [new THREE.Vector3(), new THREE.Vector3()];
   /** He stands at an edge and the ground under this foot is far below, or there is none: `inn` brings it to where something carries it, beside the other foot. `at`: where the clip has it. */
   private bringIn(i: number, at: THREE.Vector3, inn: { x: number; z: number }) {

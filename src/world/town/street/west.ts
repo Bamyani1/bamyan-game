@@ -294,7 +294,7 @@ export function terraces(T: Town) {
   }
   for (const u of L) {
     const y = u.fy + u.h1 + HEAD;
-    T.fbox(u, 0, y - 0.3, 0, u.w, y, OUT);
+    T.fbox(u, 0, y - 0.3, 0, u.w, y - 0.03, OUT);
     T.fbox(u, u.stair === 2 ? 0.85 : 0, y, OUT - 0.12, u.w, y + 0.95, OUT - 0.04);
   }
 }
