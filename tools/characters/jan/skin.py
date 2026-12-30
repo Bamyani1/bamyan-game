@@ -573,7 +573,7 @@ def grown(head, c, m, dense, seed=8):
     for q, s in zip(BROWS, (-1, 1)):
         t, v, half = brow_at(P, m, q)
         there = soft((1.10 - np.abs(v)) / 0.9) * soft((t + 0.05) / 0.20) * soft((1.12 - t) / 0.30) * front
-        c = c * np.exp(-blur(there * speck, 3) * np.interp(t, [0, 0.3, 1], [0.45, 0.75, 0.6])[..., None] * np.array([0.85, 0.95, 0.98]))
+        c = c * np.exp(-blur(there * speck, 3) * np.interp(t, [0, 0.3, 1], [0.36, 0.62, 0.5])[..., None] * np.array([0.85, 0.95, 0.98]))
     for k in "LR":  # a dark line of lashes along the upper lid, wet red along the lower one
         ring = head.p[head.lid[k][:, lines.EDGE]]
         up_, low = lines.halves(ring[:, [0, 2]])
