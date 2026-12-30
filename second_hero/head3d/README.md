@@ -20,6 +20,11 @@ Nothing in `face3.npz`, `body.npz` or the pictures of `painther.py` changed. The
 - After a new paint: `bash eyes.sh <port> front`, `bash tune.sh <port> 3`, then `bash eyes.sh <port> all look` and `bash states.sh <port>`, then `python3 eyesheet.py o <out.jpg>` for the sheet of the eyes.
 - `eyes.sh <port> [front|all] [look]` builds, paints and draws; `states.sh <port>` draws half shut, shut and looking aside (`BLINK`, `GAZE` for head3.py). `check/go.sh` also lays the eyes beside the photo and measures colours.
 
+### Narrower, with an Asian look (asked for by Bamyani, 30 Dec)
+- `almond.py` moves the traced lines of the lids; `EYES_SHAPE` is the strength (0 as on the photo, .4 = E1, .7 = E2, 1 = E3). Set it for head3.py and eyepaint.py alike. The skin keeps the paint of the photo, moved along with the lids; `eye_fix.npy` always comes from strength 0 (`tune.sh`).
+- `bash shapes.sh <port> front|all e1=.4 e2=.7 e3=1` builds, paints and draws them (35 s or 2 min), each with its own pictures in tex/<name>. `python3 shapesheet.py o <out.jpg> "plait=Now" "e1=E1  light" ...` lays them on one sheet.
+- Measured open at the middle, her left and right eye: now 9.9 and 10.1 mm, E1 9.0 and 9.2, E2 8.3 and 8.5, E3 7.7 and 7.9. The lids shut fully at every strength and never touch the ball.
+
 ### For the game
 - The balls turn round new middles, tool axes in metres: L (0.02915, -0.08203, 1.63742), R (-0.02897, -0.08178, 1.63782), before the pose and the scale of the export.
 - Weights of the lids and lashes: `eyeblink.Lids(e, r).patch()` and `.lash()`, upper and lower lid. They need `F.shut = [0.015, 0.0029]` and 0.0016 forward instead of the fixed 0.0035 in src/actors/face.ts, times the size of the head.
