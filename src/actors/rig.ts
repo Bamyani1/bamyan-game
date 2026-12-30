@@ -2031,6 +2031,30 @@ export class Rig {
       over = A.y - C.y - down;
     return (Math.max(0, over - this.fy[i]) - Math.max(0, over)) * (1 - smooth((C.y - 0.12) / 0.25));
   }
+  /** how far each heel is up because the leg is too short for the step, m */ private tip = [0, 0];
+  /** The heel goes up by `up` and the ball of the foot stays: moves the ankle `t` there and says by what angle the foot turns. */
+  private rise(f: number, o: number, up: number, t: THREE.Vector3) {
+    va.fromArray(this.mp, o * 3).sub(vb.fromArray(this.mp, f * 3));
+    const h = Math.hypot(va.x, va.z),
+      l = va.length();
+    if (h < 0.02) return 0;
+    const was = Math.asin(-va.y / l),
+      a = Math.max(0, Math.asin(Math.min(0.9, up / l - va.y / l)) - was),
+      on = (h - l * Math.cos(was + a)) / h;
+    t.x += va.x * on;
+    t.z += va.z * on;
+    t.y += l * Math.sin(was + a) + va.y;
+    this.axis.set(va.z / h, 0, -va.x / h);
+    return a;
+  }
+  private axis = new THREE.Vector3();
+  /** The foot turns by it, its toes stay flat. */
+  private ontoes(f: number, o: number, a: number) {
+    const q = this.mq;
+    qa.fromArray(q, f * 4).premultiply(qc.setFromAxisAngle(this.axis, a)).toArray(q, f * 4);
+    this.refk(f, -1);
+    qa.fromArray(q, o * 4).premultiply(qc.invert()).toArray(q, o * 4);
+  }
   private feet(dt: number) {
     const k = this.key,
       F = [k.L_Foot, k.R_Foot];
@@ -2061,7 +2085,8 @@ export class Rig {
     }
     let want = Math.max(-0.4, Math.min(0, this.fy[0], this.fy[1]));
     const go = this.planned ? 1 : smooth((this.speed - 0.6) / 1.2) * smooth(steep / 0.2);
-    if (want < -0.02 && go > 0) want += (-Math.max(this.lacks(0), this.lacks(1)) - want) * go;
+    for (let i = 0; i < 2; i++) this.tip[i] += ((this.planned ? Math.min(0.1, this.lacks(i)) : 0) - this.tip[i]) * (1 - Math.exp(-25 * dt));
+    if (want < -0.02 && go > 0) want += (-Math.max(this.lacks(0) - this.tip[0], this.lacks(1) - this.tip[1], 0) - want) * go;
     this.drop += (want - this.drop) * e;
     if (Math.abs(this.fy[0]) + Math.abs(this.fy[1]) + Math.abs(this.drop) + this.squat + off < 0.004) return;
     const mp = this.mp;
@@ -2084,8 +2109,11 @@ export class Rig {
         t.z += o.x * n + o.z * c;
         t.y += Math.min(0.05, 0.4 * Math.hypot(this.footIn[i].x - o.x, this.footIn[i].z - o.z));
       }
-      const s = i ? 'R' : 'L';
+      const s = i ? 'R' : 'L',
+        a = this.tip[i] > 0.002 ? this.rise(F[i], k[`${s}_Toe0`], this.tip[i], t) : 0;
       this.solve(k[`${s}_Thigh`], k[`${s}_Calf`], F[i], t);
+      if (a) this.ontoes(F[i], k[`${s}_Toe0`], a);
+      if (a) continue;
       qc.setFromUnitVectors(
         UP,
         vd
