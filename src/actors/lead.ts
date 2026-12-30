@@ -21,6 +21,9 @@ export class Lead extends Sets {
   /** and for so many seconds after a change much better still, or he would hop from take to take in every stride */ patience = 0.7;
   /** what a foot costs that stands and would stand elsewhere in the new recording, a square metre; and in a run, where it is soon in the air again */ planted = 90;
   hurried = 25;
+  /** what it costs to go about where he should stand, for each m/s */ still = 6;
+  /** and who stands well goes on standing as he stands, unless something else fits this much better; and what a stand costs that is over at once, against one of four seconds */ settled = 0.6;
+  brief = 1.5;
   /** how firmly he keeps to the way */ firm = 0.6;
   /** how long his steps are here against those on a flat, open floor: shorter on a hillside, and where he has little room to stop */ lay = 1;
   private laid = 1;
@@ -39,10 +42,17 @@ export class Lead extends Sets {
   /** What the body is away from the game's place, in the world, and how far it is turned: from before the recording led, and from swaying where he stands. Standing people shift about, the game's place stays. */ private away = [0, 0, 0];
   private rest = 0;
   private man: number;
+  /** how many moments he goes on standing from each one, at most 120 */ private stood: Uint8Array;
+  private static stands = new WeakMap<Store, Uint8Array>();
   constructor(s: Store) {
     super(s);
     this.man = s.only('man');
     this.every = 0.1;
+    this.stood = Lead.stands.get(s) ?? new Uint8Array(s.n);
+    if (!Lead.stands.has(s)) {
+      Lead.stands.set(s, this.stood);
+      for (let i = s.n - 2; i >= 0; i--) if (s.sp[i] < 0.12) this.stood[i] = i < s.end[i] - 8 ? Math.min(120, this.stood[i + 1] + 1) : 0;
+    }
   }
   get can() {
     return !!this.man && this.upright && !this.bears;
@@ -188,9 +198,10 @@ export class Lead extends Sets {
     this.query();
     _m.set(_q);
     this.flip(_m);
-    /* above 3 m/s what a moment is known by no longer tells speeds apart */ const pen = (i: number) => {
+    /* he has arrived and looks where he wants to: he stands, and doesn't potter about on the spot */ const stays = goal < 0.05 && Math.hypot(this.vx, this.vz) < 0.6 && Math.abs(wrap(this.want[2] - this.yaw)) < 0.5,
+      /* above 3 m/s what a moment is known by no longer tells speeds apart */ pen = (i: number) => {
         const e = Math.max(0, sp[i] - 3) - over;
-        return over || sp[i] > 3 ? e * e * 2 : 0;
+        return (over || sp[i] > 3 ? e * e * 2 : 0) + (stays ? Math.max(0, sp[i] - 0.1) * this.still + (i === now ? 0 : (1 - this.stood[i] / 120) * this.brief) : 0);
       },
       worn = (i: number) => {
         const a = clock - seen[i >> 4];
@@ -203,7 +214,7 @@ export class Lead extends Sets {
       gx = (this.vx * cy - this.vz * sy) / this.laid,
       gz = (this.vx * sy + this.vz * cy) / this.laid,
       glide = (this.melt * 0.7) / Math.LN2,
-      stands = sp[now] < 2.5 ? this.planted : this.hurried,
+      stands = sp[now] < 2.5 ? this.planted * (stays && sp[now] < 0.12 ? 0.4 : 1) : this.hurried,
       astray = (i: number, m: number) => {
         let e = 0;
         for (let k = 0; k < 2; k++) {
@@ -220,7 +231,7 @@ export class Lead extends Sets {
       };
     const own = this.fresh || left < 8 || !(S.tag[now] & this.man) ? 1e9 : this.price(now, this.mirror ? _m : _q, 1e9) + pen(now);
     this.cost = own;
-    let best = own * this.loyal - 0.08 - 1.5 * clamp(1 - this.since / this.patience, 0, 1),
+    let best = own * this.loyal - 0.08 - 1.5 * clamp(1 - this.since / this.patience, 0, 1) - (stays && sp[now] < 0.12 ? this.settled : 0),
       at = -1,
       mir = false;
     for (const p of S.parts) {
