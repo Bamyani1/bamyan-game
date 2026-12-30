@@ -6,6 +6,7 @@ import bpy
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(HERE, '..', 'jan')]
 import numpy as np
 import boots, jacket, pose, shirt, trim, trousers, wear
+FOLDS = os.environ.get('FOLDS', os.path.join(HERE, 'folds'))  # heights read from the pictures by dye.py; without them the cloth is plain
 
 def clear(p, tree, gap=.009, wide=40):
     """Keeps the cloth off the leg; where it has to give way, the cloth around goes along, so no edge of the leg shows."""
@@ -24,7 +25,7 @@ def legs(suit, skin):
     T.HIP = np.array([[.74, .187, .128, .126], [.78, .188, .132, .126], [.84, .187, .134, .124], [.88, .180, .133, .117], [.92, .170, .130, .109], [.97, .158, .126, .101]])
     T.LIMB = np.array([[.20, .115, .010, .050, .056], [.225, .115, .010, .056, .062], [.25, .115, .008, .074, .083], [.30, .114, .008, .080, .083], [.35, .113, .008, .081, .080], [.40, .112, .006, .078, .087], [.45, .110, .004, .074, .092],
                        [.50, .109, .000, .071, .096], [.55, .107, -.006, .074, .098], [.60, .104, -.012, .083, .102], [.65, .101, -.015, .090, .108], [.70, .097, -.016, .096, .112], [.76, .094, -.010, .099, .122]])
-    T.TOP = .752; T.RELIEF = '-'; T.outside = clear; return T.make(suit, (skin.points, skin.faces))
+    T.TOP = .752; T.RELIEF = FOLDS + '/trousers.png'; T.outside = clear; return T.make(suit, (skin.points, skin.faces))
 
 def feet(suit):
     """Red-brown laced boots with a black padded edge, read off the side picture boot_outer (toe to the right)."""
@@ -41,11 +42,11 @@ def feet(suit):
 
 def sweater(suit, under):
     """The hooded sweater under the jacket, without its hood: loose, with a ribbed edge that holds it in at the hip."""
-    S = shirt; S.HEM, S.TOP = .915, 1.458; return trim.ribbed(S.make(suit, under))
+    S = shirt; S.HEM, S.TOP = .915, 1.458; p = trim.ribbed(S.make(suit, under)); p.uv = [u * [1.10, .68] for u in p.uv]; return p
 
 def coat(suit, stand, solid):
     """The black denim jacket: short and straight, open in front."""
-    J = jacket; J.RELIEF = '-'; J.HEM, J.BAND, J.CUFF = .888, .042, .050
+    J = jacket; J.RELIEF = FOLDS + '/jacket.png'; J.HEM, J.BAND, J.CUFF = .888, .042, .050
     J.OPEN = np.array([[1.47, -.070, .072], [1.42, -.056, .062], [1.35, -.048, .058], [1.276, -.047, .058], [1.10, -.066, .073], [.88, -.104, .110]])
     J.TRUNK = np.array([[.88, .190, .150, .000], [.94, .192, .150, .000], [1.00, .193, .150, .000], [1.10, .194, .150, .000], [1.20, .194, .148, .002], [1.30, .186, .138, .007], [1.38, .155, .11, .012], [1.44, .098, .08, .014]])
     J.SLEEVE = [.055, .056, .057, .057, .055, .050, .046]; return J.make(suit, stand, solid)

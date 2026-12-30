@@ -35,7 +35,7 @@ def coat(p, suit):
     press = lambda S, at, high, size: metal.append(button('b', *(lambda a, m, w: (a[0] + m[0] * high, m[0], up_, size, p.names, w[0]))(*S.at([at]))))
     for s, k in ((-1, 1), (1, 2)):
         inner, outer = (lambda t: edge(t, k) + s * .0012), (lambda t: edge(t, k) + s * .036); l, r = (outer, inner) if s < 0 else (inner, outer); cloth.append(patch(f'strip{k}', F, l, r, HEM + BAND + .002, 1.40, 5, 40, .0022, sink=.002))
-        a, b = sorted((s * .092, s * .162)); m = (a + b) / 2; left = lambda t: np.interp(t, [1.166, 1.186], [m - .006, a + .005]); right = lambda t: np.interp(t, [1.166, 1.186], [m + .006, b - .005])
+        a, b = sorted((s * .095, s * .158)); m = (a + b) / 2; left = lambda t: np.interp(t, [1.166, 1.186], [m - .006, a + .005]); right = lambda t: np.interp(t, [1.166, 1.186], [m + .006, b - .005])
         cloth.append(patch(f'pocket{k}', F, left, right, 1.166, 1.285, 12, 16, .0024, .0020)); cloth.append(flap(f'flap{k}', F, a - .003, b + .003, 1.302, .046, .020, .0056)); press(F, (m, 1.302 - .034), .0060, .0062)
         for t in (1.281, 1.184, 1.085, .990): press(F, (edge(t, k) + s * .018, t), .0026, .0078)
     a = np.arctan2(q[:, 0], -(q[:, 1] - .01)); low = trunk & (q[:, 2] < HEM + .12); L, R = a[low & (a > 0)].min() + .010, a[low & (a < 0)].max() - .010; back = Sheet(p, np.c_[np.where(a < 0, a + 2 * np.pi, a), q[:, 2]], low)
@@ -54,27 +54,27 @@ def coat(p, suit):
     c = fleece(p); c.uv = [np.c_[.03 + u[:, 0], 1.095 + u[:, 1] * .8] / J.WIDE for u in c.uv]; tri = np.array([p.part[i] for i, f in enumerate(p.faces) for _ in range(len(f) - 2)])
     from cloth import follow
     for x in cloth: x.uv = follow(x, p, p.uv, tri)
-    wool = J.thicker(c, .009); wool.points += wool.normals() * (.0032 * (soft_noise(wool.points, .012, 5) - .5) + .0016 * (soft_noise(wool.points, .005, 9) - .5))[:, None]
+    wool = J.thicker(c, .011).split(); wool.points += wool.normals() * (.0055 * (soft_noise(wool.points, .012, 5) - .5) + .0040 * (soft_noise(wool.points, .0055, 9) - .5))[:, None]
     return dict(denim=[J.thicker(p, .004)] + cloth, fleece=[wool], metal=metal, flat=[p, c])
 
 # the hood as it lies: angle from the middle of the back (0) to the V in front (180); for each row: x, y, z. From the front, the side and the back picture
 A = np.array([0, 45, 90, 135, 180.])
 HOOD = dict(
-    neck=[(0, .066, 1.494), (.052, .048, 1.490), (.068, .000, 1.470), (.050, -.044, 1.440), (0, -.066, 1.410)],
-    wall=[(0, .098, 1.514), (.066, .080, 1.514), (.083, .015, 1.494), (.060, -.047, 1.450), (0, -.073, 1.414)],
-    rim=[(0, .146, 1.540), (.086, .114, 1.540), (.104, .030, 1.518), (.074, -.051, 1.464), (.003, -.082, 1.420)],
-    over=[(0, .172, 1.522), (.110, .138, 1.518), (.128, .036, 1.500), (.090, -.055, 1.455), (.006, -.087, 1.415)],
-    out=[(0, .190, 1.458), (.124, .154, 1.464), (.139, .040, 1.468), (.098, -.056, 1.440), (.007, -.088, 1.405)],
-    low=[(0, .188, 1.388), (.104, .154, 1.412), (.134, .042, 1.442), (.096, -.054, 1.424), (.006, -.085, 1.397)],
-    under=[(0, .160, 1.356), (.080, .134, 1.392), (.118, .036, 1.432), (.086, -.050, 1.418), (.004, -.080, 1.394)],
-    back=[(0, .120, 1.396), (.060, .096, 1.422), (.092, .020, 1.446), (.070, -.046, 1.420), (.002, -.075, 1.396)])
+    neck=[(0, .066, 1.494), (.052, .048, 1.496), (.068, 0, 1.488), (.050, -.044, 1.466), (-.009, -.066, 1.437)],
+    wall=[(0, .092, 1.500), (.064, .075, 1.508), (.083, .015, 1.512), (.060, -.047, 1.476), (-.009, -.073, 1.441)],
+    rim=[(0, .130, 1.519), (.082, .103, 1.528), (.104, .030, 1.536), (.074, -.051, 1.490), (-.009, -.082, 1.447)],
+    over=[(0, .156, 1.503), (.104, .127, 1.508), (.128, .036, 1.518), (.090, -.055, 1.481), (-.009, -.087, 1.442)],
+    out=[(0, .176, 1.444), (.120, .144, 1.469), (.139, .040, 1.482), (.098, -.056, 1.461), (-.009, -.088, 1.427)],
+    low=[(0, .178, 1.384), (.104, .154, 1.415), (.134, .042, 1.450), (.096, -.054, 1.436), (-.009, -.085, 1.409)],
+    under=[(0, .160, 1.356), (.080, .134, 1.393), (.118, .036, 1.436), (.086, -.050, 1.423), (.004, -.080, 1.399)],
+    back=[(0, .120, 1.396), (.060, .096, 1.423), (.092, .020, 1.450), (.070, -.046, 1.425), (-.009, -.075, 1.401)])
 
 def hood(suit, pose, sweater, coat_):
     """Built as she stands, let down on the jacket under its own weight, then taken back to the resting pose."""
     N, M = 97, 40; th = np.linspace(-180, 180, N); rows = []
     for pts in HOOD.values():
         P = np.array(pts, float); full, at = np.r_[P[:0:-1] * [-1, 1, 1], P], np.r_[-A[:0:-1], A]; rows.append(np.stack([PchipInterpolator(at, full[:, k])(th) if k != 0 else CubicSpline(at, full[:, 0])(th) for k in range(3)], -1))
-    R = np.array(rows); way = np.r_[0, np.cumsum(np.linalg.norm(np.diff(R, axis=0), axis=2).mean(1))]; way /= way[-1]; g = CubicSpline(way, R)(np.linspace(0, 1, M)); pts = g.reshape(-1, 3); faces = [f[::-1] for f in grid(N, M)]
+    R = np.array(rows); way = np.r_[0, np.cumsum(np.linalg.norm(np.diff(R, axis=0), axis=2).mean(1))]; way /= way[-1]; g = CubicSpline(way, R)(np.linspace(0, 1, M)); g[..., 1] -= .0045 * np.clip((th - 135) / 30, 0, 1); pts = g.reshape(-1, 3); faces = [f[::-1] for f in grid(N, M)]
     solids = [sweater] + [x for x in coat_['denim'][:1] + coat_['fleece']]; P, F, k = [], [], 0
     for x in solids: P.append(bend(x.points, x.weights, pose)); F += [[i + k for i in f] for f in x.faces]; k += len(x.points)
     P = np.concatenate(P); under = BVHTree.FromPolygons(P.tolist(), F); t = np.repeat(np.linspace(0, 1, M), N); front = np.tile(np.abs(th), M)
@@ -87,7 +87,7 @@ def hood(suit, pose, sweater, coat_):
     x = fall(pts, faces, pins, b, bn, longer, weight=.42, bend=2.4e-5, stay=9, worn=.05, seconds=.7, thick=.005, seed=11, rough=.001)
     W = np.zeros((len(x), len(suit.names))); near = cKDTree(P); w_all = np.concatenate([s.weights for s in solids]); arm = [i for i, a in enumerate(suit.names) if any(k in a for k in ('UpperArm', 'Forearm', 'Hand', 'Finger'))]; w_all = w_all.copy(); chest = suit.names.index('Spine2'); w_all[:, chest] += w_all[:, arm].sum(1); w_all[:, arm] = 0
     d, i = near.query(x, 12); k = 1 / (d + .01); W = np.einsum('vk,vkb->vb', k, w_all[i]) / k.sum(1)[:, None]; W /= W.sum(1, keepdims=True); p = Piece('hood', x, faces, W, suit.names); p.soften_weights(8); p.points = unbend(x, p.weights, pose)
-    uv = np.stack([np.tile(np.linspace(0, 1, N), M), np.repeat(np.linspace(0, 1, M), N)], 1); p.uv = [uv[f] for f in faces]; p.rim = np.argmin(np.abs(np.linspace(0, 1, M) - way[2])); p.shape = (M, N); return p
+    uv = np.stack([np.tile(np.linspace(0, .92, N), M), np.repeat(np.linspace(0, .36, M), N)], 1); p.uv = [uv[f] for f in faces]; p.rim = np.argmin(np.abs(np.linspace(0, 1, M) - way[2])); p.shape = (M, N); return p
 
 def cords(hood_, sweater):
     """Two flat cords from the hood down the front of the sweater, with metal ends."""
@@ -148,6 +148,6 @@ def radio(p, suit):
     from wear import block
     F = Sheet(p, p.points[:, [0, 2]], (p.sleeve < .45) & (p.normals()[:, 1] < .25) & (p.points[:, 1] < .03)); a, n, w = F.at([[.118, 1.352]]); a, n, w = a[0], n[0], w[0]; u = unit(np.array([0, 0, 1.]) - n * n[2]); e = np.cross(u, n); turn = np.array([e, n, u]); at = lambda x, y, z: a + e * x + n * y + u * z; out = []
     add = lambda kind, name, made: out.append((kind, solid(name, made, w, p.names)))
-    add('plastic', 'radio', block(at(0, .0165, 0), (.046, .023, .082), turn, .22)); add('plastic', 'aerial', tube([at(-.014, .016, .038), at(-.014, .016, .060), at(-.0145, .0165, .112)], [.0052, .0042, .0034], 10)); add('plastic', 'knob', tube([at(.012, .016, .039), at(.012, .016, .051)], [.0062, .0058], 12)); add('metal', 'clip', block(at(0, .0035, .004), (.020, .006, .050), turn, .3))
-    for i in range(5): add('dark', 'slot', block(at(0, .0283, .024 - i * .0055), (.030, .0016, .0024), turn, .3))
-    add('lit', 'window', block(at(0, .0283, -.010), (.026, .0014, .011), turn, .2)); add('dark', 'key', block(at(0, .0284, -.026), (.028, .0022, .009), turn, .3)); return out
+    add('plastic', 'radio', block(at(0, .0145, 0), (.039, .020, .070), turn, .22)); add('plastic', 'aerial', tube([at(-.012, .015, .032), at(-.012, .015, .052), at(-.0125, .0155, .098)], [.0052, .0042, .0034], 10)); add('plastic', 'knob', tube([at(.010, .015, .033), at(.010, .015, .044)], [.0062, .0058], 12)); add('metal', 'clip', block(at(0, .0035, .004), (.020, .006, .050), turn, .3))
+    for i in range(5): add('dark', 'slot', block(at(0, .0248, .022 - i * .0046), (.025, .0014, .0018), turn, .3))
+    add('lit', 'window', block(at(0, .0248, -.008), (.021, .0012, .008), turn, .2)); add('dark', 'key', block(at(0, .0249, -.022), (.024, .0020, .008), turn, .3)); return out
