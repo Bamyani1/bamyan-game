@@ -21,6 +21,7 @@ E.BUDGET.clear(); E.BUDGET.update({
     'skin': (0, 'head', 1, SKIN, 900), 'cap': (0, '', 1, HARD, 500)})
 KEY = {('boots', 'leather'): 'bootleather', ('boots', 'dark'): 'bootpad', ('trousers', 'cotton'): 'trousers', ('gear', 'dark'): 'soft', ('gear', 'plastic'): 'case', ('sweater', 'jersey'): 'sweater'}
 """Where each picture of the hair lies in hers: x, y, width, height in a square of 2048."""
+GAIN, TINT = 6, np.array([.156, .127, .107])  # black hair needs the finer steps of brighter colours: J_HER in src/actors/jan.ts takes the gain out again; the loose strands are painted in grey
 SHEET = {'mass': ('mass_col.png', 0, 0, 2048, 512), 'hair': ('strands.png', 0, 512, 1024, 1024), 'braid': ('braid_col.png', 1024, 512, 768, 1024), 'lash': ('lash.png', 0, 1536, 1024, 352)}
 E.taller = lambda P, N, W, names: (P, N); E.fuller = lambda P, N, W, names, pack: (P, N)  # her body has its measures already
 tool = lambda p: np.c_[p[:, 0], -p[:, 2], p[:, 1]]
@@ -57,7 +58,7 @@ def head(B0, B1, suit, T, line):
     for g in ('braid', 'hair'):
         p = M[g].P; best, at = np.full(len(p), 9.), np.zeros(len(p))
         for s in range(L - 1): v = rest[s + 1] - rest[s]; t = np.clip(((p - rest[s]) @ v) / (v @ v), 0, 1); d = np.linalg.norm(p - rest[s] - t[:, None] * v, axis=1); on = d < best; best[on], at[on] = d[on], (s + t)[on]
-        a = np.clip(at - .5, 0, L - 2); lo = a.astype(int); w = np.zeros((len(p), L)); w[np.arange(len(p)), lo] = 1 - (a - lo); w[np.arange(len(p)), np.minimum(lo + 1, L - 1)] += a - lo; own = np.ones(len(p)) if g == 'braid' else np.clip((.040 - best) / .012, 0, 1) * (at > .35); M[g].W = np.c_[M[g].W * (1 - own)[:, None], w * own[:, None]]
+        a = np.clip(at - .5, 0, L - 2); lo = a.astype(int); w = np.zeros((len(p), L)); w[np.arange(len(p)), lo] = 1 - (a - lo); w[np.arange(len(p)), np.minimum(lo + 1, L - 1)] += a - lo; v = rest[1] - rest[0]; own = np.where(at < 1, np.clip((p - rest[0]) @ v / np.linalg.norm(v) / .03, 0, 1), 1) if g == 'braid' else np.clip((.040 - best) / .012, 0, 1) * (at > .35); M[g].W = np.c_[M[g].W * (1 - own)[:, None], w * own[:, None]]
     for g in M: M[g].W = np.c_[M[g].W, np.zeros((len(M[g].P), n + L - M[g].W.shape[1]))]
     return M, rest
 
@@ -80,7 +81,7 @@ def strips(f, H):
     """Mass, strands, braid and lashes in one picture, with the way of the hairs in the points."""
     im = np.zeros((2048, 2048, 4), np.uint8); L, U, C = [], [], []
     for g, (name, x, y, w, h) in SHEET.items():
-        a = np.array(Image.open(E.found(name)).convert('RGBA')).astype(np.float32); a[..., :3] *= a[..., 3:] / 255; a = cv2.resize(a, (w, h), interpolation=cv2.INTER_AREA); a[..., :3] = np.where(a[..., 3:] > 4, a[..., :3] / np.maximum(a[..., 3:], 1) * 255, 12); im[y:y + h, x:x + w] = a.clip(0, 255); m = H[g]; uv = np.clip(m.at, 0, 1); U.append((uv * [w - 3, h - 3] + [x + 1.5, y + 1.5]) / 2048)
+        a = np.array(Image.open(E.found(name)).convert('RGBA')).astype(np.float32); a[..., :3] *= a[..., 3:] / 255; a = cv2.resize(a, (w, h), interpolation=cv2.INTER_AREA); c = (a[..., :3] / np.maximum(a[..., 3:], 1)).clip(0, 1); c = (c ** 2.2 * GAIN * (TINT if g == 'hair' else 1)).clip(0, 1) ** (1 / 2.2) * 255; own = a[..., 3] > 60; a[..., :3] = np.where(own[..., None], c, np.median(c[own], 0)); im[y:y + h, x:x + w] = a.clip(0, 255); m = H[g]; uv = np.clip(m.at, 0, 1); U.append((uv * [w - 3, h - 3] + [x + 1.5, y + 1.5]) / 2048)
         flow = E.gl(m.flow) if g != 'lash' else np.tile([0, 0, 1.], (len(m.P), 1)); C.append(np.c_[flow * .5 + .5, m.shade if g != 'lash' else np.full(len(m.P), .12)]); L.append(E.Mesh(m.P, m.F, m.N, np.zeros((len(m.F), 3, 2)), m.W))
     m = E.join(L); mat = f.material('laila_hair', f.picture(im, 86, True), alphaMode='MASK', alphaCutoff=.4, doubleSided=True); Image.fromarray(im).save(f'{out}/raw/hair.png'); return f.part(m, mat, np.concatenate(U), dict(COLOR_1=np.round(np.concatenate(C).clip(0, 1) * 255)))
 

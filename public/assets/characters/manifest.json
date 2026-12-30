@@ -754,15 +754,15 @@
   },
   "laila": {
    "file": "laila.glb",
-   "triangles": 131535,
-   "sizeKB": 6411,
+   "triangles": 121662,
+   "sizeKB": 6161,
    "height": 1.7,
    "rigScale": 0.97,
    "materials": 4,
    "lod1": {
     "file": "laila_lod1.glb",
-    "triangles": 6251,
-    "sizeKB": 269
+    "triangles": 6252,
+    "sizeKB": 270
    }
   }
  },

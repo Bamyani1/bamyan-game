@@ -32,7 +32,7 @@ const HAIR = /* glsl */`
       #ifdef J_HAIR
       { /* the sun runs over the strands as two bands across them, the second one brown (Kajiya and Kay) */
         #if NUM_DIR_LIGHTS > 0
-        vec3 T = normalize( vFlow ), H = normalize( directionalLights[ 0 ].direction + normalize( vViewPosition ) ); float id = mix( dot( diffuseColor.rgb, vec3( 0.33 ) ) * 5.6, 0.12, pBlur ), a = dot( normalize( T + normal * ( 0.06 + 0.16 * id ) ), H ), c = dot( normalize( T + normal * ( - 0.14 + 0.22 * id ) ), H );
+        vec3 T = normalize( vFlow ), H = normalize( directionalLights[ 0 ].direction + normalize( vViewPosition ) ); float id = mix( dot( diffuseColor.rgb, vec3( 0.33 ) ) * SPARK, 0.12, pBlur ), a = dot( normalize( T + normal * ( 0.06 + 0.16 * id ) ), H ), c = dot( normalize( T + normal * ( - 0.14 + 0.22 * id ) ), H );
         vec3 sun = reflectedLight.directDiffuse / max( diffuseColor.rgb, vec3( 0.004 ) ); outgoingLight += sun * ( vec3( 0.040, 0.040, 0.042 ) * mix( 1.0, 0.6, pBlur ) * pow( max( 0.0, 1.0 - a * a ), mix( 60.0, 22.0, pBlur ) ) + vec3( 0.017, 0.014, 0.012 ) * pow( max( 0.0, 1.0 - c * c ), 14.0 ) ) * ( 0.4 + id ) * pOcc;
         vec3 S = normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz * 0.4 + normalize( vViewPosition ) ); float e = dot( normalize( T + normal * ( 0.30 * id - 0.06 ) ), S ); outgoingLight += reflectedLight.indirectDiffuse / max( diffuseColor.rgb, vec3( 0.004 ) ) * vec3( 0.040, 0.040, 0.042 ) * pow( max( 0.0, 1.0 - e * e ), 6.0 ) * ( 0.1 + 2.0 * id ) * pOcc * smoothstep( 0.35, 0.9, vShade ); /* and the sky */
         #endif
@@ -45,6 +45,11 @@ const BENT = /* glsl */ `
 vec3 pBent( vec3 n, vec3 l ) { vec3 b = vec3( dot( normalize( mix( n, pGeo, 0.85 ) ), l ), dot( normalize( mix( n, pGeo, 0.5 ) ), l ), dot( normalize( mix( n, pGeo, 0.3 ) ), l ) ); return mix( vec3( dot( n, l ) ), b.g + clamp( b - b.g, -0.035, 0.035 ), pSkin ); } /* only a little apart: in the deep fold under the eye it would turn orange */
 #ifdef J_HAIR
 #define GLOSS 0.0
+#ifdef J_HER
+#define SPARK 9.0
+#else
+#define SPARK 5.6
+#endif
 #else
 #define GLOSS 1.0
 uniform float pApart; vec2 pLook = vec2( 9.0, 0.0 ); /* millimetres from the middle of the pupil, and the angle round it */
@@ -115,9 +120,15 @@ export function jan(m: THREE.MeshStandardMaterial, u: Record<string, THREE.IUnif
       .replace('#include <map_fragment>', /* glsl */`#include <map_fragment>
       float weave = 0.0, pTeeth = 0.0;
       #ifdef J_HAIR
+        #ifndef J_HER
         diffuseColor.rgb *= vec3( 1.30, 1.22, 1.18 ) * clamp( pow( dot( diffuseColor.rgb / diffuse, vec3( 0.33 ) ) / 0.085, 0.5 ), 0.5, 1.45 ); /* single hairs stand out against each other */
+        #endif
         pBlur = smoothstep( 0.0005, 0.0022, length( fwidth( vViewPosition.xy ) ) ); /* a point of the screen holds many hairs: their light and colour run together, and the ragged ends go */
+        #ifdef J_HER
+        diffuseColor.rgb = mix( diffuseColor.rgb * 0.21, vec3( 0.0085, 0.0076, 0.0070 ), 0.5 * pBlur ); diffuseColor.a = mix( diffuseColor.a, smoothstep( 0.1, 0.55, diffuseColor.a ), pBlur );
+        #else
         diffuseColor.rgb = mix( diffuseColor.rgb, diffuse * vec3( 0.115, 0.102, 0.100 ), 0.8 * pBlur ); diffuseColor.a = mix( diffuseColor.a, smoothstep( 0.1, 0.55, diffuseColor.a ) - 0.8 * smoothstep( 0.80, 0.94, vMapUv.y ) - 0.8 * ( 1.0 - smoothstep( 0.015, 0.05, vMapUv.y ) ), pBlur );
+        #endif
         #ifdef J_FRINGE
         if ( diffuseColor.a >= J_FRINGE ) discard; diffuseColor.a = max( 0.0, diffuseColor.a ) / J_FRINGE;
         #endif
