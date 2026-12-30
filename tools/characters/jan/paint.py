@@ -50,7 +50,7 @@ def main(body, face, task, seg, folder, f3, out, size=2048, part="", reader=None
         return
     r = skin.join(head, laid)
     say("joined")
-    grain = skin.pores(f"{folder}/eyes_close_2.jpg", CLEAN, head)
+    grain = skin.pores(f"{folder}/eyes_close_2.jpg", CLEAN, head) * skin.square(head)
     made = skin.carved(head, laid, r) if reader else None
     normal, rough = skin.relief(head, r, grain, made)
     colour = skin.srgb(r["colour"] * np.exp(0.045 * grain * r["bare"])[..., None])

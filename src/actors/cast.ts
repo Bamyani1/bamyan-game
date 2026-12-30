@@ -108,30 +108,10 @@ export const CAST = {
     build: [0.99, 0.96],
     way: ALI,
   }),
-  /** ran a secret school in Kabul: dark blue dress to the knee, field jacket, sand-coloured scarf, a hand radio */
-  roya: role(65, 'woman_a', {
-    m: 'w_roya+c_dress3',
-    shirt: 0x34506a,
-    legs: 0x3a3c44,
-    wrap: 0xc8b08a,
-    dust: 0.12,
-    fringe: true,
-    age: 0.12,
-    build: [1, 1],
-    way: ROYA,
-  }),
-  /** the same two when one meets them first: she in a grey scarf in Mazar, he as a porter in Herat, in shirt and cap only */
-  roya_grey: role(1065, 'woman_a', {
-    m: 'w_roya+c_dress3',
-    shirt: 0x34506a,
-    legs: 0x3a3c44,
-    wrap: 0x7d7f84,
-    dust: 0.12,
-    fringe: true,
-    age: 0.12,
-    build: [1, 1],
-    way: ROYA,
-  }),
+  /** Laila, ran a secret school in Kabul: a braid, black denim jacket, green hooded sweater, a hand radio (tools/characters/laila) */
+  roya: role(65, 'woman_a', { m: 'laila', build: [0.97, 0.97], way: ROYA }),
+  /** the same when one meets her first in Mazar */
+  roya_grey: role(1065, 'woman_a', { m: 'laila', build: [0.97, 0.97], way: ROYA }),
   /** he on the night they took him: a wine-red scarf wound round his neck */
   enayat_taken: role(1061, 'man_b', {
     m: 'heads/h_enayat+c_coat+g_goatee+hero:cowl',

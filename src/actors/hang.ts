@@ -83,7 +83,7 @@ export function hang(bones: BoneDef[], meshes: MeshDef[], world: Map<string, THR
       name = ([m.mat].flat()[0] as THREE.Material).name,
       own = /^jan_/.test(name),
       scarf = own || /_cowl/.test(name);
-    if (!bd || !si || /^(woman|w_|c_dress|girl)|_(head|hat|cap|opacity|hair|beard)|^jan_(?!cloth|far)/.test(name)) continue;
+    if (!bd || !si || /^(woman|w_|c_dress|girl)|_(head|hat|cap|opacity|hair|beard)|^jan_(?!cloth|far)|^laila_/.test(name)) continue;
     const J = new Uint16Array(si.count * 4),
       W = new Float32Array(si.count * 4),
       split = /_(coat|chapan)$/.test(name),
@@ -213,6 +213,20 @@ interface Plan {
   u: number;
   /** sewn trousers are cut close to the leg: the shirt may come nearer */ slim: number;
 }
+/** Place and turn of a bone in the bind pose, in the space of the body. */
+export function bindOf(def: CharDef) {
+  const S = new THREE.Vector3(),
+    P0 = new THREE.Vector3(),
+    Q0 = new THREE.Quaternion();
+  def.base.decompose(P0, Q0, S);
+  const bind = (i: number): [THREE.Vector3, THREE.Quaternion] => {
+    if (i < 0) return [P0.clone(), Q0.clone()];
+    const { parent, pos, quat } = def.bones[i],
+      [p, q] = bind(parent);
+    return [pos.clone().multiplyScalar(S.y).applyQuaternion(q).add(p), q.multiply(quat)];
+  };
+  return bind;
+}
 const plans = new WeakMap<BoneDef[], Plan | null>();
 function plan(def: CharDef): Plan | null {
   let r = plans.get(def.bones);
@@ -224,16 +238,8 @@ function plan(def: CharDef): Plan | null {
     plans.set(B, null);
     return null;
   }
-  const S = new THREE.Vector3(),
-    P0 = new THREE.Vector3(),
-    Q0 = new THREE.Quaternion();
-  def.base.decompose(P0, Q0, S);
-  const bind = (i: number): [THREE.Vector3, THREE.Quaternion] => {
-    if (i < 0) return [P0.clone(), Q0.clone()];
-    const [p, q] = bind(B[i].parent);
-    return [B[i].pos.clone().multiplyScalar(S.y).applyQuaternion(q).add(p), q.multiply(B[i].quat)];
-  };
-  const pel = at('Pelvis'),
+  const bind = bindOf(def),
+    pel = at('Pelvis'),
     legs = ['L', 'R'].map((s) => ['Thigh', 'Calf', 'Foot'].map((n) => at(`${s}_${n}`))),
     hip = legs.map((l) => bind(l[0])[0]),
     turn = new Map<number, THREE.Quaternion>();

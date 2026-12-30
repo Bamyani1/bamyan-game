@@ -1,0 +1,70 @@
+[
+ {
+  "source": "MakeHuman and MPFB: base body, face shapes, teeth, skins01",
+  "author": "MakeHuman Community (Data Collection AB, Joel Palmius, Jonas Hauquier)",
+  "licence": "CC0 1.0",
+  "url": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+  "used": {
+   "characters": [
+    "Laila's body, face and skin (public/assets/characters/laila.glb)"
+   ]
+  },
+  "changes": "Own mix of face shapes for a face of her own, joined to this game's skeleton, thinned and painted anew."
+ },
+ {
+  "source": "Poly Haven",
+  "author": "Poly Haven",
+  "licence": "CC0 1.0",
+  "url": "https://polyhaven.com/textures",
+  "used": {
+   "textures": [
+    "denim_fabric_03 (https://polyhaven.com/a/denim_fabric_03)",
+    "denim_fabric_05 (https://polyhaven.com/a/denim_fabric_05)",
+    "denim_fabric_06 (https://polyhaven.com/a/denim_fabric_06)",
+    "curly_teddy_natural (https://polyhaven.com/a/curly_teddy_natural)",
+    "jogging_melange (https://polyhaven.com/a/jogging_melange)"
+   ]
+  },
+  "changes": "Threads and pile of Laila's jacket, collar, sweater and trousers, coloured anew (tools/characters/laila/dye.py)."
+ },
+ {
+  "source": "Pictures of Laila made with image generators for this project",
+  "author": "Project",
+  "licence": "Made for this project",
+  "url": "tools/characters/laila",
+  "used": {
+   "textures": [
+    "Laila: face, jacket, trousers, boots"
+   ]
+  },
+  "changes": "Light taken out, views joined and laid on her shape."
+ },
+ {
+  "source": "DAViD, a tool that reads from a picture which way skin and cloth face",
+  "author": "Microsoft Corporation",
+  "licence": "MIT",
+  "url": "https://github.com/microsoft/DAViD",
+  "used": {
+   "models": [
+    "Laila's jacket, trousers and boots: folds, seams and creases, read from this project's own pictures of them"
+   ]
+  },
+  "changes": "What it read becomes the relief of the cloth (tools/characters/laila/dye.py)."
+ },
+ {
+  "source": "Original work for this project: Laila",
+  "author": "Project",
+  "licence": "Project licence",
+  "url": "tools/characters/laila",
+  "used": {
+   "garments": [
+    "denim jacket with fleece collar",
+    "hooded sweater",
+    "cargo trousers",
+    "laced boots",
+    "hand radio",
+    "braid and lashes"
+   ]
+  }
+ }
+]

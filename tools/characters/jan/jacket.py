@@ -15,6 +15,9 @@ RELIEF, TALL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "jacket_
 # the open front, from the look: height, right edge, left edge
 OPEN = np.array([[1.46, -0.085, 0.085], [1.41, -0.085, 0.085], [1.35, -0.072, 0.066], [1.276, -0.067, 0.056], [1.04, -0.080, 0.070], [0.84, -0.092, 0.082]])
 ARM = ("UpperArm", "Forearm", "Hand", "Finger")
+# the cut over height: half width, half depth, middle; and how thick the sleeve is along the arm
+TRUNK = np.array([[0.84, 0.196, 0.128, 0.010], [0.90, 0.197, 0.130, 0.010], [1.00, 0.194, 0.128, 0.006], [1.10, 0.192, 0.128, 0.004], [1.20, 0.192, 0.130, 0.008], [1.30, 0.190, 0.130, 0.012], [1.38, 0.168, 0.11, 0.014], [1.44, 0.10, 0.08, 0.014]])
+SLEEVE = [0.056, 0.055, 0.053, 0.052, 0.050, 0.047, 0.044]
 
 
 def smooth(x):
@@ -92,9 +95,7 @@ def make(suit, pose, bodies):
     q, n = p.points.copy(), p.normals()
     # trunk: a straight, boxy cut
     z = q[:, 2]
-    H = [0.84, 0.90, 1.00, 1.10, 1.20, 1.30, 1.38, 1.44]
-    wide, deep = np.interp(z, H, [0.196, 0.197, 0.194, 0.192, 0.192, 0.190, 0.168, 0.10]), np.interp(z, H, [0.128, 0.130, 0.128, 0.128, 0.130, 0.130, 0.11, 0.08])
-    mid = np.interp(z, H, [0.010, 0.010, 0.006, 0.004, 0.008, 0.012, 0.014, 0.014])
+    wide, deep, mid = (np.interp(z, TRUNK[:, 0], TRUNK[:, k]) for k in (1, 2, 3))
     dx, dy = q[:, 0], q[:, 1] - mid
     r = np.hypot(dx, dy) + 1e-9
     ux, uy = dx / r, dy / r
@@ -110,7 +111,7 @@ def make(suit, pose, bodies):
         far = np.linalg.norm(J[f"{S}_Forearm"] - J[f"{S}_UpperArm"]) + np.linalg.norm(J[f"{S}_Hand"] - J[f"{S}_Forearm"])
         d = q - c
         rad = np.linalg.norm(d, axis=1)
-        goal = np.interp(t / far, [0, 0.15, 0.35, 0.55, 0.80, 0.93, 1.0], [0.056, 0.055, 0.053, 0.052, 0.050, 0.047, 0.044])
+        goal = np.interp(t / far, [0, 0.15, 0.35, 0.55, 0.80, 0.93, 1.0], SLEEVE)
         a = c + d / np.maximum(rad, 1e-9)[:, None] * np.maximum(rad + 0.005, goal)[:, None]
         k = (smooth((sleeve - 0.45) / 0.5) * (q[:, 0] * s > 0))[:, None]
         out = out * (1 - k) + a * k

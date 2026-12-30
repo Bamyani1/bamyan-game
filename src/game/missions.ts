@@ -81,7 +81,7 @@ class Missions implements MissionsApi {
     return this.run?.mission.kids !== false;
   }
   /** The name of whoever leads, in English and Dari. */ get hero() {
-    return LEADS[(this.run?.data.hero as HeroId | undefined) ?? 'jan'];
+    return LEADS[(this.run?.data.hero as HeroId | undefined) ?? this.lead.id];
   }
   get why() {
     const m = this.active ? this.run?.mission : null;
@@ -171,8 +171,18 @@ class Missions implements MissionsApi {
     this.save();
     travel(to, this.g.sky.time, at);
   }
+  /** Whom one plays in free play, Arman or Laila. */
+  get me() {
+    return this.saveData.me ?? 'jan';
+  }
+  set me(id: 'jan' | 'roya') {
+    if (id === 'roya') this.saveData.me = id;
+    else delete this.saveData.me;
+    this.save();
+  }
   /** From the title straight into the bazaar, with no mission. The place in the story stays as it is: Continue still leads there. */
   explore() {
+    this.body = this.lead.lead(this.me, true);
     this.salsal = true;
     wayBack();
     this.g.started = true;
@@ -217,6 +227,7 @@ class Missions implements MissionsApi {
   private aims: (() => void) | null = null;
   /** Sangar's own free play: Bamyan as its story has left it. Nothing done there goes into the save of chapter one, which lies aside meanwhile. */
   exploreTale() {
+    this.body = this.lead.lead(this.me, true);
     wayBack();
     this.g.started = true;
     this.g.emit('game:start', {});
@@ -728,6 +739,7 @@ class Missions implements MissionsApi {
     return new Promise<void>((ok) => this.clocks.push({ at, ok }));
   }
   private lit = Promise.resolve();
+  /** done when whoever he plays stands there: nobody sees the other one change */ private body = Promise.resolve();
   /** Free play comes up out of the black when the houses round him stand and the men of the tea house sit there. */
   private async opens() {
     const g = this.g,
@@ -741,6 +753,7 @@ class Missions implements MissionsApi {
       /* cars keep the graphics chip busy long after the houses */ calm = k === n && all && (all > 12 || still) ? calm + 1 : 0;
       n = k;
     }
+    await Promise.race([this.body, this.till(g.time + 15)]);
     g.engine.rush = false;
     if (me === this.token) await g.ui.fade(0, 0.9);
   }
@@ -930,7 +943,7 @@ export function create(g: Game): System {
         item('tea'),
         new Puffs(1, 0xffffff, 0.3, 0.3, 1, 0.3).o,
         ...(await wolfKit(g)),
-        await m.lead.samples(),
+        await m.lead.samples(m.me === 'roya' ? ['latif', 'roya'] : ['latif']),
         ...(await kitOf()),
       ];
     },

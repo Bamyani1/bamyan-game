@@ -134,6 +134,15 @@ def blink(x, names, most):
     for i, s in ((x.points[on, 0] > 0, 'L'), (x.points[on, 0] <= 0, 'R')): W[on[i], names.index(s + 'EyeBlinkTop')] += up[i]; W[on[i], names.index(s + 'EyeBlinkBottom')] += low[i]
 
 
+LID = []  # the joints of his upper lids
+
+
+def rolled(face):
+    """The ways his skin looks. A joint of a lid only slides, so the lid takes the ways it has when it is shut: a crease that is stretched with those of the open eye would be a black band."""
+    F = np.array([(f[0], f[j], f[j + 1]) for f in face.faces for j in range(1, len(f) - 1)]); N, q = normals(face.points, F), face.points.copy(); q += np.c_[np.zeros(len(q)), -lidmove.OUT * face.lid[:, 0], lidmove.RISE * face.lid[:, 1] - lidmove.DOWN * face.lid[:, 0]] / 1000
+    return unit(N * (1 - face.own[:, None]) + normals(q, F) * face.own[:, None])
+
+
 # ---- thinner ----
 
 def scene(tri): s = rtcore_scene.EmbreeScene(); TriangleMesh(s, tri.astype(np.float32)); return s
@@ -254,6 +263,7 @@ class Baker:
             if bare: got, all_ = (sum(q) for q in zip(*(side_by_side(lambda d: free(d, self.bare), np.array_split(self.dirs, 4)) if len(O) > 5e4 else [free(self.dirs, self.bare)]))); blue = np.maximum(smooth(got / np.maximum(all_, 1e-6)), occ)  # the shade without his backpack
             if key == 'trousers':  # the legs stand close together only here: what they shade of each other must not stay dark when he spreads them
                 near = lambda v, lo, hi: np.clip((v - lo) / (hi - lo), 0, 1); inside = near(-N[:, 0] * np.sign(P[:, 0]), -.35, .25) * near(P[:, 2], .30, .42) * near(.125 - np.abs(P[:, 0]), 0, .03); inside = np.maximum(inside, near(.05 - np.abs(P[:, 0]), 0, .03) * near(P[:, 2], .60, .70) * near(.93 - P[:, 2], 0, .06)); occ = np.maximum(occ, occ * (1 - inside) + inside * (.62 + .38 * occ))
+            if key == 'skin': own = np.clip(mix(low.W[F][..., LID].sum(-1, keepdims=True), b)[:, 0] / .3, 0, 1); occ = np.maximum(occ, .85 * own * own * (rough > .5))  # the lids must not carry the shade of the open eye along
         else: occ = np.full(len(t), .6)  # behind his lips
         return y, x, c, nor, np.c_[occ, rough, blue]
 
@@ -381,6 +391,7 @@ def atlas(baker, parts, n, per, bare=False):
 def main():
     look = looks(); D = pickle.load(open(f'{a.out}/dress.pkl', 'rb')); names, _, Q = poses.load(a.stand, a.aim, a.hard); suit = wear.Suit(f'{a.work}/body.npz'); JOINT.update(suit.joint); face_weights(suit); bpy.ops.wm.read_factory_settings(use_empty=True)
     face = D['head']['skin'][0]; same = heads.Head(suit, f'{a.work}/body.npz', f'{a.work}/face3.npz').face(skin.Head(f'{a.work}/body.npz', f'{a.work}/face3.npz', 16))[0]; assert len(same.points) == len(face.points), 'build the head again'; face.weights = same.weights; most = face.lid[:, 0].max(); said('F.shut in src/actors/look/build.ts, mm: down', round(lidmove.DOWN * most, 2), 'forward', round(lidmove.OUT * most, 2))
+    face.normal = rolled(face); LID[:] = [suit.names.index(s + 'EyeBlinkTop') for s in 'LR']
     for x in [face, *D['head']['lash']]: blink(x, suit.names, most)
     centre = []
     for x in D['head']['eye']:
@@ -474,4 +485,4 @@ def far(sheets, G, D, rest, look):
     print('far', f.write(f'{a.out}/raw/jan_lod1.glb', 'jan_lod1', [f.part(m, mat, np.concatenate(U), dict(COLOR_1=z), z[:, 1] == WORN['canvas'])], rest), 'triangles'); said('done')
 
 
-os.makedirs(f'{a.out}/raw', exist_ok=True); main()
+if __name__ == '__main__': os.makedirs(f'{a.out}/raw', exist_ok=True); main()

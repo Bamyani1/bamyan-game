@@ -26,6 +26,7 @@ export function mendSave(raw: unknown): Save {
   const o = blank();
   if (!isBag(raw) || raw.v !== 1) return o;
   const s = { ...o, ...raw } as Save & Bag;
+  if (raw.me !== 'roya') delete s.me;
   s.done = words(raw.done) ?? [];
   s.money = num(raw.money) ? Math.max(0, Math.round(raw.money)) : o.money;
   s.fares = num(raw.fares) ? raw.fares : 0;

@@ -1,0 +1,122 @@
+{
+"skin": {
+"rough": 1,
+"map": "face_col",
+"nor": "face_nor",
+"rmap": "face_rough",
+"bump": 1,
+"flesh": true
+},
+"hand": {
+"rough": 1,
+"map": "hand_col",
+"nor": "hand_nor",
+"rmap": "hand_rough",
+"bump": 1
+},
+"eye": {
+"rough": 0.07,
+"wet": true
+},
+"bootleather": {
+"rough": 1.5,
+"rmap": "boot_rough",
+"map": "boot_col",
+"nor": "boot_nor",
+"bump": 1,
+"two": true,
+"shine": 0.7
+},
+"rubber": {
+"rough": 0.92,
+"map": "boot_col",
+"nor": "boot_nor"
+},
+"brass": {
+"c": 7237488,
+"rough": 0.35,
+"metal": 0.8
+},
+"lace": {
+"c": 2759704,
+"rough": 0.9
+},
+"trousers": {
+"rough": 0.92,
+"map": "trousers_col",
+"nor": "trousers_nor",
+"size": 1,
+"bump": 1,
+"two": true
+},
+"denim": {
+"rough": 1,
+"map": "jacket_col",
+"nor": "jacket_nor",
+"rmap": "jacket_rough",
+"bump": 1,
+"two": true,
+"shine": 0.6
+},
+"fleece": {
+"rough": 1,
+"map": "fleece_col",
+"nor": "fleece_nor",
+"size": 0.28,
+"bump": 2.2,
+"two": true,
+"shine": 0.5
+},
+"jersey": {
+"rough": 0.95,
+"map": "jersey_col",
+"nor": "jersey_nor",
+"size": 0.27,
+"bump": 1,
+"two": true,
+"shine": 0.6
+},
+"hood": {
+"rough": 0.95,
+"map": "hood_col",
+"nor": "hood_nor",
+"size": 0.92,
+"bump": 1,
+"two": true,
+"shine": 0.6
+},
+"sweater": {
+"rough": 0.95,
+"map": "sweater_col",
+"nor": "sweater_nor",
+"size": 1.1,
+"bump": 1,
+"two": true,
+"shine": 0.6
+},
+"bootpad": {
+"rough": 0.75,
+"map": "boot_col",
+"nor": "boot_nor",
+"rmap": "boot_rough",
+"shine": 0.7
+},
+"metal": {
+"c": 7301730,
+"rough": 0.5,
+"metal": 0.8
+},
+"lit": {
+"c": 4872774,
+"rough": 0.25
+},
+"case": {
+"c": 2303010,
+"rough": 0.55,
+"shine": 0.7
+},
+"soft": {
+"c": 1184531,
+"rough": 0.7
+}
+}
