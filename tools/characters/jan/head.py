@@ -81,11 +81,12 @@ class Head:
         x = self.skin(1)[0]
         rims(x, H)
         x, eyes = eyeskin.put(x, H, eyeskin.rounded(H), lines.Close())
-        x.lid, balls, lashes = np.zeros((len(x.points), 2)), [], []
+        x.lid, x.own, balls, lashes = np.zeros((len(x.points), 2)), np.zeros(len(x.points)), [], []
         for k, r in eyes.items():
             e = r["eye"]
             lids = lidmove.Lids(e, r)
             x.lid[r["idx"]] = np.stack(lids.patch(), 1)
+            x.own[r["idx"][: r["base"]]] = np.outer(lids.own[:-1], np.arange(r["n"]) <= r["UP"]).ravel()
             turn = lambda n: np.stack([n[:, 0] * e.s, -n[:, 1], n[:, 2]], 1)
             q, f, _ = eye.globe(1)
             f = [g if k == "L" else g[::-1] for g in f]
