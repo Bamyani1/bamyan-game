@@ -6,7 +6,7 @@ const MOVES = [['stand', 1.5, {}], ['walk', 2.5, { v: 1.45 }], ['run', 2.5, { v:
 const only = process.env.MOVES?.split(',');
 try {
   const p = await b.newPage({ viewport: { width: 900, height: 900 } }); p.on('pageerror', (e) => console.log('PAGEERROR', e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/404|WebSocket/.test(m.text())) console.log(m.text().slice(0, 600)); });
-  await p.goto(`http://localhost:${port}/second_hero/braid_test/index.html`); await p.waitForFunction(() => document.title === 'ready', null, { timeout: 80000 });
+  await p.goto(`http://localhost:${port}/second_hero/braid_test/index.html`); await p.waitForFunction(() => document.title === 'ready', null, { timeout: 40000 });
   console.log('rest', JSON.stringify(await p.evaluate(() => __rest)));
   for (const [n, sec, o] of MOVES) {
     if (only && !only.includes(n)) continue;
