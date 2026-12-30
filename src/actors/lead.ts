@@ -19,7 +19,8 @@ export class Lead extends Sets {
   /** another moment must be this much better than going on */ loyal = 0.82;
   /** in a run he plays this much quicker than recorded, and looks for steps that much slower: a jog that lasts the man only did at 3.2 m/s */ brisk = 1.1;
   /** and for so many seconds after a change much better still, or he would hop from take to take in every stride */ patience = 0.7;
-  /** what a foot costs that stands and would stand elsewhere in the new recording, a square metre */ planted = 90;
+  /** what a foot costs that stands and would stand elsewhere in the new recording, a square metre; and in a run, where it is soon in the air again */ planted = 90;
+  hurried = 25;
   /** how firmly he keeps to the way */ firm = 0.6;
   /** how long his steps are here against those on a flat, open floor: shorter on a hillside, and where he has little room to stop */ lay = 1;
   private laid = 1;
@@ -195,18 +196,27 @@ export class Lead extends Sets {
         const a = clock - seen[i >> 4];
         return a < 20 ? (1 - a / 20) * 0.6 : 0;
       };
-    /* a foot he stands on must not have to go elsewhere in the new recording: metres it would be off */ const { c, f, std } = S,
-      feet = [0, 3].map((o, i) => ((c[now] >> (this.mirror ? 1 - i : i)) & 1 && sp[now] < 2.5 ? [(_q[o] * std[o]) / 28, (_q[o + 2] * std[o + 2]) / 28] : null)),
+    /* a foot he stands on must not have to go elsewhere in the new recording: metres it would be off, once what is left of his speed has carried the body on */ const { c, f, std, v } = S,
+      feet = [0, 3].map((o, i) => ((c[now] >> (this.mirror ? 1 - i : i)) & 1 ? [(_q[o] * std[o]) / 28, (_q[o + 2] * std[o + 2]) / 28] : null)),
+      cy = Math.cos(this.yaw),
+      sy = Math.sin(this.yaw),
+      gx = (this.vx * cy - this.vz * sy) / this.laid,
+      gz = (this.vx * sy + this.vz * cy) / this.laid,
+      glide = (this.melt * 0.7) / Math.LN2,
+      stands = sp[now] < 2.5 ? this.planted : this.hurried,
       astray = (i: number, m: number) => {
         let e = 0;
         for (let k = 0; k < 2; k++) {
           const at = feet[k];
           if (!at || !((c[i] >> (m ? 1 - k : k)) & 1)) continue;
           const n = m ? 3 - k * 3 : k * 3,
-            o = i * D + n;
-          e += ((f[o] * std[n] * (m ? -1 : 1)) / 28 - at[0]) ** 2 + ((f[o + 2] * std[n + 2]) / 28 - at[1]) ** 2;
+            o = i * D + n,
+            g = m ? -1 : 1;
+          e +=
+            ((f[o] * std[n] * g) / 28 - at[0] + (gx - (v[i * 3] / 1024) * g) * glide) ** 2 +
+            ((f[o + 2] * std[n + 2]) / 28 - at[1] + (gz - v[i * 3 + 1] / 1024) * glide) ** 2;
         }
-        return e * this.planted;
+        return e * stands;
       };
     const own = this.fresh || left < 8 || !(S.tag[now] & this.man) ? 1e9 : this.price(now, this.mirror ? _m : _q, 1e9) + pen(now);
     this.cost = own;
