@@ -741,8 +741,8 @@
   },
   "jan": {
    "file": "jan.glb",
-   "triangles": 145264,
-   "sizeKB": 7226,
+   "triangles": 119972,
+   "sizeKB": 6807,
    "height": 1.764,
    "rigScale": 1,
    "materials": 4,

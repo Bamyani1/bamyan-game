@@ -15,7 +15,7 @@ import { jumper } from './knit';
 import type { Lease } from './keeper';
 import type { Limits } from './limits';
 import { live, mould } from './face';
-import { fringes } from './jan';
+import { fringes, pass } from './jan';
 import { type Dye, type Part, hemOf } from './look/shade';
 export * from './look/shade';
 import { sameSkin, joinShade, solid, crowds, crowdGeo, cutOf, bodyOf, woolen } from './look/build';
@@ -805,7 +805,11 @@ export class Rig {
       f.boundingBox = m.boundingBox;
       f.layers = m.layers;
       f.raycast = () => {};
-      f.onBeforeRender = () => void ((f.material as THREE.Material).colorWrite = (m.material as THREE.Material).colorWrite);
+      f.onBeforeRender = () => {
+        (f.material as THREE.Material).colorWrite = (m.material as THREE.Material).colorWrite;
+        pass(f.geometry, true);
+      };
+      f.onAfterRender = () => pass(f.geometry, false);
       m.add(f);
     }
     this.fringe.material = fringes.get(m.material as THREE.Material)!;
