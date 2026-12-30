@@ -289,6 +289,8 @@ export function terraces(T: Town) {
       T.fbox(u, a, y - 0.24, OUT + 0.06, a + (u.w - 0.2) / STEPS, y, OUT + 0.86);
     }
     T.fbox(v, -0.1, y0 + H - 0.14, OUT, 0.8, y0 + H, OUT + 0.86);
+    /* its rail, or he runs through it and falls */ T.fbox(v, 0.7, y0 + H, OUT, 0.78, y0 + H + 0.95, OUT + 0.86);
+    T.fbox(v, 0, y0 + H, OUT + 0.8, 0.7, y0 + H + 0.95, OUT + 0.86);
   }
   for (const u of L) {
     const y = u.fy + u.h1 + HEAD;

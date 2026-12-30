@@ -24,7 +24,7 @@ const PLANS = {
   kerb: [6, [[0, 'AltLeft KeyW'], [0.1, 'KeyW'], [6, '']]],
   kerbrun: [3, [[0, ''], [0.2, 'KeyW'], [3, '']]],
   shop: [9, [[0, 'AltLeft KeyW'], [0.1, 'KeyW'], [9, '']]],
-  shoprun: [6, [[0, ''], [0.2, 'KeyW'], [6, '']]],
+  shoprun: [7, [[0, ''], [0.2, 'KeyW'], [4.6, ''], [5, 'KeyA'], [7, '']]],
   shopdown: [9, [[0, 'AltLeft KeyW'], [0.1, 'KeyW'], [9, '']]],
   stairsrun: [6, [[0, ''], [0.2, 'KeyW'], [2.6, ''], [3.2, 'KeyS'], [5.5, '']]],
   drop: [4.5, [[0, ''], [0.2, 'KeyW'], [2.6, '']]],
