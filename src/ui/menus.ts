@@ -11,7 +11,7 @@ import { arrow, badge, glyph, line, TINT, type Layers, type View } from './mapdr
 import { AREA, TESTERS } from '../core/testers';
 import { thanks } from './thanks';
 import { away, everywhere, farTo, km, PLACES, TRIP, wayTo, QUARTERS, STREETS, type Place } from './places';
-import { HOW, allBoards, drawBoard, tripSigns, type Board } from './tripsign';
+import { HOW, LIST, allBoards, drawBoard, tripSigns, type Board } from './tripsign';
 import { landOf } from './valleymap';
 import { at, calm, el, looks, type Hud } from './index';
 import { creditLines } from './credits';
@@ -252,7 +252,7 @@ const WORDS: Record<string, string> = {
   bed: 'hotel bed sleep guesthouse',
   bowl: 'restaurant food',
   house: 'village',
-  bus: 'bus minivan trip',
+  bus: 'bus minivan trip transport station',
   ski: 'ski skiing snow lift race',
   office: 'office',
   fuel: 'fuel petrol',
@@ -1226,6 +1226,7 @@ export class Menus {
       el('p', '', c, HOW[0]);
       el('p', 'fa how', c, HOW[1]);
     }
+    if (p?.k === 'bus' && p.en === 'Bus station' && !TESTERS) el('p', '', c, LIST);
     if (p?.t) {
       const b = el('button', '', c, 'Read in the guide book');
       b.onclick = () => {
@@ -1574,7 +1575,7 @@ export class Menus {
             b = Y(p.z);
           return (
             seen(a, b) &&
-            (!this.boards.length || (p.id !== 'toamir' && p.k !== 'ski')) &&
+            (!this.boards.length || (p.en !== 'Bus station' && p.k !== 'ski')) &&
             (p === this.picked || p.imp >= (z < 0.12 ? 3 : z < 0.3 ? (Math.abs(p.x) < 2048 && Math.abs(p.z) < 2048 ? 3 : 2) : z < 0.52 ? 2 : z < 1.05 ? 1 : 0))
           );
         })

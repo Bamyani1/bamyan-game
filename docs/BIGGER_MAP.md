@@ -56,9 +56,16 @@ The whole valley in one small file, shown wherever a tile is not loaded. zlib of
 - The worker also places the sheaves and straw stacks of the cut fields (`world/sheaves.ts`, the same rule as in the town); `harvest.ts` draws them.
 - Tiles are asked for by where the player will be in some seconds, so a fast car finds them ready.
 
-## The minivan to Shahr-e Zuhak
+## The bus station
 
-15 km is a long drive, so a minivan goes there too: from the mapped bus station in the town (OpenStreetMap, `bus_station`) to the side road at the foot of the fortress, and back. On foot he rides along, a driver takes his own car. The card, the rules (not during a mission, a job, or while somebody is after him) and the code are those of the road trip to Band-e Amir (`world/amir/trip.ts`, `red`), but both ends lie on this map, so nothing is shown or hidden: the picture stays dark until the tiles and the fortress are there. The clock moves on 21 minutes. That the vans stand exactly there is a guess (`busStop`, `redStop` in `stops.ts`). The stop lies away from the turn-off to the hidden track and says nothing about it. Test: `node tools/qa/trip.mjs zuhak`; `__amir.trip.go(true, undefined, true)` rides there.
+The mapped bus station of the town (OpenStreetMap, `bus_station`) is the place where long drives are saved: at its big board (`world/amir/board.ts`) E opens a list (`choice.ts`), and a minivan takes him to the ski hill, Band-e Amir, Shahr-e Zuhak, the Foladi Valley, Du Abi, the Kakrak caves, the airport or Shahr-e Gholghola. A driver takes his own car along. A minivan and a sign at each place bring him back.
+
+- The list is `RIDES` in `world/amir/rides.ts`: name, km, hours on the clock, the line of the list, and where the minivan stands. A new line there is all a new place needs: gate, minivan, sign, board and map follow.
+- km are measured along the roads of the map from the station; 75 and 15 km are what is told of Band-e Amir and Shahr-e Zuhak. That the minivans stand exactly there is a guess.
+- Card and rules (not during a mission, a job, or while somebody is after him) are those of the road trip to Band-e Amir (`trip.ts`). Only that one shows and hides a land; for the others the picture stays dark until tiles and houses are there.
+- The hidden track is not on the list and nothing says a word about it.
+- The shelter is `busshelter` in `world/town/places/kit.ts`.
+- Test: `node tools/qa/trip.mjs station` (or `station ski,red`).
 
 ## The mountains around it
 

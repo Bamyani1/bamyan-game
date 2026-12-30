@@ -31,6 +31,7 @@ export class Mirror {
   private mat: THREE.ShaderMaterial;
   /** 1 while the picture before this one can be used */ private seen = { value: 0 };
   private was = { value: new THREE.Matrix4() };
+  /** where the last picture was drawn, and its size: with another size it is gone */ private last = { of: null as THREE.WebGLRenderTarget | null, w: 0, h: 0 };
   private lens = { value: new THREE.Vector2() };
   private sun = { value: new THREE.Color() };
   private env = { value: null as THREE.Texture | null };
@@ -111,6 +112,8 @@ export class Mirror {
       const c = this.g.camera;
       this.was.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse);
       this.seen.value = this.on ? 1 : 0;
+      const t = this.g.engine.target;
+      Object.assign(this.last, { of: t, w: t.width, h: t.height });
       const e = c.projectionMatrix.elements;
       /* depth 0..1 = lens.y - lens.x / metres */ this.lens.value.set(-e[14] / 2, (1 - e[10]) / 2);
     });
@@ -128,12 +131,17 @@ export class Mirror {
       R = E.renderer,
       from = E.target,
       env = g.scene.environment;
-    if (!g.world.atLakes || !env || this.ice.value > 0.99) return;
+    E.lakes = g.world.atLakes ? this.scene : null;
+    if (!E.lakes || !env || this.ice.value > 0.99) return;
     const best = E.level === 'ultra',
       k = best ? 1 : 2,
       n = best ? 44 : 28,
       w = Math.ceil(from.width / k),
-      h = Math.ceil(from.height / k);
+      h = Math.ceil(from.height / k),
+      gone = this.last.of !== from || this.last.w !== from.width || this.last.h !== from.height;
+    if (gone && to[1].width > 1)
+      return void this.out.uMir.value.set(to[1].width / from.width, to[1].height / from.height); /* for one picture the mirror stays as it was */
+    if (gone) this.seen.value = 0;
     if (to[0].width !== w || to[0].height !== h) for (const t of to) t.setSize(w, h);
     if (this.mat.defines.STEPS !== n) {
       this.mat.defines.STEPS = n;
@@ -141,8 +149,8 @@ export class Mirror {
     }
     this.out.uMir.value.set(w / from.width, h / from.height);
     this.size.value.set(from.width, from.height);
-    this.tex.tWas.value = from.texture;
-    this.tex.tDep.value = from.depthTexture;
+    this.tex.tWas.value = gone ? null : from.texture;
+    this.tex.tDep.value = gone ? null : from.depthTexture;
     const l = E.csm.lights[0];
     this.sun.value.copy(l.color).multiplyScalar(l.intensity);
     this.sky.value = g.scene.environmentIntensity * E.uniforms.gSkyK.value;

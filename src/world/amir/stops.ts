@@ -1,4 +1,4 @@
-/** Where the minivans wait. To Band-e Amir: at the road to Yakawlang where it leaves the town, and at the lakes beside the minivan stop of the open map (OpenStreetMap: bus_station, "Minivan stop"). That point lies in a gap between two walled yards, so the van stands on the road next to it. To Shahr-e Zuhak: at the mapped bus station of the town, and on the side road at the foot of the fortress. */
+/** Where the minivans wait. To Band-e Amir: at the road to Yakawlang where it leaves the town, and at the lakes beside the minivan stop of the open map (OpenStreetMap: bus_station, "Minivan stop"). That point lies in a gap between two walled yards, so the van stands on the road next to it. The rides of the bus station (rides.ts) start there, and home from beside each place. */
 import { TESTERS } from '../../core/testers';
 import type { World } from '../world';
 /** x,z,yaw: the right-hand lane towards tx,tz. van: a parked minivan on the other side, which faces the other way. foot: where a passenger gets out, behind it on the verge. */
@@ -49,13 +49,13 @@ function stop(w: World, x: number, z: number, tx: number, tz: number, minW: numb
 export const townStop = (w: World) => stop(w, -1950, -634, 0, -300, 8, -7);
 /** A second start just inside the end of the map in the west (x -2733 on this road), for whoever drove past the first one. */
 export const westStop = (w: World) => stop(w, -2690, -905, 0, -300, 8, 0);
-/** The same with the van on the near side of the road, where the passenger gets out behind it. turn: which way the van faces, against the lane. */
-function near(w: World, x: number, z: number, tx: number, tz: number, turn: number, look?: number): Stop {
+/** The same with the van on the near side of the road, where the passenger gets out behind it. turn: which way the van faces, against the lane. aside: its middle, metres from the edge of the road. */
+export function near(w: World, x: number, z: number, tx: number, tz: number, turn: number, look?: number, aside = ASIDE): Stop {
   const q = lane(w, x, z, tx, tz, 4),
     s = Math.sin(q.yaw),
     c = Math.cos(q.yaw),
     at = (side: number, far: number) => ({ x: q.x - c * side + s * far, z: q.z + s * side + c * far });
-  return { x: q.x, z: q.z, yaw: q.yaw, van: { ...at(q.w / 4 + ASIDE, 0), yaw: q.yaw + turn }, foot: { ...at(q.w / 4 + 0.7, -CLOSE), yaw: look ?? q.yaw } };
+  return { x: q.x, z: q.z, yaw: q.yaw, van: { ...at(q.w / 4 + aside, 0), yaw: q.yaw + turn }, foot: { ...at(q.w / 4 + 0.7, -CLOSE), yaw: look ?? q.yaw } };
 }
 /** The minivan down the valley. The version for testers ends before the Red City. */
 export const REDCITY = !TESTERS;

@@ -10,6 +10,8 @@ import { falls, flats, mist, walls, type Flow } from './dam';
 import { Trip } from './trip';
 import { signs } from './signs';
 import { REDCITY } from './stops';
+import { NEARBY, type Ride } from './rides';
+import { destinations } from './board';
 import { Boats } from './boats';
 import { camp } from './camp';
 import { shrine, SHRINE } from './shrine';
@@ -32,9 +34,9 @@ export function create(g: Game): System {
     swans: Boats | null = null,
     edge: Edge | null = null,
     tents = false,
-    old = false,
-    west = false,
-    red = !REDCITY;
+    old: ReturnType<typeof shrine> | null = null,
+    west = false;
+  /** places in the valleys whose sign has yet to be set up */ let signless: Ride[] = NEARBY;
   const add = (o: THREE.Object3D, still = true) => {
     root.add(o);
     g.engine.adopt(o);
@@ -42,8 +44,8 @@ export function create(g: Game): System {
     return o;
   };
   /** Road signs on the side of the town. */
-  const put = (where: 'town' | 'west' | 'bus' | 'red') => {
-    const o = signs(g, where);
+  const put = (where: 'town' | 'west' | Ride | THREE.Object3D) => {
+    const o = where instanceof THREE.Object3D ? where : signs(g, where);
     g.scene.add(o);
     g.engine.adopt(o);
     g.engine.still(o);
@@ -102,7 +104,7 @@ export function create(g: Game): System {
       trip = new Trip(g, load, show);
       w.travel = (b) => trip!.go(atLakes(b.z), b);
       put('town');
-      if (REDCITY) put('bus');
+      if (REDCITY) put(destinations(g));
       (window as unknown as { __amir?: unknown }).__amir = {
         trip,
         load,
@@ -139,10 +141,12 @@ export function create(g: Game): System {
           west = true;
           put('west');
         }
-        if (!red && w.known(14080, -690) && w.known(14140, -690)) {
-          red = true;
-          put('red');
-        }
+        signless = signless.filter((r) => {
+          const a = trip!.gates.find((e) => e.id === r.id)!;
+          if (![-15, 15].every((d) => w.known(a.x + d, a.z + d) && w.known(a.x + d, a.z - d))) return true;
+          put(r);
+          return false;
+        });
         return void swans?.away();
       }
       winter();
@@ -160,9 +164,10 @@ export function create(g: Game): System {
         add(camp(g, J, { x: 300, z: 18700 }));
       }
       if (!old && w.known(SHRINE.x, SHRINE.z) && w.known(812, 18750) && w.known(890, 18730)) {
-        old = true;
-        add(shrine(g, J.lakes.find((l) => l.n.endsWith('Haibat'))!.y));
+        old = shrine(g, J.lakes.find((l) => l.n.endsWith('Haibat'))!.y);
+        add(old.me);
       }
+      old?.update();
       if (!marked && w.known(5880, 20040) && w.known(5930, 20080)) {
         marked = true;
         add(signs(g));
