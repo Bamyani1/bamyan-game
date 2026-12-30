@@ -23,6 +23,9 @@ const PLANS = {
   stairsturn: [7, [[0, 'AltLeft KeyW'], [0.1, 'KeyW'], [2.9, ''], [4.2, 'KeyD'], [5.2, 'KeyS'], [7, '']]],
   kerb: [6, [[0, 'AltLeft KeyW'], [0.1, 'KeyW'], [6, '']]],
   kerbrun: [3, [[0, ''], [0.2, 'KeyW'], [3, '']]],
+  shop: [9, [[0, 'AltLeft KeyW'], [0.1, 'KeyW'], [9, '']]],
+  shoprun: [6, [[0, ''], [0.2, 'KeyW'], [6, '']]],
+  shopdown: [9, [[0, 'AltLeft KeyW'], [0.1, 'KeyW'], [9, '']]],
   stairsrun: [6, [[0, ''], [0.2, 'KeyW'], [2.6, ''], [3.2, 'KeyS'], [5.5, '']]],
   drop: [4.5, [[0, ''], [0.2, 'KeyW'], [2.6, '']]],
   dropwalk: [7, [[0, ''], [1, 'AltLeft KeyW'], [1.1, 'KeyW'], [4.5, ''], [5, 'AltLeft'], [5.1, '']]],
@@ -39,10 +42,11 @@ async function stage({ place, side, tall }) {
       if (what === 'hill') { let best = null; for (let r = 40; r < 900 && !best; r += 12) for (let a = 0; a < 6.28 && !best; a += 0.2) { const x = h.x + Math.sin(a) * r, z = h.z + Math.cos(a) * r; let ok = true; for (let d = -8; d <= 14; d += 2) { const e = w.heightAt(x, z + d + 1) - w.heightAt(x, z + d - 1); if (e < 0.7 || e > 1.3) ok = false; } if (ok) best = [x, z, 0]; } q = best; } if (!q) { const [a, b] = g.vehicles.route({ x: 60, y: 0, z: -232 }, { x: 700, y: 0, z: -262 }); q = [a[0], a[1], Math.atan2(b[0] - a[0], b[1] - a[1])]; } 
       const box = async (d, half, hx, hy, tall) => { const T = await import('/@id/three'), a = q[2], x = q[0] + Math.sin(a) * d, z = q[1] + Math.cos(a) * d, y = w.heightAt(q[0], q[1]); const c = g.physics.staticBox(x, y + tall - hy, z, hx, hy, half, a), m = new T.Mesh(new T.BoxGeometry(hx * 2, hy * 2, half * 2), new T.MeshStandardMaterial({ color: 0x9a8f80 })); m.position.set(x, y + tall - hy, z); m.rotation.y = a; m.updateMatrixWorld(true); g.scene.add(m); window.__boxes.push({ c, m }); };
       if (what.startsWith('stairs') || what === 'runup') { for (let i = 0; i < 6; i++) await box((what.startsWith('stairs') ? 3 : 6) + i * 0.3, 0.15, 1.5, 0.5, (i + 1) * 0.17); await box((what.startsWith('stairs') ? 3 : 6) + 6 * 0.3 + 1.85, 2, 1.5, 0.5, 6 * 0.17); }
+      /* the stairs in front of a shop of the bazaar, up to its terrace */ if (what.startsWith('shop')) { const L = [...g.physics.cells.values()].flat().filter((s) => s.r > 0.4 && s.r < 0.46).map((s) => s.make()).filter((o) => o.shape.halfExtents && Math.abs(o.shape.halfExtents.y - 0.12) < 1e-3 && Math.abs(o.shape.halfExtents.z - 0.4) < 1e-3).map((o) => o.translation), one = L.filter((o) => Math.hypot(o.x - L[0].x, o.z - L[0].z) < 6).sort((a, b) => a.y - b.y), [lo, hi] = [one[0], one.at(-1)], l = Math.hypot(hi.x - lo.x, hi.z - lo.z), dx = (hi.x - lo.x) / l, dz = (hi.z - lo.z) / l, yaw = Math.atan2(dx, dz); q = what === 'shopdown' ? [hi.x + dx * 0.7, hi.z + dz * 0.7, yaw + Math.PI, hi.y + 0.2] : [lo.x - dx * 2.4, lo.z - dz * 2.4, yaw]; console.log('stairs', L.length, one.length, 'steps', (l / (one.length - 1)).toFixed(3), 'deep', ((hi.y - lo.y) / (one.length - 1)).toFixed(3), 'high', q.map((x) => +x.toFixed(2)).join()); }
       if (what.startsWith('kerb')) await box(what === 'kerb' ? 3.8 : 5.8, 0.8, 1.5, 0.5, 0.18);
       if (what === 'edge') await box(1, 5, 2, 1.5, 3); const high = what.startsWith('drop') ? +tall : 0; if (high) await box(0, 4, 2, high / 2, high); if (what === 'wall') await box(6, 0.2, 3, 1.5, 3);
       const top = what.startsWith('stairsdown') ? w.heightAt(q[0], q[1]) + 6 * 0.17 : 0; if (top) q = [q[0] + Math.sin(q[2]) * 7.4, q[1] + Math.cos(q[2]) * 7.4, q[2] + Math.PI];
-      P.teleport(...q, top ? top : what === 'edge' ? w.heightAt(q[0], q[1]) + 3 : high ? w.heightAt(q[0], q[1]) + high : undefined); P.camera.reset(q[2] ?? 0); P.camera.yaw = q[2] ?? 0; g.vehicles.setTraffic?.(0); for (let i = 0; i < 90; i++) await __clock.step(); },
+      P.teleport(...q.slice(0, 3), q.length > 3 ? q[3] : top ? top : what === 'edge' ? w.heightAt(q[0], q[1]) + 3 : high ? w.heightAt(q[0], q[1]) + high : undefined); P.camera.reset(q[2] ?? 0); P.camera.yaw = q[2] ?? 0; g.vehicles.setTraffic?.(0); for (let i = 0; i < 90; i++) await __clock.step(); },
     async run(l, i, n, shots) {
       const all = []; for (let j = i; j < i + n; j++) {
         const t = j / 60; let q = l[0]; for (const r of l) if (t >= r[0]) q = r; for (const m of [...g.npcs.list]) if (Math.hypot(m.position.x - P.position.x, m.position.z - P.position.z) < 9) m.position.x += 40; P.stamina = 100; see = shots.some((s) => s >= t - 1e-6 && s < t + 1 / 60 - 1e-6); await __clock.step(() => keys(q[1].split(' ')), null, 1000 / 60);
@@ -54,7 +58,7 @@ async function stage({ place, side, tall }) {
 }
 const srv = await createServer({ root: ROOT, logLevel: 'error', cacheDir: path.join(os.tmpdir(), 'roam-vite-' + process.pid), server: { port: 5900 + Math.floor(Math.random() * 90), hmr: false } }); await srv.listen(); const b = await launch();
 try {
-  const p = await b.newPage({ viewport: { width: W, height: H } }); p.on('pageerror', (e) => console.log('ERROR', e.message)); if (more.includes('--store')) for (const f of ['steps.bin', 'steps.json']) await p.route(`**/${f}`, (r) => r.fulfill({ path: path.join(opt('--store'), f) }));
+  const p = await b.newPage({ viewport: { width: W, height: H } }); p.on('pageerror', (e) => console.log('ERROR', e.message)); p.on('console', (m) => m.text().startsWith('stairs') && console.log(m.text())); if (more.includes('--store')) for (const f of ['steps.bin', 'steps.json']) await p.route(`**/${f}`, (r) => r.fulfill({ path: path.join(opt('--store'), f) }));
   await p.addInitScript(clock); await p.addInitScript(() => { let game; Object.defineProperty(window, '__game', { configurable: true, get: () => game, set: (g) => { game = g; if (g.engine.gate) { g.engine.gate.first = async () => {}; g.engine.gate.note = () => {}; } } }); });
   await p.goto(`${srv.resolvedUrls.local[0]}?qa&god&t=${opt('--hour', 15)}&quality=low&hud=0`, { timeout: 90000 }); await p.waitForFunction('window.__ready', null, { timeout: 600000 }); await p.evaluate(() => __clock.take()); await p.evaluate(stage, { place: opt('--place'), side: more.includes('--side') ? +opt('--side') : null, tall: +opt('--tall', 1.2) });
   const play = async (want, opt, more) => {
@@ -69,9 +73,9 @@ try {
   }
   };
   await play(want, opt, more);
-  /* --stay: the game goes on running. A line of the same arguments in <outdir>/again plays them with the newest steps, jumps and stairs, without loading the world anew; <outdir>/said holds what comes out */ while (more.includes('--stay')) {
+  /* --stay: the game goes on running. A line of the same arguments in <outdir>/again plays them with the newest steps, jumps and stairs, without loading the world anew; <outdir>/said holds what comes out; js <code> runs that in the page */ while (more.includes('--stay')) {
     const f = path.join(out, 'again'); if (!fs.existsSync(f)) { await new Promise((r) => setTimeout(r, 200)); continue; }
-    const [w, ...m] = fs.readFileSync(f, 'utf8').trim().split(/\s+/), say = console.log, L = []; fs.unlinkSync(f); if (w === 'end') break; console.log = (...x) => L.push(x.join(' '));
+    const [w, ...m] = fs.readFileSync(f, 'utf8').trim().split(/\s+/), say = console.log, L = []; fs.unlinkSync(f); if (w === 'end') break; if (w === 'js') { fs.writeFileSync(path.join(out, 'said'), String(await p.evaluate(m.join(' ')).catch((e) => e))); continue; } console.log = (...x) => L.push(x.join(' '));
     try { await p.evaluate(async (v) => { const P = window.__game.player, { Leap } = await import(`/src/actors/leap.ts?v=${v}`), { Treads } = await import(`/src/actors/treads.ts?v=${v}`); Object.defineProperty((await import('/src/actors/leap.ts')).Leap, Symbol.hasInstance, { value: (x) => !!x && 'soar' in x, configurable: true }); P.rig.steps = new Leap(P.rig.steps.s); P.treads = new Treads(() => window.__game.physics); }, Date.now()); await play(w, (k, d) => (m.includes(k) ? m[m.indexOf(k) + 1] : d), m); } catch (e) { L.push(String(e)); }
     console.log = say; fs.writeFileSync(path.join(out, 'said'), L.join('\n'));
   }

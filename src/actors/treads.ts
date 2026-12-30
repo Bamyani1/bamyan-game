@@ -160,7 +160,7 @@ export class Treads {
   }
   /** He goes on by (x, z): how far up or down he comes with it, or null if something is in his way there. */
   rides(p: THREE.Vector3, x: number, z: number, half: number, r: number, self: InstanceType<typeof RAPIER.Collider>) {
-    const y = clamp(this.rest(p.x + x, p.z + z, r) + 0.02 - p.y, -0.1, 0.1);
+    const y = clamp(this.rest(p.x + x, p.z + z, r) + 0.02 - p.y, -0.1, 0.2);
     this.cap.halfHeight = half;
     this.cap.radius = r - 0.01;
     return this.physics().world.intersectionWithShape(
@@ -178,11 +178,12 @@ export class Treads {
   /** How high the round foot of his body stands at (x, z): on the edges it touches. */
   private rest(x: number, z: number, r: number) {
     const d = this.along(x, z),
-      k = Math.round(d / GAP);
+      k = Math.round(d / GAP),
+      from = (i: number) => (i - 0.5 + this.cut[((i % SIZE) + SIZE) % SIZE]) * GAP - 0.008;
     let y = -1e9;
-    for (let i = k - 7; i <= k + 7; i++) {
-      const e = i * GAP - d;
-      if (Math.abs(e) < r) y = Math.max(y, this.get(i) - r + Math.sqrt(r * r - e * e));
+    for (let i = k - 8; i <= k + 8; i++) {
+      const e = Math.max(0, from(i) - d, d - from(i + 1) - 0.016);
+      if (e < r) y = Math.max(y, this.get(i) - r + Math.sqrt(r * r - e * e));
     }
     return y;
   }
