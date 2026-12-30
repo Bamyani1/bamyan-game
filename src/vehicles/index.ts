@@ -696,14 +696,30 @@ export function create(g: Game): System {
     );
   }
   // ---- people in the way
+  /** A child who can't get out of the way: the car stops before him, whoever drives. */
+  function halt(c: Car, n: Npc) {
+    w.subVectors(n.position, c.position);
+    const V = Math.abs(c.speed),
+      gap = w.dot(c.fwd) * Math.sign(c.speed) - c.model.hl - 0.7,
+      most = Math.sqrt(24 * Math.max(0, gap));
+    if (V <= most || gap < -c.model.hl || Math.abs(w.dot(c.left)) > c.model.hw + 0.4 || Math.abs(w.y) > 2.2 || !n.penned?.(c)) return;
+    const l = c.body.linvel(),
+      k = most / V;
+    c.body.setLinvel({ x: l.x * k, y: l.y, z: l.z * k }, true);
+  }
   function people() {
     for (const c of list) {
       const V = Math.abs(c.speed);
-      if (V < 2.4) continue;
+      if (V < 0.3) continue;
       const isMe = c === x.player;
       if (!isMe && c.camD > 150) continue;
       for (const n of g.npcs.list) {
         if (n.down || n.seated) continue;
+        if (n.child) {
+          halt(c, n);
+          continue;
+        }
+        if (V < 2.4) continue;
         const p = n.position;
         if (Math.abs(p.x - c.position.x) > 6 || Math.abs(p.z - c.position.z) > 6) continue;
         if (boxDist(c, p) > 0.32 || (hitAt.get(n) ?? -9) > g.time - 1.2) continue;

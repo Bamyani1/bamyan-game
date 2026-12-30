@@ -782,7 +782,7 @@ export class Hero implements PlayerApi {
     const want = this.wish.m > 0.2 ? Math.atan2(this.wish.x, this.wish.z) : this.yaw;
     for (const n of this.foes()) {
       const hot = n.hostile || !!Hero.close?.foe(n);
-      if (n.floored || (hostileOnly && !hot)) continue;
+      if (n.floored || n.child || (hostileOnly && !hot)) continue;
       const dx = n.position.x - this.p.x,
         dz = n.position.z - this.p.z,
         d = Math.hypot(dx, dz);
@@ -797,6 +797,18 @@ export class Hero implements PlayerApi {
     }
     return b;
   }
+  /** A child stands where the blow would go: he doesn't raise his hand, and the child runs. */
+  private holdsBack() {
+    let c = false;
+    for (const n of this.foes()) {
+      const dx = n.position.x - this.p.x,
+        dz = n.position.z - this.p.z;
+      if (!n.child || Math.hypot(dx, dz) > 1.7 || Math.abs(n.position.y - this.p.y) > 1.6 || Math.abs(wrap(Math.atan2(dx, dz) - this.yaw)) > 1) continue;
+      c = true;
+      n.hit(0, this.position);
+    }
+    return c;
+  }
   /** `boot`: a kick at this man with the gun in his hands. */
   private attack(heavy: boolean, boot: FighterNpc | null = null) {
     const r = this.rig;
@@ -808,8 +820,9 @@ export class Hero implements PlayerApi {
     const big = heavy || third;
     const hit = B?.hit ?? this.times[clip] ?? 0.2,
       off = B?.off ?? standOff(clip);
-    const target = boot ?? this.pick(true, 4.5) ?? this.pick(false, 1.7),
-      gap = target ? Math.hypot(target.position.x - this.p.x, target.position.z - this.p.z) - off : 0;
+    const target = boot ?? this.pick(true, 4.5) ?? this.pick(false, 1.7);
+    if (!target && this.holdsBack()) return;
+    const gap = target ? Math.hypot(target.position.x - this.p.x, target.position.z - this.p.z) - off : 0;
     // the blow lands when he is there: a long way makes it later, never the arm shorter. The clip begins just late enough for that; the first tenth of a second of the punches is only the guard.
     const least = kick ? 0.24 : heavy ? 0.2 : third ? 0.16 : 0.13,
       time = Math.max(least, Math.min(0.36, gap / 7)),
@@ -871,7 +884,7 @@ export class Hero implements PlayerApi {
       let h: FighterNpc | null = null,
         bd = a.reach;
       for (const n of this.foes()) {
-        if (n.floored) continue;
+        if (n.floored || n.child) continue; /* a blow never picks a child */
         const dx = n.position.x - this.p.x,
           dz = n.position.z - this.p.z,
           d = Math.hypot(dx, dz);

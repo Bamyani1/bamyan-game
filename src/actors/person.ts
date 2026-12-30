@@ -288,6 +288,8 @@ export const variant = (model: string, k: number): Look | undefined => {
     knit: w === 'c_plain' && R() < 0.6 ? of(KNIT) : undefined,
   };
 };
+/** Boys and girls, by what they look like, so that a new look of a child counts by itself. */
+const young = (model: string, k: number) => model === 'boy' || /^(boy|girl)/.test(variant(model, k)?.m ?? '');
 /** Height and width of the body: the same for the same person. Children differ most. */
 const build = (model: string, k: number): [number, number] => {
   const R = roll(`${model}:${k}b`),
@@ -703,6 +705,7 @@ export class Person implements FighterNpc {
     const g = c.g;
     this.id = o.id ?? `npc_${++serial}`;
     this.model = o.model;
+    this.child = young(o.model, tint);
     this.name = o.name ?? this.id;
     this.health = this.max = o.health ?? 100;
     this.story = !!o.story;
@@ -915,9 +918,9 @@ export class Person implements FighterNpc {
     this.nodT = 1.2 + Math.random() * 2;
   }
   /** One small sign of having heard. */
-  /** A child, not a woman. */
+  /** Boy or girl. */ readonly child: boolean;
   get girl() {
-    return this.model === 'woman_c' && +(this.who.split(':')[1] ?? 0) > 4;
+    return this.child && this.model !== 'boy';
   }
   smile(s = 2.5) {
     this.smiles = s;
@@ -1081,7 +1084,7 @@ export class Person implements FighterNpc {
     }
     if (this.duckT > 0 || this.scareT > 0) return;
     const old = this.model === 'elder_man',
-      child = this.model === 'boy' || this.girl;
+      child = this.child;
     this.scareP = p.clone();
     this.brave = false;
     this.scareT = 0.1 + this.seed * 0.45;
@@ -1166,7 +1169,7 @@ export class Person implements FighterNpc {
     this.face = p;
   }
   setHostile(on: boolean, o: { damage?: number; reach?: number; aggro?: number } = {}) {
-    this.hostile = on && !this.down;
+    this.hostile = on && !this.down && !this.child;
     Object.assign(this.o, Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)));
     this.mode = 'idle';
     this.alert = false;
@@ -1193,7 +1196,13 @@ export class Person implements FighterNpc {
   get fleeing() {
     return this.fleeT > 0;
   }
+  /** No harm to children: every blow, shot, blast, car, fall and grip passes here, and for a child it ends here. New kinds of harm must ask this first. He only runs away. */
+  private safe(from?: THREE.Vector3) {
+    if (this.child && from && !this.story && !this.ride && !this.aboard && this.fleeT <= 0) this.flee(from);
+    return this.child;
+  }
   hit(dmg: number, from: THREE.Vector3) {
+    if (this.safe(from)) return;
     const v = carAt(this.c.g, from);
     if (v) this.crushed(v, dmg);
     else this.struck(dmg, from, dmg >= 20);
@@ -1230,6 +1239,7 @@ export class Person implements FighterNpc {
     return this.down || this.downT > 0;
   }
   stagger(s: number) {
+    if (this.safe()) return;
     this.freeTurn();
     this.guard(false);
     this.stun = Math.max(this.stun, s);
@@ -1238,6 +1248,7 @@ export class Person implements FighterNpc {
     this.rig?.play('hit', { upper: true, to: 0.32, fade: s > 0.8 ? 0.13 : 0.08, fadeOut: 0.25, speed: s > 0.8 ? 0.6 : 1 });
   }
   /** Pushed along the ground: metres a second that die away. A kick, a shove (fight/close.ts). */ shove(x: number, z: number) {
+    if (this.safe()) return;
     this.kx += x;
     this.kz += z;
   }
@@ -1253,7 +1264,7 @@ export class Person implements FighterNpc {
   private turnTo: number | null = null;
   private thud = 0;
   struck(dmg: number, from: THREE.Vector3, heavy: boolean, crime = false, by: 'kick' | 1 | -1 = 1) {
-    if (this.down || this.gone) return;
+    if (this.down || this.gone || this.safe(from)) return;
     if (this.ride?.inside) return this.shot(dmg);
     const g = this.c.g,
       dx = this.position.x - from.x,
@@ -1306,6 +1317,7 @@ export class Person implements FighterNpc {
   }
   /** On his back, away from there. `at`: where the clip begins, further on for a harder blow. */
   fall(from: THREE.Vector3, v: number, forGood: boolean, at = 0.3) {
+    if (this.safe(from)) return;
     this.freeTurn();
     this.guard(false);
     const dx = this.position.x - from.x,
@@ -1452,6 +1464,7 @@ export class Person implements FighterNpc {
   /** Somebody has an arm round his neck: hold.ts moves him. */ private taken: Hold | null = null;
   /** From now on he can do nothing but be let down. */
   seize(h: Hold) {
+    if (this.safe()) return;
     this.interrupt();
     this.err = null;
     this.lead = null;
@@ -1501,14 +1514,15 @@ export class Person implements FighterNpc {
     this.vy = Math.min(4.2, 1 + sp * 0.2);
     this.c.panic(this.position, 22, this);
   }
-  /** Lying or falling: out of the way of the car's body, on the side where he already is. */
+  /** Lying, falling or a child: out of the way of the car's body, on the side where he already is. A child is out before it comes. */
   private clearOf(dt: number) {
     for (const v of this.c.movers) {
       const p = this.position,
         q = rel(v, p.x, p.z),
-        o = q.hw + 0.4 - Math.abs(q.l);
-      if (o <= 0 || Math.abs(q.f) > q.hl + 0.4 || Math.abs(v.position.y - p.y) > 2.2) continue;
-      const s = Math.sign(q.l) || this.side,
+        o = q.hw + 0.4 - Math.abs(q.l),
+        soon = this.child && q.f * v.speed > 0 ? Math.abs(v.speed) * 0.25 : 0;
+      if (o <= 0 || Math.abs(q.f) > q.hl + 0.4 + soon || Math.abs(v.position.y - p.y) > 2.2 || (soon && this.shielded(v))) continue;
+      const s = (this.child && this.wayOut(v, q)) || Math.sign(q.l) || this.side,
         k = Math.min(o, 7 * dt),
         x = Math.cos(v.yaw) * s,
         z = -Math.sin(v.yaw) * s;
@@ -2106,6 +2120,22 @@ export class Person implements FighterNpc {
       this.path = this.c.nav.path(p.x, p.z, G0.x, G0.z, p.y, this);
     }
   }
+  /** The side on which he can get past this car, the nearer one first; 0: there is a wall on both. */
+  private wayOut(v: Vehicle, q = rel(v, this.position.x, this.position.z)) {
+    const n = Math.abs(q.l) < 0.15 ? this.side : Math.sign(q.l);
+    for (const s of [n, -n]) if (!this.ray(Math.atan2(Math.cos(v.yaw) * s, -Math.sin(v.yaw) * s), q.hw + 0.7 - q.l * s)) return s;
+    return 0;
+  }
+  penned(v: Vehicle) {
+    return !this.wayOut(v) && !this.shielded(v);
+  }
+  /** A wall stands between him and this car: he is in a house or a yard beside the road. */
+  private shielded(v: Vehicle) {
+    const x = v.position.x - this.position.x,
+      z = v.position.z - this.position.z,
+      l = Math.hypot(x, z) - rel(v, this.position.x, this.position.z).hl - 0.4;
+    return l > 0 && !!this.feel(Math.atan2(x, z), l, 0.75);
+  }
   /** Step off the road for cars, jump when there is no time left. */
   private traffic(dt: number) {
     this.aside -= dt;
@@ -2117,12 +2147,17 @@ export class Person implements FighterNpc {
       const q = rel(v, this.position.x, this.position.z),
         sp = v.speed,
         f = sp < 0 ? -q.f : q.f;
-      if (f < 0 || f > 26 || Math.abs(v.position.y - this.position.y) > 3) continue;
+      if (f < 0 || f > (this.child ? 70 : 26) || Math.abs(v.position.y - this.position.y) > 3) continue;
       const t = Math.max(0, f - q.hl) / Math.max(1, Math.abs(sp));
-      if (t > 2.4 || Math.abs(q.l) > q.hw + (into ? 0.34 : 0.9)) continue;
-      const s = Math.abs(q.l) < 0.15 ? this.side : Math.sign(q.l),
+      if (t > 2.4 || Math.abs(q.l) > q.hw + (into ? 0.34 : 0.9) || (this.child && this.shielded(v))) continue;
+      const s = this.child ? this.wayOut(v, q) : Math.abs(q.l) < 0.15 ? this.side : Math.sign(q.l),
         x = Math.cos(v.yaw) * s,
         z = -Math.sin(v.yaw) * s;
+      if (!s) {
+        /* walls on both sides: the car stops for him (vehicles/index.ts) and he runs on ahead of it */ if (!this.story && this.fleeT <= 0) this.flee(v.position);
+        return;
+      }
+      if (this.child && this.sat) this.play(null);
       if (along) this.through = 0;
       if (t < 0.75 && Math.abs(sp) > 4.5 && !along) {
         if (this.hop <= 0) {
@@ -2246,7 +2281,7 @@ export class Person implements FighterNpc {
     }
     p.x += mx * dt;
     p.z += mz * dt;
-    if (this.downT > 0 && this.camD < 90) this.clearOf(dt);
+    if ((this.downT > 0 || this.child) && this.camD < 90) this.clearOf(dt);
     const v = Math.hypot(this.vx, this.vz);
     this.speed += (v - this.speed) * (1 - Math.exp(-12 * dt));
     if (moving && this.ts > 0.5) {
