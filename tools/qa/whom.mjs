@@ -62,6 +62,7 @@ ok('chosen Laila: she walks there', r.who === 'roya' && r.size < 1, JSON.stringi
 ok('and it is saved', r.me === 'roya');
 ok('the money of the old game is still there', (await p.evaluate(() => __game.missions.money)) === 340);
 await nap(BLIND ? 2 : 14);
+if (!BLIND) await p.waitForFunction(() => getComputedStyle(document.querySelector('.b-fade')).opacity < 0.02, null, { timeout: 60000 });
 await see('1_stands');
 await p.keyboard.down('KeyW');
 await nap(2);
