@@ -8,6 +8,7 @@ const PLANS = {
   turns: [13, [[0, ''], [1, 'KeyW'], [2.5, 'KeyD'], [4, 'KeyA'], [5.5, 'KeyS'], [7, 'KeyW'], [8.5, 'KeyW KeyD'], [10, 'KeyS ShiftLeft'], [11.5, '']]],
   sprint: [9, [[0, ''], [1, 'KeyW ShiftLeft'], [7, '']]],
   straight: [9, [[0, ''], [0.5, 'KeyW']]],
+  round: [6, [[0, ''], [0.5, 'KeyW']]],
   /* uphill, across and down again; up four steps and down them; to the edge of a roof, where he lets the keys go */ hill: [15, [[0, ''], [1, 'AltLeft KeyW'], [1.1, 'KeyW'], [5, 'AltLeft'], [5.1, ''], [6.5, 'KeyW'], [8.5, ''], [10, 'KeyS'], [13, '']]],
   stairs: [12, [[0, ''], [1, 'AltLeft KeyW'], [1.1, 'KeyW'], [5.6, ''], [7, 'KeyS'], [11, 'AltLeft'], [11.1, '']]],
   runup: [7, [[0, ''], [1, 'KeyW'], [4, '']]],
@@ -44,7 +45,7 @@ async function stage({ place, side, tall }) {
       if (what.startsWith('stairs') || what === 'runup') { for (let i = 0; i < 6; i++) await box((what.startsWith('stairs') ? 3 : 6) + i * 0.3, 0.15, 1.5, 0.5, (i + 1) * 0.17); await box((what.startsWith('stairs') ? 3 : 6) + 6 * 0.3 + 1.85, 2, 1.5, 0.5, 6 * 0.17); }
       /* the stairs in front of a shop of the bazaar, up to its terrace */ if (what.startsWith('shop')) { const L = [...g.physics.cells.values()].flat().filter((s) => s.r > 0.4 && s.r < 0.46).map((s) => s.make()).filter((o) => o.shape.halfExtents && Math.abs(o.shape.halfExtents.y - 0.12) < 1e-3 && Math.abs(o.shape.halfExtents.z - 0.4) < 1e-3).map((o) => o.translation), one = L.filter((o) => Math.hypot(o.x - L[0].x, o.z - L[0].z) < 6).sort((a, b) => a.y - b.y), [lo, hi] = [one[0], one.at(-1)], l = Math.hypot(hi.x - lo.x, hi.z - lo.z), dx = (hi.x - lo.x) / l, dz = (hi.z - lo.z) / l, yaw = Math.atan2(dx, dz); q = what === 'shopdown' ? [hi.x + dx * 0.7, hi.z + dz * 0.7, yaw + Math.PI, hi.y + 0.2] : [lo.x - dx * 2.4, lo.z - dz * 2.4, yaw]; console.log('stairs', L.length, one.length, 'steps', (l / (one.length - 1)).toFixed(3), 'deep', ((hi.y - lo.y) / (one.length - 1)).toFixed(3), 'high', q.map((x) => +x.toFixed(2)).join()); }
       if (what.startsWith('kerb')) await box(what === 'kerb' ? 3.8 : 5.8, 0.8, 1.5, 0.5, 0.18);
-      if (what === 'edge') await box(1, 5, 2, 1.5, 3); const high = what.startsWith('drop') ? +tall : 0; if (high) await box(0, 4, 2, high / 2, high); if (what === 'wall') await box(6, 0.2, 3, 1.5, 3);
+      if (what === 'edge') await box(1, 5, 2, 1.5, 3); const high = what.startsWith('drop') ? +tall : 0; if (high) await box(0, 4, 2, high / 2, high); if (what === 'wall') await box(6, 0.2, 3, 1.5, 3); /* a wall that ends to his right */ if (what === 'round') { const a = q[2]; const keep = q; q = [q[0] + Math.cos(a) * 1.1, q[1] - Math.sin(a) * 1.1, a]; await box(5, 0.2, 1.5, 1.5, 3); q = keep; }
       const top = what.startsWith('stairsdown') ? w.heightAt(q[0], q[1]) + 6 * 0.17 : 0; if (top) q = [q[0] + Math.sin(q[2]) * 7.4, q[1] + Math.cos(q[2]) * 7.4, q[2] + Math.PI];
       P.teleport(...q.slice(0, 3), q.length > 3 ? q[3] : top ? top : what === 'edge' ? w.heightAt(q[0], q[1]) + 3 : high ? w.heightAt(q[0], q[1]) + high : undefined); P.camera.reset(q[2] ?? 0); P.camera.yaw = q[2] ?? 0; g.vehicles.setTraffic?.(0); for (let i = 0; i < 90; i++) await __clock.step(); },
     async run(l, i, n, shots) {

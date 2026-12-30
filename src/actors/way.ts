@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { G, SOLID, type Physics } from '../core/physics';
+import { G, RAPIER, SOLID, groups, type Physics } from '../core/physics';
 
 const from = new THREE.Vector3(),
   n = new THREE.Vector3(),
@@ -73,6 +73,41 @@ export class Way {
     if (into >= most) return;
     w.x += this.wall.x * (most - into);
     w.z += this.wall.z * (most - into);
-    if (Math.hypot(w.x, w.z) < 0.35 * v && most > -0.3) w.x = w.z = 0;
+    if (Math.hypot(w.x, w.z) > 0.35 * v || most < -0.3) return;
+    if (this.n % 3 === 1) {
+      if (this.n - this.when > 30) this.side = 0;
+      this.when = this.n;
+      this.side = this.end(p, Math.sign(w.x * this.wall.z - w.z * this.wall.x) || 1);
+    }
+    /* the wall ends beside him: he goes round it, before a long one he stands */ const go = this.side * Math.min(v, 1.5);
+    w.x = this.wall.z * go;
+    w.z = -this.wall.x * go;
+  }
+  private side = 0;
+  private when = 0;
+  private body = new RAPIER.Capsule(0.45, 0.27);
+  private still = { x: 0, y: 0, z: 0, w: 1 };
+  /** On which side the wall right before him ends within a metre, so that he fits through: 1, -1, or 0 for none. `leans`: the side to which he wants anyway. */
+  private end(p: THREE.Vector3, leans: number) {
+    const { wall } = this,
+      fits = (aside: number, on: number) =>
+        !this.physics().world.intersectionWithShape(
+          { x: p.x + wall.z * aside - wall.x * on, y: p.y + 1.02, z: p.z - wall.x * aside - wall.z * on },
+          this.still,
+          this.body,
+          RAPIER.QueryFilterFlags.EXCLUDE_SENSORS,
+          groups(0xffff, WALLS),
+        ),
+      last = this.side || leans;
+    let side = 0,
+      least = 1.2;
+    for (const s of [last, -last])
+      for (let off = 0.15; off < least && fits(s * off, 0); off += 0.15)
+        if (fits(s * off, this.far * 0.6) && fits(s * off, this.far + 0.3)) {
+          /* the way he has begun he goes on */ least = off - (this.side ? 0.3 : 0);
+          side = s;
+          break;
+        }
+    return side;
   }
 }
