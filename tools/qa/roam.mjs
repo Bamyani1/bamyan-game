@@ -18,6 +18,8 @@ const PLANS = {
   leaps: [13, [[0, ''], [1, 'KeyW'], [2.5, 'Space KeyW'], [2.6, 'KeyW'], [4, 'Space KeyW'], [4.1, 'KeyW'], [5.5, 'Space KeyW'], [5.6, ''], [8, 'KeyW ShiftLeft'], [10, 'Space KeyW ShiftLeft'], [10.1, 'KeyW ShiftLeft'], [11.5, '']]],
   sprintjump: [5, [[0, 'KeyW ShiftLeft'], [2, 'Space KeyW ShiftLeft'], [2.1, 'KeyW ShiftLeft'], [3.5, 'Space KeyW ShiftLeft'], [3.6, '']]],
   stairsup: [5, [[0, 'AltLeft KeyW'], [0.1, 'KeyW'], [5, '']]],
+  stairsdown: [5, [[0, 'AltLeft KeyW'], [0.1, 'KeyW'], [5, '']]],
+  stairsdownrun: [3.5, [[0, ''], [0.2, 'KeyW'], [3.5, '']]],
   stairsrun: [6, [[0, ''], [0.2, 'KeyW'], [2.6, ''], [3.2, 'KeyS'], [5.5, '']]],
   drop: [4.5, [[0, ''], [0.2, 'KeyW'], [2.6, '']]],
   dropwalk: [7, [[0, ''], [1, 'AltLeft KeyW'], [1.1, 'KeyW'], [4.5, ''], [5, 'AltLeft'], [5.1, '']]],
@@ -35,7 +37,8 @@ async function stage({ place, side, tall }) {
       const box = async (d, half, hx, hy, tall) => { const T = await import('/@id/three'), a = q[2], x = q[0] + Math.sin(a) * d, z = q[1] + Math.cos(a) * d, y = w.heightAt(q[0], q[1]); const c = g.physics.staticBox(x, y + tall - hy, z, hx, hy, half, a), m = new T.Mesh(new T.BoxGeometry(hx * 2, hy * 2, half * 2), new T.MeshStandardMaterial({ color: 0x9a8f80 })); m.position.set(x, y + tall - hy, z); m.rotation.y = a; m.updateMatrixWorld(true); g.scene.add(m); window.__boxes.push({ c, m }); };
       if (what.startsWith('stairs') || what === 'runup') { for (let i = 0; i < 6; i++) await box((what.startsWith('stairs') ? 3 : 6) + i * 0.3, 0.15, 1.5, 0.5, (i + 1) * 0.17); await box((what.startsWith('stairs') ? 3 : 6) + 6 * 0.3 + 1.85, 2, 1.5, 0.5, 6 * 0.17); }
       if (what === 'edge') await box(1, 5, 2, 1.5, 3); const high = what.startsWith('drop') ? +tall : 0; if (high) await box(0, 4, 2, high / 2, high); if (what === 'wall') await box(6, 0.2, 3, 1.5, 3);
-      P.teleport(...q, what === 'edge' ? w.heightAt(q[0], q[1]) + 3 : high ? w.heightAt(q[0], q[1]) + high : undefined); P.camera.reset(q[2] ?? 0); P.camera.yaw = q[2] ?? 0; g.vehicles.setTraffic?.(0); for (let i = 0; i < 90; i++) await __clock.step(); },
+      const top = what.startsWith('stairsdown') ? w.heightAt(q[0], q[1]) + 6 * 0.17 : 0; if (top) q = [q[0] + Math.sin(q[2]) * 7.4, q[1] + Math.cos(q[2]) * 7.4, q[2] + Math.PI];
+      P.teleport(...q, top ? top : what === 'edge' ? w.heightAt(q[0], q[1]) + 3 : high ? w.heightAt(q[0], q[1]) + high : undefined); P.camera.reset(q[2] ?? 0); P.camera.yaw = q[2] ?? 0; g.vehicles.setTraffic?.(0); for (let i = 0; i < 90; i++) await __clock.step(); },
     async run(l, i, n, shots) {
       const all = []; for (let j = i; j < i + n; j++) {
         const t = j / 60; let q = l[0]; for (const r of l) if (t >= r[0]) q = r; for (const m of [...g.npcs.list]) if (Math.hypot(m.position.x - P.position.x, m.position.z - P.position.z) < 9) m.position.x += 40; P.stamina = 100; see = shots.some((s) => s >= t - 1e-6 && s < t + 1 / 60 - 1e-6); await __clock.step(() => keys(q[1].split(' ')), null, 1000 / 60);
