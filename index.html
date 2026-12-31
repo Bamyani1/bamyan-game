@@ -26,6 +26,7 @@
       #load kbd { display: inline-grid; place-items: center; min-width: 1.7rem; height: 1.7rem; padding: 0 .42rem; margin-right: .3rem; background: #eadfc9; color: #1a1411; font: 700 .95rem system-ui, sans-serif; border-radius: .2rem; box-shadow: 0 .16rem 0 #8d7650; }
       #load.bad .keys { display: none; } #load button { margin-top: 1.2rem; padding: .6rem 1.2rem; border: 0; background: #eadfc9; color: #1a1411; font: 500 1.15rem 'Load Kufi', sans-serif; cursor: pointer; }
       /* the menu stands while the game loads (ui/front.ts): the picture stays behind it, and the corner says how far the loading is. A start that waits for the world (.wait) shows the whole foot again */
+      #ui.held .b-menu:not(#hold) { visibility: hidden; }
       #load.menu { z-index: 10; } #load.menu.bad { z-index: 90; } #load.menu #load-warp, #load.menu #load-rug { display: none; }
       #load.menu:not(.wait, .bad)::before { background: linear-gradient(0deg, rgba(14,9,5,.5), rgba(14,9,5,.12) 40%, rgba(14,9,5,.22)); }
       #load.menu:not(.wait, .bad) #load-foot { left: auto !important; right: 2.2rem; bottom: 5.4rem; padding: .45rem .9rem .5rem; background: rgba(14,9,5,.55); text-align: right; }
