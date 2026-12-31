@@ -1,15 +1,15 @@
 // TRIAL: what see-through leaves cost, and what cutting their pictures closer saves (src/world/leaftrial.ts). The same page draws the same standing picture with one thing changed, so nothing else can differ.
-// node tools/qa/leafcost.mjs <outdir> <kabul|bamyan> [--build dir] [--spots a,b] [--time] [--pics] [--look: four directions of each spot, small] [--size 1440x812x2]      --time needs a graphics chip and a computer that does nothing else
+// node tools/qa/leafcost.mjs <outdir> <kabul|bamyan> [--build dir] [--spots a,b] [--time] [--pics] [--look: four directions of each spot, small] [--size 1440x812x2] [--url address of a running game]      a spot may be turned: grove@90      --time needs a graphics chip and a computer that does nothing else
 import fs from 'fs'; import path from 'path'; import { preview } from 'vite';
 const A = process.argv.slice(2), opt = (k, d) => (A.includes(k) ? A[A.indexOf(k) + 1] : d), has = (k) => A.includes(k), [out, city] = A, time = has('--time'); if (time) process.env.QUIET_OK = '1';
 const { launch, alone } = await import('./browser.mjs'), ROOT = path.resolve(import.meta.dirname, '../..'), dist = path.resolve(ROOT, opt('--build', 'work/leaf-dist')), [w, h, dpr] = opt('--size', time ? '1440x812x2' : '1280x720x1').split('x').map(Number); fs.mkdirSync(out, { recursive: true });
 /** hour, eye x, height, z, direction in degrees (0 = south, 90 = east) */
 const SPOTS = { kabul: { timur: [10, 3985, 2.2, 792, 0], zarnegar: [10, 4112, 2.2, 303, 0], arg: [10, 4425, 2.2, 51, 0], babur: [10, 2461, 2.2, 2340, 0], darulaman: [10, 1190, 2.2, 2745, 0], hill: [10, 2720, 8, 704, 200] }, bamyan: { grove: [10, -300, 2.6, -110, 183], cliffroad: [10, -350, 2.6, -668, 278], foladi: [10, -2875, 2.9, 1725, 300], kakrak: [10, 1612, 2.6, 2496, 348], wild: [10, 560, 2.2, 700, 45], gholghola: [17, 740, 2.4, 690, 135] } }[city];
 Object.assign(SPOTS, JSON.parse(opt('--set', '{}')));
-const names = opt('--spots', Object.keys(SPOTS).join()).split(','), server = await preview({ root: ROOT, logLevel: 'error', build: { outDir: dist }, preview: { port: 5330 + Math.floor(Math.random() * 60), host: 'localhost' } }), url = server.resolvedUrls.local[0]; const free = time ? await alone('leafcost.mjs') : () => {}; let b;
+const names = opt('--spots', Object.keys(SPOTS).join()).split(','), server = opt('--url') ? null : await preview({ root: ROOT, logLevel: 'error', build: { outDir: dist }, preview: { port: 5330 + Math.floor(Math.random() * 60), host: 'localhost' } }), url = opt('--url') ?? server.resolvedUrls.local[0]; const free = time ? await alone('leafcost.mjs') : () => {}; let b;
 try {
   b = await launch(); const p = await (await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr })).newPage(), bad = new Set(); p.on('pageerror', (e) => bad.add(e.message)); p.on('console', (m) => m.type() === 'error' && bad.add(m.text().slice(0, 400)));
-  const s0 = SPOTS[names[0]]; await p.goto(`${url}?qa&t=${s0[0]}&quality=high&city=${city}&off=npcs,vehicles,amir&cam=${s0[1]},${s0[2]},${s0[3]},${s0[1] + 9},2,${s0[3]}`); await p.waitForFunction('window.__ready', null, { timeout: 400000, polling: 500 });
+  const s0 = SPOTS[names[0].split('@')[0]]; await p.goto(`${url}?qa&t=${s0[0]}&quality=high&city=${city}&off=npcs,vehicles,amir&cam=${s0[1]},${s0[2]},${s0[3]},${s0[1] + 9},2,${s0[3]}`); await p.waitForFunction('window.__ready', null, { timeout: 400000, polling: 500 });
   await p.evaluate(() => {
     const g = window.__game, e = g.engine; e.dynamic = false; const leaf = (o) => { for (let q = o; q; q = q.parent) if (/^(trees|pines|shrubs)$/.test(q.name)) return true; return false; };
     window.__L = {
@@ -21,7 +21,7 @@ try {
     const gl = e.renderer.getContext(), px = new Uint8Array(4), end = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
     __L.time = (k = 6) => { end(); const a = performance.now(); for (let i = 0; i < k; i++) e.render(0); end(); return (performance.now() - a) / k; };
   });
-  const go = async (n, turn = 0) => { const [t, x, y, z, a] = SPOTS[n], r = ((a + turn) * Math.PI) / 180; await p.evaluate(([t, x, y, z, r]) => { const g = __game, W = g.world; g.paused = false; g.sky.set(t); g.sky.frozen = true; const X = x + Math.sin(r) * 60, Z = z + Math.cos(r) * 60; __cam.splice(0, 6, x, y, z, X, W.heightAt(x, z) + y - W.heightAt(X, Z), Z); g.player.teleport(x - Math.sin(r) * 4, z - Math.cos(r) * 4); }, [t, x, y, z, r]); await p.waitForTimeout(time ? 4000 : 6000); await p.waitForFunction(() => !window.__valley?.busy, null, { timeout: 120000, polling: 300 }).catch(() => bad.add(n + ' not finished')); await p.waitForTimeout(time ? 2500 : 4000); };
+  const go = async (n, turn = +(n.split('@')[1] ?? 0)) => { const [t, x, y, z, a] = SPOTS[n.split('@')[0]], r = ((a + turn) * Math.PI) / 180; await p.evaluate(([t, x, y, z, r]) => { const g = __game, W = g.world; g.paused = false; g.sky.set(t); g.sky.frozen = true; const X = x + Math.sin(r) * 60, Z = z + Math.cos(r) * 60; __cam.splice(0, 6, x, y, z, X, W.heightAt(x, z) + y - W.heightAt(X, Z), Z); g.player.teleport(x - Math.sin(r) * 4, z - Math.cos(r) * 4); }, [t, x, y, z, r]); await p.waitForTimeout(time ? 4000 : 6000); await p.waitForFunction(() => !window.__valley?.busy, null, { timeout: 120000, polling: 300 }).catch(() => bad.add(n + ' not finished')); await p.waitForTimeout(time ? 2500 : 4000); };
   const shot = (f) => p.screenshot({ path: path.join(out, f), ...(f.endsWith('.jpg') && { type: 'jpeg', quality: 85 }), timeout: 120000 }), res = {};
   for (const n of names) {
     if (has('--look')) { for (const q of [0, 90, 180, 270]) { await go(n, q); await shot(`look-${n}-${q}.jpg`); console.log(n, q); } continue; }
@@ -41,4 +41,4 @@ try {
     }
   }
   if (time) fs.writeFileSync(path.join(out, `time-${city}.json`), JSON.stringify(res, null, 1)); if (bad.size) console.log('errors', [...bad].slice(0, 8));
-} finally { await b?.close(); await server.close(); free(); } process.exit(0);
+} finally { await b?.close(); await server?.close(); free(); } process.exit(0);
