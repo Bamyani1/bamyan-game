@@ -26,8 +26,9 @@ const USUAL: Record<Gait, number> = { crouch: 1.5, walk: 1.5, run: 4.2, sprint: 
 const URGENT = /^(seen|flank|grenade|help)$/;
 /** So many passers-by are heard walking, the nearest ones; more only patter. In a big city only whoever goes by close. */
 const WALKERS = 3;
-/** A shout in the open: 4.7 dB less at 12 m than at 5, another 6 dB less at 25 m, and its high tones die on the way. */
-const shout = (d: number) => 1.55 * Math.pow(12 / Math.max(5, d), d < 12 ? 0.62 : 0.88),
+/** A shout in the open: 4.7 dB less at 12 m than at 5, another 5.6 dB less at 25 m, and its high tones die on the way. */
+const METAL = /^warn_(grenade|load|mag)$/,
+  shout = (d: number) => 1.55 * Math.pow(12 / Math.max(5, d), d < 12 ? 0.62 : 0.88),
   dull = (d: number) => Math.max(1400, 12000 * Math.pow(5 / Math.max(5, d), 1.15));
 /** A sound of others at `d` metres: `near` is its level at 10 m, and it falls by half as many decibels as in nature, so that a man at 20 m is still there. */
 const carry = (d: number, near: number, k = 0.5) => near * Math.pow(10 / Math.max(3, d), k);
@@ -76,7 +77,7 @@ export class Fresh {
     }
     return best;
   }
-  /** the big city he is in: people few there, or a thick crowd */ din: (() => { few: number; thick: number } | null) | null = null;
+  /** the big city he is in: people few there, or a thick crowd */ din: (() => { thick: number; roof: number } | null) | null = null;
   step(e: { pos: V3; surface: Surface; run: boolean; player: boolean; gait?: Gait; v?: number }, ground: string) {
     if (e.player) return this.mine(e.gait ?? (e.run ? 'run' : 'walk'), ground as Ground, e.v);
     const m = this.m,
@@ -87,12 +88,13 @@ export class Fresh {
       foe = !!(n as unknown as { foe?: boolean } | null)?.foe,
       key = n?.id ?? (n ? 'n' + this.g.npcs.list.indexOf(n) : `${Math.round(p.x)},${Math.round(p.z)}`);
     const now = this.g.time,
-      din = foe ? null : this.din?.();
-    if (din && d > 4.5 + 3 * din.thick) return;
+      din = foe ? null : this.din?.(),
+      /* an open bazaar street is full of feet */ full = !!din && din.thick > 0.6 && din.roof < 0.5;
+    if (din && d > (full ? 11 : 4.5 + 3 * din.thick)) return;
     if (!foe) {
       let nearer = 0;
       for (const [k, q] of this.men) if (k !== key && !q.foe && now - q.t < 1.5 && Math.hypot(q.x - m.lx, q.z - m.lz) < d) nearer++;
-      if (nearer >= (din ? 1 : WALKERS)) return;
+      if (nearer >= (full ? 4 : din ? 1 : WALKERS)) return;
     }
     const n0 = this.men.get(key)?.n ?? 0;
     this.men.set(key, { x: p.x, z: p.z, t: now, foe, n: n0 + 1 });
@@ -105,7 +107,7 @@ export class Fresh {
         : foe
           ? (e.run ? 'foe_run' : 'foe_step') + (SOFT.test(ground) ? '_soft' : '')
           : (e.run ? 'run_' : 'step_') + ground;
-    const v = carry(d, foe ? 0.62 : din ? 0.4 - 0.18 * din.thick : 0.52) * (0.92 + Math.random() * 0.16) * Math.min(1, (27 - d) / 3);
+    const v = carry(d, foe ? 0.62 : din ? full ? 0.45 : 0.4 - 0.18 * din.thick : 0.52) * (0.92 + Math.random() * 0.16) * Math.min(1, (27 - d) / 3);
     m.shot(name, v, e.run ? 1.01 : 0.97, true, p.x, p.y, p.z, d + 1, 0, m.air(d, 7));
   }
   private mine(gait: Gait, ground: Ground, v = USUAL[gait]) {
@@ -183,7 +185,7 @@ export class Fresh {
     if (this.spoke.size > 60) this.spoke.clear();
     this.voiceT = t + 0.9;
     const rate = 0.88 + (Math.abs(h) % 9) * 0.024;
-    if (name.startsWith('warn_')) m.shot(name, shout(d) * k, 0.93 + (Math.abs(h) % 9) * 0.0175, true, p.x, p.y + 1.5, p.z, d + 1, 0, dull(d));
+    if (name.startsWith('warn_')) m.shot(name, shout(d) * k, 0.93 + (Math.abs(h) % 9) * 0.0175, true, p.x, p.y + 1.5, p.z, d + 1, 0, dull(d) * (METAL.test(name) ? 2.2 : 1));
     else m.shot(name, carry(d, 1.75 * k, 0.4), rate, true, p.x, p.y + 1.5, p.z, d + 1, 0, m.air(d, 14));
   }
   reset() {

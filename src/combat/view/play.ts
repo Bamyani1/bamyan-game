@@ -15,7 +15,7 @@ import type { GunId, Struck } from '../types';
 import { AK } from './ak';
 import { Arms } from './arms';
 import type { GunView } from './gun';
-import { guns, later } from '../../core/later';
+import { chosen, guns, later } from '../../core/later';
 import { KAKA } from './kaka';
 import { wears } from './layer';
 import { link } from './link';
@@ -60,9 +60,9 @@ const OLD: Record<string, string> = {
 };
 /** Nobody has chosen a mission yet and the last visit was free play: then guns and arms (6 MB) need not come before he stands in the world. Tests and arrivals from a trip begin by themselves, they get everything at once. */
 function idle(g: Game) {
-  if (g.q.has('qa') || g.q.has('cam') || g.q.has('only')) return false;
+  if (!chosen(g.q)) return false;
   try {
-    return !sessionStorage.getItem('bamyan.trip') && ['', 'free'].includes(localStorage.getItem('bamyan.last') ?? '');
+    return ['', 'free'].includes(localStorage.getItem('bamyan.last') ?? '');
   } catch {
     return false;
   }

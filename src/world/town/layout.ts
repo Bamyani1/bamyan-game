@@ -20,7 +20,7 @@ import { front, HEAD, INN, OUT, PIER } from './rooms/arches';
 import { covers as lanes } from './street/cover';
 import { area, cutBack, fill } from './yards/cut';
 import { named } from './street/named';
-import { furnish } from './yards/place';
+import { FARM, furnish } from './yards/place';
 import { buildSites, nameHouses, sites, type Frame, type Site } from './sites';
 export interface InitMsg {
   h: Float32Array;
@@ -2664,7 +2664,7 @@ export class Town {
     this.channels();
     let r = rng(0.271);
     const tile = !!this.m.tile,
-      kinds = ['rubble', 'hay', 'woodpile', 'bricks', 'rubble', 'dung', 'cartold', 'barrel', 'sandpile'];
+      kinds = ['rubble', 'hay', 'woodpile', 'bricks', 'rubble', 'dung', 'cartold', 'barrel', 'sandpile'].filter((t) => !here.farmless || !FARM.has(t));
     let n = 0;
     this.m.j.roads.forEach((rd) => {
       if (rd.cls !== 'residential' && rd.cls !== 'unclassified') return;

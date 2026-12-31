@@ -5,7 +5,7 @@ import { Brain } from './ai';
 import { Car, type Ctx } from './car';
 import { ParkedRows } from './parked';
 import { SPECS, clamp } from './specs';
-import { curve, life, mixed } from '../city/life';
+import { crush, curve, life, mixed, squareAt } from '../city/life';
 const MIX: [VehicleKind, number][] = [
   ['corolla', 0.3],
   ['taxi', 0.22],
@@ -136,7 +136,7 @@ export class Traffic {
     return n > 1;
   }
   /** Puts an AI vehicle on a live road between two distances from the player. */
-  spawnRoad(kind: VehicleKind, near: number, far: number, needHidden: boolean, towards?: THREE.Vector3, open = 0): Car | null {
+  spawnRoad(kind: VehicleKind, near: number, far: number, needHidden: boolean, towards?: THREE.Vector3, open = 0, gap = 16): Car | null {
     const go = this.x.player && Math.abs(this.x.player.speed) > 8 ? this.x.player.vel : null;
     const p = this.x.me(),
       S = this.x.roads.about(p.x, p.z),
@@ -162,19 +162,20 @@ export class Traffic {
         const end = !!life && dd > LAST; /* so far down the street nobody sees it begin */
         const y = r.dk === undefined ? undefined : r.p[q.k + 1];
         if (needHidden && !end && !this.hidden(q.x, q.z, dd, y)) continue;
-        if (!W.isClear(q.x, q.z, 6) || this.x.list.some((c) => Math.hypot(c.position.x - q.x, c.position.z - q.z) < 16)) continue;
+        if (!W.isClear(q.x, q.z, 6) || this.x.list.some((c) => Math.hypot(c.position.x - q.x, c.position.z - q.z) < gap)) continue;
         let fwd = r.oneway || r.w < 5 || Math.random() < 0.5;
         if (ahead && !towards && Math.random() < 0.55 * open) towards = p;
         const dx = r.p[q.k + 3] - r.p[q.k],
           dz = r.p[q.k + 5] - r.p[q.k + 2];
         if (towards && !r.oneway && r.w >= 5) fwd = dx * (towards.x - q.x) + dz * (towards.z - q.z) > 0;
         const k = fwd ? 1 : -1,
-          l = Math.hypot(dx, dz) || 1;
+          l = Math.hypot(dx, dz) || 1,
+          /* who takes people on or is slow keeps to the kerb */ u = life ? (/^(taxi|van|zarang|truck)$/.test(kind) ? 0.99 : Math.random()) : 0;
         /* mostly those who will come past him */ if (needHidden && life && (dx * (p.x - q.x) + dz * (p.z - q.z)) * k < 0 && (end || Math.random() < 0.7)) continue;
-        const off = Math.min(1.9, r.oneway || r.w < 5 ? 0 : r.w * 0.24);
+        const off = this.x.roads.lane({ i: q.i, fwd }, u) ?? Math.min(1.9, r.oneway || r.w < 5 ? 0 : r.w * 0.24);
         const x = q.x - (dz / l) * k * off,
           z = q.z + (dx / l) * k * off;
-        const c = new Car(this.x, kind, { x, z, y, yaw: Math.atan2(dx * k, dz * k), look: this.x.models.vary(kind) });
+        const c = new Car(this.x, kind, { x, z, y, yaw: Math.atan2(dx * k, dz * k), look: this.x.models.worn(this.x.models.vary(kind), kind) });
         c.driver = 'ai';
         c.vis.carry(this.x.models.loads.mesh(this.x.models.loads.pick(c.spec.file, Math.random())));
         if (!c.spec.bike && kind !== 'zarang' && c.look !== 'tractor')
@@ -186,8 +187,8 @@ export class Traffic {
                   ? 1
                   : 0
                 : (Math.random() < 0.6 ? 1 : 0) | (Math.random() < 0.4 ? 2 : 0) | (Math.random() < 0.45 ? 4 : 0) | (kind === 'van' ? (Math.random() * 4) << 3 : 0);
-        c.brain = new Brain(c, null, this.x, { i: q.i, fwd });
-        c.brain.v = open > 0.5 ? 12 : 6;
+        c.brain = new Brain(c, null, this.x, { i: q.i, fwd }, u);
+        c.brain.v = open > 0.5 ? 12 : gap < 16 ? 3 : 6;
         return c;
       }
     return null;
@@ -239,7 +240,8 @@ export class Traffic {
     this.lx = p.x;
     this.lz = p.z;
     const open = x.roads.open(p.x, p.z),
-      out = open * 120;
+      out = open * 120,
+      /* round a crowded square they come from near by, and go once they have left it */ full = squareAt(p.x, p.z, 60) ? crush(g.sky.time) : 0;
     /* one road through empty country: few cars, seen from further away; none while he drives on a race track */ const want =
       x.player && g.world.raced(p.x, p.z)
       ? -2
@@ -249,7 +251,7 @@ export class Traffic {
       c.seen = !this.hidden(c.position.x, c.position.z, d, g.world.decks ? c.position.y : undefined);
       if (
         d > 420 + out ||
-        ((d > 285 + out || cars.length > want + 2) && !c.seen && d > 60) ||
+        ((d > 285 + out - 115 * full || cars.length > want + 2) && !c.seen && d > 60) ||
         (!c.seen && d > 45 && (c.dead || c.brain?.done || !c.brain || c.brain.idle > 20)) ||
         (c.kind === 'truck' && !c.seen && this.missionSpot(c.position.x, c.position.z, 160))
       )
@@ -259,14 +261,16 @@ export class Traffic {
       let n = x.list.filter((c) => c.traffic).length;
       const bulk = !this.started || n < want * 0.4;
       for (let i = 0; i < (bulk ? want : 1) && n < want; i++) {
-        const k = pick(life?.mix(p.x, p.z, g.sky.time) ?? (Math.random() < open ? COUNTRY : MIX)),
+        const here = Math.random() < 0.75 * full,
+          k = pick(life?.mix(p.x, p.z, g.sky.time) ?? (Math.random() < open ? COUNTRY : MIX)),
           c = this.spawnRoad(
             k === 'truck' && this.missionSpot(p.x, p.z, 430) ? 'corolla' : k,
             this.started ? (life ? 60 : 85 + open * 65) : life ? 14 : 30,
-            life ? (this.started ? 300 : 220) : 270 + out,
+            here ? (this.started ? 160 : 75) : life ? (this.started ? 300 : 220) : 270 + out,
             this.started,
             undefined,
             open,
+            here ? 9 : 16,
           );
         if (!c) break;
         c.traffic = true;

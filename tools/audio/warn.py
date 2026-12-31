@@ -27,7 +27,8 @@ def cry(k, a, b, rate=1, end=.09, like=True):
 
 def level(x): return x / tenth_(x)
 def tenth_(x): return np.sqrt(np.convolve(x ** 2, np.ones(n(.1)) / n(.1), 'same').max()) + 1e-9
-def thing(k, a, b, end=.05): return level(fade(flt(load(get('warn_' + k), 1, a, b), 'high', 250), .002, end))
+def thing(k, a, b, end=.05, rate=1):
+    x = flt(load(get('warn_' + k), 1, a, b), 'high', 250); return level(fade(resample_poly(x, 100, int(round(100 * rate))), .002, end))
 
 
 def ours(name, i):
@@ -35,50 +36,40 @@ def ours(name, i):
     q = MAN[name]; return level(fade(flt(load(AUDIO + name + '.m4a', 1, i * q['slot'], (i + 1) * q['slot'] - .02), 'high', 250), .002, .05))
 
 
-def pin(): return thing('pin', .44, .7)
+def ting(rate): return thing('ping', 0, .5, .2, rate)
 
 
-# name: loudness, takes; a take is a sound or several as (s, share of the level, sound)
+# name: loudness, takes; a take is a sound or several as (s, share of the level, sound). Few kinds, each of another stuff, so that they can be told apart in a fight: metal, a whistle, magazines, a radio, voices
 T = dict(
-    # one short bright shout
-    warn_seen=(-14, lambda: [cry('ai', 0, .62), cry('ai', 0, .62, .93)]),
-    warn_seen_b=(-14, lambda: [cry('ha', .15, .58, 1.06), cry('ha', .15, .58)]),
-    # one long whistle: he goes round
-    warn_flank=(-15, lambda: [cry('whistle_long', .35, 1.45, like=False), cry('whistle_mid', .22, 1.12, like=False)]),
-    # two beats
-    warn_near=(-14, lambda: [cry('hup', 0, 1.42), cry('hup', 0, 1.42, .94)]),
-    # low and short, the answer
-    warn_covers=(-15, lambda: [cry('bark', 0, .6, .84), cry('bark', 1.74, 2.38, .84)]),
+    # pin and lever ring alone, then he throws: his yell ends as it flies, 1.1 s after the first ring (combat/mind)
+    warn_grenade=(-12, lambda: [[(0, .8, thing('click', .05, .24)), (0, 1, ting(1.5)), (.2, 1, ting(1.2)), (.42, .85, cry('hup', 0, 1.42, r))] for r in (1.04, .98)]),
+    # one short shout
+    warn_seen=(-14, lambda: [cry('ai', 0, .62, .86), cry('ai', 0, .62, .8)]),
+    # two short whistles, the second higher: somebody moves on you, round you or straight
+    warn_flank=(-14, lambda: [[(0, .9, cry('whistle', .5, .95, 1, .06, False)), (.42, 1, cry('whistle', .5, .95, r, .06, False))] for r in (1.14, 1.2)]),
     # a long war cry
-    warn_close=(-14, lambda: [cry('war_a', 1.15, 2.6, end=.2)]),
-    warn_close_b=(-14, lambda: [cry('war_b', 10.7, 12.7, end=.35)]),
-    # the pin, the strain of the arm, the yell as it goes off
-    warn_grenade=(-13.5, lambda: [[(0, 1, pin()), (.17, .6, cry('strain_a', .04, .6)), (.6, 1, cry('throw_yell', 0, .92))], [(0, 1, pin()), (.17, .6, cry('strain_b', .02, .62)), (.68, 1, cry('throw_cry', .36, .92))]]),
-    # fright
-    warn_run=(-14, lambda: [cry('panic_a', 0, 1.02), cry('panic_b', 0, 1.0)]),
-    # deep and long, as to a horse
-    warn_hold=(-15, lambda: [cry('oh', .02, 1.9, .82, .5)]),
-    # three short whistles
-    warn_back=(-15, lambda: [[(t, 1, cry('whistle_short', .02, .22, r, .05, False)) for t, r in ((0, 1.06), (.24, 1), (.48, .94))]]),
+    warn_close=(-14, lambda: [cry('war', 1.15, 2.6, end=.2), cry('war', 1.15, 2.6, .92, .2)]),
+    # he starts back from the grenade
+    warn_run=(-14, lambda: [[(0, .9, cry('start_a', .1, .56)), (.4, 1, cry('start_b', .1, .52, 1.1))], [(0, .9, cry('start_b', .1, .52, 1.08)), (.38, 1, cry('start_a', .1, .56, 1.1))]]),
     # magazine out, a grunt, magazine in
-    warn_load=(-15, lambda: [[(0, 1, ours('mag_out', i)), (.22, .7, cry('push', a, b)), (.62, 1, ours('mag_in', i))] for i, a, b in ((0, .04, .34), (1, .74, 1.14))]),
-    warn_mag=(-15, lambda: [[(0, 1, ours('mag_out', i)), (.2, .7, cry('effort', .02, .68)), (.8, 1, ours('mag_in', i)), (1.2, .8, ours('own_ak_bolt', i))] for i in (2, 3)]),
-    # two long cries for help
-    warn_help=(-14, lambda: [cry('fear', .08, 2.4, end=.12)]),
-    # calm: a question to himself, and one to the dark
-    warn_search=(-17, lambda: [cry('hm_a', .74, 1.24), cry('hm_b', .03, .7)]),
-    warn_who=(-16, lambda: [cry('huh', .15, .72), cry('huh', .15, .72, .92)]),
-    warn_clear=(-21, lambda: [cry('sigh', .08, 1.2, end=.25)]),
+    warn_load=(-13, lambda: [[(0, 1, ours('mag_out', i)), (.22, .5, cry('push', a, b)), (.62, 1, ours('mag_in', i))] for i, a, b in ((0, .04, .34), (1, .74, 1.14))]),
+    warn_mag=(-13, lambda: [[(0, 1, ours('mag_out', i)), (.2, .5, cry('effort', .02, .68)), (.8, 1, ours('mag_in', i)), (1.2, .8, ours('own_ak_bolt', i))] for i in (2, 3)]),
+    # the radio opens and closes
+    warn_help=(-15, lambda: [[(0, 1, ours('radio_on', i)), (.26, .8, ours('radio_off', i)), (.8, 1, ours('radio_on', i + 1))] for i in (0, 2)]),
     # a mate falls
     warn_down=(-15, lambda: [cry('fright', .1, .92), cry('fright', .1, .92, .92)]),
-    # the rifle falls, and he weeps
-    warn_quit=(-15, lambda: [[(0, 1, thing('rifle', a, b, .15)), (.42, .9, cry('sob', c, d, end=.15))] for a, b, c, d in ((.32, 1.0, 2.94, 3.9), (4.44, 5.2, 4.29, 5.12))]),
+    # he weeps, then his rifle falls
+    warn_quit=(-15, lambda: [[(0, 1, cry('sob', c, d, end=.15)), (d - c + .02, .7, thing('rifle', a, b, .15))] for a, b, c, d in ((.32, 1.0, 2.94, 3.9), (4.44, 5.2, 4.29, 5.12))]),
+    # calm: a question into the dark, a hum to himself, a sigh
+    warn_who=(-16, lambda: [cry('huh', .15, .72), cry('huh', .15, .72, .92)]),
+    warn_search=(-17, lambda: [cry('hum_a', 0, .92, like=False), cry('hum_b', .05, .74, like=False)]),
+    warn_clear=(-21, lambda: [cry('sigh', .08, 1.2, end=.25)]),
 )
 # shouts of soldiers in the fights of missions one and two, in place of the spoken lines: as long as those were, since the words on the screen stand until the voice ends (docs/voices.md)
 LINES = {
-    's01/3.x': (2.94, [(0, 1, 'seen', 0)]), 's01/4.6': (2.82, [(0, 1, 'who', 0)]), 's01/4.7': (1.83, [(0, 1, 'down', 0)]), 's01/4.x': (2.6, [(0, 1, 'seen_b', 1)]), 's01/7.x': (4.36, [(0, 1, 'seen', 1), (1.1, .9, 'seen_b', 0)]),
-    's02/4.x': (2.65, [(0, 1, 'seen', 1)]), 's02/4.y': (2.9, [(0, 1, 'who', 1), (1.1, .8, 'covers', 0)]), 's02/7.2': (3.93, [(0, 1, 'seen_b', 1), (.9, .9, 'flank', 0)]), 's02/7.3': (1.54, [(0, 1, 'who', 0)]),
-    's02/7.4': (1.66, [(0, 1, 'covers', 1)]), 's02/7.5': (6.74, [(0, 1, 'down', 1), (1.6, .8, 'who', 1)]), 's02/7.6': (3.58, [(0, 1, 'near', 0)]),
+    's01/3.x': (2.94, [(0, 1, 'seen', 0)]), 's01/4.6': (2.82, [(0, 1, 'who', 0)]), 's01/4.7': (1.83, [(0, 1, 'down', 0)]), 's01/4.x': (2.6, [(0, 1, 'seen', 1)]), 's01/7.x': (4.36, [(0, 1, 'seen', 1), (1.1, .9, 'flank', 0)]),
+    's02/4.x': (2.65, [(0, 1, 'seen', 1)]), 's02/4.y': (2.9, [(0, 1, 'who', 1), (1.1, .8, 'flank', 0)]), 's02/7.2': (3.93, [(0, 1, 'seen', 1), (.9, .9, 'flank', 0)]), 's02/7.3': (1.54, [(0, 1, 'who', 0)]),
+    's02/7.4': (1.66, [(0, 1, 'seen', 0)]), 's02/7.5': (6.74, [(0, 1, 'down', 1), (1.6, .8, 'who', 1)]), 's02/7.6': (3.58, [(0, 1, 'flank', 1)]),
 }
 FROM = {}
 
@@ -102,10 +93,10 @@ def names_of(q):
 
 if __name__ == '__main__':
     names = MINE or list(T)
-    for f in sorted(glob(ROOT + '/docs/credits/*sound*.json')):
-        for e in json.load(open(f)):
-            k = 'own ' + e['what'][6:-4]
-            if k in ('own mag_out', 'own mag_in', 'own own_ak_bolt'): SRC[f"{k} {e['title']}"] = e
+    for f in sorted(glob(ROOT + '/docs/credits/*.json')):
+        for e in (lambda r: r if isinstance(r, list) else [])(json.load(open(f))):
+            k = 'own ' + str(e.get('what'))[6:-4] if isinstance(e, dict) else ''
+            if k in ('own mag_out', 'own mag_in', 'own own_ak_bolt', 'own radio_on', 'own radio_off'): SRC[f"{k} {e['title']}"] = e
     for f, (sec, parts) in LINES.items():
         if not MINE or f in MINE: say(f, sec, parts)
     names = [q for q in names if q in T]
