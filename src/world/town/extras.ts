@@ -684,7 +684,7 @@ function worn(m: MB, x: number, z: number, hw: number, end: number, film = 1) {
     f = noise3(x * 1.9, z * 0.9 + 60, 8.1),
     track = Math.exp(-(((a - 1) / 0.45) ** 2)) + (hw > 3 ? Math.exp(-(((a - 2.7) / 0.45) ** 2)) : 0);
   const k = film * Math.min(0.95, S(0.6, 1, a / hw + (n - 0.5) * 0.5) * 0.8 + (0.12 + 0.3 * n + 0.15 * f) * (1 - 0.6 * track) + end * 0.75),
-    t = 0.84 + 0.24 * f - 0.14 * track;
+    /* a deck that is swept shows neither tracks nor patches */ t = film < 1 ? 0.92 + 0.07 * f - 0.03 * track : 0.84 + 0.24 * f - 0.14 * track;
   const c = (i: 0 | 1 | 2) => (film < 1 ? GREY : ASPHALT)[i] * t * (1 - k) + FILM[i] * (0.88 + 0.2 * n) * k;
   m.mat(L.CONCRETE, [c(0), c(1), c(2)]);
 }
