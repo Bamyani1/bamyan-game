@@ -10,6 +10,7 @@ const SIGHTS: Record<string, () => Promise<{ BLOCKS: readonly string[]; MID: P; 
   ghazi: () => import('../../src/city/kabul/landmarks/ghazi/shape'),
   hissar: () => import('../../src/city/kabul/landmarks/hissar/shape'),
   babur: () => import('../../src/city/kabul/landmarks/babur/shape'),
+  mazang: () => import('../../src/city/kabul/landmarks/mazang/shape'),
   timur: () => import('../../src/city/kabul/landmarks/timur/shape'),
   zoo: () => import('../../src/city/kabul/landmarks/gates/zoo'),
   campus: () => import('../../src/city/kabul/landmarks/gates/campus'),

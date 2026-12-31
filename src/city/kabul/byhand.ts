@@ -7,6 +7,7 @@ import * as IDGAH from './landmarks/idgah/plan';
 import { GHAZI } from './landmarks/ghazi/plan';
 import { GATES } from './landmarks/gates/plan';
 import { HISSAR } from './landmarks/hissar/plan';
+import { MAZANG } from './landmarks/mazang/plan';
 import { ASMAI } from './landmarks/asmai/plan';
 import * as RAHMAN from './landmarks/rahman/plan';
 import { AT, COURT, FRONT, HALL, toWorld } from './landmarks/khishti/plan';
@@ -56,4 +57,4 @@ const ABDUL_RAHMAN: ByHand[] = [
   { id: 'rahman', p: RAHMAN.world(RAHMAN.HOUSE) },
   { id: 'rahman fence', p: RAHMAN.world(RAHMAN.FENCE.slice(0, -2)), walk: true, holy: 0 },
 ];
-export const BYHAND: ByHand[] = [...ARG, ...SHAMSHIRA, KHISHTI, HALL_OF_IT, ...ASMAI, ...HISSAR, ...ID_GAH, ...SAKHI, ...ABDUL_RAHMAN, ...TIMUR, ...BABUR, ...ZARNEGAR, ...GATES, ...GHAZI];
+export const BYHAND: ByHand[] = [...ARG, ...SHAMSHIRA, KHISHTI, HALL_OF_IT, ...ASMAI, ...HISSAR, ...ID_GAH, ...SAKHI, ...ABDUL_RAHMAN, ...TIMUR, ...BABUR, ...ZARNEGAR, ...GATES, ...GHAZI, ...MAZANG];
