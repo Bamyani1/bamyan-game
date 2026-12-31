@@ -2,7 +2,8 @@ import { rows, slabs, taller } from './avenue';
 import type { Surface, V3 } from '../core/types';
 import type { Harvest } from './sheaves';
 import { inflate, type ValleyJson } from './valley/format';
-import { clearLight, clearList } from './valley/byhand';
+import { clearLight, clearList, digOf } from './valley/byhand';
+import { laid, planted, tarred } from './valley/yard';
 import { clearTrees, lightHeight, readLight, type Light } from './valley/light';
 import { End } from './end';
 import { Track } from './racetrack';
@@ -261,6 +262,7 @@ export class World {
   >();
   private sorted = 0;
   isClear(x: number, z: number, pad = 0) {
+    if (this.valley?.yards && laid(this.valley.yards, x, z, pad)) return false;
     if (pad > 4) return !this.clear.some((c) => Math.hypot(c[0] - x, c[1] - z) < c[2] + pad);
     for (; this.sorted < this.clear.length; this.sorted++) {
       const c = this.clear[this.sorted],
@@ -386,11 +388,15 @@ export class World {
     };
     this.far = un(f, far.min, far.max);
     this.farSeen = new Uint16Array(f);
+    v.digs = c.sarais?.map(digOf);
     v.byhand = c.byhand?.filter((o) => !o.wild);
     v.wild = c.byhand?.filter((o) => o.wild);
+    v.yards = c.yards;
     clearList(v);
+    tarred(v);
     this.light = readLight(q, v);
     clearLight(this.light, v.byhand);
+    planted(this.light, v.yards);
     this.prints = new Footprints(this);
     this.valley = v;
     this.end = new End(v.tiles);
@@ -398,6 +404,12 @@ export class World {
     this.rivers = v.rivers;
     this.bridges = v.bridges;
     this.places = v.places;
+    for (const [a, b, d, e] of c.bazaars ?? [])
+      for (const r of v.roads) {
+        const n = r.p.length - 3,
+          ends = (x: number, z: number, q: number) => Math.hypot(r.p[q] - x, r.p[q + 2] - z) < 4;
+        if ((ends(a, b, 0) && ends(d, e, n)) || (ends(d, e, 0) && ends(a, b, n))) r.cls = 'pedestrian';
+      }
     this.setRoads(v.roads);
     clearTrees(this.light, v.roads, v.rivers);
     mainRoads(v.roads);
@@ -584,6 +596,8 @@ export class World {
     if (this.below) return this.below;
     if (this.frozen && this.atLakes && this.lakeDepth && this.lakeDepth(x, z) > 0.02) return 'rock';
     if (this.wetAt(x, z) > 0.98) return 'water';
+    const l = this.valley?.yards && laid(this.valley.yards, x, z);
+    if (l) return l === 'tar' ? 'asphalt' : 'rock';
     if (this.px(this.splatA, x, z, 1) > 0.5) {
       if (this.tracks.some((t) => t.has(x, z))) return 'asphalt';
       const r = this.nearestRoad(x, z, 12);

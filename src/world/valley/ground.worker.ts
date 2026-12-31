@@ -6,6 +6,7 @@ import { folder, ROW } from '../amir/data';
 import { crust } from '../amir/flats';
 import { survey } from '../../ui/survey';
 import { clearTile } from './byhand';
+import { gone, layOut, pavingOf } from './yard';
 import { bare, edgeOf, HALF, inflate, middleOf, N, PAD, STEP, TILE, unpack, type TileData, type ValleyJson } from './format';
 import { get } from '../../core/get';
 /** normal: normals and hollows; mac: colour from above; draw: heights as they are drawn, a little lower under the roads; wood: how thick the trees stand, every 4 m; low: half floats every 4 m for the light code; map: the tile as on the survey map; harvest: its sheaves and straw stacks. */
@@ -79,7 +80,8 @@ function roadsIn(cx: number, cz: number, from = roads) {
   for (const { r, len, box } of from) {
     if (box[0] > cx + R || box[1] < cx - R || box[2] > cz + R || box[3] < cz - R) continue;
     const n = r.p.length / 3,
-      inside = (i: number) => Math.abs(r.p[i * 3] - cx) < R && Math.abs(r.p[i * 3 + 2] - cz) < R;
+      inside = (i: number) =>
+        Math.abs(r.p[i * 3] - cx) < R && Math.abs(r.p[i * 3 + 2] - cz) < R && !gone(J.yards, r.p[i * 3], r.p[i * 3 + 2]);
     for (let i = 0; i < n; i++) {
       if (!inside(i)) continue;
       const a = i,
@@ -197,7 +199,8 @@ async function load(i: number, k: number) {
     cx = middleOf(i),
     cz = middleOf(k),
     lime = feet && k >= ROW ? crust(d, feet) : null;
-  clearTile(d, J.byhand, J.wild);
+  clearTile(d, J.byhand, J.wild, J.digs);
+  layOut(d, J.yards);
   if (port) {
     const h = d.h.slice(),
       field = new Uint8Array(S);
@@ -217,11 +220,10 @@ async function load(i: number, k: number) {
     strips: StripGeo[] = [];
   const laid = layRoads(w, mine, bridges, true);
   /* four square metres to a texel: which of them lie under a road, for the shader of the ground */
-  hidden(laid, (x, z) => {
-    const X = x + HALF,
-      Z = z + HALF;
+  const hide = (X: number, Z: number) => {
     if (X >= 0 && Z >= 0 && X < 2 * N && Z < 2 * N) d.E[((Z >> 1) * N + (X >> 1)) * 4 + 3] &= ~(1 << ((X & 1) + 2 * (Z & 1)));
-  });
+  };
+  hidden(laid, (x, z) => hide(x + HALF, z + HALF));
   for (const [key, s] of roadStrips(laid, own)) if (s.ix.length) strips.push(pack(s, key.endsWith('1') ? 'asphalt' : 'dirt'));
   for (const q of joined) {
     let near = false;
@@ -231,7 +233,9 @@ async function load(i: number, k: number) {
     if (s.ix.length) strips.push(pack(s, q.jui ? 'calm' : 'river'));
   }
   // the road surface lies at the true height, the ground under it a little lower
-  const draw = d.h.slice();
+  const draw = d.h.slice(),
+    floor = pavingOf(d, J.yards, hide, (q) => (draw[q] = d.h[q] - 0.06));
+  if (floor.ix.length) strips.push(pack(floor, 'asphalt'));
   for (let q = 0; q < S; q++)
     if (d.A[q * 4 + 1] > 76) {
       const n = w.nearestRoad((q % N) * STEP - HALF, ((q / N) | 0) * STEP - HALF, 8, 3);

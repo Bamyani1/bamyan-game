@@ -10,6 +10,7 @@ export interface Flock {
   r: number;
   n: number;
   spots?: V3[];
+  /** the height they walk on, if not the plain ground */ ground?: (x: number, z: number) => number;
 }
 const SIZE = 0.33,
   /** seconds until a flock that went up may go up again */ BACK = 26,
@@ -110,7 +111,7 @@ export function pigeons(g: Game, flocks: Flock[], white: number) {
     for (let k = 0; k < N; k++) {
       const f = flocks[id[k]];
       if (f.kind !== 'walk') continue;
-      const y = g.world.heightAt(home[k * 4], home[k * 4 + 2]);
+      const y = (f.ground ?? ((x, z) => g.world.heightAt(x, z)))(home[k * 4], home[k * 4 + 2]);
       if (Math.abs(y - home[k * 4 + 1]) < 0.02) continue;
       home[k * 4 + 1] = y;
       moved = true;

@@ -7,7 +7,7 @@ import { NC, Town, type House, type Pole } from '../town/layout';
 import { MB, type Geo } from '../town/mb';
 import { sort, type Cut } from '../town/order';
 import type { Building, Road, WorldJson } from '../world';
-import { within } from './byhand';
+import { inside, within } from './byhand';
 import { HALF, N, STEP, TILE, bare, edgeOf, inCore, middleOf, tileAt, tileKey, type ValleyJson } from './format';
 import { use } from '../../city';
 import { CELLS, FIRST, WRAP, wrap, type CellOut, type Edge, type In, type LayoutOut, type TileIn } from './village.types';
@@ -309,6 +309,7 @@ function lay(d: TileIn) {
         T.cellAt(H.cx, H.cz).houses.push(H);
       }
       T.who = null;
+      if (J.yards) T.tended = (x, z) => J.yards!.some((y) => inside(y.p, x, z));
       for (const { p } of J.byhand ?? []) if (Math.abs(p[0] - X) < R + 60 && Math.abs(p[1] - Z) < R + 60) T.keepOff(local(p, 2, X, Z));
     },
     () => {
@@ -332,6 +333,7 @@ function lay(d: TileIn) {
     dark.add(`${H.cx + H.fx * 4},${H.cz + H.fz * 4}`);
   });
   T.shops = T.shops.filter((u) => mine(u.of!));
+  T.stalls = T.stalls.filter((u) => mine(u.of!));
   const shops = tileShops(T, X, Z);
   T.bays();
   O.cells.delete(0);
@@ -398,6 +400,7 @@ function lay(d: TileIn) {
     stats: { ...O.stats, own: houses, ms: Math.round(performance.now() - t0) },
   };
   if (shops.length) out.shops = shops;
+  if (O.halls.length) out.halls = O.halls.map((H) => ({ ...H, x: H.x + X, z: H.z + Z, door: [H.door[0] + X, H.door[1], H.door[2] + Z] }));
   post(
     out,
     [boxes, out.floors, out.wires, out.night, out.lamps, out.street, out.doors, occ].map((a) => a.buffer as ArrayBuffer),
