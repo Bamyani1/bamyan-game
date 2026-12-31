@@ -300,7 +300,7 @@ export class Boats {
         if (this.boats.some((o) => o !== this.out && o !== this.boats[0] && Math.hypot(o.x - bx, o.z - bz) < 1.9)) continue;
         if (free && this.boats.some((n) => n !== o && [0.25, 0.5, 0.75].some((k) => Math.hypot(n.x - x - (bx - x) * k, n.z - z - (bz - z) * k) < 1.7)))
           continue;
-        return { x: bx, z: bz, yaw: Math.atan2(a.nz, -a.nx), sx: X, sz: Z, sy: y + this.y, to: Math.atan2(a.nx, a.nz) };
+        return { x: bx, z: bz, yaw: Math.atan2(a.nz, -a.nx), sx: X, sz: Z, sy: this.g.physics.groundY(X, y + this.y + 1, Z, 3) ?? y + this.y, to: Math.atan2(a.nx, a.nz) };
       }
     return null;
   }
@@ -541,12 +541,12 @@ export class Boats {
       if (A) {
         /* one foot after the other over the side, onto the floor, and from there to the pedals; the foot at the bow goes first, and comes out last */ const first =
             i === (A.way > 0 ? 0 : 1),
-          k = first ? ss(u, 0.04, 0.28) : ss(u, 0.32, 0.6),
+          k = first ? ss(u, 0.04, 0.32) : ss(u, 0.34, 0.64),
           f = ss(u, first ? 0.62 : 0.76, first ? 0.85 : 0.98);
         _p.copy(_v);
-        B(first ? 0.36 : 0.5, 0.21, first ? 0.22 : 0.02);
+        B(first ? 0.44 : 0.5, 0.21, first ? 0.2 : 0.02);
         T.copy(A.foot![i]).lerp(_v, k);
-        T.y += Math.sin(Math.PI * k) * (first ? 0.62 : 0.72);
+        T.y += Math.sin(Math.PI * k) * (first ? 0.62 : 0.66);
         /* over the rim, not through it */ T.lerp(_p, f);
         T.y += 0.06 * Math.sin(Math.PI * f);
         this.g.player.root.worldToLocal(T);
@@ -554,7 +554,7 @@ export class Boats {
       r.footW[i] = 1;
     }
     r.still = !!A;
-    /* on land again his steps go on from where his feet are */ if (A && A.way < 0 && u < 0.32) r.plants = u < 0.04 ? 2 : 1;
+    /* on land again his steps go on from where his feet are */ if (A && A.way < 0 && u < 0.34) r.plants = u < 0.04 ? 2 : 1;
     /* the left hand on the side while he climbs over it, the right one on the lever when he sits */
     const lean = A ? ss(u, 0.04, 0.2) * (1 - ss(u, 0.78, 0.94)) : 0,
       hold = A && u > 0.06 && u < 0.8 ? 1 : 0,
@@ -708,10 +708,10 @@ export class Boats {
       /* from the ground over the side into the boat, then down onto the seat */ const u = A.u,
         S = _p.set(A.q.sx, A.q.sy, A.q.sz),
         M = _a.set(0.4, 0.06, 0.06).applyMatrix4(_m),
-        k = ss(u, 0.14, 0.64),
+        k = ss(u, 0.08, 0.6),
         d = ss(u, 0.6, 0.96);
       /* upright beside the rim until the second leg is over it */ S.lerp(M, k);
-      S.y += 0.17 * Math.sin(Math.PI * k);
+      S.y += 0.06 * Math.sin(Math.PI * k);
       this.feet.p.lerpVectors(S, _b.copy(this.feet.p), d);
       this.feet.yaw = A.q.to + wrap(this.out.yaw - A.q.to) * ss(u, 0.34, 0.86);
     }

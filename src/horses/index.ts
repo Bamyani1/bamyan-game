@@ -214,7 +214,7 @@ export class Riding {
     this.leave(false);
     /* his hands still come back from the saddle */ s.bumps(false);
     this.soft = { s, t: 0.5 };
-    this.hero.place(p.x, g.world.floorAt(p.x, p.z, p.y + 0.6), p.z, this.seat.yaw);
+    this.hero.place(p.x, g.physics.groundY(p.x, p.y + 0.6, p.z, 2) ?? g.world.floorAt(p.x, p.z, p.y + 0.6), p.z, this.seat.yaw);
     this.hero.reach.follow();
   }
   /** The horse shies and he falls beside it, unhurt. It runs off a little way and comes when he whistles. Only a mission asks for this. */

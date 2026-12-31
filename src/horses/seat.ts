@@ -208,7 +208,10 @@ export class Seat {
       if (take < 1) {
         if (near) {
           this.at(_h.set(0.03, 1.66, 0.33), g);
-        } else this.at(_h.set(0.06, 1.63, u < 0.6 ? -0.2 : 0.3), g);
+        } else {
+          /* round his own shoulder, not through it */ const wide = off ? 0 : 0.3 * sin(PI * min(1, max(0, u - 0.03) / 0.24));
+          this.at(_h.set(0.06 + 0.4 * wide, 1.63, (u < 0.6 ? -0.2 : 0.3) - wide), g);
+        }
       }
       if (take > 0) {
         this.rein(i, _b);
