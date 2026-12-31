@@ -193,7 +193,7 @@ export class Journey {
     if (here.id === 'kabul')
       this.g.ui.toast(
         ['Kabul', 'کابل'],
-        [`This is the road into Kote Sangi, in the west of the city. ${car ? 'To drive back to Bamyan, stop at the blue sign on the other side.' : 'The minivan to Bamyan waits on the other side of the road.'}`],
+        [`This is the road into Kote Sangi, in the west of the city. ${car ? 'To drive back to Bamyan, stop beside the minivan that waits on the other side.' : 'The minivan to Bamyan waits on the other side of the road.'}`],
       );
     else this.g.ui.toast(['Bamyan', 'بامیان'], ['Back at the bus station.']);
   }
@@ -220,7 +220,7 @@ export class Journey {
     const g = this.g,
       P = g.player as Game['player'] & { guide: unknown },
       from = this.beside(bus, DOOR.out, DOOR.z),
-      to = this.beside(bus, DOOR.out + 1.7, 1.6);
+      to = this.beside(bus, DOOR.out + 1.5, here.id === 'kabul' ? 1.6 : -2.6);
     this.cut = false;
     P.teleport(from.x, from.z, turn(S.yaw - Math.PI / 2));
     bus.door[DOOR.i] = 1;
@@ -238,7 +238,7 @@ export class Journey {
   /** It pulls out, seen from behind; his own car drives past the view. */
   private async pullOut(R: Roll, S: Stop, own: boolean) {
     const g = this.g;
-    this.film(own ? this.beyond(S) : this.spot(S, -10, 3.4, 2), () => R.car.position, own ? 44 : 38, 0.9);
+    this.film(own ? this.beyond(S) : this.spot(S, -10, here.id === 'kabul' ? 3.4 : -3.2, 2), () => R.car.position, own ? 44 : 38, 0.9);
     if (own) await g.ui.fade(0, 0.6);
     R.top = 13;
     await this.until(() => false, own ? 6 : 6.5);
