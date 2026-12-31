@@ -169,8 +169,9 @@ export const SOUNDS: Record<string, Sound> = {
   ),
   // Kabul: city.ts plays them, tools/audio/kabul.py makes them
   ...Object.fromEntries(
-    ['traffic', 'city', 'night', 'bazaar', 'lane', 'kids', 'gen', 'gen_big', 'loft', 'cage', 'smiths', 'ice'].map((n) => ['k_' + n, s('k_' + n, 1, 4, 1, 0, 'amb')]),
+    ['traffic', 'city', 'night', 'bazaar', 'lane', 'kids', 'gen', 'gen_big', 'loft', 'cage', 'jam', 'works', 'ice'].map((n) => ['k_' + n, s('k_' + n, 1, 4, 1, 0, 'amb')]),
   ),
+  k_anvil: s('k_anvil', 0.8, 9, 3, 0.03, 'amb'),
   k_horn: s('k_horn', 0.55, 16, 2, 0.06, 'amb'),
   k_horn_bus: s('k_horn_bus', 0.6, 22, 2, 0.03, 'amb'),
   k_shutter: s('k_shutter', 0.7, 6, 3, 0.05, 'amb'),

@@ -72,6 +72,7 @@ export function create(g: Game): System {
       if (name === 'horn' && o?.pos) return veh.horn(o.pos, o.vol ?? 1);
       if (name === 'door' && o?.pos && !veh.hasDoor(o.pos)) return;
       if (name === 'rooster' && p && amb.scared) return;
+      if (here.id === 'kabul' && /^(hoof|donkey|cow|horse|sheep|goat|hen|rooster|cat)$/.test(name)) return;
       m.play(name, o);
     },
     loop: (name, o) => (name === 'horn' && o?.pos ? veh.hold(o.pos, o.vol ?? 1) : m.loop(name, o)),
@@ -240,6 +241,7 @@ export function create(g: Game): System {
   });
   let street = false;
   music.behind = !here.core;
+  fresh.din = () => amb.city;
   g.on('game:start', () => {
     if (!street) {
       void streetVoices(g);
