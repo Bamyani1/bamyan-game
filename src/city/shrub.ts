@@ -1,6 +1,7 @@
 /** Rose bushes, dark clipped-looking shrubs and Judas trees in bloom, built by rule for hand-built gardens; the map's own plants know none of them. */
 import * as THREE from 'three';
 import type { Game } from '../core/types';
+import { cutCards, twoShapes } from '../world/leaftrial';
 export type ShrubKind = 'rose' | 'bush' | 'judas';
 const KINDS: ShrubKind[] = ['rose', 'bush', 'judas'],
   /** metres up to which the fine form, and any form, is drawn */ NEAR = 26,
@@ -164,7 +165,9 @@ export function shrubs(g: Game, at: [number, number, number, number, ShrubKind][
     last = new THREE.Vector3(1e9, 0, 0),
     sets = KINDS.map((k) => {
       const mine = at.filter((a) => a[4] === k);
-      return { k, mine, m: [true, false].map((f) => new THREE.InstancedMesh(shrubShape(k, f), mat, Math.max(1, mine.length))) };
+      const m = [true, false].map((f) => new THREE.InstancedMesh(shrubShape(k, f), mat, Math.max(1, mine.length)));
+      m.forEach((q, i) => twoShapes('shrubs', [q], cutCards(q.geometry, mat.map!, { least: (l) => 0.38 / (1 + 0.3 * (l + 1)), far: i ? 4 : 2, corners: 8, leaf: (u) => u < 0.76 })));
+      return { k, mine, m };
     });
   g.engine.adoptMaterial(mat);
   group.name = 'shrubs';

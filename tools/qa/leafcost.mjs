@@ -1,0 +1,44 @@
+// TRIAL: what see-through leaves cost, and what cutting their pictures closer saves (src/world/leaftrial.ts). The same page draws the same standing picture with one thing changed, so nothing else can differ.
+// node tools/qa/leafcost.mjs <outdir> <kabul|bamyan> [--build dir] [--spots a,b] [--time] [--pics] [--look: four directions of each spot, small] [--size 1440x812x2]      --time needs a graphics chip and a computer that does nothing else
+import fs from 'fs'; import path from 'path'; import { preview } from 'vite';
+const A = process.argv.slice(2), opt = (k, d) => (A.includes(k) ? A[A.indexOf(k) + 1] : d), has = (k) => A.includes(k), [out, city] = A, time = has('--time'); if (time) process.env.QUIET_OK = '1';
+const { launch, alone } = await import('./browser.mjs'), ROOT = path.resolve(import.meta.dirname, '../..'), dist = path.resolve(ROOT, opt('--build', 'work/leaf-dist')), [w, h, dpr] = opt('--size', time ? '1440x812x2' : '1280x720x1').split('x').map(Number); fs.mkdirSync(out, { recursive: true });
+/** hour, eye x, height, z, direction in degrees (0 = south, 90 = east) */
+const SPOTS = { kabul: { timur: [10, 3985, 2.2, 792, 0], zarnegar: [10, 4112, 2.2, 303, 0], arg: [10, 4425, 2.2, 51, 0], babur: [10, 2461, 2.2, 2340, 0], darulaman: [10, 1190, 2.2, 2745, 0], hill: [10, 2720, 8, 704, 200] }, bamyan: { grove: [10, -300, 2.6, -110, 183], cliffroad: [10, -350, 2.6, -668, 278], foladi: [10, -2875, 2.9, 1725, 300], kakrak: [10, 1612, 2.6, 2496, 348], wild: [10, 560, 2.2, 700, 45], gholghola: [17, 740, 2.4, 690, 135] } }[city];
+Object.assign(SPOTS, JSON.parse(opt('--set', '{}')));
+const names = opt('--spots', Object.keys(SPOTS).join()).split(','), server = await preview({ root: ROOT, logLevel: 'error', build: { outDir: dist }, preview: { port: 5330 + Math.floor(Math.random() * 60), host: 'localhost' } }), url = server.resolvedUrls.local[0]; const free = time ? await alone('leafcost.mjs') : () => {}; let b;
+try {
+  b = await launch(); const p = await (await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr })).newPage(), bad = new Set(); p.on('pageerror', (e) => bad.add(e.message)); p.on('console', (m) => m.type() === 'error' && bad.add(m.text().slice(0, 400)));
+  const s0 = SPOTS[names[0]]; await p.goto(`${url}?qa&t=${s0[0]}&quality=high&city=${city}&off=npcs,vehicles,amir&cam=${s0[1]},${s0[2]},${s0[3]},${s0[1] + 9},2,${s0[3]}`); await p.waitForFunction('window.__ready', null, { timeout: 400000, polling: 500 });
+  await p.evaluate(() => {
+    const g = window.__game, e = g.engine; e.dynamic = false; const leaf = (o) => { for (let q = o; q; q = q.parent) if (/^(trees|pines|shrubs)$/.test(q.name)) return true; return false; };
+    window.__L = {
+      trial: (on) => { for (const k of ['far', 'farshadow', 'bushes', 'pines', 'shrubs']) __leaf(k, on); }, far: (on) => { __leaf('far', on); __leaf('farshadow', on); }, bushes: (on) => __leaf('bushes', on), garden: (on) => { __leaf('pines', on); __leaf('shrubs', on); }, whole: (on) => { __leaf('trees', !on); __leaf('treeshadow', !on); },
+      hide: (f) => { let l = []; return (on) => { if (on) { l = []; g.scene.traverse((o) => { if (o.isMesh && o.visible && f(o)) l.push(o); }); l.forEach((o) => (o.visible = false)); } else l.forEach((o) => (o.visible = true)); }; },
+    };
+    Object.assign(__L, { noleaves: __L.hide((o) => leaf(o)), nofar: __L.hide((o) => /^far_(poplar|round|group)/.test(o.name)), nogarden: __L.hide((o) => { for (let q = o; q; q = q.parent) if (/^(pines|shrubs)$/.test(q.name)) return true; return false; }) });
+    __L.nonear = __L.hide((o) => { for (let q = o; q; q = q.parent) if (q.name === 'trees') return !/^far_/.test(o.name); return false; });
+    const gl = e.renderer.getContext(), px = new Uint8Array(4), end = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    __L.time = (k = 6) => { end(); const a = performance.now(); for (let i = 0; i < k; i++) e.render(0); end(); return (performance.now() - a) / k; };
+  });
+  const go = async (n, turn = 0) => { const [t, x, y, z, a] = SPOTS[n], r = ((a + turn) * Math.PI) / 180; await p.evaluate(([t, x, y, z, r]) => { const g = __game, W = g.world; g.paused = false; g.sky.set(t); g.sky.frozen = true; const X = x + Math.sin(r) * 60, Z = z + Math.cos(r) * 60; __cam.splice(0, 6, x, y, z, X, W.heightAt(x, z) + y - W.heightAt(X, Z), Z); g.player.teleport(x - Math.sin(r) * 4, z - Math.cos(r) * 4); }, [t, x, y, z, r]); await p.waitForTimeout(time ? 4000 : 6000); await p.waitForFunction(() => !window.__valley?.busy, null, { timeout: 120000, polling: 300 }).catch(() => bad.add(n + ' not finished')); await p.waitForTimeout(time ? 2500 : 4000); };
+  const shot = (f) => p.screenshot({ path: path.join(out, f), ...(f.endsWith('.jpg') && { type: 'jpeg', quality: 85 }), timeout: 120000 }), res = {};
+  for (const n of names) {
+    if (has('--look')) { for (const q of [0, 90, 180, 270]) { await go(n, q); await shot(`look-${n}-${q}.jpg`); console.log(n, q); } continue; }
+    await go(n);
+    if (time) {
+      const r = await p.evaluate(async () => { const g = __game, I = g.engine.renderer.info, nap = () => new Promise((r) => setTimeout(r, 0)); g.paused = true; const T = ['trial', 'far', 'bushes', 'garden', 'whole', 'noleaves', 'nofar', 'nonear', 'nogarden'], o = {}, base = []; for (const k of T) { __L[k](true); __L.time(4); __L[k](false); __L.time(2); await nap(); } /* all shaders ready */
+        for (let round = 0; round < 6; round++) for (const k of round & 1 ? T.slice().reverse() : T) { const a = __L.time(); __L[k](true); __L.time(2); const v = __L.time(); __L[k](false); __L.time(2); const c = __L.time(); base.push(a, c); (o[k] ??= []).push((a + c) / 2 - v); await nap(); }
+        const tri = {}; for (const k of [null, 'trial', 'whole']) { if (k) __L[k](true); g.engine.render(0); tri[k ?? 'today'] = [I.render.calls, I.render.triangles]; if (k) __L[k](false); } g.paused = false; base.sort((x, y) => x - y); return { frame: base[base.length >> 1], spread: [base[base.length >> 2], base[(base.length * 3) >> 2]], saves: o, tri, scale: g.engine.scale }; });
+      const mid = (l) => l.slice().sort((x, y) => x - y); res[n] = r; console.log(`\n${n}: ${r.frame.toFixed(1)} ms a picture (middle half ${r.spread.map((v) => v.toFixed(1)).join(' to ')}), calls and triangles ${JSON.stringify(r.tri)}`); for (const [k, l] of Object.entries(r.saves)) { const m = mid(l); console.log(`  ${((m[2] + m[3]) / 2).toFixed(2).padStart(7)} ms saved by ${k.padEnd(9)} (${m[0].toFixed(2)} to ${m[5].toFixed(2)})`); }
+      await shot(`${n}-today.jpg`);
+    }
+    if (has('--pics')) { /* the clock stands, so two pictures differ only in what was switched */
+      const r = await p.evaluate(async () => { const g = __game, e = g.engine, gl = e.renderer.getContext(), W = gl.drawingBufferWidth, H = gl.drawingBufferHeight; g.paused = true; const grab = () => { for (let i = 0; i < 4; i++) e.render(0); const a = new Uint8Array(W * H * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, a); return a; }, jpg = async (a) => { const c = new OffscreenCanvas(W, H), d = new ImageData(W, H); for (let y = 0; y < H; y++) d.data.set(a.subarray((H - 1 - y) * W * 4, (H - y) * W * 4), y * W * 4); for (let i = 3; i < d.data.length; i += 4) d.data[i] = 255; c.getContext('2d').putImageData(d, 0, 0); const b = await c.convertToBlob({ type: 'image/png' }); return new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result.split(',')[1]); f.readAsDataURL(b); }); };
+        const cmp = (a, b) => { let n = 0, big = 0; const m = new Uint8Array(a.length); for (let i = 0; i < a.length; i += 4) { const d = Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2])); if (d > 2) n++; if (d > 24) big++; m[i] = m[i + 1] = m[i + 2] = Math.min(255, d * 6); } return { n: +((n / (a.length / 4)) * 100).toFixed(3), big: +((big / (a.length / 4)) * 100).toFixed(3), m }; };
+        const today = grab(), again = grab(), same = cmp(today, again), o = { 'today twice': [same.n, same.big] }, pic = { today: await jpg(today) }; for (const k of ['trial', 'far', 'bushes', 'garden', 'whole', 'noleaves']) { __L[k](true); const a = grab(), c = cmp(today, a); o[k] = [c.n, c.big]; if (k === 'trial') { pic.trial = await jpg(a); pic.diff = await jpg(c.m); } __L[k](false); } g.paused = false; return { o, pic }; });
+      for (const [k, v] of Object.entries(r.pic)) fs.writeFileSync(path.join(out, `${n}-${k}.png`), Buffer.from(v, 'base64')); console.log(n, 'dots that changed, more than 2 and more than 24 of 255, in %:', JSON.stringify(r.o));
+    }
+  }
+  if (time) fs.writeFileSync(path.join(out, `time-${city}.json`), JSON.stringify(res, null, 1)); if (bad.size) console.log('errors', [...bad].slice(0, 8));
+} finally { await b?.close(); await server.close(); free(); } process.exit(0);

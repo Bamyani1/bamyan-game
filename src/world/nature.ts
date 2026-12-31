@@ -4,6 +4,7 @@ import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferG
 import { RAPIER, G, groups } from '../core/physics';
 import { swept } from './avenue';
 import { createTrees, undergrowth } from './trees';
+import { cutCards, twoShapes } from './leaftrial';
 import { KIND, plots } from './plots';
 import { laid as pavedAt } from './valley/yard';
 import { ditchCells, ditchKey } from './ground';
@@ -1428,7 +1429,10 @@ export function create(g: Game): System {
           r[1].customProgramCacheKey = () => 'bush';
           r[1].userData.adopted = false;
           r[1].userData.snow = true;
-          id.bush.push(add(r[0], r[1], R, 900, true));
+          const k = add(r[0], r[1], R, 900, true),
+            { mesh, cast } = field.kinds[k];
+          twoShapes('bushes', cast ? [mesh, cast] : [mesh], cutCards(r[0], r[1].map!, { least: () => 0.38, far: 3, corners: 8 }));
+          id.bush.push(k);
         }
       await w().stands; // no tree on the way up to the old fort
       const wet = new Set<string>();
