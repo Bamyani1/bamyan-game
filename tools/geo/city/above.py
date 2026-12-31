@@ -46,13 +46,13 @@ def crops(y: Year, low_trees: np.ndarray, lawn: np.ndarray) -> np.ndarray:
     a, ju, d, hi = y.of(3, 4, 5).max(0), np.median(y.of(6, 7), 0), y.of(8, 9).max(0), np.sort(y.green, 0)[-2]; c = np.full(a.shape, 3, F32); c[(a < .5) & (d > .42) & (d > a + .12)] = 1; c[(a > .36) & (ju < a - .2) & (ju < .42)] = 2; c[hi < .34] = 4
     out = y.up(c, 0).round().astype(np.int32); out[low_trees > .16] = 5; out[lawn] = 3; return out
 
-def cover(g: Frame, raw: Path, H: np.ndarray, R: list[dict], W: list[dict], ring: list[np.ndarray], built: np.ndarray, by_hand: list[dict]) -> dict[str, np.ndarray]:
-    """field, road, wet, crop, edge, urban, kind, dir, rnd and colour of the ground on the 2 m grid"""
+def cover(g: Frame, raw: Path, H: np.ndarray, R: list[dict], W: list[dict], ring: list[np.ndarray], built: np.ndarray, by_hand: list[dict], top_field: float = np.inf) -> dict[str, np.ndarray]:
+    """field, road, wet, crop, edge, urban, kind, dir, rnd and colour of the ground on the 2 m grid; top_field: no water reaches higher, what is green there in spring is no field"""
     y = Year(g, raw); every = np.ones(g.shape, bool); rd = line_distance(g, [(r["w"] / 2, r["q"]) for r in R], 14, every); rv = line_distance(g, [(r["w"] / 2, r["p"]) for r in W], 16, every); im = raster(g, ring, 2); hd = edt_near(im); pad = im[::2, ::2] > 0; del im
     tree = g.picture(raw / "canopy.tif", g.xs, g.zs); low = blur(((tree > 1.8) & (tree < 6.5)).astype(F32), 5); wood = blur(tree, .7) > 2.6; top = y.up(np.sort(y.green, 0)[-3], 3); Hb = blur(H, 2.5); slope = np.empty(g.shape, F32)
     for r in strips(g.h): slope[r] = np.hypot(*tilt(Hb, r, C))
     L = [q for q in g.shapes([t for _, t, c in rows(raw / "land_use.parquet", "id, g, class", "g LIKE '%POLYGON%'") if c in LAWN])]; lawn = raster(g, [np.array(p.exterior.coords) for q in L for p in getattr(q, "geoms", [q]) if p.geom_type == "Polygon"]) > 0 if L else np.zeros(g.shape, bool)
-    can = (blur(top, 1) > .3) & (rd > .4) & (rv > .8) & ~pad & (slope < .385) & (raster(g, [np.array(p["q"].exterior.coords) for p in by_hand]) == 0); whole(can, slope); crop = crops(y, low, lawn); july = y.up(sum(y.ground(b) for b in ("red", "green", "blue")) / 3); tone = np.zeros(g.shape, np.int32)
+    can = (blur(top, 1) > .3) & (rd > .4) & (rv > .8) & ~pad & (slope < .385) & (H < top_field) & (raster(g, [np.array(p["q"].exterior.coords) for p in by_hand]) == 0); whole(can, slope); crop = crops(y, low, lawn); july = y.up(sum(y.ground(b) for b in ("red", "green", "blue")) / 3); tone = np.zeros(g.shape, np.int32)
     for k in range(1, 6):
         m = can & (crop == k)
         if m.any(): tone[m] = np.clip(np.rint((july[m] - np.median(july[m])) / max(july[m].std(), 1) * 8), -12, 12)

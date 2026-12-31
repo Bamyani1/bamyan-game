@@ -32,11 +32,16 @@ def far_ground(g: Frame, dem: Dem) -> np.ndarray:
     """far_height.bin of the city, nothing marked yet"""
     v = np.linspace(-FH, FH, FR); h = dem(v, v); say("far ground", h.min().round(), "to", h.max().round(), "m, cut off above", round(float((h > FHI).mean()), 4)); return (np.rint((np.clip(h, FLO, FHI) - FLO) / (FHI - FLO) * 65535).astype("<u2") & 0xFFFE)
 
+def tops(h: np.ndarray) -> np.ndarray:
+    """0 to 1: a hill that stands out of the land around. It is level on top like a street, but the lowest height near by is its slope: taking that made a pit of the summit"""
+    return ss((blur(h, 1.) - blur(h, 6.) - 8) / 8)
+
 def bare(g: Frame, dem: Dem, built: np.ndarray) -> np.ndarray:
     """the radar saw roofs: on flat built-up ground the lowest height near by counts, on slopes the smoothed one"""
     x, z = np.arange(g.x0 - 64, g.xs[-1] + 65, CELL), np.arange(g.z0 - 64, g.zs[-1] + 65, CELL); h = dem(x, z, 3); soft = blur(h, 1.); gz, gx = np.gradient(blur(h, 2.), CELL); s = np.hypot(gx, gz)
     low = blur(minimum_filter(h, 3), 1.4); share = g.at(built, *(v.ravel() for v in np.meshgrid(x, z))).reshape(h.shape); w = ss((share - .05) / .15) * (1 - ss((s - .05) / .10)); say("roofs taken out of the heights: lowered by up to", ((soft - low) * w).max().round(1), "m, mean", ((soft - low) * w).mean().round(2))
-    return stretch(soft + (low - soft) * w, (g.zs - z[0]) / CELL, (g.xs - x[0]) / CELL, 3)
+    up = tops(h); say("hilltops with houses on them keep their height, cells", int((w * up > .5).sum()))
+    return stretch(soft + ((low - soft) * (1 - up) + (blur(h, .5) - soft) * up) * w, (g.zs - z[0]) / CELL, (g.xs - x[0]) / CELL, 3)
 
 def edge(g: Frame, H: np.ndarray, far: object) -> np.ndarray:
     """the ground bent so that it ends on the lines of the far ground, over 150 m; 0 to 1: how far from that edge"""
