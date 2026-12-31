@@ -462,6 +462,15 @@ export class Town {
     }
     return o;
   }
+  /** Yards and what stands about keep off the edge of a hand-built place (x, z pairs). */
+  keepOff(p: number[]) {
+    for (let a = 0, b = p.length - 2; a < p.length; b = a, a += 2) {
+      const dx = p[a] - p[b],
+        dz = p[a + 1] - p[b + 1],
+        l = Math.hypot(dx, dz) || 1;
+      this.res.push({ x: (p[a] + p[b]) / 2, z: (p[a + 1] + p[b + 1]) / 2, ax: dx / l, az: dz / l, hw: l / 2, hd: 0.3 });
+    }
+  }
   /** A tile of the valleys: what a village has, nothing of the bazaar. placed: the houses stand (their id is still the place in the list); poles: sets the power poles. Call bays() afterwards. */
   village(placed: () => void, poles: () => void) {
     this.lines();
