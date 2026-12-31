@@ -185,7 +185,7 @@ export class Fresh {
     if (this.spoke.size > 60) this.spoke.clear();
     this.voiceT = t + 0.9;
     const rate = 0.88 + (Math.abs(h) % 9) * 0.024;
-    if (name.startsWith('warn_')) m.shot(name, shout(d) * k, 0.93 + (Math.abs(h) % 9) * 0.0175, true, p.x, p.y + 1.5, p.z, d + 1, 0, dull(d) * (METAL.test(name) ? 2.2 : 1));
+    if (name.startsWith('warn_')) m.shot(name, shout(d) * k, 0.93 + (Math.abs(h) % 9) * 0.0175, true, p.x, p.y + 1.5, p.z, d + 1, 0, Math.min(20000, dull(d) * (METAL.test(name) ? 2.2 : 1)));
     else m.shot(name, carry(d, 1.75 * k, 0.4), rate, true, p.x, p.y + 1.5, p.z, d + 1, 0, m.air(d, 14));
   }
   reset() {
