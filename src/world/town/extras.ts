@@ -3,7 +3,7 @@ import { K, L, TILE, hex, mound, noise3, pick, rng, type Daylight, type MB, type
 import { METALS, PIPE, fill, item, openSack, sack, wallGrid, reveal, type Op } from './house';
 import { barrel, bench, bulb, crate, cup, cylinder, samovar, signBoard, takht, teapot, tyre } from './shop';
 import type { Misc, Pole } from './layout';
-import { SIGN_V, TRADES, Town } from './layout';
+import { railing, SIGN_V, TRADES, Town } from './layout';
 import { G } from './rooms/atlas';
 import { CAL, FRUIT, LAND, openBag, pic } from './rooms/kit';
 import { daylight, type Open } from './rooms/daylight';
@@ -691,8 +691,7 @@ function bridge(m: MB, o: Misc, T: Town, lod: number) {
   const w = o.a!,
     l = o.b!,
     h = l / 2,
-    s = w / 2,
-    cut = o.cut ?? [0, 0, 0, 0];
+    s = w / 2;
   m.mat(L.CONCRETE, [245, 240, 230]);
   m.box(-s, -0.45, -h, s, -0.06, h, 63 - 4);
   {
@@ -720,16 +719,15 @@ function bridge(m: MB, o: Misc, T: Town, lod: number) {
   m.mat(L.CONCRETE, [245, 240, 230]);
   for (const x of [-1, 1]) {
     const a = x < 0 ? -s : s - 0.35,
-      z0 = -h + cut[x + 1],
-      z1 = h - cut[x + 2];
-    if (z1 - z0 > 0.6) m.box(a, -0.06, z0, a + 0.35, 0.2, z1);
+      R = railing(l, o, x);
+    for (const [z0, z1] of R) m.box(a, -0.06, z0, a + 0.35, 0.2, z1);
   }
   for (const x of [-s + 1, 0, s - 1]) m.box(x - 0.2, -1.1, -h, x + 0.2, -0.45, h, 63 - 4);
   for (const e of [-1, 1]) {
     m.mat(L.STONE).weather(o.y - 3, 1e9);
     m.box(-s - 0.3, -5, e > 0 ? h - 0.6 : -h - 0.6, s + 0.3, -0.46, e > 0 ? h + 0.6 : -h + 0.6);
     for (const x of [-1, 1]) {
-      if (cut[x + 1 + (e > 0 ? 1 : 0)]) continue;
+      /* nothing stands at the corner where a road joins */ if (!railing(l, o, x).some(([a, b]) => (e > 0 ? b > h - 0.1 : a < 0.1 - h))) continue;
       m.push()
         .move(x * s, 0, e * h)
         .ry(x * e * 0.5);
@@ -793,22 +791,21 @@ function bridge(m: MB, o: Misc, T: Town, lod: number) {
     m.mat(L.STONE).box(-s + 0.3, -7, -0.55, s - 0.3, -1.1, 0.55);
   }
   for (const v of [-1, 1]) {
-    const x = v * (s - 0.17),
-      z0 = -h + cut[v + 1],
-      z1 = h - cut[v + 2];
-    if (z1 - z0 < 0.6) continue;
-    const n = Math.max(1, Math.round((z1 - z0) / 2.5));
-    m.mat(L.CONCRETE, [250, 245, 235]);
-    for (let i = 0; i <= n; i++) {
-      const z = z0 + 0.15 + ((z1 - z0 - 0.3) * i) / n;
-      m.mat(L.CONCRETE, i % 2 ? [250, 245, 235] : [190, 70, 55]).box(x - 0.09, 0.2, z - 0.09, x + 0.09, 1.1, z + 0.09);
+    const x = v * (s - 0.17);
+    for (const [z0, z1] of railing(l, o, v)) {
+      const n = Math.max(1, Math.round((z1 - z0) / 2.5));
+      m.mat(L.CONCRETE, [250, 245, 235]);
+      for (let i = 0; i <= n; i++) {
+        const z = z0 + 0.15 + ((z1 - z0 - 0.3) * i) / n;
+        m.mat(L.CONCRETE, i % 2 ? [250, 245, 235] : [190, 70, 55]).box(x - 0.09, 0.2, z - 0.09, x + 0.09, 1.1, z + 0.09);
+      }
+      m.mat(L.METAL, w > 12 ? [232, 230, 222] : [120, 150, 170]);
+      if (lod) {
+        m.box(x - 0.03, 0.55, z0, x + 0.03, 0.98, z1);
+        continue;
+      }
+      for (const y of [0.5, 0.78, 1.02]) m.rod(x, y, z0, x, y, z1, 0.032, 7);
     }
-    m.mat(L.METAL, w > 12 ? [232, 230, 222] : [120, 150, 170]);
-    if (lod) {
-      m.box(x - 0.03, 0.55, z0, x + 0.03, 0.98, z1);
-      continue;
-    }
-    for (const y of [0.5, 0.78, 1.02]) m.rod(x, y, z0, x, y, z1, 0.032, 7);
   }
 }
 /** Building shell with an open front; returns with the frame at the front line, floor level. */

@@ -8,6 +8,7 @@ import { Free, type Save } from './free';
 import { blank, mendSave } from './save';
 import { carried, tend } from './sangar/pieces/mend';
 import { wayBack } from '../core/lost';
+import { keepTown } from '../ui/front';
 import { arrived, here, travel, type CityId, type Mode, type Spot as CitySpot, type Trip } from '../city';
 import { Journey } from './journey';
 import { freeSpot, lamp, onRoad, outside, phone, relic, sack, spot, vec } from './kit';
@@ -424,7 +425,8 @@ class Missions implements MissionsApi {
     this.run = null;
     g.ui.reset();
     if (P.vehicle) g.vehicles.exit();
-    const h = spot(g, 'home');
+    this.crowd(false);
+    /* a city of tiles alone has no home: he waits where one arrives */ const h = here.core ? spot(g, 'home') : { ...here.start, y: undefined };
     if (P.state === 'dead' || P.health < P.maxHealth) P.respawn(h.x, h.z, h.yaw);
     P.carry(null);
     void P.play(null);
@@ -801,6 +803,7 @@ class Missions implements MissionsApi {
     const g = this.g;
     g.ui.reset();
     this.busy = false;
+    /* Play in the title means this city next time */ keepTown(here.id);
     /* the same view and steps as in Sangar's missions; the old missions keep theirs, see go() */ next.use(g, true);
     g.sky.rate = 0.5;
     if (!here.core) {

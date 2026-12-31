@@ -5,6 +5,7 @@ import { gate, house, wall } from './house';
 import { unit } from './shop';
 import { misc, pole } from './extras';
 import { cover } from './street/cover';
+import { along, walk } from './street/walk';
 import { lane } from './street/sarai';
 import { tent } from './street/tents';
 import { faces } from './faces';
@@ -36,6 +37,10 @@ export function build(m: MB, T: Town, lod: number, cx: number, cz: number, span:
         m.cast = 2;
         m.world();
       };
+      if (lod < 2 && c.walks) {
+        const turn = along(c.walks);
+        for (const w of c.walks) safe(() => walk(m, w, T.m.tile!.x, T.m.tile!.z, turn));
+      }
       for (const h of c.houses) safe(() => house(m, h, T, lod));
       for (const w of c.walls) if (lod < 2 || w.k !== 4) safe(() => wall(m, w, T, lod));
       for (const g of c.gates) if (lod < 2) safe(() => gate(m, g, lod));

@@ -3,13 +3,15 @@ import { build } from '../town/build';
 import { houseFlues, plan } from '../town/house';
 import { tileShops } from '../town/rooms/plan';
 import { siteFires, siteFlues } from '../town/extras';
-import { NC, Town, type House, type Pole } from '../town/layout';
+import { CS, NC, Town, type House, type Pole } from '../town/layout';
 import { MB, type Geo } from '../town/mb';
 import { sort, type Cut } from '../town/order';
 import type { Building, Road, WorldJson } from '../world';
 import { inside, within } from './byhand';
 import { HALF, N, STEP, TILE, bare, edgeOf, inCore, middleOf, tileAt, tileKey, type ValleyJson } from './format';
 import { use } from '../../city';
+import { layWalk, RISE, topsOf } from './walk';
+import { stairs } from './stairs';
 import { CELLS, FIRST, WRAP, wrap, type CellOut, type Edge, type In, type LayoutOut, type TileIn } from './village.types';
 /** How far past its middle a tile looks for roads. */ const REACH = HALF + 24,
   IN = TILE / 2;
@@ -277,6 +279,8 @@ function lay(d: TileIn) {
     },
     tile: { x: X, z: Z, roads: roadsAt(side.roads, null, X, Z), rivers: riversAt(side.rivers, null, X, Z) },
   });
+  const walk = [...layWalk(d.walk, T.ground, RISE), ...stairs(T.m.j.roads, T.ground)];
+  if (walk.length) T.tops = topsOf(walk);
   // Every thing is built by one tile: a yard with its house, all else by the spot where it stands. What the others build goes to the first cell of the grid, which is thrown away.
   const kin = new Map<House, House>(),
     mineAt = (x: number, z: number) => owner(x + X, z + Z) === me,
@@ -332,6 +336,11 @@ function lay(d: TileIn) {
     for (const h of O.hulls.slice(H.col![1], T.houses[q + 1]?.col![1])) far.add(h);
     dark.add(`${H.cx + H.fx * 4},${H.cz + H.fz * 4}`);
   });
+  for (const g of walk) {
+    const x = ((g.cell & 15) + 0.5) * CS - IN,
+      z = ((g.cell >> 4) + 0.5) * CS - IN;
+    (cellAt.call(T, x, z).walks ??= []).push(g);
+  }
   T.shops = T.shops.filter((u) => mine(u.of!));
   T.stalls = T.stalls.filter((u) => mine(u.of!));
   const shops = tileShops(T, X, Z);
@@ -400,6 +409,7 @@ function lay(d: TileIn) {
     stats: { ...O.stats, own: houses, ms: Math.round(performance.now() - t0) },
   };
   if (shops.length) out.shops = shops;
+  if (T.tops) out.tops = T.tops;
   const tables = [...O.cells.values()].flatMap((C) => C.misc.filter((m) => m.t === 'tent').flatMap((m) => [m.x + X, m.y, m.z + Z, m.yaw]));
   if (tables.length) out.tables = new Float32Array(tables);
   if (O.halls.length) out.halls = O.halls.map((H) => ({ ...H, x: H.x + X, z: H.z + Z, door: [H.door[0] + X, H.door[1], H.door[2] + Z] }));
