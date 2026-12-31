@@ -1,4 +1,6 @@
 /** Boards with real names. No picture for each name: signs_city.ts draws every letter once in each pair of colours, and a board lays them side by side. Runs in the worker; the page only takes the measures from here. */
+import { floorsOf, isTall } from '../yards/hotel';
+import { outOf } from './facade';
 import type { Unit } from '../layout';
 import { L, SIGN_ROWS, type MB, type RGB } from '../mb';
 import type { Business } from './commerce';
@@ -162,5 +164,9 @@ export function topOf(u: Unit) {
   const oh = openOf(u),
     q = (u.s * 37) % 1,
     top = u.of ? u.of.y + u.of.h - u.fy : u.h1;
-  return oh + (u.biz!.gate ? 0.03 : 0.1) + (top < 4.4 ? 0.85 + q * 0.25 : Math.min(0.92, Math.max(0.62, u.h1 + 0.22 - oh)));
+  const y = oh + (u.biz!.gate ? 0.03 : 0.1);
+  if (top < 4.4) return y + 0.85 + q * 0.25;
+  let h = Math.min(0.92, Math.max(0.62, u.h1 + 0.22 - oh));
+  /* balconies above: the board ends under their floor */ if (u.of && outOf(u.of) > 0.4) h = Math.max(0.42, Math.min(h, u.of.y + u.of.h / (isTall(u.of) ? floorsOf(u.of) : 2) - 0.16 - u.fy - y));
+  return y + h;
 }

@@ -4,6 +4,7 @@ import type { House } from '../layout';
 import { L, type MB } from '../mb';
 import { floorsOf, isTall } from '../yards/hotel';
 import { board, topOf } from './board';
+import { outOf } from './facade';
 import type { Business } from './commerce';
 export interface Sign {
   /** wall, middle along it, floor (0: over the door), width */ e: number;
@@ -13,10 +14,10 @@ export interface Sign {
   b: Omit<Business, 'step'>;
   /** the big one of a market, a mall or a hotel */ big?: boolean;
 }
-/** How far the front above the shops stands out from the wall. */ const OUT = 0.19;
 export function boards(m: MB, H: House, E: Edge[], lod: number) {
   const n = isTall(H) ? floorsOf(H) : H.h > 5 ? 2 : 1,
     fh = H.h / n,
+    OUT = outOf(H) + 0.02,
     top = H.y + H.h;
   m.seed = (H.s * 255) | 1;
   for (const s of H.boards!) {

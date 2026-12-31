@@ -110,6 +110,7 @@ export function clearLight(l: Light, L: ByHand[] | undefined) {
       if (share(L, [...at(-a, -b), ...at(a, -b), ...at(a, b), ...at(-a, b)]) < MOST) keep.push(e);
     }
     if (keep.length * 7 === H.length) continue;
+    if (t.roofs) t.roofs = Int16Array.from(keep, (e) => t.roofs![e / 7]);
     t.houses = new Int16Array(keep.length * 7);
     keep.forEach((e, q) => t.houses.set(H.subarray(e, e + 7), q * 7));
   }
