@@ -1,6 +1,7 @@
 /** Boards with real names. No picture for each name: signs_city.ts draws every letter once in each pair of colours, and a board lays them side by side. Runs in the worker; the page only takes the measures from here. */
 import { floorsOf, isTall } from '../yards/hotel';
 import { outOf } from './facade';
+import { FA_LINE, FA_ROWS, halvesFa, lay, longFa } from './dari';
 import type { Unit } from '../layout';
 import { L, SIGN_ROWS, type MB, type RGB } from '../mb';
 import type { Business } from './commerce';
@@ -22,15 +23,16 @@ export const PAIRS: [string, string][] = [
   ['#1f8583', '#f4f6ee'],
   ['#f2c62c', '#b01a18'],
 ];
-export const FACES = 4,
+export const FACES = 3,
   /** height of one line of letters in the picture, its first empty stretch, room round a letter */ STRIP = 64,
   EM = 63,
   BLANK = 40,
   PAD = 6,
-  /** first row of pictures of goods, sixteen in a row */ PICS = (PAIRS.length * FACES) / 2,
+  /** first row of pictures of goods, sixteen in a row */ PICS = Math.ceil((PAIRS.length * FACES) / 2),
   PIC = 128,
   WIDE = 2048,
-  TALL = SIGN_ROWS * 128;
+  TALL = SIGN_ROWS * 128,
+  /** upper edge of the Dari letters, below the pictures of goods; they end above the shelves of rooms/atlas.ts */ FA_TOP = (PICS + Math.ceil(Object.keys(KINDS).length / 16)) * 128;
 /** Letters with their widths in thousandths of an em; every face is drawn to these. */
 const W: Record<string, number> = {};
 const put = (s: string, w: number[]) => [...s].forEach((c, i) => (W[c] = w[i]));
@@ -73,6 +75,18 @@ export function letters(m: MB, s: string, cx: number, y: number, h: number, w: n
     x += (g?.[1] ?? (SPACE * EM) / 1000) * k;
   }
 }
+/** One line of Dari in a strip h metres high, round cx, never wider than w. */
+export function lettersFa(m: MB, s: string, cx: number, y: number, h: number, w: number, z: number, pair: number) {
+  const n = longFa(s),
+    k = Math.min(h / FA_LINE, w / n),
+    x = cx - (n * k) / 2,
+    a = (FA_LINE / 2 - 1) * k,
+    top = FA_TOP + pair * FA_ROWS * FA_LINE;
+  lay(s, (x0, x1, row, at) => {
+    const v = top + row * FA_LINE;
+    m.face(x + x0 * k, y - a, x + x1 * k, y + a, z, at / WIDE, (v + FA_LINE - 1) / TALL, (at + x1 - x0) / WIDE, (v + 1) / TALL);
+  });
+}
 /** A plain piece of a board. */
 const flat = (m: MB, x0: number, y0: number, x1: number, y1: number, z: number, pair: number, face = 0) => {
   const v = strip(pair, face);
@@ -110,7 +124,7 @@ const FRAME: RGB[] = [
   [96, 94, 90],
   [196, 194, 186],
 ];
-/** A board facing +z. The name is above; the lower line holds the trade today and is the place of the Dari name (Business.dari), which nothing draws yet: joined letters need strips of their own in signs_city.ts. lod 0 near, 1 middle, 2 far; glow: lit from inside at night. */
+/** A board facing +z. The name is above and the trade below it; where the Dari name is known (Business.dari), it stands big above and the English one below. lod 0 near, 1 middle, 2 far; glow: lit from inside at night. */
 export function board(m: MB, b: Omit<Business, 'step'>, x0: number, y0: number, x1: number, y1: number, z: number, lod: number, s: number, glow = 0) {
   const w = x1 - x0,
     h = y1 - y0,
@@ -143,9 +157,15 @@ export function board(m: MB, b: Omit<Business, 'step'>, x0: number, y0: number, 
       rows = one ? [name] : halves(name),
       /* share of the height: one line, two, and the small one below */ H = rows.length > 1 ? (line ? 0.24 : 0.3) : line ? 0.38 : 0.44,
       Y = rows.length > 1 ? (line ? [0.77, 0.45] : [0.72, 0.29]) : [line ? 0.65 : 0.5];
+    if (b.dari) {
+      const two = longFa(b.dari) * h * 0.6 > W * FA_LINE * 1.35 && b.dari.includes(' ');
+      (two ? halvesFa(b.dari) : [b.dari]).forEach((t, i) => lettersFa(m, t, cx, y0 + h * (two ? 0.78 - i * 0.35 : 0.65), h * (two ? 0.35 : 0.62), W, z + e * 1.6, p));
+      letters(m, name, cx, y0 + h * (two ? 0.14 : 0.18), h * (two ? 0.15 : 0.19), W, z + e * 1.6, p, face === 1 ? 0 : face);
+    } else {
     if (line && q > 0.62 && w > 1.5) flat(m, x0 + (a0 > x0 + side * 0.9 && side ? side : 0), y0, side && !both && q <= 0.5 ? x1 - side : x1, y0 + h * 0.3, z + e * 0.6, p, face);
     rows.forEach((t, i) => letters(m, t, cx, y0 + h * Y[i], h * H, W, z + e * 1.6, p, face));
     if (line && (!lod || h > 1)) letters(m, line, cx, y0 + h * 0.18, h * 0.16, W, z + e * 1.6, p, 0);
+    }
   }
   m.weather();
   m.glow = g;
