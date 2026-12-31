@@ -1,6 +1,5 @@
 import type { Person } from '../../../../actors/person';
 import type { V3, VoiceSet, VoiceWay } from '../../../../core/types';
-import { SPOKEN } from '../../../../combat/calls_spoken';
 import type { Run } from '../../../run';
 import type { Man } from '../../guards';
 import { V } from '../../noise';
@@ -93,7 +92,6 @@ export const voices = (m: Run): VoiceSet => ({
   base: m.g.assets.base + 'audio/voice/s01/',
   lines: [
     ...Object.entries(SCRIPT).map(([k, l]) => [l.who, l.text, k, l.way] as [string, string, string, VoiceWay]),
-    ...SPOKEN.map((l) => ['*', ...l] as [string, string, string, VoiceWay]),
   ],
   from: (file, who) => {
     const q = file in SCRIPT ? speaker(m, file as No) : null;
