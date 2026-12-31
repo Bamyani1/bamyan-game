@@ -1,6 +1,6 @@
 """Tar or earth, by the colour of the 1 m picture; writes surf into <city>_roads.json (sby: colour). Earth is warmer and lighter than tar. Run it after combine.py.
 Main streets read as earth though the picture shows grey tar are put right. Side streets nobody tagged are tar if they are clearly grey: of the tagged ones that pass,
-none is earth (of 9.9 km) and 9 in 10 km are tar, the rest concrete. What stays open may still be paved.
+none is earth (of 7.5 km) and 9 in 10 km are tar, the rest concrete. What stays open may still be paved.
 usage: grey.py <city> <folder with the pictures, one for each game tile>   (needs numpy, Pillow)"""
 import gzip, json, math, sys
 from collections import defaultdict
@@ -29,15 +29,15 @@ def main(name, pics):
     for s in D["stretches"]:
         c = s["cls"].replace("_link", "")
         if str(s["way"]) not in W: continue
-        if c in SIDE and s.get("surf") is None: sides[s["way"]].append(s)
+        if c in SIDE and s.get("surf") is None and s["src"] == "m": sides[s["way"]].append(s)
         if c not in MAIN or s.get("surf") != "unpaved": continue
         v = look(s)
         if len(v) and warmth(v) < WARM: s["surf"], s["sby"] = "paved", "colour"; n += 1
         else: left += 1
     grey = 0
     for L in sides.values():
-        v = np.concatenate([look(s) for s in L]); v = v[v.mean(1) > LIT]
-        if len(v) < 25 or warmth(v) >= -WARM or np.median(v.mean(1)) >= PALE: continue
+        v = np.concatenate([look(s) for s in L]); whole = len(v); v = v[v.mean(1) > LIT]
+        if len(v) < max(25, whole / 4) or warmth(v) >= -WARM or np.median(v.mean(1)) >= PALE: continue
         grey += sum(s["b"] - s["a"] for s in L)
         for s in L: s["surf"], s["sby"] = "paved", "colour"
     rows = f.read_text().split("\n"); S = D["stretches"]; no = len(rows) - 2 - len(S)
