@@ -3,12 +3,13 @@ import * as THREE from 'three';
 import type { Game, System } from '../../../../core/types';
 import { off } from '../../../../world/valley/byhand';
 import { pines } from '../../../pine';
+import { shrubs } from '../../../shrub';
 import { paint } from '../khishti/art';
 import { look } from '../khishti/look';
 import type { Lod, Mesh } from '../khishti/mesh';
 import { KIT, PAINT } from './art';
-import { basin, BAYS, fence, solid, things } from './park';
-import { AT, ground, HALL, PINES, POND, toOwn, toWorld, WALLS, YAW } from './plan';
+import { basin, BAYS, fence, pavers, PAVING, solid, things } from './park';
+import { AT, court, ground, HALL, PINES, POND, SHRUBS, toOwn, toWorld, WALLS, YAW } from './plan';
 import { tomb } from './shape';
 /** One piece with forms of its own: metres to it from a place, metres at which the plainer forms take over. */
 interface Part {
@@ -22,6 +23,7 @@ const line =
     Math.min(...BAYS[side].filter((_, i) => i % 4 === 0).map(({ p }) => Math.hypot(p[0] - x, p[1] - z)));
 export const PARTS: Part[] = [
   { form: tomb, far: (x, z) => off(WALLS, x, z), reach: [60, 240] },
+  { form: pavers, far: (x, z) => Math.max(0, off(WALLS, x, z) - 8), reach: [30, 110] },
   { form: basin, far: (x, z) => Math.max(0, Math.hypot(x - POND.x, z - POND.z) - 20), reach: [50, 180] },
   { form: things, far: (x, z) => Math.max(0, Math.hypot(x - 4070, z - 310) - 110), reach: [12, 160] },
   ...BAYS.map((_, i): Part => ({ form: fence(i), far: line(i), reach: [38, 170] })),
@@ -39,7 +41,8 @@ export function create(g: Game): System {
   const group = new THREE.Group(),
     forms: THREE.Mesh[][] = [],
     now = PARTS.map(() => -1);
-  let trees: ReturnType<typeof pines> | null = null;
+  let trees: ReturnType<typeof pines> | null = null,
+    green: ReturnType<typeof shrubs> | null = null;
   /* nothing grows in the basin */ g.world.clear.push([POND.x, POND.z, POND.r]);
   group.name = 'zarnegar';
   group.position.set(AT.x, AT.y, AT.z);
@@ -53,7 +56,8 @@ export function create(g: Game): System {
           ([0, 1, 2] as Lod[]).map((lod) => {
             const m = new THREE.Mesh(form(lod).geometry(), mat);
             m.name = `zarnegar ${form.name} ${lod}`;
-            m.castShadow = m.receiveShadow = true;
+            m.castShadow = form !== pavers;
+            m.receiveShadow = true;
             m.visible = false;
             if (!i) m.rotation.y = YAW;
             group.add(m);
@@ -69,10 +73,11 @@ export function create(g: Game): System {
       for (const m of [forms[0][2], hard]) g.physics.trimesh(m);
       hard.removeFromParent();
       trees = pines(g, PINES);
-      g.scene.add(trees.group);
+      green = shrubs(g, SHRUBS.map(([x, y, z, h]) => [x, y, z, h, 'bush']));
+      g.scene.add(trees.group, green.group);
       g.world.floors.push((x, z, y) => {
         if (Math.abs(x - AT.x) > 20 || Math.abs(z - AT.z) > 20) return null;
-        const h = floor(...toOwn(x, z));
+        const h = floor(...toOwn(x, z)) ?? (court(x, z) > 1.2 ? PAVING : null);
         return h === null || AT.y + h > y + 1.3 ? null : AT.y + h;
       });
       const spot = (name: string, x: number, z: number, yaw: number) => g.world.setAnchor(name, x, z, yaw, ground(x, z));
@@ -83,6 +88,7 @@ export function create(g: Game): System {
     update() {
       if (!trees) return;
       trees.update();
+      green?.update();
       const c = g.camera.position,
         up = Math.max(0, c.y - AT.y - 15);
       PARTS.forEach(({ far, reach }, i) => {

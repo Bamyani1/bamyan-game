@@ -79,9 +79,11 @@ export class Physics {
       v[i * 3 + 2] = t.z;
     }
     const idx = geo.index ? new Uint32Array(geo.index.array) : Uint32Array.from({ length: p.count }, (_, i) => i);
-    return this.world.createCollider(
-      RAPIER.ColliderDesc.trimesh(v, idx, RAPIER.TriMeshFlags.FIX_INTERNAL_EDGES).setFriction(0.9).setCollisionGroups(groups(G.STATIC, 0xffff)),
-    );
+    return this.world.createCollider(this.meshDesc(v, idx));
+  }
+  /** Ground or walls as they are drawn, points in the world. */
+  meshDesc(v: Float32Array, idx: Uint32Array) {
+    return RAPIER.ColliderDesc.trimesh(v, idx, RAPIER.TriMeshFlags.FIX_INTERNAL_EDGES).setFriction(0.9).setCollisionGroups(groups(G.STATIC, 0xffff));
   }
   staticBox(x: number, y: number, z: number, hx: number, hy: number, hz: number, yaw = 0) {
     return this.world.createCollider(this.boxDesc(x, y, z, hx, hy, hz, yaw));

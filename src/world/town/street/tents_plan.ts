@@ -16,7 +16,7 @@ export function tents(T: Town, X: number, Z: number) {
         mz = (p[q + 2] + p[q + 5]) / 2,
         u = hash(mx + X, mz + Z, 1),
         v = hash(mx + X, mz + Z, 2),
-        o = (v - 0.5) * 1.3,
+        /* a wide street without cars has its sellers along both sides */ o = (v - 0.5) * 1.3 + (R[i].w > 10 ? (q & 1 ? 1 : -1) * (R[i].w / 2 - 1.6) : 0),
         x = mx - (dz / l) * o,
         z = mz + (dx / l) * o,
         y = T.height(x, z),

@@ -1,3 +1,4 @@
+import { guns } from '../core/later';
 import * as THREE from 'three';
 import type { Camera } from '../actors/camera';
 import type { Hero } from '../actors/player';
@@ -149,6 +150,7 @@ export class Shooter implements Cross {
     if (w) {
       w.spare = Math.min(w.gun.spare * 2, w.spare + (o.spare ?? w.gun.spare));
     } else {
+      /* in free play they may still be on their way */ await guns.need();
       const gun = GUNS[id],
         m = await gunModel(this.g, id);
       w = {
