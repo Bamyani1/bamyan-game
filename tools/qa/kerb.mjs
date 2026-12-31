@@ -13,9 +13,10 @@ try {
       if (!q.vehicle) q.camera.yaw = Math.atan2(c[0] - q.position.x, c[1] - q.position.z);
       const { x, y, z } = q.position; out.push([+x.toFixed(2), +z.toFixed(2), +(y - w.heightAt(x, z)).toFixed(3), +(y - w.floorAt(x, z, y + 0.5)).toFixed(3)]); await new Promise((r) => setTimeout(r, 50));
     }
-    g.input.sim('KeyW', false); return { out, left: +Math.hypot(c[0] - q.position.x, c[1] - q.position.z).toFixed(1) };
+    g.input.sim('KeyW', false); const P = q.position, by = (g.vehicles.list ?? []).map((v) => [v.look, +(v.position.x - P.x).toFixed(1), +(v.position.z - P.z).toFixed(1)]).filter((v) => Math.hypot(v[1], v[2]) < 6);
+    return { why: { state: q.state, car: !!q.vehicle, at: [+P.x.toFixed(1), +P.z.toFixed(1)], by }, out, left: +Math.hypot(c[0] - q.position.x, c[1] - q.position.z).toFixed(1) };
   }, [a, c, ms]);
-  const say = (r) => ({ left: r.left, over: [Math.min(...r.out.map((o) => o[2])), Math.max(...r.out.map((o) => o[2]))], floor: [Math.min(...r.out.map((o) => o[3])), Math.max(...r.out.map((o) => o[3]))], n: r.out.length });
+  const say = (r) => ({ left: r.left, ...(r.left > 1.5 && r.why), over: [Math.min(...r.out.map((o) => o[2])), Math.max(...r.out.map((o) => o[2]))], floor: [Math.min(...r.out.map((o) => o[3])), Math.max(...r.out.map((o) => o[3]))], n: r.out.length });
   for (const [n, a, c] of [['street to pavement', [4190, 1143], [4192, 1157]], ['pavement to street', [4192, 1157], [4190, 1143]]]) {
     await ready(a[0], a[1], Math.atan2(c[0] - a[0], c[1] - a[1])); const r = await go(a, c, 14000), s = say(r);
     ok(n, s.left < 1.5 && s.over[1] > 0.08 && s.over[1] < 0.5 && s.floor[0] > -0.08 && s.floor[1] < 0.25, s);
