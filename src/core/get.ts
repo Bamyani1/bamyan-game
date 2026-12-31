@@ -1,17 +1,19 @@
 /** Every file of the game comes in through here, in the page and in its helpers. The build packs files (tools/pack), this unpacks them: what is not packed goes through as it is, so `npm run dev` needs no packing. It counts the bytes for the loading screen too. */
 const PAGE = typeof document !== 'undefined',
   line = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('salsal-load');
-/** bytes that have arrived, and files asked for */ export const got = { bytes: 0, files: [] as string[] };
+/** bytes that have arrived, files asked for, files on their way, and one that is asked for again because its line broke */ export const got = { bytes: 0, files: [] as string[], open: 0, again: '' };
 if (PAGE) (window as unknown as { __got: typeof got }).__got = got; /* for tools/qa/download.mjs */
-type Word = { n: number; file?: string };
-const count = (n: number, file?: string) => {
-  if (!PAGE) return line?.postMessage({ n, file } satisfies Word);
+type Word = { n: number; file?: string; open?: number; again?: string };
+const count = (n: number, file?: string, open = 0, again?: string) => {
+  if (!PAGE) return line?.postMessage({ n, file, open, again } satisfies Word);
   got.bytes += n;
+  got.open += open;
+  if (again !== undefined) got.again = again;
   if (file) got.files.push(file);
 };
 if (PAGE && line)
   line.onmessage = (e: MessageEvent<Word>) => {
-    count(e.data.n, e.data.file);
+    count(e.data.n, e.data.file, e.data.open, e.data.again);
   };
 const nap = (ms: number) => new Promise((f) => setTimeout(f, ms));
 async function read(r: Response) {
@@ -92,18 +94,34 @@ const kind = (name: string, r: Response) => {
     m = /\.(avif|webp|png|jpe?g)($|\?)/.exec(name);
   return m && !said.startsWith('text/') ? 'image/' + m[1].replace('jpg', 'jpeg') : said;
 };
-/** Like fetch, but the answer comes when the whole file is there. A line that breaks is tried again three times. */
+/** ms before a file is asked for again */ const WAIT = [600, 1800, 5400, 8000, 8000];
+/** Like fetch, but the answer comes when the whole file is there. A line that breaks, or a server that has no time, is tried again for half a minute; the loading screen says so (`got.again`). After that the error has `net` set. */
 export async function get(url: string | URL): Promise<Response> {
   const name = String(url);
-  for (let n = 0; ; n++)
-    try {
-      const r = await fetch(name);
-      if (!r.ok || !r.body) return r;
-      const b = await read(r);
-      count(0, name);
-      return new Response(await open(b), { status: r.status, headers: { 'content-type': kind(name, r) } });
-    } catch (e) {
-      if (n > 2) throw e;
-      await nap(600 * 3 ** n);
+  count(0, undefined, 1);
+  try {
+    for (let n = 0; ; n++) {
+      try {
+        const r = await fetch(name);
+        if (r.ok && r.body) {
+          const b = await read(r);
+          count(0, name, 0, n ? '' : undefined);
+          return new Response(await open(b), { status: r.status, headers: { 'content-type': kind(name, r) } });
+        }
+        if ((r.status < 500 && r.status !== 429) || n >= WAIT.length) {
+          if (n) count(0, undefined, 0, '');
+          return r;
+        }
+      } catch (e) {
+        if (n >= WAIT.length) {
+          /* given up: whoever asked says what is missing, or does without */ count(0, undefined, 0, '');
+          throw Object.assign(new Error(`${name.split('/').pop()} did not arrive`), { net: true, cause: e });
+        }
+      }
+      count(0, undefined, 0, name);
+      await nap(WAIT[n]);
     }
+  } finally {
+    count(0, undefined, -1);
+  }
 }
