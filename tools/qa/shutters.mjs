@@ -35,8 +35,10 @@ try {
           F.open = function (f, t = g.sky.time) {
             return t >= f.hours[0] && t < f.hours[1];
           };
+        g.sky.frozen = false;
         const t0 = g.sky.time;
         await wait(secs * 1000);
+        g.sky.frozen = true;
         F.shut = shut;
         F.open = open;
         const l = [...n].sort((a, b) => b[1] - a[1]);
