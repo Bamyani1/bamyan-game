@@ -37,7 +37,7 @@ function iwan(w: Wall, h: Hole, a0: number, a1: number, y1: number, art: number,
   }
   /* field() draws a plain arch from the street on; this one stays deep there */ const lod = m.lod;
   m.lod = 0;
-  w.field(a0, a1, h.y, y1, [{ ...h, back: VAULT, point: POINT, look: { ao: 0.5 } }], art);
+  w.field(a0, a1, h.y, y1, [{ ...h, back: VAULT, sharp: POINT, look: { ao: 0.5 } }], art);
   m.lod = lod;
   const mid = h.y + (h.top - h.y) * 0.44,
     rows = m.lod ? [] : [h.c - h.w * 0.99, h.c + h.w * 0.99];
@@ -67,7 +67,7 @@ function wing(w: Wall, s: 1 | -1) {
   for (const [p, q, x0, x1] of [[5.6, 7.45, 6.23, 7.19], [12.25, HALF, 12.45, 13.2]]) {
     const [s0, s1] = span(p, q),
       [t0, t1] = span(x0, x1),
-      h: Hole = { c: (t0 + t1) / 2, w: (t1 - t0) / 2, y: FLOOR + 0.15, spring: 5.75, top: 6.36, point: POINT };
+      h: Hole = { c: (t0 + t1) / 2, w: (t1 - t0) / 2, y: FLOOR + 0.15, spring: 5.75, top: 6.36, sharp: POINT };
     w.rect(s0, s1, FLOOR, 7.36, 0, SCROLL);
     if (!fine) continue;
     w.fill(h, 0.03, PANEL);
@@ -83,7 +83,7 @@ function wing(w: Wall, s: 1 | -1) {
   if (fine) for (const [x0, x1, y0, y1] of [[f0, f0 + 0.07, FLOOR, 7.36], [f1 - 0.07, f1, FLOOR, 7.36], [i0 - 0.08, i0, FLOOR, 6.62], [i1, i1 + 0.08, FLOOR, 6.62], [i0, i1, 6.54, 6.62]]) w.rect(x0, x1, y0, y1, 0.07, STONE, { tint: EDGE });
   const h: Hole = { c, w: 1.42, y: FLOOR, spring: 4.7, top: 6.12, deep: 1.25 };
   iwan(w, h, i0, i1, 6.55, CREAM, { c, w: 0.72, top: 3.35 });
-  rim(w, { ...h, point: POINT }, 0.2, 0.1, GLAZE, 2.55);
+  rim(w, { ...h, sharp: POINT }, 0.2, 0.1, GLAZE, 2.55);
   if (fine) for (const e of [-1, 1]) w.slab(c + e * 1.55 - 0.14, c + e * 1.55 + 0.14, FLOOR, 2.55, 0, 0.13, STONE, { tint: EDGE });
 }
 const OVAL = Array.from({ length: 12 }, (_, i) => [0.5 + 0.5 * Math.cos((i / 12) * 6.2832), 0.5 + 0.5 * Math.sin((i / 12) * 6.2832)]).flat();
@@ -106,7 +106,7 @@ function portal(m: Mesh) {
   if (fine) w.rect(1.17, 2 * z - 1.17, 7.5, 7.58, 0.05, STONE, { tint: 0x57909c });
   const h: Hole = { c: z, w: 1.48, y: FLOOR, spring: 5.12, top: 6.93, deep: 1.9 };
   iwan(w, h, 1.25, 2 * z - 1.25, 7.58, TURQ, { c: z, w: 0.95, top: 3.65 });
-  rim(w, { ...h, point: POINT }, 0.24, 0.12, GLAZE, 2.56);
+  rim(w, { ...h, sharp: POINT }, 0.24, 0.12, GLAZE, 2.56);
   if (fine) {
     for (const e of [-1, 1]) {
       w.slab(z + e * 1.63 - 0.16, z + e * 1.63 + 0.16, FLOOR, 2.56, 0, 0.16, STONE, { tint: EDGE });
@@ -160,14 +160,14 @@ function side(w: Wall) {
   const holes: Hole[] = [];
   for (const c of [6.1, L - 3.1])
     for (const [d, r, top, spring] of [[0, 0.72, 5.2, 4.3], [-2.05, 0.42, 5, 4.5], [2.05, 0.42, 5, 4.5]])
-      if (c + d + r < L - 0.6) holes.push({ c: turn(c + d), w: r, y: 2.3, spring, top, deep: d ? 0.12 : 0.35, back: d ? GREY : WINDOW, look: d ? { tint: 0x9a9aa2 } : {}, point: POINT });
+      if (c + d + r < L - 0.6) holes.push({ c: turn(c + d), w: r, y: 2.3, spring, top, deep: d ? 0.12 : 0.35, back: d ? GREY : WINDOW, look: d ? { tint: 0x9a9aa2 } : {}, sharp: POINT });
   w.field(0, L, 2.2, 5.45, holes, GREY);
   if (fine) {
     for (const h of holes) rim(w, h, 0.1, 0.06, EDGE);
     for (const c of [6.1, L - 3.1]) for (const d of [-2.95, -1.2, 1.2, 2.95]) if (c + d > 0.8 && c + d < L - 0.6) w.slab(c + d - 0.11, c + d + 0.11, 2.2, 5.45, 0, 0.1, STONE, { tint: 0xb9b3a6 });
   }
   w.rect(0, L, 5.45, 5.55, 0.06, STONE, { tint: 0xb9b3a6 });
-  w.field(0, L, 5.55, 7.36, [6.1, L - 3.1].flatMap((c) => [-1, 0, 1].map((d) => ({ c: c + d, w: 0.26, y: 5.75, spring: 6.4, top: 6.72, deep: 0.2, point: POINT }))), GREY);
+  w.field(0, L, 5.55, 7.36, [6.1, L - 3.1].flatMap((c) => [-1, 0, 1].map((d) => ({ c: c + d, w: 0.26, y: 5.75, spring: 6.4, top: 6.72, deep: 0.2, sharp: POINT }))), GREY);
   crown(w, 0, L);
 }
 /** Foot and steps of cream stone. */
@@ -302,7 +302,7 @@ export function shrine(lod: Lod) {
   side(north);
   const back = new Wall(m, X, H, X, -H);
   back.rect(0, 2 * H, FLOOR, 2.2, 0.05, MARBLE, { tint: 0x8f8f92 });
-  back.field(0, 2 * H, 2.2, 7.36, [4, 9.2, 13.5, 17.8, 23].map((c) => ({ c, w: 0.8, y: 2.6, spring: 4.6, top: 5.6, deep: 0.15, back: GREY, look: { tint: 0x9a9aa2 }, point: POINT })), GREY);
+  back.field(0, 2 * H, 2.2, 7.36, [4, 9.2, 13.5, 17.8, 23].map((c) => ({ c, w: 0.8, y: 2.6, spring: 4.6, top: 5.6, deep: 0.15, back: GREY, look: { tint: 0x9a9aa2 }, sharp: POINT })), GREY);
   crown(back, 0, 2 * H);
   const r = WALL - 0.4;
   m.lie([[0, r, -H], [0, r, H], [X, r, H], [X, r, -H]], STONE, { tint: 0x9a917f });

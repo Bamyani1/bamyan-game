@@ -5,14 +5,14 @@ import { pigeons, type V3 } from '../../../pigeons';
 import { look } from '../khishti/look';
 import type { Lod } from '../khishti/mesh';
 import { inside } from '../../../../world/valley/byhand';
-import { pictures, ROUGH } from './art';
+import { ART, pictures, ROUGH } from './art';
 import { AT, DEEP, FLOOR, ground, HALF, HALL, PEN, PORTAL, RING } from './plan';
 import { shrine } from './shape';
 import { yard } from './yard';
 /** Metres from the eye at which the next plainer form takes over. */
 const REACH = [70, 300];
 export const PARTS: ((lod: Lod) => ReturnType<typeof shrine>)[] = [shrine, yard];
-export const material = async () => look(await pictures(), 'sakhi', ROUGH);
+export const material = async () => look(await pictures(), { name: 'sakhi', rough: ROUGH, glass: [ART.WINDOW, ART.PANE], smooth: ART.DOME });
 const EDGE = RING.flatMap((q) => [q.x, q.z]);
 /** Height one stands on in the city's metres, null outside. */
 function floor(x: number, z: number) {

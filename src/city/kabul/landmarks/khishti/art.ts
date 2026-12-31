@@ -219,11 +219,11 @@ const PAINT: ((g: Pen) => void)[] = [
   },
 ];
 /** All pictures as one stack; between two of them the page gets a turn. */
-export async function paint(list = PAINT) {
-  const d = new Uint8Array(S * S * 4 * list.length),
+export async function paint(PICTURES = PAINT) {
+  const d = new Uint8Array(S * S * 4 * PICTURES.length),
     c = new OffscreenCanvas(S, S),
     g = c.getContext('2d', { willReadFrequently: true })!;
-  for (const [i, f] of list.entries()) {
+  for (const [i, f] of PICTURES.entries()) {
     g.clearRect(0, 0, S, S);
     f(g);
     const row = S * 4,
@@ -231,5 +231,5 @@ export async function paint(list = PAINT) {
     /* v runs up the wall */ for (let y = 0; y < S; y++) d.set(px.subarray(y * row, y * row + row), i * S * row + (S - 1 - y) * row);
     await new Promise((r) => setTimeout(r));
   }
-  return arrayTex(d, S, list.length, true);
+  return arrayTex(d, S, PICTURES.length, true);
 }

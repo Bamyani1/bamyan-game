@@ -34,11 +34,10 @@ export class Mesh {
   private k: number[] = [];
   private c: number[] = [];
   private i: number[] = [];
-  /** metres: how much wall a picture covers; high: metres of its height where it is laid as a band. Another sight brings its own. */
   constructor(
     public lod: Lod,
-    readonly metres = METRES,
-    readonly high: Record<number, number> = HIGH,
+    /** metres of wall under each picture */ readonly metres = METRES,
+    /** metres of its height where it is laid as a band */ readonly high: Record<number, number> = HIGH,
   ) {}
   v(p: V, n: V, u: number, w: number, art: number, o: Look = {}) {
     const c = o.tint ?? 0xffffff;
@@ -137,11 +136,11 @@ export interface Hole {
   top: number;
   deep?: number;
   back?: number;
+  /** 0 round, 1 two straight slopes; 0.14 without a word */ sharp?: number;
   look?: Look;
-  /** how much of its rise is straight, 0 (round) to 1; 0.14 is flat and slightly pointed */ point?: number;
 }
-/** Height of an arch over its spring, s from -1 to 1. */
-const bow = (s: number, k = 0.14) => (1 - k) * Math.sqrt(Math.max(0, 1 - s * s)) + k * (1 - Math.abs(s));
+/** Height of a flat, slightly pointed arch over its spring, s from -1 to 1. */
+export const bow = (s: number, k = 0.14) => (1 - k) * Math.sqrt(Math.max(0, 1 - s * s)) + k * (1 - Math.abs(s));
 export class Wall {
   readonly len: number;
   private dx: number;
@@ -188,7 +187,7 @@ export class Wall {
   curve(h: Hole, seg: number) {
     return Array.from({ length: seg + 1 }, (_, i) => {
       const s = -Math.cos((i / seg) * Math.PI);
-      return [h.c + h.w * s, h.spring + (h.top - h.spring) * bow(s, h.point)] as const;
+      return [h.c + h.w * s, h.spring + (h.top - h.spring) * bow(s, h.sharp)] as const;
     });
   }
   /** What fills an arch at depth d. */
@@ -206,7 +205,7 @@ export class Wall {
   /** A field of wall with arched openings side by side. Over the street and beyond they are only drawn on it. */
   field(a0: number, a1: number, y0: number, y1: number, holes: Hole[], art = ART.ASHLAR, o: Look = {}) {
     const { m } = this,
-      e = m.metres[art],
+      e = this.m.metres[art],
       uv = (q: [number, number][]) => q.flatMap((p) => [p[0] / e, p[1] / e]),
       put = (q: [number, number][]) =>
         m.poly(

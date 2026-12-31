@@ -240,7 +240,7 @@ function gate(m: Mesh, w: Wall, y: number) {
     h = GATE.half,
     T = 0.5,
     fine = m.lod < 2,
-    hole: Hole = { c: 0, w: h, y: 0, spring: 0, top: 0, point: 0.42 };
+    hole: Hole = { c: 0, w: h, y: 0, spring: 0, top: 0, sharp: 0.42 };
   for (const back of [false, true]) {
     const p = w.at(back ? c - h - 0.9 : c + h + 0.9, 0, back ? 0.1 : -T),
       q = w.at(back ? c + h + 0.9 : c - h - 0.9, 0, back ? 0.1 : -T),
@@ -292,7 +292,7 @@ function hall(m: Mesh) {
     const s = w.len / n,
       holes: Hole[] = [];
     w.rect(0, w.len, y - 2.5, y, 0, STONE, { tint: 0x62a88c });
-    for (let i = 0; i < n; i++) holes.push({ c: (i + 0.5) * s, w: s * 0.36, y: y + 0.05, spring: y + 1.75, top: y + 3.05, deep: front && i > 4 ? 0.9 : 0.12, back: STONE, look: { tint: front && i > 4 ? 0x2f423d : 0x5cba95 }, point: 0.42 });
+    for (let i = 0; i < n; i++) holes.push({ c: (i + 0.5) * s, w: s * 0.36, y: y + 0.05, spring: y + 1.75, top: y + 3.05, deep: front && i > 4 ? 0.9 : 0.12, back: STONE, look: { tint: front && i > 4 ? 0x2f423d : 0x5cba95 }, sharp: 0.42 });
     w.field(0, w.len, y, y + 3.5, holes, STONE, o);
     w.rect(0, w.len, y + 3.5, y + top - 0.3, 0, STONE, o);
     if (fine) for (const h of holes) rim(w, h, 0.09, 0.05, 0x4fae8a);
