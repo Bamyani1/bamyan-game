@@ -173,6 +173,8 @@ export abstract class Trial extends Act {
     P.heal(100);
     const wait = this.bring();
     if (wait) await run.guard(wait);
+    /* the others may drive any kind */ const cars = g.vehicles.need();
+    if (cars) await run.guard(cars);
     const c = (this.course = this.lay(run));
     this.foes = this.rivals(run, c);
     const m = (this.mount = await run.guard(this.saddle(run, c)));
