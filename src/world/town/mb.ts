@@ -52,6 +52,9 @@ export const L = {
   STRIPE: 49,
   BUFF: 50,
   /** plaster with its windows, for the far form of tall houses: no picture of its own, material.ts draws the windows. u counts bays, v floors. */ FACADE: 60,
+  /** no pictures of their own either: panes of coated glass (one repeat is one pane), and two roofs that show their tint as it is, flat with the grain of concrete or of sheet metal */ GLASS: 61,
+  TOP: 62,
+  TIN: 63,
   SIGN: 100,
 } as const;
 /** Prop models that can stand in for generated goods close by. */
@@ -84,6 +87,8 @@ export const TILE: number[] = [
   2.4, 1.9, 2.4, 1.2, 1.2, 1.1, 2.4, 1.3, 1.7, 3.7, 2, 1, 1, 1, 1, 0.8, 1.4, 1.2, 1.4, 1.4, 1, 1, 1, 0.7, 1.1, 0.8, 1, 1, 0.6, 0.8, 1, 1, 3, 0.8, 0.8, 0.8, 2.4,
   1.7, 1, 0.9, 1, 1, 1, 1, 1.6, 0.9, 0.9, 1, 1, 1.5, 1.3,
 ];
+TILE[L.TOP] = 3.1;
+TILE[L.TIN] = 1.1;
 export type RGB = readonly [number, number, number];
 export const hex = (h: number): RGB => [(h >> 16) & 255, (h >> 8) & 255, h & 255];
 export function rng(seed: number) {

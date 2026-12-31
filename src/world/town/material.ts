@@ -77,8 +77,11 @@ export function townMaterial(t: TownTex, lv: number) {
       .replace(
         '#include <map_fragment>',
         /* glsl */ `
-      vWp=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz; tL=floor(vD.x+.5); if(tL>99.||(vD.z>251.5&&vD.z<253.5)) gSnowK.w=0.; vec3 tint=pow(vC.rgb,vec3(2.2)); vec3 tcol; float fc=0.; vec2 fw=max(fwidth(vU),vec2(1e-4)); bool fac=tL==${L.FACADE}.; if(fac){ tL=${L.PLASTER}.; vec2 q=pane(vU,fw,vec2(.25,.3),vec2(.75,.75)); fc=q.x*q.y; }
+      vWp=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz; tL=floor(vD.x+.5); if(tL>99.||(vD.z>251.5&&vD.z<253.5)) gSnowK.w=0.; vec3 tint=pow(vC.rgb,vec3(2.2)); vec3 tcol; bool plate=tL==${L.TOP}.||tL==${L.TIN}.; if(plate) tL=tL==${L.TIN}.?${L.CORR}.:${L.CONCRETE}.; float fc=0.; vec2 fw=max(fwidth(vU),vec2(1e-4)); bool fac=tL==${L.FACADE}.; if(fac){ tL=${L.PLASTER}.; vec2 q=pane(vU,fw,vec2(.25,.3),vec2(.75,.75)); fc=q.x*q.y; }
       if(tL>99.){ tk=vec4(texture2D(tSign,vU).rgb,0.); tn=vec4(.5,.5,.6,1.); tcol=tk.rgb*max(tint.r,max(tint.g,tint.b)); }
+      else if(tL==${L.GLASS}.){ /* coated glass in thin bars: no pane hangs quite straight, so each throws back another piece of the sky; blinds behind some, light in others */
+        vec2 pq=floor(vU),pf=abs(fract(vU)-.5),pw=fwidth(vU)+.004, li=smoothstep(.475-pw,.475+pw,pf); float ba=max(li.x,li.y)*smoothstep(1.2,.3,max(pw.x,pw.y)), sw=floor(vD.w+.5), h1=th(pq+sw), h2=th(pq*1.7+sw+3.), on=step(.42,h2)*(.3+.7*h1)*(.55+.45*fract(vU.y));
+        tcol=mix(tint*(.62+.38*h1)+vec3(.1,.095,.085)*step(.72,h1)*step(fract(vU.y),.35+h2*.6),vec3(.5),ba); tk=vec4(ba,1.,1.,mix(1.-on,1.,ba)); tn=vec4(vec2(.5)+(vec2(h1,h2)-.5)*.05*(1.-ba),mix(.09,.45,ba),1.); }
       else { vec2 tu=vU; vec2 gx=dFdx(vU),gy=dFdy(vU);
         // sheets: shift every panel by whole ridges so rust never repeats side by side
         if(tL==${L.CORR}.){ float q=floor(vU.x)+floor(vD.w+.5)*7.; tu+=vec2(floor(th(vec2(q,3.))*12.)/12.,th(vec2(q,9.))); }
@@ -95,7 +98,7 @@ export function townMaterial(t: TownTex, lv: number) {
           if(tL==${L.DOORPLANK}.&&min(bt,abs(bt-.357))<.037){ w=w.yx; bd=floor(vU.y*3.)*31.+7.; } /* the battens lie across */
           w.x+=.02*tns(w*vec2(11.,1.6)+bd); float ri=tns(vec2(w.x*170.,w.y*2.3+bd)), fi=mix(.5,tns(vec2(w.x*560.,w.y*11.+bd)),smoothstep(3.,1.5,gd)), sp=smoothstep(.045,.0,abs(tns(vec2(w.x*34.,w.y*1.1+bd))-.5))*smoothstep(.55,.7,tns(vec2(w.x*9.,w.y*1.7+bd+3.)));
           tk.rgb*=1.+k*((ri-.5)*.46+(fi-.5)*.44)-k*sp*.6; tn.xy+=vec2(fi-.5+(ri-.5)*.8,0.)*k*.3; }
-        tcol=tk.rgb*mix(vec3(max(tint.r,max(tint.g,tint.b))),tint,tk.a); }
+        tcol=plate?tint*vec3(.78,.83,.68)*(tL==${L.CORR}.?min(tk.g/.56,1.3):clamp(tk.g/textureLod(tCol,vec3(tu,tL),9.).g,.5,1.5)):tk.rgb*mix(vec3(max(tint.r,max(tint.g,tint.b))),tint,tk.a); }
       if(tL==${L.LEAVES}.){ /* vines and vegetables turn yellow, then fall */ float lh=th(floor(vU*34.)+floor(vWp.xz*3.)); if(lh<gSeason.y*1.02) discard; float lu=dot(tcol,vec3(.3,.6,.1)); tcol=mix(tcol,lu*mix(vec3(2.5,1.7,.3),vec3(2.3,1.1,.3),lh),smoothstep(lh*.5,lh*.5+.5,gSeason.x)*.9); }
       float cd=length(vViewPosition),fr=1.-.7*smoothstep(35.,110.,cd); float along=dot(vWp.xz,vec2(.7,.71)); float mac=tns(vec2(along*.45,vWp.y*.6)+vWp.xz*.13); 
       bool room=vD.z>251.5&&vD.z<253.5; float inl=room&&vD.y<250.5?vD.y/250.:0.; if(vD.y<251.&&!room){ float hb=vD.y/40.; float nz=tns(vec2(along*1.7,vWp.y*2.)); float spl=smoothstep(.95,.05,hb+(nz-.5)*.7); vec3 dirt=vec3(.30,.225,.145); tcol=mix(tcol,tcol*.55+dirt*.32,spl*.75); tcol*=.84+.3*mac; }
@@ -117,14 +120,14 @@ export function townMaterial(t: TownTex, lv: number) {
       diffuseColor.rgb*=tcol;`,
       )
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(tn.z,.06,1.);')
-      .replace('#include <metalnessmap_fragment>', `float metalnessFactor=(tL==${L.METAL}.||tL==${L.CORR}.)?.35*tk.a*smoothstep(.75,.35,tn.z):0.;`)
+      .replace('#include <metalnessmap_fragment>', `float metalnessFactor=tL==${L.GLASS}.?.72*(1.-tk.r):plate?0.:(tL==${L.METAL}.||tL==${L.CORR}.)?.35*tk.a*smoothstep(.75,.35,tn.z):0.;`)
       .replace(
         '#include <normal_fragment_maps>',
         /* glsl */ `if(tL<99.){ vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition); vec2 s0=dFdx(vU),s1=dFdy(vU); vec3 q1p=cross(q1,normal),q0p=cross(normal,q0); vec3 T=q1p*s0.x+q0p*s1.x,B=q1p*s0.y+q0p*s1.y; float dt=max(dot(T,T),dot(B,B)); float sc=dt==0.?0.:inversesqrt(dt); vec2 nn=(tn.xy*2.-1.)*(mudw?tL==${L.BRICKMUD}.?.7:.55:1.15); float nzz=sqrt(max(.15,1.-dot(nn,nn))); normal=normalize(T*(nn.x*sc)+B*(nn.y*sc)+normal*nzz); }`,
       )
       .replace(
         '#include <emissivemap_fragment>',
-        /* glsl */ `{ float g=vC.a; vec3 warm=vec3(1.,.72,.44); float nt=smoothstep(.05,.7,gNight), sd=floor(vD.w+.5); bool win=tL==${L.WINWOOD}.||tL==${L.WINALU}.||tL==${L.WINCASE}.||tL==${L.WINPLAST}.;
+        /* glsl */ `{ float g=vC.a; vec3 warm=vec3(1.,.72,.44); float nt=smoothstep(.05,.7,gNight), sd=floor(vD.w+.5); bool win=tL==${L.WINWOOD}.||tL==${L.WINALU}.||tL==${L.WINCASE}.||tL==${L.WINPLAST}.||tL==${L.GLASS}.;
         if(mod(sd,2.)>.5&&!(vD.z>251.5&&vD.z<253.5)){ /* shops and houses: every shop puts its lamp out at its own hour, and people go to bed */ nt*=smoothstep(0.,.03,(win?${BED[0]}.+${BED[1]}*fract(g*7.3+sd*.37):${closing('sd')})-(win?gHour:gShop)); if(!win&&tL!=${L.EMIT}.) warm=2.7*(fract(sd*.618)<${COOL}?vec3(.86,.93,1.):warm); }
         if(win){ float gl=1.-tk.a; float cur=.55+.45*tns(vU*vec2(5.,2.)+g*40.); totalEmissiveRadiance+=mix(vec3(1.,.55,.22),vec3(.95,.78,.5),step(.82,g))*gl*g*nt*cur*1.25; }
         else if(fac){ /* lamps behind far windows stay single points of light: where windows are smaller than a point, one stands for two, four or more. One in five, as many as one still tells apart from there; each with its own hour */ float ls=exp2(max(0.,ceil(log2(1.4*max(fw.x,fw.y))))); vec2 lu=vU/ls, lq=pane(lu,fw/ls,vec2(.25,.3),vec2(.75,.75)); float h=th(floor(lu)+floor(vD.w+.5)*7.), k=.43+2.8*h; if(h<.2) totalEmissiveRadiance+=mix(vec3(1.,.55,.22),vec3(.95,.78,.5),step(.82,k))*k*lq.x*lq.y*1.6*smoothstep(.05,.7,gNight)*smoothstep(0.,.03,${BED[0]}.+${BED[1]}*fract(k*7.3+sd*.37)-gHour); }

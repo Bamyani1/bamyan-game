@@ -39,6 +39,7 @@ export interface Building {
   n: string;
   /** of a city of tiles: its kind, T01 to T15, height and k are then as looked up */ t?: string;
   /** its rooms lie under domes */ dome?: number;
+  /** colour of its roof, five bits each of red, green and blue */ r?: number;
   /** it stands free, without a yard */ open?: boolean;
 }
 export interface WorldJson {
