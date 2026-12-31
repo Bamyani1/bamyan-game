@@ -29,8 +29,8 @@ export const BAY = 5.455,
 /** The high gate, the lower screens beside it, the hall behind with its dome. */
 export const GATE = { x: 2.97, z: 6.92, top: 12.95, back: 1.8 },
   WING = { x: 1.3, z: 14.13, top: 8.86, back: 0.7 },
-  HALL = { x: 1.7, back: -15.4, z: 7.5, top: 10.15 },
-  DOME = { x: -7.3, r: 7.1, y: 10.1, top: 13.5 };
+  HALL = { x: 1.7, back: -14.9, z: 7.5, top: 10.15 },
+  DOME = { x: -7.3, r: 6.5, y: 10.1, top: 13.5 };
 export const TERRACE = { x: 10.7, z: 118.3 },
   STEPS = { z: 6.1, n: 7, deep: 0.3 };
 /** The park: corners towards the street, drive, squares of paths (x, z, half their sizes), long and cross paths. */

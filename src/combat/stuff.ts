@@ -7,7 +7,7 @@ export const MADE = new Map<number, Stuff>();
 const GROUND: Partial<Record<string, Stuff>> = { water: 'water', asphalt: 'stone', rock: 'stone', gravel: 'stone', wood: 'wood' };
 export function stuffOf(g: Game, c: RAPIER.Collider | null, at: V3, n: V3): Stuff {
   const w = g.world,
-    soil = () => GROUND[w.surfaceAt(at.x, at.z)] ?? 'earth';
+    soil = () => GROUND[w.surfaceAt(at.x, at.z, at.y)] ?? 'earth';
   if (c) {
     const m = MADE.get(c.handle);
     if (m) return m;

@@ -61,7 +61,7 @@ export class Steed {
   nature: Nature = NATURE.even;
   /** metres at which he is heard now */ get loud() {
     const v = abs(this.body.speed);
-    return v < 0.1 || this.jump ? 0 : LOUD[this.g.world.surfaceAt(this.p.x, this.p.z)] * clamp(0.12 + v / 13, 0, 1);
+    return v < 0.1 || this.jump ? 0 : LOUD[this.g.world.surfaceAt(this.p.x, this.p.z, this.p.y)] * clamp(0.12 + v / 13, 0, 1);
   }
   /** strength for a gallop, 0..1 */ wind = 1;
   /** what was seen last before him */ bar: Bar | null = null;
@@ -319,7 +319,7 @@ export class Steed {
       this.jump = null;
       this.bar = null;
       this.look = 0.15;
-      this.g.audio.play(HOOF[this.g.world.surfaceAt(this.p.x, this.p.z)], { pos: this.p, vol: 1, rate: 0.85 });
+      this.g.audio.play(HOOF[this.g.world.surfaceAt(this.p.x, this.p.z, this.p.y)], { pos: this.p, vol: 1, rate: 0.85 });
       this.g.audio.play('snort', { pos: this.p, vol: 0.5 });
       this.landed = 1;
       this.dust(6);
@@ -327,7 +327,7 @@ export class Steed {
   }
   /** 1 as he lands, for the rider and the view */ landed = 0;
   private dust(n: number) {
-    const k = this.g.world.surfaceAt(this.p.x, this.p.z),
+    const k = this.g.world.surfaceAt(this.p.x, this.p.z, this.p.y),
       y = this.body.yaw;
     if (k === 'dirt' || k === 'gravel') this.cloud?.puff(this.p.x - sin(y) * 0.7, this.p.y + 0.05, this.p.z - cos(y) * 0.7, n, 2.4, 0.78);
   }
@@ -456,7 +456,7 @@ export class Steed {
     } else if (this.jump) this.fly(dt);
     else if (abs(b.speed) > 0.01 || abs(b.spin) > 0.01) this.go(dt, 0, b.yaw);
     b.graze =
-      this.mind === 'graze' && d > 2.6 && sin(this.g.time * 0.11 + this.home.x) > -0.55 && this.g.world.surfaceAt(this.p.x, this.p.z) !== 'asphalt' ? 1 : 0;
+      this.mind === 'graze' && d > 2.6 && sin(this.g.time * 0.11 + this.home.x) > -0.55 && this.g.world.surfaceAt(this.p.x, this.p.z, this.p.y) !== 'asphalt' ? 1 : 0;
     b.alert = this.mind === 'come' ? 0.8 : d < 9 ? 0.45 : 0.1;
     b.eye = d < 11 && b.graze === 0 ? _look.copy(P).setY(P.y + 1.4) : null;
     if ((this.neigh -= dt) < 0) {
