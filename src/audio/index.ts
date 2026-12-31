@@ -3,6 +3,7 @@ import { stands } from '../core/later';
 import { next } from '../core/next';
 import type { AudioApi, Game, LoopHandle, Npc, System } from '../core/types';
 import { Action, partOne } from './action';
+import { here } from '../city';
 import { Ambience } from './ambience';
 import { Battle } from './battle';
 import { Chatter } from './chatter';
@@ -238,6 +239,7 @@ export function create(g: Game): System {
     action.reset();
   });
   let street = false;
+  music.behind = !here.core;
   g.on('game:start', () => {
     if (!street) {
       void streetVoices(g);
