@@ -5,6 +5,7 @@ import { World, type Road } from '../world';
 import { folder, ROW } from '../amir/data';
 import { crust } from '../amir/flats';
 import { survey } from '../../ui/survey';
+import { clearTile } from './byhand';
 import { bare, edgeOf, HALF, inflate, middleOf, N, PAD, STEP, TILE, unpack, type TileData, type ValleyJson } from './format';
 import { get } from '../../core/get';
 /** normal: normals and hollows; mac: colour from above; draw: heights as they are drawn, a little lower under the roads; wood: how thick the trees stand, every 4 m; low: half floats every 4 m for the light code; map: the tile as on the survey map; harvest: its sheaves and straw stacks. */
@@ -196,6 +197,7 @@ async function load(i: number, k: number) {
     cx = middleOf(i),
     cz = middleOf(k),
     lime = feet && k >= ROW ? crust(d, feet) : null;
+  clearTile(d, J.byhand);
   if (port) {
     const h = d.h.slice(),
       field = new Uint8Array(S);

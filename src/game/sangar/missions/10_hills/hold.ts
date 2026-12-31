@@ -10,7 +10,7 @@ import type { Run } from '../../../run';
 import { Glow, TONES } from '../../glow';
 import { rack, searchlight } from '../../props';
 import { THEM } from '../../words';
-import { dim, W } from './base';
+import { lamp, W } from './base';
 import { HILLS, on, type P2 } from './places';
 import { put } from './post';
 import { LABEL, LOST } from './words';
@@ -92,7 +92,18 @@ export class Hold {
       pane.geometry.dispose();
       (pane.material as THREE.Material).dispose();
     });
+    const beam = (p: { x: number; z: number }, from: THREE.Vector3) => {
+      from.copy(this.eye);
+      return +this.inside(p);
+    };
+    g.world.shines.add(beam);
+    m.after(() => g.world.shines.delete(beam));
     m.each((dt) => this.tick(dt), true);
+  }
+  /** In the beam. */ private inside(p: { x: number; z: number }) {
+    const dx = p.x - this.eye.x,
+      dz = p.z - this.eye.z;
+    return this.lit && Math.hypot(dx, dz) < REACH && Math.abs(wrap(Math.atan2(dx, dz) - this.yaw)) < HALF * 1.15;
   }
   get left() {
     return this.men.filter((s) => s.alive && !this.ran.has(s)).length;
@@ -179,6 +190,7 @@ export class Hold {
           grenades: k % 4 === 1 ? 1 : 0,
         });
       this.men.push(s);
+      lamp(s, 0.35);
       if (from === SOUTH) this.lead(s, NEAR[i % NEAR.length]);
       g.ui.mark({ id: s.person.id, pos: () => s.position, kind: 'enemy', near: 60 });
       s.onDown = null;
@@ -266,8 +278,7 @@ export class Hold {
       const dx = s.position.x - e.x,
         dz = s.position.z - e.z,
         l = Math.hypot(dx, dz),
-        inside = this.lit && l < REACH && Math.abs(wrap(Math.atan2(dx, dz) - this.yaw)) < HALF * 1.15;
-      dim(s, inside ? 1 : 0.35);
+        inside = this.inside(s.position);
       s.skill = inside ? 0.12 : 0.42;
       if (inside && l < d0) {
         best = s;

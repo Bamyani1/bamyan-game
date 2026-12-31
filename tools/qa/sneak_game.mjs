@@ -118,8 +118,7 @@ async function test(O) {
             a = at(0, walks ? -8 : 0),
             b = at(0, 9),
             across = way === 'past' ? -3 : walks ? 15 : 6;
-          S.lit = guard === 'lamp';
-          S.gloom = 0.75;
+          S.gloom = guard === 'lamp' ? 1 : 0.75;
           await set(way === 'behind' ? at((Math.random() - 0.5) * 2, walks ? -13 : -7) : at(-9, across));
           const k = S.add(
             walks

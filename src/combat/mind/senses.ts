@@ -41,10 +41,12 @@ export class Senses {
     if (!t) this.traces.set(f, (t = { foe: f, sure: 0, sees: false, peep: false, last: -99, since: 0, at: f.position.clone() }));
     return t;
   }
-  /** How far he could see this one in good conditions. */
+  /** How far he can see this one now: by the light on him, through what is in the air, and with the sun in his eyes. */
   range(f: Fighter, awake: boolean) {
-    const lit = clamp(f.lit, 0, 1);
-    return awake ? 75 * (0.32 + 0.68 * lit) * (f.crouching ? 0.85 : 1) : (8 + (this.w.rules.sight - 8) * lit) * (f.crouching ? 0.7 : 1);
+    const lit = clamp(f.lit, 0, 1),
+      A = this.w.air,
+      r = awake ? 75 * (0.32 + 0.68 * lit) * (f.crouching ? 0.85 : 1) : (8 + (this.w.rules.sight - 8) * lit) * (f.crouching ? 0.7 : 1);
+    return Math.min(A.far, r * (1 - 0.45 * A.glare(this.s, f.position)));
   }
   update(dt: number, foes: Fighter[], awake: boolean) {
     this.past += dt;
@@ -105,7 +107,7 @@ export class Senses {
       return;
     }
     /* who walks hears his own feet, not somebody who creeps behind him */ const own = next.on && f.crouching && this.s.moving ? 0.7 : 1,
-      r = steps(f) * own * this.w.rules.quiet(f.position);
+      r = steps(f) * own * this.w.rules.quiet(f.position) * this.w.air.hush(f.position, this.s.position);
     if (r > l) {
       t.sure = Math.max(t.sure, Math.min(0.9, t.sure + (1.2 - l / r) * 0.9 * dt));
       t.at.copy(f.position);

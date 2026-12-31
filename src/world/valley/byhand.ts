@@ -1,0 +1,118 @@
+/** Places somebody builds by hand in a city of tiles (city/<id>/byhand.ts): inside their outlines the map's own houses, walls, trees, poles and lamps are left out, near and far. Pure: workers use it too. */
+import { middleOf, type TileData, type ValleyJson } from './format';
+import type { Light } from './light';
+export interface ByHand {
+  id: string;
+  /** outline as x, z pairs in the city's metres */ p: number[];
+  /** people may walk in there, as in a court; else they keep out as of a house */ walk?: boolean;
+}
+export const inside = (p: number[], x: number, z: number) => {
+  let c = false;
+  for (let a = 0, b = p.length - 2; a < p.length; b = a, a += 2)
+    if (p[a + 1] > z !== p[b + 1] > z && x < ((p[b] - p[a]) * (z - p[a + 1])) / (p[b + 1] - p[a + 1]) + p[a]) c = !c;
+  return c;
+};
+export const within = (L: ByHand[] | undefined, x: number, z: number) => !!L?.some((o) => inside(o.p, x, z));
+/** How much of a footprint (x, z pairs) lies in the outlines, 0 to 1, felt at 7 by 7 points of it. */
+function share(L: ByHand[], p: number[]) {
+  let x0 = 1e9,
+    x1 = -1e9,
+    z0 = 1e9,
+    z1 = -1e9,
+    n = 0,
+    hit = 0;
+  for (let q = 0; q < p.length; q += 2) {
+    x0 = Math.min(x0, p[q]);
+    x1 = Math.max(x1, p[q]);
+    z0 = Math.min(z0, p[q + 1]);
+    z1 = Math.max(z1, p[q + 1]);
+  }
+  const near = L.filter((o) => {
+    const X = o.p.filter((_, q) => !(q & 1)),
+      Z = o.p.filter((_, q) => q & 1);
+    return Math.min(...X) < x1 && Math.max(...X) > x0 && Math.min(...Z) < z1 && Math.max(...Z) > z0;
+  });
+  if (!near.length) return 0;
+  for (let a = 0.5; a < 7; a++)
+    for (let b = 0.5; b < 7; b++) {
+      const x = x0 + ((x1 - x0) * a) / 7,
+        z = z0 + ((z1 - z0) * b) / 7;
+      if (!inside(p, x, z)) continue;
+      n++;
+      if (within(near, x, z)) hit++;
+    }
+  return n ? hit / n : 0;
+}
+/** A house goes when a sixth of it or more would stand in the hand-built place. */
+const MOST = 1 / 6;
+/** The list of the city: walls end where an outline begins. */
+export function clearList(v: ValleyJson) {
+  const L = v.byhand;
+  if (!L) return;
+  v.walls = v.walls.flatMap((w) => {
+    const out: typeof v.walls = [];
+    let run: number[] = [],
+      cut = false;
+    const end = () => {
+      if (run.length > 2) out.push({ ...w, p: run });
+      run = [];
+    };
+    for (let q = 0; q + 3 < w.p.length; q += 2) {
+      const [a, b, c, d] = w.p.slice(q, q + 4),
+        n = Math.max(1, Math.round(Math.hypot(c - a, d - b))),
+        at = (s: number) => [a + ((c - a) * s) / n, b + ((d - b) * s) / n];
+      let on = false;
+      for (let s = 0; s < n; s++) {
+        if (within(L, ...(at(s + 0.5) as [number, number]))) {
+          end();
+          cut = true;
+          on = false;
+          continue;
+        }
+        if (!run.length) run.push(...at(s));
+        /* straight on: the end moves, no point is added */ if (on) run.splice(-2, 2);
+        run.push(...at(s + 1));
+        on = true;
+      }
+    }
+    end();
+    return cut ? out : [w];
+  });
+}
+/** A tile as it was read. */
+export function clearTile(d: TileData, L: ByHand[] | undefined) {
+  if (!L) return;
+  const free = (b: TileData['own'][number]) => share(L, b.p) < MOST;
+  d.own = d.own.filter(free);
+  d.near = d.near.filter(free);
+  const T = d.trees,
+    keep: number[] = [];
+  for (let e = 0; e < T.length; e += 6) if (!within(L, T[e], T[e + 2])) keep.push(e);
+  if (keep.length * 6 === T.length) return;
+  d.trees = new Float32Array(keep.length * 6);
+  keep.forEach((e, q) => d.trees.set(T.subarray(e, e + 6), q * 6));
+}
+/** The light layer: its boxes far away, and its trees, which go down like those of clearTrees. */
+export function clearLight(l: Light, L: ByHand[] | undefined) {
+  if (!L) return;
+  for (const t of l.tiles.values()) {
+    const H = t.houses,
+      X = middleOf(t.i),
+      Z = middleOf(t.k),
+      keep: number[] = [];
+    for (let e = 0; e < H.length; e += 7) {
+      const th = (H[e + 4] / 1e4) * Math.PI * 2,
+        C = Math.cos(th) / 16,
+        S = Math.sin(th) / 16,
+        at = (u: number, v: number) => [X + H[e] / 16 + u * C - v * S, Z + H[e + 1] / 16 + u * S + v * C],
+        a = H[e + 2],
+        b = H[e + 3];
+      if (share(L, [...at(-a, -b), ...at(a, -b), ...at(a, b), ...at(-a, b)]) < MOST) keep.push(e);
+    }
+    if (keep.length * 7 === H.length) continue;
+    t.houses = new Int16Array(keep.length * 7);
+    keep.forEach((e, q) => t.houses.set(H.subarray(e, e + 7), q * 7));
+  }
+  const T = l.trees;
+  for (let e = 0; e < T.length; e += 6) if (within(L, T[e], T[e + 2])) T[e + 1] = -500;
+}
