@@ -42,21 +42,19 @@ export const LINES: Record<string, L[]> = {
     ['Where are you going?', 'کجا می‌روی؟'],
   ],
 };
-const last = new Map<string, number>();
-let lastText = '';
-/** A line for a role; never the one that was just spoken. */
+/** When a text was last heard in the street, in ms, whoever said it. */
+export const heard = new Map<string, number>();
+const AGAIN = 110e3;
+/** A line for a role; one that was not heard lately, else the one heard longest ago. */
 export function pickLine(role: string): L {
   const child = role === 'boy' || role === 'girl',
-    own = LINES[child ? 'boy' : role] ?? [];
-  const pool = role === 'any' || !own.length || (Math.random() < 0.25 && !child) ? LINES.any : own;
-  for (let t = 0; t < 12; t++) {
-    const i = Math.floor(Math.random() * pool.length);
-    if (pool[i][0] !== lastText && last.get(role) !== i) {
-      last.set(role, i);
-      lastText = pool[i][0];
-      return pool[i];
-    }
-  }
-  return pool.find((l) => l[0] !== lastText)!;
+    own = LINES[child ? 'boy' : role] ?? [],
+    pool = role === 'any' || !own.length || (Math.random() < 0.25 && !child) ? LINES.any : own,
+    now = performance.now(),
+    ago = (l: L) => now - (heard.get(l[0]) ?? -AGAIN),
+    fresh = pool.filter((l) => ago(l) >= AGAIN),
+    l = fresh.length ? fresh[Math.floor(Math.random() * fresh.length)] : pool.reduce((a, b) => (ago(b) > ago(a) ? b : a));
+  heard.set(l[0], now);
+  return l;
 }
 export const WHO: Record<string, string> = { any: 'Passer-by', shop: 'Shopkeeper', farm: 'Farmer', boy: 'Boy', girl: 'Girl', woman: 'Woman', herd: 'Shepherd' };

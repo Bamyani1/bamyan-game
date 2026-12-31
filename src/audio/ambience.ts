@@ -571,7 +571,7 @@ export class Ambience {
     if (lake) this.lakes.update(e, x, z, blow, out);
     else if (this.wasLake) this.lakes.stop();
     this.wasLake = lake;
-    this.flock(e, x, z, out, hush);
+    if (here.id !== 'kabul') this.flock(e, x, z, out, hush);
     // Loops at fixed places. In a town under the Dark Army no music plays and no child is out.
     for (const k of this.spots) {
       const d = Math.hypot(k.x - x, k.z - z),
@@ -762,9 +762,10 @@ export class Ambience {
       dawn = hours(H, 4.6, 8.6),
       eve = hours(H, 17, 20),
       morning = hours(H, 5.8, 9.2, 0.6),
-      wet = p.bd < 55 || this.ditch.on;
+      wet = p.bd < 55 || this.ditch.on,
+      /** beasts, hens and field work: none in Kabul, only birds and a few dogs at night */ farm = here.id !== 'kabul';
     // animals are fetched when they are due; what is close, or comes often, before that
-    if (day > 0.3 && field > 0.45) this.want('spade');
+    if (farm && day > 0.3 && field > 0.45) this.want('spade');
     if (p.market > 0.2) this.want('coins', 'dishes', 'hammer', 'snips', 'sheet', 'shutter_roll');
     if (calm > 0.4) {
       if (day > 0.3 && this.due('bird', e, (5 - 3 * hours(H, 5.5, 9)) * (1 + 2 * p.cold))) {
@@ -824,15 +825,15 @@ export class Ambience {
         m.shot('owl', out, 1, true, o.x, w.heightAt(o.x, o.z) + 14, o.z);
         if (--o.n) this.next.owl = 3.4 + rnd() * 1.4;
       }
-      if (p.cold < 0.35 && wet && this.due('frog', e, night > 0.3 || eve > 0.5 ? 2.2 : 22)) this.far('frog', 8, 28, (0.6 + 0.4 * night) * out, 0.1);
-      if (this.due('herd', e, eve > 0.5 ? 18 : 38) && day > 0.4 && field > 0.2 && urban < 0.6 && p.cold < 0.7) this.far('sheep', 45, 130, out);
-      if (day > 0.3 && field > 0.1 && p.cold < 0.7 && this.due('cow', e, 75 - 45 * (eve + morning))) this.far('cow', 40, 180, out);
-      if (p.cold < 0.7 && day > 0.4 && field > 0.2 && this.due('horse', e, 130)) this.far('horse', 50, 180, out);
-      if (day > 0.6 && (lanes > 0.3 || (field > 0.3 && urban > 0.08)) && this.due('hen', e, 9)) this.far('hen', 7, 30, out, 0.4);
-      if (lanes > 0.3 && (eve > 0.3 || night > 0.5) && this.due('cat', e, 60)) this.far('cat', 7, 30, out, 1.2);
+      if (farm && p.cold < 0.35 && wet && this.due('frog', e, night > 0.3 || eve > 0.5 ? 2.2 : 22)) this.far('frog', 8, 28, (0.6 + 0.4 * night) * out, 0.1);
+      if (farm && this.due('herd', e, eve > 0.5 ? 18 : 38) && day > 0.4 && field > 0.2 && urban < 0.6 && p.cold < 0.7) this.far('sheep', 45, 130, out);
+      if (farm && day > 0.3 && field > 0.1 && p.cold < 0.7 && this.due('cow', e, 75 - 45 * (eve + morning))) this.far('cow', 40, 180, out);
+      if (farm && p.cold < 0.7 && day > 0.4 && field > 0.2 && this.due('horse', e, 130)) this.far('horse', 50, 180, out);
+      if (farm && day > 0.6 && (lanes > 0.3 || (field > 0.3 && urban > 0.08)) && this.due('hen', e, 9)) this.far('hen', 7, 30, out, 0.4);
+      if (farm && lanes > 0.3 && (eve > 0.3 || night > 0.5) && this.due('cat', e, 60)) this.far('cat', 7, 30, out, 1.2);
     }
     // Dogs: one starts, and at night others answer from across the valley.
-    if (this.due('dog', e, night > 0.5 ? 20 : 60) && rnd() < live) {
+    if ((farm || night > 0.5) && this.due('dog', e, night > 0.5 ? (farm ? 20 : 34) : 60) && rnd() < live) {
       const a = rnd() * 6.2832,
         d = 90 + rnd() * 170;
       this.at('dog', a, d, 0.9 * out, 1.5);
@@ -841,11 +842,11 @@ export class Ambience {
         if (rnd() < 0.5) this.at('dog', a - 1 - rnd(), 200 + rnd() * 140, 0.9 * out, 1.5, 6 + rnd() * 3);
       }
     }
-    if (this.due('rooster', e, 14 + 60 * (1 - dawn)) && !this.scared && H > 4 && H < 17 && rnd() < live) {
+    if (farm && this.due('rooster', e, 14 + 60 * (1 - dawn)) && !this.scared && H > 4 && H < 17 && rnd() < live) {
       this.far('rooster', 60, 200, 0.9 * out);
       if (dawn > 0.5 && rnd() < 0.6) this.far('rooster', 90, 240, 0.8 * out, 1.5, 3 + rnd() * 3);
     }
-    if (this.due('donkey', e, 170) && day > 0.4 && rnd() < live) this.far('donkey', 90, 260, out);
+    if (farm && this.due('donkey', e, 170) && day > 0.4 && rnd() < live) this.far('donkey', 90, 260, out);
     // Lanes: doors, a broom in the morning.
     if (lanes > 0.35 && H > 5.5 && H < 21.5 && this.due('door', e, 22)) this.far('door_creak', 8, 30, out, 1.2);
     if (lanes > 0.35 && morning > 0.5 && !p.rain && this.due('broom', e, 26)) {
@@ -876,7 +877,7 @@ export class Ambience {
       this.move('handcart', x - dir * 16, z + (rnd() - 0.5) * 10, 0.4, dir * (1.1 + rnd() * 0.5), 0, 22, 0.55, 3);
     }
     // Fields: a few strokes of the spade.
-    if (field > 0.45 && urban < 0.3 && !p.rain && p.cold < 0.5 && hours(H, 6.5, 11.3) + hours(H, 14.5, 18.5) > 0.6 && this.due('spade', e, 24)) {
+    if (farm && field > 0.45 && urban < 0.3 && !p.rain && p.cold < 0.5 && hours(H, 6.5, 11.3) + hours(H, 14.5, 18.5) > 0.6 && this.due('spade', e, 24)) {
       const a = rnd() * 6.2832,
         d = 14 + rnd() * 35;
       for (let i = 0, n = 2 + ((rnd() * 4) | 0); i < n; i++) this.at('spade', a, d, out, 0.3, i * (1.5 + rnd() * 0.3));
