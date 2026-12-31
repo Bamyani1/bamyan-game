@@ -11,6 +11,7 @@ import { inside, within } from './byhand';
 import { HALF, N, STEP, TILE, bare, edgeOf, inCore, middleOf, tileAt, tileKey, type ValleyJson } from './format';
 import { use } from '../../city';
 import { layWalk, RISE, topsOf } from './walk';
+import { stairs } from './stairs';
 import { CELLS, FIRST, WRAP, wrap, type CellOut, type Edge, type In, type LayoutOut, type TileIn } from './village.types';
 /** How far past its middle a tile looks for roads. */ const REACH = HALF + 24,
   IN = TILE / 2;
@@ -278,7 +279,7 @@ function lay(d: TileIn) {
     },
     tile: { x: X, z: Z, roads: roadsAt(side.roads, null, X, Z), rivers: riversAt(side.rivers, null, X, Z) },
   });
-  const walk = layWalk(d.walk, T.ground, RISE);
+  const walk = [...layWalk(d.walk, T.ground, RISE), ...stairs(T.m.j.roads, T.ground)];
   if (walk.length) T.tops = topsOf(walk);
   // Every thing is built by one tile: a yard with its house, all else by the spot where it stands. What the others build goes to the first cell of the grid, which is thrown away.
   const kin = new Map<House, House>(),

@@ -88,9 +88,8 @@ export function topsOf(L: Laid[]): Tops {
   const tops = L.filter((g) => g.kind !== FACE && g.kind !== TAR),
     v = new Float32Array(tops.reduce((s, g) => s + g.v.length, 0)),
     n = tops.reduce((s, g) => s + g.f.length, 0),
-    ix = new Uint32Array(n),
     start = new Uint32Array(65537),
-    sq = new Int32Array(n / 3),
+    /** squares and triangles in turn */ sq: number[] = [],
     all = new Uint32Array(n);
   let a = 0,
     b = 0;
@@ -99,11 +98,26 @@ export function topsOf(L: Laid[]): Tops {
     for (const q of g.f) all[b++] = a + q;
     a += g.v.length / 3;
   }
-  const mid = (t: number, c: number) => (v[all[t * 3] * 3 + c] + v[all[t * 3 + 1] * 3 + c] + v[all[t * 3 + 2] * 3 + c]) / 3;
-  for (let t = 0; t < sq.length; t++) start[(sq[t] = Math.max(0, square(mid(t, 0), mid(t, 2)))) + 1] += 3;
+  /* the pieces of the streets lie in one square each; the treads of stairs may reach into the next */
+  for (let t = 0; t < n; t += 3) {
+    const [x0, x1, z0, z1] = [0, 2].flatMap((c) => {
+      const q = [v[all[t] * 3 + c], v[all[t + 1] * 3 + c], v[all[t + 2] * 3 + c]],
+        a = Math.min(...q),
+        b = Math.max(...q),
+        rim = Math.min(0.05, (b - a) / 2);
+      return [(a + rim) >> 2, (b - rim) >> 2];
+    });
+    for (let z = z0; z <= z1; z++)
+      for (let x = x0; x <= x1; x++) {
+        const s = Math.max(0, square(x * 4 + 2, z * 4 + 2));
+        start[s + 1] += 3;
+        sq.push(s, t);
+      }
+  }
   for (let q = 0; q < 65536; q++) start[q + 1] += start[q];
-  const to = start.slice();
-  for (let t = 0; t < sq.length; t++) for (let e = 0; e < 3; e++) ix[to[sq[t]]++] = all[t * 3 + e];
+  const to = start.slice(),
+    ix = new Uint32Array(start[65536]);
+  for (let t = 0; t < sq.length; t += 2) for (let e = 0; e < 3; e++) ix[to[sq[t]]++] = all[sq[t + 1] + e];
   return { v, ix, start };
 }
 /** Height of the pavement over a point of the tile (metres from its middle), null beside it. */

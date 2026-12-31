@@ -32,6 +32,7 @@ export interface Road {
   /** width at its first point, from there to `w` within TAPER metres (world/strips.ts) */ wa?: number;
   /** rows of parked cars on the left and on the right, metres inside `w` */ park?: [number, number];
   /** lanes for traffic, without those rows */ lanes?: number;
+  /** stairs up a hillside, see valley/stairs.ts */ steps?: number;
 }
 export interface Building {
   /** mud | shop | modern | civic | mosque | construction */ k: string;

@@ -231,6 +231,17 @@ class City:
             if any(out): b["open"] = out; n += 1
         print("bridges with open railings", n)
 
+    def stairs(self) -> None:
+        """ways of steps on a slope; the flat ones lead up to a house or a footbridge"""
+        L = [LineString(p) for p in self.P]; tree = STRtree(L); n = 0
+        for c, _, p in self.ways.values():
+            if c != "steps": continue
+            band = LineString(p).buffer(2.5)
+            for i in tree.query(band, predicate="intersects"):
+                r = self.R[i]; y = self.T.y(self.P[i])
+                if r["cls"] == "path" and shapely.intersection(L[i], band).length > .8 * L[i].length and abs(y[-1] - y[0]) > max(.7, .1 * L[i].length): r["steps"] = 1; r["w"] = 2.4; n += 1
+        print("stairs up the hills", n)
+
     def write(self) -> None:
         J = self.J; bridge = STRtree([Point(b["x"], b["z"]).buffer(b["len"] / 2 + 12) for b in self.B])
         for i, (r, p) in enumerate(zip(self.R, self.P)):
@@ -246,7 +257,7 @@ class City:
 
 def main() -> None:
     a = argparse.ArgumentParser(); a.add_argument("name"); a.add_argument("data", type=Path); a.add_argument("--look", type=Path); a = a.parse_args(); C = City(a.name, a.data / a.name); C.htree = STRtree(C.T.houses)
-    C.join(); C.smooth(); C.house_room(); C.move(); C.split(); C.bridges(); C.rails(); C.write(); mesh = roadmesh.build(C); [(C.D / f"walk_{i}_{k}.bin").write_bytes(b) for (i, k), b in mesh.items()]
+    C.join(); C.smooth(); C.house_room(); C.move(); C.split(); C.bridges(); C.rails(); C.stairs(); C.write(); mesh = roadmesh.build(C); [(C.D / f"walk_{i}_{k}.bin").write_bytes(b) for (i, k), b in mesh.items()]
     C.J["points"] = roadmesh.points(C); b = json.dumps(C.J, ensure_ascii=False, separators=(",", ":")).encode(); (C.D / "valley.json").write_bytes(b); print("valley.json", round(len(b) / 1e6, 2), "MB")
     if a.look: roadmesh.look(C, a.look)
 
