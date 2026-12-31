@@ -170,5 +170,34 @@ export const SAKHI: ByHand[] = [
   { id: 'sakhi yard north', p: [1316.5, 388, 1326.5, 373.5, 1333, 379, 1333, 392], walk: true, level: 32.6, tilt: [0.125, 0], soft: 1 },
   { id: 'sakhi yard', p: [LOW, 440, ...clip(inset(3), (q) => MID - q[0]).flat()], walk: true, level: 33.75, tilt: [0.125, 0], soft: 1 },
 ];
+/** The street before the wall: tar right up to it (photographs 1, 8 and 9). First the wall from south to north, then a line inside the road's own tar, whose edge is worn. */
+const WALL_FOOT = [28, 29, 30, 31, 32, 33, 34, 0].map((i) => [RING[i].x, RING[i].z]),
+  TAR = [[1252.7, 464.8], [1263.7, 453.6], [1273.8, 442.1], [1284.8, 427.6], [1292.7, 415.5], [1302.8, 398.0], [1311.3, 383.4], [1320.2, 367.7]];
+/** Line of the blue rails along that road, a point every 6 m with the height of the street. */
+const KERB = [[1271, 449.4, 26.93], [1275.1, 444.6, 27.39], [1278.8, 439.8, 27.85], [1282.5, 435, 28.37], [1286.1, 430.2, 28.87], [1289.7, 425.2, 29.58], [1293.2, 419.8, 30.39], [1296.2, 414.6, 30.46], [1299.2, 409.4, 30.91], [1302.2, 404.2, 31.34], [1305.2, 399, 31.86], [1308.3, 393.8, 32.37], [1311.3, 388.6, 32.95]],
+  along = (m: number) => {
+    const i = Math.min(KERB.length - 2, Math.floor(m / 6)),
+      t = m / 6 - i;
+    return KERB[i].map((v, k) => v + (KERB[i + 1][k] - v) * t);
+  };
+/** Rails of 3 m with gaps to walk through, open before both gates; two turn in towards the gate. x, z, y of both ends. How many there are and where each stands is a guess. */
+export const RAILS = [
+  ...[13.5, 17.5, 21.5, 25.5, 29.5, 34, 47, 51, 55, 59, 63].map((m) => [along(m), along(m + 3)]),
+  ...[29.5, 37].map((m) => {
+    const [x, z, y] = along(m);
+    return [[x, z, y], [x + 2.4, z + 1.7, y + 0.1]];
+  }),
+];
 /** For yards.ts. */
-export const GROUNDS: Yard[] = [{ p: RING.flatMap((q) => [q.x, q.z]), trees: TREES }];
+export const GROUNDS: Yard[] = [
+  { p: RING.flatMap((q) => [q.x, q.z]), trees: TREES },
+  {
+    p: [...WALL_FOOT, ...[...TAR].reverse()].flat(),
+    lay: TAR.slice(1).map((q, i) => ({ s: 'tar', p: [...WALL_FOOT[i], ...WALL_FOOT[i + 1], ...q, ...TAR[i]] })),
+    shut: RAILS.map(([a, b]) => {
+      const l = Math.hypot(b[0] - a[0], b[1] - a[1]),
+        [u, v] = [((b[0] - a[0]) / l) * 0.12, ((b[1] - a[1]) / l) * 0.12];
+      return [a[0] - v, a[1] + u, b[0] - v, b[1] + u, b[0] + v, b[1] - u, a[0] + v, a[1] - u];
+    }),
+  },
+];
