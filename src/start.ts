@@ -1,5 +1,5 @@
 /** First thing the browser runs: small, so that the menu or the loading screen is there while the game itself is still on its way. */
-import { front, lastTown, menuFirst } from './ui/front';
+import { front, lastRow, lastTown, menuFirst } from './ui/front';
 import { handheld, loom, old, stuck } from './ui/loom';
 /** Fingers alone: neither a mouse nor a touchpad. A laptop with a touch screen has both. Phones also say what they are, some of them report a mouse that is only a pen. */
 const has = (q: string) => matchMedia(q).matches,
@@ -7,7 +7,7 @@ const has = (q: string) => matchMedia(q).matches,
   go = () => {
     const q = new URLSearchParams(location.search),
       menu = menuFirst(q);
-    /* an address without a city means the city of last time: the game reads it from the address */ if (menu && !q.get('city')) {
+    /* an address without a city, after free play: the city of that free play. The game reads it from the address. After a story it is Bamyan, where the stories are */ if (menu && !q.get('city') && lastRow() === 'play') {
       const t = lastTown();
       if (t && t !== 'bamyan') {
         const u = new URL(location.href);

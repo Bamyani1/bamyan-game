@@ -32,7 +32,7 @@ const log = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1).padStart
   /** the page from its first byte: nothing waits for the game here */ open = (q = '') => p.goto(`${BASE}/${q}`, { waitUntil: 'commit', timeout: 60000 }),
   ready = () => until(() => !!window.__ready, null, 420),
   /** the lines of the title as they are read: name, words, and the line below */ lines = () =>
-    ev(() => [...document.querySelectorAll('.b-items [data-id]')].map((e) => [e.dataset.id, e.firstChild?.textContent ?? '', e.querySelector('small')?.firstChild?.textContent ?? ''].join('|'))),
+    ev(() => [...document.querySelectorAll('.b-items [data-id]')].filter((e) => !e.closest('#hold')).map((e) => [e.dataset.id, e.firstChild?.textContent ?? '', e.querySelector('small')?.firstChild?.textContent ?? ''].join('|'))),
   box = (id) =>
     ev((id) => {
       const r = document.querySelector(`[data-id=${id}]`)?.getBoundingClientRect();

@@ -110,8 +110,7 @@ export function leave(to: Town, note: Note) {
     /* he arrives at the plain title */
   }
   const u = new URL(location.href);
-  if (to === 'bamyan') u.searchParams.delete('city');
-  else u.searchParams.set('city', to);
+  /* by name, Bamyan too: an address without a city would open the city of free play last time (start.ts) */ u.searchParams.set('city', to);
   location.assign(u.href);
 }
 const rows = (): Row[] => {
