@@ -84,6 +84,9 @@ export class Journey {
     g.vehicles.clearHeat();
     await g.ui.fade(0, 0.8);
   }
+  /** where one leaves this city */ private get stop() {
+    return here.id === 'kabul' ? KABUL.stop(this.g.world) : busStop(this.g.world);
+  }
   /** Off to the other city, from its stop. */
   async leave(to: CityId) {
     if (this.busy) return;
@@ -93,7 +96,7 @@ export class Journey {
       own = P.vehicle as Car | null;
     let bus: Car | null = null;
     try {
-      const S = here.id === 'kabul' ? KABUL.stop(g.world) : busStop(g.world),
+      const S = this.stop,
         by = own ? this.note(own) : null;
       P.setControl(false);
       if (g.town) g.town.travelling = true;

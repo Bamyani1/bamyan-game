@@ -271,7 +271,7 @@ export function heldBack(g: Game): [Pair, Pair] | null {
       ['not while the police are after you', 'وقتی پولیس پشتت است، نی'],
       ['Get away from the police first.', 'اول از دست پولیس خلاص شو.'],
     ];
-  if (g.town?.hunted)
+  if (g.town?.hunted === true) /* a city of tiles has a stand-in there */
     return [
       ['not while the soldiers are after you', 'وقتی عسکرها پشتت استند، نی'],
       ['Get away from the soldiers first.', 'اول از دست عسکرها خلاص شو.'],
