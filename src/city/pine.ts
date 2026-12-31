@@ -134,8 +134,8 @@ export function pineMaterial() {
   return m;
 }
 export const pineShape = shape;
-/** Pines at x, y, z, height in metres. Near ones are fine, the others plain; asked for a new choice when the eye has gone 6 m. */
-export function pines(g: Game, at: [number, number, number, number][]) {
+/** Pines at x, y, z, height in metres, drawn up to `reach` metres. Near ones are fine, the others plain; asked for a new choice when the eye has gone 6 m. */
+export function pines(g: Game, at: [number, number, number, number][], reach = Infinity) {
   const KINDS = 3,
     NEAR = 55,
     group = new THREE.Group(),
@@ -162,7 +162,9 @@ export function pines(g: Game, at: [number, number, number, number][]) {
     sets.forEach(({ mine, m }, k) => {
       const n = [0, 0];
       mine.forEach(([x, y, z, h], i) => {
-        const l = Math.hypot(x - c.x, y + h / 2 - c.y, z - c.z) < NEAR ? 0 : 1;
+        const d = Math.hypot(x - c.x, y + h / 2 - c.y, z - c.z),
+          l = d < NEAR ? 0 : 1;
+        if (d > reach) return;
         o.position.set(x, y, z);
         o.rotation.y = i * 2.1 + k;
         o.scale.setScalar(h / 10);

@@ -2,6 +2,7 @@ import { rows, slabs, taller } from './avenue';
 import type { Surface, V3 } from '../core/types';
 import type { Harvest } from './sheaves';
 import { inflate, type ValleyJson } from './valley/format';
+import { narrow } from './valley/banks';
 import { clearLight, clearList, digOf } from './valley/byhand';
 import { laid, planted, tarred } from './valley/yard';
 import { clearTrees, lightHeight, readLight, type Light } from './valley/light';
@@ -64,7 +65,7 @@ export interface WorldJson {
     small: { s: number; x: number; z: number };
   };
   gholghola: number[];
-  rivers: { w: number; p: number[]; y: number[]; /** an irrigation channel: calm, between grassy banks */ jui?: 1 }[];
+  rivers: { w: number; p: number[]; y: number[]; /** an irrigation channel: calm, between grassy banks */ jui?: 1; /** its bed is dug by hand and its water is another piece: valley/banks.ts */ dry?: 1 }[];
   /** small channels between the plots, x, z, x, z in the direction of the water: worked out from the mapped streams and the fall of the ground (tools/geo/channels5.py), not mapped */ channels?: number[][];
   bridges: {
     x: number;
@@ -407,6 +408,8 @@ export class World {
       ];
     }
     v.yards = c.yards;
+    v.banks = c.banks;
+    narrow(v);
     clearList(v);
     tarred(v);
     this.light = readLight(q, v);
