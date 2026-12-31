@@ -54,12 +54,12 @@ const OTHERS = new Map<P2[], Record<number, [Kind, P2]>>([
   [EAST, { 3: ['sharp', [-552, 308]] }],
   [SOUTH, { 2: ['sharp', [-580, 349.5]], 4: ['gunner', [-625, 335]] }],
 ]);
-/** From the road over the open ground, between the houses. */
+/** From the road over the open ground, to where it has the sandbags in sight; the corner of a wall stands at [-597, 363]. */
 const DRIVE: P2[] = [
   [-637, 404],
   [-607, 385],
-  [-600, 364],
-  [-594, 347],
+  [-601, 371],
+  [-599.5, 363],
 ];
 export class Hold {
   men: Soldier[] = [];
