@@ -1,5 +1,5 @@
 /** Bala Hissar in field stone and mud: walls that follow the hill, worn from the top, and round towers. No flag, no guard. Pure: runs in the worker. */
-import { Mesh, mix, type Built, type Lod, type P, type Skin, type V } from '../../../brick/mesh';
+import { every, Mesh, mix, type Built, type Face, type Lod, type P, type Skin, type V } from '../../../brick/mesh';
 import { corners, DRUMS, LINES, ROCKS, THICK, WALK, type Block, type Drum, type Line } from './plan';
 export const BLOCKS = ['west', 'south', 'low', 'north', 'east'] as const;
 export const MID: P = [5430, 2040];
@@ -33,6 +33,14 @@ function tooth(s: number, share: number, seed: number, lod: Lod) {
     t = Math.abs(((s / 1.9) % 1) - 0.5) * 2;
   return hash(n * 3.7 + seed) < share && t < 0.72 ? (t < 0.4 ? 1.15 : 0.95) * (0.75 + 0.25 * hash(n + seed)) : 0;
 }
+/** The new merlons stand close like the teeth of a comb with round backs. */
+const scallop = (s: number, lod: Lod) => {
+  if (lod > 1) return 0.7;
+  const t = ((s / 1.5) % 1) * 2 - 1;
+  return Math.sqrt(Math.max(0, 1 - t * t));
+};
+/** Metres of brick on top of a rebuilt wall. */
+const BRICK = 2.3;
 /** A surface through a grid of points, soft-edged; rows from below to above, columns to the right as seen from outside. */
 function skin(m: Mesh, nu: number, nv: number, at: (i: number, j: number) => V, uv: (i: number, j: number, q: V) => P, s: Skin, ao: number, w?: (i: number, q: V) => P) {
   const g: V[][] = [];
@@ -68,8 +76,12 @@ interface Cut {
   crest: number;
   walk: number;
 }
+interface Look {
+  /** rebuilt: brick above, a metal cap */ made?: boolean;
+  /** its inner side is built by somebody else */ open?: boolean;
+}
 /** Cuts one after the other become a wall. ends: closed left and right. */
-function body(m: Mesh, c: Cut[], thick: number, ends: [boolean, boolean], batter = 0.055) {
+function body(m: Mesh, c: Cut[], thick: number, ends: [boolean, boolean], { made, open }: Look = {}, batter = 0.055) {
   const L = m.lod,
     n = c.length - 1,
     /* the same heights in every piece, so that they meet; only the last row knows its top */ rows = [5, 3, 1, 1][L],
@@ -80,27 +92,38 @@ function body(m: Mesh, c: Cut[], thick: number, ends: [boolean, boolean], batter
       return k.at(lean(k, y) + q, y);
     },
     weather = (i: number, q: V): P => [q[1] - c[i].g, c[i].crest - q[1]];
-  skin(m, n, rows, (i, j) => face(c[i], j < rows ? mix(c[i].g - DEEP, c[i].top - 4, j / Math.max(1, rows - 1)) : c[i].crest), (i, _, q) => [c[i].s, q[1]], 'rubble', 1, weather);
+  const stone = (i: number) => (made ? c[i].walk + WALK - BRICK : c[i].crest);
+  skin(
+    m,
+    n,
+    rows,
+    (i, j) => face(c[i], j < rows ? mix(c[i].g - DEEP, c[i].top - 4, j / Math.max(1, rows - 1)) : stone(i)),
+    (i, _, q) => [c[i].s, q[1]],
+    'rubble',
+    1,
+    weather,
+  );
+  if (made) skin(m, n, 1, (i, j) => face(c[i], j ? c[i].crest : stone(i)), (i, _, q) => [c[i].s, q[1]], 'brick', 1);
   const top = (d: number, y: (k: Cut) => number, k: Cut) => k.at(d, y(k)),
     in0 = L > 2 ? thick : PARAPET;
-  skin(m, n, 1, (i, j) => (j ? top(-in0, (k) => k.crest, c[i]) : face(c[i], c[i].crest)), (i, j) => [c[i].s, j * in0], 'earth', 1);
+  skin(m, n, 1, (i, j) => (j ? top(-in0, (k) => k.crest, c[i]) : face(c[i], c[i].crest)), (i, j) => [c[i].s, j * in0], made ? 'tin' : 'earth', 1);
   if (L < 3) {
-    skin(m, n, 1, (i, j) => c[n - i].at(-PARAPET, j ? c[n - i].crest : c[n - i].walk), (i, _, q) => [-c[n - i].s, q[1]], 'rubble', 0.85);
-    skin(m, n, 1, (i, j) => c[i].at(j ? -thick : -PARAPET, c[i].walk), (i, j) => [c[i].s, j * (thick - PARAPET)], 'earth', 0.92);
+    skin(m, n, 1, (i, j) => c[n - i].at(-PARAPET, j ? c[n - i].crest : c[n - i].walk), (i, _, q) => [-c[n - i].s, q[1]], made ? 'brick' : 'rubble', 0.85);
+    skin(m, n, 1, (i, j) => c[i].at(j ? -thick : -PARAPET, c[i].walk), (i, j) => [c[i].s, j * (thick - PARAPET)], made ? 'pave' : 'earth', 0.92);
   }
-  skin(m, n, 1, (i, j) => c[n - i].at(-thick, j ? (L > 2 ? c[n - i].crest : c[n - i].walk) : c[n - i].g - DEEP), (i, _, q) => [-c[n - i].s, q[1]], 'rubble', 0.92);
+  if (!open) skin(m, n, 1, (i, j) => c[n - i].at(-thick, j ? (L > 2 ? c[n - i].crest : c[n - i].walk) : c[n - i].g - DEEP), (i, _, q) => [-c[n - i].s, q[1]], 'rubble', 0.92);
   for (const e of [0, 1]) {
     if (!ends[e]) continue;
     const k = c[e * n],
-      /* low part up to the walk, then the parapet */ part = (d0: number, d1: number, y0: number, y1: number) => {
+      /* low part up to the walk, then the parapet */ part = (d0: number, d1: number, y0: number, y1: number, s: Skin = 'rubble') => {
         const a = d0 > -0.01 ? face(k, y0) : k.at(d0, y0),
           b = k.at(d1, y0),
           t = d0 > -0.01 ? face(k, y1) : k.at(d0, y1),
           u = k.at(d1, y1);
-        m.quad(e ? [a, b, u, t] : [b, a, t, u], [0, y0, d0 - d1, y0, d0 - d1, y1, 0, y1], 'rubble', 0.9);
+        m.quad(e ? [a, b, u, t] : [b, a, t, u], [0, y0, d0 - d1, y0, d0 - d1, y1, 0, y1], s, 0.9);
       };
     part(0, -thick, k.g - DEEP, L > 2 ? k.crest : k.walk);
-    if (L < 3 && k.crest - k.walk > 0.05) part(0, -PARAPET, k.walk, k.crest);
+    if (L < 3 && k.crest - k.walk > 0.05) part(0, -PARAPET, k.walk, k.crest, made ? 'brick' : 'rubble');
   }
 }
 /** Dark holes of old scaffold beams. */
@@ -131,7 +154,7 @@ function wall(m: Mesh, l: Line, seed: number) {
       return mix(p[i][q], p[i + 1][q], t);
     },
     pieces = l.step ? Math.max(1, Math.round(all / l.step)) : 1,
-    fine = l.teeth ? [0.32, 0.48, 3.8, 12][L] : [0.6, 1.2, 3.8, 12][L];
+    fine = l.teeth || l.made === 'merlons' ? [0.32, 0.48, 3.8, 12][L] : [0.6, 1.2, 3.8, 12][L];
   m.seed += 37;
   const place = (s: number, d: number, y: number): V => {
     const [i, t] = part(s);
@@ -146,21 +169,43 @@ function wall(m: Mesh, l: Line, seed: number) {
         return Array.from({ length: n }, (_, j) => mix(marks[i], b, j / n));
       });
     S.push(s1);
-    const level = l.step ? of((s0 + s1) / 2, 2) + (hash(q + seed) - 0.5) * 0.5 : 0;
+    const level = l.step ? of((s0 + s1) / 2, 2) + (l.made ? 0 : (hash(q + seed) - 0.5) * 0.5) : 0;
     const cut = S.map((s): Cut => {
       const top = l.step ? level : of(s, 2),
         gone = fallen(s, l.worn, seed, L),
-        walk = top - WALK - Math.max(0, gone - WALK) * 0.8;
+        walk = top - WALK - (l.bays ? 0 : Math.max(0, gone - WALK) * 0.8);
       return {
         s,
         at: (d, y) => place(s, d, y),
         g: of(s, 3),
         top: of(s, 2),
-        crest: Math.max(walk + 0.04, top - gone + (gone < 1 ? tooth(s, l.teeth ?? 0, seed, L) : 0)),
+        crest: l.made === 'merlons' ? top - 0.15 + 0.85 * scallop(s, L) : Math.max(walk + 0.04, top - gone + (gone < 1 ? tooth(s, l.teeth ?? 0, seed, L) : 0)),
         walk,
       };
     });
-    body(m, cut, THICK, [q === 0 || !!l.step, q === pieces - 1 || !!l.step]);
+    body(m, cut, THICK, [q === 0 || !!l.step, q === pieces - 1 || !!l.step], { made: !!l.made, open: l.bays });
+    if (l.made && L < 2)
+      for (let a = s0 + 0.4; a < s1 - 0.2; a += 0.75) {
+        const y = (l.step ? level : of(a, 2)) - 0.95,
+          e = (o: number, h: number) => place(a + o, 0.055 * (of(a, 2) - y) + 0.13, y + h);
+        m.quad([e(-0.045, 0), e(0.045, 0), e(0.045, 0.42), e(-0.045, 0.42)], [0, 0, 1, 0, 1, 1, 0, 1], 'dark');
+      }
+    if (l.bays)
+      /* the inner side with its deep arches, straight piece by straight piece */
+      for (let i = 1; i < marks.length; i++) {
+        const b = marks[i],
+          long = b - marks[i - 1],
+          F: Face = (a, y, d) => place(b - a, -THICK - d, y),
+          on = (a: number) => of(b - a, 2) - WALK;
+        m.sheet(F, 0, long, 0, 1, {
+          skin: 'rubble',
+          step: fine,
+          ao: 0.92,
+          base: (a) => of(b - a, 3) - DEEP,
+          crest: on,
+          holes: every(long, 4.4, (a) => ({ a, y: on(a) - 3.6, w: 1.45, h: 1.9, rise: 1.2, deep: 1.3, back: 'rubble' })),
+        });
+      }
     pegs(
       m,
       (a, y) => place(a, 0.055 * (of(a, 2) - y) + 0.1, y),
@@ -175,7 +220,7 @@ function drum(m: Mesh, t: Drum, seed: number) {
   const L = m.lod,
     { c, r } = t,
     round = Math.PI * 2 * r,
-    n = Math.max([24, 16, 10, 8][L], Math.ceil(round / (t.teeth ? [0.32, 0.48, 2.6, 6] : [0.6, 1, 2.6, 6])[L])),
+    n = Math.max([24, 16, 10, 8][L], Math.ceil(round / (t.teeth || t.made ? [0.32, 0.48, 2.6, 6] : [0.6, 1, 2.6, 6])[L])),
     floor = t.top - WALK,
     /* the body stands a hand wider up to a ledge */ ledge = t.top - 2.9,
     at = (g: number, d: number, y: number): V => [c[0] + Math.sin(g) * (r + d), y, c[1] + Math.cos(g) * (r + d)],
@@ -190,7 +235,7 @@ function drum(m: Mesh, t: Drum, seed: number) {
         s = g * r,
         gone = Math.min(WALK - 0.05, fallen(s, t.worn, seed, L) * Math.min(1, Math.min(i, n - i) / 2 + 0.3));
       let y = t.top - gone + (gone < 0.8 ? tooth(s, t.teeth ?? 0, seed, L) : 0);
-      if (t.spike && Math.abs(g - ((t.spike[0] + Math.PI * 2) % (Math.PI * 2))) < 0.75 / r) y = t.top + t.spike[1];
+      if (t.made) y = t.top - (L < 2 && (s / 1.35) % 1 < 0.3 ? 0.6 : 0);
       return y;
     }),
     foot = t.g - DEEP,
@@ -204,8 +249,8 @@ function drum(m: Mesh, t: Drum, seed: number) {
   }
   skin(m, n, rows, (i, j) => out(ang(i), mix(foot, ledge - 0.001, j / rows)), (i, _, q) => [ang(i) * r, q[1]], 'rubble', 1, weather);
   skin(m, n, 1, (i, j) => out(ang(i), j ? ledge : ledge - 0.001), (i, j) => [ang(i) * r, j * 0.14], 'rubble', 1);
-  skin(m, n, L ? 1 : 2, (i, j) => out(ang(i), mix(ledge, crest[i], j / (L ? 1 : 2))), (i, _, q) => [ang(i) * r, q[1]], 'rubble', 1, weather);
-  skin(m, n, 1, (i, j) => (j ? at(ang(i), -PARAPET, crest[i]) : out(ang(i), crest[i])), (i, j) => [ang(i) * r, j * PARAPET], 'earth', 1);
+  skin(m, n, L ? 1 : 2, (i, j) => out(ang(i), mix(ledge, crest[i], j / (L ? 1 : 2))), (i, _, q) => [ang(i) * r, q[1]], t.made ? 'brick' : 'rubble', 1, weather);
+  skin(m, n, 1, (i, j) => (j ? at(ang(i), -PARAPET, crest[i]) : out(ang(i), crest[i])), (i, j) => [ang(i) * r, j * PARAPET], t.made ? 'tin' : 'earth', 1);
   skin(m, n, 1, (i, j) => at(-ang(i), -PARAPET, j ? crest[n - i] : floor), (i, _, q) => [ang(i) * r, q[1]], 'rubble', 0.82);
   m.flat(Array.from({ length: n }, (_, i) => [at(ang(i), 0.02 - PARAPET, 0)[0], at(ang(i), 0.02 - PARAPET, 0)[2]] as P), floor, 'earth', 0.88);
   pegs(m, (a, y) => out(a / r, y, 0.03), 0, round, () => t.g, () => ledge);
@@ -222,8 +267,8 @@ function drum(m: Mesh, t: Drum, seed: number) {
       [0, 0, 1, 0, 1, 1, 0, 1],
       'dark',
     );
-  /* bands of steel hold it together since the works of the 2020s; where they lie is a guess */
-  for (const f of [0.4, 0.55, 0.7])
+  /* bands of steel hold it together since the works of the 2020s */
+  for (const f of [0.35, 0.52, 0.69])
     skin(m, n, 1, (i, j) => out(ang(i), mix(t.g, t.top, f) + j * 0.1, 0.09), (i, j) => [ang(i) * r, j * 0.1], 'dark', 0.8);
 }
 /** A boulder: a ball pushed out of shape, flat faces, half in the ground. */

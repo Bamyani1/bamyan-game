@@ -1,4 +1,4 @@
-/** Bala Hissar, the old fortress of Kabul: where its walls and towers stand, in the city's metres. Lines are those of the open map (ways 199413565, 199413579, 199413663, 1339181426, 1339181431, 1350598042, 1350598044, 1350598046). Heights and the thickness of towers are measured on photos of 1879, 2009 and 2018 (2 m or so off); no photo shows the north and the inner wall well, there they are a guess. Pure: the city's list and the worker use it. */
+/** Bala Hissar, the old fortress of Kabul: where its walls and towers stand, in the city's metres. Lines are those of the open map (ways 199413565, 199413579, 199413663, 1339181426, 1339181431, 1350598044, 1350598046). Heights and the thickness of towers are measured on photos of 1879, 2009 and 2018 (2 m or so off). What was rebuilt since 2021, the wall along the east edge and the rest of the inner wall, which the map does not have, are placed after a view from the air of November 2026 (5 m or so off). The north side is seen on no photo from near: there heights are a guess. Pure: the city's list and the worker use it. */
 import type { ByHand } from '../../../../world/valley/byhand';
 import type { P } from '../../../brick/mesh';
 export type Block = 'west' | 'south' | 'low' | 'north' | 'east';
@@ -10,6 +10,8 @@ export interface Line {
   /** 0 whole to 1 a ruin */ worn: number;
   /** climbs in level pieces about so long */ step?: number;
   /** share of its merlons that still stand */ teeth?: number;
+  /** rebuilt in the 2020s: brick over the old stone under a metal cap, with close round merlons or a plain parapet */ made?: 'merlons' | 'plain';
+  /** arched bays on the inner side */ bays?: boolean;
 }
 export const THICK = 2.6,
   WALK = 1.7;
@@ -36,35 +38,57 @@ export const LINES: Line[] = [
   },
   {
     id: 'south',
-    worn: 0.15,
+    worn: 0.12,
     p: [
       [5273, 2062, 53, 40],
       [5284.8, 2061.5, 54.8, 44],
       [5297.1, 2071.8, 55.5, 47],
-      [5303.4, 2075.3, 56.5, 48.2],
-      [5331, 2091, 58, 49.6],
-      [5335.4, 2094.6, 58.6, 49.2],
-      [5360, 2100, 58.4, 50],
-      [5386.6, 2105.8, 57.4, 47.4],
-      [5391, 2107.1, 57.2, 46.6],
     ],
   },
   {
     id: 'south',
-    worn: 0.6,
-    step: 5,
-    teeth: 0.55,
+    worn: 0,
+    made: 'merlons',
     p: [
-      [5391, 2107.1, 57.4, 46.6],
-      [5396.4, 2108.7, 57, 45.5],
-      [5409, 2115.2, 55.8, 42],
-      [5415.6, 2119.9, 54, 39.5],
-      [5418.6, 2125.8, 52.4, 37.5],
-      [5417.6, 2131.9, 49.5, 35.5],
+      [5303.4, 2075.3, 57.4, 48.2],
+      [5331, 2091, 58, 49.6],
+    ],
+  },
+  {
+    id: 'south',
+    worn: 0,
+    made: 'merlons',
+    p: [
+      [5334.5, 2094.5, 58, 49.2],
+      [5342, 2096.2, 58, 49.8],
+    ],
+  },
+  {
+    id: 'south',
+    worn: 0,
+    made: 'plain',
+    p: [
+      [5342, 2096.2, 58, 49.8],
+      [5360, 2100, 58, 50],
+      [5386, 2105.7, 57.6, 47.4],
+    ],
+  },
+  {
+    id: 'south',
+    worn: 0,
+    step: 7.5,
+    made: 'plain',
+    p: [
+      [5391.5, 2107.2, 57, 46.6],
+      [5396.4, 2108.7, 56.8, 45.5],
+      [5409, 2115.2, 55.4, 42],
+      [5415.6, 2119.9, 53.6, 39.5],
+      [5418.6, 2125.8, 51.8, 37.5],
+      [5417.6, 2131.9, 49.2, 35.5],
       [5413.2, 2146.6, 43.8, 30.5],
-      [5408.2, 2163.8, 36, 24],
-      [5404.5, 2172, 32.5, 21],
-      [5404, 2174.6, 31.5, 20],
+      [5408.2, 2163.8, 36.4, 24],
+      [5404.5, 2172, 33.4, 21],
+      [5404, 2174.6, 32.5, 20],
     ],
   },
   {
@@ -79,20 +103,35 @@ export const LINES: Line[] = [
   },
   {
     id: 'low',
-    worn: 0.3,
+    worn: 0.4,
     p: [
-      [5483.4, 2184, 26.6, 15],
-      [5502.6, 2166.1, 26, 16.3],
-      [5510.5, 2165.9, 25.6, 15.6],
+      [5483.4, 2184, 26, 15],
+      [5502.6, 2166.1, 24.6, 16.3],
+      [5512, 2168, 25, 15.4],
     ],
   },
   {
     id: 'low',
-    worn: 0.55,
+    worn: 0.4,
     p: [
-      [5512.6, 2173.2, 25.4, 13.6],
-      [5510.5, 2163.9, 25, 15.6],
-      [5523.8, 2147.9, 22.6, 16.4],
+      [5514.6, 2163, 26, 15.6],
+      [5523.8, 2147.9, 26.4, 16.6],
+      [5538, 2130, 27, 16.9],
+      [5550, 2111, 27.2, 17.7],
+      [5562, 2095, 27.4, 18],
+      [5579, 2073, 27.2, 18.7],
+      [5589, 2069, 26.8, 17.5],
+      [5600, 2055, 26.8, 18.2],
+      [5611, 2042, 26.4, 18.8],
+    ],
+  },
+  {
+    id: 'low',
+    worn: 0.8,
+    p: [
+      [5619, 2008, 29.4, 24.4],
+      [5632, 1997, 28.2, 23.4],
+      [5644, 1985, 27, 22],
     ],
   },
   {
@@ -107,16 +146,17 @@ export const LINES: Line[] = [
   },
   {
     id: 'north',
-    worn: 0.55,
+    worn: 0.5,
+    bays: true,
     p: [
       [5579.5, 1885.5, 45.4, 38],
       [5575.5, 1887.4, 45.6, 38.2],
       [5563.9, 1896.1, 47.2, 41.4],
-      [5557.3, 1898.5, 48, 42.2],
-      [5540.5, 1903.4, 49, 43.5],
-      [5500, 1915.6, 50.8, 45],
-      [5463.8, 1932.9, 53.4, 47.8],
-      [5428.6, 1951.4, 56, 50],
+      [5557.3, 1898.5, 49, 42.2],
+      [5540.5, 1903.4, 50.2, 43.5],
+      [5500, 1915.6, 52, 45],
+      [5463.8, 1932.9, 54.6, 47.8],
+      [5428.6, 1951.4, 57, 50],
       [5413.6, 1961.7, 58, 51.8],
       [5402.8, 1971.8, 60.4, 53.6],
       [5397.4, 1968.4, 59.6, 52],
@@ -139,33 +179,53 @@ export const LINES: Line[] = [
   },
   {
     id: 'east',
+    worn: 0.5,
+    p: [
+      [5387, 2103, 56, 48],
+      [5387, 2091.4, 57, 52.6],
+      [5395, 2092.4, 57, 51],
+    ],
+  },
+  {
+    id: 'east',
+    worn: 0.5,
+    p: [
+      [5387, 2103, 56, 48],
+      [5387, 2091.4, 57, 52.6],
+      [5395, 2092.4, 57, 51],
+    ],
+  },
+  {
+    id: 'east',
+    worn: 0.4,
+    p: [
+      [5397.5, 2093.5, 56.8, 49.8],
+      [5402, 2088.8, 57, 51.4],
+      [5440, 2037.9, 56.8, 51.3],
+      [5445.6, 2031.1, 56.6, 51],
+      [5471.2, 2012.1, 53.6, 47.8],
+      [5476, 2003, 52.8, 47],
+      [5498, 1991, 51.4, 45.5],
+      [5522, 1981, 50.4, 44.4],
+      [5548, 1971, 49, 42.6],
+    ],
+  },
+  {
+    id: 'east',
     worn: 0.6,
     p: [
-      [5387, 2104, 57, 48],
-      [5387, 2091.4, 57.4, 52.6],
-      [5395, 2092.4, 57.4, 51],
+      [5552, 1965, 49, 43.2],
+      [5557, 1961.5, 48.8, 43.4],
     ],
   },
   {
     id: 'east',
-    worn: 0.75,
+    worn: 0.5,
     p: [
-      [5397.5, 2093.5, 56.6, 49.8],
-      [5402, 2088.8, 56.4, 51.4],
-      [5440, 2037.9, 55.8, 51.3],
-      [5445.6, 2031.1, 55.6, 51],
-      [5471.2, 2012.1, 51.4, 47.8],
-    ],
-  },
-  {
-    id: 'east',
-    worn: 0.3,
-    step: 9,
-    p: [
-      [5590.7, 2069.1, 22.4, 17],
-      [5606.5, 2084.6, 18.2, 11],
-      [5625.2, 2090.9, 14.6, 7.4],
-      [5651, 2093.6, 12.4, 5],
+      [5556, 1950, 49.6, 44.8],
+      [5557, 1942, 49.8, 45.2],
+      [5580, 1939, 48, 42.7],
+      [5601, 1936, 45.8, 39.2],
     ],
   },
 ];
@@ -178,21 +238,26 @@ export interface Drum {
   worn: number;
   teeth?: number;
   /** split open: at which angle (0 south, on to the east), and held by steel bands since */ crack?: number;
-  /** a last piece of its upper storey: at which angle, how high */ spike?: [number, number];
+  /** rebuilt like the wall beside it */ made?: boolean;
 }
 export const DRUMS: Drum[] = [
   { id: 'west', c: [5259, 2051], r: 3, top: 45, g: 30, worn: 0.15, teeth: 0.5 },
-  { id: 'west', c: [5273, 2062], r: 9.7, top: 52.8, g: 33, worn: 0.3, teeth: 0.35, crack: -0.96 },
+  { id: 'west', c: [5273, 2062], r: 9.7, top: 52.8, g: 33, worn: 0.35, teeth: 0.2 },
   { id: 'west', c: [5279, 2058], r: 3.7, top: 57, g: 40, worn: 0.35 },
-  { id: 'south', c: [5300, 2074.5], r: 4.3, top: 59.4, g: 46.5, worn: 0.25 },
-  { id: 'south', c: [5332.5, 2094], r: 4.1, top: 60.4, g: 48, worn: 0.2 },
-  { id: 'south', c: [5397.5, 2093.5], r: 3.6, top: 59.6, g: 49.5, worn: 0.3, spike: [-0.5, 3.4] },
-  { id: 'low', c: [5403.5, 2176.5], r: 4.5, top: 33, g: 17.6, worn: 0.15 },
-  { id: 'low', c: [5478.3, 2190], r: 10.4, top: 27, g: 11, worn: 0.12 },
-  { id: 'low', c: [5514.3, 2174.5], r: 4, top: 27.4, g: 12, worn: 0.3 },
-  { id: 'east', c: [5605.2, 1935], r: 6.2, top: 48, g: 36.5, worn: 0.3 },
+  { id: 'south', c: [5300, 2074.5], r: 4.3, top: 59.6, g: 46.5, worn: 0, made: true },
+  { id: 'south', c: [5332.5, 2094], r: 4.1, top: 60.4, g: 48, worn: 0, made: true },
+  { id: 'south', c: [5389.5, 2107.5], r: 3.6, top: 59.6, g: 45.8, worn: 0, made: true },
+  { id: 'low', c: [5403.5, 2176.5], r: 4.5, top: 33, g: 17.6, worn: 0.1 },
+  { id: 'low', c: [5478.3, 2190], r: 10.4, top: 27, g: 11, worn: 0.12, crack: 1.1 },
+  { id: 'low', c: [5513.5, 2167.5], r: 3.6, top: 28.2, g: 13.8, worn: 0.35 },
+  { id: 'low', c: [5539, 2131], r: 3, top: 28.4, g: 16, worn: 0.4 },
+  { id: 'low', c: [5588, 2074], r: 3.6, top: 28.6, g: 16, worn: 0.35 },
+  { id: 'low', c: [5612, 2042], r: 3.6, top: 28.4, g: 17.8, worn: 0.4 },
+  { id: 'east', c: [5605.2, 1935], r: 6.2, top: 47, g: 36.5, worn: 0.3 },
   { id: 'east', c: [5579.5, 1884], r: 4.2, top: 47.6, g: 36, worn: 0.3 },
-  { id: 'east', c: [5443.5, 2035], r: 3, top: 56.8, g: 50.4, worn: 0.7 },
+  { id: 'east', c: [5550, 1969], r: 5, top: 50, g: 42, worn: 0.15 },
+  { id: 'east', c: [5397.5, 2093.5], r: 5, top: 57.6, g: 49.6, worn: 0.5 },
+  { id: 'east', c: [5443.5, 2035], r: 3, top: 57.4, g: 50.4, worn: 0.6 },
 ];
 /** Boulders and outcrops of the hill as the photos show them, not one by one: x, z, height of the middle, size. */
 export const ROCKS = [
@@ -232,6 +297,7 @@ export const HISSAR: ByHand[] = [
     [5467, 2185, 2.5],
     [5488, 2182.5, 2],
     [5512, 2174, 9.5],
+    [5523, 2149, 2.5],
     [5398, 2094, 7],
     [5337, 2097, 2.5],
     [5493, 1918, 6],
