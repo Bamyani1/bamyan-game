@@ -22,9 +22,9 @@ const place: Place = {
   trade: (h) => curve(TRADE, h),
   spots: [
     // the bird market, Ka Faroshi
-    ['k_cage', 4390, 992, 1.6, 1.7, 4.5, 60, 7, 18.5],
+    ['k_cage', 4390, 992, 1.6, 1.15, 4.5, 60, 7, 18.5],
     ['k_loft', 4378, 1006, 2.5, 1.5, 4, 45, 7, 18.5],
-    ['k_cage', 4402, 978, 1.6, 1.3, 4, 60, 7, 18.5],
+    ['k_cage', 4402, 978, 1.6, 0.8, 4, 60, 7, 18.5],
   ],
   /* where birds are sold and nobody calls out food; x, z, m */ birds: [4390, 992, 70],
   /* metal work: Murad Khani, Salang Wat, Quai Markaz, Qala-e Fathullah; x, z */ forges: [4640, 612, 3044, -233, 2160, -895, 3637, -1974, 3880, -2023],
