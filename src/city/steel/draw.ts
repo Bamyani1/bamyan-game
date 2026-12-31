@@ -78,6 +78,7 @@ export interface Group {
   id: string;
   bars: Bars;
   faces: Faces;
+  /** metres to its middle from which it is not drawn */ far?: number;
 }
 /** Everything of steel in one city: groups are left out when they are out of view. mid: the middle, in the city's metres. */
 export function steel(g: Game, mid: [number, number], groups: Group[], lamps: Lamp[]) {
@@ -87,7 +88,8 @@ export function steel(g: Game, mid: [number, number], groups: Group[], lamps: La
     thin = material(true, px),
     dark = shade(px),
     paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 }),
-    plain: THREE.Mesh[] = [];
+    plain: THREE.Mesh[] = [],
+    near: { o: THREE.Mesh; far: number }[] = [];
   root.name = 'steel';
   root.position.set(mid[0], 0, mid[1]);
   for (const m of [solid, thin, paint]) g.engine.adoptMaterial(m);
@@ -118,8 +120,10 @@ export function steel(g: Game, mid: [number, number], groups: Group[], lamps: La
         o.castShadow = o.receiveShadow = true;
         o.customDepthMaterial = dark;
       } else o.renderOrder = 2;
+      if (q.far) near.push({ o, far: q.far });
       root.add(o);
     }
+    if (!q.faces.i.length) continue;
     const f = new THREE.BufferGeometry(),
       p = q.faces.p.map((c, i) => (i % 3 === 0 ? c - mid[0] : i % 3 === 2 ? c - mid[1] : c));
     f.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
@@ -144,6 +148,8 @@ export function steel(g: Game, mid: [number, number], groups: Group[], lamps: La
     const c = g.camera;
     px.value = (2 * Math.tan((c.fov * Math.PI) / 360)) / Math.max(1, g.engine.renderer.domElement.height);
     night.visible = !g.world.blackout && g.engine.uniforms.gNight.value > 0.05;
-    for (const o of plain) o.visible = Math.hypot(c.position.x - mid[0] - o.geometry.boundingSphere!.center.x, c.position.z - mid[1] - o.geometry.boundingSphere!.center.z) < FACES;
+    const off = (o: THREE.Mesh) => Math.hypot(c.position.x - mid[0] - o.geometry.boundingSphere!.center.x, c.position.z - mid[1] - o.geometry.boundingSphere!.center.z);
+    for (const o of plain) o.visible = off(o) < FACES;
+    for (const { o, far } of near) o.visible = off(o) < far;
   };
 }

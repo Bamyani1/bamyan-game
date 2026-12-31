@@ -1,6 +1,6 @@
 /** The street gate of Kabul Zoo: teal gate, small door, brick and ochre wall, the painted board without its words, two stone lions; inside the bronze lion Marjan and the fountain. Pure: runs in the worker. */
 import { lathe, slab } from '../../../brick/bits';
-import { ears, Mesh, plane, type Built, type Face, type Hole, type Lod, type P, type Skin, type V } from '../../../brick/mesh';
+import { ears, Mesh, mix, plane, type Built, type Face, type Hole, type Lod, type P, type Skin, type V } from '../../../brick/mesh';
 import LION from './lion.json';
 import { MARJAN, OFFICE, POOL, RING, ZOO, ZOO_WALL, zoo, zooY } from './plan';
 export const BLOCKS = ['gate', 'east', 'west', 'inside'] as const;
@@ -72,10 +72,20 @@ function wall(m: Mesh, x0: number, x1: number, holes: Hole[] = [], thick = 0.3) 
 }
 function stretch(m: Mesh, a: number, b: number) {
   const n = Math.round((b - a) / 4.1),
-    w = (b - a) / n;
+    w = (b - a) / n,
+    dice = (i: number, k: number) => Math.abs(Math.sin((i + a) * 12.9 + k * 78.2) * 43758.5) % 1,
+    /* built by hand: no two bays quite as long */ at = (i: number) => a + i * w + (i % n ? (dice(i, 1) - 0.5) * 0.5 : 0);
   for (let i = 0; i < n; i++) {
-    wall(m, a + i * w, a + (i + 1) * w);
-    if (m.lod < 3) slab(m, front(a + i * w), a + i * w - 0.2, a + i * w + 0.2, -0.4, 3, 0, 0.09, 'brown');
+    const [x, y] = [at(i), at(i + 1)],
+      F = front((x + y) / 2);
+    wall(m, x, y);
+    if (m.lod > 2) continue;
+    slab(m, front(x), x - 0.2, x + 0.2, -0.4, 3, 0, 0.09, 'brown');
+    /* here and there mended with grey plaster, or what is left of a bill */ const p = mix(x + 0.5, y - 1.3, dice(i, 2)),
+      h = 1 + dice(i, 3) * 0.5,
+      q = dice(i, 4);
+    if (q < 0.22) slab(m, F, p, p + 0.4 + dice(i, 5) * 0.7, h, h + 0.3 + dice(i, 6) * 0.4, -0.05, -0.034, 'cement');
+    else if (q > 0.84 && m.lod < 2) for (let k = 0; k < 3; k++) slab(m, F, p + k * 0.34, p + k * 0.34 + 0.2 + dice(i, 7 + k) * 0.12, h + dice(k, i) * 0.12, h + 0.42, -0.05, -0.036, 'cream'); // prettier-ignore
   }
 }
 /** A flat shape on the board. */
@@ -256,15 +266,30 @@ function office(m: Mesh) {
       y: 1.12,
       w: 0.68,
       h: 0.95,
-      deep: 0.16,
-      back: 'glass',
+      deep: 0.4,
+      back: 'cream',
+      shade: 0.3,
     });
   wall(m, 3.57, 8.7, [win(6.4), win(7.9)], 0.3);
   wall(m, 8.7, x1, [win(10.2), win(12.2)], 0.3);
   if (L < 2)
-    for (const a of [6.4, 7.9, 10.2, 12.2]) {
+    for (const [k, a] of [6.4, 7.9, 10.2, 12.2].entries()) {
+      /* behind the bars a room: a curtain drawn half across, a paper on the pane, a board to lean on */ const c = [0.5, 0.95, 0.62, 0.4][k],
+        s = k & 1 ? 1 : -1,
+        n = 9;
+      for (let i = 0; i < n; i++) {
+        const [p, q] = [i, i + 1].map((e) => (s > 0 ? a + 0.68 - c + (c * e) / n : a - 0.68 + (c * e) / n)),
+          [d, e] = i & 1 ? [-0.3, -0.25] : [-0.25, -0.3];
+        m.quad([F(p, 1.12, d), F(q, 1.12, e), F(q, 2.05, e), F(p, 2.05, d)], [p, 0, q, 0, q, 1, p, 1], k === 2 ? 'blush' : 'cream', 0.62);
+      }
+      slab(m, F, a - s * 0.36 - 0.1, a - s * 0.36 + 0.1, 1.62, 1.9, -0.12, -0.115, 'white');
+      slab(m, F, a - 0.62, a + 0.62, 1.02, 1.06, 0, 0.2, 'teak');
+      for (let i = 1; i < 9; i++) slab(m, F, a - 0.68 + i * 0.151 - 0.007, a - 0.68 + i * 0.151 + 0.007, 1.12, 2.05, -0.06, -0.046, 'iron');
       for (const [p, q, r, s] of [[a - 0.74, a - 0.66, 1.06, 2.13], [a + 0.66, a + 0.74, 1.06, 2.13], [a - 0.74, a + 0.74, 2.05, 2.13], [a - 0.78, a + 0.78, 1.04, 1.12], [a - 0.02, a + 0.02, 1.12, 2.05]]) slab(m, F, p, q, r, s, -0.06, 0.03, 'white'); // prettier-ignore
     }
+  /* a white notice beside the door, its lines without words */
+  if (L < 3) slab(m, F, 4.2, 5.75, 1.95, 3.05, -0.04, 0.05, 'white');
+  if (L < 2) for (let i = 0; i < 9; i++) slab(m, F, 4.35 + (i % 3 ? 0 : 0.25), 5.6 - (i % 4 === 3 ? 0.4 : 0), 2.86 - i * 0.09, 2.875 - i * 0.09, 0.05, 0.053, 'tin'); // prettier-ignore
   const B = back(F, deep),
     P = [zoo(x0, 0), zoo(x1, 0), zoo(x1, -deep), zoo(x0, -deep)] as P[],
     y = zooY((x0 + x1) / 2);
