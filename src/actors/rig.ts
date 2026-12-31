@@ -1319,7 +1319,7 @@ export class Rig {
     this.fk();
     if (T && this.own > 0.01 && !this.real) this.headUp(this.own * smooth((v - 0.8) / 1.6));
     if (this.tall > 1 && this.over.some((x) => LIFTS.has(x.c.name))) this.toes();
-    if (Math.abs(this.shiftX) + Math.abs(this.shiftY) > 5e-4 && !T?.fours) this.shift();
+    if (Math.abs(this.shiftX) + Math.abs(this.shiftY) > 5e-4 && !T?.fours) this.shift(this.shiftX * this.bs, this.shiftY * this.bs, 0);
     /* before the steps get his feet back: a picture later both of them jumped for a moment as he stood up */ if (this.hunker <= 0.001) this.spots = null;
     if (this.footing?.step(this, dt)) this.was = null;
     else if (T && sw > 0.5) this.tread(T, dt);
@@ -1335,6 +1335,9 @@ export class Rig {
     if (this.kneel > 0.001) this.genuflect(dt);
     else if (!this.spots) this.under[0] = this.under[1] = 0;
     if (this.sink > 0.001) for (let i = 1; i < this.mp.length; i += 3) this.mp[i] -= this.sink * this.bs;
+    this.sunken.lerp(this.below, 1 - Math.exp(-16 * dt));
+    this.below.set(0, 0, 0);
+    if (this.sunken.lengthSq() > 1e-6) this.shift(this.sunken.x, this.sunken.y, this.sunken.z);
     if (fours || this.four > 0) this.paws(dt, fours);
     if (this.pins === 1) {
       const p = this.key.Pelvis * 3;
@@ -1376,16 +1379,17 @@ export class Rig {
   }
   /** his weight over one leg or the other, and lower: metres to his left and up, over feet that stay */ shiftX = 0;
   shiftY = 0;
-  private shift() {
+  /** the same for whoever looks out of his own eyes, told anew for each picture: his neck stays below them, however he bends */ readonly below = new THREE.Vector3();
+  /** and how much of it there is now */ readonly sunken = new THREE.Vector3();
+  private shift(x: number, y: number, z: number) {
     const k = this.key,
-      mp = this.mp,
-      x = this.shiftX * this.bs,
-      y = this.shiftY * this.bs;
+      mp = this.mp;
     if (k.L_Foot < 0 || k.L_Thigh < 0) return;
     for (let i = 0; i < 2; i++) sT[i].fromArray(mp, (i ? k.R_Foot : k.L_Foot) * 3);
     for (let i = 1; i < mp.length; i += 3) {
       mp[i - 1] += x;
       mp[i] += y;
+      mp[i + 1] += z;
     }
     for (let i = 0; i < 2; i++) {
       const s = i ? 'R' : 'L',

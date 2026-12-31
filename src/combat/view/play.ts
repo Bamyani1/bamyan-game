@@ -633,6 +633,9 @@ export class Play {
       I.dir.set(Math.sin(yaw - turn) * Math.cos(p), Math.sin(p), Math.cos(yaw - turn) * Math.cos(p));
       I.k = link.cam.into;
       H.eye = I;
+      /* a deep crouch bends his neck in front of his eyes: he would look into his own collar */ const h = r.root.scale.y || 1;
+      r.local('Neck', _a).sub(r.sunken);
+      r.below.set(0, Math.min(0, I.p.y / h - 0.08 - _a.y), Math.min(0, I.p.z / h - 0.076 - _a.z)).clampLength(0, 0.45 * I.k);
     }
     H.drawn = soft(this.drawn);
     H.pace = Math.hypot(P.velocity.x, P.velocity.z);
