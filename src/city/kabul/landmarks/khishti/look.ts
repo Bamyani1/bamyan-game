@@ -4,14 +4,15 @@ import { noise } from '../../../../core/noise';
 import { ART } from './mesh';
 /** How rough each picture is, in the order of ART. */
 const ROUGH = [0.62, 0.3, 0.3, 0.32, 0.3, 0.3, 0.42, 0.42, 0.5, 0.85, 0.5, 0.3, 0.35];
-export function look(art: THREE.DataArrayTexture) {
-  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, name: 'khishti' });
+/** Another sight may bring its own pictures if dome, windows and panes keep their numbers. */
+export function look(art: THREE.DataArrayTexture, name = 'khishti', rough = ROUGH) {
+  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, name });
   m.userData.snow = true;
   m.shadowSide = THREE.DoubleSide;
-  m.customProgramCacheKey = () => 'khishti';
+  m.customProgramCacheKey = () => name;
   m.onBeforeCompile = (s) => {
     s.uniforms.tArt = { value: art };
-    s.uniforms.uRough = { value: ROUGH };
+    s.uniforms.uRough = { value: rough };
     s.uniforms.gNight ??= { value: 0 };
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec2 aK; attribute vec4 aT; varying vec2 vU, vK; varying vec3 vT, vAt;')
@@ -23,7 +24,7 @@ export function look(art: THREE.DataArrayTexture) {
     put(
       '#include <common>',
       /* glsl */ `#include <common>
-      varying vec2 vU,vK; varying vec3 vT,vAt; uniform mediump sampler2DArray tArt; uniform float uRough[${ROUGH.length}],gNight; ${noise('kn')}
+      varying vec2 vU,vK; varying vec3 vT,vAt; uniform mediump sampler2DArray tArt; uniform float uRough[${rough.length}],gNight; ${noise('kn')}
       const vec3 LUM=vec3(.3,.6,.1); int kL; vec3 kC;`,
     );
     put(

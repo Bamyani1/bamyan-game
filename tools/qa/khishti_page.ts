@@ -1,4 +1,4 @@
-/** The mosque of Pul-e Khishti without the game, for quick pictures: tools/qa/khishti.mjs. */
+/** The mosque of Pul-e Khishti, or the Sakhi shrine (?sight=sakhi), without the game, for quick pictures: tools/qa/khishti.mjs. */
 import * as THREE from 'three';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { noisePicture } from '../../src/core/noise';
@@ -7,6 +7,10 @@ import { look } from '../../src/city/kabul/landmarks/khishti/look';
 import type { Lod } from '../../src/city/kabul/landmarks/khishti/mesh';
 import { pineMaterial, pineShape } from '../../src/city/pine';
 import { court, mosque } from '../../src/city/kabul/landmarks/khishti/shape';
+import * as sakhi from '../../src/city/kabul/landmarks/sakhi/index';
+const other = location.search.includes('sakhi'),
+  turned = other ? 0 : 0.3756,
+  parts = other ? sakhi.PARTS : [mosque, court];
 const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }),
   S = new THREE.Scene(),
   cam = new THREE.PerspectiveCamera(50, 1, 0.3, 5000),
@@ -27,10 +31,10 @@ sun.shadow.normalBias = 0.06;
 sun.shadow.bias = -0.0004;
 sun.target.position.set(20, 0, 25);
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x8a7a62 }));
-floor.position.y = -0.7;
+floor.position.y = other ? -14 : -0.7;
 floor.receiveShadow = true;
 S.add(sun, sun.target, sky, floor);
-const mat = look(await paint()),
+const mat = other ? await sakhi.material() : look(await paint()),
   shader = mat.onBeforeCompile,
   P = new THREE.PMREMGenerator(R),
   have = new Map<Lod, THREE.Group>();
@@ -42,7 +46,7 @@ function group(l: Lod) {
   let g = have.get(l);
   if (g) return g;
   g = new THREE.Group();
-  for (const f of [mosque, court]) {
+  for (const f of parts) {
     const t = performance.now(),
       m = new THREE.Mesh(f(l).geometry(), mat);
     m.castShadow = m.receiveShadow = true;
@@ -71,7 +75,7 @@ function group(l: Lod) {
     cam.lookAt(new THREE.Vector3().fromArray(o.to));
   }
   const [c, e] = (o.sun ?? [165, 42]).map((q) => (q * Math.PI) / 180),
-    a = Math.PI - c - 0.3756,
+    a = Math.PI - c - turned,
     d = new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
   sun.position.copy(sun.target.position).addScaledVector(d, 250);
   U.sunPosition.value.copy(d);

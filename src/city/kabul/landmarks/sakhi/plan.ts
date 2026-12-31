@@ -1,0 +1,123 @@
+/**
+ * The Sakhi shrine at the foot of Koh-e Asmai: where it stands and how large it is.
+ * Ground plan: OpenStreetMap way 793260749. Heights and openings: photographs 12, 18 and 19 of Milad Hamadi (2021, CC BY 4.0),
+ * whose three cameras were worked out together with the building; two of them agree on the domes to about 0.2 m, and the shadow
+ * in the satellite picture of October 2022 fits the height of the roof. Yard, terraces and walls: that picture; their heights
+ * from steps counted in photographs and from the height map. Guesses: the north and east side of the shrine, everything
+ * behind the terraces' walls, the backs of the gate and the buildings.
+ * City axes: x to the east, z to the south. The front looks west. y counts from the foot of the front, AT.y in the city.
+ */
+export const AT = { x: 1359.2, y: 38.4, z: 424.7 };
+/** Half its width along the front, its depth, floor over the yard, top of the walls. */
+export const HALF = 13.5,
+  DEEP = 17.2,
+  FLOOR = 1.1,
+  WALL = 8.38,
+  /** the high front in the middle: half its width, how far it stands out, its top; the lower part beside it */ PORTAL = { z: 3.05, x: -2.92, top: 9.76 },
+  FLANK = { z: 4.75, x: -0.88, top: 9.62 },
+  /** radius at its widest and height of that, top; from old to new: the two in the middle are the oldest */ DOMES = [
+    { x: 4.3, z: 0, r: 4.86, y: 13.5, top: 18.7, tip: 21.1 },
+    { x: 12.9, z: 0, r: 4.5, y: 13.4, top: 18.5, tip: 20.7 },
+    { x: 4.6, z: -9.9, r: 3.36, y: 11, top: 13.65, tip: 15.65 },
+    { x: 4.6, z: 9.9, r: 3.36, y: 11, top: 13.65, tip: 15.65 },
+    { x: 12.9, z: -9.9, r: 3.2, y: 10.9, top: 13.6, tip: 15.5 },
+    { x: 12.9, z: 9.9, r: 3.2, y: 10.9, top: 13.6, tip: 15.5 },
+  ],
+  MINARET = { x: -0.58, z: 5.28 },
+  CORNER = { x: 0.38, z: 13.5 };
+/** The wall round it all, x and z in the city, clockwise on the map from the north-west; o: the ground outside. */
+export const RING: { x: number; z: number; o: number }[] = [
+  { x: 1326, z: 371, o: 35.2 },
+  { x: 1336, z: 379.5, o: 36.5 },
+  { x: 1348, z: 379.9, o: 38 },
+  { x: 1360, z: 380.2, o: 39.9 },
+  { x: 1370, z: 380.5, o: 42 },
+  { x: 1380, z: 380.8, o: 44.3 },
+  { x: 1390, z: 381.1, o: 46.6 },
+  { x: 1400, z: 381.4, o: 49 },
+  { x: 1411, z: 381.7, o: 52 },
+  { x: 1421.5, z: 382, o: 55.6 },
+  { x: 1421.5, z: 420, o: 56.5 },
+  { x: 1421.5, z: 460, o: 55.5 },
+  { x: 1421, z: 501, o: 55.6 },
+  { x: 1410, z: 501, o: 53 },
+  { x: 1400, z: 501, o: 50.5 },
+  { x: 1390, z: 501, o: 48.1 },
+  { x: 1381, z: 501, o: 46 },
+  { x: 1373, z: 501, o: 43.9 },
+  { x: 1373, z: 490, o: 43.6 },
+  { x: 1358, z: 490, o: 40.7 },
+  { x: 1343.4, z: 490, o: 38.2 },
+  { x: 1342.4, z: 507.1, o: 38 },
+  { x: 1325.3, z: 506.6, o: 35.6 },
+  { x: 1310, z: 500.5, o: 32.4 },
+  { x: 1300, z: 497, o: 31.1 },
+  { x: 1288, z: 491.5, o: 29.7 },
+  { x: 1278, z: 485, o: 28.6 },
+  { x: 1268, z: 477.5, o: 27.4 },
+  { x: 1257.5, z: 470, o: 26 },
+  { x: 1268, z: 457.5, o: 26.7 },
+  { x: 1278.6, z: 446, o: 27.9 },
+  { x: 1290.6, z: 432, o: 29.6 },
+  { x: 1299.4, z: 419.4, o: 31.2 },
+  { x: 1308, z: 401, o: 32.5 },
+  { x: 1315, z: 385.5, o: 33.7 },
+];
+/** The road wall between these two corners has the gate, `at` metres from the first. */
+export const GATE = { from: 31, at: 9.6, half: 2.15 };
+/** Steps of the ground from west to east: lower yard, middle terrace, the shrine's court. */
+export const LOW = 1325,
+  MID = 1333,
+  EAST = 1373,
+  FAR = 1388,
+  MID_Y = 35.3,
+  /** strips of the planted slope: west edge, height */ SLOPE = [[1393, 43.4], [1400, 46.8], [1407, 50.2], [1414, 53.4]] as const;
+/** z of the way from the gate, of the south part of the lower yard, of the terrace beyond the blue wall. */
+export const WAY = { z0: 418.5, z1: 430.6 },
+  SOUTH = 461,
+  TERRACE = 441;
+/** Flights of steps: they climb from x0 to x1 between z0 and z1. */
+export const FLIGHTS = [
+  { x0: 1336.6, x1: 1341.6, z0: 420.2, z1: 429.2, y0: 35.3, y1: 37.53, n: 13 },
+  { x0: MID - 3.9, x1: MID, z0: 450, z1: 454.6, y0: MID_Y, y1: 37.1, n: 11 },
+  { x0: LOW - 1.75, x1: LOW, z0: 450, z1: 454.6, y0: 34.08, y1: MID_Y, n: 6 },
+  { x0: LOW - 1.75, x1: LOW, z0: 463.6, z1: 467.8, y0: 34.48, y1: MID_Y, n: 5 },
+];
+/** The green hall with its two storeys: x0, z0 to x1, z1. */
+export const HALL = { x0: 1325.4, z0: 468.6, x1: 1343, z1: 506.4, y: 34.7, top: 7.1, bays: 11 };
+/** Where the pigeons are fed behind a fence. */
+export const PEN = { x0: 1301, z0: 465, x1: 1315, z1: 476.5 };
+const plane = (x: number) => 34.3 + 0.125 * (x - LOW),
+  court = (x: number) => AT.y - 0.05 * Math.max(0, AT.x - 1.2 - x),
+  bank = (z: number, k: number, s: number) => Math.max(0, 400 - z) * k + Math.max(0, z - 470) * s;
+/** The ground inside the wall, in the city's metres; `lift` leaves out the steps. */
+export function ground(x: number, z: number) {
+  const way = z > WAY.z0 && z < WAY.z1;
+  for (const f of FLIGHTS) if (x >= f.x0 && x <= f.x1 && z >= f.z0 && z <= f.z1) return f.y0 + ((x - f.x0) / (f.x1 - f.x0)) * (f.y1 - f.y0);
+  const main = FLIGHTS[0];
+  if (z > main.z0 && z < main.z1 && x >= LOW && x < main.x0) return Math.min(main.y0, plane(x));
+  if (x < LOW) return plane(x) + (z > SOUTH ? 0.4 : 0);
+  if (x < MID) return way ? Math.min(MID_Y, plane(x)) : MID_Y;
+  let k = SLOPE.length - 1;
+  for (; k >= 0; k--) if (x >= SLOPE[k][0]) return SLOPE[k][1] + bank(z, [0.22, 0.15, 0.1, 0.06][k], [0.17, 0.12, 0.09, 0.04][k]);
+  if (z > TERRACE && x > EAST) return 40 + bank(z, 0, 0.12);
+  if (x > FAR) return 40 + bank(z, 0.28, 0);
+  /* a planted bank against the high ground to the north */ if (x > 1364 && z < 396) return court(x) + ((396 - z) / 15) * Math.min(1, (x - 1364) / 6) * (x - 1356) * 0.24;
+  return court(x);
+}
+/** Trees on the slope, thick in the satellite picture; which kind they are is a guess. x, y, z, kind, scale. */
+export const TREES = (() => {
+  const out: number[] = [];
+  let n = 7;
+  const r = () => (n = (n * 16807) % 2147483647) / 2147483647;
+  for (let z = 387; z < 498; z += 6.4)
+    for (const x of [1396.5, 1403.5, 1410.5, 1417.5, 1381]) {
+      const X = x + (r() - 0.5) * 3,
+        Z = z + (r() - 0.5) * 4,
+        kind = r() < 0.75 ? 2 : 0,
+        s = 0.55 + r() * 0.4;
+      if (r() < 0.34 || (x === 1381 && Z > 395 && Z < 446)) continue;
+      out.push(X, ground(X, Z), Z, kind, kind ? s : s * 0.7);
+    }
+  return out;
+})();

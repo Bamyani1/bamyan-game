@@ -17,7 +17,8 @@ export const ART = {
   NICHE: 12,
 };
 /** Metres of wall that a picture covers when it is laid by the metre. */
-const METRES = [3.6, 0.93, 2, 1.1, 0.55, 1, 4.8, 6, 2, 2, 2.3, 0.66, 1.25];
+const METRES = [3.6, 0.93, 2, 1.1, 0.55, 1, 4.8, 6, 2, 2, 2.3, 0.66, 1.25],
+  HIGH = { [ART.CHECK]: 0.93, [ART.SCROLL]: 1, [ART.GREEN]: 1.1 };
 export type V = [number, number, number];
 /** 0 from close by, 1 over the street, 2 from afar and to bump into. */
 export type Lod = 0 | 1 | 2;
@@ -33,7 +34,12 @@ export class Mesh {
   private k: number[] = [];
   private c: number[] = [];
   private i: number[] = [];
-  constructor(public lod: Lod) {}
+  /** metres: how much wall a picture covers; high: metres of its height where it is laid as a band. Another sight brings its own. */
+  constructor(
+    public lod: Lod,
+    readonly metres = METRES,
+    readonly high: Record<number, number> = HIGH,
+  ) {}
   v(p: V, n: V, u: number, w: number, art: number, o: Look = {}) {
     const c = o.tint ?? 0xffffff;
     this.p.push(...p);
@@ -63,7 +69,7 @@ export class Mesh {
   }
   /** A roof or floor from corners that see the sky; the picture lies by the metre, turned by `turn`. */
   lie(q: V[], art: number, o: Look & { turn?: boolean } = {}) {
-    const m = METRES[art];
+    const m = this.metres[art];
     this.poly(
       q,
       q.flatMap((a) => (o.turn ? [a[2] / m, a[0] / m] : [a[0] / m, a[2] / m])),
@@ -72,19 +78,21 @@ export class Mesh {
     );
   }
   /** Turned round an upright axis: radius, height pairs from below. */
-  turned(x: number, z: number, prof: number[], seg: number, art: number, o: Look & { round?: number; flat?: boolean; a0?: number } = {}) {
-    const m = METRES[art],
+  turned(x: number, z: number, prof: number[], seg: number, art: number, o: Look & { round?: number; flat?: boolean; a0?: number; /** the picture reaches once from the lowest to the highest ring */ once?: boolean } = {}) {
+    const m = this.metres[art],
       n = prof.length / 2,
       R = Math.max(...prof.filter((_, i) => !(i & 1))),
       wrap = o.round ?? Math.max(1, Math.round((2 * Math.PI * R) / m));
-    let run = 0;
+    let run = 0,
+      all = 0;
+    for (let j = 0; j + 1 < n; j++) all += Math.hypot(prof[j * 2 + 2] - prof[j * 2], prof[j * 2 + 3] - prof[j * 2 + 1]);
     const row = (j: number, nr: number, ny: number) =>
       Array.from({ length: seg + 1 }, (_, i) => {
         const a = (i / seg) * Math.PI * 2 + (o.a0 ?? 0),
           r = prof[j * 2],
           s = Math.sin(a),
           c = Math.cos(a);
-        return this.v([x + s * r, prof[j * 2 + 1], z + c * r], [s * nr, ny, c * nr], (i / seg) * wrap, -run / m, art, o);
+        return this.v([x + s * r, prof[j * 2 + 1], z + c * r], [s * nr, ny, c * nr], (i / seg) * wrap, o.once ? run / all : -run / m, art, o);
       });
     const slope = (j: number) => {
       const dr = prof[j * 2 + 2] - prof[j * 2],
@@ -130,9 +138,10 @@ export interface Hole {
   deep?: number;
   back?: number;
   look?: Look;
+  /** how much of its rise is straight, 0 (round) to 1; 0.14 is flat and slightly pointed */ point?: number;
 }
-/** Height of a flat, slightly pointed arch over its spring, s from -1 to 1. */
-const bow = (s: number) => 0.86 * Math.sqrt(Math.max(0, 1 - s * s)) + 0.14 * (1 - Math.abs(s));
+/** Height of an arch over its spring, s from -1 to 1. */
+const bow = (s: number, k = 0.14) => (1 - k) * Math.sqrt(Math.max(0, 1 - s * s)) + k * (1 - Math.abs(s));
 export class Wall {
   readonly len: number;
   private dx: number;
@@ -153,20 +162,20 @@ export class Wall {
   }
   rect(a0: number, a1: number, y0: number, y1: number, d: number, art: number, o: Look = {}) {
     if (a1 - a0 < 1e-3 || y1 - y0 < 1e-3) return;
-    const m = METRES[art],
+    const m = this.m.metres[art],
       [u0, v0, u1, v1] = o.uv ?? [a0 / m, y0 / m, a1 / m, y1 / m];
     this.m.poly([this.at(a0, y0, d), this.at(a1, y0, d), this.at(a1, y1, d), this.at(a0, y1, d)], [u0, v0, u1, v0, u1, v1, u0, v1], art, o);
   }
   /** One row of the picture along a band, a whole number of times. */
   band(a0: number, a1: number, y0: number, y1: number, d: number, art: number, o: Look = {}) {
-    const m = METRES[art],
-      high = { [ART.CHECK]: 0.93, [ART.SCROLL]: 1, [ART.GREEN]: 1.1 }[art] ?? y1 - y0,
+    const m = this.m.metres[art],
+      high = this.m.high[art] ?? y1 - y0,
       n = Math.max(1, Math.round((((a1 - a0) / m) * high) / (y1 - y0)));
     this.rect(a0, a1, y0, y1, d, art, { ...o, uv: [0, 0, n, 1] });
   }
   /** A box on the wall from depth d0 to d1; its back is left out. */
   slab(a0: number, a1: number, y0: number, y1: number, d0: number, d1: number, art = ART.STONE, o: Look = {}) {
-    const m = METRES[art],
+    const m = this.m.metres[art],
       q = (c: V[], w: number, h: number) => this.m.poly(c, [0, 0, w / m, 0, w / m, h / m, 0, h / m], art, o),
       p = (a: number, y: number, d: number) => this.at(a, y, d);
     this.rect(a0, a1, y0, y1, d1, art, o);
@@ -176,10 +185,10 @@ export class Wall {
     q([p(a1, y0, d1), p(a1, y0, d0), p(a1, y1, d0), p(a1, y1, d1)], d1 - d0, y1 - y0);
   }
   /** The curve of an arch from its left foot to the right one. */
-  private curve(h: Hole, seg: number) {
+  curve(h: Hole, seg: number) {
     return Array.from({ length: seg + 1 }, (_, i) => {
       const s = -Math.cos((i / seg) * Math.PI);
-      return [h.c + h.w * s, h.spring + (h.top - h.spring) * bow(s)] as const;
+      return [h.c + h.w * s, h.spring + (h.top - h.spring) * bow(s, h.point)] as const;
     });
   }
   /** What fills an arch at depth d. */
@@ -197,7 +206,7 @@ export class Wall {
   /** A field of wall with arched openings side by side. Over the street and beyond they are only drawn on it. */
   field(a0: number, a1: number, y0: number, y1: number, holes: Hole[], art = ART.ASHLAR, o: Look = {}) {
     const { m } = this,
-      e = METRES[art],
+      e = m.metres[art],
       uv = (q: [number, number][]) => q.flatMap((p) => [p[0] / e, p[1] / e]),
       put = (q: [number, number][]) =>
         m.poly(

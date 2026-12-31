@@ -1,24 +1,24 @@
 /** The pictures on the mosque, painted by rule: one square each, stacked. Order: ART in mesh.ts. No letters anywhere. */
 import { arrayTex } from '../../../../world/town/material';
-const S = 512;
-type Pen = OffscreenCanvasRenderingContext2D;
-function dice(n: number) {
+export const S = 512;
+export type Pen = OffscreenCanvasRenderingContext2D;
+export function dice(n: number) {
   let s = n * 7919 + 1;
   return () => {
     s = (s * 16807) % 2147483647;
     return s / 2147483647;
   };
 }
-const rgb = (c: number, k = 1) => `rgb(${[16, 8, 0].map((b) => Math.min(255, ((c >> b) & 255) * k) | 0).join()})`;
-const fill = (g: Pen, c: number) => {
+export const rgb = (c: number, k = 1) => `rgb(${[16, 8, 0].map((b) => Math.min(255, ((c >> b) & 255) * k) | 0).join()})`;
+export const fill = (g: Pen, c: number) => {
   g.fillStyle = rgb(c);
   g.fillRect(0, 0, S, S);
 };
-function rect(g: Pen, c: number, x: number, y: number, w: number, h: number, k = 1) {
+export function rect(g: Pen, c: number, x: number, y: number, w: number, h: number, k = 1) {
   g.fillStyle = rgb(c, k);
   g.fillRect(x, y, w, h);
 }
-function star(g: Pen, x: number, y: number, r: number, n: number, inner: number, c: number) {
+export function star(g: Pen, x: number, y: number, r: number, n: number, inner: number, c: number) {
   g.fillStyle = rgb(c);
   g.beginPath();
   for (let i = 0; i < n * 2; i++) {
@@ -29,7 +29,7 @@ function star(g: Pen, x: number, y: number, r: number, n: number, inner: number,
   g.fill();
 }
 /** Slabs in rows, each with its own shade, joints between. */
-function slabs(g: Pen, seed: number, cols: number, rows: number, base: number[], joint: number, gap: number, shift: number) {
+export function slabs(g: Pen, seed: number, cols: number, rows: number, base: number[], joint: number, gap: number, shift: number) {
   const r = dice(seed),
     w = S / cols,
     h = S / rows;
@@ -49,7 +49,7 @@ function slabs(g: Pen, seed: number, cols: number, rows: number, base: number[],
   void r;
 }
 /** A tendril that swings along a band, with leaves and flowers. */
-function tendril(g: Pen, line: number, flower: number, waves: number, amp: number, mid: number, width: number, along: 'x' | 'y') {
+export function tendril(g: Pen, line: number, flower: number, waves: number, amp: number, mid: number, width: number, along: 'x' | 'y') {
   const p = (t: number, o = 0): [number, number] => {
     const q = mid + Math.sin(t * waves * Math.PI * 2 + o) * amp;
     return along === 'x' ? [t * S, q] : [q, t * S];
@@ -77,7 +77,7 @@ function tendril(g: Pen, line: number, flower: number, waves: number, amp: numbe
   }
 }
 /** Pointed arch as a path; y down. */
-function arch(g: Pen, x0: number, x1: number, foot: number, spring: number, top: number) {
+export function arch(g: Pen, x0: number, x1: number, foot: number, spring: number, top: number) {
   const c = (x0 + x1) / 2;
   g.beginPath();
   g.moveTo(x0, foot);
@@ -219,11 +219,11 @@ const PAINT: ((g: Pen) => void)[] = [
   },
 ];
 /** All pictures as one stack; between two of them the page gets a turn. */
-export async function paint() {
-  const d = new Uint8Array(S * S * 4 * PAINT.length),
+export async function paint(list = PAINT) {
+  const d = new Uint8Array(S * S * 4 * list.length),
     c = new OffscreenCanvas(S, S),
     g = c.getContext('2d', { willReadFrequently: true })!;
-  for (const [i, f] of PAINT.entries()) {
+  for (const [i, f] of list.entries()) {
     g.clearRect(0, 0, S, S);
     f(g);
     const row = S * 4,
@@ -231,5 +231,5 @@ export async function paint() {
     /* v runs up the wall */ for (let y = 0; y < S; y++) d.set(px.subarray(y * row, y * row + row), i * S * row + (S - 1 - y) * row);
     await new Promise((r) => setTimeout(r));
   }
-  return arrayTex(d, S, PAINT.length, true);
+  return arrayTex(d, S, list.length, true);
 }
