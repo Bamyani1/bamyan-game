@@ -44,6 +44,12 @@ export class View {
   private d = new THREE.Vector3();
   private maps: THREE.Frustum[];
   private shade = new Ranges();
+  /** The two wide shadow maps are read only from some way off. What throws its whole shadow nearer than that, down to the lowest ground around, is left out of them.
+   *  How far off, less what the eye may move until the map is drawn again; the lowest ground there. */ private hole = [0, 0, 0];
+  private low = [0, 0, 0];
+  private spot = new THREE.Vector3(1e9, 0, 0);
+  private pass0 = 0;
+  /** height of the ground, set when the world is there */ ground: ((x: number, z: number) => number) | null = null;
   private ext: { multiDrawElementsWEBGL(...a: unknown[]): void } | null;
   constructor(
     private csm: CSM,
@@ -68,6 +74,7 @@ export class View {
   }
   /** After the camera and the shadow cameras have their place, before anything is drawn. */
   frame() {
+    this.holes();
     const c = this.cam,
       l = this.csm.lights[0],
       D = this.csm.lightDirection,
@@ -93,12 +100,54 @@ export class View {
     add(x, y, z, -w);
     add(-x, -y, -z, w + this.csm.maxFar * 0.0715 + 0.5);
   }
+  private holes() {
+    const c = this.csm,
+      p = this.cam.position,
+      G = this.ground,
+      moved = p.distanceToSquared(this.spot) > 36;
+    if (moved) this.spot.copy(p);
+    for (let i = 1; i < this.maps.length; i++) {
+      const r = c.breaks[i - 1] * c.maxFar - 8 * i;
+      this.hole[i] = G && !this.all && r > 4 && c.lightDirection.y < -0.08 ? r : 0;
+      if (!G || !moved) continue;
+      let y = G(p.x, p.z);
+      for (let k = 0; k < 24; k++) y = Math.min(y, G(p.x + Math.cos(k * 0.785) * r * (((k >> 3) + 1) / 3), p.z + Math.sin(k * 0.785) * r * (((k >> 3) + 1) / 3)));
+      this.low[i] = y - 3 * i;
+    }
+  }
+  /** Does all shadow of this box fall where the map of this pass is not read? */
+  private idle(pass: number, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) {
+    const R = this.hole[pass];
+    if (!R) return false;
+    const p = this.cam.position,
+      D = this.csm.lightDirection,
+      low = this.low[pass],
+      t = Math.max(0, (y1 - low) / -D.y),
+      out = (sx: number, sz: number, y: number) => Math.max(p.x - x0 - sx, x1 + sx - p.x) ** 2 + Math.max(p.z - z0 - sz, z1 + sz - p.z) ** 2 + y * y > R * R;
+    return !out(0, 0, Math.max(Math.abs(y1 - p.y), Math.abs(y0 - p.y))) && !out(D.x * t, D.z * t, low - p.y);
+  }
+  /** The same for a thing that is drawn as a whole. */
+  lost(o: THREE.Object3D, f: THREE.Frustum) {
+    const pass = this.pass(f);
+    if (pass < 1 || !this.hole[pass]) return false;
+    const m = o as THREE.InstancedMesh,
+      s = m.boundingSphere ?? m.geometry?.boundingSphere;
+    if (!s) return false;
+    const { x, y, z } = this.d.copy(s.center).applyMatrix4(o.matrixWorld),
+      r = s.radius * o.matrixWorld.getMaxScaleOnAxis();
+    return this.idle(pass, x - r, y - r, z - r, x + r, y + r, z + r);
+  }
   /** -1 the picture, 0 to 2 a shadow map (0 is the nearest) */
   pass(f: THREE.Frustum) {
     return this.maps.indexOf(f);
   }
+  /** The mesh is drawn only in the passes that `when` names, numbered as in pass(). For a plain shape that throws the wide shadows of a fine one. */
+  only(m: THREE.Mesh, when: (pass: number) => boolean) {
+    (m as unknown as Sees).intersectsFrustum = (f) => when(this.pass(f)) && (Object.getPrototypeOf(m) as Sees).intersectsFrustum.call(m, f);
+  }
   /** Chooses the pass for ball() and box(). */
   look(pass: number) {
+    this.pass0 = Math.max(0, pass);
     if (pass < 0) {
       this.P = this.main;
       this.n = 6;
@@ -115,7 +164,7 @@ export class View {
     if (this.all) return true;
     const P = this.P;
     for (let i = 0, o = 0; i < this.n; i++, o += 4) if (P[o] * x + P[o + 1] * y + P[o + 2] * z + P[o + 3] < -r) return false;
-    return true;
+    return !this.pass0 || !this.idle(this.pass0, x - r, y - r, z - r, x + r, y + r, z + r);
   }
   box(b: ArrayLike<number>, k: number) {
     if (this.all) return true;
@@ -126,7 +175,7 @@ export class View {
         z = P[o + 2];
       if (x * b[x > 0 ? k + 3 : k] + y * b[y > 0 ? k + 4 : k + 1] + z * b[z > 0 ? k + 5 : k + 2] + P[o + 3] < 0) return false;
     }
-    return true;
+    return !this.pass0 || !this.idle(this.pass0, b[k], b[k + 1], b[k + 2], b[k + 3], b[k + 4], b[k + 5]);
   }
   /** from the eye to a box, on the map, squared */
   private way(b: ArrayLike<number>, k: number) {
