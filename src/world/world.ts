@@ -2,6 +2,7 @@ import { rows, slabs, taller } from './avenue';
 import type { Surface } from '../core/types';
 import type { Harvest } from './sheaves';
 import { inflate, type ValleyJson } from './valley/format';
+import { clearLight, clearList } from './valley/byhand';
 import { clearTrees, lightHeight, readLight, type Light } from './valley/light';
 import { End } from './end';
 import { Track } from './racetrack';
@@ -381,7 +382,10 @@ export class World {
     };
     this.far = un(f, far.min, far.max);
     this.farSeen = new Uint16Array(f);
+    v.byhand = c.byhand;
+    clearList(v);
     this.light = readLight(q, v);
+    clearLight(this.light, v.byhand);
     this.prints = new Footprints(this);
     this.valley = v;
     this.end = new End(v.tiles);
