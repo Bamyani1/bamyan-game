@@ -52,6 +52,36 @@ export function readLight(b: Uint8Array, J: ValleyJson): Light {
   }
   return { tiles, trees };
 }
+/** Trees that the map puts on a street or in a river get a height below -400: nobody draws them and nobody runs into them. */
+export function clearTrees(L: Light, roads: { p: number[]; w: number }[], rivers: { p: number[]; w: number }[]) {
+  const T = L.trees,
+    C = 16,
+    key = (a: number, b: number) => (a + 4096) * 8192 + b + 4096,
+    cells = new Map<number, number[]>();
+  for (let e = 0; e < T.length; e += 6) {
+    const k = key(Math.floor(T[e] / C), Math.floor(T[e + 2] / C)),
+      l = cells.get(k);
+    if (l) l.push(e);
+    else cells.set(k, [e]);
+  }
+  const line = (p: number[], n: number, w: number) => {
+    for (let q = 0; q + n < p.length; q += n) {
+      const x = p[q],
+        z = p[q + n - 1],
+        dx = p[q + n] - x,
+        dz = p[q + 2 * n - 1] - z,
+        l = dx * dx + dz * dz || 1;
+      for (let a = Math.floor((Math.min(x, x + dx) - w) / C); a <= Math.floor((Math.max(x, x + dx) + w) / C); a++)
+        for (let b = Math.floor((Math.min(z, z + dz) - w) / C); b <= Math.floor((Math.max(z, z + dz) + w) / C); b++)
+          for (const e of cells.get(key(a, b)) ?? []) {
+            const t = Math.max(0, Math.min(1, ((T[e] - x) * dx + (T[e + 2] - z) * dz) / l));
+            if (Math.hypot(T[e] - x - dx * t, T[e + 2] - z - dz * t) < w) T[e + 1] = -500;
+          }
+    }
+  };
+  for (const r of roads) line(r.p, 3, r.w / 2 + 0.4);
+  for (const r of rivers) line(r.p, 2, r.w / 2 + 0.2);
+}
 export function lightHeight(L: Light, x: number, z: number) {
   const t = L.tiles.get(tileKey(tileAt(x), tileAt(z)));
   if (!t) return null;

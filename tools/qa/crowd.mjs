@@ -1,5 +1,5 @@
 // Who and what stands, walks and lies around: people by what they do, animals by what put them there. Counts within 95 m, and how many of them he sees. --shots: what he sees, and the same place from above.
-// Usage: BLIND=1 FAST=4 LONG=20 node tools/qa/crowd.mjs <outdir> [day,night: names or parts of names] [--shots] [--hours 10,17] (needs the dev server; NIGHT and DAY below are the places)
+// Usage: BLIND=1 FAST=4 LONG=20 node tools/qa/crowd.mjs <outdir> [day,night: names or parts of names] [--shots] [--hours 10,17] [--city kabul] (needs the dev server; NIGHT and DAY below are the places)
 import { mkdirSync, writeFileSync } from 'fs';
 import { launch } from './browser.mjs';
 const args = process.argv.slice(2),
@@ -8,12 +8,23 @@ const args = process.argv.slice(2),
     return i < 0 ? '' : args.splice(i, 2)[1];
   },
   shots = args.includes('--shots') && !!args.splice(args.indexOf('--shots'), 1),
+  city = opt('--city'),
   hours = (opt('--hours') || '10').split(',').map(Number),
   [out = 'work/crowd', want = ''] = args,
   ask = (n) => !want || want.split(',').some((w) => n.includes(w));
 mkdirSync(out, { recursive: true });
 /** name, x, z, turn */
-const DAY = [
+const CITY = {
+  kabul: [
+    ['maiwand', 4300, 1142, 1.4],
+    ['mandawi', 4141, 852, 1.6],
+    ['shahr-e naw', 3300, -1150, 0],
+    ['kote sangi', -1328, 1560, 3.1],
+    ['hill', 2900, 900, 0],
+    ['planned lanes', -800, 700, 0],
+  ],
+};
+const DAY = CITY[city] ?? [
   ['day bazaar', 300, -238, 1.6],
   ['day bazaar east', 720, -262, 1.6],
   ['day west bridge', -185, -112, 2.2],
@@ -82,7 +93,23 @@ const COUNT = () => {
   for (const o of Z.small.list) add('birds', o.k, o.x, o.y, o.z);
   for (const a of A.animals ?? []) add('loose', a.a.kind, a.a.pos.x, a.a.pos.y, a.a.pos.z);
   for (const f of A.flocks ?? []) for (const a of f.list) add('loose herd', a.kind, a.pos.x, a.pos.y, a.pos.z);
-  return { hour: +g.sky.time.toFixed(2), at: [Math.round(P.x), Math.round(P.z)], step: g.missions.run?.step ?? null, free: !!g.missions.free?.active, list };
+  const own = new Set(A.souls.map((s) => s.b)),
+    shops = (A.folk.fronts?.list ?? []).filter((f) => Math.hypot(f.u.x - P.x, f.u.z - P.z) < 62),
+    walks = A.souls.filter((s) => /walk|carry/.test(s.job)),
+    kinds = {};
+  for (const c of g.vehicles.list) if (Math.hypot(c.position.x - P.x, c.position.z - P.z) < 285) kinds[(c.parked ? 'parked ' : '') + (c.look ?? c.kind)] = (kinds[(c.parked ? 'parked ' : '') + (c.look ?? c.kind)] ?? 0) + 1;
+  const more = {
+    want: A.want,
+    'walkers on tar': `${walks.filter((s) => w.tarAt(s.p.position.x, s.p.position.z) >= 0).length} of ${walks.length}`,
+    'in houses': A.souls.filter((s) => s.b < 0 && !s.steps && g.npcs.nav.inBuilding(s.p.position.x, s.p.position.z, 0)).length,
+    stuck: A.souls.filter((s) => s.p.stuck > 2).length,
+    'shops near': shops.length,
+    open: shops.filter((f) => A.folk.fronts.open(f)).length,
+    'with keeper': shops.filter((f) => own.has(1e5 + f.id)).length,
+    doors: A.folk.doors.list.length,
+    vehicles: kinds,
+  };
+  return { more, hour: +g.sky.time.toFixed(2), at: [Math.round(P.x), Math.round(P.z)], step: g.missions.run?.step ?? null, free: !!g.missions.free?.active, list };
 };
 const T0 = Date.now(),
   b = await launch(),
@@ -115,6 +142,7 @@ const note = async (p, name) => {
   const sum = (f) => `${r.list.filter(f).length} (${r.list.filter((o) => f(o) && o.seen).length} seen)`;
   console.log(`\n${name}  (${Math.round((Date.now() - T0) / 1000)} s)  hour ${r.hour}  at ${r.at}  step ${r.step}\n  people ${sum((o) => isMan(o) && o.kind !== 'inside')}   animals ${sum((o) => !isMan(o) && o.from !== 'birds')}   birds ${sum((o) => o.from === 'birds')}`);
   console.log('  ' + Object.entries(by).map(([k, [n, s]]) => `${k} ${n}/${s}`).join(', '));
+  if (city) console.log('  ' + JSON.stringify(r.more));
   if (!shots) return;
   const take = async (n) => {
     await p.evaluate(() => window.__look?.());
@@ -141,7 +169,7 @@ const note = async (p, name) => {
   });
 };
 try {
-  const p = await open('qa&quality=medium'),
+  const p = await open('qa&quality=medium' + (city ? '&city=' + city : '')),
     go = (x, z, yaw, h) =>
       p.evaluate(
         ([x, z, yaw, h]) => {
@@ -166,7 +194,7 @@ try {
       await p.waitForTimeout(12000);
       await note(p, hours.length > 1 ? `${name} ${h}` : name);
     }
-  for (const [name, step, x, z, yaw, secs] of NIGHT.filter((d) => ask(d[0]))) {
+  for (const [name, step, x, z, yaw, secs] of city ? [] : NIGHT.filter((d) => ask(d[0]))) {
     await p.evaluate((n) => void window.__game.missions.start('s01_night', n), step);
     await p.waitForTimeout(5000);
     if (x) await go(x, z, yaw, null);

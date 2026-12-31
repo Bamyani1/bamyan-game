@@ -161,6 +161,23 @@ const NOT = new Set([
 /** The open lists put a valley's name at its mouth. On the map it stands inside the valley, on the road beside the stream. */
 const INSIDE: Record<string, [number, number]> = { 'Kakrak Valley': [1545, 2770] };
 const MAIN = new Set(['Shahr-e Zuhak']);
+/** Badge, weight and reach of a named place in a city of tiles, from its tags. */
+const ofCity = (t: Record<string, string>): [string, number, number] =>
+  t.historic
+    ? ['fort', 3, 150]
+    : t.amenity === 'place_of_worship'
+      ? ['shrine', 3, 60]
+      : t.amenity === 'marketplace'
+        ? ['shop', 2, 90]
+        : t.amenity
+          ? ['school', 2, 120]
+          : t.leisure
+            ? ['tree', 2, 90]
+            : t.natural
+              ? ['cliff', 2, 250]
+              : t.man_made
+                ? ['', 1, 70]
+                : ['', 2, 110];
 /** The real names of the valleys, from valley.json: each one there has its source. */
 export function valleyPlaces(w: World): Place[] {
   const v = w.valley;
@@ -170,6 +187,11 @@ export function valleyPlaces(w: World): Place[] {
     const t = p.t as Record<string, string>;
     const A = land();
     if (NOT.has(p.n) || p.x < A.x0 || p.x > A.x1 || p.z < A.z0 || p.z > A.z1 || t.highway) return;
+    if (!here.core) {
+      const [k, imp, r] = ofCity(t);
+      out.push({ id: 'v' + i, en: p.n, fa: p.d ?? '', x: p.x, z: p.z, k, imp, r });
+      return;
+    }
     if (PLACES.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 250 && (q.fa === p.d || q.en === p.n || (!!t.tourism && Math.hypot(q.x - p.x, q.z - p.z) < 120))))
       return;
     const osm = p.src.startsWith('osm'),
