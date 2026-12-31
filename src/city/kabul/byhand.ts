@@ -17,4 +17,6 @@ const HALL_OF_IT: ByHand = {
   id: 'khishti hall',
   p: [[0, 0], [HALL.x, 0], [HALL.x, FRONT.z0], [FRONT.x, FRONT.z0], [FRONT.x, FRONT.z1], [HALL.x, FRONT.z1], [HALL.x, HALL.z], [0, HALL.z]].flatMap(([x, z]) => toWorld(x, z)),
 };
+/** The palace grounds and the offices round them: white, cream and light grey on the photos of 2013 from the clock tower's side. */
+export const PALE = [[4085, -250, 4330, -290, 4700, -110, 4700, 330, 4420, 330, 4085, 150]];
 export const BYHAND: ByHand[] = [...ARG, ...SHAMSHIRA, KHISHTI, HALL_OF_IT, ...ASMAI, ...HISSAR];

@@ -73,6 +73,7 @@ export interface City {
     number,
     number,
   ][];
+  /** outlines (x, z pairs in its metres) of quarters where photos show every house in pale render */ pale?: number[][];
   /** outlines of its hand-built places: the map's own houses are left out there */ byhand?: ByHand[];
   /** its grounds laid out by hand: paving, lawns, trees */ yards?: Yard[];
   /** main roads closed at the edge */ edges: { id: string; x: number; z: number }[];
