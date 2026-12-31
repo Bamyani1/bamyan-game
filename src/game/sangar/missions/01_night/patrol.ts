@@ -97,7 +97,6 @@ export const patrol: Step = {
     });
     /* nobody walks up to a man with a rifle and beats him down */ hardy(m, S.men, kind);
     m.data.patrol = S;
-    S.gloom = 0.8;
     S.reach = () => 70;
     const bare = () => gun(m)?.left === 0;
     /* four men, three bullets: Gorgak goes once more for who has none left */ wolfOn(m, night(m).dog, SEND, S, () => (kind ? 2 : 1) + +bare());

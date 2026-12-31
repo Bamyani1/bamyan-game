@@ -1,5 +1,5 @@
 import { rows, slabs, taller } from './avenue';
-import type { Surface } from '../core/types';
+import type { Surface, V3 } from '../core/types';
 import type { Harvest } from './sheaves';
 import { inflate, type ValleyJson } from './valley/format';
 import { clearLight, clearList } from './valley/byhand';
@@ -200,6 +200,9 @@ export class World {
   /** What the hero walks on while he is under the ground; null above it. The town over his head then makes no sound and no water. */ below: Surface | null =
     null;
   /** Is the shop shut that this lamp belongs to? Set by town/fronts.ts. */ shopDark?: (x: number, z: number) => boolean;
+  /** Everything that throws light on people: 0..1 how strongly on somebody who stands at `p`, and where it hangs, so that a wall can be asked for. Read by combat/elements.ts. */ shines = new Set<
+    (p: V3, from: V3) => number
+  >();
   /** a lamp held up for somebody who looks closely, as when clothes are tried on */ glow?: { x: number; y: number; z: number } | null;
   /** rooms one can walk into and the places of people in them, see town/rooms/halls.ts */ halls?: import('./town/rooms/halls').Hall[];
   seats?: import('./town/rooms/halls').Seat[];

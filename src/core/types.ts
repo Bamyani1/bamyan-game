@@ -235,7 +235,7 @@ export interface MarkerOpts {
   /** a small thing on the ground: the sign stands low over it, until he is beside it */ small?: boolean;
   /** on the maps only, with `near` also in the picture from that near */ map?: boolean;
   /** Facing, drawn as a sight cone on the minimap. */ facing?: () => number;
-  /** Sight cone length in metres. */ sight?: number;
+  /** Sight cone length in metres; a function gives it as it is now, for him as he stands or creeps there. */ sight?: number | (() => number);
 }
 export interface UiApi {
   /** All notices go, also those that wait: what they say is no longer true. */ sweep(): void;

@@ -1,11 +1,12 @@
 import type { Game } from '../../core/types';
 import { LEVELS, level, type Hard } from '../levels';
+import { elements } from '../elements';
 import type { Combat, Fighter, Side, Soldier } from '../types';
 import { Fair } from './fair';
 import { COVER, Ground, turn } from './ground';
 import { Mind, type Stop } from './mind';
 import { Squad } from './squad';
-import { RULES, V, flat, type Rules, type Say, type Sign, type Stage, type V3 } from './stage';
+import { CLEAR, RULES, V, flat, type Air, type Rules, type Say, type Sign, type Stage, type V3 } from './stage';
 export type { Rules, Say, Sign, Stop, Mind };
 declare module '../../core/types' {
   interface Events {
@@ -29,6 +30,7 @@ export interface World {
   camera(): { p: V3; d: V3 } | null;
   cars(): Iterable<{ position: V3; speed: number }>;
   random?(): number;
+  air?: Air;
   /** how hard he wants it */ level?(): Hard;
   tell?(by: Soldier, say: Say, to?: V3): void;
 }
@@ -60,6 +62,9 @@ export class Minds implements Stage {
       if (by === this.fighters.player) this.follow();
       this.hear(at, loud, by);
     });
+  }
+  get air() {
+    return this.world.air ?? CLEAR;
   }
   get fighters() {
     return this.combat.fighters;
@@ -159,9 +164,9 @@ export class Minds implements Stage {
     this.set0 = {};
     this.ease(0);
   }
-  /** A noise that is no shot: a stone, a door, a bark. */
+  /** A noise; one that is no shot, a stone or a door, is lost in the wind like a step. */
   hear(at: V3, loud: number, by: Fighter | null = null) {
-    for (const m of this.men) m.hear(at, loud, by);
+    for (const m of this.men) m.hear(at, loud < 40 ? loud * this.air.hush(at, m.s.position) : loud, by);
   }
   /** The wolf leaps at this man. Who sees it calls out, who only hears it goes and looks; far from all others nobody notices. `loud`: metres at which he is heard. */
   leapt(s: Soldier, by: Fighter, loud: number) {
@@ -169,7 +174,7 @@ export class Minds implements Stage {
       p = s.position,
       r = this.rules,
       chest = s.chest(V()),
-      far = Math.max(9, r.sight * (0.45 + 0.55 * by.lit)),
+      far = Math.min(this.air.far, Math.max(9, r.sight * (0.45 + 0.55 * by.lit))),
       heard = loud * r.quiet(p);
     let ear: Mind | null = null,
       least = heard,
@@ -181,7 +186,7 @@ export class Minds implements Stage {
       if (l < (m.awake ? 40 : far) && off < (m.awake ? 1.75 : 1.4) && !this.wall(m.s.eyes(mid), chest)) {
         m.startled(by);
         seen = true;
-      } else if (l < heard && !m.awake) {
+      } else if (l < heard * this.air.hush(p, m.s.position) && !m.awake) {
         m.hear(p, heard, null);
         if (l < least) {
           least = l;
@@ -311,6 +316,7 @@ export function minds(g: Game, combat?: Combat): Minds {
         return see;
       },
       cars: () => g.vehicles.list,
+      air: elements(g),
       level: () => level(g),
       tell: (by, say, to) => g.emit('combat:shout', { by, say, to }),
     },

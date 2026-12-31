@@ -1,5 +1,6 @@
 import type { Person } from '../../../../actors/person';
 import { combat, type Soldier } from '../../../../combat';
+import { elements } from '../../../../combat/elements';
 import { minds, type Stop } from '../../../../combat/mind';
 import { soldier } from '../../../../combat/soldier';
 import { GunTruck, type Fate } from '../../../../combat/truck';
@@ -92,7 +93,7 @@ export class Ambush {
     this.time = keep.t ?? 0;
     this.groups = trucks.map((_, i) => new Group(m, 'truck' + i));
     this.posts = trucks.map((v) => ({ x: v.position.x, z: v.position.z, r: POST }));
-    w.me.light(null);
+    elements(g).ambient = null;
     minds(g).set(RULES, m.tries);
     this.rifle = new Rifle(g, () => {
       keep.shots = this.rifle.shots;
