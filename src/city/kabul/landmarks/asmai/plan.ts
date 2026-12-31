@@ -1,4 +1,4 @@
-/** The masts and stations on Koh-e Asmai, "TV Hill". Places: the open map (each mast is a node there, the round house way 281607067 "TV Tower", the television's house way 281532735). What each mast looks like and how high it is: read off photos of 2007 (heights from the 1.85 m of a car beside them, some 15 % off at most; those no photo shows are guesses in the same style). site.json: tools/city/asmai.py. Pure. */
+/** The masts and stations on Koh-e Asmai, "TV Hill". Places: the open map (each mast is a node there, the round house way 281607067 "TV Tower", the television's house way 281532735). What each mast looks like and how high it is: read off photos of 2007 (heights from the 1.85 m of a car beside them, by eye perhaps 15 % off, the 1 m satellite picture is too coarse to check them; those no photo shows are guesses in the same style). site.json: tools/city/asmai.py. Pure. */
 import type { ByHand } from '../../../../world/valley/byhand';
 import type { Mast, Paint } from '../../../steel/bars';
 import site from './site.json';

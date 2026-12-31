@@ -1,6 +1,7 @@
 /** Outlines of Kabul's hand-built places, in the city's metres: the map's own houses, walls, trees, poles and lamps are left out inside them (world/valley/byhand.ts). */
 import type { ByHand } from '../../world/valley/byhand';
 import { ARG } from './landmarks/arg/plan';
+import { HISSAR } from './landmarks/hissar/plan';
 import { ASMAI } from './landmarks/asmai/plan';
 import { AT, COURT, FRONT, HALL, toWorld } from './landmarks/khishti/plan';
 import { SHAMSHIRA } from './landmarks/shamshira/plan';
@@ -14,15 +15,6 @@ const KHISHTI: ByHand = {
 };
 const HALL_OF_IT: ByHand = {
   id: 'khishti hall',
-  p: [
-    [0, 0],
-    [HALL.x, 0],
-    [HALL.x, FRONT.z0],
-    [FRONT.x, FRONT.z0],
-    [FRONT.x, FRONT.z1],
-    [HALL.x, FRONT.z1],
-    [HALL.x, HALL.z],
-    [0, HALL.z],
-  ].flatMap(([x, z]) => toWorld(x, z)),
+  p: [[0, 0], [HALL.x, 0], [HALL.x, FRONT.z0], [FRONT.x, FRONT.z0], [FRONT.x, FRONT.z1], [HALL.x, FRONT.z1], [HALL.x, HALL.z], [0, HALL.z]].flatMap(([x, z]) => toWorld(x, z)),
 };
-export const BYHAND: ByHand[] = [...ARG, ...SHAMSHIRA, KHISHTI, HALL_OF_IT, ...ASMAI];
+export const BYHAND: ByHand[] = [...ARG, ...SHAMSHIRA, KHISHTI, HALL_OF_IT, ...ASMAI, ...HISSAR];

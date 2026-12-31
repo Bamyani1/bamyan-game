@@ -174,8 +174,6 @@ export const SOUNDS: Record<string, Sound> = {
   ),
   k_horn: s('k_horn', 0.55, 16, 2, 0.06, 'amb'),
   k_horn_bus: s('k_horn_bus', 0.6, 22, 2, 0.03, 'amb'),
-  k_seller: s('k_seller', 0.7, 8, 2, 0.04, 'amb'),
-  k_speaker: s('k_speaker', 0.8, 14, 3, 0, 'amb'),
   k_shutter: s('k_shutter', 0.7, 6, 3, 0.05, 'amb'),
   k_myna: s('k_myna', 0.5, 9, 1, 0.05, 'amb'),
   k_dove: s('k_dove', 0.5, 9, 1, 0.04, 'amb'),

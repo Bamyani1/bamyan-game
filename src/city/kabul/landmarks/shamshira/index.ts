@@ -52,6 +52,11 @@ function birds(g: Game) {
     line(26, (t) => at(u1 + 0.6, s * (v + 0.4) * t, 9.32 - 1.71 * t));
     line(28, (t) => at(9 + 6 * t, s * 0.15, 12.95 - 2.8 * t));
   }
+  /* all over the roof of the stair house */ for (const s of [1, -1])
+    line(90, (t) => {
+      const down = 0.15 + 0.75 * ((t * 37.7) % 1);
+      return at(9.2 + 6 * t, s * 2.5 * down, 12.93 - 3.2 * t - 1.7 * down);
+    });
   /* ledges of the street side and the front */ line(44, (t) => at(-7 + 12.5 * t, -8.6, 12.92));
   line(34, (t) => at(-7 + 12.5 * t, -8.6, 7.2));
   line(30, (t) => at(9.1, -5.8 + 11.6 * t, 12.92));

@@ -386,7 +386,8 @@ export class World {
     };
     this.far = un(f, far.min, far.max);
     this.farSeen = new Uint16Array(f);
-    v.byhand = c.byhand;
+    v.byhand = c.byhand?.filter((o) => !o.wild);
+    v.wild = c.byhand?.filter((o) => o.wild);
     clearList(v);
     this.light = readLight(q, v);
     clearLight(this.light, v.byhand);
