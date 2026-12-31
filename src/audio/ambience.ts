@@ -198,7 +198,7 @@ export class Ambience {
   info: Record<string, number> = {};
   private lakes: Lakes;
   /** Only Bamyan's town stands where the numbers of this file say; the other cities are tiles alone. */ private home = here.core > 0;
-  private city: CitySound | null = null;
+  city: CitySound | null = null;
   private stir: Stirring;
   private rooms: Rooms;
   private bells: LoopHandle | null = null;
