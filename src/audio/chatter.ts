@@ -337,8 +337,8 @@ export class Chatter {
       src = c.createBufferSource(),
       air = c.createBiquadFilter(),
       gain = c.createGain(),
-      /* in a big city he is one of many in the street: farther off, and with its echo */ city = !!this.amb.city,
-      pan = m.panner(s.far ? 20 : (loud ? 9 : 6.5) * (city ? 0.65 : 1)),
+      /* in a big city he is one of many in the street: lower, and with its echo */ city = !!this.amb.city,
+      pan = m.panner(s.far ? 20 : loud ? 9 : 6.5),
       send = c.createGain(),
       at = this.where(w);
     src.buffer = b;
@@ -358,7 +358,7 @@ export class Chatter {
       data: b.getChannelData(0),
       rate,
       from: c.currentTime,
-      vol: (loud ? 1.25 : s.in ? 1.1 : 0.9) * (this.occupied ? 0.55 : 1),
+      vol: (loud ? 1.25 : s.in ? 1.1 : 0.9) * (this.occupied ? 0.55 : city ? 0.32 : 1),
       secs: b.duration / rate,
       on: true,
     };

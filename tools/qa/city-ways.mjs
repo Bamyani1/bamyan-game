@@ -23,7 +23,7 @@ for (const [i, k] of w.valley.tiles) {
   if (only.length && !only.includes(`${i},${k}`)) continue; const g = await land.say({ t: 'load', i, k }); if (g.t === 'fail') throw new Error(`tile ${i},${k}: ${g.why}`); const { boxes: b, hulls } = village.hear(() => port.onmessage({ data: port.held })); tiles++;
   for (let q = 0; q < b.length; q += 7) { const [x, y, z, hx, hy, hz, yaw] = b.subarray(q, q + 7), R = Math.hypot(hx, hz), c = Math.cos(yaw), s = Math.sin(yaw);
     for (let a = Math.floor((x - R) / CELL); a <= Math.floor((x + R) / CELL); a++) for (let e = Math.floor((z - R) / CELL); e <= Math.floor((z + R) / CELL); e++) for (const m of way.get(a * 65536 + e) ?? []) {
-      const dx = m.x - x, dz = m.z - z; if (Math.abs(dx * c - dz * s) > hx + 0.3 || Math.abs(dx * s + dz * c) > hz + 0.3 || y + hy < m.y + 0.5 || y - hy > m.y + 1.6) continue; found(m, `half sizes ${[hx, hy, hz].map((v) => v.toFixed(1))}`);
+      const dx = m.x - x, dz = m.z - z; if (Math.abs(dx * c - dz * s) > hx + 0.3 || Math.abs(dx * s + dz * c) > hz + 0.3 || y + hy < m.y + 0.5 || y - hy > m.y + 1.6 || (m.r.cls === 'pedestrian' && Math.abs(hx - 0.95) + Math.abs(hz - 0.45) < 0.01 /* the tables of tents_plan.ts belong there */)) continue; found(m, `half sizes ${[hx, hy, hz].map((v) => v.toFixed(1))}`);
     } }
   // houses and stairs: outlines in the plan, [low, high, x, z ...] or eight corners of a stair
   for (const h of hulls) { const stair = h.length === 25, p = stair ? [0, 1, 5, 4].flatMap((c) => [h[c * 3], h[c * 3 + 2]]) : h.slice(2), ys = stair ? [h[4], h[1]] : [h[0], h[1]], xs = p.filter((_, q) => !(q & 1)), zs = p.filter((_, q) => q & 1);

@@ -1,0 +1,33 @@
+/** Stalls under umbrellas and tarpaulins down the middle of a bazaar lane that no car takes (City.bazaars). Where the lanes are is known from the satellite picture; the single stalls stand by rule. */
+import type { Town } from '../layout';
+const hash = (x: number, z: number, k: number) => Math.abs(Math.sin(Math.round(x) * 12.9898 + Math.round(z) * 78.233 + k) * 43758.5453) % 1;
+export function tents(T: Town, X: number, Z: number) {
+  const R = T.m.j.roads,
+    own = new Set(R.flatMap((r, i) => (r.cls === 'pedestrian' ? [i] : [])));
+  let n = 0;
+  for (const i of own) {
+    const p = R[i].p;
+    for (let q = 0; q + 5 < p.length; q += 3) {
+      const dx = p[q + 3] - p[q],
+        dz = p[q + 5] - p[q + 2],
+        l = Math.hypot(dx, dz);
+      if (l < 3) continue;
+      const mx = (p[q] + p[q + 3]) / 2,
+        mz = (p[q + 2] + p[q + 5]) / 2,
+        u = hash(mx + X, mz + Z, 1),
+        v = hash(mx + X, mz + Z, 2),
+        o = (v - 0.5) * 1.3,
+        x = mx - (dz / l) * o,
+        z = mz + (dx / l) * o,
+        y = T.height(x, z),
+        yaw = Math.atan2(-dz, dx) + (u - 0.4) * 0.12;
+      if (u > 0.8 || T.edge(x, z, undefined, (id) => own.has(id)).d < 3 || T.solidAt(x, z, 1.2)) continue;
+      /* somebody with a load gets by on both sides */ if ([-1, 1].some((s) => [1.4, 2, 2.7].some((d) => T.houseAt(x - (dz / l) * s * d, z + (dx / l) * s * d) >= 0))) continue;
+      if ([-1, 1].some((s) => Math.abs(T.height(x + (dx / l) * s, z + (dz / l) * s) - y) > 0.14)) continue;
+      T.add('tent', x, z, yaw, v, y);
+      T.box(x, y + 0.45, z, 0.95, 0.45, 0.45, yaw);
+      n++;
+    }
+  }
+  T.out.stats.tents = n;
+}

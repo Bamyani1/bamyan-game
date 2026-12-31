@@ -209,6 +209,26 @@ class City:
             if best is None: print("bridge without a road", b); continue
             r = self.R[best]; x = L[best].interpolate(L[best].project(q)); b["x"], b["z"], b["w"] = round(x.x, 1), round(x.y, 1), round(r["w"] + (1.4 if r["w"] >= 3 else .8), 1); b["road"] = best
 
+    def rails(self) -> None:
+        """other streets run through the railings of a bridge, or beside it over the same deck: those stretches stay open"""
+        L = [LineString(p) for p in self.P]; tree = STRtree(L); n = 0
+        for b in self.B:
+            b.pop("open", None); h = b["len"] / 2; c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); v = np.linspace(-h, h, max(2, round(b["len"] / .5) + 1)); near = tree.query(Point(b["x"], b["z"]).buffer(h + 20)); out = []
+            for side in (-1, 1):
+                u = side * (b["w"] / 2 - .15); at = shapely.points(np.c_[b["x"] + c * u + s * v, b["z"] - s * u + c * v]); on = np.zeros(len(v), bool)
+                for j in near:
+                    w = self.R[j]["w"]; d = shapely.distance(at, L[j]); hit = d < (.9 if j == b.get("road") else w / 2 + .3)
+                    if w < 3 and hit.any():
+                        l = L[j].project(at[int(np.argmin(d))]); p, q = L[j].interpolate(max(0, l - 2)), L[j].interpolate(min(L[j].length, l + 2)); hit &= abs(math.sin(math.atan2(q.x - p.x, q.y - p.y) - b["yaw"])) > .5
+                    on |= hit
+                gap = [[float(v[q[0]]) - .4, float(v[q[-1]]) + .4] for q in np.split(np.arange(len(v)), np.flatnonzero(np.diff(on)) + 1) if on[q[0]]]; runs = []
+                for g in gap:
+                    if runs and g[0] - runs[-1][1] < 2.5: runs[-1][1] = g[1]
+                    else: runs.append(g)
+                out.append([[round(p, 1), round(q, 1)] for p, q in runs])
+            if any(out): b["open"] = out; n += 1
+        print("bridges with open railings", n)
+
     def write(self) -> None:
         J = self.J; bridge = STRtree([Point(b["x"], b["z"]).buffer(b["len"] / 2 + 12) for b in self.B])
         for i, (r, p) in enumerate(zip(self.R, self.P)):
@@ -224,7 +244,7 @@ class City:
 
 def main() -> None:
     a = argparse.ArgumentParser(); a.add_argument("name"); a.add_argument("data", type=Path); a.add_argument("--look", type=Path); a = a.parse_args(); C = City(a.name, a.data / a.name); C.htree = STRtree(C.T.houses)
-    C.join(); C.smooth(); C.house_room(); C.move(); C.split(); C.bridges(); C.write(); mesh = roadmesh.build(C); [(C.D / f"walk_{i}_{k}.bin").write_bytes(b) for (i, k), b in mesh.items()]
+    C.join(); C.smooth(); C.house_room(); C.move(); C.split(); C.bridges(); C.rails(); C.write(); mesh = roadmesh.build(C); [(C.D / f"walk_{i}_{k}.bin").write_bytes(b) for (i, k), b in mesh.items()]
     C.J["points"] = roadmesh.points(C); b = json.dumps(C.J, ensure_ascii=False, separators=(",", ":")).encode(); (C.D / "valley.json").write_bytes(b); print("valley.json", round(len(b) / 1e6, 2), "MB")
     if a.look: roadmesh.look(C, a.look)
 

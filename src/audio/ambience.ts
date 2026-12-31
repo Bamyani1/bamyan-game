@@ -482,8 +482,9 @@ export class Ambience {
     const ward = 1 - step(30, 80, sick);
     // Wind: stronger up high and in the weather's own gusts; the poplars answer it.
     const force = clamp(blow + 0.25 * Math.max(0, swell));
-    this.set('wind', (0.58 + 0.3 * high + 0.15 * airport) * out * gust * (1 - 0.35 * market) * (1 + 0.9 * blow), e);
-    this.set('wind_high', 0.95 * high * out * gust * (1 + 0.5 * blow), e);
+    const open = this.home ? 1 : 0.6; /* among so many houses, and on a hill in the middle of them */
+    this.set('wind', open * (0.58 + 0.3 * high + 0.15 * airport) * out * gust * (1 - 0.35 * market) * (1 + 0.9 * blow), e);
+    this.set('wind_high', open * 0.95 * high * out * gust * (1 + 0.5 * blow), e);
     this.set('gust', (0.85 * step(0.25, 0.9, blow) + 0.12 * high) * (1 - 0.7 * ind), e);
     this.set('wind_holes', nearCliff * (0.22 + 0.7 * blow) * gust * (1 - 0.5 * ind), e);
     this.set('leaves', (1 - 0.92 * bare) * (0.6 * tree + 0.25 * pop) * gust * (0.55 + 1.3 * force), e, 0.96 + 0.16 * force);

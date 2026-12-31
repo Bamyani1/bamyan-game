@@ -2,10 +2,10 @@
 import { L, noise3, TILE, type MB, type RGB } from '../mb';
 import { EARTH, FACE, GREEN, SLAB, STONE, type Laid } from '../../valley/walk';
 const LOOK: Record<number, [number, RGB, number]> = {
-  [SLAB]: [L.PAVE, [196, 188, 178], 0.86],
-  [STONE]: [L.TOP, [222, 218, 210], 0.92],
-  [EARTH]: [L.TOP, [178, 156, 126], 0.86],
-  [GREEN]: [L.TOP, [126, 136, 74], 0.8],
+  [SLAB]: [L.PAVE, [190, 183, 174], 0.76],
+  [STONE]: [L.TOP, [216, 211, 202], 0.82],
+  [EARTH]: [L.TOP, [166, 152, 134], 0.74],
+  [GREEN]: [L.TOP, [122, 122, 88], 0.66],
 };
 /** The way most of the kerbs of a cell run, so that the slabs lie along the street. */
 export function along(all: Laid[]) {
@@ -45,7 +45,7 @@ export function walk(m: MB, w: Laid, ox: number, oz: number, turn: number) {
   for (let q = 0; q < v.length; q += 3) {
     const x = v[q],
       z = v[q + 2];
-    m.mat(layer, c, k * (0.84 + 0.22 * noise3((x + ox) * 0.09, 0, (z + oz) * 0.09) + 0.14 * noise3((x + ox) * 0.5, 5, (z + oz) * 0.5)));
+    m.mat(layer, c, k * (0.78 + 0.26 * noise3((x + ox) * 0.09, 0, (z + oz) * 0.09) + 0.22 * noise3((x + ox) * 0.45, 5, (z + oz) * 0.45)));
     m.v(x, v[q + 1], z, 0, 1, 0, x * C + z * S, z * C - x * S);
   }
   for (let q = 0; q < f.length; q += 3) m.t(o + f[q], o + f[q + 1], o + f[q + 2]);

@@ -1,6 +1,7 @@
 /** Decides where everything in the town stands, from the real map data. Pure: runs in the worker. */
 import { backSolids } from './rooms/back';
 import { covers } from './rooms/covers';
+import { saraiSolids } from './street/sarai_plan';
 import { teaSeats, type Hall, type Seat } from './rooms/halls';
 import { teaSolids } from './rooms/solids';
 import { topAt, type Laid, type Tops } from '../valley/walk';
@@ -92,6 +93,7 @@ export interface House {
   /** its rooms lie under domes, see yards/dome.ts */ dome?: boolean;
   /** colour of its roof as seen from above, five bits each of red, green and blue */ roof?: number;
   /** shops in its ground floor, see street/arcade.ts */ shops?: import('./street/arcade').Arcade[];
+  /** a roofed market one can walk through, in its ground floor */ sarai?: import('./street/sarai_plan').Inside;
   /** boards on its upper floors and over its door */ boards?: import('./street/upstairs').Sign[];
 }
 export interface Unit {
@@ -127,6 +129,7 @@ export interface Unit {
   /** the house it is the ground floor of, and the metres from its wall to the road */ of?: House;
   walk?: number;
   /** a business of today with an English board, see street/arcade.ts */ biz?: import('./street/arcade').Business;
+  /** a stall in a roofed market, and what it sells (street/sarai_goods.ts) */ inside?: { I: import('./street/sarai_plan').Inside; goods: string };
 }
 export interface Wall {
   x0: number;
@@ -179,8 +182,10 @@ export interface Misc {
   b?: number;
   c?: number;
   /** of a bridge: see WorldJson */ cut?: number[];
+  open?: [[number, number][], [number, number][]];
   /** a bridge that carries a dirt road */ dirt?: boolean;
   /** its number when it goes home at night, see street/goes.ts */ no?: number;
+  /** the market a piece of a roofed lane belongs to; a: which piece */ of?: import('./street/sarai_plan').Inside;
 }
 export interface Cell {
   houses: House[];
@@ -316,6 +321,12 @@ const slant = (p: number[], R: Rect) => {
   for (let k = 0; k < 8; k += 2) a += p[k] * p[(k + 3) % 8] - p[(k + 2) % 8] * p[k + 1];
   return Math.abs(a) / 2 < 3.88 * R.hw * R.hd;
 };
+/** Where the railing of a bridge stands on one side (s: -1 left, 1 right), metres from its middle: from, to. */
+export function railing(len: number, b: Pick<Misc, 'cut' | 'open'>, s: number) {
+  let L: [number, number][] = [[-len / 2 + (b.cut?.[s + 1] ?? 0), len / 2 - (b.cut?.[s + 2] ?? 0)]];
+  for (const [p, q] of b.open?.[s < 0 ? 0 : 1] ?? []) L = L.flatMap(([u, v]): [number, number][] => (q <= u || p >= v ? [[u, v]] : [[u, p], [q, v]]));
+  return L.filter(([u, v]) => v - u > 0.6);
+}
 export class Town {
   segs = new Map<number, number[]>();
   /** main streets of a city of tiles, 30 m wider on both sides than they are */ private mains = new Map<number, number[]>();
@@ -474,6 +485,7 @@ export class Town {
     }
     return o;
   }
+  /** Grounds laid out by hand: no walled yards or field walls there. */ tended: ((x: number, z: number) => boolean) | null = null;
   /** Yards and what stands about keep off the edge of a hand-built place (x, z pairs). */
   keepOff(p: number[]) {
     for (let a = 0, b = p.length - 2; a < p.length; b = a, a += 2) {
@@ -647,6 +659,7 @@ export class Town {
     return -1;
   };
   shops: Unit[] = [];
+  /** stalls in the roofed markets, see street/sarai_plan.ts */ stalls: Unit[] = [];
   /** Keeps yards and fences off the ground before a wall. */
   keep(f: Frame, back: number, front: number) {
     this.res.push(this.rectOf(f, back, front));
@@ -1885,7 +1898,7 @@ export class Town {
           const cu = (u0 - sl + u1 + sr) / 2,
             [x, z] = at(cu, v1 + f / 2 + 0.15);
           const q: Rect = { x, z, ax, az, hw: (u1 - u0 + sl + sr) / 2, hd: f / 2 };
-          if (!this.free(q, i, 0.7) || this.fronts.some((c) => overlap(c, q))) continue;
+          if (this.tended?.(x + this.ox, z + this.oz) || !this.free(q, i, 0.7) || this.fronts.some((c) => overlap(c, q))) continue;
           let ok = true,
             lo = 1e9,
             hi = -1e9;
@@ -2493,7 +2506,7 @@ export class Town {
             b = [x1 + nx * o, z1 + nz * o];
           const mx = (a[0] + b[0]) / 2,
             mz = (a[1] + b[1]) / 2;
-          if (this.field(mx + nx * 4, mz + nz * 4) < 0.55 || Math.abs(mx) > 2030 || Math.abs(mz) > 2030) continue;
+          if (this.tended?.(mx + this.ox, mz + this.oz) || this.field(mx + nx * 4, mz + nz * 4) < 0.55 || Math.abs(mx) > 2030 || Math.abs(mz) > 2030) continue;
           let bad = false;
           for (const t of [0, 0.5, 1]) {
             const x = a[0] + (b[0] - a[0]) * t,
@@ -2572,9 +2585,9 @@ export class Town {
   }
   private bridges() {
     for (const b of this.m.j.bridges) {
-      const m = this.add('bridge', b.x, b.z, b.yaw, 0.5, b.y, b.w, b.len),
-        cut = b.cut ?? [0, 0, 0, 0];
+      const m = this.add('bridge', b.x, b.z, b.yaw, 0.5, b.y, b.w, b.len);
       m.cut = b.cut;
+      m.open = b.open;
       m.dirt = !!this.m.tile && !this.m.j.roads[this.edge(b.x, b.z).id]?.paved;
       const ax = Math.cos(b.yaw),
         az = -Math.sin(b.yaw),
@@ -2583,11 +2596,11 @@ export class Town {
       this.floor(b.x, b.z, ax, az, b.w / 2, b.len / 2, b.y);
       this.box(b.x, b.y - 0.35, b.z, b.w / 2, 0.35, b.len / 2, b.yaw);
       for (const s of [-1, 1]) {
-        const p = cut[s + 1],
-          q = cut[s + 2],
-          o = (p - q) / 2,
-          l = (b.len - p - q) / 2;
-        if (l > 0.3) this.box(b.x + ax * s * (b.w / 2 - 0.15) + fx * o, b.y + 0.5, b.z + az * s * (b.w / 2 - 0.15) + fz * o, 0.14, 0.55, l, b.yaw);
+        for (const [p, q] of railing(b.len, b, s)) {
+          const o = (p + q) / 2,
+            l = (q - p) / 2;
+          this.box(b.x + ax * s * (b.w / 2 - 0.15) + fx * o, b.y + 0.5, b.z + az * s * (b.w / 2 - 0.15) + fz * o, 0.14, 0.55, l, b.yaw);
+        }
       }
       for (const s of [-1, 1]) this.out.ramps.push(this.ramp(b.x, b.z, b.y, b.yaw, b.w, b.len, s));
     }
@@ -3065,6 +3078,10 @@ export class Town {
         this.box(S.x, q.y + q.h / 2, S.z, S.hw, q.h / 2, S.hd, Math.atan2(-S.az, S.ax));
       }
       this.rims(H);
+      if (H.sarai) {
+        saraiSolids(this, H);
+        continue;
+      }
       const R = this.rectOfPoly(H.p);
       const y0 = H.lo - 0.3,
         y1 = H.y + H.h;

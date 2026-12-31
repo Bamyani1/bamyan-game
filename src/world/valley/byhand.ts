@@ -1,6 +1,7 @@
 /** Places somebody builds by hand in a city of tiles (city/<id>/byhand.ts): inside their outlines the map's own houses, walls, trees, poles and lamps are left out, near and far. Pure: workers use it too. */
 import { edgeOf, middleOf, N, PAD, STEP, TILE, type TileData, type ValleyJson } from './format';
 import type { Light } from './light';
+import type { Sarai } from '../../city/types';
 export interface ByHand {
   id: string;
   /** outline as x, z pairs in the city's metres */ p: number[];
@@ -8,6 +9,7 @@ export interface ByHand {
   /** nothing is cleared but the fields that the map draws on this ground by mistake */ wild?: boolean;
   /** height of its ground in the city's metres, even all over; outside, over `soft` metres (4), it goes back to the ground of the map */ level?: number;
   soft?: number;
+  /** what grows on its ground instead of the map's fields: a KIND of world/plots.ts, 0 for bare earth; later places win */ grow?: number;
   /** so many metres outside the map's trees go too: its canopy map also saw the crowns of the trees that stand in here */ trees?: number;
   /** vehicles left there: x, z, heading, kind */ cars?: [number, number, number, string][];
 }
@@ -18,7 +20,7 @@ export const inside = (p: number[], x: number, z: number) => {
   return c;
 };
 /** Metres from the outline, 0 inside. */
-function off(p: number[], x: number, z: number) {
+export function off(p: number[], x: number, z: number) {
   if (inside(p, x, z)) return 0;
   let far = 1e9;
   for (let a = 0, b = p.length - 2; a < p.length; b = a, a += 2) {
@@ -30,7 +32,7 @@ function off(p: number[], x: number, z: number) {
   return far;
 }
 const bare = (L: ByHand[], x: number, z: number) => L.some((o) => (o.trees ? off(o.p, x, z) <= o.trees : inside(o.p, x, z)));
-export const within = (L: ByHand[] | undefined, x: number, z: number) => !!L?.some((o) => inside(o.p, x, z));
+export const within = (L: { p: number[] }[] | undefined, x: number, z: number) => !!L?.some((o) => inside(o.p, x, z));
 /** How much of a footprint (x, z pairs) lies in the outlines, 0 to 1, felt at 7 by 7 points of it. */
 function share(L: ByHand[], p: number[]) {
   let x0 = 1e9,
@@ -63,10 +65,10 @@ function share(L: ByHand[], p: number[]) {
 }
 /** A house goes when a sixth of it or more would stand in the hand-built place. */
 const MOST = 1 / 6;
-/** The list of the city: walls end where an outline begins. */
+/** The list of the city: walls end where an outline or a laid out garden begins. */
 export function clearList(v: ValleyJson) {
-  const L = v.byhand;
-  if (!L) return;
+  const L = [...(v.byhand ?? []), ...(v.yards ?? []).filter((y) => y.lawn)];
+  if (!L.length) return;
   v.walls = v.walls.flatMap((w) => {
     const out: typeof v.walls = [];
     let run: number[] = [],
@@ -110,38 +112,66 @@ function even(d: TileData, o: ByHand) {
     for (let i = cut(Math.floor((Math.min(...X) - soft - 3 - x0) / STEP)); i <= cut(Math.ceil((Math.max(...X) + soft + 3 - x0) / STEP)); i++) {
       const x = x0 + i * STEP,
         z = z0 + k * STEP;
-      /* the first samples outside are even too, so that no slope begins inside */ const w = 1 - Math.min(1, Math.max(0, (off(o.p, x, z) - 1.5 * STEP) / soft)),
+      /* the first samples outside are even too, so that no slope begins inside */ const w =
+          1 - Math.min(1, Math.max(0, (off(o.p, x, z) - 1.5 * STEP) / soft)),
         q = k * N + i;
       if (w > 0) d.h[q] += (y - d.h[q]) * w * w * (3 - 2 * w);
     }
 }
+/** The ground in a roofed market, a hand below its floor. */
+export const digOf = ({ at: [x, z], dir: [a, b], dig: [u0, d0, u1, d1], y }: Sarai) => ({
+  p: [u0, d0, u1, d0, u1, d1, u0, d1].flatMap((u, q, l) => (q & 1 ? [] : [x + a * u + b * l[q + 1], z + b * u - a * l[q + 1]])),
+  level: y - 0.3,
+});
+/** Takes the ground down to the level, never up. */
+function dig(d: TileData, p: number[], level: number) {
+  const x0 = middleOf(d.i) - TILE / 2 - PAD,
+    z0 = middleOf(d.k) - TILE / 2 - PAD,
+    box = [0, 1].flatMap((q) => {
+      const v = p.filter((_, e) => (e & 1) === q),
+        o = q ? z0 : x0;
+      return [Math.max(0, Math.floor((Math.min(...v) - o) / STEP)), Math.min(N - 1, Math.ceil((Math.max(...v) - o) / STEP))];
+    });
+  for (let k = box[2]; k <= box[3]; k++)
+    for (let i = box[0]; i <= box[1]; i++) if (inside(p, x0 + i * STEP, z0 + k * STEP)) d.h[k * N + i] = Math.min(d.h[k * N + i], level);
+}
+/** Lawn (a KIND of plots.ts) or bare earth (0) instead of the map's fields; weeds keep off ground that counts as `built`. */
+function sow(d: TileData, p: number[], kind: number, built: boolean) {
+  const x0 = edgeOf(d.i) - PAD,
+    z0 = edgeOf(d.k) - PAD,
+    span = (o: number, c: number) => {
+      const v = p.filter((_, q) => (q & 1) === c);
+      return [Math.max(0, Math.ceil((Math.min(...v) - o) / STEP)), Math.min(N - 1, Math.floor((Math.max(...v) - o) / STEP))];
+    },
+    [a0, a1] = span(x0, 0),
+    [b0, b1] = span(z0, 1);
+  for (let b = b0; b <= b1; b++)
+    for (let a = a0; a <= a1; a++) {
+      if (!inside(p, x0 + a * STEP, z0 + b * STEP)) continue;
+      const q = (b * N + a) * 4;
+      d.A[q] = kind ? 255 : 0;
+      d.E[q] = (kind > 4 ? 3 : kind) * 40;
+      d.E[q + 1] = 255;
+      if (built) d.E[q + 2] = 255;
+      d.P[q] = kind << 4;
+      d.P[q + 1] = 0;
+      d.P[q + 2] = kind && 128;
+    }
+}
 /** A tile as it was read. */
-export function clearTile(d: TileData, L: ByHand[] | undefined, wild?: ByHand[]) {
-  for (const { p } of wild ?? []) {
-    const x0 = edgeOf(d.i) - PAD,
-      z0 = edgeOf(d.k) - PAD,
-      span = (o: number, c: number) => {
-        const v = p.filter((_, q) => (q & 1) === c);
-        return [Math.max(0, Math.ceil((Math.min(...v) - o) / STEP)), Math.min(N - 1, Math.floor((Math.max(...v) - o) / STEP))];
-      },
-      [a0, a1] = span(x0, 0),
-      [b0, b1] = span(z0, 1);
-    for (let b = b0; b <= b1; b++)
-      for (let a = a0; a <= a1; a++) {
-        if (!inside(p, x0 + a * STEP, z0 + b * STEP)) continue;
-        const q = (b * N + a) * 4;
-        d.A[q] = d.E[q] = 0;
-        d.E[q + 1] = 255;
-        d.P.fill(0, q, q + 3);
-      }
-  }
+export function clearTile(d: TileData, L: ByHand[] | undefined, wild?: ByHand[], digs?: ValleyJson['digs']) {
+  for (const { p } of wild ?? []) sow(d, p, 0, false);
+  for (const o of digs ?? []) dig(d, o.p, o.level);
   if (!L) return;
-  for (const o of L) if (o.level !== undefined) even(d, o);
+  for (const o of L) {
+    if (o.level !== undefined) even(d, o);
+    if (o.grow !== undefined) sow(d, o.p, o.grow, !o.grow);
+  }
   const free = (b: TileData['own'][number]) => share(L, b.p) < MOST;
   d.own = d.own.filter(free);
   d.near = d.near.filter(free);
-  /* they stay in the list, which has the order of the light layer's */ const T = d.trees;
-  for (let e = 0; e < T.length; e += 6) if (bare(L, T[e], T[e + 2])) T[e + 1] = -500;
+  /* no trunk stands there any more; the row stays, for the light layer has the same order */ const T = d.trees;
+  for (let e = 0; e < T.length; e += 6) if (bare(L, T[e], T[e + 2])) T[e + 3] = 3;
 }
 /** The light layer: its boxes far away, and its trees, which go down like those of clearTrees. */
 export function clearLight(l: Light, L: ByHand[] | undefined) {
