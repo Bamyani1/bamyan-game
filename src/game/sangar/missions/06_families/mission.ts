@@ -98,7 +98,6 @@ function watch(m: Run) {
     noise = new Noise(g),
     q = new Squad(m, noise),
     glow = new Glow(g);
-  q.gloom = m.tries > 0 ? 0.45 : 0.6;
   g.scene.add(glow.mesh);
   g.engine.adopt(glow.mesh);
   const /* he turns before the last truck: the first one is easy, and Marzia's lamp is out of his sight */ [hi, lo] = [TOP[2] + 9, TOP[0] + 6.5],
@@ -202,7 +201,6 @@ async function spoil(m: Run) {
     const i = next();
     if (i === shown) return;
     shown = i;
-    /* the way back is no second test */ if (i < 0) q.gloom = 0.4;
     const n = K.faults.filter(Boolean).length;
     if (i < 0) {
       const h = place(m, MEET, 2.2);

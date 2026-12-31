@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Person } from '../../../../actors/person';
 import { combat } from '../../../../combat';
+import { elements } from '../../../../combat/elements';
 import { minds } from '../../../../combat/mind';
 import { soldier } from '../../../../combat/soldier';
 import { MADE } from '../../../../combat/stuff';
@@ -233,9 +234,6 @@ export class Storm {
     return !!this.lights?.lit;
   }
   /** the shooting has begun: muzzle fire shows everybody */ hot = false;
-  /** 0..1: how well the night hides one of ours */ get seen() {
-    return this.lit ? 1 : this.hot ? 0.85 : 1 - 0.72 * this.g.sky.night;
-  }
   constructor(
     private m: Run,
     readonly H: Hill,
@@ -257,11 +255,10 @@ export class Storm {
     g.scene.add(this.glow.mesh);
     g.engine.adopt(this.glow.mesh);
     this.far = new Far(g, c.where);
-    /* in the dark one is seen badly, in the beam very well, and whoever shoots shows where he is */ W.me.light(() => this.seen);
+    elements(g).ambient = () => (this.hot ? 0.85 : null);
     m.each((dt) => this.update(dt), true);
     m.after(() => {
       this.team.remove();
-      W.me.light(null);
       W.clear();
       this.glow.mesh.removeFromParent();
       this.glow.mesh.geometry.dispose();
@@ -424,8 +421,6 @@ export class Storm {
     this.team.update(dt);
     this.lights?.update(dt);
     this.far.update(dt, this.c.where === 'west' || this.trucks.length === 0);
-    const seen = this.hot ? 0.85 : 1 - 0.72 * g.sky.night;
-    for (const q of this.team.mates) if (q.soldier) (q.soldier as unknown as { lit: number }).lit = seen;
     if (this.sends && g.input.pressed('Digit1') && g.player.state === 'foot' && !g.ui.blocking) this.send();
     l.begin();
     this.far.draw(l, this.t);

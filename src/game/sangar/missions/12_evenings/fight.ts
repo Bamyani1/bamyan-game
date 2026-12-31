@@ -39,7 +39,7 @@ export class Escort {
   /** Over when none of them stands any more. */
   async fight() {
     this.on = true;
-    this.squad.gloom = 0.7;
+    this.squad.gloom = null;
     combat(this.m.g).calm(1.5);
     this.rifle.take();
     this.squad.rally(this.m.g.player.position);

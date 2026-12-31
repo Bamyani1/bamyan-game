@@ -91,7 +91,6 @@ export class Orders {
       (g.world as { blackout?: boolean }).blackout = false;
       g.audio.play('power_on', { pos: g.player.position });
     }
-    this.squad.gloom += ((this.darkT > 0 ? 0.48 : 1) - this.squad.gloom) * Math.min(1, dt * 4);
     if (free) {
       if (i.pressed('Digit2')) this.give('dark');
       if (i.pressed('Digit3') && !this.no('stone')) this.aiming = true;

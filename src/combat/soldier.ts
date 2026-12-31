@@ -7,6 +7,7 @@ import { next } from '../core/next';
 import { Held } from './arm';
 import { PACE } from './view/link';
 import { bodies } from './bodies';
+import { elements } from './elements';
 import { meet } from './body';
 import { GUNS } from './guns';
 import { combat, type War } from './index';
@@ -45,7 +46,10 @@ export class Man implements Soldier {
   spare: number;
   grenades: number;
   busy = false;
-  lit = 1;
+  /** 0..1: the light he carries himself: a lamp on his chest */ lamp = 0;
+  get lit(): number {
+    return elements(this.war.g).lit(this, this.lamp);
+  }
   safe = 0;
   readonly velocity = V();
   /** A bullet close by: he ducks. Told on to his mind by mind/index.ts. */ near: Fighter['near'] = (p, gap) => {

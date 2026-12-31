@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { SOLID } from '../../core/physics';
-import type { Game } from '../../core/types';
+import { combat } from '../../combat';
+import { elements, type Body } from '../../combat/elements';
+import type { Game, V3 } from '../../core/types';
 import type { Person } from '../../actors/person';
 import type { Rig } from '../../actors/rig';
 import { aim0, hold, letGo, SLUNG } from '../sangar/hold';
@@ -21,6 +23,11 @@ export class Soldier {
   private gun = rifle(true);
   private s = aim0();
   private eyeT = Math.random() * 0.2;
+  private body: Body = {
+    position: null!,
+    eyes: (o) => o.copy(this.pos).setY(this.pos.y + 1.6),
+    chest: (o) => o.copy(this.pos).setY(this.pos.y + 1.25),
+  };
   constructor(
     private g: Game,
     x: number,
@@ -40,6 +47,7 @@ export class Soldier {
       story: true,
       health: 90,
     }) as unknown as Person;
+    (this.body as { position: V3 }).position = this.n.position;
     this.n.root.add(this.gun);
     g.engine.adopt(this.gun);
     this.n.act = (r: Rig) => {
@@ -75,7 +83,8 @@ export class Soldier {
     const P = this.g.player,
       p = this.pos,
       d = p.distanceTo(P.position),
-      r = range * (P.crouching ? 0.63 : 1);
+      E = elements(this.g),
+      r = Math.min(E.far, range * (0.5 + 0.5 * combat(this.g).me.lit) * (1 - 0.45 * E.glare(this.body, P.position)) * (P.crouching ? 0.63 : 1));
     if (this.down || P.state === 'dead' || d > r) return (this.sees = false);
     a.set(p.x, p.y + 1.6, p.z);
     b.copy(P.position);

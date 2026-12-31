@@ -70,6 +70,13 @@ export interface Flying {
   age: number;
   radius: number;
 }
+/** What light, shade and wind do to eyes and ears, see combat/elements.ts. */
+export interface Air {
+  /** metres one sees through dust and fog */ readonly far: number;
+  /** 0..1: how much a low sun blinds him who looks there */ glare(f: Fighter, to: { x: number; z: number }): number;
+  /** × the metres at which one hears it there */ hush(from: { x: number; z: number }, to: { x: number; z: number }): number;
+}
+export const CLEAR: Air = { far: 1e9, glare: () => 0, hush: () => 1 };
 /** All the minds know of the world; a test without the game gives its own. */
 export interface Stage {
   time(): number;
@@ -77,6 +84,7 @@ export interface Stage {
   ground: Ground;
   fair: Fair;
   rules: Rules;
+  air: Air;
   wall(a: V3, b: V3): boolean;
   camera(): { p: V3; d: V3 } | null;
   flying(): readonly Flying[];
