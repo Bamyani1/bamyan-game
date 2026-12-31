@@ -66,7 +66,7 @@ class Shapes:
         for v, q in self.at.items():
             k = {i for i, _ in q}
             if len(q) < 3 or not k & self.ms: continue
-            c = Point(P[q[0][0]][-q[0][1]]); near = [i for i in k]; big = len([1 for i, _ in q if i in self.ms]) > 2 and len({R[i]["name"] or R[i].get("en", i) for i, _ in q if i in self.ms}) > 1; r = 6. if big else 3.2; reach = max(R[i]["w"] for i in k) / 2 + 2.2 * r
+            c = Point(P[q[0][0]][-q[0][1]]); near = [i for i in k]; big = len([1 for i, _ in q if i in self.ms]) > 2 and len({R[i].get("name") or R[i].get("en", i) for i, _ in q if i in self.ms}) > 1; r = 6. if big else 3.2; reach = max(R[i]["w"] for i in k) / 2 + 2.2 * r
             U = unary_union([shapely.intersection(self.poly[i], c.buffer(reach + 2 * r, quad_segs=6)) for i in near]); fill.append(shapely.intersection(U.buffer(r, quad_segs=6).buffer(-r, quad_segs=6), c.buffer(reach, quad_segs=6)))
         base = unary_union([self.tar, self.side]); f = shapely.difference(unary_union(fill), unary_union([base, self.middle])); near = np.unique(self.ht.query(f, predicate="intersects")) if not f.is_empty else []
         self.fill = clean(shapely.difference(f, unary_union(self.houses[near]).buffer(.5) if len(near) else Polygon()), .05); self.floor = unary_union([self.tar, self.fill])
@@ -87,11 +87,11 @@ class Shapes:
     def beside(self) -> list:
         """from the kerb to the first wall, where one stands near enough, else as deep as such a street has it; none in the open country"""
         from roadform import right
-        out = []
+        out = []; wall = np.concatenate([self.houses, np.array(self.C.T.yards, object)]); tree = STRtree(wall)     # the fence of a park is a wall too
         for i in self.main:
             r = self.C.R[i]; L = LineString(self.C.P[i]); n = max(2, round(L.length / 3) + 1); p = shapely.get_coordinates(shapely.line_interpolate_point(L, np.linspace(0, L.length, n))); o = right(p); h = r["w"] / 2; deep = DEEP[r["cls"]]
             for sg in (-1, 1):
-                ray = shapely.linestrings(np.stack([p + o * sg * h * .6, p + o * sg * (h + 30)], 1)); a, b = self.ht.query(ray, predicate="intersects"); d = np.full(n, 99.); np.minimum.at(d, a, shapely.distance(shapely.points(p + o * sg * h)[a], shapely.intersection(ray[a], self.houses[b]))); near = lambda v, k: np.array([v[max(0, q - k):q + k + 1].min() for q in range(n)])
+                ray = shapely.linestrings(np.stack([p + o * sg * h * .6, p + o * sg * (h + 30)], 1)); a, b = tree.query(ray, predicate="intersects"); d = np.full(n, 99.); np.minimum.at(d, a, shapely.distance(shapely.points(p + o * sg * h)[a], shapely.intersection(ray[a], wall[b]))); near = lambda v, k: np.array([v[max(0, q - k):q + k + 1].min() for q in range(n)])
                 town = near(d, 14) < 28; m = near(d, 3); d = np.where(d <= WALL, d + .5, np.where(m <= WALL, np.minimum(m, deep), deep)); a, b = p + o * sg * (h - .3), p + o * sg * (h + np.maximum(d, .4))[:, None]
                 for q in np.flatnonzero(town[:-1] & town[1:]): out.append(Polygon([a[q], a[q + 1], b[q + 1], b[q]]))
         return list(shapely.make_valid(np.array(out, object)))
