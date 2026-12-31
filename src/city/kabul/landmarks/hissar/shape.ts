@@ -103,12 +103,12 @@ function body(m: Mesh, c: Cut[], thick: number, ends: [boolean, boolean], { made
     1,
     weather,
   );
-  if (made) skin(m, n, 1, (i, j) => face(c[i], j ? c[i].crest : stone(i)), (i, _, q) => [c[i].s, q[1]], 'brick', 1);
+  if (made) skin(m, n, 1, (i, j) => face(c[i], j ? c[i].crest : stone(i)), (i, _, q) => [c[i].s, q[1]], 'old', 0.8);
   const top = (d: number, y: (k: Cut) => number, k: Cut) => k.at(d, y(k)),
     in0 = L > 2 ? thick : PARAPET;
   skin(m, n, 1, (i, j) => (j ? top(-in0, (k) => k.crest, c[i]) : face(c[i], c[i].crest)), (i, j) => [c[i].s, j * in0], made ? 'tin' : 'earth', 1);
   if (L < 3) {
-    skin(m, n, 1, (i, j) => c[n - i].at(-PARAPET, j ? c[n - i].crest : c[n - i].walk), (i, _, q) => [-c[n - i].s, q[1]], made ? 'brick' : 'rubble', 0.85);
+    skin(m, n, 1, (i, j) => c[n - i].at(-PARAPET, j ? c[n - i].crest : c[n - i].walk), (i, _, q) => [-c[n - i].s, q[1]], made ? 'old' : 'rubble', made ? 0.72 : 0.85);
     skin(m, n, 1, (i, j) => c[i].at(j ? -thick : -PARAPET, c[i].walk), (i, j) => [c[i].s, j * (thick - PARAPET)], made ? 'pave' : 'earth', 0.92);
   }
   if (!open) skin(m, n, 1, (i, j) => c[n - i].at(-thick, j ? (L > 2 ? c[n - i].crest : c[n - i].walk) : c[n - i].g - DEEP), (i, _, q) => [-c[n - i].s, q[1]], 'rubble', 0.92);
@@ -123,7 +123,7 @@ function body(m: Mesh, c: Cut[], thick: number, ends: [boolean, boolean], { made
         m.quad(e ? [a, b, u, t] : [b, a, t, u], [0, y0, d0 - d1, y0, d0 - d1, y1, 0, y1], s, 0.9);
       };
     part(0, -thick, k.g - DEEP, L > 2 ? k.crest : k.walk);
-    if (L < 3 && k.crest - k.walk > 0.05) part(0, -PARAPET, k.walk, k.crest, made ? 'brick' : 'rubble');
+    if (L < 3 && k.crest - k.walk > 0.05) part(0, -PARAPET, k.walk, k.crest, made ? 'old' : 'rubble');
   }
 }
 /** Dark holes of old scaffold beams. */
@@ -249,7 +249,7 @@ function drum(m: Mesh, t: Drum, seed: number) {
   }
   skin(m, n, rows, (i, j) => out(ang(i), mix(foot, ledge - 0.001, j / rows)), (i, _, q) => [ang(i) * r, q[1]], 'rubble', 1, weather);
   skin(m, n, 1, (i, j) => out(ang(i), j ? ledge : ledge - 0.001), (i, j) => [ang(i) * r, j * 0.14], 'rubble', 1);
-  skin(m, n, L ? 1 : 2, (i, j) => out(ang(i), mix(ledge, crest[i], j / (L ? 1 : 2))), (i, _, q) => [ang(i) * r, q[1]], t.made ? 'brick' : 'rubble', 1, weather);
+  skin(m, n, L ? 1 : 2, (i, j) => out(ang(i), mix(ledge, crest[i], j / (L ? 1 : 2))), (i, _, q) => [ang(i) * r, q[1]], t.made ? 'old' : 'rubble', t.made ? 0.8 : 1, t.made ? undefined : weather);
   skin(m, n, 1, (i, j) => (j ? at(ang(i), -PARAPET, crest[i]) : out(ang(i), crest[i])), (i, j) => [ang(i) * r, j * PARAPET], t.made ? 'tin' : 'earth', 1);
   skin(m, n, 1, (i, j) => at(-ang(i), -PARAPET, j ? crest[n - i] : floor), (i, _, q) => [ang(i) * r, q[1]], 'rubble', 0.82);
   m.flat(Array.from({ length: n }, (_, i) => [at(ang(i), 0.02 - PARAPET, 0)[0], at(ang(i), 0.02 - PARAPET, 0)[2]] as P), floor, 'earth', 0.88);
