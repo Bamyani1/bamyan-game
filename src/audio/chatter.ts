@@ -337,14 +337,15 @@ export class Chatter {
       src = c.createBufferSource(),
       air = c.createBiquadFilter(),
       gain = c.createGain(),
-      pan = m.panner(s.far ? 20 : loud ? 9 : 6.5),
+      /* in a big city he is one of many in the street: farther off, and with its echo */ city = !!this.amb.city,
+      pan = m.panner(s.far ? 20 : (loud ? 9 : 6.5) * (city ? 0.65 : 1)),
       send = c.createGain(),
       at = this.where(w);
     src.buffer = b;
     src.playbackRate.value = rate;
     air.type = 'lowpass';
     air.Q.value = 0.4;
-    send.gain.value = 0.5;
+    send.gain.value = city ? 1.2 : 0.5;
     src.connect(air).connect(gain).connect(pan).connect(m.crowd);
     pan.connect(send).connect(s.far ? m.farIn : m.reverbIn);
     m.place(pan, at.x, at.y, at.z);
@@ -375,7 +376,7 @@ export class Chatter {
     const m = this.m,
       d = m.dist(at.x, at.y, at.z),
       wall = s.in || (!s.far && d > m.close && (m.occluded?.(at.x, at.y, at.z) ?? false)),
-      f = s.in ? 900 : wall ? 3000 : Math.max(2500, 16000 * Math.exp(-Math.max(0, d - 6) / 60)),
+      f = s.in ? 900 : wall ? 3000 : Math.max(2500, (this.amb.city ? 9000 : 16000) * Math.exp(-Math.max(0, d - 6) / 60)),
       v = n.vol * (wall && !s.in ? 0.75 : 1) * (this.told ? 0.45 : 1),
       t = m.ctx.currentTime;
     n.air.frequency.setTargetAtTime(f, t, first ? 0.001 : 0.2);
