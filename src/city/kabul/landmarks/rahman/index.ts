@@ -77,7 +77,7 @@ export function create(g: Game): System {
       });
       const spot = (name: string, x: number, z: number, yaw: number) => g.world.setAnchor(name, ...toWorld(x, z), YAW + yaw, AT.y + (floor(x, z) ?? 0));
       spot('rahman_gate', 100, 0, -Math.PI / 2);
-      spot('rahman_street', -7, 3.5, Math.PI / 2);
+      spot('rahman_street', -14, 3.5, Math.PI / 2);
     },
     update() {
       if (!trees) return;

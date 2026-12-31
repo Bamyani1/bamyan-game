@@ -1,8 +1,9 @@
 /** Abdul Rahman mosque with its courts, minarets and grounds as triangles. No writing and no flags on it. */
+import { leaf } from '../khishti/leaf';
 import { Mesh, Wall, type Hole, type Lod, type Look, type V } from '../khishti/mesh';
 import { frame, hoop, over, reveal } from '../idgah/shape';
 import { ART, METRES } from './art';
-import { CROSS, DOME, DOOR, FENCE, FLOOR, GATE, HALL, lane, LANES, MID, MINARET, NOSE, PAVED, PORCH, RING, SMALL, STAIR, WAY, WING } from './plan';
+import { CROSS, DOME, DOOR, PARK_GATE, FENCE, FLOOR, GATE, HALL, lane, LANES, MID, MINARET, NOSE, PAVED, PORCH, RING, SMALL, STAIR, WAY, WING } from './plan';
 const { TILE, FRIEZE, DOME: GLAZE, ROSE, MARBLE, SLABS, LANE, SHEET, STONE, WINDOW, PANES, STARS } = ART,
   FOOT = -1.6,
   CLAY = { tint: 0xbc9278 },
@@ -426,19 +427,19 @@ export function yard(lod: Lod) {
   if (lod < 2) fence(m);
   return m;
 }
-/** One straight piece of the fence; the bays of its gate stay open. */
+/** One straight piece of the fence, and which of its bays belong to a gate. */
 function bay(m: Mesh, i: number) {
   const w = new Wall(m, FENCE[i], FENCE[i + 1], FENCE[i + 2], FENCE[i + 3]),
     n = Math.max(1, Math.round(w.len / 3.2)),
     step = w.len / n;
-  return { w, n, step, open: (j: number) => !i && w.at((j + 0.5) * step, 0)[2] > DOOR[0] && w.at((j + 0.5) * step, 0)[2] < DOOR[1] };
+  return { w, n, step, gate: (j: number) => i === PARK_GATE * 2 || (!i && w.at((j + 0.5) * step, 0)[2] > DOOR[0] && w.at((j + 0.5) * step, 0)[2] < DOOR[1]) };
 }
 /** The fence to bump into, not drawn. */
 export function rail() {
   const m = new Mesh(2, METRES);
   for (let i = 0; i + 3 < FENCE.length; i += 2) {
-    const { w, n, step, open } = bay(m, i);
-    for (let j = 0; j < n; j++) if (!open(j)) for (const d of [-0.14, 0.14]) w.slab(step * j, step * (j + 1), -1, 1.9, -d, d);
+    const { w, n, step } = bay(m, i);
+    for (let j = 0; j < n; j++) for (const d of [-0.14, 0.14]) w.slab(step * j, step * (j + 1), -1, 1.9, -d, d);
   }
   return m;
 }
@@ -452,12 +453,15 @@ function fence(m: Mesh) {
       k.rect(0, k.len, lo, hi, t, art, o);
     };
   for (let i = 0; i + 3 < FENCE.length; i += 2) {
-    const { w, n, step, open } = bay(m, i);
+    const { w, n, step, gate } = bay(m, i);
     for (let j = 0; j <= n; j++) {
       const a = step * j;
       put(w, a - 0.2, a + 0.2, -0.6, 2, 0.2, post);
       if (j === n) break;
-      if (open(j)) continue;
+      if (gate(j)) {
+        leaf(m, w, a + 0.22, a + step - 0.22, 0.08, 2.1, 0.02, IRON.tint);
+        continue;
+      }
       put(w, a + 0.2, a + step - 0.2, -0.6, 0.55, 0.14, post);
       for (const y of [0.75, 1.65]) put(w, a + 0.2, a + step - 0.2, y, y + 0.05, 0.02, IRON);
       const k = m.lod ? 0 : Math.round((step - 0.4) / 0.16);

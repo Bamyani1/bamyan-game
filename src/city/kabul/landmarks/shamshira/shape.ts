@@ -1186,9 +1186,8 @@ function porch(m: Mesh) {
     [q - 0.12, floor - many * high, -w - many * far],
   ];
   if (m.lod < 2)
-    for (let j = 0; j < 3; j++) {
-      const [e, f] = [rail[j], rail[j + 1]],
-        parts = Math.max(2, Math.round(Math.hypot(f[0] - e[0], f[2] - e[2]) / (m.lod ? 1.2 : 0.16))),
+    for (const [e, f] of [[rail[0], rail[1]], [rail[1], rail[2]], [rail[2], rail[3]], [[p + 0.12, floor, -w], [p + 0.12, floor - many * high, -w - many * far]]] as [V, V][]) {
+      const parts = Math.max(2, Math.round(Math.hypot(f[0] - e[0], f[2] - e[2]) / (m.lod ? 1.2 : 0.16))),
         on = (t: number, up: number): V => [e[0] + (f[0] - e[0]) * t, e[1] + (f[1] - e[1]) * t + up, e[2] + (f[2] - e[2]) * t];
       for (const up of [0.12, 1]) m.bar(on(0, up), on(1, up), 0.025, iron);
       for (let i = 0; i <= parts; i++) m.bar(on(i / parts, 0), on(i / parts, 1), i % 8 ? 0.012 : 0.03, iron);
@@ -1219,34 +1218,67 @@ function yard(m: Mesh) {
   for (const [F, w] of W) m.quad([F(0, foot, 0), F(w, foot, 0), F(w, 0, 0), F(0, 0, 0)], stone);
   /* up from the square */ for (let j = 1; j <= STEPS.n; j++)
     m.slab(W[2][0], u1 - STEPS.u1, u1 - STEPS.u0, -1.1, -j * STEPS.high, -0.1, j * STEPS.deep, { c: 0x9d968a, k: STONE });
-  /* kerb and fence on the two sides over the water */ for (const [F, w] of [W[0], [W[1][0], 9.2] as [Face, number]]) {
-    m.slab(F, 0, w, 0, 0.32, -0.36, 0.04, { c: 0xa49a8a, k: STONE });
-    m.slab(F, 0, w, 0, 0.32, 0.04, -0.36, { c: 0xa49a8a, k: STONE });
-    const posts = Math.round(w / 2.5),
-      g = w / posts;
-    for (let j = 0; j <= posts; j++) {
-      const a = Math.min(w - 0.06, Math.max(0.06, j * g));
-      if (m.lod > 1) continue;
-      m.bar(F(a, 0.3, -0.16), F(a, 1.95, -0.16), 0.055, iron);
-      if (!m.lod)
-        m.turn(
-          (x, z, y) => F(a + x, y, -0.16 + z),
-          [
-            [0.05, 1.9],
-            [0.12, 1.98],
-            [0.15, 2.2],
-            [0.05, 2.32],
-            [0, 2.4],
-          ],
-          6,
-          iron,
-        );
-      if (j === posts) continue;
-      const b = Math.min(w - 0.06, (j + 1) * g);
-      for (const y of [0.5, 1.6]) m.bar(F(a, y, -0.16), F(b, y, -0.16), 0.026, iron);
-      if (!m.lod) for (let q = 1; q < 16; q++) m.bar(F(a + ((b - a) * q) / 16, 0.42, -0.16), F(a + ((b - a) * q) / 16, 1.8, -0.16), 0.013, iron);
-    }
+  /* kerb and fence all round, with a shut gate over the steps from the square and one at the foot of the stair */ const [a0, a1] = [u1 - STEPS.u1, u1 - STEPS.u0],
+    T = STAIR;
+  fence(m, W[0][0], 0, W[0][1]);
+  fence(m, W[1][0], 0, W[1][1]);
+  fence(m, W[2][0], 0, u1 - T.u1);
+  fence(m, W[2][0], u1 - T.u0, a0);
+  gate(m, W[2][0], a0, a1, 0);
+  fence(m, W[2][0], a1, u1 - L);
+  fence(m, W[3][0], 0, W[3][1]);
+  gate(m, (a, y, d) => [T.u1 - a, y, -T.v - T.n * T.deep - d], 0.06, T.u1 - T.u0 - 0.06, PORCH.floor - T.n * T.high);
+}
+/** Iron fence on a stone kerb along a wall, from a0 to a1. */
+function fence(m: Mesh, F: Face, a0: number, a1: number) {
+  const w = a1 - a0;
+  if (w < 0.2) return;
+  m.slab(F, a0, a1, 0, 0.32, -0.36, 0.04, { c: 0xa49a8a, k: STONE });
+  m.slab(F, a0, a1, 0, 0.32, 0.04, -0.36, { c: 0xa49a8a, k: STONE });
+  if (m.lod > 1) return;
+  const posts = Math.max(1, Math.round(w / 2.5)),
+    at = (j: number) => Math.min(a1 - 0.06, Math.max(a0 + 0.06, a0 + (j * w) / posts));
+  for (let j = 0; j <= posts; j++) {
+    const a = at(j);
+    post(m, F, a, 0.3, 1.95);
+    if (j === posts) continue;
+    const b = at(j + 1),
+      n = Math.round((b - a) * 6.4);
+    for (const y of [0.5, 1.6]) m.bar(F(a, y, -0.16), F(b, y, -0.16), 0.026, iron);
+    if (!m.lod) for (let q = 1; q < n; q++) m.bar(F(a + ((b - a) * q) / n, 0.42, -0.16), F(a + ((b - a) * q) / n, 1.8, -0.16), 0.013, iron);
   }
+}
+function post(m: Mesh, F: Face, a: number, y0: number, y1: number) {
+  m.bar(F(a, y0, -0.16), F(a, y1, -0.16), 0.055, iron);
+  if (!m.lod)
+    m.turn(
+      (x, z, y) => F(a + x, y1 + y, -0.16 + z),
+      [
+        [0.05, -0.05],
+        [0.12, 0.03],
+        [0.15, 0.25],
+        [0.05, 0.37],
+        [0, 0.45],
+      ],
+      6,
+      iron,
+    );
+}
+/** Two leaves of iron, always shut: a sheet below, close bars above. */
+function gate(m: Mesh, F: Face, a0: number, a1: number, y: number) {
+  const mid = (a0 + a1) / 2;
+  for (const [a, b] of [
+    [a0 + 0.06, mid - 0.02],
+    [mid + 0.02, a1 - 0.06],
+  ]) {
+    m.slab(F, a, b, y + 0.06, y + 0.75, -0.18, -0.14, iron);
+    m.quad([F(b, y + 0.06, -0.18), F(a, y + 0.06, -0.18), F(a, y + 0.75, -0.18), F(b, y + 0.75, -0.18)], iron);
+    if (m.lod > 1) continue;
+    for (const h of [0.8, 1.35, 1.95]) m.bar(F(a, y + h, -0.16), F(b, y + h, -0.16), 0.024, iron);
+    const n = Math.max(2, Math.round((b - a) / (m.lod ? 0.4 : 0.13)));
+    for (let q = 0; q <= n; q++) m.bar(F(a + ((b - a) * q) / n, y + 0.06, -0.16), F(a + ((b - a) * q) / n, y + 2.05, -0.16), q % n ? 0.013 : 0.026, iron);
+  }
+  if (m.lod < 2) for (const a of [a0, a1]) post(m, F, a, y - 0.1, y + 2.1);
 }
 export function build(lod: 0 | 1 | 2) {
   const m = new Mesh(lod);
