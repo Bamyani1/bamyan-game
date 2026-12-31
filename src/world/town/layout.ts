@@ -1,6 +1,7 @@
 /** Decides where everything in the town stands, from the real map data. Pure: runs in the worker. */
 import { backSolids } from './rooms/back';
 import { covers } from './rooms/covers';
+import { saraiSolids } from './street/sarai_plan';
 import { teaSeats, type Hall, type Seat } from './rooms/halls';
 import { teaSolids } from './rooms/solids';
 import { cornersOf, plan, rim, roomFor, wooden } from './house';
@@ -91,6 +92,7 @@ export interface House {
   /** its rooms lie under domes, see yards/dome.ts */ dome?: boolean;
   /** colour of its roof as seen from above, five bits each of red, green and blue */ roof?: number;
   /** shops in its ground floor, see street/arcade.ts */ shops?: import('./street/arcade').Arcade[];
+  /** a roofed market one can walk through, in its ground floor */ sarai?: import('./street/sarai_plan').Inside;
   /** boards on its upper floors and over its door */ boards?: import('./street/upstairs').Sign[];
 }
 export interface Unit {
@@ -126,6 +128,7 @@ export interface Unit {
   /** the house it is the ground floor of, and the metres from its wall to the road */ of?: House;
   walk?: number;
   /** a business of today with an English board, see street/arcade.ts */ biz?: import('./street/arcade').Business;
+  /** a stall in a roofed market, and what it sells (street/sarai_goods.ts) */ inside?: { I: import('./street/sarai_plan').Inside; goods: string };
 }
 export interface Wall {
   x0: number;
@@ -180,6 +183,7 @@ export interface Misc {
   /** of a bridge: see WorldJson */ cut?: number[];
   /** a bridge that carries a dirt road */ dirt?: boolean;
   /** its number when it goes home at night, see street/goes.ts */ no?: number;
+  /** the market a piece of a roofed lane belongs to; a: which piece */ of?: import('./street/sarai_plan').Inside;
 }
 export interface Cell {
   houses: House[];
@@ -635,6 +639,7 @@ export class Town {
     return -1;
   };
   shops: Unit[] = [];
+  /** stalls in the roofed markets, see street/sarai_plan.ts */ stalls: Unit[] = [];
   /** Keeps yards and fences off the ground before a wall. */
   keep(f: Frame, back: number, front: number) {
     this.res.push(this.rectOf(f, back, front));
@@ -3051,6 +3056,10 @@ export class Town {
         this.box(S.x, q.y + q.h / 2, S.z, S.hw, q.h / 2, S.hd, Math.atan2(-S.az, S.ax));
       }
       this.rims(H);
+      if (H.sarai) {
+        saraiSolids(this, H);
+        continue;
+      }
       const R = this.rectOfPoly(H.p);
       const y0 = H.lo - 0.3,
         y1 = H.y + H.h;
