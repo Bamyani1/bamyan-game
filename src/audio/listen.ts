@@ -63,8 +63,8 @@ export function listen(g: Game) {
     go(r ? { x: r.road.p[r.k], z: r.road.p[r.k + 2] } : { x, z }, hour);
   };
   const kabul: [title: string, text: string, run: () => void][] = [
-    ['1. Jada-e Maiwand, 10 in the morning', 'Traffic with horns, the crowd of the bazaar, sellers calling.', street(4300, 1142, 10)],
-    ['2. Mandawi, 11 in the morning', 'Voices under a roof, sellers, the traffic far off.', street(4141, 852, 11)],
+    ['1. Jada-e Maiwand, 10 in the morning', 'Traffic with horns, the crowd of the bazaar.', street(4300, 1142, 10)],
+    ['2. Mandawi, 11 in the morning', 'Voices under a roof, handcarts, the traffic far off.', street(4141, 852, 11)],
     ['3. The bird market, 11 in the morning', 'Caged birds on one side, pigeons on the other.', street(4390, 992, 11)],
     ['4. The smiths of Murad Khani, 11 in the morning', 'Hammers on iron from one side.', street(4640, 612, 11)],
     ['5. Kote Sangi, 8 in the morning', 'Heavy traffic, horns near and far.', street(-1270, 1252, 8)],

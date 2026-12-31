@@ -3,6 +3,7 @@ import { stands } from '../core/later';
 import { next } from '../core/next';
 import type { AudioApi, Game, LoopHandle, Npc, System } from '../core/types';
 import { Action, partOne } from './action';
+import { here } from '../city';
 import { Ambience } from './ambience';
 import { Battle } from './battle';
 import { Chatter } from './chatter';
@@ -161,7 +162,9 @@ export function create(g: Game): System {
           ? 'snow'
           : amb.wet > 0.45 && amb.indoor < 0.3 && (surface === 'dirt' || surface === 'grass')
             ? 'mud'
-            : surface;
+            : surface === 'dirt' && amb.city?.paved(pos.x, pos.z)
+              ? 'asphalt'
+              : surface;
     if (player) under = ground;
     fresh.step({ pos, surface, run, player, gait, v }, ground);
   });
@@ -236,6 +239,7 @@ export function create(g: Game): System {
     action.reset();
   });
   let street = false;
+  music.behind = !here.core;
   g.on('game:start', () => {
     if (!street) {
       void streetVoices(g);
