@@ -178,6 +178,11 @@ export function layDecks(T: Town) {
   const { x: X, z: Z } = T.m.tile!,
     O = T.out;
   T.decks!.list.forEach((d, n) => {
+    if (d.k === 'foot') {
+      const e = d.p.length - ROW;
+      T.add('foot', (d.p[0] + d.p[e]) / 2 - X, (d.p[1] + d.p[e + 1]) / 2 - Z, 0, 0.5, d.p[2], n);
+      return;
+    }
     const last = d.p.length / ROW - 1,
       ends = [0, ...d.open, last];
     for (let e = 0; e < 3; e++)

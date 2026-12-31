@@ -12,10 +12,13 @@ export interface Deck {
   /** first and last station of the part one can pass below */ open: [number, number];
   /** for each station x, z, height, slope to the right, lowest ground below */ p: number[];
   /** rows of columns: x, z in turn */ rows: number[][];
+  /** A footbridge is several straight pieces: risers of a flight of stairs, 0 for a level one; its railings as x, y, z of both ends. */ steps?: number;
+  fence?: number[][];
 }
 export const ROW = 5;
 /** metres: radius of a column, height of the beam on them */ export const COLUMN = 0.6,
-  BEAM = 1;
+  BEAM = 1,
+  /** radius of a footbridge's posts */ POST = 0.14;
 /** the pavements and the middle strip over the tar */ export const KERB = 0.18;
 /** metres on which they rise from the ground, and before the railing begins */ const EASE = 6;
 export interface Spot {
@@ -121,6 +124,15 @@ export class Decks {
     return [...l, ...r];
   }
 }
+/** The steps of a flight: from and to so many metres along it, height of the tread, and how far up the next one is. */
+export function treads(d: Deck) {
+  const n = d.steps ?? 0,
+    p = d.p,
+    e = p.length - ROW,
+    l = Math.hypot(p[e] - p[0], p[e + 1] - p[1]),
+    up = (p[2] - p[e + 2]) / n;
+  return Array.from({ length: Math.max(0, n - 1) }, (_, k) => ({ s0: (k * l) / (n - 1), s1: ((k + 1) * l) / (n - 1), y: p[2] - (k + 1) * up, up }));
+}
 /** The way to its right at a station. */
 export function side(d: Deck, i: number): [number, number] {
   const p = d.p,
@@ -141,6 +153,7 @@ export function point(d: Deck, i: number, u: number, up = 0): [number, number, n
 /** Takes the ground below the ramps down, or it would come through the tar. `h`: n by n heights every `step` metres from x0, z0. */
 export function sink(D: Decks, h: Float32Array, n: number, step: number, x0: number, z0: number) {
   for (const d of D.list) {
+    if (d.k === 'foot') continue;
     const X = d.p.filter((_, q) => q % ROW === 0),
       Z = d.p.filter((_, q) => q % ROW === 1),
       cut = (v: number) => Math.max(0, Math.min(n - 1, Math.round(v / step)));

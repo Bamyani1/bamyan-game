@@ -403,7 +403,7 @@ export class World {
       this.floors.push((x, z, y) => D.floor(x, z, y));
       /* nothing of the map stands where a ramp lies or a deck hangs over it */ v.byhand = [
         ...(v.byhand ?? []),
-        ...v.decks.flatMap((d) => D.outlines(d).map(({ p, over }) => ({ id: d.en, p, walk: over, deck: true, over }))),
+        ...v.decks.flatMap((d) => D.outlines(d).map(({ p, over }) => ({ id: d.en, p, walk: over, deck: true, /* a flight of stairs leaves the pavement below it */ over: over || d.k === 'foot' }))),
       ];
     }
     v.yards = c.yards;

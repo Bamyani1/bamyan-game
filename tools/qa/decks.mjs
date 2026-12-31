@@ -1,4 +1,4 @@
-// Roads above roads: the hero walks and drives over and under every flyover of a city, and the traffic is watched on both levels. Nothing may fall through, float or hit its head. Usage: URL_BASE=http://localhost:PORT node tools/qa/decks.mjs [city] [--minutes 3] [--only walk,drive,traffic]
+// Roads above roads: the hero walks and drives over and under every flyover of a city, and the traffic is watched on both levels. Nothing may fall through, float or hit its head. Usage: URL_BASE=http://localhost:PORT node tools/qa/decks.mjs [city] [--minutes 3] [--only walk,drive,traffic,foot]
 import { launch } from './browser.mjs';
 process.env.BLIND ??= '1';
 const args = process.argv.slice(2), opt = (n, d) => (args.includes(n) ? args[args.indexOf(n) + 1] : d), city = args[0]?.startsWith('--') || !args[0] ? 'kabul' : args[0], only = opt('--only', 'walk,drive,traffic').split(',');
@@ -15,10 +15,24 @@ try {
     T.at = (d, s, u = 0) => { const n = d.p.length / 5 - 1, i = Math.min(n - 1, Math.floor(s)), t = s - i, o = i * 5, x = d.p[o] + (d.p[o + 5] - d.p[o]) * t, z = d.p[o + 1] + (d.p[o + 6] - d.p[o + 1]) * t, dx = d.p[o + 5] - d.p[o], dz = d.p[o + 6] - d.p[o + 1], l = Math.hypot(dx, dz); return { x: x - (dz / l) * u, z: z + (dx / l) * u, y: d.p[o + 2] + (d.p[o + 7] - d.p[o + 2]) * t, yaw: Math.atan2(dx, dz) }; };
     T.keys = {}; T.key = (k, on) => { if (!!T.keys[k] === on) return; T.keys[k] = on; window.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code: k, bubbles: true })); };
     /** walks through points; y0: the level he starts on. Says how far he was from the floor that should carry him. */ T.walk = async (from, to, up, secs = 22) => { const q = g.player; T.key('KeyW', false); q.teleport(from.x, from.z, Math.atan2(to.x - from.x, to.z - from.z), up ? from.y + 0.2 : undefined); await T.near(); await T.run(40); const off = [9, -9], ys = []; T.key('KeyW', true); const n = await T.run(secs * 60, () => { const P = q.position; if (Math.hypot(to.x - P.x, to.z - P.z) < 1) return false; q.camera.yaw = Math.atan2(to.x - P.x, to.z - P.z); const f = up ? (D.floor(P.x, P.z, P.y + 1) ?? g.world.floorAt(P.x, P.z, P.y + 0.5)) : g.world.floorAt(P.x, P.z, g.world.heightAt(P.x, P.z) + 0.5), e = P.y - f; off[0] = Math.min(off[0], e); off[1] = Math.max(off[1], e); ys.push(P.y); }); T.key('KeyW', false); const P = q.position; return { left: +Math.hypot(to.x - P.x, to.z - P.z).toFixed(1), off: off.map((v) => +v.toFixed(2)), y: [Math.min(...ys), Math.max(...ys)].map((v) => +v.toFixed(1)), s: +(n / 60).toFixed(1) }; };
+    /** a footbridge from the street before one flight to the street behind the other, through the middle of every piece; L: its pieces, the span first */ T.cross = async (L) => {
+      const q = g.player, end = (d) => T.at(d, d.p.length / 5 - 1), before = ({ p }, m) => { const l = Math.hypot(p[5] - p[0], p[6] - p[1]); return { x: p[0] - ((p[5] - p[0]) / l) * m, z: p[1] - ((p[6] - p[1]) / l) * m }; }, [span, ...rest] = L, turn = rest.findIndex((d, i) => i && Math.abs(d.p[2] - span.p[2]) < 0.01), arms = [rest.slice(0, turn), rest.slice(turn)];
+      const way = (A) => [before(A[0], A[0].half), ...A.map(end)], [a, c] = arms.map(way), foot = (w) => { const [u, v] = w.slice(-2), l = Math.hypot(v.x - u.x, v.z - u.z); return { x: v.x + ((v.x - u.x) / l) * 2, z: v.z + ((v.z - u.z) / l) * 2 }; }, P = [foot(a), ...a.reverse(), ...c, foot(c)], R = { up: [], left: 0, off: [9, -9], secs: 0 };
+      q.teleport(P[0].x, P[0].z, Math.atan2(P[1].x - P[0].x, P[1].z - P[0].z)); await T.near(); await T.run(60); T.key('KeyW', true);
+      for (const to of P.slice(1)) { const n = await T.run(60 * 60, () => { const p = q.position, r = Math.hypot(to.x - p.x, to.z - p.z); if (r < 0.45) return false; q.camera.yaw = Math.atan2(to.x - p.x, to.z - p.z); const e = p.y - g.world.floorAt(p.x, p.z, p.y + 0.4); R.off[0] = Math.min(R.off[0], e); R.off[1] = Math.max(R.off[1], e); }); R.secs += n / 60; R.up.push(+(q.position.y - span.p[2]).toFixed(2)); R.left = Math.hypot(to.x - q.position.x, to.z - q.position.z); if (R.left > 1) break; }
+      T.key('KeyW', false); await T.run(30); return { ...R, secs: Math.round(R.secs), left: +R.left.toFixed(2), off: R.off.map((v) => +v.toFixed(2)), ground: +(q.position.y - g.world.heightAt(q.position.x, q.position.z)).toFixed(2), of: P.length - 1 };
+    };
   });
-  const decks = await p.evaluate(() => __game.world.decks?.list.map((d, i) => ({ i, en: d.en, k: d.k, n: d.p.length / 5 - 1, open: d.open, half: d.half, middle: d.middle, tar: d.tar })) ?? []);
+  const decks = await p.evaluate(() => __game.world.decks?.list.map((d, i) => ({ i, en: d.en, k: d.k, n: d.p.length / 5 - 1, steps: d.steps ?? 0, long: Math.hypot(d.p.at(-5) - d.p[0], d.p.at(-4) - d.p[1]), open: d.open, half: d.half, middle: d.middle, tar: d.tar })) ?? []);
   ok('the city has decks', decks.length > 0, decks.map((d) => d.en));
+  const spans = decks.filter((d) => d.k === 'foot' && !d.steps && d.long > 6);
+  if (only.some((q) => q === 'walk' || q === 'foot')) for (const [q, d] of spans.entries()) {
+    const own = decks.filter((o) => o.k === 'foot' && o.i >= d.i && o.i < (spans[q + 1]?.i ?? 1e9)).map((o) => o.i), r = await p.evaluate((L) => __T.cross(L.map((i) => __game.world.decks.list[i])), own);
+    ok(`${d.en} ${q + 1}: up one side, across, down the other`, r.left < 1 && r.up.length === r.of && r.up.slice(1, -2).filter((v) => Math.abs(v) < 0.1).length >= 2 && Math.abs(r.ground) < 0.4 && r.off[0] > -0.3 && r.off[1] < 0.45, r);
+    const rail = await p.evaluate(async (i) => { const T = __T, d = __game.world.decks.list[i], a = T.at(d, 2), c = T.at(d, 2, 5), r = await T.walk(a, c, true, 5); return { ...r, drop: +(a.y - __game.player.position.y).toFixed(2) }; }, d.i); ok(`${d.en} ${q + 1}: the railing holds him`, Math.abs(rail.drop) < 0.3, rail);
+  }
   for (const d of decks) {
+    if (d.k === 'foot') continue;
     const m = (d.open[0] + d.open[1]) / 2, lane = d.middle + d.tar / 2, pave = d.half - 0.9;
     if (only.includes('walk')) {
       const walk = (n, a, c, up) => p.evaluate(([i, a, c, up]) => { const T = __T, d = __game.world.decks.list[i]; return T.walk(T.at(d, ...a), T.at(d, ...c), up); }, [d.i, a, c, up]).then((r) => ok(`${d.en}: ${n}`, r.left < 1.2 && r.off[0] > -0.15 && r.off[1] < 0.35, r));

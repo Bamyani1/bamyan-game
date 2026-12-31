@@ -1,7 +1,7 @@
 /** Flyovers for the physics. They are there for good and come and go with the hero like all that is streamed. */
 import { G, groups, RAPIER } from '../core/physics';
 import type { Game } from '../core/types';
-import { BEAM, COLUMN, KERB, ROW, blocks, lampPosts, point, type Decks } from './decks';
+import { BEAM, COLUMN, KERB, POST, ROW, blocks, lampPosts, point, treads, type Deck, type Decks } from './decks';
 
 export function solidDecks(g: Game, D: Decks) {
   const P = g.physics,
@@ -9,7 +9,35 @@ export function solidDecks(g: Game, D: Decks) {
       const p = new Float32Array(v);
       P.stream(v[0], v[2], 18, () => RAPIER.ColliderDesc.convexHull(p)!.setFriction(0.9).setCollisionGroups(groups(G.STATIC, 0xffff)));
     };
+  /** a footbridge: its beam or its steps, railings, posts */ const foot = (d: Deck) => {
+    const p = d.p,
+      e = p.length - ROW,
+      l = Math.hypot(p[e] - p[0], p[e + 1] - p[1]),
+      [tx, tz] = [(p[e] - p[0]) / l, (p[e + 1] - p[1]) / l],
+      bar = (s0: number, s1: number, lo: number, hi: number) =>
+        hull([s0, s1].flatMap((s) => [-d.half, d.half].flatMap((u) => [lo, hi].flatMap((y) => [p[0] + tx * s - tz * u, y, p[1] + tz * s + tx * u]))));
+    if (!d.steps) for (let i = 0; i < e; i += ROW) bar((l * i) / e, (l * (i + ROW)) / e, p[2] - d.slab, p[2]);
+    const [a, b] = d.open.map((i) => Math.hypot(p[i * ROW] - p[0], p[i * ROW + 1] - p[1]));
+    for (const { s0, s1, y } of treads(d)) bar(s0, s1 + 0.01, s0 >= a && s1 <= b ? y - d.slab : p[e + 4] - 1, y);
+    for (const [x0, y0, z0, x1, y1, z1] of d.fence ?? []) {
+      const f = 0.04 / Math.hypot(x1 - x0, z1 - z0),
+        [ax, az] = [(z1 - z0) * f, (x0 - x1) * f],
+        n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 12);
+      for (let q = 0; q < n; q++) hull([q / n, (q + 1) / n].flatMap((t) => [-1, 1].flatMap((g) => [0, d.rail].flatMap((h) => [x0 + (x1 - x0) * t + ax * g, y0 + (y1 - y0) * t + h, z0 + (z1 - z0) * t + az * g]))));
+    }
+    for (const r of d.rows)
+      for (let q = 0; q < r.length; q += 2) {
+        const [x, z] = [r[q], r[q + 1]],
+          y0 = g.world.heightAt(x, z) - 1,
+          h = (p[2] - d.slab - y0) / 2;
+        P.stream(x, z, 1, () => P.boxDesc(x, y0 + h, z, POST * 0.9, h, POST * 0.9, 0));
+      }
+  };
   for (const d of D.list) {
+    if (d.k === 'foot') {
+      foot(d);
+      continue;
+    }
     const last = d.p.length / ROW - 1,
       W = d.middle + d.tar,
       /** eight corners between two stations */ bar = (i: number, j: number, u0: number, u1: number, lo: (i: number) => number, hi: (i: number) => number) =>

@@ -6,6 +6,7 @@ from pathlib import Path
 import numpy as np, shapely
 from scipy.ndimage import gaussian_filter1d
 from shapely.geometry import LineString, Point, Polygon
+from footbridge import Foot
 
 CITIES = Path(__file__).resolve().parents[1] / "cities"; STEP = 5.; BEND = 40.
 AWAY = 1.                                             # a column keeps this far from the tar
@@ -79,12 +80,16 @@ class Deck:
 
 def cut(C: object) -> None:
     f = CITIES / f"{C.J['city']}_decks.json"; C.decks = []
-    for d in (json.loads(f.read_text())["decks"] if f.exists() else []): C.decks.append(Deck(C, d, len(C.decks)))
+    for d in (json.loads(f.read_text())["decks"] if f.exists() else []):
+        if d["kind"] == "fly": C.decks.append(Deck(C, d, len(C.decks)))
     q = np.array([p for k in C.decks for p in k.closed()], object)
     if len(q): C.T.hand += list(q); C.T.houses = np.concatenate([C.T.houses, q])
 
 def finish(C: object) -> None:
     out = []
     for k in C.decks: k.heights(); k.columns(); out.append(k.write())
+    f = CITIES / f"{C.J['city']}_decks.json"
+    for d in (json.loads(f.read_text())["decks"] if f.exists() else []):
+        if d["kind"] == "foot": q = Foot(C, d); q.ways(len(out)); out += q.out
     C.J.pop("decks", None)
     if out: C.J["decks"] = out
