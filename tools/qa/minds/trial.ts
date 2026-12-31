@@ -3,6 +3,7 @@ import type { Mind } from '../../../src/combat/mind/mind';
 import type { Rules } from '../../../src/combat/mind/stage';
 import type { Level } from '../../../src/combat/levels';
 import { GUNS } from '../../../src/combat/guns';
+import { KINDS } from '../../../src/combat/kinds';
 import { PACE } from '../../../src/combat/view/link';
 import { due, GAP, HARD_WAY, KIND_WAY, sets, Together, type P, type Space } from '../../../src/game/sangar/pieces/space';
 import type { Place } from './place';
@@ -171,7 +172,7 @@ export function trial(place: Place, space: Space, o: Trial): Result {
       wait.splice(wait.indexOf(q), 1);
       const from = o.there ? [] : q.who.from,
         [X, Z] = from[0] ?? q.who.at,
-        n = s.grunt('them', X, Z, 'ak', `${W[q.w].id}${q.k + 1}`, { squad: 'all' }),
+        n = s.grunt('them', X, Z, q.who.kind ? KINDS[q.who.kind].gun : 'ak', `${W[q.w].id}${q.k + 1}`, { squad: 'all' }, q.who.kind),
         m = { n, w: q.w, on: false };
       n.grenades = 0;
       n.yaw = Math.atan2(x - X, z - Z);

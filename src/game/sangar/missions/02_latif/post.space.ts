@@ -43,7 +43,7 @@ const NORTH: Wave = {
   omen: { kind: 'torch', at: [237, -277.4], lit: [242.5, -255] },
   when: 1,
   most: 30,
-  men: [run('raider', [241, -272], [235.5, -277.6], [240.5, -276.6]), run('raider', [240, -273.5], [234, -277.8], [239.4, -277])],
+  men: [run('soldier', [241, -272], [235.5, -277.6], [240.5, -276.6]), run('soldier', [240, -273.5], [234, -277.8], [239.4, -277])],
 };
 const EAST: Wave = {
   id: 'east',
@@ -55,7 +55,7 @@ const EAST: Wave = {
 };
 /** The first runner of the game, among the last ones: from the road he has a way round to the open side of the sandbags. */
 const S1: Comer = { ...run('raider', [241.8, -211], [250.5, -210.6]), kind: 'runner' },
-  S2 = run('raider', [241.8, -209.4], [252, -210.4]);
+  S2 = run('soldier', [241.8, -209.4], [252, -210.4]);
 const south = (men: Comer[]): Wave => ({ id: 'south', t: 4, when: 1, most: 30, omen: { kind: 'dog', at: [249, -210.5] }, men });
 /** Without the men in between, east and west would stand on opposite sides of him: nobody comes before the last ones are down. */
 const late = (w: Wave): Wave => ({ ...w, when: 0, most: 40 });
