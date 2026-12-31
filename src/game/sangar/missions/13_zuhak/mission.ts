@@ -494,6 +494,7 @@ async function creep(m: Run, goal: [Pair, Pair], to: { x: number; z: number }, l
     m.tip = null;
   }, true);
   m.goal(goal[0], goal[1], { way: pts, nudge: [line(m, NUDGE.path), line(m, NUDGE.help)] });
+  m.nearBy([...pts.slice(0, -1), [to.x, to.z]], label);
   m.mark('goal', p, 'objective', label, true);
   const calm = () => P.state === 'foot' && !a.squad.angry;
   m.teach('creep', TEACH.creep, { when: () => calm() && a.near(P.position) < 60, done: () => P.crouching });
@@ -501,6 +502,7 @@ async function creep(m: Run, goal: [Pair, Pair], to: { x: number; z: number }, l
   m.teach('zuhak-wolf', TEACH.wolf, { when: () => calm() && !!a.prey && flat(a.prey.pos, P.position) < 34 && a.rest <= 0, done: () => a.sent > 0 });
   m.teach('stone', TEACH.stone, { when: () => calm() && a.sent > 0 && a.near(P.position) < 24 });
   await m.until(() => flat(P.position, p) < 4 && Math.abs(P.position.y - p.y) < 4 && !a.squad.angry);
+  m.nearness.end();
   g.ui.unmark('goal');
   m.did();
 }
@@ -968,6 +970,7 @@ const M: TaleMission = {
         });
         for (let k = 1; k <= 2; k++) {
           m.goal(...GOAL.stop(k), { left: () => c.truck?.car.health ?? 1, nudge: line(m, NUDGE.stop), way: false });
+          m.near('truck', () => (c.truck?.fate ? 0 : (c.truck?.car.health ?? 1)), [`Truck ${k} stopped`], undefined);
           const ok = await c.fight(hold);
           if (!ok) K.through++;
           else m.did();

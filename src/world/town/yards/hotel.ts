@@ -2,6 +2,7 @@
 import { hex, L, type MB, type RGB } from '../mb';
 import type { Plan } from '../house';
 import type { House, Town } from '../layout';
+import { here } from '../../../city';
 export const isTall = (H: House) => H.k !== 'mud' && H.k !== 'mosque' && H.h > 7.4;
 /** Paint of tall houses in a city of tiles by their kind, measured from photographs (sangar/kabul/colours.csv). */
 const TONES: Record<string, RGB[]> = Object.fromEntries(
@@ -22,6 +23,8 @@ export const tone = (H: House): RGB => {
   const l = (H.t && TONES[H.t]) || [[232, 212, 176] as RGB];
   return l[Math.floor(((H.s * 61.7) % 1) * l.length)];
 };
+/** A city of tiles has tall houses by the hundred: from the middle distance on they get a leaner form. Bamyan keeps its own. */
+export const sparse = () => here?.core === 0;
 export const floorsOf = (H: House) => Math.round(H.h / 3.2);
 /** Landing in front of the door and a stair down along the wall: middle of the door, height of the landing, number of steps. */
 export function flight(H: House, P: Plan, T: Town): { c: number; y: number; n: number } | null {
@@ -48,7 +51,9 @@ const STONE: RGB = [232, 218, 196],
   RAIL: RGB = [70, 78, 84];
 export function dress(m: MB, H: House, P: Plan, T: Town, lod: number) {
   const n = floorsOf(H),
-    fh = H.h / n;
+    fh = H.h / n,
+    spare = lod > 0 && sparse();
+  /* bands, balconies and the canopy are thinner than a point of the picture from there on */ if (spare && lod > 1) return;
   m.weather();
   for (const e of P.edges) {
     if (e.l < 1) continue;
@@ -75,7 +80,7 @@ export function dress(m: MB, H: House, P: Plan, T: Town, lod: number) {
     m.cast = lod ? 0 : 2;
     for (let f = 1; f < n; f++) {
       const y = H.y + fh * f - 0.12;
-      m.box(-0.1, y, 0, e.l + 0.1, y + 0.16, 0.12, 1 | 2 | 4 | 8 | 16);
+      m.box(-0.1, y, 0, e.l + 0.1, y + 0.16, 0.12, spare ? 4 | 16 : 1 | 2 | 4 | 8 | 16);
     }
     if (e !== P.edges[P.fe]) continue;
     // balconies in front of every second window from the first floor up
@@ -90,6 +95,13 @@ export function dress(m: MB, H: House, P: Plan, T: Town, lod: number) {
         m.mat(L.METAL, RAIL);
         if (lod > 1) {
           m.box(a, y + 0.85, 1.08, b, y + 0.95, 1.13, 31);
+          return;
+        }
+        if (spare) {
+          m.box(a, y + 0.98, 1.06, b, y + 1.04, 1.12, 4 | 16);
+          m.box(a - 0.025, y + 0.98, 0, a + 0.025, y + 1.04, 1.12, 2);
+          m.box(b - 0.025, y + 0.98, 0, b + 0.025, y + 1.04, 1.12, 1);
+          for (let j = 0; j < 5; j++) m.bar(a + ((b - a) * j) / 4, y, y + 1, 1.09, 0.02, 3);
           return;
         }
         m.box(a, y + 0.98, 1.06, b, y + 1.04, 1.12);

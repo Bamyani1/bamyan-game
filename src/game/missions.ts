@@ -1,7 +1,7 @@
 import type { Day } from '../actors/day';
 import { later } from '../core/later';
 import { GLOVES } from '../actors/look/shade';
-import { reading, digits, outOf, readTime, took, type Fact, type Pair } from '../core/read';
+import { reading, digits, outOf, readTime, took, type Close, type Fact, type Pair } from '../core/read';
 import { Vector3, type Material } from 'three';
 import type { Game, MissionInfo, MissionsApi, System, Vehicle } from '../core/types';
 import { Free, type Save } from './free';
@@ -12,6 +12,7 @@ import { Journey } from './journey';
 import { freeSpot, lamp, onRoad, outside, phone, relic, sack, spot, vec } from './kit';
 import { BIKE, Run, Stop, type Mission } from './run';
 import { unlearn } from './guide';
+import type { Try } from './near';
 import { HOME, homeDoor } from './own/home';
 import { STORY } from './chapters';
 import { kitOf, SANGAR, SOUNDS, Tale } from './sangar';
@@ -692,19 +693,20 @@ class Missions implements MissionsApi {
     g.player.teleport(s.x, s.z, Math.atan2(p.x - s.x, p.z - s.z), g.world.floorAt(s.x, s.z));
     g.player.camera.yaw = Math.atan2(p.x - s.x, p.z - s.z);
   }
-  /** How often in a row he lost at one checkpoint. */ private lost = { id: '', step: 0, n: 0 };
+  /** How often in a row he lost at one checkpoint. */ private lost: { id: string; step: number; n: number; best: Try | null } = { id: '', step: 0, n: 0, best: null };
   /** since the game was opened, for the testers' answers */ private falls = 0;
   private async failed(r: Run, why: Pair, tip?: Pair) {
     const g = this.g,
       m = r.mission,
       me = ++this.token;
-    this.lost = { id: m.id, step: r.check, n: r.tries + 1 };
+    const near = r.nearness.lost(r.tries ? this.lost.best : null);
+    this.lost = { id: m.id, step: r.check, n: r.tries + 1, best: near.best };
     this.falls++;
     this.busy = true;
     g.emit('mission:fail', { id: m.id, reason: why[0] });
     g.ui.reset(true);
     g.audio.music(null);
-    if (m.tale) return this.quick(r, why, tip, me);
+    if (m.tale) return this.quick(r, why, tip, me, near.close);
     await g.ui.card('Mission failed|ماموریت ناکام شد', why, 'fail', {
       tip,
       key: r.check > 0 ? ['Back to the last checkpoint', 'پس به آخرین جای نگاه‌شده'] : ['Try again', 'باز کوشش کن'],
@@ -714,14 +716,14 @@ class Missions implements MissionsApi {
     void this.go(m, r.check, this.kept(r), true);
   }
   /** Sangar: the reason, and while it still stands there the place is put in order behind it. In play again after three seconds. */
-  private async quick(r: Run, why: Pair, tip: Pair | undefined, me: number) {
+  private async quick(r: Run, why: Pair, tip: Pair | undefined, me: number, close?: Close) {
     const g = this.g;
     if (g.player.state === 'dead') {
       /* first it is seen how he goes down, and from where it came */ await this.till(g.time + LOSS.fall);
       if (me !== this.token) return;
     }
     const loss: Loss = (this.loss = { t0: g.time, me, tip, houses: this.houses(), read: false });
-    void g.ui.card('Mission failed|ماموریت ناکام شد', why, 'fail', { secs: 30 }).then(() => (loss.read = true));
+    void g.ui.card('Mission failed|ماموریت ناکام شد', why, 'fail', { close, key: ['Try again now'], secs: 30 }).then(() => (loss.read = true));
     await this.till(loss.t0 + LOSS.dim);
     if (me !== this.token) return;
     void g.ui.fade(1, LOSS.dark - LOSS.dim);

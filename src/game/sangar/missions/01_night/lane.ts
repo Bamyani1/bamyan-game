@@ -228,6 +228,7 @@ async function fight(m: Run, l: Lane) {
     /* a man in his grip has let go of his torch */ for (const k of S.men) if (!k.n.caught) k.draw(glow);
     glow.end();
   });
+  m.near('men', () => S.alive.filter((k) => !l.behind.includes(k) || came).length);
   /* who never heard of it stays in the street */ await m.until(() => !S.alive.some((k) => !l.behind.includes(k) || came));
   g.ui.meter(null);
   n.dog.heel();

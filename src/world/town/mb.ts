@@ -51,6 +51,7 @@ export const L = {
   VELVET: 48,
   STRIPE: 49,
   BUFF: 50,
+  /** plaster with its windows, for the far form of tall houses: no picture of its own, material.ts draws the windows. u counts bays, v floors. */ FACADE: 60,
   SIGN: 100,
 } as const;
 /** Prop models that can stand in for generated goods close by. */
