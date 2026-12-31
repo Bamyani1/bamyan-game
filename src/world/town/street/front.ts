@@ -14,7 +14,7 @@ import { bench, bulb, hung, pavement, frameOf } from '../shop';
 import { shopSeed } from '../lamps';
 import { hoursOf } from '../hours';
 import { METALS } from '../yards/palette';
-import { board, goods, letters, pairOf, plain } from './board';
+import { board, goods, letters, openOf, pairOf, plain, topOf } from './board';
 import { KINDS } from './kinds';
 const ALU: RGB[] = [
     [196, 198, 196],
@@ -24,7 +24,6 @@ const ALU: RGB[] = [
   ],
   TILES: RGB[] = [0xd9d2c2, 0xc9b79c, 0xb9bdbc, 0x9c8f82, 0xe4e0d6, 0x8f3a34, 0x4d5b63].map(hex);
 const q = (u: Unit, k: number) => (u.s * k) % 1;
-/** Height of its opening, as everywhere. */ const openOf = (u: Unit) => Math.min(2.55, u.h1 - 0.7);
 /** Pillars of tiles or paint between two shops, and the box the shutter rolls into. */
 function surround(m: MB, u: Unit, oh: number, ac: RGB, lod: number) {
   const w = u.w,
@@ -76,7 +75,7 @@ function glass(m: MB, u: Unit, oh: number, r: Rnd) {
       e = x + cw - 0.16,
       k = r();
     m.mat(L.SIGN, [255, 255, 255], 0.92);
-    if (k < 0.34) goods(m, b.kind, x, low + 0.04, Math.min(e, x + 0.75), low + 0.04 + Math.min(0.75, e - x), z + 0.035);
+    if (k < 0.34 && !/office|clinic/.test(u.trade)) goods(m, b.kind, x, low + 0.04, Math.min(e, x + 0.75), low + 0.04 + Math.min(0.75, e - x), z + 0.035);
     else if (k < 0.62) letters(m, word, (x + e) / 2, oh - 0.75 - r() * 0.1, 0.13, e - x, z + 0.036, p, (r() * 4) | 0);
     else if (k < 0.74) pic(m, G.PAPERS, x + 0.1, 1.2, x + 0.38, 1.6, z + 0.034, 0.012, 0.016, 0.488, 0.984, 0.95);
   }
@@ -129,7 +128,7 @@ function gate(m: MB, u: Unit, oh: number, D: number, r: Rnd, lod: number) {
         m.pop();
       }
     pic(m, pick(r, T), a, 0, e, oh, D + 0.01, 0, 0, 1, 1, 0.75);
-    m.mat(L.PLANKS, [120, 112, 104], 0.8);
+    m.mat(L.CONCRETE, [206, 200, 190], 0.9);
     for (let i = 0; i < 9; i++) m.box(w / 2 - 0.75, 0, D + 0.05 + (8 - i) * 0.14, w / 2 + 0.75, 0.17 * (i + 1), D + 0.19 + (8 - i) * 0.14, 4 | 16);
   } else {
     m.mat(L.PLAIN, [222, 216, 202], 0.9);
@@ -181,9 +180,10 @@ export function cityUnit(m: MB, u: Unit, T: Town, lod: number) {
     ac = METALS[(u.accent * METALS.length) | 0],
     top = u.of ? u.of.y + u.of.h - u.fy : u.h1,
     /* a low house carries its board on the edge of the roof */ low = top < 4.4,
-    bh = low ? 0.85 + q(u, 37) * 0.25 : Math.min(0.92, Math.max(0.62, u.h1 + 0.22 - oh)),
     by = oh + (b.gate ? 0.03 : 0.1),
-    lit = q(u, 23) < (b.gate ? 1 : K2.f === 'g' ? 0.75 : 0.35) ? 150 + q(u, 29) * 70 : 0,
+    bh = topOf(u) - by,
+    lamps = !low && !b.gate && q(u, 23) > (K2.f === 'g' ? 0.75 : 0.35) && q(u, 87) < 0.6,
+    lit = lamps ? 60 : q(u, 23) < (b.gate ? 1 : K2.f === 'g' ? 0.75 : 0.35) ? 150 + q(u, 29) * 70 : 0,
     bz = b.gate ? 0.27 : 0.33;
   m.frame(u.x, u.fy, u.z, u.ax, u.az);
   m.seed = shopSeed(hoursOf(u)[1], u.s);
@@ -268,7 +268,7 @@ export function cityUnit(m: MB, u: Unit, T: Town, lod: number) {
   if (low) {
     m.mat(L.METAL, [120, 122, 120]);
     for (const x of [0.3, w - 0.3]) m.rod(x, by + bh * 0.9, bz - 0.12, x, Math.max(by + 0.2, top), -0.5, 0.018, 4);
-  } else if (!lit && q(u, 87) < 0.6)
+  } else if (lamps)
     for (let x = 0.6; x < w - 0.3; x += 1.3) {
       /* lamps on arms that shine back at the board */ m.mat(L.METAL, [70, 72, 74]).rod(x, by + bh + 0.04, bz, x, by + bh + 0.14, bz + 0.42, 0.013, 4);
       m.box(x - 0.09, by + bh + 0.09, bz + 0.36, x + 0.09, by + bh + 0.15, bz + 0.5);

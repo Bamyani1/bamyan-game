@@ -3,7 +3,7 @@ import type { Edge } from '../house';
 import type { House } from '../layout';
 import { L, type MB } from '../mb';
 import { floorsOf, isTall } from '../yards/hotel';
-import { board } from './board';
+import { board, topOf } from './board';
 import type { Business } from './commerce';
 export interface Sign {
   /** wall, middle along it, floor (0: over the door), width */ e: number;
@@ -36,6 +36,7 @@ export function boards(m: MB, H: House, E: Edge[], lod: number) {
     } else if (s.f) {
       h = Math.min(0.62, w * 0.3);
       y0 = H.y + fh * Math.min(s.f, n - 1) + 0.32;
+      /* over the boards of the shops below */ if (s.f === 1) for (const u of H.shops?.find((q) => q.e === s.e)?.bays ?? []) if (u.biz && Math.abs((u.x - e.x) * e.ax + (u.z - e.z) * e.az + u.w / 2 - x) < (u.w + w) / 2) y0 = Math.max(y0, u.fy + topOf(u) + 0.05);
     } else {
       h = Math.min(1, w * 0.28);
       y0 = Math.min(Math.max(H.y, e.g) + 2.45, top - h * 0.6);

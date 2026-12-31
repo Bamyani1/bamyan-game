@@ -81,7 +81,7 @@ function room(T: Town, f: { x: number; z: number; ax: number; az: number }, l: n
 }
 export function commerce(T: Town, X: number, Z: number) {
   const C = here!.commerce!;
-  T.out.stats.known = T.out.stats.fronts = 0;
+  T.out.stats.known = T.out.stats.fronts = T.out.stats.carts = 0;
   T.houses.forEach((H, id) => {
     if (H.k === 'ruined' || H.k === 'mosque' || H.k === 'construction') return;
     T.who = H;
@@ -228,19 +228,21 @@ function house(T: Town, C: Commerce, H: House, id: number, X: number, Z: number)
           walk,
           biz,
         };
+      /* room for benches and piles before an open shop */ if (K.f !== 'g' && walk > 2.6 && [0.1, 0.5, 0.9].every((a) => T.height(...Town.pt(u, W * a, 2.05)) < fy - 0.08)) biz.step = 2.05;
       if (prev && u.first) prev.last = true;
       prev = u;
       bays.push(u);
       T.shops.push(u);
       T.cellAt(...Town.pt(f, 0.2 + i * w + W / 2, -0.5)).units.push(u);
-      T.fbox(u, 0, u.lo, 0, W, fy, step);
+      T.fbox(u, 0, u.lo, 0, W, fy, biz.step);
       T.out.stats.fronts++;
-      if (biz.gate) put({ x: 0.2 + i * w + W / 2, f: floors > 1 ? Math.min(floors - 1, 2) : 0, w: Math.min(l - 0.6, 4 + 2 * r() + (size === 'mall' ? 3 : 0)), b: biz, big: true });
+      if (biz.gate && floors > 1) put({ x: 0.2 + i * w + W / 2, f: Math.min(floors - 1, 2), w: Math.min(l - 0.6, 4 + 2 * r() + (size === 'mall' ? 3 : 0)), b: biz, big: true });
     }
     if (row) above(H, floors, l, w, c, r, put);
     if (!bays.length) continue;
     (H.shops ??= []).push({ e, bays, door: door < 0 ? -1 : 0.2 + (door + 0.5) * w });
     H.blind &= ~(1 << e);
+    carts(T, f, bays, walk, r);
     T.keep(f, 0.5, Math.min(walk, 9));
     if (l > most && (door >= 0 || !most)) {
       most = l;
@@ -248,6 +250,51 @@ function house(T: Town, C: Commerce, H: House, id: number, X: number, Z: number)
       H.fx = -f.az;
       H.fz = f.ax;
     }
+  }
+}
+/** Carts and mats at the kerb: kind, half its room along the kerb, half sizes of its solid box. */ const CARTS: Record<string, [string, number, number, number]> = {
+    fruit: ['s_fruit', 1, 0.95, 0.6],
+    cart: ['cart', 1, 0.95, 0.65],
+    bolani: ['s_bolani', 1.1, 0.95, 0.6],
+    juice: ['s_juice', 1.1, 0.95, 0.6],
+    cobbler: ['s_cobbler', 1, 0.5, 0.35],
+    cards: ['s_phone', 0.7, 0.45, 0.3],
+    cans: ['s_cans', 1, 0.8, 0.45],
+    shoes: ['s_shoes', 1.25, 0, 0],
+    tools: ['s_tools', 1, 0, 0],
+  },
+  /** what stands before which shop */ BY: Record<string, string[]> = {
+    greens: ['fruit', 'cart', 'cart'],
+    driedfruit: ['fruit', 'cart'],
+    clothes: ['shoes', 'shoes', 'cards'],
+    shoes: ['shoes', 'cobbler'],
+    cloth: ['shoes', 'cart'],
+    mobile: ['cards'],
+    hardware: ['tools'],
+    household: ['cart', 'cans'],
+    grocer: ['cart', 'fruit'],
+    restaurant: ['bolani', 'juice'],
+    bakery: ['bolani'],
+  };
+/** Street sellers between the shops and the kerb, more of them where the shops sell to the crowd. The way along the shops and into them stays free. */
+function carts(T: Town, f: { x: number; z: number; ax: number; az: number }, bays: Unit[], walk: number, r: Rnd) {
+  for (const u of bays) {
+    const by = BY[u.biz!.kind],
+      p = r(),
+      kind = r(),
+      turn = (r() - 0.5) * 0.24,
+      s = r();
+    if (p > (by ? 0.34 : 0.07)) continue;
+    const [t, q, hx, hz] = CARTS[pick(() => kind, by ?? ['bolani', 'juice', 'fruit', 'cards', 'cobbler'])],
+      d = Math.min(walk - 0.95, u.biz!.step + 3.2),
+      [x, z] = Town.pt(u, u.w, d),
+      yaw = Math.atan2(-f.az, f.ax);
+    if (d < u.biz!.step + 1.9 || T.solidAt(x, z, q) || T.edge(x, z).d < 0.85 || T.river(x, z) < 3 || T.houseAt(x, z) >= 0) continue;
+    const y = T.height(x, z);
+    if ([-q, q].some((a) => Math.abs(T.height(x + f.ax * a, z + f.az * a) - y) > 0.12)) continue;
+    T.add(t, x, z, yaw + turn, s);
+    if (hx) T.box(x, y + 0.5, z, hx, 0.5, hz, yaw + turn);
+    T.out.stats.carts++;
   }
 }
 /** Doctors, lawyers and courses in the rooms over the shops: a board under the window, more of them the busier the house is. */

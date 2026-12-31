@@ -1,4 +1,5 @@
 /** Boards with real names. No picture for each name: signs_city.ts draws every letter once in each pair of colours, and a board lays them side by side. Runs in the worker; the page only takes the measures from here. */
+import type { Unit } from '../layout';
 import { L, SIGN_ROWS, type MB, type RGB } from '../mb';
 import type { Business } from './commerce';
 import { KINDS } from './kinds';
@@ -154,4 +155,12 @@ export function board(m: MB, b: Omit<Business, 'step'>, x0: number, y0: number, 
   m.box(x0 - t, y1, z - 0.12, x1 + t, y1 + t, z + 0.02);
   m.box(x0 - t, y0, z - 0.12, x0, y1, z + 0.02, 63 - 12);
   m.box(x1, y0, z - 0.12, x1 + t, y1, z + 0.02, 63 - 12);
+}
+/** Height of the opening of a shop, as everywhere. */ export const openOf = (u: Unit) => Math.min(2.55, u.h1 - 0.7);
+/** Upper edge of the board of a shop, over its floor. A low house carries it on the edge of the roof. */
+export function topOf(u: Unit) {
+  const oh = openOf(u),
+    q = (u.s * 37) % 1,
+    top = u.of ? u.of.y + u.of.h - u.fy : u.h1;
+  return oh + (u.biz!.gate ? 0.03 : 0.1) + (top < 4.4 ? 0.85 + q * 0.25 : Math.min(0.92, Math.max(0.62, u.h1 + 0.22 - oh)));
 }
