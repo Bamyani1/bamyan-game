@@ -3,4 +3,5 @@ import type { Yard } from '../../world/valley/yard';
 import { YARDS as ARG } from './landmarks/arg/plan';
 import { GROUNDS as SAKHI } from './landmarks/sakhi/plan';
 import { GROUNDS as ZARNEGAR } from './landmarks/zarnegar/plan';
-export const YARDS: Yard[] = [...ARG, ...SAKHI, ...ZARNEGAR];
+import { PARK as TIMUR } from './landmarks/timur/plan';
+export const YARDS: Yard[] = [...ARG, ...SAKHI, TIMUR, ...ZARNEGAR];

@@ -88,7 +88,7 @@ export class Pave {
     }
     const free = e - STEP - (wall && e - r.w / 2 > 3.2 ? GOODS : 0),
       hi = Math.min(free, edge + 5),
-      /* behind the lamps, see lampLine in valley/village.worker.ts */ lo = /^(trunk|primary|secondary|tertiary)/.test(r.cls) && hi > edge + 0.9 ? edge + 0.9 : edge;
+      /* behind the lamps, see lampLine in valley/village.worker.ts */ lo = /^(trunk|primary|secondary|tertiary)/.test(r.cls) && hi > edge + 0.9 ? edge + 0.9 : /* a bazaar road without cars: beside the tables in its middle */ r.cls === 'pedestrian' && r.w > 4 ? 1.75 : edge;
     /* the houses leave no room: along the edge of the road */ if (hi < lo) return { lo: Math.max(0.3, r.w / 2 - 0.6), hi: Math.max(0.3, r.w / 2 - 0.6, free), mate: -1 };
     return { lo, hi, mate: -1 };
   }
