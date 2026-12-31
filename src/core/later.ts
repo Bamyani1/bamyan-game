@@ -33,3 +33,5 @@ export function later<T>(f: () => Promise<T>, soon = false) {
     void run();
   });
 }
+/** The guns and the arms that hold them. Free play lets them come after the title (combat/view/play.ts); a start with guns waits until they are `here` (Menus.begin), and whoever hands him a gun asks `need()` first. Without combat there is nothing to wait for. */
+export const guns = { here: true, need: (): Promise<unknown> => Promise.resolve() };
