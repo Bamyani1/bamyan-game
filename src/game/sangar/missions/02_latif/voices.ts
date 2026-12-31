@@ -5,7 +5,6 @@ import type { Man } from '../../guards';
 import type { Night } from '../../night';
 import { flat, V } from '../../noise';
 import { told } from '../../pieces/told';
-import { CALLS } from '../01_night/voices';
 import { NAME, SCRIPT, type No, type Role } from './script';
 /** Whose mouth a line comes from. The files carry the numbers of the script: public/assets/audio/voice/s02/<number>.m4a. To change a line put another file in its place (docs/voices.md); a line without one is shown and stays silent. */
 type Lines = ReturnType<typeof told<No, Role>>;
@@ -41,10 +40,9 @@ const tak = (m: Run) => m.data.tak as Night | undefined,
     },
   },
   ID: Partial<Record<Role, string>> = { kaka: 'kaka', mate: 'mate', carter: 'carter' };
-/** The voices of this night, and what the men of all missions call to each other. Resolves once the files are there. */
+/** The voices of this night. Resolves once the files are there. */
 export function voices(m: Run) {
-  const a = m.g.audio.voices,
-    who = Object.fromEntries((Object.keys(NAME) as Role[]).map((r) => [r, { name: NAME[r], id: ID[r], from: FROM[r] }])) as Parameters<
+  const who = Object.fromEntries((Object.keys(NAME) as Role[]).map((r) => [r, { name: NAME[r], id: ID[r], from: FROM[r] }])) as Parameters<
       typeof told<No, Role>
     >[1]['who'];
   const l = (m.data.said = told<No, Role>(m, {
@@ -55,8 +53,6 @@ export function voices(m: Run) {
     who,
     keeps: () => [(m.data.keep ??= {}), tak(m)?.keep ?? {}],
   }));
-  m.after(() => void a?.add('calls', null));
-  void a?.add('calls', { base: m.g.assets.base + 'audio/voice/s01/', lines: CALLS.map(([t, file, way]) => ['*', t, file, way]), from: () => null });
   return l.ready;
 }
 /** On the black screen before the step `id`: until its first line can be heard. */

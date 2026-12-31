@@ -208,6 +208,7 @@ export interface Soldier extends Fighter, Leash {
   throw(at: V3): void;
   grenades: number;
   cry(c: Cry): void;
+  /** The arm sign to what he calls (signal.ts); `to`: the place he means. */ sign?(c: string, to?: V3): void;
   onCry: ((c: Cry, by: Soldier) => void) | null;
   /** out of the fight for good */ remove(): void;
 }

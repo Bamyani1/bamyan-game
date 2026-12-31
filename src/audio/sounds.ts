@@ -319,6 +319,10 @@ export const SOUNDS: Record<string, Sound> = {
     ...Object.fromEntries(['own_step_bags', 'own_step_roof'].map((n) => [n, s(n, 0.6, 0, 6, 0.07)])),
     ...Object.fromEntries(['foe_run', 'foe_run_soft', 'foe_step', 'foe_step_soft'].map((n) => [n, s(n, 1, 5, 4, 0.06)])),
     foe_ak: s('foe_ak', 1.6, 9, 9, 0.02),
+    // what the enemy calls before he does it, one sound for each: tools/audio/warn.py
+    ...Object.fromEntries(
+      ['seen', 'flank', 'near', 'covers', 'close', 'grenade', 'run', 'hold', 'back', 'load', 'mag', 'help', 'search', 'quit'].map((n) => ['warn_' + n, s('warn_' + n, 0.9, 9, 7, 0.02)]),
+    ),
     radio_on: s('radio_on', 0.8, 0, 11, 0.02),
     radio_off: s('radio_off', 0.8, 0, 11, 0.02),
     car_brake: s('car_brake', 1.5, 9, 7, 0.04),

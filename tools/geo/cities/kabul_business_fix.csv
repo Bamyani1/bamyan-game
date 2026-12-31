@@ -1,0 +1,849 @@
+id,set,value
+708a0d39-310c,drop,not a shopfront
+w1210687114,drop,not a shopfront
+f513bfb9-8630,board,Mawla Ali Afshar Hospital
+f513bfb9-8630,kind,hospital
+n13523517357,board,Jahesh Afshar Private School
+b5083a65-92b8,board,UK Private High School
+n13525435580,kind,furniture
+n13519266196,board,English Language Program (ELP)
+n8133048902,board,
+n8133048902,why,war region name
+92260da9-5917,kind,course
+n8806230833,board,Ariana Kabul Wedding Hall
+9b6f503d-1cc4,board,Q Dent
+9b6f503d-1cc4,kind,dentist
+n9998898477,board,Kunduz Bastan Restaurant
+abd3d7da-7492,kind,mall
+d3957edb-c5dc,board,Dr Enayatullah Nusrat Dental Clinic
+d8fb3cfd-2d4c,kind,household
+7430d5f1-f840,kind,office
+n13336649701,board,Yaqubi Store
+88681a79-e10c,kind,grocer
+e89bf921-90b5,board,Razi University
+e89bf921-90b5,kind,university
+cce59211-4e8f,board,Riyaz Children's Clothing
+cce59211-4e8f,kind,clothes
+b07f9b5e-c608,board,Ava
+22ed972b-ebec,drop,not a shopfront
+b09ceded-78d3,kind,office
+6b9df921-b122,board,Roshan Mehan
+a43466c0-4913,board,Najeeb Hijama Center
+cc5940a1-f8b2,board,Sadid Sazeh Engineering
+141221e4-c869,kind,electronics
+598b56f7-bd3f,board,Khana-e Naw Wallpaper
+598b56f7-bd3f,kind,building
+01232db6-92ce,board,Health and Education Services Centre
+01232db6-92ce,kind,course
+94a3d02a-c464,board,Royal Central Heating
+94a3d02a-c464,kind,building
+293096b2-7d7f,drop,not a shopfront
+502cbcfe-7e09,drop,same business twice
+4c4fe438-05f3,board,Tuba Sabz Company
+25d7a587-0e4c,drop,not a shopfront
+85405108-a357,drop,same business twice
+27499782-9c77,drop,not a shopfront
+2e1b6fa5-53c0,board,Kayhan Express Post
+2e1b6fa5-53c0,kind,office
+15ee2032-f3f1,board,Dr Adnani Dental
+7b1f2d62-f2f7,board,Daikundi Almonds
+7b1f2d62-f2f7,kind,driedfruit
+b91d008a-8b80,kind,travel
+d0f64270-89d2,kind,cosmetics
+0f45c80d-4637,board,AfghanShip Cargo
+7640d548-2951,board,Yosufi Allahdad Carpets
+68d42018-9d58,board,Kazimi Carpets
+n10228595165,board,Wali Ahmadi Mobile Repair
+n10228595165,kind,mobile
+66116994-fa83,board,Al Madina Plaza Pharmacy
+66116994-fa83,kind,pharmacy
+814df003-7418,board,Hazrat Mawla Ali Hospital
+814df003-7418,kind,hospital
+30119a66-2eb4,board,Style-e Roz
+35e5d38d-fe36,drop,not a shopfront
+980b9c25-31aa,board,Baria Thesis and Typing
+980b9c25-31aa,kind,print
+d44c60a4-9c04,kind,course
+w936701786,board,Mubarak
+49920ca0-9956,board,Ferdaus Specialty Hospital
+85e12ee6-5da0,board,TTC TESOL Centre
+f35bf562-c46b,drop,same business twice
+w784228639,board,Intercontinental Hotel
+w784228639,kind,hotel
+w820182574,board,Continental Kitchens
+w820182574,kind,household
+7bd01a4f-c522,board,Al Madina Construction
+246f2003-8230,board,Kara Skin and Beauty Hospital
+246f2003-8230,kind,beauty
+n8806187880,board,Koshay-e Emroz Private School
+26641d56-e167,board,Kabul VIP Cloth and Tailoring
+26641d56-e167,kind,tailor
+a93f6c4c-d0a9,board,Omid Gostar
+n7041875665,board,Tanweer Superstore
+n7041875665,kind,supermarket
+f8c27d69-6cb3,kind,building
+8f948a6f-ec22,board,Sada-e Ummat Private School
+8f948a6f-ec22,kind,school
+cdbe8e05-dd61,kind,clinic
+fc742780-3df4,kind,course
+n8008609039,board,Baba Moheb Gulbahar Bakery
+b2c8ddf4-832d,clear,false hit
+b2c8ddf4-832d,kind,pharmacy
+4bb5e502-f9a9,clear,false hit inside a longer word
+5618413c-1574,drop,not a shopfront
+w996350117,drop,same business twice
+4e866cbd-4e5e,board,Majidi Store
+a46e7cd7-fac8,board,Al Noor Arabic Institute
+2b4b8cca-6c59,board,Navid Sehat Physiotherapy
+n14454896401,board,Fatima Zahra Hospital
+1f0e8673-d020,board,Mehwar Kankor Courses
+1f0e8673-d020,kind,course
+n7296569985,board,Ghezzal Boutique
+n7296569985,kind,clothes
+w930087974,board,Bayazid Roshan Institute
+w930087974,kind,course
+c5c721eb-ff37,kind,photo
+n10722544177,board,Sadaqat Car Wash
+270f85a1-3da2,board,Maharat Hybrid Courses
+7a007196-ac33,board,Mubarak Superstore
+7a007196-ac33,kind,supermarket
+d50252b2-c3e7,board,Queen Soraya Beauty Complex
+w938528334,board,Abu Ali Sina Hospital
+n8693493546,drop,same business twice
+856ba866-8652,board,Aksos Book Store
+n8693481204,board,Phoenix
+w820182568,board,Dehbori Centre
+n8012165366,board,Al Khair Hospital
+70528fa7-1895,drop,not a shopfront
+eea39806-996d,board,Kabul Challenger Car Showroom
+7d4d9e9a-98a4,board,WiseClinics
+w820182571,board,Setara-e Shahr Car Showroom
+n5210378424,kind,hotel
+n5210378424,board,
+n5210378424,why,political or armed figure
+w820182567,board,Luqman Hakim Hospital
+893d0dc6-2262,kind,supermarket
+a32b6f00-a964,drop,same business twice
+c6e4ee7d-a1f3,board,Farabi Health Sciences Institute
+n8136411875,drop,same business twice
+n10762318106,board,Five Star Car Wash
+f3ff7a1f-9bd9,kind,course
+3d5d5c66-2f55,board,Toyota Genuine Oil
+3d5d5c66-2f55,kind,garage
+8a877015-ae4a,kind,gym
+bd05b468-cdc0,drop,not a shopfront
+8417e49f-0ae1,kind,office
+30c7842a-8c18,board,Maryam High School
+b595267e-997b,board,Pashtunyar Alami Travel
+b595267e-997b,clear,"surname, not a community word"
+0dac513c-6bb4,kind,office
+n7128155985,kind,household
+13c1e9dd-5daf,board,Paiwast 24h Pharmacy
+13c1e9dd-5daf,kind,pharmacy
+n13578440174,drop,same business twice
+c28522d5-b879,drop,same business twice
+a5644e84-5713,board,Afiyat Restaurant
+w820174740,board,Mecca Radiology Centre
+w820174740,kind,lab
+n7894513645,drop,same business twice
+1073a006-f790,drop,same business twice
+w820174743,board,City Hospital
+n8806213051,board,Atlas Hospital
+4bf74161-2b7a,drop,not a shopfront
+n8916061586,board,Sehat-e Shahr Hospital
+1ed336db-8937,board,Donya-e Mehr Kindergarten
+1ed336db-8937,kind,school
+n8806169269,board,Anwar Pharmacy
+62f9f5d4-d0f3,board,Elf Oil Change
+62f9f5d4-d0f3,kind,garage
+n8735515045,board,Azhar Allergy Centre
+b8732a2b-f43b,kind,clinic
+n8806268871,board,Afghanistan Allergy Centre
+n8612125895,board,Nadiria High School
+n7119849882,board,Lajward Wedding Hall
+n7099364918,board,Zaitoon Wedding Hall
+aaf799c7-2bdf,kind,clinic
+00f4fbbb-9cd0,kind,carparts
+fcd97d4b-64e0,board,Aram Dental Clinic
+n7658625488,board,International Furniture
+w820174747,board,Global Medical Complex
+1b708dc6-a758,board,Afghanyar Private High School
+fa649637-a4a8,kind,clinic
+e17fd076-d140,board,Kandahar Embroidery
+e17fd076-d140,kind,handicraft
+f9fca7e3-a19c,drop,same business twice
+a37ea64f-2b88,kind,clinic
+2f66389e-4b22,drop,not a shopfront
+4dc7dc9f-27eb,board,NU Medical Faculty
+4dc7dc9f-27eb,kind,university
+w991171093,drop,foreign aid hospital (names rules)
+w1337059818,board,Ataturk Hospital
+n5210419221,drop,not a shopfront
+faa3c25f-77f7,board,Sayara-e Zamin
+n8639558097,board,Islamic Bank of Afghanistan
+88cc0428-9c48,kind,clothes
+n6809564127,board,New Chakka Burger
+d5e14870-5b75,drop,"government, military or armed"
+w813818672,board,Kolba-e Arman Restaurant
+5a2c004a-fdd5,board,Elite Institute
+5a2c004a-fdd5,kind,course
+967e4e2b-b6b0,drop,closed or demolished
+n4893456028,board,Bayan
+n8552990774,board,Tashqurghan Restaurant
+n8499145511,board,Azimi Tailoring and Cloth
+n8499145511,kind,tailor
+n8612115496,board,Zaitoon Skin Hospital
+n8612115496,kind,clinic
+n9063802020,kind,course
+n8612128993,board,Yara Fried Chicken
+1aeff8f0-fbda,kind,building
+n8639654050,board,Delaram Restaurant
+a5abbc66-d644,board,Wefaq Private School
+a5abbc66-d644,kind,school
+n8639646045,board,Hilal Dental Clinic
+n8639825884,board,Afghanistan International Bank
+16817b2f-a6ac,board,Sofia High School
+n8639635601,board,LS Fashion
+0f0f06eb-04e4,board,Darbar Sakhi Restaurant
+n9063802021,board,Afghan Institute of Technology
+n9063802021,kind,course
+w932319178,board,Gam Private High School
+90190e64-d731,drop,same business twice
+w932319177,board,Kabul Darbar Restaurant
+n10705755979,board,Geodesy and Construction Institute
+n10705755979,kind,course
+n8612119598,board,Timurian Fish House
+1869f99f-3dfb,kind,supermarket
+8f95d139-7ab1,kind,office
+n8502345630,board,Nisar Niazi Clinic
+db1a6cbe-735f,board,Karte Char Diabetes Centre
+869ee535-c74d,kind,clinic
+326fa91e-7a97,kind,office
+6d0a1ed6-ba5a,kind,pharmacy
+n8133079048,board,Karimi Modern Medical Complex
+n8612132002,board,Ali Sina Hospital
+a8f23d34-3fe9,kind,restaurant
+77e2e615-62c0,kind,computer
+8df903bb-528d,kind,dentist
+ddd35ad6-bc54,kind,course
+69a37dfb-59c7,board,Mawoud Education Centre
+69a37dfb-59c7,kind,course
+c3fba8fc-f4b1,board,Nayshakar Cafe and Pastry
+d9234095-15f2,board,Payetakht Store
+d9234095-15f2,kind,cosmetics
+n8133091130,board,Sarapa Clinic
+19745dd1-9820,kind,computer
+n8612121120,drop,same business twice
+a4cf7a75-df4c,kind,office
+n8639760941,board,Maiwand Bank
+n8639720946,board,English Language Clinic
+n8639720946,kind,course
+n8639711482,drop,closed or demolished
+6ceeb149-0805,board,
+6ceeb149-0805,why,junk name
+n8612109340,board,City Medical Lab
+7eaf96bf-1641,kind,furniture
+74e49726-b477,kind,office
+n8639796867,board,Navid Electronics
+n8639796867,kind,electronics
+n8612117449,board,Ghazanfar Bank
+n8639697620,board,Anhar Honey
+n8639697620,kind,driedfruit
+n8639701755,board,Azizi Bank
+n8612132945,board,Kolba-e Yaran Restaurant
+n8612131578,board,Ariana Dental Clinic
+n12367012829,kind,travel
+n8612133971,board,Shine Dental Clinic
+n8612104637,board,Darbar-e Shahi Restaurant
+n8439930429,board,Taj Hospital
+n8439930429,kind,hospital
+n8612133693,board,Stayesh Wedding Hall
+314b382f-3f8e,kind,office
+75f6af65-a6bf,board,Kabul Karte-3 Property Dealer
+n8612131120,board,Marriott Wedding Hall
+w38131650,board,Rukhshana High School
+n8639654064,drop,closed or demolished
+n8612135510,board,Yummy
+476f5ca5-3b69,kind,lab
+n8933552044,board,Bank-e-Millie Afghan
+n5757375021,board,Orbik Doner Kebab
+57f3b48d-3ae5,drop,same business twice
+w25966581,board,Esteqlal Hospital
+7ad21186-da34,board,Tolo Sehat Maternity Centre
+8521bee9-e1d4,drop,not a shopfront
+n11455452069,kind,lab
+2c0f2eda-6b31,kind,clinic
+8bb7b03b-fac6,kind,travel
+0b1053b6-a9b9,kind,office
+06697da8-2c87,kind,sports
+n7418906588,board,Taj Continental
+w440188212,board,Baraki Fuel Station
+7f2c2998-4b8e,kind,clinic
+n13519328920,kind,building
+w820174762,board,Maiwand Institute of Higher Education
+w820174762,kind,university
+917757d6-1d0e,kind,office
+a72be937-55e9,board,Rana University
+a72be937-55e9,kind,university
+n8612132233,board,Setara-e Shahr Ice Cream
+ad82e9c5-75ee,kind,pharmacy
+n8008611789,board,Baraki Fuel Station
+9a8c5daa-3f72,kind,furniture
+2856f0ea-c28d,board,Baraki Toyota Oil
+2856f0ea-c28d,kind,garage
+d6369dd2-6311,board,Rashed Wafa Tailoring
+d6369dd2-6311,kind,tailor
+c5fb1288-4815,drop,same business twice
+624167a5-2812,drop,women's salon (closed by order since 2023)
+n13536560232,board,Westlake Tyres
+bdd45d9d-0af5,board,Labaik Car Showroom
+c2473a5d-bdd3,board,Salar Furniture
+48737690-baef,board,Paghman Star Restaurant
+n7119842651,drop,"a park, not a business"
+n13536527294,board,Yigit Aku Batteries
+w634156324,board,Avesta Hospital
+n7787925222,board,Masoumi Store
+n8612135511,board,Islamic Bank of Afghanistan
+n7602272818,board,
+n7602272818,why,community word
+417b9aac-aaa9,drop,religious institution
+aba663af-8e73,board,Saliqa
+5be4c08d-6edf,kind,barber
+25f06c49-c09b,drop,same business twice
+n13536606845,kind,cloth
+a105748e-3c3a,board,
+a105748e-3c3a,why,political figure
+f6dd8768-d48d,drop,not a shopfront
+n6133148915,board,Al Falah Medical Lab
+2e401998-61a1,drop,not a shopfront
+n13597176942,kind,garage
+n13597206471,board,Mannol Oil
+n13597206471,kind,garage
+ca7303ed-877d,drop,closed or demolished
+n13536505358,kind,garage
+b8ac11f7-1961,board,AMU Lift and Solar
+b8ac11f7-1961,kind,solar
+2871742b-38dd,kind,clinic
+efcf1d01-1d0b,drop,same business twice
+4e88eae2-2418,drop,women's salon (closed by order since 2023)
+042ce04b-a999,board,Elite Hairdressing
+042ce04b-a999,kind,barber
+4b1435b7-999d,board,Payam-e Sehat Dental
+n8904974104,board,Bukhara Restaurant
+96b70d70-c62e,kind,building
+n8904998999,board,Galaxy Restaurant
+w815024179,board,Ghazi High School
+2f58b9b7-849a,kind,clinic
+a6bdeeb0-72c8,board,Nusrat Dental Implant Clinic
+n730444258,board,AWCC
+0a504d74-6ab6,kind,mobile
+8acfc283-7b5b,drop,"government, military or armed"
+n12367012737,board,Payman Production
+n8505116996,board,Mazar-e Sakhi Restaurant
+4893e7b5-2754,drop,"government, military or armed"
+2583606d-5ca0,drop,not a shopfront
+n386577017,board,Arsalan Fuel Station
+f69038ec-3c68,board,X-perts Educational Center
+f69038ec-3c68,kind,course
+73c4512a-810b,drop,religious institution
+d2bf079d-c6fd,kind,lab
+w820198319,board,Kabul Dubai Wedding Hall
+w820198319,kind,weddinghall
+n7671248277,board,Kateb University
+n7671248277,kind,university
+1772116e-1476,kind,university
+w821542078,board,Arsalan Private High School
+0276e144-7980,drop,same business twice
+w200170776,drop,same business twice
+e23ff642-5a28,board,Aramesh Private Hostel
+w25893417,drop,same business twice
+n10762340306,board,Khatam-un-Nabiyeen Hospital
+4330cf86-136e,board,MDC Health Centre
+cd55aac1-f05c,kind,office
+07e53df5-7526,drop,same business twice
+51f4ca3b-706a,kind,shop
+a5a0518e-4941,drop,closed or demolished
+n7207833590,kind,clinic
+n8651487252,board,Shahi Honey
+n8651487252,kind,driedfruit
+80b75bc0-0ba6,kind,office
+n7076747972,board,Shamsi Plaza
+n7076747972,kind,mall
+w1360073109,board,Aliabad Hospital
+n7041884371,board,Bolani
+n7041884371,kind,fastfood
+75d8a2b0-23c5,board,Machal
+c06dc7d0-aa9b,board,Maiwand Bank
+n7514479406,kind,bakery
+d4444e84-081a,board,Siemens Bosch Store
+d5f2e130-dbbe,kind,mobile
+e46063bc-38cd,kind,hotel
+n8633647219,board,Dehat Honey
+n8633647219,kind,driedfruit
+w795879120,board,Takbeer Private High School
+n7883055679,board,Dera Restaurant
+7408e3a5-cc3e,kind,office
+n6041393995,drop,same business twice
+n12366996954,board,Hajib Dawar Car Sales
+n12366996954,kind,cardealer
+aae41694-c106,kind,dentist
+55ad209f-eabd,kind,clinic
+c79e49d4-c49f,board,Dr Najibullah Sediqi Dental
+e527a553-bf42,board,Dana Kids
+e527a553-bf42,kind,shop
+n5660794611,board,Central Hotel
+n7204709887,board,Taban Market
+n7204709887,kind,mall
+w817248606,board,Laziz
+w817248606,kind,sweets
+c054d8ee-7412,board,King Skechers
+c054d8ee-7412,kind,shoes
+18f6d75c-05cc,drop,"government, military or armed"
+5f9c0c7b-185b,kind,exchange
+29b7d665-e54d,board,Suleiman Zadran Property Dealer
+29b7d665-e54d,kind,office
+n7638299149,board,24-Hour Pharmacy
+4a2d6fc0-8b00,drop,not a shopfront
+09c5b0a0-2ee7,kind,metalwork
+n5222585523,board,
+n5222585523,why,junk name
+1385551c-ff0e,board,Hadya Carpets and Rugs
+1385551c-ff0e,kind,carpet
+8985dd49-0626,drop,"government, military or armed"
+n13518457601,kind,building
+n13536544504,drop,same business twice
+n13578381588,kind,office
+n13523506362,kind,solar
+n13518428949,kind,building
+0cadb8e0-4a02,drop,same business twice
+w626103649,kind,building
+199e6034-146e,board,
+199e6034-146e,why,name reads like a political party
+n9786023138,board,Makita Tools
+bb2b8a9d-aed0,board,Sherzad Mesh and Insulation
+bb2b8a9d-aed0,kind,building
+b940b7df-8fec,kind,dentist
+358c61e6-f315,kind,optician
+w613766019,board,Malalai Maternity Hospital
+612a8411-11c2,board,Roshan
+612a8411-11c2,kind,mobile
+bc6526ff-0114,drop,closed or demolished
+4189d8cd-df9e,kind,bank
+469847c0-0d70,board,Abdul Rahman Mobaligh High School
+n11027475289,board,Islamic Bank
+n2580415647,drop,closed or demolished
+n13523520604,kind,sweets
+n7883098980,board,Amiri Restaurant
+n7883104299,board,Bicycle City
+n7418906585,board,Insaf Hotel
+n2882789421,board,Mazar Marmar Hotel
+f0837b93-b94a,drop,same business twice
+6f6f6eca-e776,kind,mobile
+c936b63d-b194,drop,same business twice
+e2c5e569-aebb,drop,same business twice
+n3372956551,board,New York Fried Chicken
+n9389444018,board,Darya Restaurant
+97bb3617-f89b,kind,print
+w281532735,drop,"government, military or armed"
+b68ecee7-95a7,drop,not a shopfront
+n13892079406,drop,not a shopfront
+5166a57c-5bca,kind,office
+n387420871,board,Noorabad Fuel Station
+02a6d565-cc67,board,Yousafzai Driving School
+4390a3b3-73fc,kind,books
+fbd97c73-ad08,board,Babur Shah Clinic
+350e2676-b8b7,board,Bagh-e Babur Chicken Sajji
+8273d0be-ac77,board,Tanweer Private High School No 3
+0407a908-a13a,drop,closed or demolished
+n7638299150,board,Oasis Cafe and Restaurant
+n13505755552,board,Khyber
+n8664638133,board,Laziz Cafe
+d0a88a1a-f3c0,board,
+d0a88a1a-f3c0,why,name is an address
+3044ce7f-02b4,drop,not a shopfront
+3638f88d-fc3c,kind,electronics
+n8664648896,board,Emoji
+n7156390202,board,
+n7156390202,why,junk name
+d7837dc2-fb75,kind,building
+n13518455811,drop,same business twice
+8f6335d7-5f79,kind,dentist
+8c873afa-eb3a,drop,not a shopfront
+c8103f02-7614,kind,furniture
+2aac8d6a-dc46,kind,course
+fb965c16-d615,kind,building
+89b277b4-392d,kind,garage
+ccf9b3b6-a05c,drop,same business twice
+c21a7167-5018,drop,not a shopfront
+9812160e-28ec,kind,building
+0477fea7-a4af,board,Qasr-e Benazir Curtains
+0477fea7-a4af,kind,household
+3a8e3ae2-c624,kind,clothes
+7ee94d2e-5573,board,Medina Specialty Centre
+7ee94d2e-5573,kind,clinic
+060298e2-e7d0,board,Dr Nisar Ahmad Zahir Clinic
+n8180463951,board,Taimani Dental Clinic
+b0a5c902-144a,drop,not a shopfront
+w415200743,board,Shahr-e Naw Wedding Hall
+n8615088246,board,Homayun Tailor
+n13505752712,kind,restaurant
+n7796861897,board,Istanbul Hair Fashion
+n7796861897,kind,barber
+12892b65-e93d,board,Al Shifa Dental
+12892b65-e93d,kind,dentist
+n7796811509,board,Nazeri Pharmacy
+n7796811509,kind,pharmacy
+n8615138927,board,Sediqzada Pharmacy
+n8615138927,kind,pharmacy
+n8615108298,board,Gand-e Afghani World
+n8415156874,board,Khalid Burger
+235a0ec7-c90a,kind,mall
+n14006258401,drop,same business twice
+694f45b4-a3d2,drop,not a shopfront
+n7066183927,board,Pizza Dagh
+n13461798885,drop,women's salon (closed by order since 2023)
+n14021923101,drop,same business twice
+n14006258301,board,Jahan Dental Clinic
+w795878957,board,Sharifi Grocery
+afcb306a-8324,board,Motahar Travel
+w796358303,board,Hamid Safa Property Dealer
+3bb43694-52cf,kind,barber
+3c70f2c6-89bd,board,Noor Digestive Clinic
+n7069542840,board,Amu Waves Bakery
+n13597199026,board,Shahr-e Naw Optics
+9381c968-200d,board,Fanoos Institute of Higher Education
+n13473421542,kind,household
+857c5a2a-61a7,board,Jamshidi Supermarket
+857c5a2a-61a7,kind,supermarket
+36f84df5-d1f5,kind,course
+7c84d4fa-f727,board,Arabica Coffee
+dd7098c2-0fe6,board,Wah Wah Charikar Ice Cream
+n13473368198,kind,solar
+48f12ddd-c938,board,Andkhoy Hotel and Restaurant
+n2554376195,board,Herat Restaurant
+d5354801-0a81,drop,foreign aid hospital (names rules)
+n7592729700,drop,women's salon (closed by order since 2023)
+n7643435067,drop,not a shopfront
+w746945396,board,Etisalat
+w746945396,kind,mobile
+n8804564417,board,Sofra-e Mazar
+a29f2c2b-abc9,drop,women's salon (closed by order since 2023)
+563417bb-50de,drop,women's salon (closed by order since 2023)
+c11af83d-a23c,board,Barg Continental
+n3372946295,drop,same business twice
+388807a0-5dda,drop,same business twice
+n7030949654,drop,same business twice
+n7643435075,board,Career Afghan Engineering Workshop
+n7643435075,kind,metalwork
+bdeb055d-0b1e,board,Memar-e Roya Engineering
+n13461814036,kind,clinic
+n8414229697,board,Azizi Bank ATM
+n7689224326,board,Modern Express Laundry
+n7643435005,board,Lal Mohammad Tailor
+n7883102437,board,Aria Store
+n13597200803,kind,driedfruit
+n7752762684,board,Tolo-e Herat
+w793826646,board,Alkozai Boutique
+7315c5da-8d67,drop,not a shopfront
+781fb87d-1e56,kind,clinic
+n8509499927,board,Khanagi
+c67953e5-ba38,drop,closed or demolished
+7cb22c38-1495,board,Pharmacy 24/7
+7cb22c38-1495,kind,pharmacy
+0e681711-97e4,board,Juice Land
+0e681711-97e4,kind,sweets
+n8693477187,board,Lucky Five
+n7222197913,board,Hosseini Pharmacy
+8b230622-9af1,drop,women's salon (closed by order since 2023)
+c11a6454-2139,kind,clothes
+n13578426859,board,General Dry Fruit Store
+n13578426859,kind,driedfruit
+n7640428729,board,Jawzjan Restaurant
+b4470809-bf14,kind,gym
+c13602d1-17f5,board,Kashana GPS Tracking
+c13602d1-17f5,kind,office
+f67dcaa9-17d0,board,Top Expert Financial Advisers
+fd65ed5d-dce0,board,Royal Dream Travel
+n7514026623,board,Balkh Bastan Bakery
+n8670900202,board,Afghanistan International School
+n13473464933,kind,computer
+n7671723191,drop,women's salon (closed by order since 2023)
+18037285-20c8,kind,solar
+n8693469920,board,King Sons Tailoring
+n6710472063,board,Tamim Burger
+5e29395c-3594,board,Nawi Rahman Clinic
+n1732057096,drop,same business twice
+9704c095-b93f,drop,not a shopfront
+b2484478-eae8,board,Kabul Building Materials
+b2484478-eae8,kind,building
+e9dc1cb1-e5f2,kind,photo
+n8008613066,board,Dr Zahir Osman Orthopaedic Clinic
+158cec09-9143,drop,same business twice
+n8806131659,board,Aksir Pharmacy
+n1392109020,board,Kabul City Centre
+10a7fe6d-ac0b,kind,handicraft
+6d14b237-513c,board,House of Fragrance
+ff3ba22b-b626,board,Dubai Express and Cargo
+1c16ef0c-3c7d,kind,office
+71a3f37b-7d8e,board,UPS
+7aec3643-0127,kind,florist
+70b5cb7d-7c84,drop,not a shopfront
+74429b4c-d89f,drop,not a shopfront
+1eb61156-8071,board,Tolo-e Aftab University
+a330264a-e3ea,kind,print
+n8670900203,board,Al Khaleej Medical Lab
+02b05605-8b29,drop,"government, military or armed"
+w251882345,drop,same business twice
+fefb0330-bdc7,drop,not a shopfront
+7c1ff7f5-6d84,board,Haziq Medical Academy
+n8505115175,drop,same business twice
+fd8ff6ef-5f36,kind,exchange
+6b795e69-4eae,board,Afghan Arzan Bazaar
+6b795e69-4eae,kind,grocer
+360cbfcf-6a11,board,AVVA
+360cbfcf-6a11,kind,clothes
+w556234501,board,Park Plaza
+8f91c2db-9292,board,Zigzag
+972b1f59-97a0,kind,hospital
+e4e6a681-e36d,kind,office
+aab951eb-c327,board,Akrami Brothers Hitachi
+aab951eb-c327,kind,electronics
+e6be6e7f-1259,board,Home Advertising
+e6be6e7f-1259,kind,print
+fedc905d-b6bb,kind,clinic
+a0fa3c60-bc17,kind,office
+05599bd3-c3a7,drop,same business twice
+n8560675333,board,Islamic Bank of Afghanistan
+9fa9323f-5b74,drop,same business twice
+348ec4a1-edec,board,Shahr Guest House
+n4316951695,board,Shahr-e Naw Hotel
+0465af78-9075,kind,gifts
+w996352654,drop,same business twice
+f6a1867b-7d0d,kind,market
+5a6f487a-bbf8,kind,mall
+n13597220535,kind,sweets
+a409cab1-629e,kind,print
+w864716034,board,Al Bistro
+71f075d6-2ead,kind,jewel
+caa67a46-7a29,kind,hotel
+n1732055658,board,Mustafa Hotel
+n7867649876,board,New Kabul Bank
+071d6347-6d5d,kind,jewel
+n8008590658,board,Ram Parkash Digital Photo
+4966255c-780b,board,Zeal Collection
+e9d19f81-922f,board,Saddiqi Carpets
+0f3d2d57-2b18,kind,jewel
+13169ee0-ac1a,board,TE Mobile
+n387420855,board,Maiwand Bank
+n1732050345,board,Afghanistan International Bank
+588a4d73-4383,kind,restaurant
+81fd74fd-0bb6,board,Gand Afghani Jewellery
+n7883090742,board,Shamshad Hotel
+c8331307-75e5,drop,not a shopfront
+n8616833199,board,Bank Alfalah
+f2e4934f-7013,kind,shop
+beb75461-0de8,kind,electronics
+n5582693213,kind,grocer
+64032607-ee1f,drop,not a shopfront
+n8647146856,board,Walid
+74fe767a-f10e,kind,lab
+82a9e4c6-d1ea,drop,religious institution
+n7883108815,drop,same business twice
+33e569c6-b0e7,drop,not a shopfront
+78bd897c-1827,board,Brand Flowers
+78bd897c-1827,kind,florist
+n2295247898,drop,closed or demolished
+n12101933736,kind,driedfruit
+n13472526480,board,Lanzhou Beef Noodles
+n10790923490,board,Kashmiri Juice and Burger
+n8869358839,board,Paeiz Restaurant
+n11180917838,drop,not a shopfront
+n8869355339,board,Safaryar Jewellers
+n8869369083,board,Negin Florist
+n8869313247,board,Zanbaq Florist
+n8869361331,board,Five Star Flowers
+046917fb-3755,kind,office
+w713727067,drop,foreign aid hospital (names rules)
+c734d301-1891,kind,mobile
+w713727066,board,DHL Express
+w713727066,kind,office
+194e7c86-6a14,kind,mobile
+9f87a2c0-8bf8,drop,same business twice
+w303804173,board,Royal Hospital
+n8505120970,board,Qari Abdullah High School
+88670ca1-06aa,board,Ramak Mobile Repair Training
+88670ca1-06aa,kind,course
+w1346984651,kind,course
+92735457-de9b,drop,not a shopfront
+w700289756,board,Mashal Store
+w127503551,board,Central Polyclinic and Eye Center
+w127503551,kind,clinic
+ec483642-37b3,kind,mobile
+dcaa365f-d562,kind,mobile
+9a03f9b2-b2e6,drop,same business twice
+n6576335734,board,Park Hotel and Restaurant
+86240465-0c46,board,Vivo Mobile
+9427083d-777a,kind,mobile
+n2053881451,board,Etisalat
+n2053881451,kind,mobile
+ba6f97f6-bdaa,drop,not a shopfront
+n2053881283,board,Plaza Hotel
+n6572895478,board,Afghanistan International Bank
+n7037146739,board,Yusuf Ebrahimi Mobile
+cfbdd5f3-ac83,kind,optician
+0bb9b9bf-fef9,kind,mobile
+10248a9c-08d3,drop,not a shopfront
+n6572895473,board,New Kabul Bank
+69c146fd-4037,board,Shams Sharifi Kebab
+n12462637866,drop,same business twice
+7d6ce68c-9ff6,clear,Emirates the airline
+02f44c84-d755,drop,not a shopfront
+6fe6b6a8-9802,drop,not a shopfront
+w560217037,board,Dawoodzai Shopping Mall
+b09dd69c-7f9e,board,Nasir Dauran Mobile
+b09dd69c-7f9e,kind,mobile
+b815a214-ac89,board,Dubai Mobile
+af60f9b9-668b,board,Korean Mobile
+af60f9b9-668b,kind,mobile
+c02d703a-de93,drop,not a shopfront
+d442926c-b333,kind,office
+n6572895467,board,
+n6572895467,why,community word
+3e6fcfc2-259d,drop,not a shopfront
+12c77c82-3310,drop,not a shopfront
+w199047716,board,Ayesha Durrani High School
+f8b37eac-13ba,drop,same business twice
+n12215453831,drop,"government, military or armed"
+w560978711,board,Ibn Sina Hospital
+69448459-a70d,drop,religious institution
+n8027544381,board,New Luqman Hakim Hospital
+9f2931c1-405c,kind,driedfruit
+f7a4523a-10af,board,Geng Cargo
+f7a4523a-10af,kind,office
+09249ef6-50ca,board,Kabul Vocational Business Institute
+09249ef6-50ca,kind,course
+w127503167,drop,closed or demolished
+42ef8391-dc49,board,Jamal Eye Hospital
+42ef8391-dc49,kind,hospital
+w928106729,board,Maiwand Teaching Hospital
+2075a883-c2c3,board,Noor Printing
+w1150855216,board,Sarai Chaqarak
+w1150842867,board,Mahjuba Herawi High School
+51fe2077-162f,board,
+51fe2077-162f,why,generic name
+n8955848356,kind,hospital
+8b5dcb3a-f5b9,kind,office
+17be3922-3cd3,drop,same business twice
+n7514404563,board,Khudetan Bakery
+0d21a3d7-4b42,drop,same business twice
+n8955838999,board,Capital Star Insurance
+fe98fe8e-7ce2,kind,exchange
+n7138237319,drop,same business twice
+n7514453326,board,Turkish Airlines
+n7514453326,kind,travel
+f0d7aa38-899a,board,Afghan Global Insurance
+f0d7aa38-899a,kind,office
+n8516373983,board,Chanaq Qala High School
+n7514472126,drop,same business twice
+n7619750012,board,AIB ATM
+w815860826,board,Violet Sweets
+w815860828,board,Azizi Bank
+w815860827,board,Tolo Travel
+9d36a510-9e19,board,Ghazanfar Health Sciences Institute
+9d36a510-9e19,kind,course
+w990675535,drop,same business twice
+w303804159,board,Kabul Orthopaedic Hospital
+b39dae71-dd8d,drop,same business twice
+81f6aaf2-c3a0,drop,same business twice
+w815860830,board,Jamil Mangal Travel
+w815860831,board,Sky Travel
+n6269227202,board,King Cafe
+d987ec29-36fb,board,Qasemi Brothers Cycles
+d987ec29-36fb,kind,moto
+51cd84c4-de65,board,Parwiz Jamal Cars
+51cd84c4-de65,kind,cardealer
+n13536535700,drop,"government, military or armed"
+d5e38566-3f27,board,Hanafi 3D Dental Clinic
+d5e38566-3f27,kind,dentist
+65ccad94-ef4e,board,Dr Rahmat Salah Noorzai
+w251882016,board,Amani High School
+c69ce437-cda3,board,Nart Telecom
+c69ce437-cda3,kind,mobile
+w1494767333,drop,same business twice
+w26132528,board,Rabia Balkhi Hospital
+5fe595bd-eba1,board,Khalili Travel
+5fe595bd-eba1,kind,travel
+w200234891,board,Serena Hotel
+n10705750508,board,Hamid Market
+n5834241487,board,Azizi Bank ATM
+n2053897529,board,Bank Melli Iran
+n5120409724,kind,shop
+w42979775,drop,"government, military or armed"
+d6537c1e-99e0,drop,"government, military or armed"
+ad15a19d-32c6,board,Kabul Mobile Business Center
+ad15a19d-32c6,kind,market
+n10705714375,board,Haidari Market
+50af9802-a0bd,kind,driedfruit
+n4860353121,board,Wali Shah Store
+e1fcde68-9652,board,Zubair Mohammadi Mobile
+97c793fb-d80b,board,Safi Trading Company
+29f5cadf-fe41,board,Haier
+8de112fb-ff42,drop,closed or demolished
+w43856890,drop,closed or demolished
+9abd7a75-66f8,kind,mobile
+63b3d860-a954,board,Sadaqat Kochi Ltd
+n8747009721,board,Khalid Store
+44b8e904-ecb9,kind,mobile
+f427e189-60d4,drop,not a shopfront
+be2d9c8c-c51b,board,
+be2d9c8c-c51b,why,community word
+47104d42-10d9,drop,not a shopfront
+3c6a23be-d9fe,kind,market
+3c6a23be-d9fe,board,
+3c6a23be-d9fe,why,community word
+77387f80-109c,board,Skad Trading
+ee5b1cbb-d493,kind,mobile
+b97a8da6-5ebc,board,Matiullah Mobile
+b70a9aa7-fe28,kind,office
+d289d0c0-769d,drop,same business twice
+b82e0029-1aae,board,Karimi Motorcycles
+n7204709687,board,Asheqan and Arefan High School
+n4237033591,kind,market
+88e28bdd-b981,board,Monadi-e Noor Publishers
+88e28bdd-b981,kind,books
+f6d98016-879d,board,Skechers
+ff1be996-b538,board,Asa Group
+ff1be996-b538,kind,building
+w200364379,drop,"government, military or armed"
+n7676171336,board,Mohammad Pharmacy
+n8955857412,board,Sedaqat Ahmadi Medical Lab
+c453f09f-1ccd,drop,same business twice
+9f875870-76fc,drop,same business twice
+fd252d1c-a128,board,Dr Jalil Ahmad Obaidi
+n8953109131,board,Islamic Bank of Afghanistan
+n8953109536,board,Azizi Bank
+n12103817751,kind,travel
+6f6c7a41-15d5,drop,"government, military or armed"
+4c1f6d1f-94d9,board,
+4c1f6d1f-94d9,why,war reference
+w1494767425,board,Forotan Fuel
+732a9686-9318,board,Abdullah Momin Transport
+732a9686-9318,kind,office
+76365de6-c9f3,kind,bank
+9b3f28c3-81fb,kind,office
+9ce50edb-9c61,board,Kabul Sole Restaurant
+72cb83e2-44a6,drop,"government, military or armed"
+70c13db9-8972,kind,shop
+n10305082294,board,Aminzada Carpets
+d4ea3261-4f87,board,Shinozada Tyres
+d4ea3261-4f87,kind,tyres
+n12388601054,board,Khan Hospital
+60bdd079-8184,drop,religious institution
+460998e5-e1c8,drop,not a shopfront
+363aa775-4af1,drop,same business twice
+n7592459058,board,Cheragh Legal Services
+n8735499416,board,Sofra-e Mazar
+n8560633987,board,Azizi Bank
+97b28720-224d,kind,shoes
+6855950c-541a,kind,office
+dc7229fb-ba3f,kind,office
