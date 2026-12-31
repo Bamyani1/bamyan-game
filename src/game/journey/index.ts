@@ -112,7 +112,7 @@ export class Journey {
       /* back at the stop before the save is written: that is where his car waits if he comes home without it */ this.halt();
       if (own) {
         own.place(S.x, S.z, S.yaw);
-        this.host.wheels.update(0, true);
+        if (here.id === 'bamyan') this.host.wheels.update(0, true);
       }
       const h = g.sky.time + KABUL.hours,
         late = h > LATEST || g.sky.time < 4,

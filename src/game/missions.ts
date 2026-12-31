@@ -175,7 +175,8 @@ class Missions implements MissionsApi {
       road = trip?.by !== undefined;
     if (mode !== 'story') {
       this.body = this.lead.lead(this.me, true);
-      this.salsal = this.easy = true;
+      this.salsal = mode === 'free';
+      this.easy = true;
       if (mode === 'tale') this.occupied(true);
     }
     if (road) void g.ui.fade(1, 0.01);
