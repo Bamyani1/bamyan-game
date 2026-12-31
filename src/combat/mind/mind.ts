@@ -509,7 +509,7 @@ export class Mind {
         yield* this.giveUp();
         continue;
       }
-      if (s.rounds <= Math.min(3, s.gun.mag * 0.12) && s.spare > 0) {
+      if (s.rounds <= Math.max(Math.min(3, s.gun.mag * 0.12), this.ways.belt ? s.gun.mag - this.ways.belt : 0) && s.spare > 0) {
         yield* this.load();
         continue;
       }

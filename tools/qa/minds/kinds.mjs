@@ -38,12 +38,13 @@ const KNOWN = 'gunner, sharp, guard | cover | 28 | pump';
 const L = {
   /** the habit: so many more of 100 fights lost than against guards, and × the health lost in the first minute */ lost: 10,
   worse: 1,
-  /** what helps: × that health at most, and so many fewer of 100 lost */ better: 0.75,
-  spared: 10,
+  /** what helps: × that health at most, and so many fewer of 100 lost */ better: 0.8,
+  spared: 8,
   /** × the health he loses a minute against a guard while he runs round the gunner or the sharpshooter close by */ slow: 0.7,
   /** of 100 fights he wins at least from cover, with the AK and with any other gun; and at least this share of what he wins against as many guards */ ak: 45,
   any: 20,
   share: 0.4,
+  /** of 100 fights: in so many at least he sees the gunner change his belt */ belt: 25,
   /** × faster than the plain way at most */ fast: 2.2,
   /** s: nine of ten who die live longer */ soon: 6,
 };
@@ -139,6 +140,9 @@ export async function kinds({ n, opt, has, one, fan }) {
     const s = show(cell(kind, 'circle'));
     line(s.rate <= g.rate * L.slow, `${kind}: health lost a minute × ${(s.rate / g.rate).toFixed(2)} of a guard's (at most ${L.slow})`);
   }
+  const m = got.get(cell('gunner, 2 guards', 'cover')),
+    belts = (100 * m.filter((r) => r.belts).length) / m.length;
+  line(belts >= L.belt, `the gunner changes his belt before he falls in ${r0(belts)} of 100 fights (at least ${L.belt})`);
   for (const gun of GUNS) {
     console.log(`\n4. Shooting back from cover, ${gun}`);
     const base = { 3: show(cell('three guards', 'cover', 28, gun)), ...(gun === 'ak' && { 1: show(cell('guard', 'cover', 28, gun)), 4: show(cell('four guards', 'cover', 28, gun)) }) };

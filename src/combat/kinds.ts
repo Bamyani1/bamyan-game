@@ -10,6 +10,7 @@ export interface Ways {
   /** m from the player where he ends when he goes round: best, at most; and how much he minds being seen on the way */ side?: [number, number, number];
   /** m: further off than this he keeps down as long as others shoot */ shy?: number;
   /** m: nearer than this he does not come to find him */ least?: number;
+  /** shots until he puts in a new belt, although the old one is not empty */ belt?: number;
   /** s he goes on shooting at the place where he lost him; × the pause between two bursts */ pin?: number;
   rest?: number;
   /** shots in a row, from .. to */ row?: [number, number];
@@ -69,6 +70,7 @@ export const KINDS: Record<Kind, Row> = {
     grenades: 0,
     goes: 'last',
     least: 20,
+    belt: 40,
     pin: 6,
     free: 1.6,
     turn: 0.35,

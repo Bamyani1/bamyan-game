@@ -7,8 +7,8 @@ import type { GunId } from '../../../src/combat/types';
 import type { Place } from './place';
 import { DT, flat, hands, Sim, V, visible, wrap, type Body, type Grunt } from './sim';
 
-/** cover: the plain way, as `cover` in sim.ts. sit: always the same corner, and eyes only for what is ahead; watch: the same corner, but who comes by the side is shot first. open: upright where nothing covers him; belt: down as long as the machine gun shoots; round: behind the gunner's back. zig: another corner after every look and as soon as a scope glints, each one nearer. circle: runs round the nearest of them, 7 to 12 m off, and does not shoot. */
-export type Way = 'cover' | 'sit' | 'watch' | 'open' | 'belt' | 'round' | 'zig' | 'circle';
+/** cover: the plain way, as `cover` in sim.ts. sit: always the same corner, and eyes only for what is ahead; watch: the same corner, but who comes by the side is shot first. open: upright where nothing covers him; round: behind the gunner's back. zig: another corner after every look and as soon as a scope glints, each one nearer. circle: runs round the nearest of them, 7 to 12 m off, and does not shoot. */
+export type Way = 'cover' | 'sit' | 'watch' | 'open' | 'round' | 'zig' | 'circle';
 export interface Duel {
   seed: number;
   men: Kind[];
@@ -32,6 +32,7 @@ export interface Score {
   /** theirs */ shots: number;
   /** health lost in the first minute, the most one hit took, and whose hits they all were */ soon: number;
   worst: number;
+  /** belts the gunner put in */ belts: number;
   from: Record<string, number>;
   /** m: the nearest anybody came */ near: number;
   /** s until one of them stood at his side, within 16 m */ beside: number | null;
@@ -123,16 +124,9 @@ function habit(s: Sim, way: Way, short = false) {
         /* nothing nearer: then any other corner */ if (way === 'zig') loose = true;
       }
     }
-    const G = gunner(),
-      side = way === 'watch' ? l.find((f) => aside(f) && flat(f.position, me.position) < 40 && sees(f)) : undefined;
+    const side = way === 'watch' ? l.find((f) => aside(f) && flat(f.position, me.position) < 40 && sees(f)) : undefined;
     if (way === 'open') up = true;
-    else if (way === 'belt' && G && l.length) {
-      /* up while he loads or has put his gun down */ const quiet = G.loading || (s.minds.of(G) as Mind).doing !== 'shoot';
-      if (quiet !== up && t <= 0) {
-        up = quiet;
-        t = up ? 0.2 : 0.4;
-      }
-    } else if (side) up = true;
+    else if (side) up = true;
     else if (t <= 0 || (way === 'zig' && up && l.some((f) => f.glint > 0.4 && sees(f)))) {
       up = !up;
       t = up ? look : down + s.rnd();
@@ -160,7 +154,7 @@ function habit(s: Sim, way: Way, short = false) {
     }
     if (!target?.alive || !sees(target)) {
       const ok = l.filter((f) => sees(f) && (way !== 'sit' || !aside(f)));
-      target = ((way === 'belt' || way === 'round') && ok.find((f) => f.kind === 'gunner')) || ok[0] || null;
+      target = (way === 'round' && ok.find((f) => f.kind === 'gunner')) || ok[0] || null;
       aimT = 0;
     }
     if (!target) {
@@ -210,6 +204,8 @@ export function duel(place: Place, o: Duel): Score {
     hurt = me.onHurt;
   const from: Record<string, number> = {};
   let lost = 0,
+    belts = 0,
+    loading = false,
     soon = 0,
     worst = 0,
     had = 100,
@@ -256,6 +252,9 @@ export function duel(place: Place, o: Duel): Score {
             `${s.t.toFixed(1).padStart(6)}     ${m.id} ${mind.role} ${mind.doing} ${flat(m.position, me.position).toFixed(0)} m${mind.sees(me) ? ' sees' : ''} ${m.health.toFixed(0)}, ${m.rounds} rounds`,
           );
       }
+    const g = men.some((m) => m.kind === 'gunner' && m.alive && m.loading);
+    if (g && !loading) belts++;
+    loading = g;
     if (!me.alive) {
       died = +s.t.toFixed(1);
       break;
@@ -266,5 +265,5 @@ export function duel(place: Place, o: Duel): Score {
     }
   }
   if (o.log) console.log(s.events.join('\n'));
-  return { place: place.name, won, died, lost, secs: s.t, hits: s.hitsOnMe.length, most, stuck: stuck.size, shots: men.reduce((n, m) => n + m.shots, 0), near, beside, soon, from, worst, fast: s.fast, early: s.early };
+  return { place: place.name, won, died, lost, secs: s.t, hits: s.hitsOnMe.length, most, stuck: stuck.size, shots: men.reduce((n, m) => n + m.shots, 0), near, beside, soon, from, worst, belts, fast: s.fast, early: s.early };
 }
