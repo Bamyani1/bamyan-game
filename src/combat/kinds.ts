@@ -77,7 +77,7 @@ export const KINDS: Record<Kind, Row> = {
   },
   /** hits far off who stands still or looks twice round the same corner; his glass gives him away, and close by he is slow */
   sharp: {
-    rank: 'hunter' /* marksman once the look is in */,
+    rank: 'marksman',
     gun: 'svd',
     health: 70,
     skill: 0.65,
