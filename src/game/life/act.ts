@@ -150,11 +150,9 @@ export abstract class Act {
     const m = (lo + hi) / 2;
     return [m - wide / 2, m + wide / 2];
   }
-  /** Did he let go there? Then whoever watches hums. */
+  /** Did he let go there? The words on the screen say it; a voice for it only disturbed. */
   protected perfect(v: number, [a, b]: [number, number]) {
-    const hit = v >= a && v <= b;
-    if (hit) this.g.audio.play('well_done', { pos: this.people[0]?.position ?? this.spot });
-    return hit;
+    return v >= a && v <= b;
   }
   begin() {}
   tick(_dt: number) {}

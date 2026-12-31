@@ -136,7 +136,13 @@ export function board(m: MB, b: Omit<Business, 'step'>, x0: number, y0: number, 
   m.weather(-1e9, y1 + 0.5);
   m.mat(L.SIGN, [255, 255, 255], 0.8 + ((s * 29.3) % 1) * 0.2).glow = glow;
   flat(m, x0, y0, x1, y1, z, p);
-  if (lod < 2) {
+  if (b.bare && lod < 2) {
+    const e = lod ? 0.03 : 0.008,
+      n = b.bare === 'goods' ? Math.max(1, Math.min(3, Math.floor(w / h / 1.6))) : 0,
+      q = h * 0.94;
+    /* one, two or three pictures of the goods, or a stripe along the foot */ for (let i = 0; i < n; i++) goods(m, b.kind, x0 + (w * (i + 0.5)) / n - q / 2, y0 + h * 0.03, x0 + (w * (i + 0.5)) / n + q / 2, y1 - h * 0.03, z + e);
+    if (!n) flat(m, x0, y0 + h * 0.08, x1, y0 + h * 0.24, z + e, (p + 3 + face) % PAIRS.length);
+  } else if (lod < 2) {
     const q = (s * 53.9) % 1,
       sq = h * 0.94,
       side = w > h * 2.4 && q < 0.72 ? sq : 0,
