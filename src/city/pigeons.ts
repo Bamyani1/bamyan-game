@@ -70,7 +70,7 @@ export function pigeons(g: Game, flocks: Flock[], white: number) {
           .replace('#include <common>', '#include <common>\nvarying float vTone,vHue;')
           .replace(
             '#include <map_fragment>',
-            `diffuseColor.rgb=vTone>1.2?vec3(.42,.12,.1):vHue<${white.toFixed(2)}?vec3(.72,.71,.68)*(.72+.3*min(vTone,1.)):(vHue>.93?vec3(.30,.20,.14):vec3(.27,.29,.33))*(.35+.95*min(vTone,1.));`,
+            `diffuseColor.rgb=vTone>1.2?vec3(.42,.12,.1):vHue<${white.toFixed(2)}?vec3(.72,.71,.68)*(.72+.3*min(vTone,1.)):(vHue>.95?vec3(.15,.11,.09):vec3(.16,.175,.205))*(.35+.95*min(vTone,1.));`,
           );
     };
     m.customProgramCacheKey = () => `pigeons ${dye} ${skip} ${white} ${flocks.length}`;
