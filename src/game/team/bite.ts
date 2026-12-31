@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { combat, type Fighter, type Soldier } from '../../combat';
 import { bodies } from '../../combat/bodies';
+import { elements } from '../../combat/elements';
 import { minds } from '../../combat/mind';
 import type { Blow, Hit } from '../../combat/types';
 import type { Game, V3 } from '../../core/types';
@@ -44,8 +45,8 @@ export class Bite implements Fighter {
   get yaw() {
     return this.dog.body.yaw;
   }
-  get lit() {
-    return combat(this.g).me.lit;
+  get lit(): number {
+    return elements(this.g).lit(this);
   }
   eyes(o: V3) {
     return this.dog.body.joint('head', o as THREE.Vector3);

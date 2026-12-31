@@ -180,6 +180,7 @@ export class Hero implements PlayerApi {
   get kneeling() {
     return this.reach.kneeling;
   }
+  /** whom he last took hold of from behind */ took: Person | null = null;
   /** Takes somebody from behind without a sound: true once he lies there. */
   takeDown(q: Person) {
     return this.reach.takeDown(q);

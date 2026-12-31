@@ -10,9 +10,10 @@ import { rugs } from '../../../../world/nature';
 import { lamp } from '../../../kit';
 import { mats, mesh, once, rod } from '../../../life/things';
 import type { Run } from '../../../run';
+import { care } from '../../pieces/mend';
 import { rack, sandbags } from '../../props';
 import { THEM } from '../../words';
-import { beat, chat, dim, hero, line, W } from './base';
+import { beat, chat, hero, lamp as own, line, W } from './base';
 import { by, HILLS, on, yawOf, type Bags, type Hill } from './places';
 import { LABEL, NUDGE, PIN, WAY, type HillId } from './words';
 /** One gun position: the gun, sandbags, a crate with the telephone and a lamp, and the men who keep watch there. */
@@ -130,6 +131,8 @@ export class Post {
     this.lampAt = lit.position.clone();
     this.lampAt.y += 0.1;
     this.phone = V(t[0], top + 0.1, t[1]);
+    const cloth = on(g, by(h, 3.5, -2.3));
+    care(m).lay({ ...cloth, yaw: y });
     clean(m, [{ x: h.gun[0], z: h.gun[1], r: 5.5 }, { x: c[0], z: c[1], r: 2 }, ...h.bags.map((b) => ({ x: b.at[0], z: b.at[1], r: 2.2 }))]);
   }
   get pos() {
@@ -143,8 +146,10 @@ export class Post {
     return V(q[0], this.pos.y + 0.95, q[1]);
   }
   /** How much of the lamp falls on this place. */
-  glow(p: V3) {
-    return this.near ? 0.85 * Math.max(0, 1 - this.lampAt.distanceTo(p) / 8) : 0;
+  glow(p: V3, from: V3) {
+    const k = this.near ? 0.85 * Math.max(0, 1 - this.lampAt.distanceTo(p) / 8) : 0;
+    if (k) from.copy(this.lampAt);
+    return k;
   }
   ring() {
     this.m.g.audio.play('line_ring', { pos: this.phone, vol: 1 });
@@ -168,7 +173,7 @@ export class Post {
             post: { x: h.gun[0], z: h.gun[1], r: 15 },
             grenades: i === 1 ? 1 : 0,
           });
-        dim(s, 0.6);
+        own(s, 0.6);
         this.men.push(s);
         return s;
       };
@@ -212,7 +217,7 @@ export class Post {
       enabled: () => s.alive && !s.resting && !this.sure(s) && behind() && P.state === 'foot',
       run: () => void this.hold(s, off),
     });
-    g.ui.mark({ id, pos: () => n.position, kind: 'enemy', facing: () => n.yaw, sight: 12, near: 16 });
+    g.ui.mark({ id, pos: () => n.position, kind: 'enemy', facing: () => n.yaw, sight: () => minds(g).of(s)?.senses.range(combat(g).me, false) ?? 12, near: 16 });
     m.after(off, true);
     m.each(() => {
       if (!s.alive || this.alert) off();

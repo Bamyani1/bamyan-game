@@ -1,6 +1,7 @@
 /** One city: where it lies on the earth, which files hold it and which parts of the game run in it. */
 import type { Pair } from '../core/read';
 import type { SeasonName } from '../core/types';
+import type { ByHand } from '../world/valley/byhand';
 /** grey: the speed test's Kabul; malan: a small place a mission plays in */
 export type CityId = 'bamyan' | 'mazar' | 'works' | 'rail' | 'balkh' | 'gorge' | 'herat' | 'malan' | 'road' | 'kabul' | 'grey';
 /** How much life a spot has. road: traffic only. quiet: houses and lanes. */
@@ -71,5 +72,6 @@ export interface City {
     number,
     number,
   ][];
+  /** outlines of its hand-built places: the map's own houses are left out there */ byhand?: ByHand[];
   /** main roads closed at the edge */ edges: { id: string; x: number; z: number }[];
 }

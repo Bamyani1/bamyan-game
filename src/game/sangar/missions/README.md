@@ -37,6 +37,7 @@ export default M;
 - **past**: numbers that a later mission asks for. It reads them as `m.data.past.trucks ?? 0`. Less is better: played again, a mission makes its number smaller, never bigger. Names are shared by all missions.
 - **steps**: a step with `back` is a checkpoint. `back` puts everything in order when play goes on there, also after loading. What must be remembered goes into `m.data.keep` (plain data).
 - **leaving**: the player can leave at any moment. Whatever you make has to go again: `m.after(() => ...)`. `m.person()` and `m.car()` clean up by themselves.
+- **wounds**: they stay, in every mission (`../pieces/mend.ts`). Never set `player.mends` or heal over time. He carries two bandages at most; more come from men beaten by hand, from behind or with a shot to the head, and from gun trucks he stopped. One bandage heals him or gets a hurt friend up. For a long fight lay one where it takes courage to fetch it: `care(m).lay({ x, z })`. Test: `node tools/qa/mend.mjs`.
 - **keys**: ask `g.input`, never `e.code`.
 
 ## Telling the player what to do
