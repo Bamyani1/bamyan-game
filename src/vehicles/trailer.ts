@@ -39,7 +39,7 @@ export class Trailer {
     this.vis.paint(SPECS.trailer.colors[(Math.random() * 3) | 0]);
     this.vis.state(0.35, 0, 0, 0, 0);
     g.scene.add(this.vis.root);
-    Car.rest(x, SPECS.trailer, this.x, this.z, this.yaw, this.b, this.bq);
+    Car.rest(x, SPECS.trailer, this.x, this.z, this.yaw, this.b, this.bq, g.world.decks ? t.y : undefined);
     this.a.copy(this.b);
     this.aq.copy(this.bq);
     this.body = g.physics.world.createRigidBody(
@@ -108,7 +108,7 @@ export class Trailer {
     this.x = nx;
     this.z = nz;
     this.yaw = Math.atan2(dx, dz);
-    Car.rest(c.x, SPECS.trailer, nx, nz, this.yaw, this.b, this.bq);
+    Car.rest(c.x, SPECS.trailer, nx, nz, this.yaw, this.b, this.bq, c.x.g.world.decks ? this.b.y : undefined);
     this.body.setNextKinematicTranslation(this.b);
     this.body.setNextKinematicRotation(this.bq);
   }
