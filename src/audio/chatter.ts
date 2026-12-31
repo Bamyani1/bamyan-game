@@ -280,13 +280,13 @@ export class Chatter {
           b.say.length <= (who.length > 1 ? 9 : 1) &&
           !(this.amb.city && (VALLEY.test(b.say.join()) || b.say.some((t) => t === HIS || said.has(t)))) &&
           b.say.every((t) => (this.after.get(t) ?? 0) < now) &&
-          /* nor what he heard a street away */ !(this.amb.city && !keeper && b.say.some((t) => (heard.get(t) ?? 0) > Date.now() - 24e4)) &&
+          /* nor what he heard a street away */ !(this.amb.city && !keeper && b.say.some((t) => (heard.get(t) ?? 0) > Date.now() - 48e4)) &&
           !(b.loud && this.amb.city && !keeper && this.amb.city.few > 0.3) &&
           (!b.when || b.when({ h: this.g.sky.time, rain: this.g.sky.rain, snow: this.g.sky.lie, cold: k.cold, week: this.street!.folk.week })) &&
           b.say.every((t, i) => this.file(t, this.kind(who[i % who.length]))),
       );
     let fits = all;
-    if (unheard) fits = fits.filter((b) => b.say.every((t) => (heard.get(t) ?? 0) < Date.now() - 12e4));
+    if (unheard) fits = fits.filter((b) => b.say.every((t) => (heard.get(t) ?? 0) < Date.now() - 18e4));
     if (!fits.length) return false;
     /* in a city that he crosses in minutes, first what he has not heard for long */ const t0 = Date.now() - 9e5,
       last = (b: Bit) => Math.max(...b.say.map((t) => heard.get(t) ?? 0)),
