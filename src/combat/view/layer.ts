@@ -16,7 +16,7 @@ const STEEL = `
 /** The lower third of the picture of his arms is the wool of the jacket, up to the leather of the cuff: it has the colour that he bought. For Laila all of it is her black denim. */
 const WOOL = `
  if (pSleeve.a > 0.0 && vMapUv.y > 0.667 && vMapUv.x < pCuff) diffuseColor.rgb = pSleeve.rgb * min(2.6, pow(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)) / pSleeve.a, 0.7));`;
-const DENIM = new THREE.Vector4(0.024, 0.022, 0.022, 0.0363),
+const DENIM = new THREE.Vector4(0.02, 0.02, 0.0215, 0.0363),
   SLEEVE = { value: DYES.value[0] },
   CUFF = { value: 0.895 };
 /** Whose arms they are. */
