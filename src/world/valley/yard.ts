@@ -16,6 +16,7 @@ export interface Yard {
   lawn?: boolean;
   rise?: Rise;
   /** outlines that bulge outwards everywhere */ lay?: { s: 'tar' | 'slab'; p: number[] }[];
+  /** outlines of hedges and beds: people walk round them */ shut?: number[][];
   /** x, y, z, kind, scale as World.trees; the map's trees inside go */ trees?: number[];
 }
 export function rising(r: Rise, x: number, z: number) {
@@ -26,6 +27,8 @@ export function rising(r: Rise, x: number, z: number) {
   const t = Math.min(1, Math.max(0, (s - y[i]) / (y[i + 2] - y[i])));
   return y[i + 1] + (y[i + 3] - y[i + 1]) * t;
 }
+export const shutAt = (L: Yard[] | undefined, x: number, z: number) =>
+  !!L?.some((y) => y.shut && inside(y.p, x, z) && y.shut.some((p) => off(p, x, z) < 0.3));
 /** Metres from the edge of such an outline, more than 0 inside. */
 function depth(p: number[], x: number, z: number) {
   let turn = 0,

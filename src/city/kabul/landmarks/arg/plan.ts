@@ -131,6 +131,18 @@ const quad = (s0: number, s1: number, d0: number, d1: number): P[] => [
     [s0, d1],
   ],
   lay = (s: 'tar' | 'slab', ...l: P[][]) => l.map((q) => ({ s, p: poly(OUTER, q) }));
+/** Hedges round the lawns, open where a path begins: s from and to, d from and to. */
+export const HEDGES: [number, number, number, number][] = [
+  [-105.5, -64, -25.3, -24.6],
+  [-105.5, -64, -75.6, -74.9],
+  [-59.5, -19.5, -25.3, -24.6],
+  [-59.5, -19.5, -75.6, -74.9],
+  [-105.6, -104.9, -74, -50.6],
+  [-105.6, -104.9, -46.2, -26],
+  [107.6, 108.3, -67.6, -39.5],
+  [107.6, 108.3, -24.5, 3.5],
+  [44, 108, -72.3, -71.7],
+];
 export const YARDS: Yard[] = [
   {
     p: poly(OUTER, [
@@ -179,6 +191,13 @@ export const YARDS: Yard[] = [
         quad(-18.4, -14.4, -18.7, -8),
       ),
     ],
+    /* hedges, the strip in the avenue, its rows of bushes, the white block */ shut: [
+      ...HEDGES,
+      [-3, 0.4, -62, -14],
+      [11.8, 13, -70, -10],
+      [-14.2, -13, -70, -28],
+      [-66.4, -56.6, -51.2, -44.2],
+    ].map(([a, b, c, d]) => poly(OUTER, quad(a, b, c, d))),
     trees: GROWN.trees,
   },
   {

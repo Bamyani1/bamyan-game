@@ -16,7 +16,7 @@ import {
   type V,
 } from '../../../brick/mesh';
 import { rising } from '../../../../world/valley/yard';
-import { at, BASTIONS, DRUM, FOOT, GARDEN, GATE, LOBE, OUTER, THICK, TOWERS, WALLS, type Axes } from './plan';
+import { at, BASTIONS, DRUM, FOOT, GARDEN, GATE, HEDGES, LOBE, OUTER, THICK, TOWERS, WALLS, type Axes } from './plan';
 export const BLOCKS = ['north', 'west', 'south', 'east', 'gate', 'outer', 'garden'] as const;
 export const MID: P = [4360, 20];
 /** Metres above the ground: foot of the merlons, walk behind them. */
@@ -554,22 +554,7 @@ function garden(m: Mesh) {
   hedge(-2.1, -0.5, -24.5, -15.5);
   bushes(12.4, -70, -10);
   bushes(-13.6, -70, -28);
-  /* round the lawns, open where a path begins */
-  for (const [a, b] of [
-    [-105.5, -64],
-    [-59.5, -19.5],
-  ]) {
-    hedge(a, b, -25.3, -24.6);
-    hedge(a, b, -75.6, -74.9);
-  }
-  for (const [a, b] of [
-    [-74, -50.6],
-    [-46.2, -26],
-  ])
-    hedge(-105.6, -104.9, a, b);
-  hedge(107.6, 108.3, -67.6, -39.5);
-  hedge(107.6, 108.3, -24.5, 3.5);
-  hedge(44, 108, -72.3, -71.7);
+  for (const [s0, s1, d0, d1] of HEDGES) hedge(s0, s1, d0, d1);
   /* the platform in two steps, four small squares round it, the end of the long path */
   low(-69.8, -53.2, -54.6, -40.8, 0.3, 'slab');
   low(-66.4, -56.6, -51.2, -44.2, 0.75, 'white');
