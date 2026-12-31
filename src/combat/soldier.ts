@@ -618,6 +618,7 @@ export class Man implements Soldier {
     this.cool -= dt;
     const up = !!this.up && !this.resting && this.loadT <= 0 && !this.toss;
     this.k = clamp(this.k + (up ? dt : -dt * 1.2) / (q.aim.time * 1.25), 0, 1);
+    /* here and not with his body, which far away moves only every few frames */ if (this.glint && up && this.put && this.held?.o.visible) this.war.fx.glint(this.held.mark('glass', a), b.subVectors(this.up!, a).normalize(), this.glint);
     if (this.loadT > 0) {
       const was = this.loadT;
       this.loadT -= dt;
@@ -759,7 +760,6 @@ export class Man implements Soldier {
       signal(r, this.sig.c, this.sig.t, soft(this.sigK), { x: (x * k - z * s) / l, z: (x * s + z * k) / l }, this.toss ? null : this.egg);
     }
     if (this.toss) swing(r, this.toss.t / THROW, this.egg);
-    if (this.glint && h.up && this.up && dt > 0) this.war.fx.glint(h.mark('glass', a), b.subVectors(this.up, a).normalize(), this.glint);
     if (this.grip) {
       const k = soft(clamp(1 - this.regain / 0.4, 0, 1));
       r.inHand(M, 'R_Hand', this.grip);

@@ -42,11 +42,12 @@ export class Senses {
     if (!t) this.traces.set(f, (t = { foe: f, sure: 0, sees: false, peep: false, last: -99, since: 0, at: f.position.clone() }));
     return t;
   }
-  /** How far he can see this one now: by the light on him, through what is in the air, and with the sun in his eyes. */
-  range(f: Fighter, awake: boolean) {
+  /** How far he can see this one now: by the light on him, through what is in the air, and with the sun in his eyes. `off`: rad from where he looks, for a scope sees far only straight ahead. */
+  range(f: Fighter, awake: boolean, off = 9) {
     const lit = clamp(f.lit, 0, 1),
       A = this.w.air,
-      r = awake ? 75 * (0.32 + 0.68 * lit) * (f.crouching ? 0.85 : 1) : (8 + (this.w.rules.sight - 8) * lit) * (f.crouching ? 0.7 : 1);
+      G = ways(this.s).glass,
+      r = awake ? (G && off < G.cone ? G.far : 75) * (0.32 + 0.68 * lit) * (f.crouching ? 0.85 : 1) : (8 + (this.w.rules.sight - 8) * lit) * (f.crouching ? 0.7 : 1);
     return Math.min(A.far, r * (1 - 0.45 * A.glare(this.s, f.position)));
   }
   update(dt: number, foes: Fighter[], awake: boolean) {
@@ -74,10 +75,10 @@ export class Senses {
   private look(t: Trace, l: number, awake: boolean) {
     const f = t.foe,
       s = this.s,
-      max = this.range(f, awake);
+      off = Math.abs(turn(Math.atan2(f.position.x - s.position.x, f.position.z - s.position.z) - s.yaw)),
+      max = this.range(f, awake, off);
     t.sees = false;
     if (l > max) return;
-    const off = Math.abs(turn(Math.atan2(f.position.x - s.position.x, f.position.z - s.position.z) - s.yaw));
     if (off > (awake ? 1.75 : 1.3) && l > 1.6) return;
     if (!awake && off > 0.65 && l > max * 0.55) return;
     if (this.beside(off) && off > 1 && l > 1.6) return;
@@ -100,8 +101,8 @@ export class Senses {
     const f = t.foe,
       k = this.w.rules.react;
     if (t.sees) {
-      const u = l / this.range(f, awake),
-        off = Math.abs(turn(Math.atan2(f.position.x - this.s.position.x, f.position.z - this.s.position.z) - this.s.yaw)),
+      const off = Math.abs(turn(Math.atan2(f.position.x - this.s.position.x, f.position.z - this.s.position.z) - this.s.yaw)),
+        u = l / this.range(f, awake, off),
         v = Math.hypot(f.velocity.x, f.velocity.z);
       let secs = l < 4 ? 0.3 : 0.35 + 2.1 * u * u + 0.5 * u;
       if (off > 0.65) secs *= 1.9;
