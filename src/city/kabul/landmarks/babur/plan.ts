@@ -314,8 +314,8 @@ const RING: Q[] = [...NORTH.slice(0, 7), [324.8, 81.6], [323.5, 82.2], [322, 97]
 export const BABUR: ByHand[] = [
   { id: 'babur', p: world(RING), walk: true, grow: KIND.lawn },
   solid('pavilion', box(PAVILION)),
-  solid('mosque', box(MOSQUE)),
-  solid('tomb', box(TOMB)),
+  { ...solid('mosque', box(MOSQUE)), holy: 0 },
+  { ...solid('tomb', box(TOMB)), holy: 0 },
   solid('reservoir', box(POOL)),
   solid('palace north', [PALACE[0], PALACE[1], PALACE[2], PALACE[8], PALACE[9]]),
   solid('palace east', [PALACE[2], PALACE[3], PALACE[4], PALACE[7], PALACE[8]]),
