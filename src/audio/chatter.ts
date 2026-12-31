@@ -7,7 +7,7 @@ import { get } from '../core/get';
 import type { Ambience } from './ambience';
 import type { Mixer } from './mixer';
 import { hear, heard } from '../actors/lines';
-import { ALOUD, AT_HOME, CALLS, KIDS, LANES, TALK, WORK, type Bit } from './chatter_lines';
+import { ALOUD, AT_HOME, CALLS, CRIES, KIDS, LANES, TALK, WORK, type Bit } from './chatter_lines';
 /** What people of the street say among themselves in free play, heard from where they stand and never written on the screen. Several speak at once; the story, a greeting and a fight come first. */
 const NEAR = 24,
   /** a call carries farther */ CALL = 34,
@@ -57,6 +57,7 @@ export class Chatter {
   private t = 0;
   private gap = 2;
   private home = 6;
+  /** s until the next keeper calls in a thick bazaar */ private cry = 3;
   private head = new THREE.Vector3();
   /** what was heard, for the tests */ log: { t: number; text: string; file: string; d: number; in: boolean }[] = [];
   constructor(
@@ -131,9 +132,16 @@ export class Chatter {
     if (this.gap <= 0 && !late) {
       const n = people.length,
         most = this.occupied || (city && city.few > 0.4) ? 1 : n < 5 ? 1 : n < 14 || city ? 2 : 3;
-      if (n && this.scenes.filter((s) => !s.in && !s.far).length < most && this.find(people)) this.gap = (this.occupied ? 9 : n < 5 ? 5 : 2.8) * (city ? 1.7 + 4.5 * city.few - 0.8 * city.roof : 1) * (0.5 + R());
+      if (n && this.scenes.filter((s) => !s.in && !s.far && !(city && s.who.length === 1)).length < most && this.find(people)) this.gap = (this.occupied ? 9 : n < 5 ? 5 : 2.8) * (city ? 1.7 + 4.5 * city.few - 0.8 * city.roof : 1) * (0.5 + R());
       else this.gap = 0.6;
     }
+    if (city && city.thick > 0.6 && !this.occupied && !this.told && (this.cry -= 0.25) <= 0)
+      this.cry = this.call(
+        people.filter((s) => this.free(s.p)),
+        CRIES,
+      )
+        ? 4 + R() * 6
+        : 1.5;
     if (this.home <= 0) this.home = (R() < 0.5 && this.houses(people.length)) || this.across(people.length) ? (8 + R() * 12) * (city ? 2.5 : 1) : 2.5;
   }
   private fit(s: Soul) {
@@ -168,21 +176,7 @@ export class Chatter {
           sets = M ? [...M.talk.map((t) => ({ say: [t[0][0], t[1][0]] })), ...(this.occupied ? [] : TALK)] : TALK;
         return this.begin(sets, [{ p: a.p, s: a }, { p: b.p, s: b }]);
       });
-    const shops = open.filter((s) => s.job === 'shop');
-    if (shops.length && !this.occupied && !quiet) {
-      const call = () => {
-        const near = shops.sort((a, b) => d(a) - d(b)).slice(0, this.amb.city ? 5 : undefined),
-          s = pick(near),
-          f = this.street!.folk.front(s),
-          t = f?.u.trade ?? s.stall?.trade ?? '';
-        return this.begin(
-          CALLS.filter((c) => (!c.trade || c.trade.test(t)) && !(c.trade && (this.amb.city?.birds ?? 0) > 0)),
-          [{ p: s.p, s }],
-        );
-      };
-      /* under a roof the keepers are what one hears first */ if ((this.amb.city?.thick ?? 0) > 0.6 && R() < 0.65 && call()) return true;
-      ways.push(call);
-    }
+    if (!this.occupied && !quiet && open.some((s) => s.job === 'shop')) ways.push(() => this.call(open, CALLS));
     const kids = open.filter((s) => d(s) < CALL && (s.p.model === 'boy' || s.p.girl));
     if (kids.length && !this.occupied)
       ways.push(() => {
@@ -206,6 +200,19 @@ export class Chatter {
       });
     while (ways.length) if (ways.splice(Math.floor(R() * ways.length), 1)[0]()) return true;
     return false;
+  }
+  /** A keeper calls out what he has. */
+  private call(open: Soul[], list: Bit[]) {
+    const P = this.g.player.position,
+      d = (s: Soul) => s.p.position.distanceTo(P),
+      near = open.filter((s) => s.job === 'shop').sort((a, b) => d(a) - d(b)),
+      s = near.length ? pick(this.amb.city ? near.slice(0, 6) : near) : null;
+    if (!s) return false;
+    const t = this.street!.folk.front(s)?.u.trade ?? s.stall?.trade ?? '';
+    return this.begin(
+      list.filter((c) => (!c.trade || c.trade.test(t)) && !(c.trade && (this.amb.city?.birds ?? 0) > 0)),
+      [{ p: s.p, s }],
+    );
   }
   /** Voices out of a house near by, where the lanes are empty. */
   private houses(people: number) {

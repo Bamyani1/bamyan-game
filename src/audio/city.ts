@@ -336,7 +336,7 @@ export class CitySound {
         q = l[Math.floor(rnd() * l.length)];
       if (q) m.shot('k_file', 1.3 * out, 0.9 + 0.2 * rnd(), true, q.x, q.y, q.z);
     }
-    if (cars < 0.3 && n.easy > 0.4 && this.due('dogs', e, 9)) A.far('dog', 25, 70, 2.2 * out, 6);
+    if (cars < 0.3 && n.easy > 0.4 && this.due('dogs', e, 9)) A.far('dog', 25, 70, 1.6 * out, 6);
 
     const opening = hours(H, 7, 8.8, 0.3) + hours(H, 18, 20, 0.3);
     if (this.town > 0.4 && opening > 0.3 && this.due('shutter', e, 6)) {

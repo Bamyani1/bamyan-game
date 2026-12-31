@@ -57,6 +57,13 @@ export const CALLS: Bit[] = [
   { say: ['Have a look.'], loud: true, again: 30 },
   { say: ['Please, come in.'], again: 45 },
 ];
+/** And in the thick of a big city's bazaar. */
+export const CRIES: Bit[] = [
+  ...CALLS,
+  { say: ['Hot bread!'], loud: true, trade: /bread|bak|kebab|bolani/ },
+  { say: ['My friend! Come, come.'], loud: true },
+  { say: ['Welcome. Come in.'], loud: true },
+];
 export const KIDS: Bit[] = [
   { say: ['Look!', 'Really?'], loud: true, again: 30 },
   { say: ['Look!'], loud: true, again: 25 },
