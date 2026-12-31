@@ -9,13 +9,15 @@ export interface Rise {
   at: [number, number];
   way: [number, number];
   y: number[];
+  /** metres it climbs per metre to the right of the way, one for each pair */ side?: number[];
+  /** no soft edge: walls stand there */ sharp?: boolean;
 }
 export interface Yard {
   /** outline as x, z pairs in the city's metres */ p: number[];
   /** the map's own roads in it: not drawn (the yard has its own paving), or paved with slabs */ roads?: 'gone' | 'paved';
   lawn?: boolean;
   rise?: Rise;
-  /** outlines that bulge outwards everywhere */ lay?: { s: 'tar' | 'slab'; p: number[] }[];
+  /** outlines that bulge outwards everywhere; bare: earth, or something built that lies on it */ lay?: { s: 'tar' | 'slab' | 'bare'; p: number[] }[];
   /** outlines of hedges and beds: people walk round them */ shut?: number[][];
   /** x, y, z, kind, scale as World.trees; the map's trees inside go */ trees?: number[];
 }
@@ -25,7 +27,12 @@ export function rising(r: Rise, x: number, z: number) {
   let i = 0;
   while (i < y.length - 4 && s > y[i + 2]) i += 2;
   const t = Math.min(1, Math.max(0, (s - y[i]) / (y[i + 2] - y[i])));
-  return y[i + 1] + (y[i + 3] - y[i + 1]) * t;
+  const o = y[i + 1] + (y[i + 3] - y[i + 1]) * t,
+    e = r.side;
+  if (!e) return o;
+  const a = e[i / 2],
+    b = e[i / 2 + 1];
+  return o + (a + (b - a) * t) * ((z - r.at[1]) * r.way[0] - (x - r.at[0]) * r.way[1]);
 }
 export const shutAt = (L: Yard[] | undefined, x: number, z: number) =>
   !!L?.some((y) => y.shut && inside(y.p, x, z) && y.shut.some((p) => off(p, x, z) < 0.3));
@@ -90,6 +97,10 @@ export function layOut(d: TileData, L: Yard[] | undefined) {
   for (const y of L) {
     if (y.rise)
       each(d, y.p, SOFT + 3, (q, x, z) => {
+        if (y.rise!.sharp) {
+          if (inside(y.p, x, z)) h[q] = rising(y.rise!, x, z);
+          return;
+        }
         const w = 1 - Math.min(1, Math.max(0, (off(y.p, x, z) - 1.5 * STEP) / SOFT));
         if (w > 0) h[q] += (rising(y.rise!, x, z) - h[q]) * w * w * (3 - 2 * w);
       });
@@ -106,8 +117,12 @@ export function layOut(d: TileData, L: Yard[] | undefined) {
         P[o + 1] = 0;
         P[o + 2] = 128;
       });
-    for (const { p } of y.lay ?? [])
+    for (const { p, s } of y.lay ?? [])
       each(d, p, 1, (q, x, z) => {
+        if (s === 'bare') {
+          if (!narrow(p) && depth(p, x, z) > 0) ((A[q * 4] = 0), (E[q * 4] = 0), (E[q * 4 + 1] = E[q * 4 + 2] = 255), P.fill(0, q * 4, q * 4 + 3));
+          return;
+        }
         if (narrow(p) || depth(p, x, z) < 0.3) return;
         A[q * 4] = 0;
         A[q * 4 + 1] = 255;
@@ -169,6 +184,7 @@ export function pavingOf(d: TileData, L: Yard[] | undefined, hide: (x: number, z
     z0 = middleOf(d.k) - HALF;
   for (const y of L ?? [])
     for (const { s: kind, p } of y.lay ?? []) {
+      if (kind === 'bare') continue;
       const B = box(p),
         [ax, az] = y.rise?.at ?? y.p,
         [ux, uz] = y.rise?.way ?? [1, 0],

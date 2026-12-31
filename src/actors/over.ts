@@ -1,4 +1,5 @@
 // Getting over things: which wall he can take, the climb itself, the jump and the landing. No clip fits, because it depends on where the wall is: the feet and hands go to real places and the body follows.
+import { barred } from '../city/holy';
 import * as THREE from 'three';
 import { G, RAPIER, SOLID, groups } from '../core/physics';
 import { next } from '../core/next';
@@ -516,6 +517,7 @@ export class Over {
         )
       )
         return null;
+      /* no way leads over the walls of a holy place */ if (barred(b)) return null;
       return { from: p.clone(), to: b, dir: d.clone(), edge: new THREE.Vector3(hx, top, hz), top, thick, over, speed: s };
     };
     /* no room behind it: then he stays on it */ return ends(over) ?? (over && ht <= 1.15 ? ends(false) : null);

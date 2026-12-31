@@ -1,5 +1,6 @@
 /** The grounds of the shrine: terraces, steps, the wall round them with its gate, the green hall, the pigeons' fence. Corners are given in the city's metres and drawn from AT. */
 import { Wall, type Hole, type Lod, type Mesh, type V } from '../khishti/mesh';
+import { leaf } from '../khishti/leaf';
 import { ears } from '../khishti/shape';
 import { ART, mesh } from './art';
 import { AT, clip, EAST, FAR, FLIGHTS, GATE, ground, HALL, LOW, MID, PEN, RING, SLOPE, SOUTH, TERRACE, WAY } from './plan';
@@ -202,7 +203,7 @@ function ring(m: Mesh) {
       part(4.9, L);
       part(0, 0.7);
       sill(m, w, 0.7, 4.9, inn(a, 0.7), inn(a, 4.9));
-      leaf(m, w, 0.7, 4.9, y - 0.2, y + 3.1, -0.15);
+      leaf(m, w, 0.7, 4.9, y - 0.2, y + 3.1, -0.15, IRON);
     } else part(0, L);
   }
 }
@@ -210,31 +211,7 @@ function ring(m: Mesh) {
 function sill(m: Mesh, w: Wall, a0: number, a1: number, y0: number, y1: number) {
   m.lie([w.at(a0, y0), w.at(a1, y1), w.at(a1, y1 - 0.75, -3.4), w.at(a0, y0 - 0.75, -3.4)], PAVE);
 }
-/** A leaf of iron bars, blue. */
-function leaf(m: Mesh, w: Wall, a0: number, a1: number, y0: number, y1: number, d: number) {
-  const o = { tint: IRON },
-    rear = (p0: number, p1: number, q0: number, q1: number) => {
-      const [p, r] = [w.at(p1, 0, d - 0.05), w.at(p0, 0, d - 0.05)];
-      new Wall(m, p[0], p[2], r[0], r[2]).rect(0, p1 - p0, q0, q1, 0, STONE, o);
-    };
-  if (m.lod === 2) {
-    w.rect(a0, a1, y0, y1, d, STONE, o);
-    rear(a0, a1, y0, y1);
-    return;
-  }
-  const both = (p0: number, p1: number, q0: number, q1: number) => {
-    w.slab(p0, p1, q0, q1, d - 0.05, d, STONE, o);
-    rear(p0, p1, q0, q1);
-  };
-  for (const y of [y0 + 0.1, y0 + 1.1, y1 - 0.12]) both(a0, a1, y, y + 0.1);
-  both(a0, a1, y0 + 0.1, y0 + 1.1);
-  const n = Math.round((a1 - a0) / (m.lod ? 0.42 : 0.21));
-  for (let i = 0; i <= n; i++) {
-    const a = a0 + ((a1 - a0 - 0.045) * i) / n;
-    both(a, a + 0.045, y0 + 1.1, y1);
-  }
-}
-/** The gate: a tiled arch between two pairs of round piers with green balls. Its iron leaves stand open. */
+/** The gate: a tiled arch between two pairs of round piers with green balls. Its iron leaves are shut. */
 function gate(m: Mesh, w: Wall, y: number) {
   const c = GATE.at,
     h = GATE.half,
@@ -276,11 +253,7 @@ function gate(m: Mesh, w: Wall, y: number) {
       m.turned(p[0], p[2], [0.34, y - 1, 0.32, y + 7.1, 0.4, y + 7.2, 0.4, y + 7.32, 0.2, y + 7.4], [12, 8, 5][m.lod], SCROLL, { round: 2 });
       m.turned(p[0], p[2], [0.2, y + 7.35, 0.38, y + 7.6, 0.4, y + 7.8, 0.27, y + 8.05, 0.05, y + 8.2, 0, y + 8.6], [12, 8, 5][m.lod], STONE, { tint: GLAZE });
     }
-  /* open, along the way inside */ if (fine)
-    for (const s of [-1, 1]) {
-      const [a, b] = s > 0 ? [w.at(c + h, 0, 0.15), w.at(c + h, 0, 2.2)] : [w.at(c - h, 0, 2.2), w.at(c - h, 0, 0.15)];
-      leaf(m, new Wall(m, a[0], a[2], b[0], b[2]), 0, 2.05, y, y + 3.1, 0);
-    }
+  for (const s of [-1, 1]) leaf(m, w, s > 0 ? c + 0.02 : c - h, s > 0 ? c + h : c - 0.02, y, y + 3.1, -0.2, IRON);
 }
 /** The green hall: pointed arches below, broad windows above, one bay with a lattice. */
 function hall(m: Mesh) {

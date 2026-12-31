@@ -1,4 +1,5 @@
 /** Light, dust and holes: everything a shot or a burst leaves in the air and on the walls. Two drawings for all of it: `air`, squares that face the eye and are filled again each frame, and `marks`, holes and burns that lie on things. One sheet of pictures for both (tools/props/fx_atlas.py). */
+import { holy } from '../city/holy';
 import * as THREE from 'three';
 import type { Game, V3, Vehicle } from '../core/types';
 import { light } from '../world/air';
@@ -924,6 +925,7 @@ export class Fx {
     this.dirty = true;
   }
   private mark(k: Kind, at: V3, n: V3, f: number, car: Rides | null) {
+    if (holy(this.g, at)) return;
     const [first, many, size, dull, metal, deep] = k.mark!,
       q = first + pick(many),
       pane = first === 40,
@@ -959,6 +961,7 @@ export class Fx {
   }
   /** A burn as wide as the place allows: smaller on something narrow or near an edge, none on a pole. */
   private scorch(at: V3, n: V3, sizes: number[], y?: number) {
+    if (holy(this.g, at)) return;
     const size = sizes.find((k) => this.wide(at, n, k * 0.35, y));
     if (size) this.burn(at, n, size);
   }

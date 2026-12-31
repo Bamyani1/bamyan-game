@@ -1,5 +1,6 @@
-/** Name boards beside the roads into the villages, in Dari and English. Only real names: each one in valley.json has its source. */
+/** Name boards beside the roads into the villages, and street signs at the crossings of a city, in Dari and English. Only real names: each one in valley.json and city/<id>/streets.json has its source. */
 import * as THREE from 'three';
+import { here } from '../../city';
 import type { Game } from '../../core/types';
 import { divide } from '../../core/parts';
 import { middleOf, tileAt, tileKey } from './format';
@@ -16,6 +17,11 @@ interface Board {
   yaw: number;
   n: number;
 }
+/** A street sign: width, height of its plate, metres over the ground, and between two of the same street. */
+const SW = 1.3,
+  SH = 0.65,
+  SY = 2.3,
+  APART = 230;
 /** Where the boards stand: on the right of the road, a little before the first houses, seen by those who drive in. */
 function spots(g: Game, names: { x: number; z: number }[]): Board[] {
   const w = g.world,
@@ -82,6 +88,67 @@ function spots(g: Game, names: { x: number; z: number }[]): Board[] {
   });
   return out;
 }
+/** Street signs: on the right of a named street, a few steps in from a crossing, turned to those who come from there. */
+function corners(g: Game, names: string[]): Board[] {
+  const w = g.world,
+    J = w.valley!,
+    out: Board[] = [],
+    meet = new Map<number, Set<string>>(),
+    big = new Map<number, number>();
+  for (const r of J.roads)
+    for (const e of [r.a, r.b]) {
+      const l = meet.get(e);
+      l ? l.add(r.en ?? '') : meet.set(e, new Set([r.en ?? '']));
+      big.set(e, Math.max(big.get(e) ?? 0, r.w));
+    }
+  const clear = (x: number, z: number) => {
+    const t = w.light?.tiles.get(tileKey(tileAt(x), tileAt(z)));
+    if (!t) return false;
+    const h = t.houses;
+    for (let e = 0; e < h.length; e += 7) {
+      const a = x - middleOf(t.i) - h[e] / 16,
+        b = z - middleOf(t.k) - h[e + 1] / 16,
+        q = (h[e + 4] / 10000) * Math.PI * 2,
+        c = Math.cos(q),
+        s = Math.sin(q);
+      if (Math.min(Math.max(Math.abs(a * c + b * s) - h[e + 2] / 16, Math.abs(b * c - a * s) - h[e + 3] / 16), Math.max(Math.abs(a * c - b * s) - h[e + 2] / 16, Math.abs(b * c + a * s) - h[e + 3] / 16)) < 0.9) return false;
+    }
+    const r = w.nearestRoad(x, z, 24);
+    return (!r || r.dist > r.road.w / 2 + 0.5) && w.tarAt(x, z) < 0 && !w.wetAt(x, z);
+  };
+  for (const r of J.roads) {
+    const n = names.indexOf(r.en ?? '');
+    if (n < 0) continue;
+    const p = r.p,
+      m = p.length / 3;
+    for (const end of [0, 1]) {
+      if ((meet.get(end ? r.b : r.a)?.size ?? 0) < 2) continue;
+      const at = (i: number) => (end ? m - 1 - i : i) * 3,
+        from = Math.max(6, big.get(end ? r.b : r.a)! / 2 + 4);
+      let l = 0,
+        i = 1;
+      for (; i < m; i++) {
+        l += Math.hypot(p[at(i)] - p[at(i - 1)], p[at(i) + 2] - p[at(i - 1) + 2]);
+        if (l >= from) break;
+      }
+      if (i >= m || l > from + 14) continue;
+      const k = at(i),
+        o = at(i - 1),
+        dx = (p[k] - p[o]) / (Math.hypot(p[k] - p[o], p[k + 2] - p[o + 2]) || 1),
+        dz = (p[k + 2] - p[o + 2]) / (Math.hypot(p[k] - p[o], p[k + 2] - p[o + 2]) || 1);
+      if (out.some((b) => Math.hypot(b.x - p[k], b.z - p[k + 2]) < (b.n === n ? APART : 14))) continue;
+      for (const s of [1, -1]) {
+        const e = r.w / 2 + 1,
+          x = p[k] - dz * e * s,
+          z = p[k + 2] + dx * e * s;
+        if (!clear(x, z)) continue;
+        out.push({ x, y: w.heightAt(x, z), z, yaw: Math.atan2(-dx, -dz), n });
+        break;
+      }
+    }
+  }
+  return out;
+}
 function picture(names: { n: string; d: string }[]) {
   const rows = Math.ceil((names.length + 1) / COLS),
     c = document.createElement('canvas'),
@@ -107,7 +174,7 @@ function picture(names: { n: string; d: string }[]) {
       x.rect(X, Y, W, H);
       x.clip();
       x.translate(X, Y);
-      x.fillStyle = '#2a5a94';
+      x.fillStyle = here?.signs ? '#1d5f43' : '#2a5a94';
       x.fillRect(0, 0, W, H);
       x.strokeStyle = '#e9e6da';
       x.lineWidth = 5;
@@ -119,8 +186,8 @@ function picture(names: { n: string; d: string }[]) {
       fit(d, (q) => `700 ${q}px Vazirmatn, Tahoma, sans-serif`, 66);
       x.fillText(d, W / 2, 78);
       x.direction = 'ltr';
-      fit(n, (q) => `700 ${q}px "Alegreya Sans", Verdana, sans-serif`, 38);
-      x.fillText(n, W / 2, 147);
+      fit(n, (q) => `700 ${q}px "Alegreya Sans", Verdana, sans-serif`, d ? 38 : 56);
+      x.fillText(n, W / 2, d ? 147 : H / 2 + 3);
       // sun, dust and a few dents
       const g = x.createLinearGradient(0, 0, 0, H);
       g.addColorStop(0, 'rgba(226,214,190,.2)');
@@ -147,10 +214,16 @@ export function nameBoards(g: Game): THREE.Mesh | null {
   const w = g.world,
     J = w.valley;
   if (!J) return null;
-  const names = J.places
+  const town = here?.signs,
+    a0 = town ? SW : BW,
+    b0 = town ? SH : BH,
+    foot = town ? SY : FOOT;
+  const names = town
+    ? Object.entries(town).map(([n, d]) => ({ n, d, x: 0, z: 0 }))
+    : J.places
       .filter((p) => p.t.place === 'village' && p.d && w.light?.tiles.has(tileKey(tileAt(p.x), tileAt(p.z))))
       .map((p) => ({ n: p.n, d: p.d!, x: p.x, z: p.z })),
-    L = spots(g, names);
+    L = town ? corners(g, Object.keys(town)) : spots(g, names);
   if (!L.length) return null;
   const { t, rows } = picture(names),
     p: number[] = [],
@@ -176,9 +249,9 @@ export function nameBoards(g: Game): THREE.Mesh | null {
       e = 1.5 / (W * COLS),
       f = 1.5 / (H * rows),
       g4 = Array.from({ length: 4 }, () => [0.1 / COLS, 0.5 / rows]),
-      a = BW / 2,
-      y0 = FOOT,
-      y1 = FOOT + BH;
+      a = a0 / 2,
+      y0 = foot,
+      y1 = foot + b0;
     quad(
       [
         [-a, y0, 0],
@@ -202,11 +275,18 @@ export function nameBoards(g: Game): THREE.Mesh | null {
         [a, y1, -0.02],
       ],
       [0, 0, -1],
-      g4,
+      /* a street sign has its name on both sides */ town
+        ? [
+            [u + e, v + 1 / rows - f],
+            [u + 1 / COLS - e, v + 1 / rows - f],
+            [u + 1 / COLS - e, v + f],
+            [u + e, v + f],
+          ]
+        : g4,
     );
-    for (const x of [-0.62, 0.62]) {
+    for (const x of town ? [0] : [-0.62, 0.62]) {
       const r = 0.032,
-        z = -0.055;
+        z = town ? -0.01 : -0.055;
       for (const [nx, nz] of [
         [0, 1],
         [1, 0],
@@ -217,14 +297,14 @@ export function nameBoards(g: Game): THREE.Mesh | null {
           [
             [-1, -1.2],
             [1, -1.2],
-            [1, y1 - 0.06],
-            [-1, y1 - 0.06],
+            [1, town ? y0 + 0.02 : y1 - 0.06],
+            [-1, town ? y0 + 0.02 : y1 - 0.06],
           ].map(([m, y]) => [x + nx * r + nz * r * m, y, z + nz * r - nx * r * m]),
           [nx, 0, nz],
           g4,
         );
     }
-    g.physics.stream(b.x, b.z, 1.2, () => g.physics.boxDesc(b.x, b.y + 1.2, b.z, 0.75, 1.3, 0.06, b.yaw));
+    g.physics.stream(b.x, b.z, 1.2, () => g.physics.boxDesc(b.x, b.y + 1.2, b.z, town ? 0.05 : 0.75, 1.3, 0.06, b.yaw));
   });
   const G = new THREE.BufferGeometry();
   G.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
@@ -237,7 +317,8 @@ export function nameBoards(g: Game): THREE.Mesh | null {
   const m = new THREE.Mesh(G, new THREE.MeshStandardMaterial({ name: 'name_boards', map: t, roughness: 0.62, metalness: 0.08 })),
     cam = g.camera.position;
   m.name = 'name_boards';
+  m.userData.boards = L.map((b) => ({ ...b, name: names[b.n].n }));
   m.castShadow = m.receiveShadow = true;
-  g.engine.view.divide(m, (k, _g, pass) => Math.hypot(L[k].x - cam.x, L[k].z - cam.z) < (pass < 0 ? 420 : 60));
+  g.engine.view.divide(m, (k, _g, pass) => Math.hypot(L[k].x - cam.x, L[k].z - cam.z) < (pass < 0 ? (town ? 160 : 420) : 60));
   return m;
 }

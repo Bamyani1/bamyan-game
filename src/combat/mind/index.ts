@@ -1,3 +1,4 @@
+import { holy } from '../../city/holy';
 import type { Game } from '../../core/types';
 import { LEVELS, level, type Hard } from '../levels';
 import { elements } from '../elements';
@@ -305,7 +306,7 @@ export function minds(g: Game, combat?: Combat): Minds {
     see = { p: g.camera.position, d: dir };
   m = new Minds(
     {
-      ground: new Ground(g.physics, (x, z, y) => g.world.floorAt(x, z, y)),
+      ground: new Ground(g.physics, (x, z, y) => g.world.floorAt(x, z, y), undefined, (p) => holy(g, p)),
       time: () => g.time,
       wall: (a, b) => {
         const l = d.subVectors(b, a).length();

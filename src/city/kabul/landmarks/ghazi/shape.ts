@@ -178,7 +178,7 @@ function bowl(m: Mesh, p: Piece) {
     const a = cut[i],
       b = cut[i + 1];
     if (b - a < 0.6) continue;
-    quad(a, b, -0.3, D.FRONT, 0, 'pink');
+    quad(a, b, -0.3, D.FRONT, 0, 'faded');
     flat(a, b, D.FRONT, 0, t0, 'yard');
     rows(m, { at: (s, t) => pt(a + s, t), len: b - a, t0, run, n: D.ROWS, y0: D.FRONT, colour: (s) => colour(a + s), shut: [i > 0 && b - a > 8, i + 2 < cut.length && b - a > 8] });
     if (L < 2) {
@@ -228,7 +228,7 @@ function slot(m: Mesh, s: number, { P3, t0, rim, all, len }: Cut) {
     }
     g([P3(x, -0.2, rim), P3(x, -0.2, all), P3(x, under, all), P3(x, under, rim)], [rim, 0, all, 0, all, under, rim, under], 'render', 0.5);
     const f: [V, V, V, V] = [P3(Math.min(x, x + out), -0.2, 0), P3(Math.max(x, x + out), -0.2, 0), P3(Math.max(x, x + out), D.FRONT + 1.05, 0), P3(Math.min(x, x + out), D.FRONT + 1.05, 0)];
-    q4(m, f, [0, 0, c, 0, c, 2, 0, 2], 'pink');
+    q4(m, f, [0, 0, c, 0, c, 2, 0, 2], 'faded');
   }
   /* the bridge of the rim: its edge with a wall to lean on, and its underside */
   const e: [V, V, V, V] = [P3(l, under, rim), P3(r, under, rim), P3(r, D.RIM + up, rim), P3(l, D.RIM + up, rim)];
@@ -356,7 +356,7 @@ function main(m: Mesh) {
     bays = Math.round(W / 6),
     colour = (s: number): Seats => (s < W * 0.28 ? 'seatgrey' : s > W * 0.72 ? 'seatpale' : 'seatred');
   /* seen from the pitch: front wall, gangway, lower rows, wall of the passage, upper rows */
-  face(m, [u1, front], [u0, front], -0.3, D.FRONT, 'pink');
+  face(m, [u1, front], [u0, front], -0.3, D.FRONT, 'faded');
   q4(m, [[u1, D.FRONT, front], [u0, D.FRONT, front], [u0, D.FRONT, front + 1.3], [u1, D.FRONT, front + 1.3]], [0, 0, W, 0, W, 1.3, 0, 1.3], 'yard');
   rows(m, { at: pt, len: W, t0: 1.3, run, n: low, y0: D.FRONT, colour });
   const lowEnd = front + 1.3 + low * run;
@@ -713,7 +713,7 @@ function halls(m: Mesh) {
   if (m.lod < 3) for (const u of [2, 9.5, 27]) block(m, u, (G.v0 + G.v1) / 2, 2.1, 1.5, G.ridge - 0.5, G.ridge + 1.1, 'cream', { top: 'red' });
   /* the pink one in the south-east */
   const hp = rect(H.u0, H.v0, H.u1, H.v1);
-  walls(m, hp, DEEP, H.eaves, 'pink', (l, side) => {
+  walls(m, hp, DEEP, H.eaves, 'faded', (l, side) => {
     const n = side & 1 ? H.ends : H.bays;
     return Array.from({ length: n }, (_, i): Hole[] => {
       const a = ((i + 0.5) * l) / n;
@@ -724,7 +724,7 @@ function halls(m: Mesh) {
     }).flat();
   });
   hp.forEach((A, i) => piers(m, A, hp[(i + 1) % 4], i & 1 ? H.ends : H.bays, 0.6, 0.4, DEEP, H.eaves - 0.25, 'red'));
-  gables(m, H.u0, H.v0, H.u1, H.v1, H.eaves, H.ridge, 'pink', 0.5);
+  gables(m, H.u0, H.v0, H.u1, H.v1, H.eaves, H.ridge, 'faded', 0.5);
   D.VAULTS.forEach((q, i) => vault(m, q, i));
   D.SHEDS.forEach(([u0, v0, u1, v1, y, h], k) => {
     const top = y + h;

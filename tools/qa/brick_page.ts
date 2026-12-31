@@ -9,6 +9,7 @@ const SIGHTS: Record<string, () => Promise<{ BLOCKS: readonly string[]; MID: P; 
   arg: () => import('../../src/city/kabul/landmarks/arg/shape'),
   ghazi: () => import('../../src/city/kabul/landmarks/ghazi/shape'),
   hissar: () => import('../../src/city/kabul/landmarks/hissar/shape'),
+  babur: () => import('../../src/city/kabul/landmarks/babur/shape'),
   timur: () => import('../../src/city/kabul/landmarks/timur/shape'),
   asmai: () => import('../../src/city/kabul/landmarks/asmai/shape'),
 };
@@ -97,7 +98,29 @@ const steelTurn = await (async () => {
   };
   return steel({ engine: { adoptMaterial, renderer: R, uniforms: { gNight: night } }, camera: cam, scene: S, world: { blackout: false } } as never, sight.MID, q.groups, q.lamps);
 })();
-if (!steelTurn) {
+/** The real ground with its hand-laid yards round Babur's Gardens. */
+if (location.search.includes('babur')) {
+  const { unpack, inflate, sample, PAD, edgeOf } = await import('../../src/world/valley/format'),
+    { layOut } = await import('../../src/world/valley/yard'),
+    { YARDS } = await import('../../src/city/kabul/landmarks/babur/plan'),
+    d = unpack(await inflate(await fetch('/data/kabul/4_4.bin')));
+  layOut(d, YARDS);
+  const g = new THREE.PlaneGeometry(600, 480, 300, 240);
+  g.rotateX(-Math.PI / 2);
+  const p = g.attributes.position,
+    c: number[] = [];
+  for (let i = 0; i < p.count; i++) {
+    const [x, z] = [p.getX(i) + 2480, p.getZ(i) + 2350];
+    p.setXYZ(i, x, sample(d.h, x - edgeOf(4) + PAD, z - edgeOf(4) + PAD), z);
+    const q = (Math.round((z - edgeOf(4) + PAD) / 2) * 577 + Math.round((x - edgeOf(4) + PAD) / 2)) * 4;
+    c.push(...(d.A[q] > 128 ? [0.09, 0.14, 0.04] : d.A[q + 1] > 128 ? [0.3, 0.29, 0.26] : [0.27, 0.21, 0.14]));
+  }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true }));
+  m.receiveShadow = true;
+  S.add(m);
+} else if (!steelTurn) {
   const g = new THREE.PlaneGeometry(2000, 2000);
   g.rotateX(-Math.PI / 2);
   const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x8a7a62 }));
