@@ -683,7 +683,7 @@ export class Engine {
     if (m.userData.fringe) d.FRINGE = '';
     /* has waves of the wind like a plant, but does not make way for the lens */ if (m.name === 'lake') d.LAKE = '';
     if (m.userData.snow) d.SNOW = '';
-    /* the wear of a city (wear.ts): one picture more, so only where a city has it */ if (this.worn && m.userData.snow && m.userData.wear !== false) d.WEAR = '';
+    /* the wear of a city (wear.ts): one picture more, so only where a city has it */ if (this.worn && m.userData.snow && (m.userData.tracks ? m.userData.wear : m.userData.wear !== false)) d.WEAR = '';
     if (m.userData.tracks) d.TRACKS = '';
     return d;
   }

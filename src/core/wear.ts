@@ -7,7 +7,7 @@ import { picture } from './picture';
 export const WEAR_PARS = '\n#ifdef WEAR\nuniform sampler2D tWear; uniform vec4 uGWear;\n#endif\nvec4 gWearK = vec4(-1.0, -1.0, 1.0, 0.0);';
 /** Needs gWp and the engine's ground heights. uGWear: how much, and the colour of the dust there. */
 export const WEAR = /* glsl */ `
-#if defined(STANDARD) && defined(WEAR) && !defined(PLANT) && !defined(TRACKS)
+#if defined(STANDARD) && defined(WEAR) && !defined(PLANT)
  if (uGWear.x > 0.0) {
    vec3 wN = normalize((vec4(nonPerturbedNormal, 0.0) * viewMatrix).xyz), wX = dFdx(gWp), wY = dFdy(gWp), wC = material.diffuseColor, wDust = uGWear.yzw;
    float wK = uGWear.x * gWearK.z * step(0.001, gSnowK.w) * (1.0 - 0.8 * smoothstep(1.08, 1.3, wC.g / max(max(wC.r, wC.b), 0.004))) /* leaves and lawns keep their green */, wUp = smoothstep(0.6, 0.85, wN.y), wWall = 1.0 - smoothstep(0.6, 0.85, abs(wN.y)), wGlass = gWearK.w, wNear = 1.0 - smoothstep(180.0, 260.0, vViewPosition.z);
@@ -15,12 +15,12 @@ export const WEAR = /* glsl */ `
    /* along a wall and up it, or over a floor */ vec2 wU = wLies ? gWp.xz : wAx ? gWp.zy : gWp.xy, wUx = wLies ? wX.xz : wAx ? wX.zy : wX.xy, wUy = wLies ? wY.xz : wAx ? wY.zy : wY.xy;
    /* the same picture twice: fine, and wide and soft */ vec4 wA = textureGrad(tWear, wU / 9.0, wUx / 9.0, wUy / 9.0); vec2 wQ = vec2(41.0, 27.0);
    float wS = textureGrad(tWear, wU / wQ + 0.31, max(abs(wUx / wQ), vec2(0.012)), max(abs(wUy / wQ), vec2(0.012))).r, wM = smoothstep(0.34, 0.58, wS);
-   float wH = gWearK.x >= 0.0 ? gWearK.x : gGround.x > 0.0 ? max(gWp.y - texture2D(tGroundH, (gWp.xz + wN.xz * 0.7) / gGround.x + 0.5).r, 0.0) : 9.0;
    /* lighter and darker stretches, a film of grime where it is dark, a grain of spots in it */
    wC *= 1.0 + wK * (0.34 * (wS - 0.46) + 0.1 * (wA.r - 0.44) * (1.0 - wGlass));
    wC = mix(wC, wC * vec3(0.7, 0.66, 0.6) + wDust * 0.02, wK * 0.5 * wM * (0.35 + 0.65 * wA.r) * (1.0 - 0.5 * wGlass));
    float wDu = 0.0;
    if (!wLies) {
+     float wH = gWearK.x >= 0.0 ? gWearK.x : gGround.x > 0.0 ? max(gWp.y - texture2D(tGroundH, (gWp.xz + wN.xz * 0.7) / gGround.x + 0.5).r, 0.0) : 9.0;
      /* rain runs, few on a clean stretch and many on a grimy one */
      float wT = mix(0.7, 0.25, wM), wRun = smoothstep(wT, wT + 0.5, wA.g) * wWall;
      wC *= 1.0 - wK * 0.3 * wRun;
