@@ -44,16 +44,16 @@ def pure(k, a, b, rate=1, band=(900, 2600), end=.07):
 
 # name: loudness, takes; a take is a sound or several as (s, share of the level, sound). Few kinds, each of another stuff, so that they can be told apart in a fight: metal, a whistle, magazines, a radio, a shout, a war cry, fear
 T = dict(
-    # pin and lever ring alone, then he throws: his yell ends as it flies, 1.1 s after the first ring (combat/mind)
-    warn_grenade=(-12, lambda: [[(0, .8, thing('click', .05, .24)), (0, 1, ting(1.5)), (.2, 1, ting(1.2)), (.42, .85, cry('hup', 0, 1.42, r))] for r in (1.04, .98)]),
+    # pin and lever ring alone, then he throws: his grunt ends as it flies, 1.1 s after the first ring (combat/mind)
+    warn_grenade=(-12, lambda: [[(0, .8, thing('click', .05, .24)), (0, 1, ting(1.5)), (.2, 1, ting(1.2)), (.46, .8, cry('strain_a', 0, .62, r))] for r in (1, .94)]),
     # one open shout, half a second
     warn_seen=(-14, lambda: [cry('ah', .38, 1.04), cry('ah', .38, 1.04, 1.06)]),
-    # a signal whistle, short and long, low and even: somebody moves on you, round you or straight
-    warn_flank=(-14, lambda: [[(0, .9, pure('pipe', .4, .6, r)), (.32, 1, pure('pipe', .4, 1.02, r * 1.06))] for r in (.86, .8)]),
+    # a signal whistle, three short even pips, low: somebody moves on you, round you or straight. Shots break a long note into a shriek
+    warn_flank=(-14, lambda: [[(t, 1, pure('pipe', .45, .59, r, (800, 2000), .03)) for t in (0, g, 2 * g)] for r, g in ((.76, .26), (.72, .28))]),
     # a long war cry
     warn_close=(-14, lambda: [cry('war', 1.15, 2.6, end=.2), cry('war', 1.15, 2.6, .92, .2)]),
-    # fear: he starts back from the grenade or the wolf, or gives up
-    warn_run=(-15, lambda: [cry('fright', .1, .92), cry('fright', .1, .92, .92)]),
+    # fear, short and low: he starts back from the grenade or the wolf, or gives up
+    warn_run=(-15, lambda: [cry('fright', .1, .56, .88, .12), cry('fright', .1, .56, .82, .12)]),
     # magazine out, a grunt, magazine in
     warn_load=(-13, lambda: [[(0, 1, ours('mag_out', i)), (.22, .5, cry('push', a, b)), (.62, 1, ours('mag_in', i))] for i, a, b in ((0, .04, .34), (1, .74, 1.14))]),
     warn_mag=(-13, lambda: [[(0, 1, ours('mag_out', i)), (.2, .5, cry('effort', .02, .68)), (.8, 1, ours('mag_in', i)), (1.2, .8, ours('own_ak_bolt', i))] for i in (2, 3)]),
