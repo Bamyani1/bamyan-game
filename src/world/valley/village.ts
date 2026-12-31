@@ -243,7 +243,7 @@ export class Village {
     if (L.flues.length) this.g.world.flues.set(-2 - q, L.flues);
     if (L.fires.length) this.g.world.fires.set(-2 - q, L.fires);
     {
-      const { doors, doorSize, shops, halls, seats } = L,
+      const { doors, doorSize, shops, halls, seats, tables } = L,
         l: Partial<Lists> = {};
       if (doors.length) l.doors = doors;
       if (doorSize) l.doorSize = doorSize;
@@ -252,6 +252,7 @@ export class Village {
         l.shops = shops;
       }
       if (halls) l.halls = halls;
+      if (tables) l.tables = tables;
       if (seats) l.seats = seats;
       this.g.world.live.add(-2 - q, l);
     }

@@ -410,6 +410,8 @@ function lay(d: TileIn) {
   };
   if (shops.length) out.shops = shops;
   if (T.tops) out.tops = T.tops;
+  const tables = [...O.cells.values()].flatMap((C) => C.misc.filter((m) => m.t === 'tent').flatMap((m) => [m.x + X, m.y, m.z + Z, m.yaw]));
+  if (tables.length) out.tables = new Float32Array(tables);
   if (O.halls.length) out.halls = O.halls.map((H) => ({ ...H, x: H.x + X, z: H.z + Z, door: [H.door[0] + X, H.door[1], H.door[2] + Z] }));
   post(
     out,

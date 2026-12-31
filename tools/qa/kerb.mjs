@@ -1,4 +1,4 @@
-// Over the kerbs of Jada-e Maiwand and back, on foot and by car: he steps up and down with his feet on the slabs, the car crosses the middle strip and stays level. BLIND=1 node tools/qa/kerb.mjs   Needs a server (URL_BASE, default http://localhost:5199).
+// Over the kerbs of Jada-e Maiwand and back, on foot and by car, and up a hillside stair: he steps up and down with his feet on the slabs, the car crosses the middle strip and stays level. BLIND=1 node tools/qa/kerb.mjs   Needs a server (URL_BASE, default http://localhost:5199).
 import { launch } from './browser.mjs';
 const b = await launch(); let bad = 0;
 const ok = (n, v, d = '') => { if (!v) bad++; console.log(v ? 'PASS' : 'FAIL', n, JSON.stringify(d)); };
@@ -20,7 +20,8 @@ try {
     await ready(a[0], a[1], Math.atan2(c[0] - a[0], c[1] - a[1])); const r = await go(a, c, 14000), s = say(r);
     ok(n, s.left < 1.5 && s.over[1] > 0.08 && s.over[1] < 0.5 && s.floor[0] > -0.08 && s.floor[1] < 0.25, s);
   }
-  await ready(4240, 1147, 0); await p.evaluate(() => { const g = __game, yaw = Math.atan2(2, -22); g.world.clear; const c = g.vehicles.spawn('corolla', { x: 4240, z: 1147.5, yaw }); g.vehicles.enter(c); }); await p.waitForTimeout(1500);
+  { const a = [3437.2, 709.8], c = [3421, 692.5]; await ready(a[0], a[1], Math.atan2(c[0] - a[0], c[1] - a[1])); const r = await go(a, c, 20000), s = say(r); ok('up the stairs of a hill', s.left < 1.6 && s.floor[0] > -0.15 && s.floor[1] < 0.3, s); }
+  await ready(4240, 1147, 0); await p.evaluate(() => { const g = __game, yaw = Math.atan2(2, -22); const c = g.vehicles.spawn('corolla', { x: 4240, z: 1147.5, yaw }); g.vehicles.enter(c); }); await p.waitForTimeout(1500);
   const r = await go([4240, 1147], [4242, 1128], 9000), s = say(r), last = r.out.at(-1); const up = await p.evaluate(() => { const v = __game.player.vehicle, e = v?.group ?? v?.mesh ?? v?.root; return e ? 1 - 2 * (e.quaternion.x ** 2 + e.quaternion.z ** 2) : null; });
   ok('car over the middle strip', last[1] < 1136 && (up === null || up > 0.9), { ...s, last, up });
   console.log(bad ? `${bad} FAILED` : 'ALL PASS');

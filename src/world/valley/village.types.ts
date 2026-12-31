@@ -43,6 +43,7 @@ export interface LayoutOut {
   halls?: Hall[];
   seats?: Seat[];
   /** its pavements, from the middle of the tile */ tops?: Tops;
+  tables?: Float32Array;
   flues: number[];
   fires: number[];
   /** 16 x 16 cells with something in them */ occ: Uint8Array;
