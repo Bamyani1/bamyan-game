@@ -1063,6 +1063,7 @@ export class Hero implements PlayerApi {
       !this.busy &&
       !this.reach.load &&
       !this.reach.lift &&
+      !this.reach.letGo &&
       !this.reach.grab &&
       !this.over.hang &&
       !this.reach.slide &&
