@@ -33,7 +33,7 @@ def split(name: str, P: np.ndarray, tag: list[dict]) -> np.ndarray:
         for i, t in enumerate(tag[:]):
             if not isinstance(j := J.get(t["id"]), dict) or P[i] is None: continue
             P[i] = None
-            for e, q in enumerate(j.get("parts", [])): add(q["p"], f"{t['id']}/{e + 1}", t | dict(whole=t["s"], part=(q["n"], q["h"], q["t"])))
+            for e, q in enumerate(j.get("parts", [])): add(q["p"], f"{t['id']}/{q.get('as', e + 1)}", t | dict(whole=t["s"], part=(q["n"], q["h"], q["t"])))
     if (f := kinds.HERE / f"{name}_traced.json").exists():
         for q in json.loads(f.read_text())["houses"]: add(q, f"sat/{q[0]:.0f}/{q[1]:.0f}", no)
     say("houses added to the map's", len(new)); return np.array([*P, *new], object)

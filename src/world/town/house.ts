@@ -147,10 +147,11 @@ export function plan(H: House, T: Town): Plan {
     if (H.t === 'T16') {
       /* burnt brick, bare or under cement, between frames of concrete; some fronts are painted (Azizi 2016) */ const u = (H.s * 443.7) % 1,
         cement = CEMENT[Math.floor(((H.s * 87.3) % 1) * CEMENT.length)];
-      wall = u < 0.72 ? L.BRICK : L.PLASTER;
-      tint = wall === L.BRICK ? [204, 214, 208] : cement;
-      front = u < 0.42 ? L.BRICK : L.PLASTER;
-      ftint = front === L.BRICK ? tint : u < 0.86 ? cement : tone(H);
+      const brick = (H.s * 29.7) % 1 < 0.5 ? L.BUFF : L.BRICK;
+      wall = u < 0.62 ? brick : L.PLASTER;
+      tint = wall === L.BRICK ? [178, 206, 208] : wall === L.BUFF ? [236, 206, 178] : cement;
+      front = u < 0.32 ? brick : L.PLASTER;
+      ftint = front === brick ? tint : u < 0.84 ? cement : tone(H);
       win = u % 0.1 < 0.07 ? L.WINWOOD : L.WINALU;
     }
     if (dressed(H)) {
