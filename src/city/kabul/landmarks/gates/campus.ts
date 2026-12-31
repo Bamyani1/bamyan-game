@@ -1,8 +1,10 @@
-/** The south gate of Kabul University: a wall of rough stone, brick and iron bars that turns in with round corners to a concrete roof over two low iron leaves. No writing on its plate. Pure: runs in the worker. */
+/** The south gate of Kabul University: a wall of rough stone, brick and iron bars that turns in with round corners to a concrete roof over two low iron leaves, and the hedges of the avenue behind it. No writing on its plate. Pure: runs in the worker. */
 import { slab } from '../../../brick/bits';
 import { Mesh, mix, type Built, type Face, type Lod, type Skin, type V } from '../../../brick/mesh';
-import { CAMPUS, CAMPUS_WALL, campus, campusY, DEEP, MOUTH, WAY } from './plan';
-export const BLOCKS = ['west', 'east', 'gate'] as const;
+import { Bars, Faces } from '../../../steel/bars';
+import type { Group } from '../../../steel/draw';
+import { avenue, avenueY, CAMPUS, CAMPUS_WALL, campus, campusY, DEEP, HEDGE, MOUTH, SPANS, WAY } from './plan';
+export const BLOCKS = ['west', 'east', 'gate', 'avenue'] as const;
 export const MID = CAMPUS,
   GROUND = campusY(0);
 type Block = (typeof BLOCKS)[number];
@@ -95,16 +97,55 @@ function bars(m: Mesh, F: Face, a: number, b: number) {
   for (let i = 0; i < g; i++) for (const y of [2.26, 2.86]) two(mix(a, b, i / g), mix(a, b, (i + 1) / g), y - 0.02, y + 0.02, 0.018);
   if (L < 3) two(a + 0.02, a + 0.08, 2.1, 3.05, 0.03);
 }
-/** Coils of barbed wire on the bars beside the gate. */
-function wire(m: Mesh, F: Face, a: number, b: number) {
-  if (m.lod) return;
-  const at = (t: number): V => F(mix(a, b, t), 3.2 + 0.31 * Math.sin(t * (b - a) * 21), -THICK / 2 + 0.31 * Math.cos(t * (b - a) * 21)),
-    n = Math.round((b - a) * 30),
-    w = 0.007;
-  for (let i = 0; i < n; i++) {
-    const [p, q] = [at(i / n), at((i + 1) / n)];
-    for (const s of [w, -w]) m.quad([[p[0], p[1] - s, p[2]], [q[0], q[1] - s, q[2]], [q[0], q[1] + s, q[2]], [p[0], p[1] + s, p[2]]], [0, 0, 0.1, 0, 0.1, 0.01, 0, 0.01], 'zinc'); // prettier-ignore
+/** Coils of barbed wire on the bars beside the gate, drawn with the steel kit: so thin that anything else breaks up into dots. */
+export function wire(): Group {
+  const q: Group = { id: 'campus wire', bars: new Bars(), faces: new Faces(), far: 260 },
+    coil = (F: Face, a: number, b: number) => {
+      const n = Math.round((b - a) * 34),
+        at = (i: number): V => {
+          const x = mix(a, b, i / n),
+            r = 0.3 + 0.02 * Math.sin(x * 5.3);
+          return F(x, 3.2 + r * Math.sin(x * 19), -THICK / 2 + r * Math.cos(x * 19));
+        };
+      for (let i = 0; i < n; i++) {
+        const [p, e] = [at(i), at(i + 1)];
+        q.bars.bar(p, e, 0.0035, 'zinc');
+        /* a barb */ if (i % 2) q.bars.bar([p[0] - 0.012, p[1] - 0.028, p[2] + 0.012], [p[0] + 0.012, p[1] + 0.028, p[2] - 0.012], 0.0025, 'zinc');
+      }
+      q.bars.bar(F(a, 3.2, -THICK / 2), F(b, 3.2, -THICK / 2), 0.003, 'zinc');
+    };
+  for (const s of [-1, 1] as const) {
+    const F = corner(s);
+    for (let i = 0; i < 6; i++) coil(F, (i * LONG) / 6, ((i + 1) * LONG) / 6);
+    coil(straight, s < 0 ? -MOUTH - 14 : MOUTH, s < 0 ? -MOUTH : MOUTH + 14);
   }
+  return q;
+}
+/** Clipped hedges on both sides of the avenue. */
+function hedges(m: Mesh) {
+  const L = m.lod,
+    [mid, half] = HEDGE,
+    step = [3, 6, 12, 24][L];
+  for (const e of [-1, 1])
+    for (const [a, b] of SPANS) {
+      const n = Math.max(1, Math.round((b - a) / step)),
+        /* a from south to north, d away from the hedge's middle */ side =
+          (t: 1 | -1): Face =>
+          (s, y, d) => {
+            const S = s * t,
+              o = e * mid + t * (half + d - 0.06 * Math.max(0, y)),
+              p = avenue(S, o);
+            return [p[0], avenueY(S, e * mid) + y + (y > 0.5 ? 0.05 * Math.sin(S * 1.7) + 0.03 * Math.sin(S * 4.1) : 0), p[1]];
+          };
+      for (const t of [1, -1] as const) m.sheet(side(t), t > 0 ? a : -b, t > 0 ? b : -a, -0.2, 0.95, { skin: 'hedge', step: (b - a) / n, foot: 0 });
+      const [E, W] = [side(1), side(-1)];
+      for (let i = 0; i < n; i++) {
+        const [p, q] = [mix(a, b, i / n), mix(a, b, (i + 1) / n)];
+        m.quad([E(p, 0.95, 0), E(q, 0.95, 0), W(-q, 0.95, 0), W(-p, 0.95, 0)], [0, p, 0, q, 0.9, q, 0.9, p], 'hedge');
+      }
+      m.quad([W(-a, -0.2, 0), E(a, -0.2, 0), E(a, 0.95, 0), W(-a, 0.95, 0)], [0, 0, 0.9, 0, 0.9, 1.1, 0, 1.1], 'hedge', 0.8);
+      m.quad([E(b, -0.2, 0), W(-b, -0.2, 0), W(-b, 0.95, 0), E(b, 0.95, 0)], [0, 0, 0.9, 0, 0.9, 1.1, 0, 1.1], 'hedge', 0.8);
+    }
 }
 function flank(m: Mesh, s: 1 | -1) {
   const n = Math.round((CAMPUS_WALL - MOUTH) / 4.2),
@@ -125,8 +166,6 @@ function flank(m: Mesh, s: 1 | -1) {
         ? [c(0.04, -0.6), c(-THICK - 0.04, -0.6), c(-THICK - 0.04, 2.1), c(0.04, 2.1)]
         : [c(-THICK - 0.04, -0.6), c(0.04, -0.6), c(0.04, 2.1), c(-THICK - 0.04, 2.1)];
   m.quad(q, [0, 0, 0.5, 0, 0.5, 2.7, 0, 2.7], 'brown');
-  wire(m, F, 0, LONG);
-  wire(m, straight, s < 0 ? -MOUTH - 14 : MOUTH, s < 0 ? -MOUTH : MOUTH + 14);
 }
 /** The roof on its posts and the two leaves, both open. */
 function gate(m: Mesh) {
@@ -190,6 +229,7 @@ function gate(m: Mesh) {
 export function build(b: Block, lod: Lod): Built {
   const m = new Mesh(lod, MID);
   if (b === 'gate') gate(m);
+  else if (b === 'avenue') hedges(m);
   else flank(m, b === 'west' ? -1 : 1);
   return m.data();
 }

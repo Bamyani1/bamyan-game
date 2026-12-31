@@ -386,6 +386,7 @@ async function drive(m: Run) {
     /* he goes to another one first: that is his goal now */ if (l[0] !== i && a.near(l[0]) < a.near(i) - 12) i = l[0];
     const n = a.left(i),
       k = `${i}/${n}/${a.rest}`;
+    m.tip = a.rounded ? LOST.runners : LOST.fight;
     if (k !== was) {
       if (was[0] !== k[0]) a.mark('goal', i, DO.truck(i + 1));
       was = k;

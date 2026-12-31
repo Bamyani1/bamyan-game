@@ -740,7 +740,7 @@ export class Day {
       }
     if (shared.engaged || this.quiet() || this.mood?.hush() || P.state !== 'foot' || g.ui.blocking || this.amb.talks.next) return;
     // somebody the player passes speaks first
-    if (this.said <= 0)
+    if (this.said <= 0 && !g.audio.lone?.())
       for (const s of near) {
         const q = s.p,
           d = q.position.distanceTo(p);
