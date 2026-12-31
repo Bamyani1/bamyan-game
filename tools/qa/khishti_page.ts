@@ -1,13 +1,16 @@
-/** The mosque of Pul-e Khishti without the game, for quick pictures: tools/qa/khishti.mjs. */
+/** The mosques of Pul-e Khishti and Id Gah without the game, for quick pictures: tools/qa/khishti.mjs. */
 import * as THREE from 'three';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { noisePicture } from '../../src/core/noise';
+import * as I from '../../src/city/kabul/landmarks/idgah/art';
+import * as idgah from '../../src/city/kabul/landmarks/idgah/shape';
 import { paint } from '../../src/city/kabul/landmarks/khishti/art';
 import { look } from '../../src/city/kabul/landmarks/khishti/look';
 import type { Lod } from '../../src/city/kabul/landmarks/khishti/mesh';
 import { pineMaterial, pineShape } from '../../src/city/pine';
 import { court, mosque } from '../../src/city/kabul/landmarks/khishti/shape';
-const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }),
+const ID = location.search.includes('idgah'),
+  R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }),
   S = new THREE.Scene(),
   cam = new THREE.PerspectiveCamera(50, 1, 0.3, 5000),
   sun = new THREE.DirectionalLight(0xfff1dc, 4.2),
@@ -22,15 +25,16 @@ U.turbidity.value = 3;
 U.rayleigh.value = 1.2;
 sun.castShadow = true;
 sun.shadow.mapSize.set(4096, 4096);
-Object.assign(sun.shadow.camera, { left: -90, right: 90, top: 90, bottom: -90, far: 500 });
+Object.assign(sun.shadow.camera, ID ? { left: -160, right: 160, top: 160, bottom: -160, far: 500 } : { left: -90, right: 90, top: 90, bottom: -90, far: 500 });
 sun.shadow.normalBias = 0.06;
 sun.shadow.bias = -0.0004;
 sun.target.position.set(20, 0, 25);
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x8a7a62 }));
-floor.position.y = -0.7;
+floor.position.y = ID ? -1.05 : -0.7;
 floor.receiveShadow = true;
 S.add(sun, sun.target, sky, floor);
-const mat = look(await paint()),
+const parts = ID ? [idgah.mosque, idgah.park] : [mosque, court],
+  mat = ID ? look(await paint(I.PAINT), I.KIT) : look(await paint()),
   shader = mat.onBeforeCompile,
   P = new THREE.PMREMGenerator(R),
   have = new Map<Lod, THREE.Group>();
@@ -42,7 +46,7 @@ function group(l: Lod) {
   let g = have.get(l);
   if (g) return g;
   g = new THREE.Group();
-  for (const f of [mosque, court]) {
+  for (const f of parts) {
     const t = performance.now(),
       m = new THREE.Mesh(f(l).geometry(), mat);
     m.castShadow = m.receiveShadow = true;
@@ -90,6 +94,7 @@ function group(l: Lod) {
   for (let i = 0; i < 6; i++) {
     const t = new THREE.Mesh(pineShape((i % 3) + 1, i < 3), m);
     t.position.set(110, -0.7, 0 + i * 9);
+    if (ID) break;
     t.castShadow = t.receiveShadow = true;
     S.add(t);
     if (i % 3 === 0) console.info('pine', t.geometry.index!.count / 3);

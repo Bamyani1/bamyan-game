@@ -1,6 +1,7 @@
 /** Places somebody builds by hand in a city of tiles (city/<id>/byhand.ts): inside their outlines the map's own houses, walls, trees, poles and lamps are left out, near and far. Pure: workers use it too. */
 import { edgeOf, middleOf, N, PAD, STEP, TILE, type TileData, type ValleyJson } from './format';
 import type { Light } from './light';
+import type { Sarai } from '../../city/types';
 export interface ByHand {
   id: string;
   /** outline as x, z pairs in the city's metres */ p: number[];
@@ -8,6 +9,7 @@ export interface ByHand {
   /** nothing is cleared but the fields that the map draws on this ground by mistake */ wild?: boolean;
   /** height of its ground in the city's metres, even all over; outside, over `soft` metres (4), it goes back to the ground of the map */ level?: number;
   soft?: number;
+  /** what grows on its ground instead of the map's fields: a KIND of world/plots.ts, 0 for bare earth; later places win */ grow?: number;
   /** so many metres outside the map's trees go too: its canopy map also saw the crowns of the trees that stand in here */ trees?: number;
   /** vehicles left there: x, z, heading, kind */ cars?: [number, number, number, string][];
 }
@@ -116,28 +118,55 @@ function even(d: TileData, o: ByHand) {
       if (w > 0) d.h[q] += (y - d.h[q]) * w * w * (3 - 2 * w);
     }
 }
+/** The ground in a roofed market, a hand below its floor. */
+export const digOf = ({ at: [x, z], dir: [a, b], dig: [u0, d0, u1, d1], y }: Sarai) => ({
+  p: [u0, d0, u1, d0, u1, d1, u0, d1].flatMap((u, q, l) => (q & 1 ? [] : [x + a * u + b * l[q + 1], z + b * u - a * l[q + 1]])),
+  level: y - 0.3,
+});
+/** Takes the ground down to the level, never up. */
+function dig(d: TileData, p: number[], level: number) {
+  const x0 = middleOf(d.i) - TILE / 2 - PAD,
+    z0 = middleOf(d.k) - TILE / 2 - PAD,
+    box = [0, 1].flatMap((q) => {
+      const v = p.filter((_, e) => (e & 1) === q),
+        o = q ? z0 : x0;
+      return [Math.max(0, Math.floor((Math.min(...v) - o) / STEP)), Math.min(N - 1, Math.ceil((Math.max(...v) - o) / STEP))];
+    });
+  for (let k = box[2]; k <= box[3]; k++)
+    for (let i = box[0]; i <= box[1]; i++) if (inside(p, x0 + i * STEP, z0 + k * STEP)) d.h[k * N + i] = Math.min(d.h[k * N + i], level);
+}
+/** Lawn (a KIND of plots.ts) or bare earth (0) instead of the map's fields; weeds keep off ground that counts as `built`. */
+function sow(d: TileData, p: number[], kind: number, built: boolean) {
+  const x0 = edgeOf(d.i) - PAD,
+    z0 = edgeOf(d.k) - PAD,
+    span = (o: number, c: number) => {
+      const v = p.filter((_, q) => (q & 1) === c);
+      return [Math.max(0, Math.ceil((Math.min(...v) - o) / STEP)), Math.min(N - 1, Math.floor((Math.max(...v) - o) / STEP))];
+    },
+    [a0, a1] = span(x0, 0),
+    [b0, b1] = span(z0, 1);
+  for (let b = b0; b <= b1; b++)
+    for (let a = a0; a <= a1; a++) {
+      if (!inside(p, x0 + a * STEP, z0 + b * STEP)) continue;
+      const q = (b * N + a) * 4;
+      d.A[q] = kind ? 255 : 0;
+      d.E[q] = (kind > 4 ? 3 : kind) * 40;
+      d.E[q + 1] = 255;
+      if (built) d.E[q + 2] = 255;
+      d.P[q] = kind << 4;
+      d.P[q + 1] = 0;
+      d.P[q + 2] = kind && 128;
+    }
+}
 /** A tile as it was read. */
-export function clearTile(d: TileData, L: ByHand[] | undefined, wild?: ByHand[]) {
-  for (const { p } of wild ?? []) {
-    const x0 = edgeOf(d.i) - PAD,
-      z0 = edgeOf(d.k) - PAD,
-      span = (o: number, c: number) => {
-        const v = p.filter((_, q) => (q & 1) === c);
-        return [Math.max(0, Math.ceil((Math.min(...v) - o) / STEP)), Math.min(N - 1, Math.floor((Math.max(...v) - o) / STEP))];
-      },
-      [a0, a1] = span(x0, 0),
-      [b0, b1] = span(z0, 1);
-    for (let b = b0; b <= b1; b++)
-      for (let a = a0; a <= a1; a++) {
-        if (!inside(p, x0 + a * STEP, z0 + b * STEP)) continue;
-        const q = (b * N + a) * 4;
-        d.A[q] = d.E[q] = 0;
-        d.E[q + 1] = 255;
-        d.P.fill(0, q, q + 3);
-      }
-  }
+export function clearTile(d: TileData, L: ByHand[] | undefined, wild?: ByHand[], digs?: ValleyJson['digs']) {
+  for (const { p } of wild ?? []) sow(d, p, 0, false);
+  for (const o of digs ?? []) dig(d, o.p, o.level);
   if (!L) return;
-  for (const o of L) if (o.level !== undefined) even(d, o);
+  for (const o of L) {
+    if (o.level !== undefined) even(d, o);
+    if (o.grow !== undefined) sow(d, o.p, o.grow, !o.grow);
+  }
   const free = (b: TileData['own'][number]) => share(L, b.p) < MOST;
   d.own = d.own.filter(free);
   d.near = d.near.filter(free);

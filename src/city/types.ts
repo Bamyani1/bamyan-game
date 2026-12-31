@@ -75,6 +75,22 @@ export interface City {
   ][];
   /** outlines (x, z pairs in its metres) of quarters where photos show every house in pale render */ pale?: number[][];
   /** outlines of its hand-built places: the map's own houses are left out there */ byhand?: ByHand[];
+  /** roofed markets one can walk through, inside houses of the map: see world/town/street/sarai.ts */ sarais?: Sarai[];
+  /** roads that stalls fill and no car takes, by their ends: x, z, x, z */ bazaars?: [number, number, number, number][];
   /** its grounds laid out by hand: paving, lawns, trees */ yards?: Yard[];
   /** main roads closed at the edge */ edges: { id: string; x: number; z: number }[];
+}
+/** A roofed market in the ground floor of a house of the map. Its lanes and doors are measured from the left end of the front, as one looks at it: metres along the front, metres into the house. */
+export interface Sarai {
+  id: string;
+  /** left end of the front, x and z in the city's metres, and the way along it */ at: [number, number];
+  dir: [number, number];
+  /** height of its floor in the city's metres, and of its ceiling over that */ y: number;
+  h: number;
+  /** lanes from corner to corner; stalls line them, the first ones first */ lanes: [u0: number, d0: number, u1: number, d1: number][];
+  /** ways in: from, to along the front, and whether they lie at the back */ ways: [number, number, boolean?][];
+  /** a stair to the closed floor above, off a lane: corner to corner, going up inwards */ stair?: [number, number, number, number];
+  /** no stalls nearer to the front than this: the shops of the street are there */ from: number;
+  /** what the stalls sell (LOOKS in sarai_draw.ts) and how many of them */ goods: Record<string, number>;
+  /** the ground of the map is taken down in here so that it does not come through the floor: corner to corner */ dig: [number, number, number, number];
 }

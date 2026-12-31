@@ -17,6 +17,7 @@ import { METALS } from '../yards/palette';
 import { board, goods, letters, openOf, pairOf, plain, topOf } from './board';
 import { dressed, lookOf } from './facade';
 import { KINDS } from './kinds';
+import { stall } from './sarai';
 const ALU: RGB[] = [
     [196, 198, 196],
     [92, 80, 66],
@@ -173,6 +174,7 @@ function gate(m: MB, u: Unit, oh: number, D: number, r: Rnd, lod: number) {
 }
 /** Shop front, board and what stands before it. */
 export function cityUnit(m: MB, u: Unit, T: Town, lod: number) {
+  if (u.inside) return stall(m, u, lod);
   const b = u.biz!,
     K2 = KINDS[b.kind],
     w = u.w,

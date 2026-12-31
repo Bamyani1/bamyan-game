@@ -1,6 +1,8 @@
 /** Outlines of Kabul's hand-built places, in the city's metres: the map's own houses, walls, trees, poles and lamps are left out inside them (world/valley/byhand.ts). */
+import { KIND } from '../../world/plots';
 import type { ByHand } from '../../world/valley/byhand';
 import { ARG } from './landmarks/arg/plan';
+import * as IDGAH from './landmarks/idgah/plan';
 import { HISSAR } from './landmarks/hissar/plan';
 import { ASMAI } from './landmarks/asmai/plan';
 import { AT, COURT, FRONT, HALL, toWorld } from './landmarks/khishti/plan';
@@ -19,4 +21,24 @@ const HALL_OF_IT: ByHand = {
 };
 /** The palace grounds and the offices round them: white, cream and light grey on the photos of 2013 from the clock tower's side. */
 export const PALE = [[4085, -250, 4330, -290, 4700, -110, 4700, 330, 4420, 330, 4085, 150]];
-export const BYHAND: ByHand[] = [...ARG, ...SHAMSHIRA, KHISHTI, HALL_OF_IT, ...ASMAI, ...HISSAR];
+/** Id Gah: its park as one even lawn, bare earth under terrace, drive and paved squares, then the house itself */
+const { PARK, TERRACE, DRIVE, END, FROM, NOTCH, SQUARES, SQUARE, ACROSS, ALONG, NARROW, box } = IDGAH;
+const ID_GAH: ByHand[] = [
+  {
+    id: 'idgah park',
+    p: [[-6, -118.5], [-6, 118.5], [13.5, 118.5], [13.5, PARK.z1], [PARK.far(PARK.z1), PARK.z1], [PARK.far(PARK.z0), PARK.z0], [13.5, PARK.z0], [13.5, -118.5]].flatMap(([x, z]) => IDGAH.toWorld(x, z)),
+    walk: true,
+    level: IDGAH.AT.y + IDGAH.LAWN,
+    soft: 1.7,
+    grow: KIND.lawn,
+  },
+  ...[
+    box(-6, 14.3, -TERRACE.z, TERRACE.z),
+    box(12, 21, -13.5, 13.5),
+    box(12, PARK.far(0), -DRIVE.z, DRIVE.z),
+    ...SQUARES.map(([x, z]) => box(x - SQUARE.x, x + SQUARE.x, z - SQUARE.z, z + SQUARE.z)),
+    ...[-1, 1].flatMap((s) => [...ACROSS.map(([z, t]) => box(13, PARK.far(s * z), s * z - t, s * z + t)), ...ALONG.map(([x, a, b]) => box(x - NARROW, x + NARROW, Math.min(s * a, s * b), Math.max(s * a, s * b)))]),
+  ].map((p, i) => ({ id: `idgah bare ${i}`, p, walk: true, grow: 0 })),
+  { id: 'idgah', p: [[-15.5, -END - 0.7], [NOTCH, -END - 0.7], [NOTCH, -IDGAH.FRONT - 0.7], [0.6, -IDGAH.FRONT - 0.7], [0.6, -FROM], [1.7, -FROM], [3.2, -8], [3.2, 8], [1.7, FROM], [0.6, FROM], [0.6, IDGAH.FRONT + 0.7], [NOTCH, IDGAH.FRONT + 0.7], [NOTCH, END + 0.7], [-15.5, END + 0.7]].flatMap(([x, z]) => IDGAH.toWorld(x, z)) },
+];
+export const BYHAND: ByHand[] = [...ARG, ...SHAMSHIRA, KHISHTI, HALL_OF_IT, ...ASMAI, ...HISSAR, ...ID_GAH];
