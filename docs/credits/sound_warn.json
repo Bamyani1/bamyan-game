@@ -1,19 +1,27 @@
 [
  {
   "what": "audio/warn_back.m4a",
-  "title": "R28-33-Man Long and Short Yells",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Voices_Men_2",
-  "licence": "CC0 1.0",
-  "changes": "cut out, filtered, two or three pitches, loudness matched"
+  "title": "I need to fall back at once!",
+  "author": "theuncertainman",
+  "link": "https://freesound.org/s/397302/",
+  "licence": "CC BY 4.0",
+  "changes": "cut out, filtered, compressed, some at two or three pitches, loudness matched"
  },
  {
   "what": "audio/warn_close.m4a",
-  "title": "R24-03-Several Men Shouting Individually",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Voices_Men_2",
-  "licence": "CC0 1.0",
-  "changes": "cut out, filtered, two or three pitches, loudness matched"
+  "title": "Charge! - (Version 1) British Warrior",
+  "author": "theuncertainman",
+  "link": "https://freesound.org/s/458067/",
+  "licence": "CC BY 4.0",
+  "changes": "cut out, filtered, compressed, some at two or three pitches, loudness matched"
+ },
+ {
+  "what": "audio/warn_close.m4a",
+  "title": "Charge! - (Version 2) British Warrior",
+  "author": "theuncertainman",
+  "link": "https://freesound.org/s/458068/",
+  "licence": "CC BY 4.0",
+  "changes": "cut out, filtered, compressed, some at two or three pitches, loudness matched"
  },
  {
   "what": "audio/warn_covers.m4a",
@@ -21,15 +29,31 @@
   "author": "TyrantTim",
   "link": "https://freesound.org/s/814225/",
   "licence": "CC0 1.0",
-  "changes": "cut out, filtered, two or three pitches, loudness matched"
+  "changes": "cut out, filtered, compressed, some at two or three pitches, loudness matched"
  },
  {
   "what": "audio/warn_flank.m4a",
-  "title": "loudwhistle.wav",
-  "author": "erihamster",
-  "link": "https://freesound.org/s/126669/",
-  "licence": "CC0 1.0",
-  "changes": "cut out, filtered, two or three pitches, loudness matched"
+  "title": "Go Go Go - (Version 1) Northern British Soldier",
+  "author": "theuncertainman",
+  "link": "https://freesound.org/s/402642/",
+  "licence": "CC BY 4.0",
+  "changes": "cut out, filtered, compressed, some at two or three pitches, loudness matched"
+ },
+ {
+  "what": "audio/warn_flank.m4a",
+  "title": "Go Go Go - (Version 2) Northern British Soldier",
+  "author": "theuncertainman",
+  "link": "https://freesound.org/s/402643/",
+  "licence": "CC BY 4.0",
+  "changes": "cut out, filtered, compressed, some at two or three pitches, loudness matched"
+ },
+ {
+  "what": "audio/warn_flank.m4a",
+  "title": "Go Go Go - (Version 3) Northern British Soldier",
+  "author": "theuncertainman",
+  "link": "https://freesound.org/s/402644/",
+  "licence": "CC BY 4.0",
+  "changes": "cut out, filtered, compressed, some at two or three pitches, loudness matched"
  },
  {
   "what": "audio/warn_grenade.m4a",
@@ -37,7 +61,7 @@
   "author": "qubodup",
   "link": "https://freesound.org/s/855894/",
   "licence": "CC0 1.0",
-  "changes": "cut out, filtered, two or three pitches, loudness matched"
+  "changes": "cut out, filtered, compressed, some at two or three pitches, loudness matched"
  },
  {
   "what": "audio/warn_help.m4a",
@@ -45,15 +69,15 @@
   "author": "TyrantTim",
   "link": "https://freesound.org/s/814233/",
   "licence": "CC0 1.0",
-  "changes": "cut out, filtered, two or three pitches, loudness matched"
+  "changes": "cut out, filtered, compressed, some at two or three pitches, loudness matched"
  },
  {
   "what": "audio/warn_hold.m4a",
-  "title": "R21-25-Man Yells Hold Up",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Voices_Men_1",
-  "licence": "CC0 1.0",
-  "changes": "cut out, filtered, two or three pitches, loudness matched"
+  "title": "Hold the line! - British Warrior",
+  "author": "theuncertainman",
+  "link": "https://freesound.org/s/458069/",
+  "licence": "CC BY 4.0",
+  "changes": "cut out, filtered, compressed, some at two or three pitches, loudness matched"
  },
  {
   "what": "audio/warn_load.m4a",
@@ -61,7 +85,7 @@
   "author": "TyrantTim",
   "link": "https://freesound.org/s/800861/",
   "licence": "CC0 1.0",
-  "changes": "cut out, filtered, two or three pitches, loudness matched"
+  "changes": "cut out, filtered, compressed, some at two or three pitches, loudness matched"
  },
  {
   "what": "audio/warn_mag.m4a",
@@ -69,7 +93,7 @@
   "author": "TyrantTim",
   "link": "https://freesound.org/s/814236/",
   "licence": "CC0 1.0",
-  "changes": "cut out, filtered, two or three pitches, loudness matched"
+  "changes": "cut out, filtered, compressed, some at two or three pitches, loudness matched"
  },
  {
   "what": "audio/warn_near.m4a",
@@ -77,7 +101,7 @@
   "author": "TyrantTim",
   "link": "https://freesound.org/s/814223/",
   "licence": "CC0 1.0",
-  "changes": "cut out, filtered, two or three pitches, loudness matched"
+  "changes": "cut out, filtered, compressed, some at two or three pitches, loudness matched"
  },
  {
   "what": "audio/warn_quit.m4a",
@@ -85,7 +109,7 @@
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
   "link": "https://archive.org/details/Red_Library_Voices_Men_1",
   "licence": "CC0 1.0",
-  "changes": "cut out, filtered, two or three pitches, loudness matched"
+  "changes": "cut out, filtered, compressed, some at two or three pitches, loudness matched"
  },
  {
   "what": "audio/warn_run.m4a",
@@ -93,7 +117,7 @@
   "author": "TyrantTim",
   "link": "https://freesound.org/s/800514/",
   "licence": "CC0 1.0",
-  "changes": "cut out, filtered, two or three pitches, loudness matched"
+  "changes": "cut out, filtered, compressed, some at two or three pitches, loudness matched"
  },
  {
   "what": "audio/warn_run.m4a",
@@ -101,7 +125,7 @@
   "author": "TyrantTim",
   "link": "https://freesound.org/s/814226/",
   "licence": "CC0 1.0",
-  "changes": "cut out, filtered, two or three pitches, loudness matched"
+  "changes": "cut out, filtered, compressed, some at two or three pitches, loudness matched"
  },
  {
   "what": "audio/warn_search.m4a",
@@ -109,7 +133,7 @@
   "author": "miguelab1998",
   "link": "https://freesound.org/s/408593/",
   "licence": "CC0 1.0",
-  "changes": "cut out, filtered, two or three pitches, loudness matched"
+  "changes": "cut out, filtered, compressed, some at two or three pitches, loudness matched"
  },
  {
   "what": "audio/warn_search.m4a",
@@ -117,7 +141,7 @@
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
   "link": "https://archive.org/details/Red_Library_Voices_Men_1",
   "licence": "CC0 1.0",
-  "changes": "cut out, filtered, two or three pitches, loudness matched"
+  "changes": "cut out, filtered, compressed, some at two or three pitches, loudness matched"
  },
  {
   "what": "audio/warn_search.m4a",
@@ -125,14 +149,14 @@
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
   "link": "https://archive.org/details/Red_Library_Voices_Men_1",
   "licence": "CC0 1.0",
-  "changes": "cut out, filtered, two or three pitches, loudness matched"
+  "changes": "cut out, filtered, compressed, some at two or three pitches, loudness matched"
  },
  {
   "what": "audio/warn_seen.m4a",
-  "title": "Voice_Man_hey_calling_far_away_shout.wav",
-  "author": "ValentinPetiteau",
-  "link": "https://freesound.org/s/557375/",
-  "licence": "CC0 1.0",
-  "changes": "cut out, filtered, two or three pitches, loudness matched"
+  "title": "Enemy Spotted!/Over There! Voice Lines (Mixed)",
+  "author": "EvanBoyerman",
+  "link": "https://freesound.org/s/376638/",
+  "licence": "CC BY 3.0",
+  "changes": "cut out, filtered, compressed, some at two or three pitches, loudness matched"
  }
 ]
