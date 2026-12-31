@@ -374,6 +374,12 @@ async function drive(m: Run) {
   m.teach('low', TEACH.low, { when: () => calm() && a.near(i) < 60 && !P.crouching && walls(m).some((w) => flat(w, P.position) < 3), done: () => P.crouching });
   m.teach('shoot', TEACH.shoot, { when: () => calm() && a.near(i) < 62, done: () => a.rifle.shots > shots });
   m.teach('load', TEACH.load, { when: () => a.rifle.clip < 2 && a.rifle.spare > 0 && a.rifle.loading < 0, done: () => a.rifle.loading >= 0 });
+  m.near(
+    'men',
+    () => a.left(i),
+    ['Truck free'],
+    () => a.all(i),
+  );
   await m.until(() => {
     const l = held();
     if (l.length < n0) return true;
@@ -583,6 +589,7 @@ const FAMILIES: TaleMission = {
           nudge: hint(m, NUDGE.gun),
           left: () => (flat(p, g.player.position) > 70 ? 1e3 + flat(p, g.player.position) : d.a.gun!.car.health),
         });
+        m.near('truck', () => (K.gun ? 0 : (d.a.gun?.car.health ?? 0)), undefined, d.a.gun!.car.maxHealth);
         g.ui.unmark('guntruck');
         m.mark('goal', () => d.a.gun!.car.position, 'objective', DO.gun);
         await m.until(() => !!K.gun);
@@ -620,6 +627,7 @@ const FAMILIES: TaleMission = {
               .map((i) => F.back(i, 4))
               .sort((a, b) => flat(a, P.position) - flat(b, P.position))[0],
           door = () => F.doors.flat().sort((a, b) => flat(a, P.position) - flat(b, P.position))[0];
+        m.near('sacks', () => TOTAL - F.home, undefined, TOTAL);
         await m.until((dt) => {
           t += dt;
           if (mine && !F.mine) {

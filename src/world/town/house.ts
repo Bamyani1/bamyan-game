@@ -4,7 +4,7 @@ import { BURNT, EARTH, FRAMES, METALS, PAINT } from './yards/palette';
 export { EARTH, FRAMES, METALS, PAINT } from './yards/palette';
 import { CURTAIN, DOORC, gallery, isMud, look, parts, settle, towers } from './yards/shape';
 import { domes, outline, rooms } from './yards/dome';
-import { dress, flight, floorsOf, isTall, tone } from './yards/hotel';
+import { dress, flight, floorsOf, isTall, sparse, tone } from './yards/hotel';
 import { inside, interior, openDoor, openWindow } from './yards/rooms';
 import { here } from '../../city';
 import { gateSize, inPoly, type Gate, type House, type Town, type Wall } from './layout';
@@ -31,6 +31,7 @@ interface Edge {
   t1: number;
   ops: Op[];
   g: number;
+  /** windows side by side, where the wall has room for all */ bays?: number;
 }
 export interface Plan {
   edges: Edge[];
@@ -200,6 +201,7 @@ export function plan(H: House, T: Town): Plan {
     const dens = f || same || H.sign || (!mud && H.h > 5.8) ? 1 : mud ? 0.28 : 0.7;
     const cnt = Math.max(1, Math.floor((e.l - 0.9) / bay)),
       st = e.l / cnt;
+    e.bays = cnt;
     const di = f ? (cnt > 2 ? 1 + ((r() * (cnt - 2)) | 0) : cnt > 1 ? 1 : 0) : -1;
     const shop = H.k === 'shop' && f;
     if (row) {
@@ -766,6 +768,8 @@ function shell(m: MB, H: House, T: Town, lod: number) {
   const K = look(H),
     foot = !P.mud || K.base === null ? H.lo : Math.max(H.lo, Math.min(top - 1.2, H.y + K.base)),
     corners = cornersOf(H, T, E);
+  const flat = sparse() && !P.mud,
+    n = isTall(H) ? floorsOf(H) : 0;
   if (lod === 2) {
     m.world();
     for (const e of E) {
@@ -773,9 +777,20 @@ function shell(m: MB, H: House, T: Town, lod: number) {
       const f = e === E[P.fe];
       m.mat(f ? P.front : P.wall, f ? P.ftint : P.tint).weather(e.g, top);
       m.frame(e.x, 0, e.z, e.ax, e.az);
-      const k = 1 / TILE[m.layer];
-      m.quad(0, H.lo, 0, e.l, H.lo, 0, e.l, top, 0, 0, top, 0, 0, H.lo * k, e.l * k, top * k);
-      if (!P.mud && H.h > 5.8) {
+      const k = 1 / TILE[m.layer],
+        fh = H.h / n,
+        /* rows of windows as a picture on the wall */ first = (o: Op) => o.y0 < H.y + fh,
+        W = flat && n ? e.ops.filter((o) => o.t === 'w' && !o.hole) : [],
+        f0 = W.filter(first).length * 2 > e.bays! ? 0 : 1,
+        rows = W.length > 3 && W.length * 2 > e.bays! * (n - f0) && P.wall === L.PLASTER,
+        y0 = rows ? H.y + fh * f0 : top;
+      if (y0 > H.lo) m.quad(0, H.lo, 0, e.l, H.lo, 0, e.l, y0, 0, 0, y0, 0, 0, H.lo * k, e.l * k, y0 * k);
+      if (rows) {
+        m.mat(L.FACADE, f ? P.ftint : P.tint).quad(0, y0, 0, e.l, y0, 0, e.l, top, 0, 0, top, 0, 0, 0, e.bays!, n - f0);
+        m.cast = 0;
+        for (const o of e.ops) if (o.t !== 'w' || (f0 && first(o))) fill(m, o, P, -0.06, 1);
+        m.cast = 2;
+      } else if (!P.mud && H.h > 5.8) {
         m.cast = 0;
         for (const o of e.ops) fill(m, o, P, -0.06, 1);
         m.cast = 2;
@@ -813,9 +828,11 @@ function shell(m: MB, H: House, T: Town, lod: number) {
         ops = e.ops.filter((o) => o.t !== 'o');
       if (P.mud && ops.length) cutWall(m, e.l, H.lo, top, ops);
       else if (P.mud) m.quad(0, H.lo, 0, e.l, H.lo, 0, e.l, top, 0, 0, top, 0, 0, H.lo * k, e.l * k, top * k);
-      else wallGrid(m, e.l, H.lo, top, e.ops, 1e3, 1e3, () => 0);
+      else if (!flat) wallGrid(m, e.l, H.lo, top, e.ops, 1e3, 1e3, () => 0);
+      else if (e.ops.some((o) => o.t === 'o')) wallGrid(m, e.l, H.lo, top, e.ops.filter((o) => o.t === 'o'), 1e3, 1e3, () => 0);
+      else m.quad(0, H.lo, 0, e.l, H.lo, 0, e.l, top, 0, 0, top, 0, 0, H.lo * k, e.l * k, top * k);
       m.cast = 0;
-      for (const o of e.ops) fill(m, o, P, P.mud ? 0 : 0.02, 1, 0, P.mud ? 2 : 0);
+      for (const o of e.ops) fill(m, o, P, P.mud ? 0 : flat ? -0.04 : 0.02, 1, 0, P.mud ? 2 : 0);
       /* mud: flush in its hole, a gap would let light through */ if (P.mud && foot > H.lo + 0.4 && foot > e.g) stoneBand(m, e, H.lo, foot);
       if (!P.mud && H.y - H.lo > 2.6) {
         m.mat(L.STONE).tq(-0.2, H.lo, 0.45, e.l + 0.2, H.lo, 0.45, e.l + 0.2, H.y - 0.05, 0.3, -0.2, H.y - 0.05, 0.3);
@@ -830,7 +847,7 @@ function shell(m: MB, H: House, T: Town, lod: number) {
     }
     m.cast = 2;
     m.mat(L.ROOF, P.tint, K.eave === 3 ? 0.8 : 1);
-    roof(m, P, top + 0.01, K.eave === 1 && P.mud ? 0 : 0.35);
+    roof(m, P, top + (sparse() ? 0.12 : 0.01) /* seen from a mountain two roofs 3 cm apart break into stripes */, K.eave === 1 && P.mud ? 0 : 0.35);
     if (H.k === 'mosque') mosque(m, H, 1);
     else if (hipped(H)) hip(m, H, P, 1);
     else {
@@ -1798,7 +1815,8 @@ function frameBuilding(m: MB, H: House, P: Plan, lod: number) {
   const nu = Math.max(2, Math.round((u1 - u0) / 4)),
     nv = Math.max(2, Math.round((v1 - v0) / 4)),
     fl = Math.max(1, Math.round(H.h / 3.2)),
-    r = rng(H.s);
+    r = rng(H.s),
+    /* columns inside and the thickness of the bricks are not seen from afar */ spare = lod > 0 && sparse();
   m.mat(L.CONCRETE).weather(H.y, 1e9);
   for (let s = 0; s <= fl; s++) {
     const y = H.y + s * 3.2;
@@ -1806,9 +1824,14 @@ function frameBuilding(m: MB, H: House, P: Plan, lod: number) {
   }
   for (let a = 0; a <= nu; a++)
     for (let b = 0; b <= nv; b++) {
+      if (spare && a % nu && b % nv) continue;
       const x = u0 + ((u1 - u0) * a) / nu,
         z = v0 + ((v1 - v0) * b) / nv;
       m.mat(L.CONCRETE);
+      if (spare) {
+        m.box(x - 0.17, H.y, z - 0.17, x + 0.17, H.y + fl * 3.2 - 0.2, z + 0.17, 51);
+        continue;
+      }
       for (let s = 0; s < fl; s++) m.box(x - 0.17, H.y + s * 3.2, z - 0.17, x + 0.17, H.y + s * 3.2 + 3, z + 0.17, 51);
       if (!lod) {
         m.mat(L.METAL, [130, 84, 60]);
@@ -1837,7 +1860,8 @@ function frameBuilding(m: MB, H: House, P: Plan, lod: number) {
           x1 = x0 + st - 0.34,
           y = H.y + s * 3.2,
           c = r() < 0.18,
-          b = (p: number, q: number, e: number, f: number) => (end ? m.box(back - 0.12, q, p, back + 0.12, f, e) : m.box(p, q, back - 0.12, e, f, back + 0.12));
+          b = (p: number, q: number, e: number, f: number) =>
+            end ? m.box(back - 0.12, q, p, back + 0.12, f, e, spare ? 3 : 63) : m.box(p, q, back - 0.12, e, f, back + 0.12, spare ? 48 : 63);
         m.mat(L.BRICK, [190, 218, 212]);
         if (c) {
           b(x0, y, x1, y + 2.98);

@@ -360,6 +360,8 @@ async function take(
     const way = c.at.y > 80 && ahead(m, at),
       help = { nudge: [...NUDGE[id === 'second' || id === 'third' ? 'box' : 'kneel']] as Nudge };
     goal(m, go, way ? { ...help, left: way.left } : help);
+    if (way) m.near('metres', way.left, LABEL.next);
+    else m.nearTo(at, LABEL.next);
     m.mark('goal', way ? way.pos : at, 'objective', LABEL.next);
     use = false;
     g.interact.add({
@@ -384,6 +386,7 @@ async function take(
         })
         .catch(() => {});
     await m.until(() => use);
+    m.nearness.end();
     g.interact.remove(key);
     g.ui.unmark('goal');
     const w = W();
@@ -664,6 +667,7 @@ const cliff: TaleMission = {
           y0 = g.player.position.y,
           way = ahead(m, vec(end));
         goal(m, 'climb', { left: way.left, nudge: [...NUDGE.climb] });
+        m.near('metres', way.left, LABEL.up);
         m.mark('goal', way.pos, 'objective', LABEL.up);
         m.teach('creep', TEACH.creep, { done: () => g.player.crouching });
         let said = 0;
@@ -714,6 +718,7 @@ const cliff: TaleMission = {
         const c = boxes(m).get('first')!,
           way = ahead(m, V(c.at.x, c.at.y + 0.5, c.at.z));
         goal(m, 'gallery', { left: way.left, nudge: [...NUDGE.gallery] });
+        m.near('metres', way.left, LABEL.next);
         m.mark('goal', way.pos, 'objective', LABEL.next);
         await m.until(() => g.player.position.distanceTo(c.root.position) < 3.2);
       },

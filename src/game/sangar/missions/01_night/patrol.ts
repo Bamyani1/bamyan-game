@@ -104,6 +104,7 @@ export const patrol: Step = {
       lock = on(m, LOCK, LOCK.up),
       lines: { a: V3; t: number }[] = [];
     goal(m, SAY.past);
+    m.nearTo(on(m, LANE), LABEL.way);
     /* over the roofs, not on the men who stand before it; in a fight there is none */ const sign = () => m.mark('goal', on(m, LANE, 7), 'objective', LABEL.way);
     sign();
     m.tip = LOST;

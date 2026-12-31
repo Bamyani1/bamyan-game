@@ -92,6 +92,7 @@ export const around: Step = {
     await m.guard(d.fog.gone);
     H.begin();
     go();
+    m.nearTo(pass, PASS_SIGN);
     m.teach('low', TEACH.low, { done: () => P.crouching });
     m.teach('send', TEACH.send, { when: () => H.pal.free, done: () => H.pal.sent > 0 });
     m.teach('near', TEACH.near, { when: () => H.S.angry && H.pal.shield });
