@@ -1,4 +1,4 @@
-// Who stands or sits around a spot of a city, how high over the floor, and a picture of it: node tools/qa/who.mjs out "x,z,cx,cz[,h];..." [hour] [city]. The player goes to c, the camera h metres over the ground there looks at x, z. On a free Mac: npm run cloud -- --mac <branch> "who.mjs out '-1479.7,1120.9,-1475,1113' 10"
+// Who stands or sits around a spot of a city, how high over the floor (feet: how far each is moved up or down to meet the ground), and a picture of it: node tools/qa/who.mjs out "x,z,cx,cz[,h];..." [hour] [city]. The player goes to c, the camera h metres over the ground there looks at x, z. On a free Mac: npm run cloud -- --mac <branch> "who.mjs out '-1479.7,1120.9,-1475,1113' 10"
 import { launch } from './browser.mjs';
 const [, , out, spots, hour = '10', city = 'kabul'] = process.argv,
   b = await launch();
@@ -22,7 +22,7 @@ try {
       const g = window.__game;
       return g.npcs.ambient.souls.filter((s) => Math.hypot(s.p.position.x - x, s.p.position.z - z) < 14).map((s) => {
         const q = s.p.position, w = g.world, hips = s.p.rig?.local ? s.p.rig.local('Pelvis', q.clone()).y : null;
-        return [s.job, s.title ?? '', s.p.model, q.x.toFixed(1), q.z.toFixed(1), 'y ' + q.y.toFixed(2), 'floor ' + w.floorAt(q.x, q.z, q.y + 0.6).toFixed(2), 'told ' + s.p.floor?.toFixed(2), 'ground ' + w.heightAt(q.x, q.z).toFixed(2), 'hips ' + hips?.toFixed(2), JSON.stringify(s.p.loopC ?? ''), s.b].join(' | ');
+        return [s.job, s.title ?? '', s.p.model, q.x.toFixed(1), q.z.toFixed(1), 'y ' + q.y.toFixed(2), 'floor ' + w.floorAt(q.x, q.z, q.y + 0.6).toFixed(2), 'told ' + s.p.floor?.toFixed(2), 'ground ' + w.heightAt(q.x, q.z).toFixed(2), 'hips ' + hips?.toFixed(2), 'feet ' + s.p.rig?.footY?.map((v) => v.toFixed(2)), JSON.stringify(s.p.loopC ?? ''), s.b].join(' | ');
       });
     }, l);
     await p.screenshot({ path: `${out}/who_${i}.png` });
