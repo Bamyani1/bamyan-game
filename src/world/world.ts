@@ -404,7 +404,7 @@ export class World {
     planted(this.light, v.yards);
     this.prints = new Footprints(this);
     this.valley = v;
-    this.end = new End(v.tiles);
+    this.end = new End(v.tiles, c.margin);
     this.nodes = v.nodes;
     this.rivers = v.rivers;
     this.bridges = v.bridges;
