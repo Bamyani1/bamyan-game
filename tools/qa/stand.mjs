@@ -20,8 +20,9 @@ try {
     const r = await p.evaluate(async () => {
       const THREE = await import('/node_modules/.vite/deps/three.js').catch(() => import('/node_modules/three/build/three.module.js')),
         { paving } = await import('/src/world/paving.ts'),
-        g = __game, P = g.player, w = g.world, R = P.rig, ray = new THREE.Raycaster(), L = [], cm = (v) => (v === null || v === undefined ? null : +(v * 100).toFixed(1));
+        g = __game, P = g.player, w = g.world, R = P.rig, ray = new THREE.Raycaster(), L = [], gone = new Set(), cm = (v) => (v === null || v === undefined ? null : +(v * 100).toFixed(1));
       g.scene.traverse((o) => {
+        /* its points are on the graphics chip only */ if (o.isMesh && !o.geometry.attributes.position?.getX) return void (o.visible && gone.add(o.name || o.material.name || '?'));
         if (!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh || !o.visible) return;
         for (let q = o; q; q = q.parent) if (q === P.root) return;
         o.geometry.boundingSphere ?? o.geometry.computeBoundingSphere();
@@ -35,6 +36,7 @@ try {
         },
         v = new THREE.Vector3(), y = P.position.y;
       return {
+        unread: [...gone].slice(0, 9).join(),
         body: cm(P.position.y - w.heightAt(P.position.x, P.position.z)), root: cm(P.root.position.y - y), ground: P.ground, ik: +R.ikOn.toFixed(2), footY: R.footY.map(cm),
         road: cm(paving.over(P.position.x, P.position.z, w.heightAt(P.position.x, P.position.z))),
         feet: ['L_Foot', 'R_Foot'].map((k) => { R.bone(k, v); const a = [v.x, v.y, v.z]; return { ankle: cm(a[1] - y), ground: cm(w.heightAt(a[0], a[2]) - y), body: cm(g.physics.groundY(a[0], y + 1, a[2], 3) - y), drawn: under(a[0], a[2], y) }; }),
