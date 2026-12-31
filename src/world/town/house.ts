@@ -1,7 +1,7 @@
 /** Houses, courtyard walls and gates at three levels of detail. */
 import { boards } from './street/upstairs';
 import { L, TILE, clip, hex, mound, noise3, pick, rng, signBoard, type MB, type RGB, type Rnd } from './mb';
-import { BURNT, EARTH, FRAMES, HILL, METALS, PAINT } from './yards/palette';
+import { BURNT, CEMENT, EARTH, FRAMES, HILL, METALS, PAINT } from './yards/palette';
 export { EARTH, FRAMES, METALS, PAINT } from './yards/palette';
 import { CURTAIN, DOORC, gallery, isMud, look, parts, settle, towers } from './yards/shape';
 import { domes, outline, rooms } from './yards/dome';
@@ -62,6 +62,20 @@ const turn = (a: Edge, b: Edge) => {
   return Math.tan(Math.max(-1.2, Math.min(1.2, Math.atan2(-c, d) / 2)));
 };
 /** Paint of doors and windows seen most in Bamyan. */ const BLUES = [0x2456a0, 0x2d63a8, 0x3470a6, 0x106070].map(hex);
+/** How high the houses reach that stand before a wall: a tall house of a big city has windows above them, unless it is a short wall right at the neighbour's. */
+function roofBeside(H: House, e: Edge, T: Town) {
+  if (!H.t || !isTall(H)) return 1e9;
+  let y = H.y + 3,
+    n = 0;
+  for (let u = 0.1; u < 1; u += 0.2)
+    for (const d of [0.6, 1.6, 4]) {
+      const q = T.houseAt(e.x + e.ax * e.l * u - e.az * d, e.z + e.az * e.l * u + e.ax * d);
+      if (q < 0 || T.houses[q] === H) continue;
+      y = Math.max(y, T.houses[q].y + T.houses[q].h);
+      if (d < 1) n++;
+    }
+  return n > 2 && e.l < 9 ? 1e9 : y + 0.3;
+}
 export function plan(H: House, T: Town): Plan {
   const r = rng(H.s * 0.91 + H.id * 1.37e-5),
     n = H.p.length / 2,
@@ -129,6 +143,15 @@ export function plan(H: House, T: Town): Plan {
       wall = front = here?.buff && H.k === 'shop' && v < 0.6 ? L.BUFF : L.PLASTER;
       tint = ftint = wall === L.BUFF ? pick(r, BURNT) : tone(H);
       win = L.WINALU;
+    }
+    if (H.t === 'T16') {
+      /* burnt brick, bare or under cement, between frames of concrete; some fronts are painted (Azizi 2016) */ const u = (H.s * 443.7) % 1,
+        cement = CEMENT[Math.floor(((H.s * 87.3) % 1) * CEMENT.length)];
+      wall = u < 0.72 ? L.BRICK : L.PLASTER;
+      tint = wall === L.BRICK ? [204, 214, 208] : cement;
+      front = u < 0.42 ? L.BRICK : L.PLASTER;
+      ftint = front === L.BRICK ? tint : u < 0.86 ? cement : tone(H);
+      win = u % 0.1 < 0.07 ? L.WINWOOD : L.WINALU;
     }
     if (dressed(H)) {
       const K = lookOf(H);
@@ -225,7 +248,8 @@ export function plan(H: House, T: Town): Plan {
     for (const t of [0.15, 0.5, 0.85]) g = Math.max(g, T.height(e.x + e.ax * e.l * t + out[0] * 0.3, e.z + e.az * e.l * t + out[1] * 0.3));
     e.g = g;
     if (hill && e.l > 3) e.v = H.y - T.height(e.x + (e.ax * e.l) / 2 + out[0] * 5, e.z + (e.az * e.l) / 2 + out[1] * 5) > 0.9;
-    if (e.l < 2.4 || (i < 30 && H.blind & (1 << i))) return;
+    const over = i < 30 && H.blind & (1 << i) ? roofBeside(H, e, T) : -1e9;
+    if (e.l < 2.4 || over > top - 3) return;
     if (H.part && H.h < 1.6) return;
     const row = H.shops?.find((q) => q.e === i),
       f = i === H.fe,
@@ -285,6 +309,7 @@ export function plan(H: House, T: Town): Plan {
         e.ops.push({ x0: c - w / 2, x1: c + w / 2, y0, y1: y0 + hh, t: 'w', lit, win: mud && r() < 0.16 && !hill ? L.WINPLAST : undefined });
       }
     });
+    if (over > H.y) e.ops = e.ops.filter((o) => o.y0 > over && o.t !== 'd');
   });
   if (H.walk === undefined && !H.part && !isTall(H) && !H.qala && H.k !== 'mosque' && H.k !== 'school' && H.k !== 'home') {
     // no two windows alike, long walls mostly blank, and a door where a long wall meets a lane

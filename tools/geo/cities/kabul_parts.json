@@ -1,0 +1,25 @@
+{
+ "about": "Houses that the map draws as one outline though they are a tall and a low part. p: x, z in the city's metres; n: floors; h: metres; t: kind (kinds.py). Parts lie side by side, none in another. gone: outlines that are not houses",
+ "w43856884": {
+  "why": "Kabul Tower: 18 floors, 75 m (en.wikipedia.org/wiki/Kabul_Tower). The map gives the 18 floors to the tower and the low hall beside it together; the satellite picture of 2022 shows a slab of about 10 by 30 m along the south-west side. The 3 floors of the hall are a guess.",
+  "parts": [
+   {"p": [4006.6, 458.1, 4015.3, 453.2, 4030.2, 479.5, 4021.5, 484.4], "n": 18, "h": 75, "t": "T06"},
+   {"p": [4015.3, 453.2, 4031.3, 444.1, 4046.2, 470.5, 4030.2, 479.5], "n": 3, "h": 10.5, "t": "T12"}
+  ]
+ },
+ "w944172650": {
+  "why": "the roof of Kabul Tower, which leans over on satellite pictures",
+  "gone": true
+ },
+ "w251882354": {
+  "why": "Gulbahar Center: 17 floors, 5 of shops and 12 of flats (gi.com.af). The satellite picture of 2022 shows three slabs from north to south on a lower block, and a square south of them. Their places are read from a leaning picture, good to some 5 m.",
+  "parts": [
+   {"p": [3798.6, -7.3, 3790.9, 53.3, 3827.7, 56.0, 3832.1, -4.8], "n": 5, "h": 17.5, "t": "T08"},
+   {"p": [3832.1, -4.8, 3827.7, 56.0, 3844.6, 57.2, 3849.1, -3.6], "n": 17, "h": 55.9, "t": "T07"},
+   {"p": [3849.1, -3.6, 3844.6, 57.2, 3858.6, 58.3, 3863.0, -2.6], "n": 5, "h": 17.5, "t": "T08"},
+   {"p": [3863.0, -2.6, 3858.6, 58.3, 3881.5, 59.9, 3886.0, -0.9], "n": 17, "h": 55.9, "t": "T07"},
+   {"p": [3886.0, -0.9, 3881.5, 59.9, 3887.5, 60.4, 3891.9, -0.5], "n": 5, "h": 17.5, "t": "T08"},
+   {"p": [3891.9, -0.5, 3887.5, 60.4, 3896.9, 61.1, 3900.7, 53.4, 3905.1, 0.5], "n": 17, "h": 55.9, "t": "T07"}
+  ]
+ }
+}

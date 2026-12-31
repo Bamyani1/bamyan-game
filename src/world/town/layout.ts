@@ -90,6 +90,7 @@ export interface House {
   /** no room to stand before its door: it is left out */ nodoor?: boolean;
   /** where its colliders start */ col?: [number, number];
   /** kind of house in a city of tiles */ t?: string;
+  /** counted floors, see Building.f */ floors?: number;
   /** its rooms lie under domes, see yards/dome.ts */ dome?: boolean;
   /** colour of its roof as seen from above, five bits each of red, green and blue */ roof?: number;
   /** pale render all round, see City.pale */ pale?: boolean;
@@ -154,8 +155,8 @@ export interface Gate {
   /** high enough for a rider, and both leaves stand wide open: cars go through it */ wide?: boolean;
   /** closed steel gate for cars between rendered posts, in a big city */ steel?: boolean;
 }
-/** House of a planned district of a big city: high rendered walls and a steel gate round its yard. */
-export const villa = (H: House) => H.k === 'modern' && /^T0[23]$/.test(H.t ?? '');
+/** House of a planned district of a big city, or of burnt brick in its old town: high rendered walls and a steel gate round its yard. */
+export const villa = (H: House) => H.k === 'modern' && /^T(02|03|16)$/.test(H.t ?? '');
 /** Leaves, posts and arch of a yard gate, over its ground: as drawn, and as solid. */
 export const gateSize = (G: Gate) => {
   const h = G.wide ? G.h : Math.min(G.steel ? 2.6 : 2.25, G.h),
@@ -1654,6 +1655,7 @@ export class Town {
         qala,
         raw: bk === 'ruined' && v < 0.013,
         t: b.t,
+        floors: b.f,
         open: b.open,
         roof: b.r,
         dome: (!!b.dome && bk === 'mud') || undefined,
