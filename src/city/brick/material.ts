@@ -37,7 +37,7 @@ const PLAIN = [
   [0.085, 0.07, 0.04, 0.38],
   [0.05, 0.16, 0.17, 0.08],
   [0.15, 0.155, 0.036, 0.95],
-  [0.3, 0.31, 0.315, 0.7],
+  [0.27, 0.3, 0.335, 0.7],
   [0.47, 0.455, 0.42, 0.65],
   [0.47, 0.385, 0.275, 0.93],
   [0.135, 0.04, 0.036, 0.75],
@@ -94,7 +94,7 @@ const PAINT = /* glsl */ `float cd=length(vViewPosition); { float zn=fract(52.98
       bc=mix(bc,vec3(dot(bc,vec3(.3,.6,.1))),.22)*(.54+.4*q+.36*r); bc=mix(bc,bc*vec3(1.1,1.,.87),smoothstep(.45,.75,m3)*.7); bc*=.93+.14*c; bc*=1.-.38*smoothstep(.55,.85,t)*smoothstep(7.,.3,vW.y); bc=mix(bc,bc*vec3(.76,.71,.65),smoothstep(2.2,-.4,vW.x-m2*1.6)*.8); }
     else if(bId==5){ float far=bns(bp.xz*.07); bc*=mix(vec3(1.12,.98,.92),vec3(.74,.96,.72),smoothstep(.35,.65,m3*.45+far*.55)); bc*=.8+.4*m2; }
     else if(bId==12||bId==14){ bc*=.88+.16*m3+.08*m2; float run=smoothstep(.55,.9,bns(vec2(along*2.7,bp.y*.11+vK.z*9.)))*smoothstep(1.6,.05,vW.y); bc*=1.-.24*run; }
-    else if(bId==15){ /* trodden stone: dust in patches, dark wet stains, earth in the hollows */ float a=bns(bp.xz*.21), b=bns(bp.xz*.83+7.), c=bns(bp.xz*3.7); bc*=.58+.36*a+.2*b+.1*c; bc=mix(bc,vec3(.27,.215,.15)*(.75+.5*c),smoothstep(.48,.74,b*.6+c*.4)*.55); bc*=1.-.34*smoothstep(.58,.8,bns(bp.xz*1.3+31.)); }
+    else if(bId==15){ /* trodden stone: dust in patches, dark wet stains, earth in the hollows */ float a=bns(bp.xz*.21), b=bns(bp.xz*.83+7.), c=bns(bp.xz*3.7); bc*=.48+.38*a+.26*b+.12*c; bc=mix(bc,vec3(.2,.16,.112)*(.7+.6*c),smoothstep(.42,.72,b*.6+c*.4)*.65); bc*=1.-.42*smoothstep(.58,.8,bns(bp.xz*1.3+31.)); }
     else if(bId<9){ bc*=.82+.36*m3; bc*=.9+.2*m2; } else bc*=.9+.2*m2; }
   else { bc=bPlain[bId-${LAYERS}].rgb; if(bId==${GLASS}){ vec2 g=abs(fract(vBu*vec2(4.,6.))-.5); float f=max(g.x,g.y), w=fwidth(vBu.x)*4.; bc=mix(bc,vec3(.09,.045,.022),smoothstep(.4-w,.42+w,f)); bn.z=mix(.12,.7,step(.41,f)); } if(bId==${ROCK}) bc*=(.7+.6*bns(vBu*.9+vK.z))*(.8+.4*bns(vBu*vec2(3.1,4.3)))*(.9+.2*bns(vBu*11.)); else if(bId==${HEDGE}) bc*=.45+1.5*bns(vBu*vec2(7.,8.)+vK.z*9.)*(.35+bns(vBu*21.)); else if(bId>=${SPORT}){ ${sport(SPORT)} } else if(bId>=${CUT}){ ${STONES} } else if(bId==${CUT - 1}) bc*=.55+.5*bns(vBu*vec2(43.,37.))+.25*bns(vBu*9.)+.2*bns(bp.xz*.4); else if(bId>=${RED}){ bc*=.8+.4*bns(vBu*vec2(1.7,.35)+vK.z); if(bId<${RED + 2}||bId==${BLUSH}){ /* seams of the sheets */ float g=abs(fract(vBu.x/.62)-.5), w=fwidth(vBu.x)/.62; bc*=1.-.45*smoothstep(.44-w,.47+w,g)*clamp(.12/max(w,.01),0.,1.); } } }
   diffuseColor.rgb=bc;`;
