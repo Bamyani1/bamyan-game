@@ -219,7 +219,7 @@ export class Chatter {
           unheard,
         );
       };
-    /* in a city first whoever has a call that was not heard a street away */ return (!!city && some.some((s) => by(s, true))) || some.some((s) => by(s, false));
+    /* in a city only a call that was not heard a street away: better none than the same again */ return some.some((s) => by(s, !!city));
   }
   /** Voices out of a house near by, where the lanes are empty. */
   private houses(people: number) {
@@ -286,7 +286,7 @@ export class Chatter {
           b.say.every((t, i) => this.file(t, this.kind(who[i % who.length]))),
       );
     let fits = all;
-    if (unheard) fits = fits.filter((b) => b.say.every((t) => (heard.get(t) ?? 0) < Date.now() - 24e4));
+    if (unheard) fits = fits.filter((b) => b.say.every((t) => (heard.get(t) ?? 0) < Date.now() - 12e4));
     if (!fits.length) return false;
     /* in a city that he crosses in minutes, first what he has not heard for long */ const t0 = Date.now() - 9e5,
       last = (b: Bit) => Math.max(...b.say.map((t) => heard.get(t) ?? 0)),
@@ -397,7 +397,7 @@ export class Chatter {
       data: b.getChannelData(0),
       rate,
       from: c.currentTime,
-      vol: (loud ? 1.25 : s.in ? 1.1 : 0.9) * (this.occupied ? 0.55 : city ? (loud && city.thick > 0.6 ? 0.6 : 0.27 - 0.1 * city.few) : 1),
+      vol: (loud ? 1.25 : s.in ? 1.1 : 0.9) * (this.occupied ? 0.55 : city ? (loud && city.thick > 0.6 ? 0.6 - 0.25 * city.birds : 0.27 - 0.1 * city.few) : 1),
       secs: b.duration / rate,
       on: true,
     };

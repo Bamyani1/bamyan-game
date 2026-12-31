@@ -229,12 +229,12 @@ export class CitySound {
     for (const s of near) {
       const k = `${Math.round(s.x)},${Math.round(s.z)}`;
       keep.add(k);
-      if (!this.small.has(k)) this.small.set(k, { name: 'k_gen', x: s.x, y: 0.5, z: s.z, vol: 2 + 0.4 * hash(s.z, s.x), ref: 14, reach: 45, rate: 0.92 + 0.16 * hash(s.x + 1, s.z), on: (H) => H > 7.5 && H < 21.5 && cut(s.x, s.z, H), h: null });
+      if (!this.small.has(k)) this.small.set(k, { name: 'k_gen', x: s.x, y: 0.5, z: s.z, vol: 2.2 + 0.3 * hash(s.z, s.x), ref: 14, reach: 45, rate: 0.92 + 0.16 * hash(s.x + 1, s.z), on: (H) => H > 7.5 && H < 21.5 && cut(s.x, s.z, H), h: null });
     }
     for (const [k, q] of this.small) {
       this.tend(q, x, z, n.H, keep.has(k));
       /* the load on it changes */ const w = 0.5 + 0.5 * Math.sin(this.g.time * 0.23 + 40 * q.vol);
-      q.h?.set({ vol: q.vol * (0.86 + 0.14 * w), rate: (q.rate ?? 1) * (1.012 - 0.03 * w) });
+      q.h?.set({ vol: q.vol * (0.9 + 0.1 * w), rate: (q.rate ?? 1) * (1.012 - 0.03 * w) });
       if (!keep.has(k)) this.small.delete(k);
     }
     for (const q of this.fixed) this.tend(q, x, z, n.H);

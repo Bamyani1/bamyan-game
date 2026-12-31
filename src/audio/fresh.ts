@@ -95,7 +95,7 @@ export class Fresh {
     if (!foe) {
       let nearer = 0;
       for (const [k, q] of this.men) if (k !== key && !q.foe && now - q.t < 1.5 && Math.hypot(q.x - m.lx, q.z - m.lz) < d) nearer++;
-      if (nearer >= (full ? 4 : din ? 1 : WALKERS)) return;
+      if (nearer >= (full ? 3 : din ? 1 : WALKERS)) return;
     }
     const n0 = this.men.get(key)?.n ?? 0;
     this.men.set(key, { x: p.x, z: p.z, t: now, foe, n: n0 + 1 });
