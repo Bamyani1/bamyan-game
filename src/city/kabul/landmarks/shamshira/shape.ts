@@ -1,17 +1,26 @@
 /** The mosque of Shah-do Shamshira as it stands since its repair of 2021. u runs along it from the prayer wall to the porch, v across towards the river, y up from its floor.
- *  Heights and widths are read from photos of 1928, 2010 to 2014 and 2023, its length and place from the open satellite picture. */
+ *  Heights come from the camera places of three photos of 2010 to 2013, worked out together on the ground plan (errors about 0.5 m); the looks from one of 2023. */
 import { DOME, FLAGS, GLASS, LATTICE, Mesh, METAL, PLAIN, PLASTER, STONE, TRIM, type Face, type Hole, type Paint, type V } from './mesh';
 /** half its length and width without the porch */
 export const L = 9.25,
   D = 8.75;
-/** the porch: from, to, half its width */ export const PORCH = { u0: 14.2, u1: 18.6, v: 3.7, floor: 0.75 };
+/** the porch: from, to, half its width */ export const PORCH = { u0: 15.6, u1: 20, v: 3.75, floor: 1.95 };
+/** the landing before its door and the stair down from it to the street side (a guess: no photo shows it whole) */ export const STAIR = {
+  u0: 20.2,
+  u1: 21.6,
+  v: 3.95,
+  n: 15,
+  high: 0.18,
+  deep: 0.3,
+};
+/** middle of the dome along u */ export const DOMED = -0.76;
 /** the paved ground by the river */ export const YARD = { u0: -10.6, u1: 22.4, v0: -5.2, v1: 10.6, foot: -4.6 };
-/** two steps up to it from the square, each so high and so deep */ export const STEPS = { u0: 15.6, u1: 21.4, n: 2, high: 0.17, deep: 0.34 };
-const OCHRE = 0xcfb57f,
-  DEEP = 0xc0a067,
-  WHITE = 0xdad2c0,
-  BLUE = 0x3f7898,
-  CAP = 0x2f83b0,
+/** two steps up to it from the square, each so high and so deep */ export const STEPS = { u0: 14.4, u1: 19.4, n: 2, high: 0.17, deep: 0.34 };
+const OCHRE = 0xc4ad80,
+  DEEP = 0xb3996b,
+  WHITE = 0xd0c8b7,
+  BLUE = 0x4b7489,
+  CAP = 0x47809c,
   IRON = 0x2c3136,
   WOOD = 0x6b4630;
 const wall: Paint = { c: OCHRE, k: PLASTER },
@@ -23,9 +32,9 @@ const wall: Paint = { c: OCHRE, k: PLASTER },
   iron: Paint = { c: IRON, k: PLAIN };
 /** Storeys: columns, capitals, ledges. */
 const LOW = { sill: 0.8, straight: 2.1, rise: 0.79, foot: 0.12, cap: 4 },
-  HIGH = { sill: 7.65, straight: 2.12, rise: 0.79, foot: 7.2, cap: 10.75 },
+  HIGH = { sill: 7.35, straight: 2.05, rise: 0.79, foot: 7.2, cap: 10.75 },
   TOP = 12.9,
-  RISE = 2.76,
+  RISE = 2.3,
   /** the wall lies this far behind the corner towers */ BACK = 0.42;
 interface Side {
   F: Face;
@@ -321,7 +330,7 @@ function side(m: Mesh, s: Side) {
   });
   for (const h of holes) if (!h.blind) open.push(h.h);
   m.wall(F, a0, a1, -1.2, crest, open, wall, bends);
-  for (const { h, blind, q } of holes) window(m, F, h, { blind, panel: [1.26, q === LOW ? 0.33 : 7.35, q === LOW ? 4.3 : 11.2] });
+  for (const { h, blind, q } of holes) window(m, F, h, { blind, panel: [1.26, q === LOW ? 0.33 : 7.22, q === LOW ? 4.3 : 11.2] });
   /* the foot of dressed stone */ m.run(
     F,
     a0,
@@ -499,9 +508,10 @@ function tower(m: Mesh, s: number) {
     }
     const top: Hole = { a: h, y: 9.1, w: 0.44, h: 1.15, rise: 0.44 },
       low: Hole = { a: h, y: 1.95, w: 0.5, h: 1.1, rise: 0.5 };
-    m.wall(F, 0, TOWER, -1.2, () => TOP, [low, top], wall);
-    window(m, F, low, { ring: 0.2 });
-    window(m, F, top, { ring: 0.2 });
+    /* walled up on the river side of the front */ const shut = s > 0 && F === faces[0][0];
+    m.wall(F, 0, TOWER, -1.2, () => TOP, shut ? [] : [low, top], wall);
+    window(m, F, low, { ring: 0.2, blind: shut });
+    window(m, F, top, { ring: 0.2, blind: shut });
     m.run(
       F,
       -0.16,
@@ -732,6 +742,22 @@ function minaret(m: Mesh, u: number, v: number) {
       true,
     );
   if (m.lod) return;
+  /* loudspeakers on the rail */ for (const g of [0.5, 2.2]) {
+    const s = v > 0 ? g : -g;
+    m.turn(
+      (x, z, y) => [u + (1.5 + y) * Math.cos(s) - x * Math.sin(s), 18.3 + z, v + (1.5 + y) * Math.sin(s) + x * Math.cos(s)],
+      [
+        [0.05, 0],
+        [0.07, 0.25],
+        [0.24, 0.55],
+        [0.05, 0.35],
+      ],
+      10,
+      { c: 0x565c5e, k: PLAIN },
+      false,
+      true,
+    );
+  }
   /* relief: upright ribs and round flowers below; square frames with a flower above the balcony */ const K = 8,
     tall = (g: number, y0: number, y1: number, r0: number, r1: number, w: number) => {
       const e = (q: number, r: number, y: number): V => p(g + q / r, r, y);
@@ -872,7 +898,12 @@ function roofs(m: Mesh) {
     u1 = L - 0.3,
     w = D - 0.3,
     mid = -L + 8.61,
-    H = (u: number, v: number) => TOP - 0.05 + Math.max(arc(u - mid, 6.42, RISE + 0.1), arc(v, 6.55, RISE + 0.1), 0);
+    /* they climb from the gables to the edge of the dome */ lift = (
+      u: number,
+      v: number,
+      t = Math.min(1, Math.max(0, (8.7 - Math.hypot(u - DOMED, v)) / 2.6)),
+    ) => 0.95 * t * t * (3 - 2 * t),
+    H = (u: number, v: number) => TOP - 0.05 + Math.max(arc(u - mid, 6.42, RISE + 0.1), arc(v, 6.55, RISE + 0.1), 0) + lift(u, v);
   for (let i = 0; i < n; i++)
     for (let k = 0; k < n; k++) {
       const [a, b, c, d] = [u0 + ((u1 - u0) * i) / n, u0 + ((u1 - u0) * (i + 1)) / n, -w + (2 * w * k) / n, -w + (2 * w * (k + 1)) / n],
@@ -893,109 +924,110 @@ function roofs(m: Mesh) {
   const at = (x: number, z: number, y: number): V => [DOMED + x, y, z],
     seg = [48, 24, 10][m.lod],
     t = (l: [number, number][], o: Paint, k = seg, hard = false) => m.turn(at, l, k, o, false, hard);
-  /* dark gaps between short white posts under its edge */ t(
+  /* dark gaps between short white posts under its wide edge */ t(
     [
-      [4.75, 13.6],
-      [4.75, 16.05],
+      [5.85, 13.6],
+      [5.85, 16.8],
     ],
-    { c: 0x3a3c3b, k: PLAIN, ao: 0.6 },
+    { c: 0x34383a, k: PLAIN, ao: 0.6 },
   );
   if (m.lod < 2)
-    for (let j = 0; j < 24; j++) {
-      const g = (j / 24) * Math.PI * 2,
-        f: Face = (a, y, d) => at((4.75 + d) * Math.cos(g) - a * Math.sin(g), (4.75 + d) * Math.sin(g) + a * Math.cos(g), y);
-      /* a runs to the left there */ m.slab((a, y, d) => f(-a, y, d), -0.32, 0.32, 14, 16.02, 0, 0.12, trim);
+    for (let j = 0; j < 16; j++) {
+      const g = ((j + 0.5) / 16) * Math.PI * 2,
+        f: Face = (a, y, d) => at((5.85 + d) * Math.cos(g) - a * Math.sin(g), (5.85 + d) * Math.sin(g) + a * Math.cos(g), y);
+      /* a runs to the left there */ m.slab((a, y, d) => f(-a, y, d), -0.13, 0.13, 14, 16.75, 0, 0.1, trim);
     }
   t(
     [
-      [4.75, 16.0],
-      [5.6, 15.86],
-      [5.62, 15.96],
+      [5.85, 16.72],
+      [6.42, 16.52],
+      [6.47, 16.72],
     ],
-    { c: 0x2c4c5e, k: PLAIN, ao: 0.6 },
+    { c: 0x2c4350, k: PLAIN, ao: 0.6 },
     seg,
     true,
   );
   t(
     m.lod > 1
       ? [
-          [5.62, 15.96],
-          [3.4, 17.4],
-          [0.9, 18.3],
+          [6.47, 16.7],
+          [4, 18.2],
+          [0.9, 19.2],
         ]
       : [
-          [5.62, 15.96],
-          [5.1, 16.36],
-          [4.4, 16.84],
-          [3.6, 17.28],
-          [2.7, 17.68],
-          [1.8, 17.98],
-          [0.8, 18.2],
+          [6.47, 16.72],
+          [5.9, 17.1],
+          [5.1, 17.6],
+          [4.2, 18.07],
+          [3.2, 18.51],
+          [2.1, 18.89],
+          [0.9, 19.2],
         ],
     { c: BLUE, k: DOME },
   );
-  /* the lantern */ t(
+  /* the lantern: a wide drum, a narrow one, a roof that swings up to a point */ const few = m.lod ? 8 : 20;
+  t(
     [
-      [0.82, 18.1],
-      [0.82, 18.35],
-      [0.95, 18.38],
-      [0.95, 18.46],
-      [0.62, 18.48],
+      [0.94, 19.05],
+      [0.94, 19.72],
+      [1.16, 19.76],
+      [1.16, 19.84],
+      [0.64, 19.9],
     ],
-    { c: BLUE, k: PLAIN },
-    m.lod ? 8 : 16,
+    { c: BLUE, k: PLAIN, ao: 0.85 },
+    few,
     true,
   );
   t(
     [
-      [0.62, 18.4],
-      [0.62, 19.05],
+      [0.64, 19.86],
+      [0.64, 20.6],
     ],
     { c: 0x32424a, k: PLAIN, ao: 0.7 },
-    8,
+    few,
   );
   if (!m.lod)
-    for (let j = 0; j < 8; j++)
-      m.bar(
-        at(0.64 * Math.cos((j * Math.PI) / 4), 0.64 * Math.sin((j * Math.PI) / 4), 18.46),
-        at(0.64 * Math.cos((j * Math.PI) / 4), 0.64 * Math.sin((j * Math.PI) / 4), 19.05),
-        0.05,
-        trim,
-      );
+    for (const [r, y0, y1] of [
+      [0.96, 19.15, 19.72],
+      [0.66, 19.88, 20.58],
+    ])
+      for (let j = 0; j < 12; j++) {
+        const g = (j * Math.PI) / 6;
+        m.bar(at(r * Math.cos(g), r * Math.sin(g), y0), at(r * Math.cos(g), r * Math.sin(g), y1), 0.045, trim);
+      }
   t(
     m.lod > 1
       ? [
-          [1, 19.02],
-          [0.2, 19.8],
-          [0, 21.4],
+          [0.9, 20.58],
+          [0.2, 21.4],
+          [0, 22.8],
         ]
       : [
-          [0.62, 19.02],
-          [1, 19.04],
-          [0.98, 19.12],
-          [0.7, 19.26],
-          [0.44, 19.46],
-          [0.27, 19.72],
-          [0.16, 20],
-          [0.09, 20.12],
-          [0.22, 20.28],
-          [0.22, 20.4],
-          [0.07, 20.52],
-          [0.13, 20.66],
-          [0.04, 20.8],
-          [0.02, 21.4],
+          [0.64, 20.56],
+          [0.9, 20.58],
+          [0.88, 20.66],
+          [0.62, 20.8],
+          [0.4, 21],
+          [0.24, 21.26],
+          [0.14, 21.52],
+          [0.08, 21.62],
+          [0.2, 21.76],
+          [0.2, 21.88],
+          [0.06, 22],
+          [0.12, 22.14],
+          [0.04, 22.28],
+          [0.02, 22.8],
         ],
     { c: BLUE, k: PLAIN },
     m.lod ? 8 : 16,
   );
 }
-/** middle of the dome along u */ const DOMED = -0.5;
 /** The stair house: a steep roof that comes down from the upper floor to the porch. */
 function link(m: Mesh) {
   const u0 = L - BACK,
     u1 = PORCH.u0 + 0.1,
     w = 2.15,
-    /* its eaves and ridge at both ends */ eave = (u: number) => 9.1 + ((u - u0) / (u1 - u0)) * (5.75 - 9.1),
+    /* its eaves and ridge at both ends */ eave = (u: number) => 11.4 + ((u - u0) / (u1 - u0)) * (8.2 - 11.4),
     up = 1.6;
   for (const s of [1, -1]) {
     const F: Face = s > 0 ? (a, y, d) => [u0 + a, y, w + d] : (a, y, d) => [u1 - a, y, -w - d],
@@ -1003,9 +1035,10 @@ function link(m: Mesh) {
       e = (a: number) => eave(s > 0 ? u0 + a : u1 - a),
       pos = (u: number) => (s > 0 ? u - u0 : u1 - u),
       wins: Hole[] = [
-        [u0 + 1.35, 5.1],
-        [u0 + 2.25, 4.45],
-        [u0 + 4.1, 1.7],
+        [u0 + 1.7, 6.4],
+        [u0 + 2.55, 6.4],
+        [u0 + 4.6, 5],
+        [u0 + 5.45, 5],
       ].map(([u, y]) => ({ a: pos(u), y, w: 0.3, h: 1.05, rise: 0.3 }));
     m.wall(F, 0, len, -1.2, e, wins, wall);
     for (const h of wins) window(m, F, h, { ring: 0.16 });
@@ -1045,9 +1078,10 @@ function link(m: Mesh) {
 function porch(m: Mesh) {
   const { u0, u1, v, floor } = PORCH,
     len = u1 - u0,
-    top = 5.2,
-    eave = 6.35,
-    ridge = 7.75,
+    cap = 6.05,
+    top = 6.8,
+    eave = 7.75,
+    ridge = 9.3,
     sides: [Face, number, number][] = [
       [(a, y, d) => [u1 + d, y, v - a], 2 * v, 0],
       [(a, y, d) => [u0 + a, y, v + d], len, 1],
@@ -1056,24 +1090,30 @@ function porch(m: Mesh) {
     ];
   for (const [F, w, k] of sides) {
     const f = shift(F, -0.55),
-      door: Hole | null = k === 3 ? null : { a: w / 2, y: k ? floor + 0.35 : floor, w: k ? 0.7 : 0.95, h: k ? 1.85 : 2.05, rise: k ? 0.7 : 0.95 };
+      door: Hole | null = k === 3 ? null : { a: w / 2, y: k ? floor + 0.3 : floor, w: 0.74, h: k ? 1.95 : 2.45, rise: 0.74 };
     m.wall(f, 0.5, w - 0.5, floor, () => eave, door ? [door] : [], wall);
     m.slab(F, -0.12, w + 0.12, -4, floor - 0.12, -1, 0.1, { c: 0x8f897d, k: STONE });
     m.slab(F, -0.2, w + 0.2, floor - 0.12, floor, -1.2, 0.18, trim);
     if (k === 3) continue;
     window(m, f, door!, { door: !k, ring: 0.3 });
-    /* the beam over the columns, with its cornice */ m.slab(F, 0, w, 4.42, top - 0.3, -0.6, 0, wall);
+    /* the beam over the columns, with its cornice */ m.slab(F, 0, w, cap - 0.02, top - 0.3, -0.6, 0, wall);
     m.run(F, -0.05, w + 0.05, cornice(top - 0.32, 0.32, 0.28), trim, -0.5);
-    m.run(F, 0, w, ledge(4.44, 0.14, 0.07), trim, -0.5);
-    /* row of small openings under the roof */ const n = Math.round(w / 0.68),
-      g = w / n;
-    m.quad([F(0, top, -0.18), F(w, top, -0.18), F(w, eave, -0.18), F(0, eave, -0.18)], { c: 0x2b2622, k: PLAIN, ao: 0.6 });
-    if (m.lod < 2) for (let j = 0; j <= n; j++) m.slab(F, Math.max(0, j * g - 0.2), Math.min(w, j * g + 0.2), top + 0.1, eave - 0.18, -0.18, -0.02, wall);
-    m.slab(F, 0, w, top, top + 0.12, -0.18, 0, trim);
-    m.slab(F, 0, w, eave - 0.2, eave, -0.18, 0.02, wall);
-    const cols = k ? (k === 1 ? [0.45, len - 0.34] : [0.34, len - 0.45]) : [0.34, 1.15, 2 * v - 1.15, 2 * v - 0.34];
-    for (const a of cols) column(m, F, a, -0.34, floor, 4.44, 0.27, true);
-    if (m.lod < 2 && !k) for (const a of [0.95, 2.1, w - 2.1, w - 0.95]) m.slab(f, a - 0.2, a + 0.2, floor, 4.42, 0, 0.08, trim);
+    m.run(F, 0, w, ledge(cap, 0.14, 0.07), trim, -0.5);
+    /* a row of narrow round-headed openings under the roof */ const slits: Hole[] = (
+      k ? [-1.5, -1, -0.5, 0, 0.5, 1, 1.5] : [-3.2, -2.25, -1.75, -1.25, -0.75, -0.25, 0.25, 0.75, 1.25, 1.75, 2.25, 3.2]
+    ).map((x) => ({
+      a: w / 2 + x,
+      y: top + 0.2,
+      w: 0.1,
+      h: 0.42,
+      rise: 0.1,
+    }));
+    m.wall(F, 0, w, top - 0.02, () => eave, m.lod < 2 ? slits : [], wall);
+    if (m.lod < 2) for (const h of slits) m.hole(F, h, 0.22, wall, { c: 0x2b2622, k: PLAIN, ao: 0.5 });
+    m.slab(F, 0, w, eave - 0.16, eave, 0, 0.06, wall);
+    const cols = k ? (k === 1 ? [0.45, len - 0.34] : [0.34, len - 0.45]) : [0.34, 1.16, 1.98, 2 * v - 1.98, 2 * v - 1.16, 2 * v - 0.34];
+    for (const a of cols) column(m, F, a, -0.34, floor, cap, 0.27, true);
+    if (m.lod < 2 && !k) for (const a of cols) m.slab(f, a - 0.2, a + 0.2, floor, cap - 0.02, 0, 0.08, trim);
   }
   m.quad(
     [
@@ -1086,10 +1126,10 @@ function porch(m: Mesh) {
   );
   m.quad(
     [
-      [u0, 4.43, -v],
-      [u1, 4.43, -v],
-      [u1, 4.43, v],
-      [u0, 4.43, v],
+      [u0, cap - 0.01, -v],
+      [u1, cap - 0.01, -v],
+      [u1, cap - 0.01, v],
+      [u0, cap - 0.01, v],
     ],
     { ...trim, ao: 0.55 },
   );
@@ -1134,14 +1174,25 @@ function porch(m: Mesh) {
       ],
       { c: WOOD, k: PLAIN },
     );
-  /* steps */ steps(m, u1 + 0.1, 0, 1.9, floor, 4);
-}
-/** Steps down from the porch, away from it along u. */
-function steps(m: Mesh, u: number, v: number, half: number, high: number, n: number) {
-  for (let j = 0; j < n; j++) {
-    const F: Face = (a, y, d) => [u + (n - j) * 0.32 + d, y, v + half - a];
-    m.slab(F, 0, 2 * half, (high * j) / n, (high * (j + 1)) / n, -2, 0, { c: 0x9d968a, k: STONE });
-  }
+  /* the landing before the door, and its stair */ const { u0: p, u1: q, v: w, n: many, high, deep: far } = STAIR,
+    stone: Paint = { c: 0x9d968a, k: STONE },
+    end: Face = (a, y, d) => [q - a, y, -w - d];
+  m.slab((a, y, d) => [u1 + d, y, w - a], 0, 2 * w, -1, floor, 0, q - u1, stone);
+  for (let j = 1; j <= many; j++) m.slab(end, 0, q - p, -1.6, floor - j * high, (j - 1) * far, j * far, stone);
+  /* its iron rail towards the river */ const rail: V[] = [
+    [u1 + 0.3, floor, w - 0.12],
+    [q - 0.12, floor, w - 0.12],
+    [q - 0.12, floor, -w],
+    [q - 0.12, floor - many * high, -w - many * far],
+  ];
+  if (m.lod < 2)
+    for (let j = 0; j < 3; j++) {
+      const [e, f] = [rail[j], rail[j + 1]],
+        parts = Math.max(2, Math.round(Math.hypot(f[0] - e[0], f[2] - e[2]) / (m.lod ? 1.2 : 0.16))),
+        on = (t: number, up: number): V => [e[0] + (f[0] - e[0]) * t, e[1] + (f[1] - e[1]) * t + up, e[2] + (f[2] - e[2]) * t];
+      for (const up of [0.12, 1]) m.bar(on(0, up), on(1, up), 0.025, iron);
+      for (let i = 0; i <= parts; i++) m.bar(on(i / parts, 0), on(i / parts, 1), i % 8 ? 0.012 : 0.03, iron);
+    }
 }
 /** The paved yard on its wall of stone over the river, with an iron fence. */
 function yard(m: Mesh) {

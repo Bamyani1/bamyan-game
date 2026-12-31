@@ -12,6 +12,7 @@ export interface ByHand {
   /** a road of the map that ends inside ends at the outline instead: it is paved by hand there */ gate?: boolean;
   /** trees somebody planted by hand: x, y, z, kind, scale as in World.trees */ plant?: number[];
   /** so many metres outside the map's trees go too: its canopy map also saw the crowns of the trees that stand in here */ trees?: number;
+  /** vehicles left there: x, z, heading, kind */ cars?: [number, number, number, string][];
 }
 export const inside = (p: number[], x: number, z: number) => {
   let c = false;
