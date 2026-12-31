@@ -9,7 +9,7 @@ export const PAINT = {
   orange: [0.62, 0.27, 0.04],
   rust: [0.23, 0.075, 0.035],
   zinc: [0.33, 0.35, 0.36],
-  dark: [0.025, 0.025, 0.03],
+  dark: [0.045, 0.036, 0.026],
   concrete: [0.36, 0.34, 0.3],
   yellow: [0.55, 0.42, 0.1],
 } satisfies Record<string, V>;

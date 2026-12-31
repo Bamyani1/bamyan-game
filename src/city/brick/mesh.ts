@@ -79,6 +79,9 @@ export const SKINS = [
   'teal',
   'bronze',
   'pool',
+  'crag',
+  'limed',
+  'worn',
   'lawn',
   'block',
   'tile',
@@ -173,7 +176,8 @@ export class Mesh {
     this.i.push(o[0], o[1], o[2], o[0], o[2], o[3]);
   }
   /** Floor or roof over an outline. */
-  flat(pts: P[], y: number | ((x: number, z: number) => number), s: Skin, ao = 1, turn = 0) {
+  /** down: seen from below, as the underside of a roof */
+  flat(pts: P[], y: number | ((x: number, z: number) => number), s: Skin, ao = 1, turn = 0, down = false) {
     const f = typeof y === 'number' ? () => y : y,
       q = pts.flat(),
       c = Math.cos(turn),
@@ -183,9 +187,9 @@ export class Mesh {
       const b = pts[(i + 1) % pts.length];
       area += a[0] * b[1] - b[0] * a[1];
     });
-    const o = pts.map(([x, z]) => this.v([x, f(x, z), z], [0, 1, 0], x * c - z * e, x * e + z * c, s, ao));
+    const o = pts.map(([x, z]) => this.v([x, f(x, z), z], [0, down ? -1 : 1, 0], x * c - z * e, x * e + z * c, s, ao));
     for (const [a, b, d] of ears(q))
-      if (area < 0) this.i.push(o[a], o[b], o[d]);
+      if (area < 0 !== down) this.i.push(o[a], o[b], o[d]);
       else this.i.push(o[a], o[d], o[b]);
   }
   sheet(f: Face, a0: number, a1: number, y0: number, y1: number, o: Sheet = {}) {
