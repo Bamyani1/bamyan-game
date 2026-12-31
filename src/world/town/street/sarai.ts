@@ -6,6 +6,7 @@ import { pic } from '../rooms/kit';
 import { bulb, pavement } from '../shop';
 import { METALS } from '../yards/palette';
 import { board } from './board';
+import { dariOf } from './dari';
 import { LOOKS, type Look } from './sarai_goods';
 import { STAIR, stepRise, type Inside, type Lamp, type Side } from './sarai_plan';
 import { dress, THINGS } from './sarai_walls';
@@ -259,7 +260,7 @@ function porch(m: MB, I: Inside, q: Inside['steps'][number], T: Town, lod: numbe
   if (s > 0) {
     const [x, , z] = m.f;
     pavement(m, { x, z, ax: I.f.ax, az: I.f.az, w, fy: I.y, walk: q.walk ?? 0, s: 0.4 } as Unit, T, lod, q.land + 0.3 * q.n);
-    board(m, { kind: 'market', name: 'MARKET', line: '', real: false }, 0.12, 2.9, w - 0.12, 3.75, 0.2, Math.min(1, lod), 0.31, 170);
+    board(m, { kind: 'market', name: 'MARKET', line: '', dari: dariOf('MARKET', ''), real: false }, 0.12, 2.9, w - 0.12, 3.75, 0.2, Math.min(1, lod), 0.31, 170);
     if (!lod) {
       /* leaves of the gate, folded back to the walls of the passage */ m.mat(L.DOORMETAL, [96, 116, 124]);
       for (const x of [0.46, w - 0.5]) m.ubox(x, 0.03, -1.35, x + 0.035, 2.5, -0.12, 63);
@@ -298,7 +299,7 @@ export function stall(m: MB, u: Unit, lod: number) {
   if (u.tint < 0.62) {
     const l = Math.min(w - 0.5, 1.3 + u.tint * 1.6),
       x = 0.2 + (w - 0.4 - l) * u.accent;
-    board(m, u.biz!, x, OPEN + 0.12, x + l, OPEN + 0.12 + (u.s < 0.4 ? 0.28 : 0.42), 0.035, lod, u.s, 165);
+    board(m, u.biz!, x, OPEN + 0.12, x + l, OPEN + 0.12 + (u.s < 0.4 && !u.biz!.dari ? 0.28 : 0.42), 0.035, lod, u.s, 165);
     m.glow = GLOW;
   }
   m.mat(L.CONCRETE, FLOOR, 0.62 * t).tq(0, 0.002, 0.03, w, 0.002, 0.03, w, 0.002, -0.2, 0, 0.002, -0.2);

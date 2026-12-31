@@ -18,7 +18,7 @@ import { landOf } from './valleymap';
 import { at, calm, el, looks, type Hud } from './index';
 import { creditLines } from './credits';
 import { coming, here, turnBack } from '../city';
-import { stands } from '../core/later';
+import { guns, stands } from '../core/later';
 import { hang, measure, settle } from './loom';
 import { roams } from '../world/amir/trip';
 import { twin } from './dari';
@@ -433,7 +433,7 @@ export class Menus {
       /* no memory in this browser */
     }
     const go = async () => {
-      /* chosen while the game still loads: it begins when the world stands, or he goes back to the menu. Until then the mouse stays his, for Back */ if (!(await hold(...this.called(fresh, id)))) {
+      /* chosen while the game still loads: it begins when the world stands, or he goes back to the menu. Until then the mouse stays his, for Back */ if (!(await hold(...this.called(fresh, id), fresh === 'free' ? undefined : guns))) {
         this.leaving = false;
         /* the line he came from has the focus again */ this.draw(this.row || (fresh === 'free' ? 'free' : fresh === 'tale' || fresh === 'tale-free' ? 'sangar' : fresh === 'range' ? 'range' : fresh ? 'new' : 'continue'));
         return;
