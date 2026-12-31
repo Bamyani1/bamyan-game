@@ -1,4 +1,4 @@
-/** The Arg of Kabul: where its walls, towers and gates stand, in the city's metres. Lines and circles are those of the open map (ways 1337110271, 570273634, 93807814, 1494767316, 1494767346); heights are measured on two photos of 2013 (2.5 m or so off at most). Pure: the city's list and the worker use it. */
+/** The Arg of Kabul: where its walls, towers and gates stand, in the city's metres. Lines and circles are those of the open map (ways 1337110271, 570273634, 93807814, 1494767316, 1494767346); heights are measured on two photos of 2013 and checked by their shadows on the satellite picture of October 2022 (within a metre or so). Gardens, paving and trees are read off that picture (Satellogic EarthView) and the canopy heights of Meta and WRI, both CC BY 4.0. Pure: the city's list and the worker use it. */
 import type { ByHand } from '../../../../world/valley/byhand';
 import type { Rise, Yard } from '../../../../world/valley/yard';
 import type { P } from '../../../brick/mesh';
