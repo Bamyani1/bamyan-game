@@ -47,7 +47,7 @@ function birds(g: Game) {
   line(26, (t) => at(-7 + 12.5 * t, -8.6, 7.2));
   line(30, (t) => at(-0.5 + 5.5 * Math.cos(t * 6.28), 5.5 * Math.sin(t * 6.28), 15.99));
   const flocks: Flock[] = [
-    { kind: 'walk', at: at(18, -10.5), r: 5, n: 90 },
+    { kind: 'walk', at: at(18, -11.6), r: 4.6, n: 90 },
     { kind: 'walk', at: at(8, -13), r: 3, n: 30 },
     { kind: 'sit', at: at(4, -5, 9), r: 12, n: spots.length, spots },
     { kind: 'fly', at: at(6, -8, 19), r: 20, n: 26 },
