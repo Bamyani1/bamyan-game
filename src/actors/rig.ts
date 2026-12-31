@@ -24,7 +24,7 @@ export * from './look/build';
 import { type Clip, type Cloth, type MeshDef, type CharDef, FPS, HIPS, SETTLE, type Library } from './look/library';
 import { LIFTED, LOADS, PICKS } from './look/loads';
 import { reaching } from './look/reach';
-import { Glide } from './look/glide';
+import { Ease, Glide } from './look/glide';
 export * from './look/library';
 
 const _v = new THREE.Vector3(),
@@ -45,6 +45,7 @@ interface Over {
   rate: number;
   upper: boolean;
   hold: boolean;
+  /** s it takes over in, whole, with the speed every joint has; 0: it is mixed in */ soft: number;
   end: number;
   /** the whole of it so far ahead of him, metres */ z: number;
   done: (() => void) | null;
@@ -55,6 +56,7 @@ export interface Limp {
   end(): void;
 }
 export interface PlayOpts {
+  /** For somebody who fights (`fights`): s in which it takes over, whole and with the speed every joint has, instead of being mixed in; the same at its end. */ soft?: number;
   loop?: boolean;
   speed?: number;
   upper?: boolean;
@@ -186,6 +188,22 @@ export class Rig {
   mq: Float32Array;
   readonly lq: Float32Array;
   private pose: Float32Array;
+  /** where he is in his guard, s */ guardT = 0;
+  private hipP = [0, 0, 0];
+  private ease: Ease | null = null;
+  /** The feet of somebody who fights: fight/feet.ts. */ footing: { on: boolean; step(r: Rig, dt: number): boolean; saw(r: Rig): void } | null = null;
+  /** He fights: one movement hands over to the next without a halt or a jump (`soft` in PlayOpts). */
+  fights(on: boolean) {
+    this.ease = on ? (this.ease ?? new Ease(this.lib.names.length)) : null;
+  }
+  /** Another movement begins here in the clips, whoever changed it. */
+  softly(dur: number) {
+    this.ease?.start(dur);
+  }
+  /** The ball of this foot stands there, m in the world: his own steps go on from it. */
+  stands(i: number, x: number, z: number) {
+    Object.assign(this.lock[i], { on: true, was: true, lost: false, px: x, pz: z });
+  }
   private px = 0;
   private py = 0;
   private pz = 0;
@@ -866,14 +884,17 @@ export class Rig {
         x.done?.();
         x.done = null;
       }
+    const soft = o.soft && this.ease?.knows ? o.soft : 0;
+    if (soft) this.ease!.start(soft);
     return new Promise((res) => {
       this.over.push({
         c,
         t: o.from ?? 0,
         w: 0,
         out: false,
-        fin: o.fade ?? 0.16,
-        fout: o.fadeOut ?? 0.22,
+        soft,
+        fin: soft ? 1e-3 : (o.fade ?? 0.16),
+        fout: soft ? 1e-3 : (o.fadeOut ?? 0.22),
         loop,
         rate: o.speed ?? 1,
         upper,
@@ -888,8 +909,9 @@ export class Rig {
   stop(upper?: boolean, fade?: number) {
     for (const x of this.over)
       if (upper === undefined || x.upper === upper) {
+        if (x.soft && !x.out) this.ease?.start(fade ?? x.soft);
         x.out = true;
-        if (fade) x.fout = fade;
+        if (fade && !x.soft) x.fout = fade;
         x.done?.();
         x.done = null;
       }
@@ -926,8 +948,9 @@ export class Rig {
   let(name: string, fade: number) {
     for (const x of this.over)
       if (x.c.name === name && !x.out) {
+        if (x.soft) this.ease?.start(fade);
         x.out = true;
-        x.fout = fade;
+        if (!x.soft) x.fout = fade;
         x.done?.();
         x.done = null;
       }
@@ -1177,8 +1200,14 @@ export class Rig {
     }
     if (this.fight > 0.001) {
       const w = this.fight * (1 - mv) * (1 - cw) * 0.94;
-      this.sample(L.get('punch_l'), 0, w, null, coarse);
-      this.py += (Math.sin(this.idleT * 5.3) * 0.007 - 0.012) * w;
+      const own = L.clips.get('b_ready');
+      if (own) {
+        this.guardT = (this.guardT + dt) % own.dur;
+        this.sample(own, this.guardT, w / 0.94, null, coarse);
+      } else {
+        this.sample(L.get('punch_l'), 0, w, null, coarse);
+        this.py += (Math.sin(this.idleT * 5.3) * 0.007 - 0.012) * w;
+      }
     }
     if (this.carry > 0.001) {
       const own = this.laden > 0.001 && L.clips.get('lift'),
@@ -1197,6 +1226,7 @@ export class Rig {
           if (x.t >= x.end) x.t = x.end;
           if (!x.hold) {
             x.out = true;
+            if (x.soft) this.ease?.start(Math.max(0.2, x.soft));
             /* a short clip may end before it had full weight: what it took the place of ends with it, or he would sit in it for good */ for (
               let j = 0;
               j < i;
@@ -1246,13 +1276,22 @@ export class Rig {
       this.calm = 0;
       this.fresh = true;
     }
+    if (this.ease) {
+      const p = this.hipP;
+      p[0] = this.px;
+      p[1] = this.py;
+      p[2] = this.pz;
+      this.ease.step(this.pose, p, dt);
+      [this.px, this.py, this.pz] = p;
+    }
     this.moved();
     this.fk();
     if (T && this.own > 0.01 && !this.real) this.headUp(this.own * smooth((v - 0.8) / 1.6));
     if (this.tall > 1 && this.over.some((x) => LIFTS.has(x.c.name))) this.toes();
     if (Math.abs(this.shiftX) + Math.abs(this.shiftY) > 5e-4 && !T?.fours) this.shift();
     /* before the steps get his feet back: a picture later both of them jumped for a moment as he stood up */ if (this.hunker <= 0.001) this.spots = null;
-    if (T && sw > 0.5) this.tread(T, dt);
+    if (this.footing?.step(this, dt)) this.was = null;
+    else if (T && sw > 0.5) this.tread(T, dt);
     else if (this.heading !== null) this.plant(dt, v);
     else this.was = null;
     const fours = !!T?.fours && sw > 0.5;
@@ -1295,6 +1334,7 @@ export class Rig {
     for (const c of [this.cloth, this.braid])
       if (this.lod < 1) c?.step(dt, this.mp, this.mq, this.root, this.heading);
       else c?.rest();
+    this.footing?.saw(this);
     this.write();
     const own = this.bows;
     if (own) this.bend = this.bend < 0.002 ? 0 : this.bend * Math.exp(-9 * real);
@@ -2034,7 +2074,7 @@ export class Rig {
       this.refk(F[i], -1);
     }
   }
-  /** how high the ball of the foot is over a flat sole */ private get ball() {
+  /** how high the ball of the foot is over a flat sole */ get ball() {
     if (this.balls !== null) return this.balls;
     qb.identity();
     for (let b = this.key.L_Foot; b >= 0; b = this.def.bones[b].parent) qb.premultiply(this.def.bones[b].quat);

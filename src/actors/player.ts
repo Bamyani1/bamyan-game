@@ -21,6 +21,7 @@ import { Treads } from './treads';
 import { Way } from './way';
 import { Board, type Cabin, openDoor } from './board';
 import type { Closer } from '../fight/close';
+import { Boxer, next as blowOf, type Blow } from '../fight/boxer';
 import { wool } from './winter';
 import { Mind } from './mind';
 import { Skid, slides } from './skid';
@@ -58,6 +59,8 @@ interface Attack {
   /** how far from the other man he stands when it lands, and what lands */ off: number;
   limb: 'L_Hand' | 'R_Hand' | 'L_Foot' | 'R_Foot';
   /** a kick with the gun in his hands */ boot?: boolean;
+  /** a blow of the recorded boxer */ own?: Blow;
+  /** nobody is there: so far he goes with it, a place in the world */ to?: { x: number; z: number };
 }
 /** a dodge: seconds, and speed at its start in m/s */ const DODGE = 0.34,
   HOP = 6.6;
@@ -153,6 +156,9 @@ export class Hero implements PlayerApi {
   private mind: Mind | null = null;
   private hold = 0;
   private stance = false;
+  /** guard, blows and feet of a recorded boxer: fight/boxer.ts */ private box: Boxer | null = null;
+  private rows = 0;
+  private lastBlow = '';
   /** walls, jumps and landings: over.ts */ readonly over = new Over(this);
   /** loads, doors, cars and saddles: reach.ts */ readonly reach = new Reach(this);
   /** Takes a load in his arms, or lets it go (null). */
@@ -242,6 +248,7 @@ export class Hero implements PlayerApi {
     });
     this.g.engine.adopt(this.root);
     for (const k of Object.keys(this.times)) this.times[k] = strikeTime(r, k);
+    this.box = new Boxer(r);
     void slides(r.lib);
     void swims(r);
     r.onStep = (left) => {
@@ -600,7 +607,7 @@ export class Hero implements PlayerApi {
     if (this.state === 'foot' && n >= 5 && !this.busy) {
       this.endAttack();
       this.stun = this.gun ? 0.12 : 0.32;
-      if (!this.gun) this.rig?.play('hit', { upper: true, to: 0.3, speed: 1.1, fade: 0.09, fadeOut: 0.22 });
+      if (!this.gun) this.rig?.play('hit', { upper: true, to: 0.3, speed: 1.1, soft: 0.1, fade: 0.09, fadeOut: 0.22 });
       this.stance = false;
       if (from) this.push(from, this.gun ? 0.7 : 2.2);
     }
@@ -823,17 +830,18 @@ export class Hero implements PlayerApi {
     const B = boot ? Hero.close?.boot(r, boot) : null,
       third = this.combo === 2 && !heavy && !B,
       kick = !!B || (heavy && this.combo % 2 === 0);
-    const clip = B ? B.clip : kick ? 'kick' : heavy || third ? 'punch_r' : this.combo % 2 ? 'punch_r' : 'punch_l';
+    const own = B || !this.box?.can ? null : blowOf(kick ? 'kick' : heavy ? 'hard' : 'row', this.combo, this.rows),
+      clip = B ? B.clip : own ? own.clip : kick ? 'kick' : heavy || third ? 'punch_r' : this.combo % 2 ? 'punch_r' : 'punch_l';
     const big = heavy || third;
-    const hit = B?.hit ?? this.times[clip] ?? 0.2,
-      off = B?.off ?? standOff(clip);
+    const hit = B?.hit ?? own?.hit ?? this.times[clip] ?? 0.2,
+      off = B?.off ?? own?.off ?? standOff(clip);
     const target = boot ?? this.pick(true, 4.5) ?? this.pick(false, 1.7);
     if (!target && this.holdsBack()) return;
     const gap = target ? Math.hypot(target.position.x - this.p.x, target.position.z - this.p.z) - off : 0;
     // the blow lands when he is there: a long way makes it later, never the arm shorter. The clip begins just late enough for that; the first tenth of a second of the punches is only the guard.
-    const least = kick ? 0.24 : heavy ? 0.2 : third ? 0.16 : 0.13,
-      time = Math.max(least, Math.min(0.36, gap / 7)),
-      rate = Math.max(kick ? 1.1 : 0.62, Math.min(1.1, hit / time)),
+    const least = own ? (kick ? 0.28 : heavy || third ? 0.2 : this.combo ? 0.15 : 0.13) : kick ? 0.24 : heavy ? 0.2 : third ? 0.16 : 0.13,
+      time = Math.max(least, Math.min(0.36, gap / (own ? 5 : 7))),
+      rate = Math.max(kick ? 1.1 : own ? 0.8 : 0.62, Math.min(own ? 1.3 : 1.1, hit / time)),
       from = Math.max(0, hit - time * rate);
     this.atk = {
       clip,
@@ -844,17 +852,25 @@ export class Hero implements PlayerApi {
       heavy: big,
       reach: off + 0.34,
       off,
-      limb: B?.limb ?? (kick ? 'L_Foot' : clip === 'punch_l' ? 'L_Hand' : 'R_Hand'),
+      limb: B?.limb ?? own?.limb ?? (kick ? 'L_Foot' : clip === 'punch_l' ? 'L_Hand' : 'R_Hand'),
       boot: !!B,
       done: false,
-      side: clip === 'punch_l' ? 1 : clip === 'punch_r' ? -1 : 0,
+      side: own ? own.side : clip === 'punch_l' ? 1 : clip === 'punch_r' ? -1 : 0,
       spot: null,
       target,
+      own: own ?? undefined,
     };
-    r.play(clip, { speed: rate, from, fade: 0.06, fadeOut: 0.2, upper: this.s > 3.2 && !kick });
+    if (own) {
+      const far = kick ? 0.3 : 0.12;
+      if (!target) this.atk.to = { x: this.p.x + Math.sin(this.yaw) * far, z: this.p.z + Math.cos(this.yaw) * far };
+      this.lastBlow = own.clip;
+      this.box!.strike(own, from, rate, this.s > 3.2 && !kick, Math.min(0.15, time));
+      if (gap > 0.06) this.box!.lunge(this.yaw, time);
+    } else r.play(clip, { speed: rate, from, fade: 0.06, fadeOut: 0.2, upper: this.s > 3.2 && !kick });
     if (!B) {
       this.combo = (this.combo + 1) % 3;
       this.comboT = 0.85;
+      if (!this.combo || heavy) this.rows++;
     }
     this.crouching = false;
   }
@@ -867,8 +883,9 @@ export class Hero implements PlayerApi {
     const t = a.target,
       left = a.hit - a.t;
     r.jolt.quick = 26;
-    r.jolt.coil = a.side * (a.done ? 0 : left > a.hit * 0.5 ? (a.heavy ? 0.42 : 0.24) : -0.14);
-    if (t && !t.floored && !a.done) {
+    /* the recorded boxer turns his shoulders himself */ r.jolt.coil = a.own ? 0 : a.side * (a.done ? 0 : left > a.hit * 0.5 ? (a.heavy ? 0.42 : 0.24) : -0.14);
+    if (a.own && !a.done) this.goIn(a, left, dt);
+    else if (t && !t.floored && !a.done) {
       const dx = t.position.x - this.p.x,
         dz = t.position.z - this.p.z,
         d = Math.hypot(dx, dz) || 1,
@@ -880,6 +897,10 @@ export class Hero implements PlayerApi {
     } else if (!t && !a.done) {
       this.mx = Math.sin(this.yaw) * 1.2;
       this.mz = Math.cos(this.yaw) * 1.2;
+    } else if (a.own) {
+      const e = Math.exp(-16 * dt);
+      this.mx *= e;
+      this.mz *= e;
     } else this.mx = this.mz = 0;
     if (!a.swung && left < 0.17) {
       a.swung = true;
@@ -887,7 +908,7 @@ export class Hero implements PlayerApi {
     }
     if (!a.done && left <= 0) {
       a.done = true;
-      r.tempo(a.clip, 1.35);
+      r.tempo(a.clip, a.own ? 1.15 : 1.35);
       let h: FighterNpc | null = null,
         bd = a.reach;
       for (const n of this.foes()) {
@@ -921,6 +942,31 @@ export class Hero implements PlayerApi {
       r.jolt.coil = 0;
     }
   }
+  /** To where the blow lands, in one soft movement: he sets off, and stands when the fist arrives. */
+  private goIn(a: Attack, left: number, dt: number) {
+    const t = a.target && !a.target.floored ? a.target : null;
+    let x = 0,
+      z = 0;
+    if (t) {
+      const dx = t.position.x - this.p.x,
+        dz = t.position.z - this.p.z,
+        d = Math.hypot(dx, dz) || 1,
+        /* one step back at most, if he is too near for it */ far = Math.max(-0.15, d - a.off);
+      this.yaw += wrap(Math.atan2(dx, dz) - this.yaw) * (1 - Math.exp(-16 * dt));
+      x = (dx / d) * far;
+      z = (dz / d) * far;
+    } else if (a.to) {
+      x = a.to.x - this.p.x;
+      z = a.to.z - this.p.z;
+    }
+    const T = Math.max(0.05, left),
+      push = 140 * dt,
+      ax = ((6 * x) / T - 4 * this.mx) / T,
+      az = ((6 * z) / T - 4 * this.mz) / T,
+      k = Math.min(dt, push / (Math.hypot(ax, az) + 1e-6));
+    this.mx += ax * k;
+    this.mz += az * k;
+  }
   private aim(n: FighterNpc, out: THREE.Vector3) {
     const dx = n.position.x - this.p.x,
       dz = n.position.z - this.p.z,
@@ -933,7 +979,7 @@ export class Hero implements PlayerApi {
     r.handW[0] = r.handW[1] = 0;
     if (!a?.side || !a.target?.rig || (a.done && !a.spot)) return;
     const i = a.side > 0 ? 0 : 1,
-      w = a.done ? 1 - (a.t - a.hit) / 0.13 : 1 - (a.hit - a.t) / 0.07;
+      w = a.done ? 1 - (a.t - a.hit) / (a.own ? 0.2 : 0.13) : 1 - (a.hit - a.t) / (a.own ? 0.11 : 0.07);
     if (w <= 0) return;
     const o = r.handT[i];
     if (a.spot) o.copy(a.spot);
@@ -2006,14 +2052,19 @@ export class Hero implements PlayerApi {
     const g0 = this.guarding;
     this.guarding = q && !this.atk && this.stun <= 0 && this.down <= 0 && !this.over.vault;
     if (this.guarding && !g0) {
-      this.rig?.play('block', { upper: true, fade: 0.09 });
+      this.rig?.play('block', { upper: true, soft: 0.13, fade: 0.09 });
       this.stance = false;
     } else if (!this.guarding && g0) this.rig?.stop(true, 0.18);
     const near = !!this.lock && this.lock.position.distanceTo(this.p) < 5 && !(this.gait > this.jog);
     this.strafe = (this.guarding || (near && !!this.lock)) && !this.reach.load && !this.crouching;
-    const st = near && !this.guarding && !this.atk && !this.busy && this.stun <= 0 && this.ground && !this.crouching;
+    /* he takes a step while the last blow still comes back: his legs are his own again */ const last = this.lastBlow;
+    if (last && !this.atk && this.rig) {
+      if (!this.rig.playing(last)) this.lastBlow = '';
+      else if (this.s > 0.5) this.rig.let(last, 0.2);
+    }
+    const st = near && !this.guarding && !this.atk && !this.lastBlow && !this.busy && this.stun <= 0 && this.ground && !this.crouching;
     if (st && !this.stance) {
-      this.rig?.play('punch_l', { upper: true, from: 0, to: 0.02, speed: 0.01, hold: true, fade: 0.25 });
+      this.box?.guard();
       this.stance = true;
     } else if (!st && this.stance) {
       if (!this.guarding) this.rig?.stop(true, 0.25);
@@ -2402,6 +2453,12 @@ export class Hero implements PlayerApi {
         this.fist(r);
       }
       r.fight += (((this.strafe && !this.gun) || this.atk || (this.stun > 0 && !!this.lock) ? 1 : 0) - r.fight) * e(9);
+      const fists = !this.gun && !this.riding && this.state === 'foot';
+      this.box?.step(
+        fists && (this.strafe || !!this.atk || !!this.lastBlow || (this.stun > 0 && !!this.lock)),
+        this.ground && !this.busy && this.down <= 0 && !this.hop && (!!this.atk || !!this.lastBlow || this.real < 0.45) && r.crouch < 0.1,
+        dt,
+      );
       this.hopStep(r, dt);
       this.over.reachDown(dt, r);
     }

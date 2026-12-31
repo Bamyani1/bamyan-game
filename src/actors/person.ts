@@ -4,6 +4,7 @@ import type { Game, NpcModel, NpcSpawn, Vehicle } from '../core/types';
 import type { Nav } from './nav';
 import { strap } from '../combat/sling';
 import { coats, Rig, character, library, type Limp, type PlayOpts, dyed, seated, socks } from './rig';
+import { Boxer, slow, type Blow } from '../fight/boxer';
 import { carAt, chin, settle, shared, standOff, strikeTime, velOf, rel, type FighterNpc } from './shared';
 import { wrap } from './camera';
 import { Steps, steps, type Store } from './steps';
@@ -661,6 +662,8 @@ export class Person implements FighterNpc {
   private heavy = false;
   private hitAt = 0;
   private clip = 'punch_r';
+  /** the recorded blow for it, once it has begun */ private own: Blow | null = null;
+  private box: Boxer | null = null;
   private struckN = 0;
   private struckT = 0;
   private alert = false;
@@ -1245,7 +1248,7 @@ export class Person implements FighterNpc {
     this.stun = Math.max(this.stun, s);
     this.mode = 'circle';
     this.cool = 0.8;
-    this.rig?.play('hit', { upper: true, to: 0.32, fade: s > 0.8 ? 0.13 : 0.08, fadeOut: 0.25, speed: s > 0.8 ? 0.6 : 1 });
+    this.rig?.play('hit', { upper: true, to: 0.32, soft: 0.11, fade: s > 0.8 ? 0.13 : 0.08, fadeOut: 0.25, speed: s > 0.8 ? 0.6 : 1 });
   }
   /** Pushed along the ground: metres a second that die away. A kick, a shove (fight/close.ts). */ shove(x: number, z: number) {
     if (this.safe()) return;
@@ -1275,7 +1278,7 @@ export class Person implements FighterNpc {
       this.kz += (dz / l) * v;
     };
     if (this.hostile && !heavy && this.downT <= 0 && this.stun <= 0 && (this.mode === 'circle' || this.mode === 'chase') && Math.random() < 0.22) {
-      this.rig?.play('block', { upper: true, fade: 0.05 });
+      this.rig?.play('block', { upper: true, soft: 0.09, fade: 0.05 });
       this.sway(from, 0.4, 0);
       setTimeout(() => {
         this.rig?.stop(true, 0.2);
@@ -1743,7 +1746,7 @@ export class Person implements FighterNpc {
   private guard(on: boolean) {
     if (on === this.stance) return;
     this.stance = on;
-    if (on) this.rig?.play('punch_l', { upper: true, from: 0, to: 0.02, speed: 0.01, hold: true, fade: 0.3 });
+    if (on && this.rig) (this.box ??= new Boxer(this.rig)).guard(0.3);
     else this.rig?.stop(true, 0.25);
   }
   private fight(dt: number) {
@@ -1842,26 +1845,29 @@ export class Person implements FighterNpc {
           this.snap = false;
           const r = this.rig;
           this.hitAt = this.heavy ? 0.62 : 0.44;
+          this.own = this.box?.can ? slow(this.clip) : null;
           if (r) {
             this.guard(false);
-            r.play(this.clip, { from: 0, speed: this.draw(r) / (this.hitAt - SNAP), fade: 0.14, fadeOut: 0.25 });
+            if (this.own) this.box!.strike(this.own, 0, this.own.hit / this.hitAt, false, 0.16);
+            else r.play(this.clip, { from: 0, speed: this.draw(r) / (this.hitAt - SNAP), fade: 0.14, fadeOut: 0.25 });
           }
         }
         break;
       case 'windup': {
         // he draws back slowly, which is the warning, and then strikes fast; the last tenth of a second no longer turns
         const left = this.hitAt - this.mt,
-          off = standOff(this.clip),
+          o = this.own,
+          off = o?.off ?? standOff(this.clip),
           r = this.rig,
           side = this.clip === 'punch_l' ? 1 : this.clip === 'punch_r' ? -1 : 0;
         this.wantYaw = left > 0.12 ? to : this.yaw;
         if (d > off + 0.04 && left > 0) go(p.x, p.z, Math.min(3.6, ((d - off) / Math.max(0.06, left)) * 1.5));
         if (r) {
           r.jolt.quick = left > SNAP ? 9 : 34;
-          r.jolt.coil = side * (left > SNAP ? (this.heavy ? 0.6 : 0.5) : -0.12);
+          r.jolt.coil = o ? 0 : side * (left > SNAP ? (this.heavy ? 0.6 : 0.5) : -0.12);
           if (left <= SNAP && !this.snap) {
             this.snap = true;
-            r.tempo(this.clip, (strikeTime(r, this.clip) - this.draw(r)) / Math.max(0.05, left));
+            if (!o) r.tempo(this.clip, (strikeTime(r, this.clip) - this.draw(r)) / Math.max(0.05, left));
             this.c.g.emit('npc:swing', { pos: this.position.clone().setY(this.position.y + 1.3) });
           }
         }
@@ -1869,7 +1875,7 @@ export class Person implements FighterNpc {
           this.mode = 'recover';
           this.mt = 0;
           this.spot = null;
-          r?.tempo(this.clip, 1.3);
+          r?.tempo(o?.clip ?? this.clip, o ? 1.1 : 1.3);
           if (d < off + reach - 1.05 && dy < 1.2 && Math.abs(wrap(to - this.yaw)) < 0.9) {
             const mine = (P as unknown as { rig: Rig | null }).rig;
             if (side && mine) this.spot = chin(mine, dx / d, dz / d, new THREE.Vector3());
@@ -1884,21 +1890,24 @@ export class Person implements FighterNpc {
             if (got === 'block') {
               this.kx -= (dx / d) * 0.9;
               this.kz -= (dz / d) * 0.9;
-              r?.tempo(this.clip, 1.7);
+              r?.tempo(o?.clip ?? this.clip, 1.6);
               this.sway(p, 0.35, 0);
             }
             if (got === 'hit' && r) {
               r.freeze = this.heavy ? 0.08 : 0.05;
-              r.tempo(this.clip, 1.5);
+              r.tempo(o?.clip ?? this.clip, o ? 1.2 : 1.5);
             }
           }
         }
         break;
       }
-      case 'recover':
+      case 'recover': {
         this.wantYaw = to;
         if (this.rig) this.rig.jolt.coil = 0;
-        if (this.mt > 0.26) this.guard(true);
+        const o = this.own,
+          back = !o || !this.rig?.playing(o.clip);
+        if (!back && this.speed > 0.6 && this.mt > 0.3) this.rig!.let(o!.clip, 0.2);
+        if (this.mt > 0.26 && back) this.guard(true);
         if (this.mt > 0.3) {
           this.strafe = true;
           const a = Math.atan2(-dx, -dz);
@@ -1911,6 +1920,7 @@ export class Person implements FighterNpc {
           this.cool = 0.9 + Math.random() * 1.6;
         }
         break;
+      }
     }
   }
   /** where the wrist is held after a blow that landed */ private spot: THREE.Vector3 | null = null;
@@ -1926,7 +1936,7 @@ export class Person implements FighterNpc {
     const side = this.clip === 'punch_l' ? 1 : this.clip === 'punch_r' ? -1 : 0,
       wind = this.mode === 'windup';
     if (!this.hostile || !side || this.stun > 0 || this.downT > 0 || !(wind || (this.mode === 'recover' && this.spot))) return;
-    const w = wind ? 1 - (this.hitAt - this.mt) / 0.07 : 1 - this.mt / 0.14;
+    const w = wind ? 1 - (this.hitAt - this.mt) / (this.own ? 0.11 : 0.07) : 1 - this.mt / (this.own ? 0.2 : 0.14);
     if (w <= 0) return;
     const i = side > 0 ? 0 : 1,
       o = r.handT[i],
@@ -2444,6 +2454,7 @@ export class Person implements FighterNpc {
     const ready =
       this.hostile && this.alert && !this.busy && this.downT <= 0 && (this.stance || this.stun > 0 || this.mode === 'windup' || this.mode === 'recover');
     r.fight += ((ready ? 1 : 0) - r.fight) * e(8);
+    this.box?.step(ready && D < 20, r.crouch < 0.1 && (this.speed < 0.45 || this.mode === 'windup' || (!!this.own && r.playing(this.own.clip))), this.acc);
     if (this.hostile || this.rigHands) {
       this.rigHands = this.hostile;
       this.fist(r);

@@ -133,3 +133,113 @@ export class Glide {
     this.track(this.p, dt);
   }
 }
+
+/** One whole movement hands over to another: every joint keeps its place and its speed, and what lies between the two fades. No mixing, so a fist is never half in one blow and half in the next. */
+export class Ease {
+  private a: Float32Array;
+  private b: Float32Array;
+  private c: Float32Array;
+  private off: Float32Array;
+  private v: Float32Array;
+  private hip = [0, 1, 2, 3, 4].map(() => [0, 0, 0]);
+  /** pictures seen so far */ private seen = 0;
+  private t = 9;
+  private dur = 0.2;
+  private fresh = 0;
+  /** how long the last picture lasted */ private lap = 1 / 60;
+  constructor(private n: number) {
+    [this.a, this.b, this.c] = [0, 0, 0].map(() => new Float32Array(n * 4));
+    [this.off, this.v] = [0, 0].map(() => new Float32Array(n * 3));
+  }
+  /** Its last two pictures are known. */ get knows() {
+    return this.seen > 1;
+  }
+  /** From the next picture on something else moves him. */
+  start(dur: number) {
+    if (!this.knows) return;
+    /* two at once, a guard that ends and a blow that begins: the quicker one counts */ this.dur = this.fresh === 2 ? Math.min(this.dur, dur) : dur;
+    this.fresh = 2;
+  }
+  /** `q`: the joints, `p`: the hips, as the clips have them now; both are changed. */
+  step(q: Float32Array, p: number[], dt: number) {
+    if (dt <= 0) return;
+    const { a, b, c, off, v, n } = this,
+      [ha, hb, hc, ho, hv] = this.hip;
+    if (this.fresh === 2) {
+      this.t = 0;
+      for (let i = 0; i < n; i++) {
+        turned(a, b, i, v, 1 / this.lap, 24);
+        turned(a, q, i, off, 1, 9);
+        for (let k = i * 3; k < i * 3 + 3; k++) off[k] += v[k] * dt;
+      }
+      for (let k = 0; k < 3; k++) {
+        hv[k] = Math.max(-4, Math.min(4, (ha[k] - hb[k]) / this.lap));
+        ho[k] = ha[k] + hv[k] * dt - p[k];
+      }
+      c.set(q);
+      for (let k = 0; k < 3; k++) hc[k] = p[k];
+      this.fresh = 1;
+    } else if (this.t < this.dur) {
+      this.t += dt;
+      if (this.fresh) {
+        /* only now is it known how fast the new movement is itself */ for (let i = 0; i < n; i++) turned(q, c, i, v, -1 / dt, 24, true);
+        for (let k = 0; k < 3; k++) hv[k] -= Math.max(-4, Math.min(4, (p[k] - hc[k]) / dt));
+        this.fresh = 0;
+      }
+    }
+    if (this.t < this.dur) {
+      const s = this.t / this.dur,
+        k = 1 - soft(s),
+        r = this.dur * rest(s);
+      for (let i = 0; i < n; i++) {
+        const j = i * 3,
+          x = off[j] * k + v[j] * r,
+          y = off[j + 1] * k + v[j + 1] * r,
+          z = off[j + 2] * k + v[j + 2] * r,
+          l = Math.hypot(x, y, z);
+        if (l < 1e-5) continue;
+        const o = i * 4,
+          m = Math.sin(l / 2) / l,
+          w = Math.cos(l / 2),
+          X = x * m,
+          Y = y * m,
+          Z = z * m,
+          [e, f, g, h] = [q[o], q[o + 1], q[o + 2], q[o + 3]];
+        q[o] = w * e + X * h + Y * g - Z * f;
+        q[o + 1] = w * f + Y * h + Z * e - X * g;
+        q[o + 2] = w * g + Z * h + X * f - Y * e;
+        q[o + 3] = w * h - X * e - Y * f - Z * g;
+      }
+      for (let i = 0; i < 3; i++) p[i] += ho[i] * k + hv[i] * r;
+    }
+    this.a = b;
+    this.b = a;
+    b.set(q);
+    for (let k = 0; k < 3; k++) {
+      hb[k] = ha[k];
+      ha[k] = p[k];
+    }
+    this.lap = dt;
+    this.seen++;
+  }
+}
+/** The turn from joint `i` of `y` to that of `x`, as an axis times its angle, times `k`, no longer than `most`; `add`: on top of what is there. */
+function turned(x: Float32Array, y: Float32Array, i: number, out: Float32Array, k: number, most: number, add = false) {
+  const o = i * 4,
+    [a, b, c, d] = [x[o], x[o + 1], x[o + 2], x[o + 3]],
+    [e, f, g, h] = [-y[o], -y[o + 1], -y[o + 2], y[o + 3]];
+  let X = d * e + a * h + b * g - c * f,
+    Y = d * f + b * h + c * e - a * g,
+    Z = d * g + c * h + a * f - b * e;
+  const w = d * h - a * e - b * f - c * g,
+    s = Math.hypot(X, Y, Z),
+    l = s < 1e-6 ? 0 : (2 * Math.atan2(s, Math.abs(w)) * Math.sign(w || 1)) / s,
+    m = Math.min(1, most / Math.max(1e-6, s * Math.abs(l * k))) * l * k,
+    j = i * 3;
+  X *= m;
+  Y *= m;
+  Z *= m;
+  out[j] = add ? out[j] + X : X;
+  out[j + 1] = add ? out[j + 1] + Y : Y;
+  out[j + 2] = add ? out[j + 2] + Z : Z;
+}

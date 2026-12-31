@@ -95,8 +95,8 @@ export class Direct {
     g.on('player:punch', (e) => {
       const s = this.struck;
       if (!e.hit || !s || s.t !== g.time) return;
-      const a = (P as unknown as { atk?: { heavy?: boolean; clip?: string } | null }).atk,
-        hard = s.down || !!a?.heavy || a?.clip === 'kick';
+      const a = (P as unknown as { atk?: { heavy?: boolean; side?: number } | null }).atk,
+        hard = s.down || !!a?.heavy || (!!a && !a.side);
       this.feel(s.blocked ? 'guarded' : hard ? 'hard' : 'blow', fwd(_a));
       if (hard && !s.blocked) this.dust(s.pos, 0.7);
     });
