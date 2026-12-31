@@ -2711,6 +2711,7 @@ export class Rig {
       tQ.setFromRotationMatrix(tM.makeBasis(o.f, tN, tC.copy(o.f).cross(tN))).multiply(F.inv);
       G.step(on, o.p, tQ, o.grip, dt);
     }
+    G.round(this.local(i ? 'R_UpperArm' : 'L_UpperArm', sC), sB.set(i ? -0.5 : 0.5, -0.2, 0.84), 0.34 * this.bs);
     const P = this.way[i];
     P.p.copy(G.p);
     P.turn = G.turn;
@@ -3010,6 +3011,15 @@ export class Rig {
     if (!this.pins) this.local('Pelvis', this.own3);
     this.pins = 1;
     return out.copy(this.pinAt.copy(this.own3));
+  }
+  /** They are where somebody put them: that is no jump, though his root goes another way. */ get placed() {
+    return this.pins > 0;
+  }
+  /** The same place in the world. */
+  hipsAt(out: THREE.Vector3) {
+    if (this.pins === 1) out.copy(this.pinAt);
+    else this.local('Pelvis', out);
+    return out.multiply(this.root.scale).applyQuaternion(this.root.quaternion).add(this.root.position);
   }
   /** Puts an object that is a child of the root between the hands. */
   hold(o: THREE.Object3D, dy = 0, dz = 0) {

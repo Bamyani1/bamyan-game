@@ -70,6 +70,17 @@ export class Glide {
     this.grip = held * grip;
     this.on = false;
   }
+  /** On its way it goes round his shoulder, not through it: `out`, which way if it would hit it. */
+  round(shoulder: THREE.Vector3, out: THREE.Vector3, r: number) {
+    if (!this.on) return;
+    a.subVectors(this.p, shoulder);
+    const d = a.length();
+    if (d >= r) return;
+    const near = 1 - d / r,
+      s = Math.min(1, 3 * Math.sin((Math.PI * this.t) / this.time));
+    a.addScaledVector(out, r * near * near);
+    this.p.addScaledVector(a.setLength(r).add(shoulder).sub(this.p), s * soft(Math.min(1, near * 2.5)));
+  }
   forget() {
     this.seen = 0;
     this.key = undefined;

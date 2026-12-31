@@ -475,8 +475,8 @@ export class Reach {
       } else {
         const on = this.boardOn!,
           back = _q.copy(on.root.quaternion).invert();
-        this.slip.copy(this.seenP).addScaledVector(this.seenV, dt).sub(this.h.root.position).applyQuaternion(back);
-        this.slips.copy(this.seenV).applyQuaternion(back);
+        this.slip.copy(this.seenH).addScaledVector(this.seenHV, dt).sub(r.hipsAt(_w)).applyQuaternion(back);
+        this.slips.copy(this.seenHV).applyQuaternion(back);
         this.askew = _e.setFromQuaternion(back.multiply(this.seenQ), 'YXZ').y;
         this.sit(on, 0);
       }
@@ -587,6 +587,8 @@ export class Reach {
   } | null = null;
   seenP = new THREE.Vector3();
   private seenV = new THREE.Vector3();
+  /** the same for his hips */ private seenH = new THREE.Vector3();
+  private seenHV = new THREE.Vector3();
   /** hips and feet in the world, and how fast they go: a car takes him over with that */ readonly ends = (['Pelvis', 'L_Foot', 'R_Foot'] as const).map((k) => ({ k, p: new THREE.Vector3(), v: new THREE.Vector3() }));
   /** where his body was drawn last, and how fast that goes */ private at = new THREE.Vector3();
   private goes = new THREE.Vector3();
@@ -610,6 +612,11 @@ export class Reach {
   saw(dt: number) {
     const o = this.h.root;
     if (dt > 0) this.seenV.subVectors(o.position, this.seenP).divideScalar(dt).clampLength(0, 2);
+    if (this.h.rig) {
+      this.h.rig.hipsAt(_w);
+      if (dt > 0) this.seenHV.subVectors(_w, this.seenH).divideScalar(dt).clampLength(0, 2);
+      this.seenH.copy(_w);
+    }
     this.seenP.copy(o.position);
     this.seenQ.copy(o.quaternion);
   }
@@ -721,7 +728,8 @@ export class Reach {
     this.askew = Math.abs(this.askew) < 1e-4 ? 0 : spring(this.askew, this.skews, 0, 0.3, dt);
     if (this.askew) this.h.root.quaternion.multiply(_q.setFromAxisAngle(UP, this.askew));
     const hip = r.hips(_v);
-    const low = v.kind === 'motorbike' || v.kind === 'zarang' || v.kind === 'truck' ? 0 : Math.max(0, r.local('Head', _d).y - hip.y - 0.5);
+    const room = (v as unknown as { cabin?(): Cabin | null }).cabin?.()?.tall;
+    const low = v.kind === 'motorbike' || v.kind === 'zarang' || v.kind === 'truck' || room ? 0 : Math.max(0, r.local('Head', _d).y - hip.y - 0.5);
     /* tall people slide down so the head clears the roof */ const y = (hip.y > 0.05 ? hip.y : 0.5) + low,
       B = v as unknown as Bike;
     if (v.kind === 'motorbike') {

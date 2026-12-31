@@ -227,6 +227,7 @@ export class Limits {
     if (i < 0) return;
     a.fromArray(mp, i * 3);
     q.fromArray(mq, i * 4);
+    if (this.r.placed) H.p.copy(a);
     const far = a.distanceTo(H.p) * root.scale.y,
       jump = !this.fresh && (far > 0.07 + 3 * dt || q.angleTo(H.q) > 0.35 + 8 * dt);
     this.say('jump', 'Pelvis', jump ? Math.max(far, 0.01) : 0, A.state, dt);
