@@ -4,6 +4,7 @@ import type { ByHand } from '../../world/valley/byhand';
 import { ARG } from './landmarks/arg/plan';
 import { BABUR } from './landmarks/babur/plan';
 import * as IDGAH from './landmarks/idgah/plan';
+import { GHAZI } from './landmarks/ghazi/plan';
 import { GATES } from './landmarks/gates/plan';
 import { HISSAR } from './landmarks/hissar/plan';
 import { ASMAI } from './landmarks/asmai/plan';
@@ -55,4 +56,4 @@ const ABDUL_RAHMAN: ByHand[] = [
   { id: 'rahman', p: RAHMAN.world(RAHMAN.HOUSE) },
   { id: 'rahman fence', p: RAHMAN.world(RAHMAN.FENCE.slice(0, -2)), walk: true, holy: 0 },
 ];
-export const BYHAND: ByHand[] = [...ARG, ...SHAMSHIRA, KHISHTI, HALL_OF_IT, ...ASMAI, ...HISSAR, ...ID_GAH, ...SAKHI, ...ABDUL_RAHMAN, ...TIMUR, ...BABUR, ...ZARNEGAR, ...GATES];
+export const BYHAND: ByHand[] = [...ARG, ...SHAMSHIRA, KHISHTI, HALL_OF_IT, ...ASMAI, ...HISSAR, ...ID_GAH, ...SAKHI, ...ABDUL_RAHMAN, ...TIMUR, ...BABUR, ...ZARNEGAR, ...GATES, ...GHAZI];
