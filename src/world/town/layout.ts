@@ -11,7 +11,7 @@ import type { Building, Road, WorldJson } from '../world';
 import { extent, parts, towerSize, rectP } from './yards/shape';
 import { roofSolids } from './yards/dome';
 import { roomColliders } from './yards/rooms';
-import { flight, isTall, porch, tread } from './yards/hotel';
+import { flight, isTall, porch, sparse, tread } from './yards/hotel';
 import { here } from '../../city';
 import { arcades } from './street/arcade';
 import { terraces, west } from './street/west';
@@ -320,6 +320,9 @@ const slant = (p: number[], R: Rect) => {
 };
 export class Town {
   segs = new Map<number, number[]>();
+  /** main streets of a city of tiles, 30 m wider on both sides than they are */ private mains = new Map<number, number[]>();
+  /** Is this on or beside a main street of a city? Walls there are rendered or of brick, not of mud. */
+  private grand = (x: number, z: number) => this.mains.size > 0 && this.edge(x, z, this.mains).d < 0;
   private rv = new Map<number, number[]>();
   out: Layout = {
     cells: new Map(),
@@ -501,7 +504,11 @@ export class Town {
   private lines() {
     const { j, tile } = this.m;
     [...j.roads, ...(tile?.roads ?? [])].forEach((r, i) => {
-      for (let k = 0; k < r.p.length - 3; k += 3) this.addSeg(this.segs, r.p[k], r.p[k + 2], r.p[k + 3], r.p[k + 5], r.w / 2, i);
+      const main = sparse() && /^(trunk|primary|secondary|tertiary)/.test(r.cls);
+      for (let k = 0; k < r.p.length - 3; k += 3) {
+        this.addSeg(this.segs, r.p[k], r.p[k + 2], r.p[k + 3], r.p[k + 5], r.w / 2, i);
+        if (main) this.addSeg(this.mains, r.p[k], r.p[k + 2], r.p[k + 3], r.p[k + 5], r.w / 2 + 30, i);
+      }
     });
     [...j.rivers, ...(tile?.rivers ?? [])].forEach((r, i) => {
       for (let k = 0; k < r.p.length - 2; k += 2) this.addSeg(this.rv, r.p[k], r.p[k + 1], r.p[k + 2], r.p[k + 3], r.w / 2, i);
@@ -1917,7 +1924,7 @@ export class Town {
             }
             return v1 - 0.3;
           };
-        const steel = villa(H),
+        const steel = villa(H) || this.grand(R.x, R.z),
           wh = (steel ? 2.5 : 1.9) + r() * 0.7,
           mk = r(),
           kind0 = steel ? 7 : H.k === 'modern' ? (mk < 0.5 ? 3 : 2) : mk < 0.08 ? 1 : mk < 0.42 ? 5 : mk < 0.74 ? 6 : mk < 0.84 ? 3 : 0,
@@ -2134,7 +2141,7 @@ export class Town {
     if (!G || this.fronts.some((c) => overlap(c, R))) return false;
     this.who = H;
     const b0 = this.out.boxes.length,
-      steel = villa(H),
+      steel = villa(H) || this.grand(R.x, R.z),
       wh = (steel ? 2.5 : 1.9) + r() * 0.7,
       mk = r(),
       kind = steel ? 7 : H.k === 'modern' ? 3 : mk < 0.1 ? 1 : mk < 0.5 ? 5 : mk < 0.85 ? 6 : 0,
@@ -2266,6 +2273,7 @@ export class Town {
     return k < 2 || k === 5 || k === 6 ? Math.min(0.8, Math.max(0, noise3((x + this.ox) * 0.12, 9, (z + this.oz) * 0.12) - 0.66) * 4.5) : 0;
   }
   wall(x0: number, z0: number, x1: number, z1: number, h: number, t: number, k: number, s: number) {
+    /* of mud, or of stones without mortar */ if (k !== 7 && k !== 2 && k !== 3 && h > 1 && this.grand((x0 + x1) / 2, (z0 + z1) / 2)) (k = 7), (h = Math.max(h, 2.2)), (t = 0.26);
     // split so that each piece belongs to one cell and gets its own collider
     const l = Math.hypot(x1 - x0, z1 - z0),
       n = Math.max(1, Math.round(l / 6));
@@ -2498,6 +2506,7 @@ export class Town {
             q = noise3(wx * 0.02, side * 7 + 3, wz * 0.02),
             v = noise3(wx * 0.05, 3, wz * 0.05),
             s = r();
+          /* rubble has no place beside a main street */ if (q >= 0.52 && this.grand(mx, mz)) continue;
           if (q < 0.52) this.wall(a[0], a[1], b[0], b[1], 1.05 + v * 0.7, 0.5, q < 0.36 ? 6 : q < 0.44 ? 5 : 0, s);
           else if (q < 0.7) this.wall(a[0], a[1], b[0], b[1], 0.4 + v * 0.5, 0.5, 4, s);
           else this.wall(a[0], a[1], b[0], b[1], 0.3 + v * 0.25, 0.95, 0, 0.99);

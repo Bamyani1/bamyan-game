@@ -147,7 +147,7 @@ export class Action {
   /** Free play: the police after him, or the soldiers in a town that is not free. */
   private roam(search: boolean): Level | null {
     const g = this.g,
-      town = g.town,
+      /* a test page without soldiers has only a stand-in here */ town = typeof g.town?.state === 'string' ? g.town : null,
       heat = g.vehicles?.wanted ?? 0;
     if (heat >= 2 || town?.chased) return 'escape';
     if (heat || search || town?.hunted) return 'seen';

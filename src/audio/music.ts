@@ -44,6 +44,7 @@ export class Music {
   private asked = false;
   constructor(private m: Mixer) {}
   private quiet = false;
+  /** In a big city its own sounds come first: the pieces for walking about play lower, with the long rests. */ behind = false;
   private get goal() {
     return this.quiet ? null : this.want;
   }
@@ -117,6 +118,7 @@ export class Music {
         const quiet = got.f.startsWith('calm_'),
           roam = s === 'explore' && !!this.fits,
           L = quiet ? (roam && !NIGHTLY.test(got.f) ? NEARER : CALM) : LEVEL[s] * (roam ? 1.2 : 1),
+          low = roam && this.behind ? 0.35 : 1,
           loop = !!clip.meta.loop,
           src = m.source(clip, loop),
           gain = m.ctx.createGain(),
@@ -126,7 +128,7 @@ export class Music {
         gain.connect(m.bus.music);
         gain.gain.setValueAtTime(0, at);
         const rise = quiet ? 0.5 : s === 'explore' ? 6 : fast ? 0.03 : 0.6;
-        gain.gain.linearRampToValueAtTime(L, at + rise);
+        gain.gain.linearRampToValueAtTime(L * low, at + rise);
         src.start(at, clip.from);
         const life = s === 'explore' && loop ? clip.len * 2 : loop ? Infinity : clip.buf.duration;
         this.asked = false;
@@ -134,7 +136,7 @@ export class Music {
         this.began = this.here;
         this.deck = { state: s, file: got.f, src, gain, t0: at, bar: clip.meta.bar ?? 2, end: at + life };
         if (loop && life < Infinity) {
-          gain.gain.setValueAtTime(L, at + life - 8);
+          gain.gain.setValueAtTime(L * low, at + life - 8);
           gain.gain.linearRampToValueAtTime(0, at + life);
           src.stop(at + life + 0.02);
         }
@@ -175,7 +177,7 @@ export class Music {
     this.follow(dt, this.m.ctx.currentTime);
     const d = this.deck,
       now = this.m.ctx.currentTime,
-      gap = this.fits ? FREE : REST;
+      gap = this.fits && !this.behind ? FREE : REST;
     if (d && now >= d.end) {
       // after a piece for walking about there is a rest, then another one; after the finale the title piece plays for the credits
       this.deck = null;
