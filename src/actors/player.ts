@@ -2469,8 +2469,8 @@ export class Hero implements PlayerApi {
     }
     const B = this.board;
     if (B) {
-      const v = this.reach.boardOn as unknown as { model?: { wheel?: unknown } };
-      B.pose(this.root, r, !!v.model?.wheel && (!B.out || B.t < B.dur * 0.5));
+      const v = this.reach.boardOn as unknown as { kind: string; model?: { wheel?: unknown } };
+      B.pose(this.root, r, (!!v.model?.wheel || v.kind === 'zarang') && (!B.out || B.t < B.dur * 0.5));
       if (B.done) this.reach.unboard();
     }
     this.ski.pose(r, dt);

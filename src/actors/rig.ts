@@ -1265,6 +1265,13 @@ export class Rig {
     else if (!this.spots) this.under[0] = this.under[1] = 0;
     if (this.sink > 0.001) for (let i = 1; i < this.mp.length; i += 3) this.mp[i] -= this.sink * this.bs;
     if (fours || this.four > 0) this.paws(dt, fours);
+    if (this.pins === 1) {
+      const p = this.key.Pelvis * 3;
+      this.own3.fromArray(this.mp, p);
+      va.copy(this.pinAt).sub(this.own3);
+      if (p >= 0) for (let i = 0; i < this.mp.length; i++) this.mp[i] += i % 3 ? (i % 3 > 1 ? va.z : va.y) : va.x;
+    }
+    this.pins = this.pins === 1 ? 2 : 0;
     for (let i = 0; i < 2; i++) if (this.footW[i] > 0.01) this.rest(i);
     if (this.steps && this.plants < 2) this.steps.stance = null;
     this.plants = 0;
@@ -2994,6 +3001,15 @@ export class Rig {
   local(k: KeyBone, out: THREE.Vector3) {
     const i = this.key[k];
     return i < 0 ? out.set(0, 1, 0) : out.fromArray(this.mp, i * 3);
+  }
+  private pins = 0;
+  private pinAt = new THREE.Vector3();
+  private own3 = new THREE.Vector3();
+  /** For whoever sets his body down by the hips, in a car or a saddle: where the pose has them. In the next picture they are exactly there, however fast the pose moves them meanwhile. */
+  hips(out: THREE.Vector3) {
+    if (!this.pins) this.local('Pelvis', this.own3);
+    this.pins = 1;
+    return out.copy(this.pinAt.copy(this.own3));
   }
   /** Puts an object that is a child of the root between the hands. */
   hold(o: THREE.Object3D, dy = 0, dz = 0) {

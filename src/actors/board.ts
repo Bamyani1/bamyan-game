@@ -41,7 +41,7 @@ const clamp = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x),
   wrap = (x: number) => x - Math.PI * 2 * Math.floor((x + Math.PI) / (Math.PI * 2));
 /** Height on the rear edge of the door where a hand holds it, and of the handle inside, under the window. */
 const edgeOf = (c: Cabin) => Math.min(c.belt + 0.04, Math.max(1.3, c.sill + 0.12)),
-  innerOf = (c: Cabin) => (c.belt < 2 ? c.belt - 0.15 : 1.95);
+  innerOf = (c: Cabin) => (c.belt < 2 ? c.belt - 0.27 : 1.95);
 /** Where a hand is while the door comes open, into h, a (palm) and b (fingers), in the car's space: it pulls the handle from outside, then slips round to the rear edge. */
 function atDoor(c: Cabin, s: number) {
   const D = c.door!,
@@ -83,7 +83,7 @@ function along(c: Cabin, s: number, k: number) {
     cs = Math.cos(ang),
     g = smooth((k - 0.15) / 0.85),
     f = smooth(k / 0.5),
-    at = (D[1] - D[0]) * (1 - 0.55 * g) + 0.02 * (1 - g),
+    at = (D[1] - D[0]) * (1 - 0.7 * g) + 0.02 * (1 - g),
     deep = c.hw - c.skin + 0.12 * f + 0.05 * Math.sin(Math.PI * g);
   h.set(s * (c.hw - 0.03 + sn * at - cs * deep), edgeOf(c) + (innerOf(c) - edgeOf(c)) * smooth(k / 0.7), D[1] - cs * at - sn * deep);
   a.set(s * (cs * f - sn * (1 - f)), 0, sn * f + cs * (1 - f));
@@ -121,7 +121,7 @@ const GRIP: Record<Grip, number> = { handle: 0.8, edge: 0.55, inner: 0.55, post:
   /** seconds from one front seat to the other */ OVER = 0.5,
   /** seconds to slide a door open from outside, and from inside until he moves */ RAIL = 0.5,
   INNER = 0.36,
-  /** the hand goes to the handle and the door is on its way before his foot goes out */ OPENS = 0.34,
+  /** the hand goes to the handle and the door is on its way before his foot goes out */ OPENS = 0.42,
   /** moments before the end at which he sits at the latest, and at which he stands */ SEATED = 17,
   STANDS = 22,
   /** seconds in which his own standing takes over from the movement made for the door */ FADE = 0.42;
@@ -410,7 +410,7 @@ export class Board {
       x = this.slid(0),
       out = 1 - m[SPOT.share] - inside,
       yaw = s * (m[SPOT.yaw] + this.turn * (this.out ? smooth(1 - inside) : new_)),
-      p = r.local('Pelvis', h).multiply(body.scale);
+      p = r.hips(h).multiply(body.scale);
     this.from(a.copy(this.p[0]), 0);
     a.x -= 2 * (this.hips[2].x + this.W.ref.hip[0]) * x;
     a.y += 0.05 * Math.sin(Math.PI * x);

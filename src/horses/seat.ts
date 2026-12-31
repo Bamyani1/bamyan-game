@@ -125,7 +125,7 @@ export class Seat {
       this.sits = false;
       r.stop(undefined, 0.35);
     }
-    const hip = r.local('Pelvis', _a),
+    const hip = r.hips(_a),
       hy = hip.y > 0.05 ? hip.y : 0.6;
     this.hy = hy;
     const hx = hip.x,

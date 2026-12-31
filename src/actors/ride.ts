@@ -289,7 +289,7 @@ export class Ride {
       car.root.add(p.root);
       p.root.rotation.set(0, 0, 0);
     }
-    r.local('Pelvis', a);
+    r.hips(a);
     p.root.position.copy(this.hip).sub(a.multiply(k));
     for (let i = 0; i < 2; i++) {
       r.footT[i].copy(this.feet[i]).sub(p.root.position).divide(k);

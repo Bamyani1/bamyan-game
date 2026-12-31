@@ -698,7 +698,7 @@ export class Boats {
     this.mesh.frustumCulled = !this.out && !this.loose; /* his boat leaves the round space of the others */
     if (!this.out) return;
     const P = this.g.player as unknown as Hero,
-      hip = P.rig?.local('Pelvis', _v),
+      hip = P.rig?.hips(_v),
       hy = hip && hip.y > 0.15 ? hip.y : 0.48,
       hz = hip ? hip.z : 0;
     this.feet.p.set(SEAT.x, SEAT.y + 0.1 - hy, SEAT.z - hz).applyMatrix4(_m);

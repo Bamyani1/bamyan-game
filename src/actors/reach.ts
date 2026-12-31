@@ -569,8 +569,9 @@ export class Reach {
   }
   /** His hands on the wheel: vehicles/cabin.ts */ private wheel(v: Vehicle, r: Rig, dt: number) {
     const q = v as unknown as { model?: { wheel?: unknown }; hold(r: Rig, root: THREE.Object3D, dt: number): void };
-    if (!q.model?.wheel) return false;
     this.h.root.updateMatrixWorld();
+    if (v.kind === 'zarang') this.bars(v, v as unknown as Bike, r);
+    if (!q.model?.wheel) return false;
     q.hold(r, this.h.root, dt);
     return true;
   }
@@ -719,7 +720,7 @@ export class Reach {
     if (!r) return;
     this.askew = Math.abs(this.askew) < 1e-4 ? 0 : spring(this.askew, this.skews, 0, 0.3, dt);
     if (this.askew) this.h.root.quaternion.multiply(_q.setFromAxisAngle(UP, this.askew));
-    const hip = r.local('Pelvis', _v);
+    const hip = r.hips(_v);
     const low = v.kind === 'motorbike' || v.kind === 'zarang' || v.kind === 'truck' ? 0 : Math.max(0, r.local('Head', _d).y - hip.y - 0.5);
     /* tall people slide down so the head clears the roof */ const y = (hip.y > 0.05 ? hip.y : 0.5) + low,
       B = v as unknown as Bike;
@@ -770,6 +771,17 @@ export class Reach {
     r.twist = (B.steer ?? 0) * (push ? 0.7 : 0.4);
     r.bend = (push ? 0.3 : 0.12) + this.reach + 0.9 * ((v as unknown as { sway?: { z: number } }).sway?.z ?? 0);
     r.rights = -0.75 * Math.asin(clamp(_d.set(1, 0, 0).applyQuaternion(v.root.quaternion).y, -1, 1));
+    this.bars(v, B, r);
+    for (let i = 0; i < 2; i++) {
+      if (B.footAt?.(i, _d)) {
+        v.root.localToWorld(_d);
+        this.h.root.worldToLocal(r.footT[i].copy(_d));
+        r.footW[i] = 1;
+      } else if (!B.cabin?.()) r.footW[i] = 0;
+    }
+  }
+  /** Both fists round the grips. */
+  private bars(v: Vehicle, B: Bike, r: Rig) {
     for (let i = 0; i < 2; i++) {
       const o = r.palms[i];
       if (B.handAt?.(i, _d)) {
@@ -778,11 +790,6 @@ export class Reach {
         fist(B, i, o);
         o.w = o.dir = o.grip = 1;
       } else o.w = 0;
-      if (B.footAt?.(i, _d)) {
-        v.root.localToWorld(_d);
-        this.h.root.worldToLocal(r.footT[i].copy(_d));
-        r.footW[i] = 1;
-      } else if (!B.cabin?.()) r.footW[i] = 0;
     }
   }
   private lap = 0;

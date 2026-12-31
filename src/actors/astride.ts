@@ -162,7 +162,7 @@ export class Astride {
       far = 1 - near;
     if (t >= this.dur) return false;
     const o = B.root,
-      hip = r.local('Pelvis', h).multiply(body.scale);
+      hip = r.hips(h).multiply(body.scale);
     // where hips and feet have to get, in its space
     o.worldToLocal(this.hip.copy(hip).applyQuaternion(body.quaternion).add(body.position));
     this.hips[this.hips.length - 1][1].copy(this.hip);
