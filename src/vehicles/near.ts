@@ -29,7 +29,8 @@ export function placeNear(x: Ctx, look: Look, me: THREE.Vector3, view: number, o
       Math.abs((l + r) / 2 - y) > 0.14 * ease
     )
       return null;
-    for (const i of [-1, 0, 1]) for (const k of [-1, 1]) if (x.roads.inBuilding(px + s * hl * i + c * hw * k, pz + c * hl * i - s * hw * k)) return null;
+    if (!W.onDeck(px, pz, me.y))
+      for (const i of [-1, 0, 1]) for (const k of [-1, 1]) if (x.roads.inBuilding(px + s * hl * i + c * hw * k, pz + c * hl * i - s * hw * k)) return null;
     const lie = new THREE.Quaternion().setFromAxisAngle(_a.set(0, 1, 0), yaw).multiply(new THREE.Quaternion().setFromAxisAngle(_b.set(1, 0, 0), Math.atan2(b - f, 2 * hl)));
     if (
       P.world.intersectionWithShape({ x: px, y: y + 1.05, z: pz }, lie, new RAPIER.Cuboid(hw, 0.6, hl), undefined, groups(0xffff, G.STATIC | G.VEHICLE | G.PROP | G.PLAYER | G.NPC),
@@ -51,7 +52,7 @@ export function placeNear(x: Ctx, look: Look, me: THREE.Vector3, view: number, o
         const a = view + (k & 1 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 8),
           px = me.x + Math.sin(a) * r,
           pz = me.z + Math.cos(a) * r,
-          road = W.nearestRoad(px, pz, i > 2 ? 25 : 10, ease > 1 ? 1.5 : 3),
+          road = W.nearestRoad(px, pz, i > 2 ? 25 : 10, ease > 1 ? 1.5 : 3, me.y),
           p = road?.road.p,
           o = p ? Math.min(road!.k, p.length - 6) : 0,
           along = p ? Math.atan2(p[o + 3] - p[o], p[o + 5] - p[o + 2]) : a + Math.PI / 2;

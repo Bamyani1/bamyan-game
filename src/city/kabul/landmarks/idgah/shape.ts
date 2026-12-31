@@ -8,7 +8,8 @@ const GOLD = { tint: 0xf2d9a4 },
   PALE = { tint: 0xf0eadc },
   EDGE = { tint: 0xf4d898 },
   WHITE = { tint: 0xf0f1f2 },
-  RED = { tint: 0x7e3338 },
+  /** render of the towers behind, never painted again */ WORN = { tint: 0xb09d7e },
+  RED = { tint: 0x683533 },
   IRON = { tint: 0x4a4644 };
 const seg = (m: Mesh, ...n: [number, number, number]) => n[m.lod];
 const curve = (w: Wall, h: Hole) => w.curve(h, seg(w.m, 14, 8, 4));
@@ -153,9 +154,9 @@ function tower(m: Mesh, t: Tower) {
   const top = prof[prof.length - 1],
     lip = prof[prof.length - 2];
   if (t.cap) {
-    prof.push(r * 0.5, top + 0.16);
-    m.turned(x, z, prof, round, STONE, DEEP);
-    m.turned(x, z, [r * 0.5, top + 0.1, r * 0.46, t.tip - 0.75, 0.04, t.tip - 0.72, 0.03, t.tip, 0, t.tip], 8, STONE, RED);
+    /* straight up to the red block, no second curve */ prof.splice(0, prof.length, N, bulb - V * 0.69, B, bulb - 0.08, B * 0.95, bulb + 0.06, r * 0.62, bulb + 0.5, r * 0.5, bulb + 0.66);
+    m.turned(x, z, prof, round, STONE, WORN);
+    m.turned(x, z, [r * 0.46, bulb + 0.6, r * 0.46, bulb + 1.3, 0.04, bulb + 1.32, 0.03, t.tip, 0, t.tip], 8, STONE, RED);
     return;
   }
   m.turned(x, z, prof, round, STONE, GOLD);
@@ -295,7 +296,7 @@ function hall(m: Mesh) {
     w.fill(h, 0.015, STONE, { tint: 0x5b4a36 }, seg(m, 10, 6, 2));
     for (const X of [-3.2, -6.95, -10.75]) {
       w.slab(a(X) - 0.17, a(X) + 0.17, 9.35, 9.5, 0, 0.3, STONE, IRON);
-      w.slab(a(X) - 0.05, a(X) + 0.05, EAVE + 0.2, 9.4, 0, 0.1, STONE, DEEP);
+      w.slab(a(X) - 0.05, a(X) + 0.05, EAVE + 0.2, 9.4, 0, 0.1, STONE, { tint: 0x94733f });
     }
   }
   const b = new Wall(m, back, -z, back, z);
@@ -303,17 +304,17 @@ function hall(m: Mesh) {
   b.slab(-0.14, b.len + 0.14, top - 0.3, top, -0.4, 0.14, STONE, EDGE);
   m.lie([[back, top - 0.05, -z], [back, top - 0.05, z], [x, top - 0.05, z], [x, top - 0.05, -z]], SHEET, { tint: 0xe4e7e6 });
   const D = DOME,
-    prof = m.lod === 2 ? [D.r, D.y, 4.7, 11.75, 1.1, D.top] : [D.r + 0.15, D.y - 0.1, D.r, D.y + 0.1, 6.1, 10.85, 4.7, 11.75, 3.1, 12.6, 1.8, 13.16, 1.05, D.top];
+    prof = m.lod === 2 ? [D.r, D.y, 3.6, 11.8, 0.95, D.top] : [D.r + 0.1, D.y - 0.1, 5.9, 10.3, 5.1, 10.95, 3.9, 11.8, 2.7, 12.6, 1.7, 13.14, 0.95, D.top];
   m.turned(D.x, 0, prof, seg(m, 48, 28, 12), TIN, { round: 14 });
   const o = { a0: Math.PI / 8 };
   if (m.lod < 2) {
-    m.turned(D.x, 0, [1.05, D.top - 0.02, 0.95, D.top + 0.18, 0.78, D.top + 0.2], 8, STONE, { tint: 0xc6d2da, ...o });
-    m.turned(D.x, 0, [0.76, D.top + 0.2, 0.72, 14.95], 8, LANTERN, { round: 8, ...o });
-    m.turned(D.x, 0, [0.74, 14.9, 1.02, 15.02, 1.02, 15.14, 0.72, 15.2], 8, STONE, { ...RED, ...o });
-    m.turned(D.x, 0, [0.7, 15.18, 0.68, 15.38, 0.5, 15.62, 0.24, 15.76, 0.05, 15.82, 0.04, 17.1, 0, 17.1], seg(m, 14, 8, 6), STONE, RED);
+    m.turned(D.x, 0, [0.95, D.top - 0.02, 0.7, D.top + 0.16, 0.5, D.top + 0.2], 8, STONE, { tint: 0xc6d2da, ...o });
+    m.turned(D.x, 0, [0.5, D.top + 0.2, 0.5, 14.95], 8, LANTERN, { round: 8, ...o });
+    m.turned(D.x, 0, [0.5, 14.9, 0.6, 15.02, 0.6, 15.1, 0.46, 15.14], 8, STONE, { ...RED, ...o });
+    m.turned(D.x, 0, [0.45, 15.12, 0.46, 15.3, 0.36, 15.54, 0.18, 15.7, 0.03, 15.76, 0.02, 16.5, 0, 16.5], seg(m, 14, 8, 6), STONE, RED);
   } else {
-    m.turned(D.x, 0, [0.76, D.top, 0.72, 14.95], 5, STONE, { tint: 0x9fb2c1 });
-    m.turned(D.x, 0, [0.9, 14.95, 0.7, 15.4, 0, 15.85], 5, STONE, RED);
+    m.turned(D.x, 0, [0.52, D.top, 0.52, 14.95], 5, STONE, { tint: 0x9fb2c1 });
+    m.turned(D.x, 0, [0.58, 14.95, 0.45, 15.4, 0, 15.8], 5, STONE, RED);
   }
   /* the back of the niche's old vault under a sloping roof */ const p: [number, number][] = [[GATE.back, 11.55], [-1.2, 11.55], [-3.8, 12.42]],
     Z = 5.3;
@@ -331,7 +332,7 @@ function hall(m: Mesh) {
 function half(m: Mesh, s: number) {
   const z0 = s > 0 ? HALL.z : -END,
     z1 = s > 0 ? END : -HALL.z,
-    top = EAVE + 0.28,
+    top = EAVE + 0.16,
     o = { tint: 0xdfe3e3 };
   row(m, s > 0 ? FROM : -FRONT, s > 0 ? FRONT : -FROM);
   row(m, s > 0 ? FRONT : -END, s > 0 ? END : -FRONT, NOTCH);
@@ -347,8 +348,8 @@ function half(m: Mesh, s: number) {
   for (const z of at)
     for (const x of [-2.9, -8.05]) {
       if (x > NOTCH && z > FRONT) continue;
-      m.turned(x, s * z, m.lod === 2 ? [1.45, top - 0.03, 0.9, top + 0.24, 0, top + 0.38] : [1.52, top - 0.03, 1.42, top + 0.07, 1.08, top + 0.22, 0.62, top + 0.33, 0.2, top + 0.39, 0.1, top + 0.44], n, STONE, { tint: 0xf4f6f6 });
-      if (m.lod < 2) m.turned(x, s * z, [0.1, top + 0.42, 0.12, top + 0.5, 0.04, top + 0.6, 0.02, top + 0.85, 0, top + 0.85], seg(m, 6, 4, 3), STONE, { tint: 0xd8dcdc });
+      m.turned(x, s * z, m.lod === 2 ? [1.45, top - 0.03, 0.6, top + 0.15, 0, top + 0.44] : [1.52, top - 0.03, 1.36, top + 0.04, 0.95, top + 0.1, 0.6, top + 0.16, 0.5, top + 0.24, 0.28, top + 0.37, 0.1, top + 0.45], n, STONE, { tint: 0xf4f6f6 });
+      if (m.lod < 2) m.turned(x, s * z, [0.1, top + 0.44, 0.1, top + 0.52, 0.03, top + 0.6, 0.02, top + 0.8, 0, top + 0.8], seg(m, 6, 4, 3), STONE, { tint: 0xd8dcdc });
     }
   const back = new Wall(m, BACK, z0, BACK, z1);
   back.rect(0, back.len, -1.8, EAVE - 0.25, 0, PLASTER, PALE);
@@ -372,7 +373,7 @@ export function mosque(lod: Lod) {
     wing(m, s);
     tower(m, { x: 2.57, z: s * 7.5, r: 0.58, foot: 0, low: 14.4, high: 16.08, bulb: 17.02, tip: 18.75 });
     tower(m, { x: 1.05, z: s * 14.12, r: 0.58, foot: 0, low: 10.56, high: 12.06, bulb: 12.86, tip: 14.1 });
-    tower(m, { x: -14.55, z: s * 7.1, r: 0.52, foot: 10, low: 12.65, high: 13.78, bulb: 14.55, tip: 16.6, cap: true });
+    tower(m, { x: -14.7, z: s * 7.1, r: 0.52, foot: 10, low: 12.65, high: 13.78, bulb: 14.55, tip: 16.6, cap: true });
     tower(m, { x: -13.4, z: s * 14.2, r: 0.52, foot: 7, low: 10.35, high: 11.35, bulb: 12.12, tip: 13.2 });
     for (const [x, z] of [[0.25, FRONT + 0.1], [BACK + 0.1, END + 0.1]]) tower(m, { x, z: s * z, r: 0.54, foot: -1.8, low: 8.7, high: 9.9, bulb: 10.68, tip: 11.8 });
   }

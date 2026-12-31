@@ -10,7 +10,7 @@ from scipy.ndimage import gaussian_filter1d
 from shapely import STRtree
 from shapely.geometry import LineString, MultiPolygon, Point, Polygon
 from shapely.ops import unary_union
-import roadmesh
+import decks, roadmesh
 
 CITIES = Path(__file__).resolve().parents[1] / "cities"; TILE, PAD, N = 1024, 64, 577
 MAIN = {"primary", "secondary", "tertiary"}; RANK = dict(primary=3, secondary=2, tertiary=1)
@@ -57,8 +57,8 @@ class City:
         f = CITIES / f"{name}_roads_hand.json"; self.hand = json.loads(f.read_text()) if f.exists() else {}
         for h in self.hand.get("ways", []):
             for w in h["ways"]:
-                for s in self.S[w]: s |= h["set"]
-        self.R = J["roads"]; self.N = [list(n) for n in J["nodes"]]; self.P = [np.array(r["p"]).reshape(-1, 3)[:, ::2] for r in self.R]; self.B = J["bridges"]; self.first = len(self.R)
+                for s in self.S[w]: s |= h["set"] if s["w"] < h.get("under", 99) else {}
+        self.R = J["roads"]; self.N = [list(n) for n in J["nodes"]]; self.P = [np.array(r["p"]).reshape(-1, 3)[:, ::2] for r in self.R]; self.B = J["bridges"]; self.first = len(self.R); decks.cut(self)
     def xz(self, flat: list[int]) -> np.ndarray: q = np.cumsum(np.array(flat, float).reshape(-1, 2), 0) / 1e6; return np.c_[(q[:, 0] - self.lo) * self.mx - 2048, (self.la - q[:, 1]) * self.mz - 2048]
 
     def join(self) -> None:
@@ -77,7 +77,7 @@ class City:
 
     def chains(self) -> list[list[tuple[int, bool]]]:
         """main roads that go on in each other, as (piece, in its own direction)"""
-        at = defaultdict(list); main = [i for i, r in enumerate(self.R) if r["cls"] in MAIN and r["paved"] is not None]
+        at = defaultdict(list); main = [i for i, r in enumerate(self.R) if r["cls"] in MAIN and r["paved"] is not None and "dk" not in r]
         for i in main: at[self.R[i]["a"]].append((i, 0)); at[self.R[i]["b"]].append((i, 1))
         def out(i: int, e: int) -> np.ndarray: p = self.P[i] if not e else self.P[i][::-1]; k = min(len(p) - 1, 3); v = p[k] - p[0]; return v / max(np.hypot(*v), 1e-6)
         nxt = {}
@@ -159,6 +159,7 @@ class City:
             n = right(self.P[i]); at[self.R[i]["a"]].append((n[0], f["o"][0])); at[self.R[i]["b"]].append((n[-1], f["o"][-1]))
         D = {}
         for node, q in at.items(): A = np.array([v for v, _ in q]); b = np.array([v for _, v in q]); D[node] = np.clip(np.linalg.solve(A.T @ A + .05 * np.eye(2), A.T @ b), -3.5, 3.5)
+        for k in self.decks: D |= {v: np.zeros(2) for v in k.nodes}
         for v, d in D.items(): self.N[v][0] = round(self.N[v][0] + float(d[0]), 1); self.N[v][-1] = round(self.N[v][-1] + float(d[1]), 1)
         for i, r in enumerate(self.R):
             p = self.P[i]; s = run(p); da, db = (D.get(r[e], np.zeros(2)) for e in "ab"); o = right(p) * self.form[i]["o"][:, None] if i in self.form else np.zeros_like(p); reach = min(25., s[-1] / 2) if i in self.form else min(40., s[-1])
@@ -169,6 +170,7 @@ class City:
         n = len(self.R); stat = Counter()
         for i in range(n):
             r = self.R[i]
+            if "dk" in r: continue
             if i not in self.form:
                 m = self.M[i]; r["src"] = "c"
                 if r["w"] >= 3 and m and r["cls"] not in MAIN and any(q["src"] == "m" for q in m): r["w"], r["src"] = self.side(i, m), "m"
@@ -258,6 +260,7 @@ class City:
     def write(self) -> None:
         J = self.J; bridge = STRtree([Point(b["x"], b["z"]).buffer(b["len"] / 2 + 12) for b in self.B])
         for i, (r, p) in enumerate(zip(self.R, self.P)):
+            if "dk" in r: continue
             old = np.array(r["p"]).reshape(-1, 3); y = self.T.y(p); keep = np.zeros(len(p), bool); keep[np.unique(bridge.query(shapely.points(p), predicate="intersects")[0])] = True
             if keep.any(): k = [int(np.argmin(np.hypot(old[:, 0] - a, old[:, 2] - b))) for a, b in p[keep]]; y[keep] = old[k, 1]
             r["p"] = np.c_[p[:, 0], y, p[:, 1]].round(2).ravel().tolist()
@@ -270,7 +273,7 @@ class City:
 
 def main() -> None:
     a = argparse.ArgumentParser(); a.add_argument("name"); a.add_argument("data", type=Path); a.add_argument("--look", type=Path); a = a.parse_args(); C = City(a.name, a.data / a.name); C.htree = STRtree(C.T.houses)
-    C.join(); C.smooth(); C.house_room(); C.move(); C.split(); C.bridges(); C.rails(); C.stairs(); C.write(); mesh = roadmesh.build(C); [(C.D / f"walk_{i}_{k}.bin").write_bytes(b) for (i, k), b in mesh.items()]
+    C.join(); C.smooth(); C.house_room(); C.move(); C.split(); C.bridges(); C.rails(); C.stairs(); C.write(); decks.finish(C); mesh = roadmesh.build(C); [(C.D / f"walk_{i}_{k}.bin").write_bytes(b) for (i, k), b in mesh.items()]
     C.J["points"] = roadmesh.points(C); b = json.dumps(C.J, ensure_ascii=False, separators=(",", ":")).encode(); (C.D / "valley.json").write_bytes(b); print("valley.json", round(len(b) / 1e6, 2), "MB")
     if a.look: roadmesh.look(C, a.look)
 
