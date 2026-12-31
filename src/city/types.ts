@@ -1,5 +1,6 @@
 /** One city: where it lies on the earth, which files hold it and which parts of the game run in it. */
 import type { Pair } from '../core/read';
+import type { SeasonName } from '../core/types';
 /** grey: the speed test's Kabul; malan: a small place a mission plays in */
 export type CityId = 'bamyan' | 'mazar' | 'works' | 'rail' | 'balkh' | 'gorge' | 'herat' | 'malan' | 'road' | 'kabul' | 'grey';
 /** How much life a spot has. road: traffic only. quiet: houses and lanes. */
@@ -42,5 +43,15 @@ export interface City {
   places: Place[];
   /** the streets whose houses have shops by now, all if absent */ shops?: string[];
   /** burnt brick is yellow-grey there, not red */ buff?: boolean;
+  /** the time of the year there, unless a mission or the player asks for another; none: as in Bamyan */ season?: SeasonName;
+  /** street lamps stand along its main roads */ lamps?: boolean;
+  /** names of its rivers on the map: between which x, name, the same in Dari, narrowest and widest piece in metres */ rivers?: [
+    number,
+    number,
+    string,
+    string,
+    number,
+    number,
+  ][];
   /** main roads closed at the edge */ edges: { id: string; x: number; z: number }[];
 }

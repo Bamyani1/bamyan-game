@@ -2,7 +2,7 @@ import { rows, slabs, taller } from './avenue';
 import type { Surface } from '../core/types';
 import type { Harvest } from './sheaves';
 import { inflate, type ValleyJson } from './valley/format';
-import { lightHeight, readLight, type Light } from './valley/light';
+import { clearTrees, lightHeight, readLight, type Light } from './valley/light';
 import { End } from './end';
 import { Track } from './racetrack';
 import { join, joinLight, type AmirJson } from './amir/data';
@@ -23,6 +23,7 @@ export interface Road {
   /** what it is made of, where the map says so */ s?: string;
   oneway: boolean;
   name: string;
+  /** in a city of tiles: the name as the map shows it */ en?: string;
   a: number;
   b: number;
   /** x,y,z triples every ~5 m */ p: number[];
@@ -389,6 +390,7 @@ export class World {
     this.bridges = v.bridges;
     this.places = v.places;
     this.setRoads(v.roads);
+    clearTrees(this.light, v.roads, v.rivers);
     mainRoads(v.roads);
     this.setAnchor('home', c.start.x, c.start.z, c.start.yaw); /* where he stands when the city is loaded */
   }

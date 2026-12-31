@@ -67,7 +67,7 @@ export class Pave {
       r = w.roads[road],
       [dx, dz] = this.way(road, k),
       y = r.p[k + 1],
-      lo = r.w / 2 + 0.5;
+      edge = r.w / 2 + 0.5;
     let e = r.w / 2 + 0.3,
       wall = false;
     for (; e < r.w / 2 + REACH; e += STEP) {
@@ -83,11 +83,12 @@ export class Pave {
       const [ox, oz] = this.way(o, this.near(o, x, z)),
         c = ox * dx + oz * dz;
       /* across a side street he goes straight on */ if (Math.abs(c) < 0.8) continue;
-      if (r.w >= 7 && w.roads[o].w >= 7) return { lo, hi: lo, mate: o };
+      if (r.w >= 7 && w.roads[o].w >= 7) return { lo: edge, hi: edge, mate: o };
       break;
     }
     const free = e - STEP - (wall && e - r.w / 2 > 3.2 ? GOODS : 0),
-      hi = Math.min(free, lo + 4.5);
+      hi = Math.min(free, edge + 5),
+      /* behind the lamps, see lampLine in valley/village.worker.ts */ lo = /^(trunk|primary|secondary|tertiary)/.test(r.cls) && hi > edge + 0.9 ? edge + 0.9 : edge;
     /* the houses leave no room: along the edge of the road */ if (hi < lo) return { lo: Math.max(0.3, r.w / 2 - 0.6), hi: Math.max(0.3, r.w / 2 - 0.6, free), mate: -1 };
     return { lo, hi, mate: -1 };
   }

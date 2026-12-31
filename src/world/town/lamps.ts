@@ -18,7 +18,13 @@ export const BULB = 0xffc68a,
 /** Hours after midnight count on, so that a lamp that is out stays out until morning. */
 export const evening = (h: number) => (h < 12 ? h + 24 : h);
 /** Light on the ground before every open shop and under every street lamp, one mesh for the whole town. It brightens what is already drawn, so asphalt, dust and puddles keep their own look. */
-export function lampSpills(shops: Float32Array, street: Float32Array, height: (x: number, z: number) => number) {
+export function lampSpills(
+  shops: Float32Array,
+  street: Float32Array,
+  height: (x: number, z: number) => number,
+  /** strength and reach in metres of a street lamp */ lit = 0.36,
+  R = 9,
+) {
   const p: number[] = [],
     c: number[] = [],
     h: number[] = [],
@@ -51,8 +57,7 @@ export function lampSpills(shops: Float32Array, street: Float32Array, height: (x
         ix.push(a, b, a + 1, a + 1, b, b + 1);
       }
   }
-  const R = 9,
-    M = 18;
+  const M = 18;
   col.setHex(LED);
   for (let i = 0; i < street.length; i += 3) {
     const x = street[i],
@@ -64,7 +69,7 @@ export function lampSpills(shops: Float32Array, street: Float32Array, height: (x
           t = (j / M) * 6.2832,
           X = x + Math.cos(t) * r,
           Z = z + Math.sin(t) * r,
-          g = 0.36 * (1 - k / 5) ** 1.5;
+          g = lit * (1 - k / 5) ** 1.5;
         p.push(X, height(X, Z) + UP, Z);
         c.push(col.r * g, col.g * g, col.b * g);
         h.push(99);
