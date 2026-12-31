@@ -71,18 +71,22 @@ export async function pack(dist) {
 }
 /** The physics keeps its program as text inside the code, a third larger than it is and nothing a plain host would pack: here it becomes a file of its own. */
 const TEXT = /\w+\.toByteArray\("(AGFzbQ[^"]+)"\)\.buffer/;
-/** What the game loads before its title stands, written down by tools/qa/download.mjs. The loading screen counts against its size. */
+/** What each city of the menu loads before one can play there, written down by tools/qa/download.mjs: what all of them need (`shared`), and each one's own. The loading screen counts against the size of the two together. */
 const FIRST = path.resolve(import.meta.dirname, 'first.json');
 function first(dist, shared) {
   const l = JSON.parse(fs.readFileSync(FIRST, 'utf8')),
     stem = (n) => n.replace(/-[\w-]{8}(\.\w+)$/, '$1'),
     size = (n) => fs.statSync(path.join(dist, n), { throwIfNoEntry: false })?.size ?? 0,
-    built = fs.readdirSync(path.join(dist, 'assets')).filter((n) => /\.(js|wasm)$/.test(n) && l.code.includes(stem(n)));
-  const files = [...l.files, ...built.map((n) => 'assets/' + n), ...new Set(l.files.flatMap((n) => shared.get(n) ?? []))],
-    all = files.reduce((n, f) => n + size(f), 0),
-    page = path.join(dist, 'index.html');
-  fs.writeFileSync(page, fs.readFileSync(page, 'utf8').replace('<div id="load"', `<div id="load" data-bytes="${all}"`));
-  return `${(all / 1e6).toFixed(1)} MB before the title`;
+    code = fs.readdirSync(path.join(dist, 'assets')).filter((n) => /\.(js|wasm)$/.test(n)),
+    all = {};
+  for (const c of Object.keys(l).filter((k) => k !== 'shared')) {
+    const names = [...l.shared.files, ...l[c].files],
+      codes = [...l.shared.code, ...l[c].code];
+    all[c] = [...names, ...code.filter((n) => codes.includes(stem(n))).map((n) => 'assets/' + n), ...new Set(names.flatMap((n) => shared.get(n) ?? []))].reduce((n, f) => n + size(f), 0);
+  }
+  const page = path.join(dist, 'index.html');
+  fs.writeFileSync(page, fs.readFileSync(page, 'utf8').replace('<div id="load"', `<div id="load" data-bytes='${JSON.stringify(all)}'`));
+  return Object.entries(all).map(([c, n]) => `${(n / 1e6).toFixed(1)} MB before play in ${c}`).join(', ');
 }
 /** The version for testers stays in Bamyan: the ground of the other cities is 160 MB that nobody would see. */
 const others = () => fs.readdirSync(path.resolve(import.meta.dirname, '../../src/city'), { withFileTypes: true }).filter((e) => e.isDirectory() && e.name !== 'bamyan');
