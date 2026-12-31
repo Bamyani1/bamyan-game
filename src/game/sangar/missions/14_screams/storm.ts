@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Person } from '../../../../actors/person';
 import { combat } from '../../../../combat';
 import { elements } from '../../../../combat/elements';
+import { foe as make, type Kind } from '../../../../combat/foe';
 import { minds } from '../../../../combat/mind';
 import { soldier } from '../../../../combat/soldier';
 import { MADE } from '../../../../combat/stuff';
@@ -59,6 +60,14 @@ export function bags(m: Run, p: V3, yaw: number, n = 6) {
     g.physics.world.removeCollider(c, false);
   });
   return o;
+}
+/** The sandbags of one man, a metre before him and as high as on level ground: where the hill falls away two rows lie on each other. */
+export function nest(m: Run, p: V3, to: { x: number; z: number }) {
+  const yaw = turnTo(p, to),
+    q = ground(m.g, p.x + sin(yaw), p.z + cos(yaw)),
+    up = p.y - q.y;
+  bags(m, q, yaw, 4);
+  if (up > 0.15) bags(m, q.clone().setY(p.y), yaw, 4);
 }
 
 /** Coats on sticks with lamps, and the noise of three hundred men: far away, where his eyes should be. */
@@ -327,30 +336,16 @@ export class Storm {
     return true;
   }
 
-  /** One of his men with a gun and a mind. `rest`: he waits as he stands until `wake`. */
-  foe(p: Place, o: { gun?: GunId; post?: { x: number; z: number; r: number } | null; skill?: number; health?: number; rest?: boolean } = {}): Soldier {
-    const g = this.g,
-      k = this.n++,
-      y = p.y ?? g.world.floorAt(p.x, p.z),
-      n = this.m.person(
-        'foe' + k,
-        k % 2 ? 'looter_b' : 'looter_a',
-        MAN,
-        { x: p.x, y, z: p.z, yaw: p.yaw ?? 0 },
-        { look: 50 + (k % 5), health: o.health ?? 90 },
-      ) as unknown as Person;
-    const s = soldier(g, n, {
-      side: 'them',
-      gun: o.gun ?? 'ak',
-      post: o.post ?? null,
-      skill: o.skill ?? 0.45,
-      press: 0.3,
-      grenades: 0,
-      health: o.health ?? 90,
-    });
+  /** One of his men with a gun and a mind, a guard if nothing else is said. `rest`: he waits as he stands until `wake`. `squad`: who talks to each other and shares the work. */
+  foe(p: Place, o: { kind?: Kind; squad: string; post?: { x: number; z: number; r: number } | null; rest?: boolean }): Soldier {
+    const k = this.n++,
+      kind = o.kind ?? 'guard',
+      at = { x: p.x, y: p.y ?? this.g.world.floorAt(p.x, p.z), z: p.z, yaw: p.yaw ?? 0 },
+      own = kind === 'guard' ? { health: 90, skill: 0.45, press: 0.3, grenades: 0 } : {},
+      s = make(this.m, kind, k % 5, at, { id: 'foe' + k, name: MAN, squad: o.squad, post: o.post ?? null, ...own });
     if (o.rest) s.rest(true);
     this.men.push(s);
-    this.prey.push(n as unknown as Prey);
+    this.prey.push(s.person as unknown as Prey);
     return s;
   }
   /** Somebody the mission made itself is one of his men too: Qader. */

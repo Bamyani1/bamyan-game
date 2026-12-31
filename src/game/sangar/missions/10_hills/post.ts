@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Person } from '../../../../actors/person';
 import { combat } from '../../../../combat';
 import { minds } from '../../../../combat/mind';
-import { soldier } from '../../../../combat/soldier';
+import { arm, foe } from '../../../../combat/foe';
 import { MADE } from '../../../../combat/stuff';
 import type { Soldier } from '../../../../combat/types';
 import type { V3 } from '../../../../core/types';
@@ -154,25 +154,32 @@ export class Post {
   ring() {
     this.m.g.audio.play('line_ring', { pos: this.phone, vol: 1 });
   }
-  /** The crew. Asleep: they walk their rounds and know nothing. Awake: they stand behind their sandbags, two more of them. */
-  crew(awake: boolean, more = awake) {
+  /** The crew. Asleep: they walk their rounds and know nothing. Awake: they stand behind their sandbags, two more of them. `heavy`: where shots will fall, one of them has a machine gun, asleep the one farthest from the houses. */
+  crew(awake: boolean, heavy = awake) {
     const m = this.m,
       g = m.g,
       M = minds(g),
       h = this.h,
-      add = (i: number, x: number, z: number, yaw: number, gun: 'ak' | 'enfield') => {
+      mg = heavy && h.nest ? (awake ? 4 : 2) : -1,
+      guard = (i: number, x: number, z: number, yaw: number, gun: 'ak' | 'enfield') => {
         const n = m.person(`${h.id}${i}`, i % 2 ? 'looter_b' : 'looter_a', THEM.one, on(g, [x, z], yaw), {
-            look: 50 + ((i * 2 + h.id.length) % 6),
-            health: 80,
-          }) as unknown as Person,
-          s = soldier(g, n, {
-            side: 'them',
-            gun,
-            skill: 0.4 + 0.05 * (i % 3),
-            press: awake ? 0.55 : 0.4,
-            post: { x: h.gun[0], z: h.gun[1], r: 15 },
-            grenades: i === 1 ? 1 : 0,
-          });
+          look: 50 + ((i * 2 + h.id.length) % 6),
+          health: 80,
+        }) as unknown as Person;
+        return arm(g, n, 'guard', {
+          gun,
+          health: 80,
+          skill: 0.4 + 0.05 * (i % 3),
+          press: awake ? 0.55 : 0.4,
+          post: { x: h.gun[0], z: h.gun[1], r: 15 },
+          grenades: i === 1 ? 1 : 0,
+        });
+      },
+      add = (i: number, x: number, z: number, yaw: number, gun: 'ak' | 'enfield') => {
+        const s =
+          i === mg
+            ? foe(m, 'gunner', 0, on(g, [x, z], yaw), { id: `${h.id}${i}`, name: THEM.one, post: { x: h.nest![0], z: h.nest![1], r: 5 } })
+            : guard(i, x, z, yaw, gun);
         own(s, 0.6);
         this.men.push(s);
         return s;
@@ -189,7 +196,7 @@ export class Post {
       M.add(s, { squad: h.id, leader: !i, round: stops });
       this.quiet(s, i);
     });
-    if (more) h.more.forEach(([x, z], i) => add(4 + i, x, z, this.yaw + Math.PI, 'ak'));
+    if (awake) h.more.forEach(([x, z], i) => add(4 + i, x, z, this.yaw + Math.PI, 'ak'));
     if (awake) this.wake();
   }
   /** From behind, an arm round his neck. */

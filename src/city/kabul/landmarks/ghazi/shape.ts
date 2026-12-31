@@ -347,7 +347,7 @@ function piers(m: Mesh, A: P, B: P, n: number, w: number, d: number, y0: number,
 }
 function main(m: Mesh) {
   const L = m.lod,
-    { u0, u1, front, low, edge, mid, high, back, end, wide } = D.MAIN,
+    { u0, u1, front, low, edge, mid, high, back, end } = D.MAIN,
     B = D.BOX,
     W = u1 - u0,
     y1 = D.FRONT + low * D.RISE,
@@ -419,23 +419,20 @@ function main(m: Mesh) {
     }
     block(m, u, front - 0.02, 0.14, 0.02, -0.3, D.FRONT + 1, 'render');
   }
-  /* the house behind: three storeys, its east end an open frame */
+  /* the house behind: three storeys */
   const S = [0.75, 4.1, 7.35],
-    n = 18,
-    len = wide - u0,
+    n = 20,
+    len = u1 - u0,
     P0 = D.PORCH,
     win = (l: number, k: number, skip = (_: number, __: number) => false) =>
       S.flatMap((y, i) => Array.from({ length: k }, (_, j) => ({ a: ((j + 0.5) * l) / k, y, w: 1.15, h: 1.75, deep: 0.2, back: (hash(j * 3 + i * 17 + k) < 0.75 ? 'glass' : 'dark') as Skin })).filter((h) => !skip(h.a, i)));
   const door = (a: number) => a + u0 > P0.u0 - 0.7 && a + u0 < P0.u1 + 0.7;
-  face(m, [u0, end], [wide, end], DEEP, R.rear, 'render', { foot: 0, holes: [...win(len, n, (a, i) => !i && door(a)), { a: (P0.u0 + P0.u1) / 2 - u0, y: 0.32, w: 1.6, h: 2.7, deep: 0.4, back: 'glass' }] });
-  piers(m, [u0, end], [wide, end], n, 0.5, 0.45, DEEP, R.rear, 'maroon', (a) => door(a));
-  face(m, [wide, end], [wide, back], DEEP, R.top, 'render', { foot: 0, holes: win(end - back, 3), crest: (a) => mix(R.rear, R.top, a / (end - back)) });
+  face(m, [u0, end], [u1, end], DEEP, R.rear, 'render', { foot: 0, holes: [...win(len, n, (a, i) => !i && door(a)), { a: (P0.u0 + P0.u1) / 2 - u0, y: 0.32, w: 1.6, h: 2.7, deep: 0.4, back: 'glass' }] });
+  piers(m, [u0, end], [u1, end], n, 0.5, 0.45, DEEP, R.rear, 'maroon', (a) => door(a));
+  face(m, [u1, end], [u1, back], DEEP, R.top, 'render', { foot: 0, holes: win(end - back, 4), crest: (a) => mix(R.rear, R.top, a / (end - back)) });
   face(m, [u0, back], [u0, end], DEEP, R.top, 'render', { foot: 0, holes: win(end - back, 4), crest: (a) => mix(R.top, R.rear, a / (end - back)) });
   piers(m, [u0, back], [u0, end], 4, 0.45, 0.35, DEEP, R.low, 'maroon');
-  face(m, [wide, back], [u1, back], DEEP, R.low, 'render', { foot: 0 });
-  for (const v of [62.2, 66.3, 70.4, end - 0.3]) block(m, u1 - 0.3, v, 0.24, 0.24, DEEP, R.low, 'render');
-  for (const y of [3.7, 7]) block(m, (wide + u1) / 2, (back + end) / 2, (u1 - wide) / 2, (end - back) / 2, y, y + 0.3, 'yard', { hang: true });
-  q4(m, [[wide, 0, end], [u1, 0, end], [u1, 0, back], [wide, 0, back]], [0, 0, 5, 0, 5, 16, 0, 16], 'yard', 0.6);
+  piers(m, [u1, end], [u1, back], 4, 0.45, 0.35, DEEP, R.low, 'maroon');
   /* porch over the way in */
   block(m, (P0.u0 + P0.u1) / 2, (end + P0.v) / 2, (P0.u1 - P0.u0) / 2 + 0.3, (P0.v - end) / 2, P0.y, P0.y + 0.55, 'maroon', { hang: true, top: 'yard' });
   block(m, (P0.u0 + P0.u1) / 2, (end + P0.v) / 2, (P0.u1 - P0.u0) / 2, (P0.v - end) / 2 - 0.3, DEEP, 0.3, 'slab');
@@ -455,9 +452,6 @@ function roof(m: Mesh) {
   q4(m, [[a, rear, v1], [b, rear, v1], [b, top, v0], [a, top, v0]], [0, 0, W, 0, W, 21, 0, 21], 'sheet');
   q4(m, [[a, low, v0], [b, low, v0], [b, low, D.MAIN.back], [a, low, D.MAIN.back]], [0, 0, W, 0, W, 4.6, 0, 4.6], 'sheet', 0.45);
   q4(m, [[a, low + 0.9, D.MAIN.end], [b, low + 0.9, D.MAIN.end], [b, low + 0.9, v1], [a, low + 0.9, v1]].reverse() as [V, V, V, V], [0, 0, W, 0, W, 1, 0, 1], 'sheet', 0.5);
-  /* under the open frame at the east end */
-  const e = D.MAIN.wide;
-  q4(m, [[e, low, D.MAIN.back], [b, low, D.MAIN.back], [b, low, v1], [e, low, v1]], [0, 0, 6, 0, 6, 17, 0, 17], 'yard', 0.5);
   if (m.lod === 3) return;
   const n = 14;
   for (let i = 0; i <= n; i++) block(m, a + 0.3 + ((W - 0.6) * i) / n, (v0 + D.MAIN.back) / 2, 0.11, (D.MAIN.back - v0) / 2, low - 0.42, low + 0.02, 'maroon', { hang: true });
@@ -710,7 +704,6 @@ function halls(m: Mesh) {
   block(m, 0.9, G.v0 - 2.1, 8, 2.1, DEEP, gy + 0.42, 'slab');
   block(m, 0.9, G.v0 - 4.5, 7.6, 0.4, DEEP, gy + 0.22, 'slab');
   for (const u of [-6.6, -1.6, 3.4, 8.4]) block(m, u, G.v0 - 4, 0.24, 0.24, gy + 0.4, gy + 3.7, 'cream');
-  if (m.lod < 3) for (const u of [2, 9.5, 27]) block(m, u, (G.v0 + G.v1) / 2, 2.1, 1.5, G.ridge - 0.5, G.ridge + 1.1, 'cream', { top: 'red' });
   /* the pink one in the south-east */
   const hp = rect(H.u0, H.v0, H.u1, H.v1);
   walls(m, hp, DEEP, H.eaves, 'faded', (l, side) => {

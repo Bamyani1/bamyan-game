@@ -676,6 +676,33 @@ export class Fx {
     }
     this.write();
   }
+  /** The sun in the glass of a scope, for this picture: a white point and two rays, for him who looks nearly into it; faint by night. k: 0..1 */
+  glint(at: V3, dir: V3, k: number) {
+    if (!this.ready) return;
+    const cam = this.g.camera,
+      l = _c.subVectors(cam.position, at).length(),
+      day = this.g.engine.uniforms.gDay.value as number,
+      a = k * (0.16 + 0.84 * day) * smooth((_c.dot(dir) / l - 0.86) / 0.11) * rnd(0.8, 1);
+    if (a < 0.02) return;
+    _c.divideScalar(l);
+    /* as big in the picture at 60 m as at 25; by day bigger, for the ground is pale */ const s = Math.max(0.05, 0.011 * Math.min(l, 60)) * (1 + 0.4 * day) * (0.6 + 0.4 * k),
+      p = this.p,
+      piece = (size: number, long: number, b: number) => {
+        const o = this.born(STILL, GLOW, at.x + _c.x * 0.05, at.y + _c.y * 0.05, at.z + _c.z * 0.05, 1e-4, size);
+        this.dye(o, [2.2, 2.3, 2.5]);
+        p[o + A] = a * b;
+        if (!long) return;
+        p[o + LONG] = long;
+        p[o + AX] = _r.x;
+        p[o + AX + 1] = _r.y;
+        p[o + AX + 2] = _r.z;
+      };
+    piece(s, 0, 1);
+    across(_c);
+    piece(s * 0.16, s * 2.6, 0.9);
+    _r.copy(_u);
+    piece(s * 0.16, s * 1.5, 0.7);
+  }
   /** After a long burst the barrel goes on smoking for a moment. */
   private smoke(dt: number) {
     this.hot = Math.max(0, this.hot - dt * 2.4);
