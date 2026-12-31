@@ -13,7 +13,9 @@ const CLOTHS = [0xc9703a, 0xb49a72, 0x4a7a5c, 0x3f6f9a, 0xcfcabd, 0xb96a72, 0xb4
 /** How far the flat roof with the orange band stands out. */ export const BAND = 1.78;
 /** 0 and 1 sheets, 2 cloth, 3 brush, 4 tarpaulin, 5 no roof at all, 6 flat roof with a band. Six in ten are cloth of some kind. */
 export const kindOf = (u: Unit) =>
-  u.face ? (u.face === 1 ? 6 : 5) : u.awn < 2 ? (q(u, 77.7) < 0.5 ? u.awn : 4) : u.awn < 4 ? u.awn : q(u, 77.7) < 0.8 ? 4 : 5;
+  u.biz
+    ? u.awn
+    : u.face ? (u.face === 1 ? 6 : 5) : u.awn < 2 ? (q(u, 77.7) < 0.5 ? u.awn : 4) : u.awn < 4 ? u.awn : q(u, 77.7) < 0.8 ? 4 : 5;
 export interface Roof {
   d: number;
   y0: number;

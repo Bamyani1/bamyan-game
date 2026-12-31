@@ -2,6 +2,7 @@
 import type { Game } from '../../core/types';
 import { Fronts } from '../town/fronts';
 import { TOWN } from '../live';
+import { here } from '../../city';
 /** Shops in one row of takenIn (town/material.ts): a point of a house can name no more. */
 const ROW = 1024,
   /** numbers kept for the shops of one tile */ IDS = 2000;
@@ -31,6 +32,10 @@ export class Evening {
   }
   /** Before the shops of a tile are registered: where their numbers begin, -1 if the row is full. Every tile counts its shops from 0, so two tiles would move each other's goods. */
   take(key: number, n: number): number {
+    /* too many shops for one row: the tiles share the numbers, and only what is near writes them (Fronts.wide) */ if (here?.commerce) {
+      this.held.set(key, [0, n]);
+      return 0;
+    }
     let at = 0;
     for (const [a, m] of [...this.held.values()].sort((p, q) => p[0] - q[0])) {
       if (a - at >= n) break;
