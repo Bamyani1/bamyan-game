@@ -93,6 +93,7 @@ export interface House {
   /** its rooms lie under domes, see yards/dome.ts */ dome?: boolean;
   /** colour of its roof as seen from above, five bits each of red, green and blue */ roof?: number;
   /** pale render all round, see City.pale */ pale?: boolean;
+  /** glass of this colour all round, see City.glazed */ glass?: number;
   /** shops in its ground floor, see street/arcade.ts */ shops?: import('./street/arcade').Arcade[];
   /** a roofed market one can walk through, in its ground floor */ sarai?: import('./street/sarai_plan').Inside;
   /** boards on its upper floors and over its door */ boards?: import('./street/upstairs').Sign[];
@@ -487,6 +488,8 @@ export class Town {
     }
     return o;
   }
+  /** flyovers of a city of tiles, and which spots of them this tile builds; see street/deck.ts */ decks: import('../decks').Decks | null = null;
+  mine: (x: number, z: number) => boolean = () => true;
   /** Grounds laid out by hand: no walled yards or field walls there. */ tended: ((x: number, z: number) => boolean) | null = null;
   /** Yards and what stands about keep off the edge of a hand-built place (x, z pairs). */
   keepOff(p: number[]) {
@@ -1656,6 +1659,7 @@ export class Town {
         roof: b.r,
         dome: (!!b.dome && bk === 'mud') || undefined,
         pale: here?.pale?.some((o) => inPoly(R.x + this.ox, R.z + this.oz, o)) || undefined,
+        glass: here?.glazed?.find((o) => Math.hypot(R.x + this.ox - o.x, R.z + this.oz - o.z) < 3)?.tint,
       };
       const i = this.houses.push(H) - 1;
       this.hr.push(R);

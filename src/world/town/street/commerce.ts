@@ -15,6 +15,7 @@ export interface Business {
   line: string;
   dari?: string;
   /** on the map, not made up to fill the row */ real: boolean;
+  /** a board without words: pictures of the goods, plain paint, or none at all */ bare?: 'goods' | 'plain' | 'none';
   /** metres of its step before the wall */ step: number;
   /** the entrance of a market, a mall or a big house */ gate?: 'market' | 'mall' | 'house';
 }
@@ -52,12 +53,15 @@ const draw = (C: Commerce, m: number[], r: Rnd) => {
   return C.kinds[m[0]];
 };
 type Board = Omit<Business, 'step'>;
-/** A front whose owner nobody knows: it writes what it sells, in other words than its neighbours do. */
+/** Boards without words, of all small shops. */ const QUIET = 0.2;
+/** A front without a name of its own: it writes what it sells, in other words than its neighbours do. A Dari word that hangs next door already is not written again. */
 function nobody(kind: string, r: Rnd, near: Set<string> = new Set()): Board {
   const say = KINDS[kind].say,
     other = say.filter((q) => !near.has(q)),
-    name = pick(r, other.length ? other : say);
-  return { kind, name, line: '', dari: dariOf(name, say[0]), real: false };
+    name = pick(r, other.length ? other : say),
+    dari = dariOf(name, say[0]),
+    quiet = r() < QUIET || near.has(dari ?? name);
+  return { kind, name, line: '', dari, real: false, ...(quiet && { bare: r() < 0.7 ? 'goods' : 'plain' }) };
 }
 /** Words of a name that tell what the place is. */
 const TELLS =
@@ -72,14 +76,18 @@ const known = (C: Commerce, [, , k, , name, dari]: At, r: Rnd, near?: Set<string
   const kind = C.kinds[k];
   if (name) return { kind, name, dari, line: wordOf(kind, name), real: true };
   const b = nobody(kind, r, near);
-  return { ...b, dari: dari || b.dari, real: true };
+  return { ...b, dari: dari || b.dari, real: true, ...(dari && { bare: undefined }) };
 };
+/** What boards say, in both languages. */
+const words = (l: Board[]) => new Set(l.filter((b) => !b.bare).flatMap((b) => (b.dari ? [b.name, b.dari] : [b.name])));
 /** What the boards within a few steps say. */
-const saidNear = (T: Town, x: number, z: number) => new Set(T.shops.filter((u) => u.biz && Math.abs(u.x - x) < 13 && Math.abs(u.z - z) < 13).map((u) => u.biz!.name));
+const saidNear = (T: Town, x: number, z: number) => words(T.shops.filter((u) => u.biz && Math.abs(u.x - x) < 13 && Math.abs(u.z - z) < 13).map((u) => u.biz!));
+/** A small business upstairs: the house does not say the same word twice. */
+const upstairs = (b: Board): Board => (b.bare ? { ...b, bare: 'none' } : b);
 /** One more shop of the street's mix; if its neighbours have used up all its words, it sells something else. */
 function another(C: Commerce, m: number[], r: Rnd, near: Set<string>) {
   let k = draw(C, m, r);
-  for (let i = 0; i < 4 && KINDS[k].say.every((q) => near.has(q)); i++) k = draw(C, m, r);
+  for (let i = 0; i < 4 && (KINDS[k].say.every((q) => near.has(q)) || (i < 2 && near.has(dariOf(KINDS[k].say[0], '') ?? ''))); i++) k = draw(C, m, r);
   return nobody(k, r, near);
 }
 /** Metres of free ground before a wall, up to the road; 0 if there is none or something stands between. */
@@ -156,13 +164,14 @@ function house(T: Town, C: Commerce, H: House, id: number, X: number, Z: number)
     const [walk, road] = room(T, f, l, id),
       at = (a: number) => Town.pt(f, a, 0),
       put = (s: Omit<Sign, 'e'>) => void (H.boards ??= []).push({ e, ...s });
+    const said = () => words(H.boards?.map((b) => b.b) ?? []);
     T.out.stats.known += here2.length;
     // what goes above the shops or beside a door
     const high = here2.filter(([, q]) => SIZES[q[3]] === 'up'),
       low = here2.filter(([, q]) => SIZES[q[3]] !== 'up'),
       c = Math.floor((l - 0.4) / (l < 7.6 ? 3 : BAY)),
       shops = walk >= 1.2 && c > 0 && H.k !== 'mud' && (row || low.some(([, q]) => SIZES[q[3]] !== 'house'));
-    for (const [x, q] of high) put({ x, f: floors > 1 ? 1 + Math.floor(r() * Math.min(3, floors - 1)) : 1, w: 2.8, b: known(C, q, r) });
+    for (const [x, q] of high) put({ x, f: floors > 1 ? 1 + Math.floor(r() * Math.min(3, floors - 1)) : 1, w: 2.8, b: upstairs(known(C, q, r, said())) });
     if (!shops) {
       for (const [x, q] of low) put({ x, f: SIZES[q[3]] === 'house' && floors > 2 ? floors - 1 : 0, w: SIZES[q[3]] === 'house' ? 5 : 3, b: known(C, q, r) });
       if (low.length) H.blind &= ~(1 << e);
@@ -343,8 +352,8 @@ function above(H: House, floors: number, l: number, w: number, c: number, r: Rnd
   for (let f = 1; f < Math.min(floors, 5); f++)
     for (let i = 0; i < c; i++) {
       const x = 0.2 + (i + 0.5) * w,
-        said = new Set(H.boards?.map((b) => b.b.name));
+        said = words(H.boards?.map((b) => b.b) ?? []);
       if (r() > busy * (f === 1 ? 1.2 : 0.8) || x < 1.4 || x > l - 1.4 || H.boards?.some((b) => b.f === f && Math.abs(b.x - x) < b.w / 2 + 1.5)) continue;
-      put({ x, f, w: 1.7 + r() * 1.1, b: nobody(pick(r, ABOVE), r, said) });
+      put({ x, f, w: 1.7 + r() * 1.1, b: upstairs(nobody(pick(r, ABOVE), r, said)) });
     }
 }
