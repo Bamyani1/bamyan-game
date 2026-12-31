@@ -206,7 +206,7 @@ export class World {
     /** where a hand pushes the leaf */ near(x: number, z: number): { hx: number; hy: number; hz: number; nx: number; nz: number; lx: number; lz: number; k: number } | null;
     open(x: number, z: number, s?: number): void;
   };
-  /** The houses round the camera are loaded; set by town/index.ts. */ housed?: () => boolean;
+  /** The houses round the camera are loaded, the simple ones as far as `far` metres; set by town/index.ts. */ housed?: (far?: number) => boolean;
   /** The stalls of the street, and what makes them solid or not; set by town/index.ts. */ stalls?: {
     list: number[];
     show(no: number, on: boolean): void;

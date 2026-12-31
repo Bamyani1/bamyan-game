@@ -1,5 +1,5 @@
-// The road between Bamyan and Kabul, there and back with the keys a player has: BLIND=1 FAST=4 DARK=1 node tools/qa/journey.mjs [foot|car|hurt|look [prefix]]   Needs a server (URL_BASE, default http://localhost:5199).
-// foot, car: chosen on the list of the bus station, there he stands on the ground with control, the clock moved on, and the stop on the other side brings him home. car: the same car, with its dents. hurt: he goes down in Kabul and stands up at the stop. look: pictures of every scene (BLIND=1 without FAST and DARK).
+// The road between Bamyan and Kabul, there and back with the keys a player has: BLIND=1 FAST=4 DARK=1 node tools/qa/journey.mjs [foot|car|hurt|tale|free [prefix]]   Needs a server (URL_BASE, default http://localhost:5199).
+// foot, car: chosen on the list of the bus station, there he stands on the ground with control, the clock moved on, and the stop on the other side brings him home. car: the same car, with its dents. hurt: he goes down in Kabul and stands up at the stop. tale, free: he comes to Kabul out of the occupied town or out of free play as Laila, and goes back into the same. With a prefix: pictures of every scene (without FAST and DARK).
 import { launch } from './browser.mjs';
 const how = process.argv[2] ?? 'foot', pre = process.argv[3], b = await launch(), t0 = Date.now();
 let bad = 0;
@@ -13,7 +13,7 @@ try {
   const ready = async () => { await p.waitForFunction('window.__ready', null, { timeout: 280000 }); if (process.env.BLIND) await ev(() => { window.__game.engine.gate.on = false; }); };
   const now = () => ev(() => { const g = window.__game, P = g.player, w = g.world, c = P.vehicle; return { city: new URLSearchParams(location.search).get('city') ?? 'bamyan', x: +P.position.x.toFixed(1), z: +P.position.z.toFixed(1), off: +(P.position.y - w.floorAt(P.position.x, P.position.z, P.position.y + 1)).toFixed(2), state: P.state, seen: P.root.visible, car: c?.look, dust: c?.dust, dents: c?.dents.length, hp: c?.health, kin: c?.kin, t: +g.sky.time.toFixed(2), black: +getComputedStyle(g.ui.fadeEl).opacity, view: P.camera.mode, bus: g.vehicles.list.filter((v) => v.id === 'trip-bus').length, offer: g.interact.current?.id, says: String(g.interact.current?.label?.[0] ?? '') }; });
   const look = async (n) => { if (!pre) return; await ev(() => window.__look?.()); await p.screenshot({ path: `${pre}-${n}.png`, timeout: 120000 }); console.log('     picture', n); };
-  const fine = (s, car) => s.state === (car ? 'vehicle' : 'foot') && s.black < 0.05 && Math.abs(s.off) < (car ? 0.9 : 0.5) && s.seen !== car && !/cinematic/.test(s.view);
+  const fine = (s, car) => s.state === (car ? 'vehicle' : 'foot') && s.black < 0.05 && Math.abs(s.off) < (car ? 0.9 : 0.5) && s.seen && !/cinematic/.test(s.view);
   const over = () => until(() => !window.__game.missions.journey.busy, null, 150000);
   /** the scene of leaving, the new page, the scene of arriving */
   const travel = async (to, tag) => {
@@ -37,6 +37,20 @@ try {
     const s = await now(); ok('he stands in Kabul', fine(s, false), JSON.stringify(s));
     await ev(() => window.__game.player.damage(999)); await until(() => window.__game.player.state === 'foot' && +getComputedStyle(window.__game.ui.fadeEl).opacity < 0.05 && window.__game.player.health > 1, null, 60000);
     const e = await now(); ok('down, and up again at the stop', fine(e, false) && /trip-home/.test(e.offer), JSON.stringify(e)); throw 0;
+  }
+  if (how === 'tale' || how === 'free') {
+    await p.addInitScript((mode) => {
+      if (sessionStorage.getItem('begun')) return;
+      sessionStorage.setItem('begun', '1');
+      localStorage.setItem('bamyan.sangar', '{"v":2,"done":["s02_latif"]}');
+      sessionStorage.setItem('bamyan.trip', JSON.stringify({ city: 'kabul', from: 'bamyan', at: null, hour: 12, by: null, mode }));
+    }, how);
+    const kind = () => ev(() => { const g = window.__game, m = g.missions; return { tale: m.inTale, salsal: m.salsal, town: typeof g.town?.state === 'string' ? g.town.state : null, active: m.active }; });
+    await p.goto(`${url}/?city=kabul`); await ready();
+    await until(() => !!document.getElementById('arrive')); if (how === 'free') await ev(() => { window.__game.missions.me = 'roya'; }); await key('KeyF'); await until(() => window.__game.missions.journey.busy, null, 8000); await over(); await p.waitForTimeout(1500);
+    let s = await now(), k = await kind(); ok('in Kabul as before', fine(s, false) && k.tale === (how === 'tale') && k.salsal === (how === 'free'), JSON.stringify([k, s]));
+    await ev(() => { const g = window.__game, o = g.missions.journey.stop; g.player.teleport(o.foot.x, o.foot.z, o.foot.yaw); }); await p.waitForTimeout(2500);
+    s = await travel('bamyan', 'back'); k = await kind(); ok('and so in Bamyan', fine(s, false) && k.tale === (how === 'tale') && k.salsal === (how === 'free') && (k.town === 'occupied') === (how === 'tale'), JSON.stringify([k, s])); throw 0;
   }
   const car = how === 'car';
   await p.goto(`${url}/?qa`); await ready(); await ev(() => window.__game.sky.set(6));

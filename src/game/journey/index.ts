@@ -85,7 +85,17 @@ export class Journey {
     await g.ui.fade(0, 0.8);
   }
   /** where one leaves this city */ private get stop() {
-    return here.id === 'kabul' ? KABUL.stop(this.g.world) : busStop(this.g.world);
+    return here.id === 'kabul' ? KABUL.stop(this.g.world) : this.station();
+  }
+  /** In Bamyan behind the minibus that waits there, or it would hide him. */
+  private station(): Stop {
+    const w = this.g.world,
+      s = busStop(w),
+      l = line(w, s, 40, 20),
+      o = [0, 0, 0, 0, 0, 0];
+    l.path.at(l.at - 11.5, o);
+    const yaw = Math.atan2(o[2], o[3]);
+    return { ...s, x: o[0], z: o[1], yaw, foot: { x: o[0] - Math.cos(yaw) * 2.6, z: o[1] + Math.sin(yaw) * 2.6, yaw } };
   }
   /** Off to the other city, from its stop. */
   async leave(to: CityId) {
@@ -138,7 +148,7 @@ export class Journey {
     this.busy = true;
     const g = this.g,
       P = g.player,
-      S = here.id === 'kabul' ? kabulIn(g.world) : busStop(g.world);
+      S = here.id === 'kabul' ? kabulIn(g.world) : this.station();
     let bus: Car | null = null,
       own: Car | null = null;
     try {
@@ -154,9 +164,10 @@ export class Journey {
       else bus = await this.minivan(S);
       this.sweep(S);
       const R = (this.roll = new Roll((own ?? bus)!, L.path, Math.max(4, L.at - 90), L.at));
-      R.top = R.v = 11;
-      /* from the edge of the road beyond the stop, back at the road it comes along */ this.film(this.spot(S, 13, 4.6, 1.75), () => R.car.position, 40, 1.2);
+      this.film(this.beyond(S), () => R.car.position, 40, 1.2);
+      await this.ready(S);
       void g.ui.fade(0, 0.8);
+      R.top = R.v = 11;
       if (!(await this.until(() => R.done, 20)) && !this.cut) console.warn('journey: the car did not reach the stop');
       if (this.cut) await g.ui.fade(1, 0.25);
       R.s = R.end;
@@ -196,7 +207,7 @@ export class Journey {
       to = this.beside(bus, DOOR.out, DOOR.z);
     P.teleport(from.x, from.z, S.yaw);
     bus.door[DOOR.i] = 1;
-    this.film(this.spot(S, 6.4, 5, 1.6), () => P.position, 42, 1.1);
+    this.film(this.spot(S, 4.9, 5, 1.6), () => P.position, 46, 1.1);
     await g.ui.fade(0, 0.6);
     P.setControl(true); /* the view of a scene still keeps the keys from him */
     P.guide = { ...to, yaw: turn(S.yaw + Math.PI / 2), hand: null, side: 0 };
@@ -229,10 +240,27 @@ export class Journey {
   /** It pulls out, seen from behind; his own car drives past the view. */
   private async pullOut(R: Roll, S: Stop, own: boolean) {
     const g = this.g;
-    this.film(own ? this.spot(S, 15, 4.4, 1.3) : this.spot(S, -10, 3.4, 2), () => R.car.position, own ? 44 : 38, 0.9);
+    this.film(own ? this.beyond(S) : this.spot(S, -10, 3.4, 2), () => R.car.position, own ? 44 : 38, 0.9);
     if (own) await g.ui.fade(0, 0.6);
     R.top = 13;
     await this.until(() => false, own ? 6 : 6.5);
+  }
+  /** From the edge of the road past the stop, back at the road he comes along: in Kabul between the two roads, in Bamyan on the bank of the canal. */
+  private beyond(S: Stop) {
+    return here.id === 'kabul' ? this.spot(S, 13, 4.6, 1.75) : this.spot(S, 12, -4.3, 1.6);
+  }
+  /** Until the ground and the houses in the picture are there. */
+  private async ready(S: Stop) {
+    const g = this.g,
+      w = g.world,
+      town = () => g.scene.getObjectByName('town')?.children.some((c) => c.name === 'town0' && g.engine.gate.has(c));
+    g.engine.rush = true;
+    for (let t = 0, calm = 0; t < 200 && calm < 8; t++) {
+      await this.rest(0.1);
+      const all = [10, -40, -120].every((d) => w.known(S.x + Math.sin(S.yaw) * d, S.z + Math.cos(S.yaw) * d)) && town() && w.housed?.(300) !== false;
+      /* passing cars keep the graphics chip busy long after the houses */ calm = all && (t > 120 || !g.engine.gate.busy) ? calm + 1 : 0;
+    }
+    g.engine.rush = false;
   }
   private spot(S: Stop, on: number, side: number, up: number): V {
     const s = Math.sin(S.yaw),
