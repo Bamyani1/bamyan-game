@@ -13,13 +13,13 @@ shadePass(r);
 document.body.append(r.domElement);
 const scene = new THREE.Scene(),
   cam = new THREE.PerspectiveCamera(24, 1, 0.02, 50),
-  sun = new THREE.DirectionalLight(0xfff0dc, 3.4);
+  sun = new THREE.DirectionalLight(0xfff0dc, 6);
 scene.background = new THREE.Color(0xa9b4bc);
 sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
 sun.shadow.bias = -0.0006;
 Object.assign(sun.shadow.camera, { left: -1.2, right: 1.2, top: 1.2, bottom: -1.2, near: 1, far: 12 });
-scene.add(sun, sun.target, new THREE.HemisphereLight(0xcfdcec, 0x9a8a74, 1.7));
+scene.add(sun, sun.target, new THREE.HemisphereLight(0xcfdcec, 0x9a8a74, 4));
 const g = { scene, camera: cam, assets: new Assets(), engine: { adopt() {}, adoptMaterial() {} } } as unknown as Game;
 type Turn = [string, 'x' | 'y' | 'z' | 'along', number];
 /** x: to his left, y: up, z: before him; `along`: about its own length. Degrees, one after the other. */
@@ -30,11 +30,12 @@ const POSES: Record<string, { at: KeyBone; from: [number, number, number]; far: 
   wrist_out: { at: 'L_Hand', from: [0.6, 0.9, 0.5], far: 1.3, does: [['L_Forearm', 'x', -90], ['L_Hand', 'along', 85]] },
   wrist_in: { at: 'L_Hand', from: [0.6, 0.9, 0.5], far: 1.3, does: [['L_Forearm', 'x', -90], ['L_Hand', 'along', -85]] },
   wrist_bent: { at: 'L_Hand', from: [1, 0.2, 0.1], far: 1.1, does: [['L_Forearm', 'x', -90], ['L_Hand', 'x', -65]] },
-  arm_side: { at: 'L_UpperArm', from: [0.35, 0.25, 1], far: 2.2, does: [['L_UpperArm', 'z', 88]] },
-  arm_side_back: { at: 'L_UpperArm', from: [0.35, 0.45, -1], far: 2.2, does: [['L_UpperArm', 'z', 88]] },
-  arm_up: { at: 'L_UpperArm', from: [0.5, 0.1, 1], far: 2.4, does: [['L_UpperArm', 'z', 165]] },
-  arm_fore: { at: 'L_UpperArm', from: [1, 0.35, 0.3], far: 2.2, does: [['L_UpperArm', 'x', -92]] },
-  arm_across: { at: 'L_UpperArm', from: [0.5, 0.5, 1], far: 2.2, does: [['L_UpperArm', 'x', -85], ['L_UpperArm', 'y', -55]] },
+  arm_side: { at: 'L_UpperArm', from: [0.35, 0.25, 1], far: 1.7, does: [['L_Clavicle', 'z', 18], ['L_UpperArm', 'z', 70]] },
+  arm_side_back: { at: 'L_UpperArm', from: [0.35, 0.45, -1], far: 1.7, does: [['L_Clavicle', 'z', 18], ['L_UpperArm', 'z', 70]] },
+  arm_up: { at: 'L_UpperArm', from: [0.5, 0.1, 1], far: 1.8, does: [['L_Clavicle', 'z', 32], ['L_UpperArm', 'z', 130]] },
+  arm_fore: { at: 'L_UpperArm', from: [1, 0.35, 0.3], far: 1.7, does: [['L_Clavicle', 'y', -8], ['L_UpperArm', 'x', -92]] },
+  arm_across: { at: 'L_UpperArm', from: [0.5, 0.5, 1], far: 1.7, does: [['L_Clavicle', 'y', -14], ['L_UpperArm', 'x', -85], ['L_UpperArm', 'y', -45]] },
+  arm_across_near: { at: 'L_UpperArm', from: [0.7, 0.9, 1], far: 0.8, does: [['L_Clavicle', 'y', -14], ['L_UpperArm', 'x', -85], ['L_UpperArm', 'y', -45]] },
   arm_turned: { at: 'L_UpperArm', from: [1, 0.2, 0.5], far: 1.8, does: [['L_UpperArm', 'along', 80]] },
   knee: { at: 'L_Calf', from: [1, 0.15, 0.4], far: 2.4, does: [['L_Thigh', 'x', -70], ['L_Calf', 'x', 125]] },
   knee_front: { at: 'L_Calf', from: [0.3, 0.3, 1], far: 2.4, does: [['L_Thigh', 'x', -70], ['L_Calf', 'x', 100]] },
@@ -73,9 +74,10 @@ function turn([k, about, deg]: Turn) {
 }
 Object.assign(window, {
   poses: Object.keys(POSES),
-  async __load(model: string) {
+  /** plain: blended as three.js does it, to compare */ async __load(model: string, plain: boolean) {
     const { def, lib } = await character(g, model);
     if (rig) scene.remove(rig.root);
+    if (plain) for (const m of def.meshes) for (let i = 0, p = m.geo.attributes.aPivot; i < p.count; i++) p.setW(i, 1);
     rig = new Rig(def, lib);
     rig.setMaterial((m) => dyed(m, 'hero', { age: 0.15, stubble: 0.35, dust: 0.3 }));
     scene.add(rig.root);

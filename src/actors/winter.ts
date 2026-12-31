@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { MeshDef } from './rig';
 import { forge } from '../core/forge';
 import { even } from './even';
+import { pivot } from './look/pivot';
 export { HEM, LONG } from './sew';
 const WOOL = [0x3a3f49, 0x4a3b2e, 0x3f4436, 0x2c2e33, 0x5a4a3a, 0x4b2f2e, 0x373c46];
 /** The colour of somebody's jacket. */
@@ -43,6 +44,7 @@ export async function jacket(m: MeshDef, cloth: number, long = false, shawl = fa
   ] as const)
     g.setAttribute(k, new THREE.BufferAttribute(k === 'uv' ? c.uv.fill(0) : c[k], n));
   /* plain wool: every point has the same dot of the picture */ g.setIndex(new THREE.BufferAttribute(c.index, 1));
+  if (m.turns) pivot(g, m.turns);
   const rest = (b: THREE.BufferGeometry, ix: Uint32Array) => {
     const r = new THREE.BufferGeometry();
     for (const [k, a] of Object.entries(b.attributes)) r.setAttribute(k, a);
@@ -51,6 +53,7 @@ export async function jacket(m: MeshDef, cloth: number, long = false, shawl = fa
   };
   return {
     geo: even(g),
+    turns: m.turns,
     mat: m.mat,
     joints: m.joints,
     inv: m.inv,

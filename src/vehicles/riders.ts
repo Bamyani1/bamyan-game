@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Game } from '../core/types';
 import { Rig, character, type KeyBone } from '../actors/rig';
+import { plainBones } from '../actors/frames';
 import { BASE, type Look, type Spec } from './specs';
 import { along, rim } from './cabin';
 import type { Model, Wheel } from './model';
@@ -335,7 +336,8 @@ export class Riders {
         A = g.attributes,
         mats = [m.material].flat() as THREE.MeshStandardMaterial[],
         sk = m.skeleton,
-        B = (sk.update(), sk.bones.map((_, i) => new THREE.Matrix4().fromArray(sk.boneMatrices!, i * 16))),
+        own = (sk.update(), plainBones(sk)),
+        B = sk.bones.map((_, i) => new THREE.Matrix4().fromArray(own, i * 16)),
         off = o.P.length / 3,
         cut = new Uint8Array(A.position.count),
         mi = new Uint8Array(A.position.count);

@@ -5,7 +5,7 @@ import { HEM, LONG } from './winter';
 import { drape, unskirted, WAIST, waist, worn, type Limb } from './skirt';
 import { plain, shape } from './laid';
 import { forge } from '../core/forge';
-import { frames } from './frames';
+import { frames, plainBones } from './frames';
 import { Braid, isBraid } from './braid';
 import { Hang, hipsOf } from './hang';
 import { throng, type Far } from './throng';
@@ -180,6 +180,11 @@ interface Folded {
   /** where the left and the right hand lie on it, and how they are turned, both seen from the pelvis, and `c`: where the clip has them, seen from the chest */
   hands: { p: THREE.Vector3; q: THREE.Quaternion; c: THREE.Vector3 }[];
 }
+const turnIn = (m: THREE.Matrix4) => {
+  const q = new THREE.Quaternion();
+  m.decompose(new THREE.Vector3(), q, new THREE.Vector3());
+  return q.toArray();
+};
 /** An animated person. Bones are kept in model space outside the scene graph, so moving the root is free and posing can run at a lower rate. */
 export class Rig {
   full: THREE.SkinnedMesh[] = [];
@@ -779,7 +784,7 @@ export class Rig {
         ...q,
         form: plain(geo),
         mid: mid && plain(mid, []).index,
-        M4: m.skeleton.boneMatrices!.slice() as Float32Array,
+        M4: plainBones(m.skeleton),
         hip: Rig.pelvis(def, d),
         over: /_vest/.test(([d.mat].flat()[0] as THREE.Material).name) ? 0.01 : 0,
       };
@@ -819,7 +824,7 @@ export class Rig {
         c = at(`${s}_Foot`);
       L.push({ a, b, r: 0.125 }, { a: b, b: c, r: 0.11 }, { a: c, b: at(`${s}_Toe0`), r: 0.08 });
     }
-    const hip = new THREE.Matrix4().fromArray(me.skeleton.boneMatrices!, j * 16).invert();
+    const hip = new THREE.Matrix4().fromArray(plainBones(me.skeleton), j * 16).invert();
     r.dispose();
     return worn(yield* drape(ring, L, on === 2), g, j, hip);
   }
@@ -3046,7 +3051,8 @@ export class Rig {
   private matrices(d: MeshDef, O: Float32Array, o = 0) {
     const { mp, mq, girth: g, bs } = this,
       J = d.joints,
-      I = (d.flat ??= Float32Array.from(d.inv.flatMap((m) => m.elements.filter((_, i) => i % 4 < 3))));
+      I = (d.flat ??= Float32Array.from(d.inv.flatMap((m) => m.elements.filter((_, i) => i % 4 < 3)))),
+      Q = (d.spun ??= Float32Array.from(d.inv.flatMap(turnIn)));
     for (let j = 0, i = 0; j < J.length; j++, i += 12, o += 16) {
       const b = J[j] * 3,
         q = J[j] * 4,
@@ -3079,6 +3085,16 @@ export class Rig {
       O[o + 13] += mp[b + 1];
       O[o + 14] += mp[b + 2];
       O[o + 15] = 1;
+      /* the turn of this bone since the bind pose, in the free fourth numbers: see TURN in frames.ts */
+      const u = j * 4,
+        h = Q[u],
+        k = Q[u + 1],
+        f = Q[u + 2],
+        v = Q[u + 3],
+        p = w * v - x * h - y * k - z * f < 0 ? -1 : 1;
+      O[o + 3] = p * (w * h + x * v + y * f - z * k);
+      O[o + 7] = p * (w * k - x * f + y * v + z * h);
+      O[o + 11] = p * (w * f + x * k - y * h + z * v);
     }
   }
   /** World position of a bone. */

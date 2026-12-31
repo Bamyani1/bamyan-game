@@ -32,7 +32,7 @@ export interface Lies {
   hands: THREE.Vector3[];
 }
 const MOVED = ['position', 'normal', 'skinIndex', 'skinWeight'],
-  USED = [...MOVED, 'aBd', 'aBack'];
+  USED = [...MOVED, 'aBd', 'aBack', 'aPivot'];
 /** Never a window into a whole file: all of that would be copied. */
 const own = <T extends Numbers>(a: T) => (a.byteLength < a.buffer.byteLength ? (a.slice() as T) : a);
 export const plain = (g: THREE.BufferGeometry, keys = USED): Plain => ({

@@ -1,6 +1,7 @@
 /** The body that casts the shadow of a person: only numbers, so it can be made beside the game too (see laid.ts). */
 import * as THREE from 'three';
 import { even } from './even';
+import { REACH } from './look/pivot';
 import { CLOTH, TROUSER } from './look/kinds';
 /** A part of a person without its pictures. sewn: real clothes with folds, cut: cut out by its picture, as hair is. */
 export interface Solid {
@@ -23,6 +24,7 @@ export function joined(d: Solid[]): THREE.BufferGeometry | null {
   const P: number[] = [],
     J: number[] = [],
     W: number[] = [],
+    C: number[] = [],
     I: number[] = [];
   for (const m of L) {
     if (m.joints.some((j) => !at.has(j))) return null;
@@ -36,6 +38,7 @@ export function joined(d: Solid[]): THREE.BufferGeometry | null {
       p = g.position,
       si = g.skinIndex,
       sw = g.skinWeight,
+      mid = g.aPivot,
       o = P.length / 3;
     /* wide trousers bulge through the hem of the shirt where nobody sees it: in the shadow they are slimmer there. unit: one metre in the numbers of this mesh */
     const ys = (a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute) =>
@@ -48,6 +51,8 @@ export function joined(d: Solid[]): THREE.BufferGeometry | null {
         v.addScaledVector(n0.fromBufferAttribute(g.normal, i), -0.045 * unit * Math.min(1, Math.max(0, (g.aBd.getY(i) - 0.38) / 0.1)));
       v.applyMatrix4(M);
       P.push(v.x, v.y, v.z);
+      if (mid) v.fromBufferAttribute(mid, i).multiplyScalar(REACH).applyMatrix4(M).divideScalar(REACH);
+      C.push(v.x, v.y, v.z, mid ? mid.getW(i) : 1);
       for (let c = 0; c < 4; c++) {
         J.push(at.get(m.joints[si.getComponent(i, c)]) ?? 0);
         W.push(sw.getComponent(i, c));
@@ -68,6 +73,7 @@ export function joined(d: Solid[]): THREE.BufferGeometry | null {
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
   g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(J, 4));
   g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(W, 4));
+  g.setAttribute('aPivot', new THREE.Float32BufferAttribute(C, 4));
   g.setIndex(I);
   return even(g);
 }

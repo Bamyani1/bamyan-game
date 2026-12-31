@@ -7,6 +7,7 @@ import type { Game } from '../../core/types';
 import { standinDef, standinClips } from '../standin';
 import { Hang, hang, outward } from '../hang';
 import { isBraid } from '../braid';
+import { pivots, type Turns } from './pivot';
 import { heroFile } from '../jan';
 import { even } from '../even';
 import { CLOTH } from './shade';
@@ -51,6 +52,8 @@ export interface MeshDef {
   inv: THREE.Matrix4[];
   /** the first part with the same joints: all of these move with one skeleton */ skin?: MeshDef;
   /** first three rows of `inv` */ flat?: Float32Array;
+  /** how `inv` turns, four numbers a joint */ spun?: Float32Array;
+  /** what its points turn about, see pivot.ts */ turns?: Turns;
 }
 /** Everything needed to make copies of a character without cloning a scene graph. */
 export interface CharDef {
@@ -284,6 +287,7 @@ function readDef(scene: THREE.Object3D, low?: THREE.Object3D | null): CharDef | 
     far.forEach((m) => thin(m, 0.55));
     /* the far version: under 1500 */ for (const m of [...meshes, ...far])
       for (const g of [m.geo, m.mid]) if (g?.attributes.aBd) even(g, /_body/.test(([m.mat].flat()[0] as THREE.Material).name));
+    pivots(bones, meshes, far, world);
   }
   return { bones, meshes, low: far, base, height: Math.min(2, Math.max(1.1, box.max.y || 1.75)), face };
 }
