@@ -114,17 +114,17 @@ export class Traffic {
     c.updateMatrixWorld();
     f.setFromProjectionMatrix(m.multiplyMatrices(c.projectionMatrix, m.copy(c.matrixWorld).invert()));
   }
-  inView(x: number, z: number, r = 4) {
-    sp.center.set(x, this.x.g.world.heightAt(x, z) + 1, z);
+  inView(x: number, z: number, r = 4, y = this.x.g.world.heightAt(x, z)) {
+    sp.center.set(x, y + 1, z);
     sp.radius = r;
     return f.intersectsSphere(sp);
   }
-  /** Out of sight: behind the camera, far away, or behind a hill. */
-  hidden(x: number, z: number, d: number) {
-    if (d > 330 || !this.inView(x, z)) return true;
+  /** Out of sight: behind the camera, far away, or behind a hill. y: the road there, when it is not the ground. */
+  hidden(x: number, z: number, d: number, at?: number) {
+    if (d > 330 || !this.inView(x, z, 4, at)) return true;
     const c = this.x.g.camera.position,
       W = this.x.g.world,
-      y = W.heightAt(x, z) + 1.6;
+      y = (at ?? W.heightAt(x, z)) + 1.6;
     let n = 0;
     for (let i = 1; i < 24; i++) {
       const t = i / 24,
@@ -160,7 +160,8 @@ export class Traffic {
         if (life && !(r.cls in BUSY) && Math.random() > 0.06) continue; /* the cars of a city keep to its streets */
         if (Math.random() > BUSY[r.cls] && Math.random() > 0.04) continue;
         const end = !!life && dd > LAST; /* so far down the street nobody sees it begin */
-        if (needHidden && !end && !this.hidden(q.x, q.z, dd)) continue;
+        const y = r.dk === undefined ? undefined : r.p[q.k + 1];
+        if (needHidden && !end && !this.hidden(q.x, q.z, dd, y)) continue;
         if (!W.isClear(q.x, q.z, 6) || this.x.list.some((c) => Math.hypot(c.position.x - q.x, c.position.z - q.z) < 16)) continue;
         let fwd = r.oneway || r.w < 5 || Math.random() < 0.5;
         if (ahead && !towards && Math.random() < 0.55 * open) towards = p;
@@ -173,7 +174,7 @@ export class Traffic {
         const off = Math.min(1.9, r.oneway || r.w < 5 ? 0 : r.w * 0.24);
         const x = q.x - (dz / l) * k * off,
           z = q.z + (dx / l) * k * off;
-        const c = new Car(this.x, kind, { x, z, yaw: Math.atan2(dx * k, dz * k), look: this.x.models.vary(kind) });
+        const c = new Car(this.x, kind, { x, z, y, yaw: Math.atan2(dx * k, dz * k), look: this.x.models.vary(kind) });
         c.driver = 'ai';
         c.vis.carry(this.x.models.loads.mesh(this.x.models.loads.pick(c.spec.file, Math.random())));
         if (!c.spec.bike && kind !== 'zarang' && c.look !== 'tractor')
@@ -245,7 +246,7 @@ export class Traffic {
       : Math.round(clamp(x.roads.metres / (45 + 75 * open), 3, life?.most ?? 18) * this.density * (g.q.has('qa') && g.q.has('fulltraffic') ? 1 : busy(g.sky.time)));
     for (const c of cars) {
       const d = Math.hypot(c.position.x - p.x, c.position.z - p.z);
-      c.seen = !this.hidden(c.position.x, c.position.z, d);
+      c.seen = !this.hidden(c.position.x, c.position.z, d, g.world.decks ? c.position.y : undefined);
       if (
         d > 420 + out ||
         ((d > 285 + out || cars.length > want + 2) && !c.seen && d > 60) ||
@@ -349,7 +350,7 @@ export class Police {
   private standDown() {
     for (const u of this.units) {
       if (u.gone || u.dead) continue;
-      const n = this.x.g.world.nearestRoad(u.position.x, u.position.z, 60, 4.4);
+      const n = this.x.g.world.nearestRoad(u.position.x, u.position.z, 60, 4.4, u.position.y);
       u.police = false;
       if (n && this.x.roads.live[n.index]) {
         const p = n.road.p,

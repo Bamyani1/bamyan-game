@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { here } from '../../city';
 import { TOWN, type Lists } from '../live';
 import { Evening, rebase } from './evening';
+import { solidDecks } from '../decks_solid';
 import type { Game } from '../../core/types';
 import { G, RAPIER, groups } from '../../core/physics';
 import { DROP0, DROP1, REACH, SPAN, townTex } from '../town';
@@ -120,6 +121,7 @@ export class Village {
         if (s) this.inbox.push({ s, d });
       }
     };
+    if (w.decks) solidDecks(g, w.decks);
     w.live.on('halls', (l, key, on) => {
       if (key !== TOWN) w.halls = on ? [...(w.halls ?? []), ...l] : w.halls?.filter((h) => !l.includes(h));
     });
@@ -136,7 +138,7 @@ export class Village {
     this.ready = townTex.then((t) => {
       const T = { ...t, mask: M };
       this.mats = [0, 1, 2].map((l) => townMaterial(T, l));
-      this.deps = [0, 1, 2].map((l) => townDepth(T, l, g.engine.uniforms.gSeason));
+      this.deps = [0, 1, 1.5 /* stays where the middle form stands, see show() */].map((l) => townDepth(T, l, g.engine.uniforms.gSeason));
       this.mats.forEach((m) => g.engine.adoptMaterial(m));
     });
   }
@@ -382,7 +384,7 @@ export class Village {
     }
     if (L.street.length) {
       const w = this.g.world,
-        o = lampSpills(new Float32Array(0), L.street, (x, z) => w.heightAt(x, z), 0.95, 12 /* no real lights stand under these, as in the bazaar */);
+        o = lampSpills(new Float32Array(0), L.street, (x, z, y) => (w.onDeck(x, z, y - 5) && w.decks!.floor(x, z, y)) || w.heightAt(x, z), 0.95, 12 /* no real lights stand under these, as in the bazaar */);
       if (this.spillMat) {
         (o.material as THREE.Material).dispose();
         o.material = this.spillMat;
@@ -636,9 +638,10 @@ export class Village {
         V = this.g.engine.view,
         cam = this.g.camera.position,
         M = this.mask,
-        over = s.lod ? 2.5 - s.lod : 9;
+        over = s.lod ? 2.5 - s.lod : 9,
+        /** In a city the widest shadow map, read from 100 m on, takes the far form of a house for the middle one: a third of the triangles, and its dots are 30 cm wide. */ plain = sparse();
       m.name = `village${s.lod}`;
-      m.castShadow = s.lod < 2;
+      m.castShadow = s.lod < 2 || plain;
       m.receiveShadow = true;
       m.position.set(middleOf(s.t.i), 0, middleOf(s.t.k));
       m.matrixAutoUpdate = false;
@@ -646,7 +649,11 @@ export class Village {
       q.userData.parts = c.parts;
       /* parts in view, without those that a finer mesh shows already; small things cast only close by */ V.divide(
         m,
-        (cell, group, pass) => (pass < 0 || group === 0 || (group === 1 && this.dist(s, cam.x, cam.z) < 25)) && (V.all || M[cell] < over),
+        (cell, group, pass) => {
+          if (plain && pass > 0 && s.lod > 1) return pass === 2 && M[cell] < 1.5;
+          if (plain && pass === 2 && s.lod) return false;
+          return (pass < 0 || group === 0 || (group === 1 && this.dist(s, cam.x, cam.z) < 25)) && (V.all || M[cell] < over);
+        },
       );
       m.customDepthMaterial = this.deps[s.lod];
       m.visible = this.due(s, cam.x, cam.z) && through(this.g, m);

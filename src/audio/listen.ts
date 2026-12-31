@@ -66,12 +66,12 @@ export function listen(g: Game) {
     ['1. Jada-e Maiwand, 10 in the morning', 'Traffic with horns, the crowd of the bazaar.', street(4300, 1142, 10)],
     ['2. Mandawi, 11 in the morning', 'Voices under a roof, handcarts, the traffic far off.', street(4141, 852, 11)],
     ['3. The bird market, 11 in the morning', 'Caged birds on one side, pigeons on the other.', street(4390, 992, 11)],
-    ['4. The smiths of Murad Khani, 11 in the morning', 'Hammers on iron from one side.', street(4640, 612, 11)],
-    ['5. Kote Sangi, 8 in the morning', 'Heavy traffic, horns near and far.', street(-1270, 1252, 8)],
+    ['4. The smiths of Murad Khani, 11 in the morning', 'Hammers ringing on anvils in workshops close by.', street(4640, 612, 11)],
+    ['5. Kote Sangi, 8 in the morning', 'Cars standing in a jam, horns near and far.', street(-1270, 1252, 8)],
     ['6. A lane in Chindawol, half past 4', 'Children somewhere, pigeon keepers whistling, mynas and doves.', street(3890, 1632, 16.5)],
     ['7. Koh-e Asmai, 4 in the afternoon', 'The whole city below as one hum, wind, a kite bird now and then.', () => go({ x: 2730, z: 709 }, 16)],
-    ['8. Jada-e Maiwand, 7 in the evening', 'The power is off: generators at the shops, shutters coming down.', street(4300, 1142, 19)],
-    ['9. Jada-e Maiwand, 2 at night', 'The city hums low, dogs far off.', street(4300, 1142, 2)],
+    ['8. Jada-e Maiwand, 7 in the evening', 'The power is off: small generators at the shops, shutters coming down.', street(4300, 1142, 19)],
+    ['9. Jada-e Maiwand, 2 at night', 'The city hums low, road repairs far off, a few dogs.', street(4300, 1142, 2)],
   ];
   const list: [title: string, text: string, run: () => void][] = [
     ['1. The bazaar, 10 in the morning', 'Voices, steps, a hammer, oil at the stall, cars going by.', () => go(anchor('bolani_stall'), 10)],

@@ -3,9 +3,10 @@ import * as THREE from 'three';
 import type { Game, System } from '../../../../core/types';
 import { pigeons, type Flock, type V3 } from '../../../pigeons';
 import { look } from './look';
-import { AT, KIOSK, POLES, street, TABLES, toOwn, toWorld } from './plan';
+import { AT, EAST, END, KIOSK, paved, POLES, TABLES, toOwn, toWorld } from './plan';
 import { D, DOMED, L, PORCH, STAIR, STEPS, YARD, build } from './shape';
-import { square } from './square';
+import { RISE } from '../../../../world/valley/walk';
+import { paving, square } from './square';
 import type { Mesh } from './mesh';
 /** Metres from its middle up to which the finer shapes are drawn. */
 const REACH = [75, 260];
@@ -33,8 +34,9 @@ function floor(u: number, v: number) {
 /** The pigeons that everybody feeds here: on the square, the yard and the landing, on ledges, roofs and the dome, and in the air. */
 function birds(g: Game) {
   const ground = (x: number, z: number) => {
-      const h = floor(...toOwn(x, z)),
-        y = g.world.heightAt(x, z) + 0.05;
+      const own = toOwn(x, z),
+        h = floor(...own),
+        y = g.world.heightAt(x, z) + (paved(...own) ? RISE : 0.05);
       return h === null ? y : Math.max(y, AT.y + h);
     },
     at = (u: number, v: number, y = 0): V3 => {
@@ -100,9 +102,17 @@ export function create(g: Game): System {
       g.engine.adoptMaterial(m);
       lay = () => {
         const own = (u: number, v: number) => g.world.heightAt(...toWorld(u, v)) - AT.y,
-          key = [-12, 0, 12, 24].map((u) => own(u, street(u) + 2).toFixed(2)).join();
+          key = [-30, -12, 0, 12, 24, 40, 55].map((u) => own(u, -11).toFixed(2)).join();
         if (key === laid) return;
         laid = key;
+        /* his feet stand on it */ const { pos, idx } = paving(1, own).data(),
+          feet = new Float32Array(pos.length);
+        for (let q = 0; q < pos.length; q += 3) {
+          const [x, z] = toWorld(pos[q], pos[q + 2]);
+          feet.set([x, AT.y + pos[q + 1], z], q);
+        }
+        g.physics.unstream(group);
+        g.physics.stream(...toWorld(8, -6), 55, () => g.physics.meshDesc(feet, Uint32Array.from(idx)), group);
         for (const e of around) {
           group.remove(e);
           e.geometry.dispose();
@@ -123,6 +133,8 @@ export function create(g: Game): System {
         e.name = `shamshira ${lod}`;
         e.castShadow = e.receiveShadow = true;
         e.visible = false;
+        /* near him the middle shape throws the wide shadows of the fine one */ if (lod < 2)
+          g.engine.view.only(e, (pass) => (lod ? shown > 0 || pass > 0 : pass < 1));
         all.push(e);
         group.add(e);
       }
@@ -155,7 +167,7 @@ export function create(g: Game): System {
           0.1,
         );
       solid(KIOSK.u - 0.95, KIOSK.u + 0.95, KIOSK.v - 0.7, KIOSK.v + 0.7, -2.5, 2);
-      for (let u = -13; u < 26; u += 2.4) for (let w = street(u) + 1.4; w < (u < -9 ? 11 : -5); w += 2.4) g.world.clear.push([...toWorld(u, w), 1.8]);
+      for (let u = END + 1; u < EAST; u += 2.4) for (let w = -23; w < 11; w += 2.4) if (paved(u, w)) g.world.clear.push([...toWorld(u, w), 1.8]);
       for (let j = 1; j <= STEPS.n; j++) solid(STEPS.u0, STEPS.u1, Y.v0 - j * STEPS.deep, Y.v0 + 0.1, -1.5, -j * STEPS.high);
       solid(Y.u0, Y.u1, D - 0.5, Y.v1, Y.foot, 0);
       solid(L - 0.5, Y.u1, Y.v0, D, Y.foot, 0);
@@ -168,8 +180,10 @@ export function create(g: Game): System {
       solid(T.u0, T.u1, foot + 0.1, foot + 0.2, -1, high - T.n * T.high + 2);
       for (let j = 0; j < 5; j++) solid(T.u0 + 0.08, T.u0 + 0.16, -T.v - (j + 1) * 0.9, -T.v - j * 0.9, high - 1.8 - j * 0.54, high + 1 - (j + 0.5) * 0.54);
       g.world.floors.push((x, z, y) => {
-        if (Math.abs(x - AT.x) > 30 || Math.abs(z - AT.z) > 30) return null;
-        const h = floor(...toOwn(x, z));
+        if (Math.abs(x - AT.x) > 62 || Math.abs(z - AT.z) > 40) return null;
+        const own = toOwn(x, z);
+        if (paved(...own)) return g.world.heightAt(x, z) + RISE;
+        const h = floor(...own);
         return h === null || AT.y + h > y + 1 ? null : AT.y + h;
       });
       const spot = (name: string, u: number, w: number, yaw: number) => g.world.setAnchor(name, ...toWorld(u, w), yaw + AT.turn, AT.y + (floor(u, w) ?? 0));
@@ -187,7 +201,7 @@ export function create(g: Game): System {
         want = far(1) ? 2 : far(0) ? 1 : 0;
       if (want === shown) return;
       shown = want;
-      all.forEach((e, j) => (e.visible = j === want));
+      all.forEach((e, j) => (e.visible = j === want || (!want && j === 1)));
       around.forEach((e, j) => (e.visible = j === want));
     },
   };

@@ -13,10 +13,30 @@ from frame import load
 from valley_lib import C, CURVE, blur, dense, say, ss, stretch
 
 M = 577
-def main() -> None:
-    a = argparse.ArgumentParser(); a.add_argument("name"); a.add_argument("dem", type=Path); a.add_argument("out", type=Path); a.add_argument("--look", action="store_true", help="says what it would do and writes nothing"); a = a.parse_args(); city, g = load(a.name, False); D = a.out / a.name; J = json.loads((D / "valley.json").read_text()); raw = {}; H = np.zeros(g.shape)
+def read(g: object, D: Path) -> tuple[np.ndarray, dict]:
+    """heights of the whole city, and for each tile its list and what follows the heights in its file"""
+    raw = {}; H = np.zeros(g.shape)
     for i, k in g.tiles:
         b = zlib.decompress((D / f"{i}_{k}.bin").read_bytes()); n = struct.unpack("<II", b[:8])[1]; j = json.loads(b[8:8 + n]); o = 8 + n; lo, hi = (np.frombuffer(b, np.uint8, M * M, o + e * M * M).reshape(M, M).astype(np.int64) for e in (0, 1)); H[g.tile(i, k)] = (lo + (hi << 8)).cumsum(0).cumsum(1) % 65536 / 100 + j["base"]; raw[i, k] = j, b[o + 2 * M * M:]
+    return H, raw
+
+def keep(g: object, D: Path, J: dict, raw: dict, H: np.ndarray, moved: np.ndarray) -> None:
+    """writes the moved ground, the houses that stand on it and the light layer"""
+    on = moved.astype(np.float32); zone = blur(on, 8) > 1e-4
+    def house(b: dict) -> dict:
+        if not zone[g.iz(b["p"][1]), g.ix(b["p"][0])]: return b
+        p = np.reshape(b["p"], (-1, 2)); e = np.concatenate([p + (np.roll(p, -1, 0) - p) * t for t in np.arange(0, 1, .25)])
+        if not g.at(on, *e.T).any(): return b
+        v = g.at(H, *e.T); return b | dict(y=round(max(float(v[:len(p)].mean()), float(v.max()) - b["h"] * .5), 2), lo=round(float(v.min()), 2))
+    cm = np.rint(H * 100).astype(np.int64); done, B, where = {}, [], []
+    for t in g.tiles:
+        s = g.tile(*t); j, rest = raw[t]; f = D / f"{t[0]}_{t[1]}.bin"; j = j | dict(own=[house(b) for b in j["own"]], near=[house(b) for b in j["near"]])
+        if moved[s].any(): q = cm[s]; b = int(np.floor(q.min() / 100)); v = np.zeros((M + 1, M + 1), np.int64); v[1:, 1:] = q - b * 100; r = ((v[1:, 1:] - v[1:, :-1] - v[:-1, 1:] + v[:-1, :-1]) % 65536).astype("<u2"); n = valley.text(j | dict(base=b)); valley.put(f, zlib.compress(b"".join([struct.pack("<II", valley.MAGIC, len(n)), n, (r & 255).astype(np.uint8).tobytes(), (r >> 8).astype(np.uint8).tobytes(), rest]), 9)); say("tile", *t)
+        done[t] = valley.unpack(f, t); B += j["own"]; where += [t] * len(j["own"])
+    J["tiles"] = [done[t][0] for t in sorted(done)]; was = (D / "light.bin").read_bytes(); valley.put(D / "light.bin", valley.light(g, done, cm, B, np.array(where))); valley.put(D / "valley.json", json.dumps(J, ensure_ascii=False, separators=(",", ":")).encode()); say("light.bin", len(zlib.decompress(was)), "->", len(zlib.decompress((D / "light.bin").read_bytes())), "bytes unpacked")
+
+def main() -> None:
+    a = argparse.ArgumentParser(); a.add_argument("name"); a.add_argument("dem", type=Path); a.add_argument("out", type=Path); a.add_argument("--look", action="store_true", help="says what it would do and writes nothing"); a = a.parse_args(); city, g = load(a.name, False); D = a.out / a.name; J = json.loads((D / "valley.json").read_text()); H, raw = read(g, D)
     if (high := city.get("fields_below")) and not a.look:
         n = 0
         for t, (j, rest) in raw.items():
@@ -48,17 +68,6 @@ def main() -> None:
         m = (parts == n) & (lift > 6)
         if m.any(): k, i = np.unravel_index(np.argmax(np.where(m, H - old, 0)), H.shape); say("hill at", g.xs[i], g.zs[k], "from", round(float(old[k, i]), 1), "to", round(float(H[k, i]), 1))
     if a.look: return
-    on = moved.astype(np.float32); zone = blur(on, 8) > 1e-4
-    def house(b: dict) -> dict:
-        if not zone[g.iz(b["p"][1]), g.ix(b["p"][0])]: return b
-        p = np.reshape(b["p"], (-1, 2)); e = np.concatenate([p + (np.roll(p, -1, 0) - p) * t for t in np.arange(0, 1, .25)])
-        if not g.at(on, *e.T).any(): return b
-        v = g.at(H, *e.T); return b | dict(y=round(max(float(v[:len(p)].mean()), float(v.max()) - b["h"] * .5), 2), lo=round(float(v.min()), 2))
-    cm = np.rint(H * 100).astype(np.int64); done, B, where = {}, [], []
-    for t in g.tiles:
-        s = g.tile(*t); j, rest = raw[t]; f = D / f"{t[0]}_{t[1]}.bin"; j = j | dict(own=[house(b) for b in j["own"]], near=[house(b) for b in j["near"]])
-        if moved[s].any(): q = cm[s]; b = int(np.floor(q.min() / 100)); v = np.zeros((M + 1, M + 1), np.int64); v[1:, 1:] = q - b * 100; r = ((v[1:, 1:] - v[1:, :-1] - v[:-1, 1:] + v[:-1, :-1]) % 65536).astype("<u2"); n = valley.text(j | dict(base=b)); valley.put(f, zlib.compress(b"".join([struct.pack("<II", valley.MAGIC, len(n)), n, (r & 255).astype(np.uint8).tobytes(), (r >> 8).astype(np.uint8).tobytes(), rest]), 9)); say("tile", *t)
-        done[t] = valley.unpack(f, t); B += j["own"]; where += [t] * len(j["own"])
-    J["tiles"] = [done[t][0] for t in sorted(done)]; was = (D / "light.bin").read_bytes(); valley.put(D / "light.bin", valley.light(g, done, cm, B, np.array(where))); valley.put(D / "valley.json", json.dumps(J, ensure_ascii=False, separators=(",", ":")).encode()); say("light.bin", len(zlib.decompress(was)), "->", len(zlib.decompress((D / "light.bin").read_bytes())), "bytes unpacked")
+    keep(g, D, J, raw, H, moved)
 
 if __name__ == "__main__": main()

@@ -5,8 +5,10 @@ import { tileShops } from '../town/rooms/plan';
 import { siteFires, siteFlues } from '../town/extras';
 import { CS, NC, Town, type House, type Pole } from '../town/layout';
 import { MB, type Geo } from '../town/mb';
+import { layDecks } from '../town/street/deck';
 import { sort, type Cut } from '../town/order';
 import type { Building, Road, WorldJson } from '../world';
+import { Decks } from '../decks';
 import { inside, within } from './byhand';
 import { HALF, N, STEP, TILE, bare, edgeOf, inCore, middleOf, tileAt, tileKey, type ValleyJson } from './format';
 import { use } from '../../city';
@@ -34,7 +36,8 @@ let J: ValleyJson,
   riverBox: Line[] = [],
   lines: Spot[][] = [],
   /** only in a city that has them (City.lamps) */ lampsOf: Spot[][] = [],
-  list = new Set<number>();
+  list = new Set<number>(),
+  decks: Decks | null = null;
 let walls: ValleyJson['walls'] = [];
 const towns = new Map<number, Town>(),
   m = new MB();
@@ -313,12 +316,17 @@ function lay(d: TileIn) {
         T.cellAt(H.cx, H.cz).houses.push(H);
       }
       T.who = null;
-      if (J.yards) T.tended = (x, z) => J.yards!.some((y) => inside(y.p, x, z));
+      if (J.yards) T.tended = (x, z) => J.yards!.some((y) => y.roads !== 'tar' && inside(y.p, x, z));
       for (const { p } of J.byhand ?? []) if (Math.abs(p[0] - X) < R + 60 && Math.abs(p[1] - Z) < R + 60) T.keepOff(local(p, 2, X, Z));
     },
     () => {
       poles(T, X, Z, me);
       if (lampsOf.length) lamps(T, X, Z, me);
+      if (decks) {
+        T.decks = decks;
+        T.mine = mineAt;
+        layDecks(T);
+      }
     },
   );
   const id = (q: number) => {
@@ -430,7 +438,8 @@ self.onmessage = (e: MessageEvent<In>) => {
       use(d.city, d.j.roads);
       if (!d.city.core) bare();
     }
-    J = d.j;
+    /* what stands along the streets stands on the ground */ J = { ...d.j, roads: d.j.roads.filter((r) => r.dk === undefined) };
+    if (J.decks) decks = new Decks(J.decks);
     side = d.edge;
     list = new Set(J.tiles.map(([i, k]) => tileKey(i, k)));
     boxOf = J.roads.map((r) => reach(r.p, 3));

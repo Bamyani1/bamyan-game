@@ -143,6 +143,28 @@ export const HEDGES: [number, number, number, number][] = [
   [107.6, 108.3, -24.5, 3.5],
   [44, 108, -72.3, -71.7],
 ];
+/** The upper part of the square before the outer gate. */
+const SQUARE: P[] = [
+  [-34, 56],
+  [-33, 44],
+  [-30, 29],
+  [-18, 17],
+  [-6, 8],
+  [6, 8],
+  [17, 13],
+  [25, 28],
+  [30, 44],
+  [30, 56],
+];
+/** Streets round it that the open map does not call paved: a street that lies in one of these for the most part gets tar. */
+const TARRED: P[][] = [
+  quad(-42, -28, 40, 142),
+  quad(-2, 30, 90, 178),
+  quad(-5, 165, 38, 52),
+  quad(112, 165, 44, 176),
+  quad(152, 182, -522, 26),
+  quad(158, 312, -45, 2),
+];
 export const YARDS: Yard[] = [
   {
     p: poly(OUTER, [
@@ -227,28 +249,99 @@ export const YARDS: Yard[] = [
     ),
   },
   {
-    /* the square before the outer gate */ p: poly(OUTER, [
-      [-6, 8],
-      [6, 8],
-      [17, 13],
-      [28, 38],
-      [30, 56],
-      [-34, 56],
-      [-31, 30],
-      [-18, 17],
+    /* the square before the outer gate, and where the streets leave it */ p: poly(OUTER, [
+      ...SQUARE,
+      [29, 70],
+      [26, 75],
+      [27, 96],
+      [20, 96],
+      [16, 75],
+      [-27, 75],
+      [-30, 94],
+      [-39, 94],
+      [-36, 75],
     ]),
     roads: 'gone',
-    lay: lay('tar', [
-      [-6, 8],
-      [6, 8],
-      [17, 13],
-      [28, 38],
-      [30, 56],
-      [-34, 56],
-      [-31, 30],
-      [-18, 17],
-    ]),
+    lay: lay(
+      'tar',
+      SQUARE,
+      [
+        [30, 56],
+        [29, 70],
+        [26, 75],
+        [-36, 75],
+        [-34, 56],
+      ],
+      [
+        [-36, 75],
+        [-27, 75],
+        [-30, 94],
+        [-39, 94],
+      ],
+      [
+        [16, 75],
+        [26, 75],
+        [27, 96],
+        [20, 96],
+      ],
+    ),
+    /* open where a street comes in */ kerbs: [
+      [-6, 8.2, -18, 17, -30, 29],
+      [6, 8.2, 17, 13, 25, 28, 29, 40.5],
+      [30, 48, 30, 56, 29, 70, 26, 75, 27, 96],
+      [-34, 51.5, -34, 56, -36, 75, -39, 94],
+      [-30, 94, -27, 75, 16, 75, 20, 96],
+    ].map((l) =>
+      poly(
+        OUTER,
+        Array.from({ length: l.length / 2 }, (_, q): P => [l[q * 2], l[q * 2 + 1]]),
+      ),
+    ),
   },
+  /* the grass between the wings and the square, and the green south of it */
+  ...(
+    [
+      [
+        [-27, 5.5],
+        [-6, 5.5],
+        [-6, 8],
+        [-18, 17],
+        [-30, 29],
+        [-29, 21],
+        [-27, 20],
+      ],
+      [
+        [6, 5.5],
+        [27, 5.5],
+        [27, 23],
+        [36, 24],
+        [30, 44],
+        [25, 28],
+        [17, 13],
+        [6, 8],
+      ],
+      [
+        [-27, 75],
+        [16, 75],
+        [20, 96],
+        [-30, 94],
+      ],
+    ] as P[][]
+  ).map((l) => ({ p: poly(OUTER, l), lawn: true, trees: [] })),
+  {
+    /* the trees along the front of the south wing */ p: poly(OUTER, [
+      [-38, 22],
+      [-34, 30],
+      [-36, 66],
+      [-105, 66],
+      [-105, 12],
+      [-60, 12],
+      [-40, 17],
+    ]),
+    trees: [],
+  },
+  /* tar on the photos of 2013 and the picture of 2022 */
+  ...TARRED.map((l) => ({ p: poly(OUTER, l), roads: 'tar' as const })),
   {
     /* inside the walls; its drives are those of the open map */ p: [
       4522.1, -53.8, 4302, -162, 4177, 67.8, 4406.8, 195.3, 4465.5, 97.8, 4456, 61.3, 4485.9, 61.7,
@@ -260,15 +353,17 @@ export const YARDS: Yard[] = [
   },
   {
     /* the double row of old trees east of the garden */ p: poly(OUTER, [
-      [40, 6],
-      [95, 6],
+      [46, 4.5],
+      [95, 4.5],
       [95, 26],
       [175, 26],
       [175, 62],
       [31, 62],
-      [28, 30],
-      [38, 26],
+      [31, 44],
+      [37, 24],
+      [38, 4.5],
     ]),
+    lawn: true,
     trees: [],
   },
 ];

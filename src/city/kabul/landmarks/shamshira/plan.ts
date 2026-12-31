@@ -6,21 +6,39 @@ const C = Math.cos(AT.turn),
   S = Math.sin(AT.turn);
 export const toWorld = (u: number, v: number): [number, number] => [AT.x + u * C + v * S, AT.z - u * S + v * C];
 export const toOwn = (x: number, z: number): [number, number] => [(x - AT.x) * C - (z - AT.z) * S, (x - AT.x) * S + (z - AT.z) * C];
-/** Edge of the street north of it, u and v in turn: the paving ends there. */
-const STREET = [-14, -23.4, -9.6, -20, -5, -18, -0.4, -16, 4.1, -14, 9.1, -12.8, 14.5, -12.6, 19.5, -11.6, 26, -11.6];
+/** Lines u, v in turn. The paving ends at the street in the north and at the bank of the river east of the yard; west of WEST it fills the corner between the pavements of two streets. The picture of 2022 shows grey ground there everywhere, no green. */
+const STREET = [
+    -14, -21.4, -9.6, -18.8, -5, -17.2, -0.4, -15.8, 4.1, -14, 9.1, -12.8, 14.5, -12.6, 19.5, -11.6, 26, -11.1, 30, -10.6, 34.3, -9.4, 39.4, -8.6, 49.4, -8.9,
+    60, -9.9,
+  ],
+  BANK = [22.8, 1, 26, 0.5, 31, -0.5, 36, -2.5, 46, -4.5, 51, -5.5, 56, -7, 60, -8],
+  NORTH = [-44, -14.7, -18, -18.9, -14, -20.2],
+  SOUTH = [-44, -9, -23, 9.4, -14, 10.5];
 export const WEST = -14,
-  EAST = 26;
-export function street(u: number) {
+  EAST = 60,
+  END = -44;
+const on = (L: number[]) => (u: number) => {
   let j = 0;
-  while (j < STREET.length - 4 && u > STREET[j + 2]) j += 2;
-  return STREET[j + 1] + ((STREET[j + 3] - STREET[j + 1]) * (u - STREET[j])) / (STREET[j + 2] - STREET[j]);
-}
+  while (j < L.length - 4 && u > L[j + 2]) j += 2;
+  return L[j + 1] + ((L[j + 3] - L[j + 1]) * (u - L[j])) / (L[j + 2] - L[j]);
+};
+export const street = on(STREET),
+  bank = on(BANK),
+  north = on(NORTH),
+  south = on(SOUTH);
+/** Is there paving outside the walls and the yard? */
+export const paved = (u: number, v: number) =>
+  u > END && u < EAST && (u < WEST ? v > north(u) && v < south(u) : v > street(u) && v < (u < -9.2 ? 11 : u < 9.4 ? -8.7 : u < 22.8 ? -5.2 : bank(u)));
+const pairs = (L: number[]) => L.flatMap<[number, number]>((e, j) => (j % 2 ? [] : [[e, L[j + 1]]]));
 const out = (l: [number, number][]) => l.flatMap(([u, v]) => toWorld(u, v));
 /** Sellers of seed for the pigeons: u, v, turn, with an umbrella or not. */
 export const TABLES: [number, number, number, boolean][] = [
   [11.4, -10.9, 0.15, true],
   [2.6, -11.4, -0.1, false],
   [23.7, -9.2, 1.4, true],
+  [-20.5, -6, 0.5, true],
+  [-24.5, -10.5, 0.2, true],
+  [-19.5, 1.5, 1.2, true],
 ];
 export const KIOSK = { u: -11.8, v: -9.6 };
 /** Poles with the wires of the quarter: u, v. */
@@ -68,16 +86,7 @@ export const SHAMSHIRA: ByHand[] = [
   },
   {
     id: 'shamshira square',
-    p: out([
-      [WEST, 11],
-      [WEST, street(WEST)],
-      ...STREET.reduce<[number, number][]>((l, e, j) => (j % 2 ? l : [...l, [e, STREET[j + 1]]]), []),
-      [EAST, -5.4],
-      [22.8, -5.4],
-      [22.8, -9.6],
-      [-10.9, -9.6],
-      [-10.9, 11],
-    ]),
+    p: out([...pairs(NORTH), ...pairs(STREET), ...pairs(BANK).reverse(), [22.8, -9.6], [-10.9, -9.6], [-10.9, 11], [WEST, 11], ...pairs(SOUTH).reverse()]),
     walk: true,
     cars: [car(-9.6, -15.6, 0.2, 'corolla'), car(-6.4, -14.6, 0.15, 'taxi'), car(-3.2, -13.7, 3.3, 'corolla')],
   },
