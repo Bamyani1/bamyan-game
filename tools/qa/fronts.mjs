@@ -14,7 +14,7 @@ for (const [i, k] of g.tiles) {
     const n = 65, s = 2, x0 = cx - n, z0 = cz - n, h = new Float32Array(n * n); for (let q = 0; q < n * n; q++) h[q] = T.height(x0 + (q % n) * s, z0 + ((q / n) | 0) * s);
     fs.writeFileSync(`${work}/${file}.json`, JSON.stringify({ parts, land: { n, s, x: x0, z: z0, at: put(h) } })); fs.writeFileSync(`${work}/${file}.bin`, Buffer.concat(bin));
     const y = u.fy + 1.6, cam = row ? [cx + nx * far * 0.55 - u.ax * far, y, cz + nz * far * 0.55 - u.az * far, cx + u.ax * 2, y + 0.4, cz + u.az * 2, 62] : [cx + nx * far, y, cz + nz * far, cx, y + 0.55, cz, 60];
-    shots.push({ name, file, cam, say: `${u.biz.name} | ${u.biz.kind} ${u.biz.gate ?? ''} | ${u.trade} ${u.open ? 'open' : 'closed'} w ${u.w.toFixed(1)} step ${u.biz.step.toFixed(1)} awn ${u.awn} | ${Math.round(cx + X)},${Math.round(cz + Z)} | ${tri} triangles` });
+    shots.push({ name, file, cam, say: `${u.biz.name} | ${u.biz.kind} ${u.biz.gate ?? ''} | ${u.trade} ${u.open ? 'open' : 'closed'} w ${u.w.toFixed(1)} step ${u.biz.step.toFixed(1)} awn ${u.awn} | ${Math.round(cx + X)},${Math.round(cz + Z)} | ${tri} triangles | cam ${[cam[0] + X, 1.8, cam[2] + Z, cam[3] + X, 2.3, cam[5] + Z].map((v) => +v.toFixed(1))}` });
   }
 }
 void EXT; void CELL; await g.close(); for (const w of wish) if (w.n) console.log('NOT FOUND', w);
