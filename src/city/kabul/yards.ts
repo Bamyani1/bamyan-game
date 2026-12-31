@@ -4,5 +4,6 @@ import { YARDS as ARG } from './landmarks/arg/plan';
 import { YARDS as BABUR } from './landmarks/babur/plan';
 import { GROUNDS as SAKHI } from './landmarks/sakhi/plan';
 import { GROUNDS as GHAZI } from './landmarks/ghazi/plan';
+import { GROUNDS as ZARNEGAR } from './landmarks/zarnegar/plan';
 import { PARK as TIMUR } from './landmarks/timur/plan';
-export const YARDS: Yard[] = [...ARG, ...SAKHI, TIMUR, ...BABUR, ...GHAZI];
+export const YARDS: Yard[] = [...ARG, ...SAKHI, TIMUR, ...BABUR, ...ZARNEGAR, ...GHAZI];

@@ -1,4 +1,4 @@
-/** The mosques of Pul-e Khishti, Id Gah and Abdul Rahman and the Sakhi shrine without the game, for quick pictures: tools/qa/khishti.mjs. */
+/** The mosques of Pul-e Khishti, Id Gah and Abdul Rahman, the Sakhi shrine and the mausoleum in Zarnegar park without the game, for quick pictures: tools/qa/khishti.mjs. */
 import * as THREE from 'three';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { noisePicture } from '../../src/core/noise';
@@ -11,9 +11,13 @@ import { look } from '../../src/city/kabul/landmarks/khishti/look';
 import type { Lod } from '../../src/city/kabul/landmarks/khishti/mesh';
 import { pineMaterial, pineShape } from '../../src/city/pine';
 import { court, mosque } from '../../src/city/kabul/landmarks/khishti/shape';
+import * as Z from '../../src/city/kabul/landmarks/zarnegar/art';
+import * as zarnegar from '../../src/city/kabul/landmarks/zarnegar/shape';
+import * as park from '../../src/city/kabul/landmarks/zarnegar/park';
 import * as sakhi from '../../src/city/kabul/landmarks/sakhi/index';
 const RA = location.search.includes('rahman'),
-  ID = RA || location.search.includes('idgah'),
+  ZA = location.search.includes('zarnegar'),
+  ID = RA || ZA || location.search.includes('idgah'),
   SAKHI = location.search.includes('sakhi'),
   R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }),
   S = new THREE.Scene(),
@@ -35,11 +39,11 @@ sun.shadow.normalBias = 0.06;
 sun.shadow.bias = -0.0004;
 sun.target.position.set(20, 0, 25);
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x8a7a62 }));
-floor.position.y = SAKHI ? -14 : RA ? 0 : ID ? -1.05 : -0.7;
+floor.position.y = SAKHI ? -14 : RA || ZA ? 0 : ID ? -1.05 : -0.7;
 floor.receiveShadow = true;
 S.add(sun, sun.target, sky, floor);
-const parts = SAKHI ? sakhi.PARTS : RA ? [rahman.mosque, rahman.yard] : ID ? [idgah.mosque, idgah.park] : [mosque, court],
-  mat = SAKHI ? await sakhi.material() : RA ? look(await paint(A.PAINT), A.KIT) : ID ? look(await paint(I.PAINT), I.KIT) : look(await paint()),
+const parts = SAKHI ? sakhi.PARTS : ZA ? (location.search.includes('park') ? [park.basin, park.things, ...[0, 1, 2, 3].map(park.fence)] : [zarnegar.tomb]) : RA ? [rahman.mosque, rahman.yard] : ID ? [idgah.mosque, idgah.park] : [mosque, court],
+  mat = SAKHI ? await sakhi.material() : ZA ? look(await paint(Z.PAINT), Z.KIT) : RA ? look(await paint(A.PAINT), A.KIT) : ID ? look(await paint(I.PAINT), I.KIT) : look(await paint()),
   shader = mat.onBeforeCompile,
   P = new THREE.PMREMGenerator(R),
   have = new Map<Lod, THREE.Group>();
@@ -81,7 +85,7 @@ function group(l: Lod) {
     cam.lookAt(new THREE.Vector3().fromArray(o.to));
   }
   const [c, e] = (o.sun ?? [165, 42]).map((q) => (q * Math.PI) / 180),
-    a = Math.PI - c - (SAKHI ? 0 : RA ? 0.4985 : 0.3756),
+    a = Math.PI - c - (SAKHI ? 0 : ZA ? 0.935 : RA ? 0.4985 : 0.3756),
     d = new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
   sun.position.copy(sun.target.position).addScaledVector(d, 250);
   U.sunPosition.value.copy(d);
