@@ -113,7 +113,7 @@ function rows(m: Mesh, R: Rows) {
         up(a, c, t - R.run / 2, y(i) - D.RISE, y(i) - D.RISE / 2, 'yard');
         flat(a, c, y(i) - D.RISE / 2, t - R.run / 2, t, 'yard');
         up(a, c, t, y(i) - D.RISE / 2, y(i), 'yard');
-        flat(a, c, y(i), t, t + R.run / 2, 'yard');
+        flat(a, c, y(i), t, t + (i + 1 < R.n ? R.run / 2 : R.run), 'yard');
         if (!L)
           /* the side of the half step beside the seats */ for (const [s, g] of [[a, a === s0 ? 0 : -1], [c, c === s1 ? 0 : 1]])
             if (g && i) {
