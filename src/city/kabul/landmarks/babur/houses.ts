@@ -140,7 +140,10 @@ export function palace(m: Mesh) {
     hill = (s: number, v: number) => level(s + 1, v + (v > 150 ? 1 : 0)),
     high: Row = { y: up + 0.35, h: 2.3, rise: 0.75, w: 0.85, pitch: 2.65, win: (k) => k % 3 === 1 },
     low: Row = { y: yard - 0.3, h: 2.2, rise: 0.7, w: 0.85, pitch: 2.65, win: (k) => k % 5 === 3 };
-  /* north front with its white gate, 23 to 29 m from the corner */ const N = front(m, b, a, ground, eave, [high, low], 'mud', [[21.8, 29.6]]);
+  const inA: Q = [276.4, 75.16],
+    inJ: Q = [273.9, 94.5];
+  /* north front with its white gate, 23 to 29 m from the corner */ const N = front(m, b, inA, ground, eave, [high, low], 'mud', [[21.8, 29.6]]);
+  front(m, inA, a, ground, up, [low], 'mud');
   const gate = { a: 25.7, y: ground(298, 78) + 0.05, w: 1.35, h: 2.1, rise: 1.2 };
   {
     const G: Face = (x, y, q) => N(x, y, q + 0.55),
@@ -165,8 +168,6 @@ export function palace(m: Mesh) {
   front(m, g, f, () => 39, eave, [{ ...two, pitch: 2.4 }, { ...low, pitch: 2.4 }], 'mud');
   /* west end of the north wing: a balcony over a dark door, the room behind it */ const w = front(m, a, j, () => 39.6, up, [low], 'mud', [[6, 13.4]]);
   m.sheet((x, y, q) => w(x, y, q + 0.04), 7.6, 11.8, 39.2, up, { skin: 'mud', holes: [{ a: 9.7, y: 39.75, w: 1.25, h: 2, rise: 0.7, deep: 0.3, back: 'wood' }], foot: 40 });
-  const inA: Q = [276.4, 75.2],
-    inJ: Q = [273.9, 94.5];
   front(m, inA, inJ, () => up - 0.5, eave, [two], 'mud');
   m.flat([a, inA, inJ, j] as P[], up, 'slab');
   if (m.lod < 3) {
@@ -289,8 +290,8 @@ export function inn(m: Mesh) {
       skin: 'brick',
       foot: y,
       holes: bays.flatMap((a): Hole[] => {
-        const up: Hole = { a, y: y + 3.75, w: 1.5, h: 1.45, rise: 1, deep: 1.5, back: 'brick' };
-        return Math.abs(a - door) < pitch * 0.9 ? [] : [{ a, y: y + 0.05, w: 1.5, h: 1.5, rise: 1.05, deep: 1.5, back: 'brick' }, up];
+        const up: Hole = { a, y: y + 3.75, w: 1.62, h: 1.55, rise: 1.15, deep: 1.5, back: 'brick' };
+        return Math.abs(a - door) < pitch * 0.9 ? [] : [{ a, y: y + 0.05, w: 1.62, h: 1.6, rise: 1.15, deep: 1.5, back: 'brick' }, up];
       }).concat(k === 1 ? [{ ...way, a: door, deep: 0.02 }] : []),
     });
     if (m.lod < 3)
@@ -301,7 +302,7 @@ export function inn(m: Mesh) {
           if (m.lod < 2) leaf(m, I, { a, y: f, w: 0.62, h: 1.75, rise: 0.3 }, 0.03, 'orange');
           leaf(m, I, { a, y: f + 0.08, w: 0.5, h: 1.62, rise: 0.25 }, 0.05, 'glass');
         }
-        bars(m, F, a - 1.5, a + 1.5, y + 3.75, 0.85, 'red', true);
+        bars(m, F, a - 1.62, a + 1.62, y + 3.75, 0.85, 'red', true);
         if (m.lod < 2) {
           for (const e of [-1, 1]) band(m, F, a + (e * pitch) / 2 - 0.16, a + (e * pitch) / 2 + 0.16, y, top + 0.2, 0.07, 'brick');
           band(m, F, a - pitch / 2, a + pitch / 2, y + 3.25, y + 3.4, 0.07, 'coping');
