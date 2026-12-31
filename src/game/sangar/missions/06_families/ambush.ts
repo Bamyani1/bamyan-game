@@ -14,7 +14,7 @@ import { THEM } from '../../words';
 /** The fight between the walls: who guards which truck, and when one of them gives up. How they think, shoot and fall is src/combat. */
 const EASY = 4,
   /** metres round his truck that a guard keeps to; a runner has no such place */ POST = 17,
-  /** the truck whose guards, all but the first, are runners */ PAIR = 0,
+  /** the truck whose guards, all but the first, are runners: it stops higher up than the first one, with houses to run round */ PAIR = 1,
   RULES = { sight: 45, grenades: false, flank: false, back: false } as const;
 let serial = 0;
 interface Man {
