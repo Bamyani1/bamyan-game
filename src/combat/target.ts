@@ -113,7 +113,7 @@ export async function cutout() {
     x = c.getContext('2d')!;
   c.width = Math.round(B * k);
   c.height = Math.round(H * k);
-  const planks = await picture(import.meta.env.BASE_URL + 'assets/textures/wood_planks_col.webp', false).catch(() => null);
+  const planks = await picture(import.meta.env.BASE_URL + 'assets/textures/wood_planks_col.avif', false).catch(() => null);
   x.fillStyle = '#b89a6c';
   x.fillRect(0, 0, c.width, c.height);
   if (planks) {

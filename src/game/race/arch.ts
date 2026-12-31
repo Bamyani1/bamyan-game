@@ -142,7 +142,7 @@ function dress(g: Game) {
     [wall(), 'mudbrick'],
     [rock(), 'cliff_rock'],
   ] as const)
-    void g.assets.texture(`textures/${n}_col.webp`, true).then((t) => t && (m.map = t));
+    void g.assets.texture(`textures/${n}_col.avif`, true).then((t) => t && (m.map = t));
 }
 /** Madder red, saffron, indigo and undyed wool. */
 const DYE = [0xb8321f, 0xe39a2e, 0x2f5190, 0xefe2c4].map((c) => new THREE.Color(c));

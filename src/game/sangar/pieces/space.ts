@@ -1,3 +1,4 @@
+import type { Kind } from '../../../combat/kinds';
 import type { V3 } from '../../../core/types';
 /** A place for a fight as plain numbers: where he starts, what stands there, the ways in and who comes when. Nothing of the game is loaded here, so that the simulation of the fight reads the same numbers. */
 export type P = [x: number, z: number];
@@ -19,6 +20,7 @@ export interface Comer {
   /** here his own head takes over */ at: P;
   /** he sets out here, out of sight, and runs along these points */ from: P[];
   /** a key of ARMY in actors/people.ts */ rank?: 'recruit' | 'raider' | 'soldier' | 'sergeant';
+  /** a special one, with the look of his type: nobody who is there already takes his place */ kind?: Kind;
 }
 /** What shows a way before anybody comes out of it: a shop opens, somebody walks there with a torch, the car there switches its headlights on, a dog barks. */
 export interface Omen {

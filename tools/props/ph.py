@@ -1,4 +1,4 @@
-"""ph.py WORK sheet OUT type name... : poly haven thumbnails;  ph.py WORK get type res maps name... : fetch files into dl/<name>/"""
+"""ph.py WORK sheet OUT type name... : poly haven thumbnails;  ph.py WORK get type res maps name... : fetch files into dl/<name>/ (textures: res 2k.png fetches them without loss)"""
 import sys,json,io,os,urllib.request,concurrent.futures as cf
 from PIL import Image,ImageDraw
 W=sys.argv[1];H={"User-Agent":"props-fetch/1.0"}
@@ -24,7 +24,7 @@ if __name__=="__main__":
             if typ=="models":
                 x=F["gltf"][res]["gltf"];L=[(x["url"],n+".gltf")]+[(v["url"],k) for k,v in x["include"].items()]
             elif typ=="hdris": L=[(F["hdri"][res]["hdr"]["url"],n+".hdr")]
-            else: L=[(F[m][res]["jpg"]["url"],m+".jpg") for m in maps if m in F and "jpg" in F[m][res]]
+            else: r,_,x=res.partition(".");x=x or "jpg";L=[(F[m][r][x]["url"],m+"."+x) for m in maps if m in F and x in F[m][r]]
             for u,k in L:
                 p=os.path.normpath(f"{d}/{k}");assert p.startswith(os.path.normpath(d))
                 if os.path.exists(p): continue
