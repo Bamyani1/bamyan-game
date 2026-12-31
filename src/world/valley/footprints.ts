@@ -17,11 +17,11 @@ export class Footprints {
     if (!H) return null;
     let t = this.tiles.get(H);
     if (t) return t;
-    const n = H.length / 7,
+    const n = H.length / 8,
       b = new Float32Array(n * 6),
       cells: Tile['cells'] = new Map();
     for (let e = 0; e < n; e++) {
-      const q = e * 7,
+      const q = e * 8,
         turn = (H[q + 4] / 1e4) * Math.PI * 2,
         c = Math.cos(turn),
         s = Math.sin(turn),

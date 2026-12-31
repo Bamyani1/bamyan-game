@@ -49,7 +49,8 @@ export const porch = (H: House, P: Plan, T: Town) => {
 };
 const STONE: RGB = [232, 218, 196],
   RAIL: RGB = [70, 78, 84];
-export function dress(m: MB, H: House, P: Plan, T: Town, lod: number) {
+/** entry: only the way in, the rest is drawn by street/facade.ts */
+export function dress(m: MB, H: House, P: Plan, T: Town, lod: number, entry = false) {
   const n = floorsOf(H),
     fh = H.h / n,
     spare = lod > 0 && sparse();
@@ -78,13 +79,13 @@ export function dress(m: MB, H: House, P: Plan, T: Town, lod: number) {
     }
     m.mat(L.CONCRETE, [240, 232, 216]);
     m.cast = lod ? 0 : 2;
-    for (let f = 1; f < n; f++) {
+    for (let f = 1; f < n && !(entry && e.s); f++) {
       const y = H.y + fh * f - 0.12;
       m.box(-0.1, y, 0, e.l + 0.1, y + 0.16, 0.12, spare ? 4 | 16 : 1 | 2 | 4 | 8 | 16);
     }
     if (e !== P.edges[P.fe]) continue;
     // balconies in front of every second window from the first floor up
-    for (let f = 1; f < n; f++) {
+    for (let f = 1; f < n && !entry; f++) {
       const W = e.ops.filter((o) => o.t === 'w' && o.y0 > H.y + fh * f && o.y0 < H.y + fh * (f + 1)).sort((a, b) => a.x0 - b.x0);
       W.forEach((o, i) => {
         if (i % 2 !== 0 || (H.t && (H.s * 43.1) % 1 > 0.35)) return;

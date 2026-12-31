@@ -89,6 +89,7 @@ export interface House {
   /** where its colliders start */ col?: [number, number];
   /** kind of house in a city of tiles */ t?: string;
   /** its rooms lie under domes, see yards/dome.ts */ dome?: boolean;
+  /** colour of its roof as seen from above, five bits each of red, green and blue */ roof?: number;
   /** shops in its ground floor, see street/arcade.ts */ shops?: import('./street/arcade').Arcade[];
 }
 export interface Unit {
@@ -1611,6 +1612,7 @@ export class Town {
         raw: bk === 'ruined' && v < 0.013,
         t: b.t,
         open: b.open,
+        roof: b.r,
         dome: (!!b.dome && bk === 'mud') || undefined,
       };
       const i = this.houses.push(H) - 1;
