@@ -200,12 +200,13 @@ function column(m: Mesh, F: Face, a: number, d: number, y0: number, y1: number, 
   }
   m.slab(F, a - r * 1.5, a + r * 1.5, y1 - 0.11, y1, d - r, d + r * 1.5, trim);
 }
+const LEAF: Paint = { c: 0x644a37, k: PLAIN };
 /** A round-headed window with its white frame of cut stones, a key stone and a sunken panel round it. */
 function window(m: Mesh, F: Face, h: Hole, o: { blind?: boolean; panel?: [number, number, number]; door?: boolean; ring?: number }) {
   const near = !m.lod,
     ring = o.ring ?? 0.31,
     spring = h.y + h.h;
-  if (!o.blind) m.hole(F, h, 0.32, trim, o.door ? { c: 0x2a2420, k: PLAIN } : glass);
+  if (!o.blind) m.hole(F, h, 0.32, trim, o.door ? LEAF : glass);
   if (m.lod > 1) return;
   /* cut stones */ const line: [number, number][] = [
     [h.w, 0],
@@ -286,7 +287,32 @@ function window(m: Mesh, F: Face, h: Hole, o: { blind?: boolean; panel?: [number
         }
       }
   }
-  if (o.blind || o.door) return;
+  if (o.blind) return;
+  /* two leaves of brown wood with three panels each, the arch over them of boards */ if (o.door) {
+    const B = (a0: number, a1: number, y0: number, y1: number, z: number, c = 0x74573f) => m.slab(F, h.a + a0, h.a + a1, y0, y1, -0.33, z, { c, k: PLAIN });
+    for (const s of [-1, 1]) {
+      const x = (a: number, b: number) => (s > 0 ? ([a, b] as const) : ([-b, -a] as const));
+      B(...x(0.012, 0.1), h.y, spring, -0.25);
+      B(...x(h.w - 0.1, h.w), h.y, spring, -0.25);
+      for (const [y, t] of [
+        [0, 0.2],
+        [0.36, 0.1],
+        [0.7, 0.1],
+      ])
+        B(...x(0.1, h.w - 0.1), h.y + h.h * y, h.y + h.h * y + t, -0.25);
+      if (near)
+        for (const [y0, y1] of [
+          [0.12, 0.33],
+          [0.43, 0.67],
+          [0.77, 0.93],
+        ])
+          B(...x(0.17, h.w - 0.17), h.y + h.h * y0, h.y + h.h * y1, -0.28, 0x7f6148);
+      if (near) for (const a of [0.2, 0.42]) B(...x(a, a + 0.02), spring + 0.09, spring + h.rise * Math.sqrt(1 - (a / h.w) ** 2) - 0.02, -0.295, 0x4a3222);
+      B(...x(0.13, 0.16), h.y + h.h * 0.44, h.y + h.h * 0.52, -0.2, 0xa08b5a);
+    }
+    B(-h.w, h.w, spring - 0.05, spring + 0.09, -0.23);
+    return;
+  }
   /* the white wood in it */ const z0 = -0.3,
     z1 = -0.22,
     t = near ? 0.05 : 0.06,
@@ -1186,7 +1212,15 @@ function porch(m: Mesh) {
     [q - 0.12, floor - many * high, -w - many * far],
   ];
   if (m.lod < 2)
-    for (const [e, f] of [[rail[0], rail[1]], [rail[1], rail[2]], [rail[2], rail[3]], [[p + 0.12, floor, -w], [p + 0.12, floor - many * high, -w - many * far]]] as [V, V][]) {
+    for (const [e, f] of [
+      [rail[0], rail[1]],
+      [rail[1], rail[2]],
+      [rail[2], rail[3]],
+      [
+        [p + 0.12, floor, -w],
+        [p + 0.12, floor - many * high, -w - many * far],
+      ],
+    ] as [V, V][]) {
       const parts = Math.max(2, Math.round(Math.hypot(f[0] - e[0], f[2] - e[2]) / (m.lod ? 1.2 : 0.16))),
         on = (t: number, up: number): V => [e[0] + (f[0] - e[0]) * t, e[1] + (f[1] - e[1]) * t + up, e[2] + (f[2] - e[2]) * t];
       for (const up of [0.12, 1]) m.bar(on(0, up), on(1, up), 0.025, iron);
@@ -1218,7 +1252,10 @@ function yard(m: Mesh) {
   for (const [F, w] of W) m.quad([F(0, foot, 0), F(w, foot, 0), F(w, 0, 0), F(0, 0, 0)], stone);
   /* up from the square */ for (let j = 1; j <= STEPS.n; j++)
     m.slab(W[2][0], u1 - STEPS.u1, u1 - STEPS.u0, -1.1, -j * STEPS.high, -0.1, j * STEPS.deep, { c: 0x9d968a, k: STONE });
-  /* kerb and fence all round, with a shut gate over the steps from the square and one at the foot of the stair */ const [a0, a1] = [u1 - STEPS.u1, u1 - STEPS.u0],
+  /* kerb and fence all round, with a shut gate over the steps from the square and one at the foot of the stair */ const [a0, a1] = [
+      u1 - STEPS.u1,
+      u1 - STEPS.u0,
+    ],
     T = STAIR;
   fence(m, W[0][0], 0, W[0][1]);
   fence(m, W[1][0], 0, W[1][1]);
