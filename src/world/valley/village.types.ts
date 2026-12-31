@@ -6,6 +6,7 @@ import type { Hall, Seat } from '../town/rooms/halls';
 import type { Cut } from '../town/order';
 import type { Building, Road, WorldJson } from '../world';
 import { TILE, type ValleyJson } from './format';
+import type { Piece, Tops } from './walk';
 export type Edge = { roads: Road[]; rivers: WorldJson['rivers'] };
 /** What the main thread sends. edge: roads and rivers of the town close to its border. */
 export type In =
@@ -21,6 +22,7 @@ export interface TileIn {
   field: Uint8Array;
   own: Building[];
   near: Building[];
+  /** its pavements and kerbs */ walk: Piece[];
 }
 /** Everything in world coordinates; see Layout in town/layout.ts. */
 export interface LayoutOut {
@@ -33,12 +35,15 @@ export interface LayoutOut {
   floors: Float32Array;
   wires: Float32Array;
   night: Float32Array;
+  /** heads of the street lamps: x, y, z */ street: Float32Array;
   lamps: Float32Array;
   doors: Float32Array;
   /** what a tile with shops and rooms brings besides (world/live.ts); village.ts hands on whatever is there */ doorSize?: Float32Array;
   shops?: ShopAt[];
   halls?: Hall[];
   seats?: Seat[];
+  /** its pavements, from the middle of the tile */ tops?: Tops;
+  tables?: Float32Array;
   flues: number[];
   fires: number[];
   /** 16 x 16 cells with something in them */ occ: Uint8Array;

@@ -67,6 +67,7 @@ export class Gate {
   private shade = new WeakMap<THREE.Material, THREE.Material>();
   private plain = new THREE.MeshDepthMaterial();
   private kept = new Set<Program>();
+  /** nobody would see its shadow in this pass, see View.lost */ lost: (o: THREE.Object3D, f: THREE.Frustum) => boolean = () => false;
   private isOn = false;
   /** longest wait of anything so far, ms, and how many had to wait: for tests */ stats = { wait: 0, held: 0 };
   /** kinds of surface that first showed in play and were not prepared while loading: each one may halt the game on a computer that has not seen it. For tests; `kind`: see kinds.ts, null: it has to come from `warm()` of its system */ raw: {
@@ -87,7 +88,7 @@ export class Gate {
       const p = c.prototype as unknown as Drawn,
         sees = p.intersectsFrustum;
       p.intersectsFrustum = function (this: Drawn, f) {
-        return gate.only ? gate.only.has(this) : (this.gateOk === this.material || gate.ask(this)) && sees.call(this, f);
+        return gate.only ? gate.only.has(this) : (this.gateOk === this.material || gate.ask(this)) && sees.call(this, f) && !gate.lost(this, f as THREE.Frustum);
       };
     }
     // a shadow needs the picture of a thing only where it lets light through; without this, with and without picture would be two shaders

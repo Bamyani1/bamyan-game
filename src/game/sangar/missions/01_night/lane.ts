@@ -160,7 +160,7 @@ async function fight(m: Run, l: Lane) {
   }, true);
   wolfOn(m, night(m).dog, SEND, S, () => H.dog, blow);
   m.after(() => {
-    low = false;
+    low = n.lights.blind = false;
     n.lights.onFound = n.lights.onCut = () => {};
     /* from now on it is the truck of the next step */ m.cars.delete(LAMP.id);
     m.cars.set('taken', lamp.car);
@@ -194,7 +194,7 @@ async function fight(m: Run, l: Lane) {
       if (begun) S.men[0].round.push({ ...MEN[0], ...LOOKS });
       else Object.assign(lamp, { ear: 0, rest: 1 });
     }
-    S.lit = begun && lamp.lit;
+    n.lights.blind = !begun;
     S.gloom = lamp.cut ? DARK : DIM;
     S.update(dt);
     /* the other one notices nothing while he holds the first: a clean grab is worth a second one */ const holds = S.men.some((k) => k.n.caught);
@@ -228,6 +228,7 @@ async function fight(m: Run, l: Lane) {
     /* a man in his grip has let go of his torch */ for (const k of S.men) if (!k.n.caught) k.draw(glow);
     glow.end();
   });
+  m.near('men', () => S.alive.filter((k) => !l.behind.includes(k) || came).length);
   /* who never heard of it stays in the street */ await m.until(() => !S.alive.some((k) => !l.behind.includes(k) || came));
   g.ui.meter(null);
   n.dog.heel();

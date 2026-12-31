@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import type { Game, LoopHandle } from '../core/types';
+import { here } from '../city';
 import { nameId } from '../world/town/sites';
 import { PLACES } from '../world/town/places/list';
 import { ditchAt, ditchCells } from '../world/ground';
+import { CitySound } from './city';
 import { Lakes } from './lakes';
 import { Stirring } from './stirring';
 import { Rooms } from './rooms';
@@ -195,6 +197,8 @@ export class Ambience {
   /** snow on the ground */ snow = 0;
   info: Record<string, number> = {};
   private lakes: Lakes;
+  /** Only Bamyan's town stands where the numbers of this file say; the other cities are tiles alone. */ private home = here.core > 0;
+  city: CitySound | null = null;
   private stir: Stirring;
   private rooms: Rooms;
   private bells: LoopHandle | null = null;
@@ -205,6 +209,7 @@ export class Ambience {
     private m: Mixer,
   ) {
     this.lakes = new Lakes(g, m);
+    if (!this.home) this.city = new CitySound(g, m, this);
     this.stir = new Stirring(g, m);
     this.rooms = new Rooms(g, m);
     g.on('combat:shot', ({ at, loud }) => this.scare(at, Math.min(260, loud * 1.5)));
@@ -237,6 +242,7 @@ export class Ambience {
     for (const r of w.j.streams ?? []) for (let i = 0; i + 1 < r.p.length; i += 2) sp.push(r.p[i], r.p[i + 1]);
     this.mapped = sp;
     this.streams = new Float32Array(sp);
+    if (!this.home) return void this.city!.init();
     const by = (x: number, z: number) => {
       const r = w.nearestRoad(x, z, 60, 4);
       const q = r ? r.road.p : null,
@@ -290,14 +296,14 @@ export class Ambience {
     }
   }
   /** A sound at a spot `d` metres away in a direction, `up` metres above the ground. */
-  private at(name: string, a: number, d: number, vol: number, up: number, delay = 0, rate = 1) {
+  at(name: string, a: number, d: number, vol: number, up: number, delay = 0, rate = 1) {
     if (this.m.live >= CAP - 4) return;
     const x = this.m.lx + Math.cos(a) * d,
       z = this.m.lz + Math.sin(a) * d;
     this.m.shot(name, vol, rate, true, x, this.g.world.heightAt(x, z) + up, z, undefined, delay);
   }
   /** Distant sound in a random direction. */
-  private far(name: string, lo: number, hi: number, vol: number, up = 1.5, delay = 0) {
+  far(name: string, lo: number, hi: number, vol: number, up = 1.5, delay = 0) {
     this.at(name, Math.random() * 6.2832, lo + Math.random() * (hi - lo), vol, up, delay);
   }
   private due(k: keyof Ambience['next'], dt: number, mean: number) {
@@ -410,7 +416,7 @@ export class Ambience {
     const cl = w.j.cliff;
     let cd = 1e9,
       ci = 0;
-    for (let i = 0; i < cl.pts.length; i += 8) {
+    for (let i = 0; this.home && i < cl.pts.length; i += 8) {
       const d = Math.hypot(cl.pts[i] - o.x, cl.pts[i + 1] - o.z);
       if (d < cd) {
         cd = d;
@@ -419,8 +425,8 @@ export class Ambience {
     }
     const nearCliff = 1 - step(35, 60, cd);
     this.cave = ind * (0.3 + 0.7 * nearCliff);
-    const nb = Math.hypot(cl.big.x - o.x, cl.big.z - o.z),
-      ns = Math.hypot(cl.small.x - o.x, cl.small.z - o.z);
+    const nb = this.home ? Math.hypot(cl.big.x - o.x, cl.big.z - o.z) : 1e9,
+      ns = this.home ? Math.hypot(cl.small.x - o.x, cl.small.z - o.z) : 1e9;
     this.niche = Math.max(1 - step(14, 42, nb), 0.8 * (1 - step(10, 30, ns)), 0.18 * (1 - step(30, 90, cd))) * (1 - ind);
     m.soft = this.snow;
     m.close = ind > 0.5 ? 4.5 : 7;
@@ -466,18 +472,19 @@ export class Ambience {
         if (f > 0.5 && w.cropAt(px, pz) === 2) wheat += 1 / 9;
       }
     const zr = x < -46 ? -201 : x > 1274 ? -123 : x > 900 ? -210 : -245,
-      bz = Math.hypot(Math.max(0, -46 - x, x - 1274), Math.max(0, Math.abs(z - zr) - 25)),
-      market = (1 - step(15, 130, bz)) * (0.35 + 0.65 * clamp(urban * 1.4)) * hours(H, 7.3, 18.8),
+      bz = this.home ? Math.hypot(Math.max(0, -46 - x, x - 1274), Math.max(0, Math.abs(z - zr) - 25)) : 1e9,
+      market = this.city ? this.city.market(x, z, H, this.silenced, high) : (1 - step(15, 130, bz)) * (0.35 + 0.65 * clamp(urban * 1.4)) * hours(H, 7.3, 18.8),
       lanes = step(0.12, 0.45, urban) * (1 - clamp(market * 1.5));
-    const air = Math.hypot(APRON.x - x, APRON.z - z),
+    const air = this.home ? Math.hypot(APRON.x - x, APRON.z - z) : 1e9,
       airport = 1 - step(150, 420, air);
     let sick = 1e9;
     for (const p of this.hospitals) sick = Math.min(sick, Math.hypot(p.x - x, p.z - z));
     const ward = 1 - step(30, 80, sick);
     // Wind: stronger up high and in the weather's own gusts; the poplars answer it.
     const force = clamp(blow + 0.25 * Math.max(0, swell));
-    this.set('wind', (0.58 + 0.3 * high + 0.15 * airport) * out * gust * (1 - 0.35 * market) * (1 + 0.9 * blow), e);
-    this.set('wind_high', 0.95 * high * out * gust * (1 + 0.5 * blow), e);
+    const open = this.home ? 1 : 0.6; /* among so many houses, and on a hill in the middle of them */
+    this.set('wind', open * (0.58 + 0.3 * high + 0.15 * airport) * out * gust * (1 - 0.35 * market) * (1 + 0.9 * blow), e);
+    this.set('wind_high', open * 0.95 * high * out * gust * (1 + 0.5 * blow), e);
     this.set('gust', (0.85 * step(0.25, 0.9, blow) + 0.12 * high) * (1 - 0.7 * ind), e);
     this.set('wind_holes', nearCliff * (0.22 + 0.7 * blow) * gust * (1 - 0.5 * ind), e);
     this.set('leaves', (1 - 0.92 * bare) * (0.6 * tree + 0.25 * pop) * gust * (0.55 + 1.3 * force), e, 0.96 + 0.16 * force);
@@ -495,8 +502,9 @@ export class Ambience {
     /* its own people over the sounds of the market: the more stand about, the fuller */ const free = typeof g.missions?.active !== 'string',
       folk = free ? clamp(this.folk(x, z) / 14) : 0;
     this.set('crowd', (this.silenced ? 0.16 : 0.45) * folk * (0.35 + 0.65 * market) * hours(H, 6.5, 19.5) * (1 - 0.5 * clamp(rain + dust)) * out, e);
-    this.set('kids_far', this.silenced ? 0 : 0.3 * lanes * hours(H, 13.3, 18.6) * easy * out, e);
+    this.set('kids_far', this.silenced || this.city ? 0 : 0.3 * lanes * hours(H, 13.3, 18.6) * easy * out, e);
     this.set('crowd_kids', this.silenced || !free ? 0 : 0.4 * step(0.04, 0.25, urban) * (1 - 0.7 * market) * hours(H, 8.5, 18.8) * easy * out, e);
+    this.city?.update(e, { x, y: o.y, z, H, out, high, calm, easy, rain, blow, cold, lane: this.lane, tree, quiet: this.silenced, free });
     const sheltered = ind > 0.35;
     this.set('rain_ground', 1.1 * rain * (1 - 0.8 * ind), e);
     this.set('rain_roof', rain * (sheltered ? 1.1 : 0.55 * step(0.1, 0.5, urban)), e);
@@ -524,7 +532,7 @@ export class Ambience {
       this.rp.x += (R[bi] - this.rp.x) * k;
       this.rp.y += (R[bi + 1] - this.rp.y) * k;
       this.rp.z += (R[bi + 2] - this.rp.z) * k;
-      const size = clamp(0.45 + R[bi + 3] / 18),
+      const size = clamp(0.45 + R[bi + 3] / 18) * (this.city ? 0.55 /* a broad bed between walls, little water in it */ : 1),
         v = (1 - step(90, 135, bd)) * size * (1 + 0.3 * (inMap ? w.wetAt(x, z) : 0) + 0.3 * this.wet),
         fast = R[bi + 4];
       this.rs.rate = clamp(1.1 - R[bi + 3] / 70, 0.9, 1.08);
@@ -563,7 +571,7 @@ export class Ambience {
     if (lake) this.lakes.update(e, x, z, blow, out);
     else if (this.wasLake) this.lakes.stop();
     this.wasLake = lake;
-    this.flock(e, x, z, out, hush);
+    if (here.id !== 'kabul') this.flock(e, x, z, out, hush);
     // Loops at fixed places. In a town under the Dark Army no music plays and no child is out.
     for (const k of this.spots) {
       const d = Math.hypot(k.x - x, k.z - z),
@@ -754,9 +762,10 @@ export class Ambience {
       dawn = hours(H, 4.6, 8.6),
       eve = hours(H, 17, 20),
       morning = hours(H, 5.8, 9.2, 0.6),
-      wet = p.bd < 55 || this.ditch.on;
+      wet = p.bd < 55 || this.ditch.on,
+      /** beasts, hens and field work: none in Kabul, only birds and a few dogs at night */ farm = here.id !== 'kabul';
     // animals are fetched when they are due; what is close, or comes often, before that
-    if (day > 0.3 && field > 0.45) this.want('spade');
+    if (farm && day > 0.3 && field > 0.45) this.want('spade');
     if (p.market > 0.2) this.want('coins', 'dishes', 'hammer', 'snips', 'sheet', 'shutter_roll');
     if (calm > 0.4) {
       if (day > 0.3 && this.due('bird', e, (5 - 3 * hours(H, 5.5, 9)) * (1 + 2 * p.cold))) {
@@ -816,15 +825,15 @@ export class Ambience {
         m.shot('owl', out, 1, true, o.x, w.heightAt(o.x, o.z) + 14, o.z);
         if (--o.n) this.next.owl = 3.4 + rnd() * 1.4;
       }
-      if (p.cold < 0.35 && wet && this.due('frog', e, night > 0.3 || eve > 0.5 ? 2.2 : 22)) this.far('frog', 8, 28, (0.6 + 0.4 * night) * out, 0.1);
-      if (this.due('herd', e, eve > 0.5 ? 18 : 38) && day > 0.4 && field > 0.2 && urban < 0.6 && p.cold < 0.7) this.far('sheep', 45, 130, out);
-      if (day > 0.3 && field > 0.1 && p.cold < 0.7 && this.due('cow', e, 75 - 45 * (eve + morning))) this.far('cow', 40, 180, out);
-      if (p.cold < 0.7 && day > 0.4 && field > 0.2 && this.due('horse', e, 130)) this.far('horse', 50, 180, out);
-      if (day > 0.6 && (lanes > 0.3 || (field > 0.3 && urban > 0.08)) && this.due('hen', e, 9)) this.far('hen', 7, 30, out, 0.4);
-      if (lanes > 0.3 && (eve > 0.3 || night > 0.5) && this.due('cat', e, 60)) this.far('cat', 7, 30, out, 1.2);
+      if (farm && p.cold < 0.35 && wet && this.due('frog', e, night > 0.3 || eve > 0.5 ? 2.2 : 22)) this.far('frog', 8, 28, (0.6 + 0.4 * night) * out, 0.1);
+      if (farm && this.due('herd', e, eve > 0.5 ? 18 : 38) && day > 0.4 && field > 0.2 && urban < 0.6 && p.cold < 0.7) this.far('sheep', 45, 130, out);
+      if (farm && day > 0.3 && field > 0.1 && p.cold < 0.7 && this.due('cow', e, 75 - 45 * (eve + morning))) this.far('cow', 40, 180, out);
+      if (farm && p.cold < 0.7 && day > 0.4 && field > 0.2 && this.due('horse', e, 130)) this.far('horse', 50, 180, out);
+      if (farm && day > 0.6 && (lanes > 0.3 || (field > 0.3 && urban > 0.08)) && this.due('hen', e, 9)) this.far('hen', 7, 30, out, 0.4);
+      if (farm && lanes > 0.3 && (eve > 0.3 || night > 0.5) && this.due('cat', e, 60)) this.far('cat', 7, 30, out, 1.2);
     }
     // Dogs: one starts, and at night others answer from across the valley.
-    if (this.due('dog', e, night > 0.5 ? 20 : 60) && rnd() < live) {
+    if ((farm || night > 0.5) && this.due('dog', e, night > 0.5 ? (farm ? 20 : 34) : 60) && rnd() < live) {
       const a = rnd() * 6.2832,
         d = 90 + rnd() * 170;
       this.at('dog', a, d, 0.9 * out, 1.5);
@@ -833,11 +842,11 @@ export class Ambience {
         if (rnd() < 0.5) this.at('dog', a - 1 - rnd(), 200 + rnd() * 140, 0.9 * out, 1.5, 6 + rnd() * 3);
       }
     }
-    if (this.due('rooster', e, 14 + 60 * (1 - dawn)) && !this.scared && H > 4 && H < 17 && rnd() < live) {
+    if (farm && this.due('rooster', e, 14 + 60 * (1 - dawn)) && !this.scared && H > 4 && H < 17 && rnd() < live) {
       this.far('rooster', 60, 200, 0.9 * out);
       if (dawn > 0.5 && rnd() < 0.6) this.far('rooster', 90, 240, 0.8 * out, 1.5, 3 + rnd() * 3);
     }
-    if (this.due('donkey', e, 170) && day > 0.4 && rnd() < live) this.far('donkey', 90, 260, out);
+    if (farm && this.due('donkey', e, 170) && day > 0.4 && rnd() < live) this.far('donkey', 90, 260, out);
     // Lanes: doors, a broom in the morning.
     if (lanes > 0.35 && H > 5.5 && H < 21.5 && this.due('door', e, 22)) this.far('door_creak', 8, 30, out, 1.2);
     if (lanes > 0.35 && morning > 0.5 && !p.rain && this.due('broom', e, 26)) {
@@ -853,7 +862,7 @@ export class Ambience {
           break;
         }
     const opening = hours(H, 7, 8.8, 0.3) + hours(H, 17.6, 19, 0.3);
-    if (p.market + opening > 0.6 && Math.abs(z + 230) < 90 && x > -90 && x < 1300 && opening > 0.3 && this.due('shutter', e, 7)) {
+    if (this.home && p.market + opening > 0.6 && Math.abs(z + 230) < 90 && x > -90 && x < 1300 && opening > 0.3 && this.due('shutter', e, 7)) {
       const sx = x + (rnd() - 0.5) * 70,
         sz = z + (rnd() < 0.5 ? -1 : 1) * (8 + rnd() * 6);
       m.shot('shutter_roll', 0.9, 0.9 + rnd() * 0.2, true, sx, w.heightAt(sx, sz) + 2, sz);
@@ -868,7 +877,7 @@ export class Ambience {
       this.move('handcart', x - dir * 16, z + (rnd() - 0.5) * 10, 0.4, dir * (1.1 + rnd() * 0.5), 0, 22, 0.55, 3);
     }
     // Fields: a few strokes of the spade.
-    if (field > 0.45 && urban < 0.3 && !p.rain && p.cold < 0.5 && hours(H, 6.5, 11.3) + hours(H, 14.5, 18.5) > 0.6 && this.due('spade', e, 24)) {
+    if (farm && field > 0.45 && urban < 0.3 && !p.rain && p.cold < 0.5 && hours(H, 6.5, 11.3) + hours(H, 14.5, 18.5) > 0.6 && this.due('spade', e, 24)) {
       const a = rnd() * 6.2832,
         d = 14 + rnd() * 35;
       for (let i = 0, n = 2 + ((rnd() * 4) | 0); i < n; i++) this.at('spade', a, d, out, 0.3, i * (1.5 + rnd() * 0.3));

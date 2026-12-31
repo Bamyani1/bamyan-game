@@ -17,6 +17,7 @@ export function look(H: House): Look {
     b = r(),
     sag = 0.35 + r() * 0.75;
   if (H.k === 'home') return { eave: 0, base: 0.12, sag: 0.5, soot: true, cakes: false, ladder: true };
+  if (H.t === 'T04') return { eave: q < 0.3 ? 0 : q < 0.55 ? 1 : 3, base: b < 0.2 ? null : -0.15, sag: sag * 0.5, soot: r() < 0.15, cakes: false, ladder: r() < 0.1 };
   if (H.dome) return { eave: q < 0.62 ? 1 : 3, base: b < 0.6 ? null : 0.2 + r() * 0.5, sag: sag * 0.6, soot: r() < 0.2, cakes: false, ladder: r() < 0.1 };
   return {
     eave: H.qala ? 1 : H.part && H.h < 1.5 ? (q < 0.6 ? 1 : 3) : q < 0.34 ? 0 : q < 0.6 ? 1 : q < 0.86 ? 2 : 3,

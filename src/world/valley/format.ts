@@ -1,5 +1,8 @@
 /** The files of the valley tiles (see docs/BIGGER_MAP.md). Pure: workers and tests use it too. */
 import type { Building, WorldJson } from '../world';
+import type { Deck } from '../decks';
+import type { ByHand } from './byhand';
+import type { Yard } from './yard';
 /** Side of a tile, the strip of its neighbours around it, spacing and number of its samples, half of its whole grid. */
 export const TILE = 1024,
   PAD = 64,
@@ -18,9 +21,16 @@ export const edgeOf = (i: number) => T0 + TILE * i,
   middleOf = (i: number) => T0 + TILE * i + TILE / 2;
 export const inCore = (i: number, k: number) => i >= 0 && k >= 0 && i < CORE && k < CORE;
 export interface ValleyJson extends Pick<WorldJson, 'nodes' | 'roads' | 'rivers' | 'bridges'> {
+  /** its main streets have kerbs and pavements: files walk_<i>_<k>.bin, see walk.ts */ form?: number;
   /** i, k, metres under all heights, lowest and highest metre */ tiles: [number, number, number, number, number][];
   points: NonNullable<WorldJson['points']>;
   walls: NonNullable<WorldJson['walls']>;
+  /** flyovers and footbridges: see world/decks.ts */ decks?: Deck[];
+  /** outlines of hand-built places, from the record of the city: see byhand.ts */ byhand?: ByHand[];
+  /** outlines in which the ground is no higher than `level`: floors inside houses */ digs?: { p: number[]; level: number }[];
+  /** streams that run under the ground today: x and z of their old beds, which are filled */ dry?: number[][];
+  /** grounds laid out by hand: see yard.ts */ yards?: Yard[];
+  /** ground without fields, from the same list */ wild?: ByHand[];
   /** race tracks off the net of roads: nobody drives, walks or finds a way there by himself, and the map keeps quiet about them */ tracks?: (WorldJson['roads'][number] & { /** the way there from the highway: x and z every 2 m */ way: number[] })[];
   /** ski runs from the top down, metres wide, x y z every 4 m (tools/geo/ski_run.py) */ runs?: { id: string; w: number; p: number[] }[];
   /** src: where the name comes from */ places: (WorldJson['places'][0] & { src: string })[];
@@ -36,6 +46,7 @@ export interface TileData {
   /** plot kind x 16, row direction, steady random number */ P: Uint8Array<ArrayBuffer>;
   /** as World.trees: x, y, z, kind, scale, rotation */ trees: Float32Array;
   macro: Uint8Array<ArrayBuffer>;
+  /** the colour shows the rock of the hills (tools/geo/city/rocks.py) */ rocks: boolean;
   own: Building[];
   near: Building[];
 }
@@ -53,6 +64,7 @@ export function unpack(b: Uint8Array): TileData {
       base: number;
       trees: number;
       webp: number;
+      rocks?: number;
       own: Building[];
       near: Building[];
     };
@@ -99,7 +111,7 @@ export function unpack(b: Uint8Array): TileData {
     trees.set([x0 + x, sample(h, x + PAD, z + PAD), z0 + z, b[o + 4 * n + t], b[o + 5 * n + t] / 100, (b[o + 6 * n + t] / 256) * Math.PI * 2], t * 6);
   }
   o += 7 * n;
-  return { i: j.i, k: j.k, base: j.base, h, A, E, P, trees, macro: b.slice(o, o + j.webp), own: j.own, near: j.near };
+  return { i: j.i, k: j.k, base: j.base, h, A, E, P, trees, macro: b.slice(o, o + j.webp), rocks: !!j.rocks, own: j.own, near: j.near };
 }
 /** Height between the samples of a tile; x, z in metres from the corner of its grid. */
 export function sample(h: Float32Array, x: number, z: number) {

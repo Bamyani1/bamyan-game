@@ -1,10 +1,12 @@
 // Getting over things: which wall he can take, the climb itself, the jump and the landing. No clip fits, because it depends on where the wall is: the feet and hands go to real places and the body follows.
+import { barred } from '../city/holy';
 import * as THREE from 'three';
 import { G, RAPIER, SOLID, groups } from '../core/physics';
 import { next } from '../core/next';
 import { PACE } from '../combat/view/link';
 import type { Hero } from './player';
 import type { KeyBone, Rig } from './rig';
+import { Leap } from './leap';
 import { ShutIn } from './shut';
 import { surface } from './ground';
 
@@ -392,8 +394,10 @@ export class Over {
     this.h.g.emit('player:land', { speed: v });
     this.h.camera.own.land(v);
     this.touch('land', (v - 1.5) / 7);
-    const r = this.h.rig;
-    this.h.knees.land(v);
+    const r = this.h.rig,
+      T = this.legs,
+      more = T ? T.land(v / T.size) : -1;
+    this.h.knees.land(more < 0 ? v : more);
     if (v > 9.4) this.h.damage((v - 9.4) * 11);
     if (this.h.state === 'dead' || this.h.limp) return;
     if (v > 10.5) {
@@ -404,6 +408,14 @@ export class Over {
       return;
     }
     /* lying, or in a scene: that clip goes on */ if (this.h.down > 0 || this.h.busy) return;
+    if (more >= 0) {
+      /* a hard landing takes some of his run */ const k = 1 - clamp((v - 4.5) * 0.09, 0, 0.4);
+      this.h.mx *= k;
+      this.h.mz *= k;
+      this.h.s *= k;
+      if (v > 6.6) this.h.camera.shake(0.4, 0.25);
+      return;
+    }
     if (v > 6.6) {
       this.h.stun = 0.38;
       this.h.s *= 0.3;
@@ -505,6 +517,7 @@ export class Over {
         )
       )
         return null;
+      /* no way leads over the walls of a holy place */ if (barred(b)) return null;
       return { from: p.clone(), to: b, dir: d.clone(), edge: new THREE.Vector3(hx, top, hz), top, thick, over, speed: s };
     };
     /* no room behind it: then he stays on it */ return ends(over) ?? (over && ht <= 1.15 ? ends(false) : null);
@@ -665,6 +678,26 @@ export class Over {
     return true;
   }
   /** in the air out of a jump of his own */ private leapt = false;
+  /** Recordings show him jumping and falling. */
+  private get legs() {
+    const T = this.h.rig?.steps;
+    return T instanceof Leap ? T : null;
+  }
+  /** seconds until he is down */ private soon = 0;
+  /** One step in the air: where and when he comes down, for the recording that shows it. */
+  soar(dt: number) {
+    const T = this.legs,
+      { p, vy, mx, mz } = this.h;
+    if (!T || this.vault || this.hang || this.h.limp || this.h.mount) return T?.flies && T.stop();
+    let t = Math.max(0, this.soon - dt);
+    for (let i = 0; i < 2; i++) {
+      const y = p.y + Math.max(0, vy) ** 2 / (2 * GRAV) + 0.4,
+        f = this.h.g.physics.raycast(_v.set(p.x + mx * t, y, p.z + mz * t), DOWN, 9, THINGS);
+      t = (vy + Math.sqrt(Math.max(0, vy * vy + 2 * GRAV * (p.y - (f ? f.point.y : p.y - 8))))) / GRAV;
+    }
+    this.soon = t;
+    T.soar(dt, t, mx / T.size, mz / T.size, (GRAV * t - vy) / T.size);
+  }
   /** The moment between the key and the ground let go. */
   leap(dt: number) {
     if (this.jumpT < 0) return;
@@ -691,15 +724,18 @@ export class Over {
         this.h.skid.end(this.h.rig, null);
         this.h.crouching = false;
         this.h.endAttack();
-        this.jumpT = this.h.s > 2 || next.on ? 0.05 : 0.11;
-        this.h.knees.gather(this.h.s > 2 ? 1.1 : 2);
-        const js = this.h.rig?.lib.get('jump_start');
-        this.h.rig?.play('jump_start', { fade: 0.11, from: js ? js.dur * (this.h.s > 2 ? 0.55 : 0.4) : 0, hold: true, speed: 1.1 });
+        const wait = this.legs?.spring((this.h.wish.m * this.h.gait) / this.legs.size) ?? 0;
+        this.jumpT = wait || (this.h.s > 2 || next.on ? 0.05 : 0.11);
+        if (!wait) {
+          this.h.knees.gather(this.h.s > 2 ? 1.1 : 2);
+          const js = this.h.rig?.lib.get('jump_start');
+          this.h.rig?.play('jump_start', { fade: 0.11, from: js ? js.dur * (this.h.s > 2 ? 0.55 : 0.4) : 0, hold: true, speed: 1.1 });
+        }
         this.h.stamina = Math.max(0, this.h.stamina - 5);
         this.h.rest = 0;
       }
     }
-    if (this.air > 0.32 && !this.vault && !this.h.busy && !this.h.rig?.playing('fall')) this.h.rig?.play('fall', { fade: 0.25, fadeOut: 0.12 });
+    if (this.air > 0.32 && !this.legs?.flies && !this.vault && !this.h.busy && !this.h.rig?.playing('fall')) this.h.rig?.play('fall', { fade: 0.25, fadeOut: 0.12 });
     if (this.h.ground && this.jumpT < 0 && this.air === 0 && (this.h.rig?.playing('fall') || this.h.rig?.playing('jump_start')))
       this.h.rig?.stop(false, 0.14);
   }
@@ -707,7 +743,7 @@ export class Over {
   reachDown(dt: number, r: Rig) {
     const e = (k: number) => 1 - Math.exp(-k * dt);
     let near = 0;
-    if (!this.h.ground && this.h.vy < 0 && this.h.s < 2 && !this.hang && !this.h.busy) {
+    if (!this.h.ground && !this.legs?.flies && this.h.vy < 0 && this.h.s < 2 && !this.hang && !this.h.busy) {
       const h = this.h.g.physics.raycast(_v.copy(this.h.root.position).setY(this.h.root.position.y + 0.3), DOWN, 1.1, SOLID);
       if (h) near = 1 - Math.min(1, Math.max(0, (h.dist - 0.35) / 0.6));
     }

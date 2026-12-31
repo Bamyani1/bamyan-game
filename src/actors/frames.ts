@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Engine } from '../core/engine';
+import { REACH } from './look/pivot';
 
 /** joints of a body, texels in a row of the picture, bodies in it */
 const J = 100,
@@ -19,6 +20,26 @@ interface Body {
   /** no row was free: it keeps a picture of its own */ alone: boolean;
 }
 
+/** A point of a person turns about the middle of its own ring (aPivot, see look/pivot.ts; w is how much of the old way stays): the bones say where the middle goes, and their turns are blended to one. Blended without that, the ring gets small and flat.
+ *  The turn of a bone since the bind pose is in the fourth numbers of its matrix. Everything else with a skin has no aPivot, reads (0,0,0,1) and stays as it was. */
+const TURN = /* glsl */ `
+#ifdef USE_SKINNING
+  #define REACH ${REACH.toFixed(1)}
+  attribute vec4 aPivot;
+  vec4 turnOf( const in mat4 m ) { vec3 q = vec3( m[ 0 ].w, m[ 1 ].w, m[ 2 ].w ); return vec4( q, sqrt( max( 0.0, 1.0 - dot( q, q ) ) ) ); }
+  /* undoes the turn q */ vec3 back( const in vec4 q, const in vec3 v ) { return v + 2.0 * cross( q.xyz, cross( q.xyz, v ) - q.w * v ); }
+  mat4 turned( const in vec4 q ) {
+    vec4 a = vec4( - q.xyz, q.w );
+    return mat4( vec4( back( a, vec3( 1.0, 0.0, 0.0 ) ), 0.0 ), vec4( back( a, vec3( 0.0, 1.0, 0.0 ) ), 0.0 ), vec4( back( a, vec3( 0.0, 0.0, 1.0 ) ), 0.0 ), vec4( 0.0, 0.0, 0.0, 1.0 ) );
+  }
+#endif`;
+/** The matrices of a skeleton as usual, without the turns in their last row. */
+export function plainBones(sk: THREE.Skeleton) {
+  const o = sk.boneMatrices!.slice() as Float32Array;
+  for (let i = 0; i < o.length; i += 16) o[i + 3] = o[i + 7] = o[i + 11] = 0;
+  return o;
+}
+
 // People have no bind matrix of their own (it is 1), so one free number in it says where the bones of this person begin. All others have 0 there.
 {
   const C = THREE.ShaderChunk as Record<string, string>,
@@ -27,15 +48,35 @@ interface Body {
       C[k] = C[k].replace(a, b);
     };
   cut('skinning_pars_vertex', 'int j = int( i ) * 4;', 'int j = ( int( i ) + int( bindMatrix[ 0 ][ 3 ] + 0.5 ) ) * 4;');
+  C.skinning_pars_vertex += TURN;
+  C.skinbase_vertex += /* glsl */ `
+#ifdef USE_SKINNING
+  bool gRing = aPivot.w < 0.99 && skinWeight.x < 0.999;
+  vec4 gTurn = vec4( 0.0, 0.0, 0.0, 1.0 ), gQx, gQy, gQz, gQw;
+  if ( gRing ) {
+    gQx = turnOf( boneMatX ); gQy = turnOf( boneMatY ); gQz = turnOf( boneMatZ ); gQw = turnOf( boneMatW );
+    gTurn = gQx * skinWeight.x;
+    gTurn += gQy * ( dot( gTurn, gQy ) < 0.0 ? - skinWeight.y : skinWeight.y );
+    gTurn += gQz * ( dot( gTurn, gQz ) < 0.0 ? - skinWeight.z : skinWeight.z );
+    gTurn += gQw * ( dot( gTurn, gQw ) < 0.0 ? - skinWeight.w : skinWeight.w );
+    gTurn = normalize( gTurn );
+  }
+#endif`;
+  cut('skinnormal_vertex', '* skinMatrix * bindMatrix;', '* skinMatrix * bindOnly;');
+  cut('skinnormal_vertex', 'skinMatrix = bindMatrixInverse', 'mat4 bindOnly = bindMatrix; bindOnly[ 0 ][ 3 ] = 0.0; skinMatrix = bindMatrixInverse');
+  cut('skinnormal_vertex', 'objectNormal = vec4(', 'if ( gRing ) skinMatrix = turned( gTurn );\n\tobjectNormal = vec4(');
+  cut('skinning_vertex', 'vec4 skinVertex = bindMatrix * vec4( transformed, 1.0 );', 'vec4 skinVertex = vec4( ( bindMatrix * vec4( transformed, 1.0 ) ).xyz, 1.0 ), gMid = vec4( aPivot.xyz * REACH, 1.0 ), gArm = gRing ? skinVertex - gMid : vec4( 0.0 );\n\tif ( gRing ) skinVertex = gMid;');
   cut(
     'skinning_vertex',
-    'vec4 skinVertex = bindMatrix * vec4( transformed, 1.0 );',
-    'vec4 skinVertex = vec4( ( bindMatrix * vec4( transformed, 1.0 ) ).xyz, 1.0 );',
-  );
-  cut(
-    'skinnormal_vertex',
-    'skinMatrix = bindMatrixInverse * skinMatrix * bindMatrix;',
-    'mat4 bindOnly = bindMatrix; bindOnly[ 0 ][ 3 ] = 0.0; skinMatrix = bindMatrixInverse * skinMatrix * bindOnly;',
+    'transformed =',
+    `if ( gRing ) {
+    vec3 own = back( gQx, mat3( boneMatX ) * gArm.xyz ) * skinWeight.x + back( gQy, mat3( boneMatY ) * gArm.xyz ) * skinWeight.y;
+    if ( skinWeight.z + skinWeight.w > 0.0 ) own += back( gQz, mat3( boneMatZ ) * gArm.xyz ) * skinWeight.z + back( gQw, mat3( boneMatW ) * gArm.xyz ) * skinWeight.w;
+    own = back( vec4( - gTurn.xyz, gTurn.w ), own );
+    if ( aPivot.w > 0.0 ) own = mix( own, mat3( boneMatX ) * gArm.xyz * skinWeight.x + mat3( boneMatY ) * gArm.xyz * skinWeight.y + mat3( boneMatZ ) * gArm.xyz * skinWeight.z + mat3( boneMatW ) * gArm.xyz * skinWeight.w, aPivot.w );
+    skinned.xyz += own;
+  }
+	transformed =`,
   );
 }
 

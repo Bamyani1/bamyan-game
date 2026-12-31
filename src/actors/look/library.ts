@@ -2,10 +2,12 @@
 import * as THREE from 'three';
 // @ts-expect-error three ships this file without types
 import { MeshoptSimplifier } from 'three/addons/libs/meshopt_simplifier.module.js';
+import { LOADS, PICKS } from './loads';
 import type { Game } from '../../core/types';
 import { standinDef, standinClips } from '../standin';
 import { Hang, hang, outward } from '../hang';
 import { isBraid } from '../braid';
+import { pivots, type Turns } from './pivot';
 import { heroFile } from '../jan';
 import { even } from '../even';
 import { CLOTH } from './shade';
@@ -50,6 +52,8 @@ export interface MeshDef {
   inv: THREE.Matrix4[];
   /** the first part with the same joints: all of these move with one skeleton */ skin?: MeshDef;
   /** first three rows of `inv` */ flat?: Float32Array;
+  /** how `inv` turns, four numbers a joint */ spun?: Float32Array;
+  /** what its points turn about, see pivot.ts */ turns?: Turns;
 }
 /** Everything needed to make copies of a character without cloning a scene graph. */
 export interface CharDef {
@@ -161,6 +165,7 @@ export class Library {
   /** into vehicles and out of them */ ways = new Map<string, Way>();
   upper: Float32Array;
   /** arms and hands only */ arms: Float32Array;
+  /** the arms, and his back a little: a load before his chest */ laden: Float32Array;
   /** height of the ankle over a foot flat on the ground, as measured from the walk */ ankle = 0.1;
   private said = new Set<string>();
   constructor(
@@ -169,6 +174,7 @@ export class Library {
   ) {
     names.forEach((n, i) => this.idx.set(n, i));
     this.arms = Float32Array.from(names, (n) => (/Arm|Forearm|Hand|Finger/.test(n) ? 1 : /Clavicle/.test(n) ? 0.5 : 0));
+    this.laden = this.arms.map((w, i) => (w > 0 ? 1 : /Spine[12]/.test(names[i]) ? 0.5 : /Neck|Head/.test(names[i]) ? 0.3 : 0));
     this.upper = Float32Array.from(names, (n) =>
       /Clavicle|Arm|Forearm|Hand|Finger/.test(n) ? 1 : /Neck|Head/.test(n) ? 0.7 : /Spine2/.test(n) ? 0.85 : /Spine1/.test(n) ? 0.55 : 0,
     );
@@ -281,6 +287,7 @@ function readDef(scene: THREE.Object3D, low?: THREE.Object3D | null): CharDef | 
     far.forEach((m) => thin(m, 0.55));
     /* the far version: under 1500 */ for (const m of [...meshes, ...far])
       for (const g of [m.geo, m.mid]) if (g?.attributes.aBd) even(g, /_body/.test(([m.mat].flat()[0] as THREE.Material).name));
+    pivots(bones, meshes, far, world);
   }
   return { bones, meshes, low: far, base, height: Math.min(2, Math.max(1.1, box.max.y || 1.75)), face };
 }
@@ -457,7 +464,7 @@ export function library(g: Game) {
         };
         const lib = bake(gl.animations, def, sp);
         for (const a of sits?.animations ?? []) bakeClip(lib, def, a, sp);
-        if (settle) readClips(lib, settle, SETTLE);
+        if (settle) readClips(lib, settle, [...SETTLE, ...LOADS, ...PICKS]);
         if (cabin && plan) {
           const names = (plan as Plan).clips.map((c) => c.name);
           readWays(lib, cabin, readClips(lib, cabin, names), plan);

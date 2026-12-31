@@ -5,11 +5,12 @@ import { HEM, LONG } from './winter';
 import { drape, unskirted, WAIST, waist, worn, type Limb } from './skirt';
 import { plain, shape } from './laid';
 import { forge } from '../core/forge';
-import { frames } from './frames';
+import { frames, plainBones } from './frames';
 import { Braid, isBraid } from './braid';
 import { Hang, hipsOf } from './hang';
 import { throng, type Far } from './throng';
 import type { Steps } from './steps';
+import { Lead } from './lead';
 import { Vital, type Mien } from './alive';
 import { jumper } from './knit';
 import type { Lease } from './keeper';
@@ -21,6 +22,9 @@ export * from './look/shade';
 import { sameSkin, joinShade, solid, crowds, crowdGeo, cutOf, bodyOf, woolen } from './look/build';
 export * from './look/build';
 import { type Clip, type Cloth, type MeshDef, type CharDef, FPS, HIPS, SETTLE, type Library } from './look/library';
+import { LIFTED, LOADS, PICKS } from './look/loads';
+import { reaching } from './look/reach';
+import { Ease, Glide } from './look/glide';
 export * from './look/library';
 
 const _v = new THREE.Vector3(),
@@ -28,7 +32,7 @@ const _v = new THREE.Vector3(),
   _s = new THREE.Vector3();
 
 const LEAPS = new Set(['jump_start', 'fall']);
-/** between lying or sitting and standing his longer legs lift him only as far as they are straight */ const LIFTS = new Set(['getup_front', ...SETTLE]);
+/** between lying or sitting and standing his longer legs lift him only as far as they are straight */ const LIFTS = new Set(['getup_front', ...SETTLE, ...LOADS, ...PICKS]);
 /** here the hips lie on a seat or on the ground, however long the legs are */ const SEATED = /^(sit_|ride|drive)/;
 interface Over {
   c: Clip;
@@ -41,6 +45,8 @@ interface Over {
   rate: number;
   upper: boolean;
   hold: boolean;
+  /** s it takes over in, whole, with the speed every joint has; 0: it is mixed in */ soft: number;
+  /** it is there or gone at once, and `Ease` hands over */ now: boolean;
   end: number;
   /** the whole of it so far ahead of him, metres */ z: number;
   done: (() => void) | null;
@@ -51,6 +57,7 @@ export interface Limp {
   end(): void;
 }
 export interface PlayOpts {
+  /** For somebody who fights (`fights`): s in which it takes over, whole and with the speed every joint has, instead of being mixed in; the same at its end. */ soft?: number;
   loop?: boolean;
   speed?: number;
   upper?: boolean;
@@ -127,6 +134,10 @@ export interface Palm {
   miss: number;
   /** how far a target is cut back while the body still turns to it */ held: number;
   /** where the elbow points, when it must not find its own way */ elbow?: THREE.Vector3;
+  /** 0..1 chest, shoulder and elbow go with the hand: look/reach.ts */ body?: number;
+  /** What it holds, null: nothing. Set, the hand finds its own soft way from one to the next and `w` is not asked: look/glide.ts */ on?: string | null;
+  /** how the hand itself is turned, instead of `f` and `n`, and how much fingers and elbow go along if not `w` */ turn?: THREE.Quaternion;
+  hold?: number;
 }
 const REST = [new THREE.Vector3(0.62, -0.25, -0.74), new THREE.Vector3(-0.62, -0.25, -0.74), new THREE.Vector3(0.4, -0.75, -0.5)];
 /** where his wrists lie, metres from the raised knee: to his left, up, ahead */ const LAP = [
@@ -145,7 +156,31 @@ interface HandFrame {
   palm: THREE.Vector3;
   /** the turns `to` are for this grip */ grip: number;
   index: number;
-  joints: { j: number; ax: THREE.Vector3; bind: THREE.Quaternion; to: THREE.Quaternion }[];
+  joints: { j: number; k: number; t: number; bind: THREE.Quaternion; to: THREE.Quaternion }[];
+}
+/** Radians each joint of a finger is bent more than in the bind pose: with an open hand, and so much more in a fist. The middle joint bends most, the last one least. */
+const BENT = [
+    [0.08, 1.08],
+    [0.1, 1.4],
+    [0.05, 0.8],
+  ],
+  MORE = [0, 0.95, 1, 1, 0.9];
+/** The thumb round a handle and on a fist, radians: it comes round before the palm, back at its root, about its own length, then its two joints. Worked out from the bones: it touches what the fingers hold, or the fingers. */
+export const THUMB = [
+  [1.06, -0.34, -0.07, 0.15, 0.42],
+  [0.9, -0.3, -0.2, 0.35, 0.6],
+];
+/** Joint t of finger k (0: the thumb), closed so far, 0..1. All of them are hinges about their own z, x runs along the finger. s: 1 left, -1 right. */
+export function finger(q: THREE.Quaternion, k: number, t: number, grip: number, s: number) {
+  if (k) return q.multiply(qb.setFromAxisAngle(Z, (BENT[t][0] + BENT[t][1] * grip) * MORE[k]));
+  /* it is there before the fingers are */ const u = smooth(grip / 0.4),
+    v = smooth((grip - 0.55) / 0.3),
+    at = (i: number) => u * (THUMB[0][i] + (THUMB[1][i] - THUMB[0][i]) * v);
+  if (t) return q.multiply(qb.setFromAxisAngle(Z, 0.06 + at(t + 2)));
+  return q
+    .premultiply(qb.setFromAxisAngle(X, s * at(0)))
+    .multiply(qb.setFromAxisAngle(Z, at(1)))
+    .multiply(qb.setFromAxisAngle(X, s * at(2)));
 }
 const SPINE = ['Spine1', 'Spine2'] as const,
   UPRIGHT = 0.13,
@@ -169,6 +204,11 @@ interface Folded {
   /** where the left and the right hand lie on it, and how they are turned, both seen from the pelvis, and `c`: where the clip has them, seen from the chest */
   hands: { p: THREE.Vector3; q: THREE.Quaternion; c: THREE.Vector3 }[];
 }
+const turnIn = (m: THREE.Matrix4) => {
+  const q = new THREE.Quaternion();
+  m.decompose(new THREE.Vector3(), q, new THREE.Vector3());
+  return q.toArray();
+};
 /** An animated person. Bones are kept in model space outside the scene graph, so moving the root is free and posing can run at a lower rate. */
 export class Rig {
   full: THREE.SkinnedMesh[] = [];
@@ -178,6 +218,26 @@ export class Rig {
   mq: Float32Array;
   readonly lq: Float32Array;
   private pose: Float32Array;
+  /** where he is in his guard, s */ guardT = 0;
+  private hipP = [0, 0, 0, 0];
+  /** what a handover adds to the turn of his recorded steps */ private turns = 0;
+  private ease: Ease | null = null;
+  /** The feet of somebody who fights: fight/feet.ts. */ footing: { on: boolean; step(r: Rig, dt: number): boolean; over(r: Rig, dt: number): void; saw(r: Rig): void } | null = null;
+  /** He fights: one movement hands over to the next without a halt or a jump (`soft` in PlayOpts). */
+  fights(on: boolean) {
+    this.ease = on ? (this.ease ?? new Ease(this.lib.names.length)) : null;
+  }
+  get fighting() {
+    return !!this.ease;
+  }
+  /** Another movement begins here in the clips, whoever changed it. */
+  softly(dur: number) {
+    this.ease?.start(dur);
+  }
+  /** The ball of this foot stands there, m in the world: his own steps go on from it. */
+  stands(i: number, x: number, z: number) {
+    Object.assign(this.lock[i], { on: true, was: true, lost: false, px: x, pz: z });
+  }
   private px = 0;
   private py = 0;
   private pz = 0;
@@ -199,6 +259,7 @@ export class Rig {
   private over: Over[] = [];
   // locomotion inputs
   speed = 0;
+  /** 0..1 what he carries is in front of his chest, as the man of the recordings has it, and not over his forearms */ laden = 0;
   crouch = 0;
   carry = 0;
   scared = 0;
@@ -214,8 +275,11 @@ export class Rig {
   lookPitch = 0;
   aimPitch = 0;
   /** the chest leans to his right, radians */ tilt = 0;
+  /** the seat he sits on throws him to that side: his eyes stay level */ thrown = 0;
+  /** what he sits on leans, and he holds his head against it, radians */ rights = 0;
   /** feet: ground height under each foot relative to the root, and its normal in model space */
   ikOn = 0;
+  /** what `footY` and `footIn` say is where the feet are now, planned ahead on stairs: nothing is eased */ planned = false;
   footY = [0, 0];
   /** where a foot that has no ground goes instead, metres in the world from its place in the clip; `footOff`: how far it is by now */ footIn = [0, 1].map(() => ({ x: 0, z: 0 }));
   footOff = [0, 1].map(() => ({ x: 0, z: 0 }));
@@ -228,11 +292,13 @@ export class Rig {
   ];
   /** model-space hand targets, weight 0..1 */ handT = [new THREE.Vector3(), new THREE.Vector3()];
   handW = [0, 0];
+  /** m the wrist is led away from where the pose has it: fight/boxer.ts */ handO = [new THREE.Vector3(), new THREE.Vector3()];
   /** model-space ankle targets with the sole level, for pedals and footrests */ footT = [new THREE.Vector3(), new THREE.Vector3()];
   footW = [0, 0];
   /** the sole pitched on the ankle, radians: up at the toes to stand against a wall, below 0 to push off them */ footTilt = [0, 0];
   /** the knee turned out to its side, radians */ kneeOut = [0, 0];
   /** the foot keeps the turn it has in the clip, 1, or lies flat, 0 */ footK = 0;
+  /** the feet stand on the ground where `footT` says: the steps go on from there. 1: a foot is still on its way, 2: he stands on both */ plants = 0;
   /** palms on things (activities), and a bend of the back in radians */ palms: [Palm, Palm] = [palm(), palm()];
   bend = 0;
   /** what of it was asked for with `bow` */ private bowed = 0;
@@ -257,6 +323,7 @@ export class Rig {
   /** mouth shapes of the words he speaks, handed in anew each frame */ words: Mien | null = null;
   onStep: ((left: boolean) => void) | null = null;
   freeze = 0;
+  private halts = false;
   /** blows taken and given */ jolt = new Jolt();
   /** ready to fight, 0..1: one foot forward, knees soft */ fight = 0;
   /** the hips this far down while the feet stay, metres */ squat = 0;
@@ -741,7 +808,7 @@ export class Rig {
         ...q,
         form: plain(geo),
         mid: mid && plain(mid, []).index,
-        M4: m.skeleton.boneMatrices!.slice() as Float32Array,
+        M4: plainBones(m.skeleton),
         hip: Rig.pelvis(def, d),
         over: /_vest/.test(([d.mat].flat()[0] as THREE.Material).name) ? 0.01 : 0,
       };
@@ -781,7 +848,7 @@ export class Rig {
         c = at(`${s}_Foot`);
       L.push({ a, b, r: 0.125 }, { a: b, b: c, r: 0.11 }, { a: c, b: at(`${s}_Toe0`), r: 0.08 });
     }
-    const hip = new THREE.Matrix4().fromArray(me.skeleton.boneMatrices!, j * 16).invert();
+    const hip = new THREE.Matrix4().fromArray(plainBones(me.skeleton), j * 16).invert();
     r.dispose();
     return worn(yield* drape(ring, L, on === 2), g, j, hip);
   }
@@ -853,12 +920,16 @@ export class Rig {
         x.done?.();
         x.done = null;
       }
+    const soft = o.soft ?? 0,
+      /* a guard that gave way in this same picture: a slow fade on top would be taken for speed */ now = this.hands(soft) || !!this.ease?.starts;
     return new Promise((res) => {
       this.over.push({
         c,
         t: o.from ?? 0,
         w: 0,
         out: false,
+        soft,
+        now,
         fin: o.fade ?? 0.16,
         fout: o.fadeOut ?? 0.22,
         loop,
@@ -872,9 +943,16 @@ export class Rig {
       if (loop) res();
     });
   }
+  /** True: his body goes over to another movement by itself. */
+  private hands(dur: number) {
+    if (!dur || !this.ease?.knows) return false;
+    this.ease.start(dur);
+    return true;
+  }
   stop(upper?: boolean, fade?: number) {
     for (const x of this.over)
       if (upper === undefined || x.upper === upper) {
+        if (!x.out) x.now = this.hands(x.soft && (fade ?? x.soft));
         x.out = true;
         if (fade) x.fout = fade;
         x.done?.();
@@ -884,6 +962,7 @@ export class Rig {
   /** He has been moved by `z` under the clips that play: they stay where they are. */
   leaves(z: number) {
     for (const x of this.over) x.z -= z;
+    this.limits?.leaves(z * this.bs);
   }
   /** Speed of the whole-body clip that plays now, from here on. */
   tempo(name: string, rate: number) {
@@ -894,6 +973,10 @@ export class Rig {
         return;
       }
     }
+  }
+  /** Leads a clip that has no speed of its own to this moment. */
+  seek(name: string, t: number) {
+    for (const x of this.over) if (x.c.name === name && !x.out) x.t = t;
   }
   playing(name?: string) {
     return this.over.some((x) => !x.out && (!name || x.c.name === name));
@@ -908,6 +991,7 @@ export class Rig {
   let(name: string, fade: number) {
     for (const x of this.over)
       if (x.c.name === name && !x.out) {
+        x.now = this.hands(x.soft && fade);
         x.out = true;
         x.fout = fade;
         x.done?.();
@@ -1006,6 +1090,7 @@ export class Rig {
       if (over > 0) qa.multiply(qb.set(0, 0, -Math.sin(over / 2), Math.cos(over / 2))).toArray(this.pose, n * 4);
     }
   }
+  /** how much further up he looks than recorded: the men in most studios watch the ground before them */ private chin = 0.12;
   /** From a clip over to the recorded steps, or back. */
   private blend(T: Steps, w: number) {
     const P = this.pose,
@@ -1033,13 +1118,13 @@ export class Rig {
   /** Bare pose of one clip, used for measuring. */
   /** Looks at other poses, and leaves him in his own. */
   tries<T>(look: () => T, /** without the turn and the lean he has at this moment */ bare = false): T {
-    const { roll, pitch, bend, legYaw, aside, own, calm } = this;
-    if (bare) this.roll = this.pitch = this.bend = this.legYaw = this.aside = this.own = this.calm = 0;
+    const { roll, pitch, bend, legYaw, aside, own, calm, turns } = this;
+    if (bare) this.roll = this.pitch = this.bend = this.legYaw = this.aside = this.own = this.calm = this.turns = 0;
     const all = [this.pose, this.mp, this.mq, this.lq],
       was = all.map((x) => x.slice()),
       seen = look();
     all.forEach((x, i) => x.set(was[i]));
-    if (bare) Object.assign(this, { roll, pitch, bend, legYaw, aside, own, calm });
+    if (bare) Object.assign(this, { roll, pitch, bend, legYaw, aside, own, calm, turns });
     return seen;
   }
   poseAt(c: Clip, t: number) {
@@ -1053,7 +1138,9 @@ export class Rig {
     if (this.late > 0) this.arrive(dt);
     this.lease?.look(dt);
     this.jolt.step(dt);
-    if (this.freeze > 0) {
+    /* the picture in which it lands is still done, or the fist would stand short of the face */ if (this.freeze <= 0) this.halts = false;
+    else if (!this.halts) this.halts = true;
+    else {
       this.freeze -= dt;
       dt *= 0.04;
     }
@@ -1122,6 +1209,7 @@ export class Rig {
     if (this.phase < 0) this.phase += 5040;
     const at = (c: Clip) => ((this.phase + c.phase) / c.cycles) * c.dur;
     if (T) {
+      this.chin += ((this.real ? 0 : 0.12) - this.chin) * (1 - Math.exp(-5 * dt));
       T.glide += ((leap ? 1 : 0) - T.glide) * (1 - Math.exp(-18 * dt));
       this.follow(T, dt);
       let o = 1 - cw;
@@ -1132,7 +1220,7 @@ export class Rig {
       this.sample(L.get('idle'), this.idleT, 1, null, coarse);
       T.write(this.pose, (this.stepBone ??= Int16Array.from(T.s.bones, (n) => L.idx.get(n) ?? -1)));
       this.straight();
-      const own = this.manner * (1 - smooth(this.bears.w));
+      const own = this.real ? 0 : this.manner * (1 - smooth(this.bears.w));
       if (own > 0) {
         /* own arms and shoulders over the recorded steps */ this.sample(L.get(this.idle), this.idleT, own * (1 - mv), L.upper, coarse);
         this.sample(L.get(this.idle), this.idleT, own * (1 - this.swing) * mv, L.arms, coarse);
@@ -1157,12 +1245,21 @@ export class Rig {
     }
     if (this.fight > 0.001) {
       const w = this.fight * (1 - mv) * (1 - cw) * 0.94;
-      this.sample(L.get('punch_l'), 0, w, null, coarse);
-      this.py += (Math.sin(this.idleT * 5.3) * 0.007 - 0.012) * w;
+      const own = L.clips.get('b_ready');
+      if (own) {
+        this.guardT = (this.guardT + dt) % own.dur;
+        this.sample(own, this.guardT, w / 0.94, null, coarse);
+      } else {
+        this.sample(L.get('punch_l'), 0, w, null, coarse);
+        this.py += (Math.sin(this.idleT * 5.3) * 0.007 - 0.012) * w;
+      }
     }
     if (this.carry > 0.001) {
-      this.sample(L.get('carry_idle'), this.idleT, this.carry, L.upper, coarse);
-      this.sample(L.get('carry_walk'), at(L.get('carry_walk')), this.carry * mv, L.upper, coarse);
+      const own = this.laden > 0.001 && L.clips.get('lift'),
+        c = this.carry * (own ? 1 - this.laden : 1);
+      this.sample(L.get('carry_idle'), this.idleT, c, L.upper, coarse);
+      this.sample(L.get('carry_walk'), at(L.get('carry_walk')), c * mv, L.upper, coarse);
+      if (own) this.sample(own, LIFTED, this.carry * this.laden, L.laden, coarse);
     }
     // overrides, oldest first; a newer one at full weight retires those below
     for (let pass = 0; pass < 2; pass++)
@@ -1174,6 +1271,7 @@ export class Rig {
           if (x.t >= x.end) x.t = x.end;
           if (!x.hold) {
             x.out = true;
+            x.now = this.hands(x.soft && Math.max(0.2, x.soft));
             /* a short clip may end before it had full weight: what it took the place of ends with it, or he would sit in it for good */ for (
               let j = 0;
               j < i;
@@ -1192,7 +1290,8 @@ export class Rig {
           }
         }
         if (x.hold && x.t > x.end) x.t = x.end;
-        x.w = x.out ? x.w - dt / Math.max(0.01, x.fout) : Math.min(1, x.w + dt / Math.max(0.01, x.fin));
+        if (x.now) x.w = x.out ? 0 : 1;
+        else x.w = x.out ? x.w - dt / Math.max(0.01, x.fout) : Math.min(1, x.w + dt / Math.max(0.01, x.fin));
         if (x.w <= 0 && x.out) {
           this.over.splice(i--, 1);
           continue;
@@ -1223,15 +1322,39 @@ export class Rig {
       this.calm = 0;
       this.fresh = true;
     }
+    if (this.ease) {
+      /* also how far his steps are from the place where the game has him: a clip knows nothing of that */ let o = 0;
+      if (T) {
+        o = (1 - cw) * sw;
+        for (const x of this.over) if (!x.upper) o *= 1 - smooth(x.w);
+        this.own = o;
+      }
+      const p = this.hipP,
+        k = o * this.tall,
+        x = T ? T.ox * k : 0,
+        z = T ? T.oz * k : 0,
+        a = T ? T.turn * o : 0;
+      p[0] = this.px + x;
+      p[1] = this.py;
+      p[2] = this.pz + z;
+      p[3] = a;
+      this.ease.step(this.pose, p, dt);
+      this.px = p[0] - x;
+      this.py = p[1];
+      this.pz = p[2] - z;
+      this.turns = p[3] - a;
+    } else this.turns = 0;
     this.moved();
     this.fk();
-    if (T && this.own > 0.01) this.headUp(this.own * smooth((v - 0.8) / 1.6));
+    if (T && this.own > 0.01 && !this.real) this.headUp(this.own * smooth((v - 0.8) / 1.6));
     if (this.tall > 1 && this.over.some((x) => LIFTS.has(x.c.name))) this.toes();
-    if (Math.abs(this.shiftX) + Math.abs(this.shiftY) > 5e-4 && !T?.fours) this.shift();
+    if (Math.abs(this.shiftX) + Math.abs(this.shiftY) > 5e-4 && !T?.fours) this.shift(this.shiftX * this.bs, this.shiftY * this.bs, 0);
     /* before the steps get his feet back: a picture later both of them jumped for a moment as he stood up */ if (this.hunker <= 0.001) this.spots = null;
-    if (T && sw > 0.5) this.tread(T, dt);
+    if (this.footing?.step(this, dt)) this.was = null;
+    else if (T && sw > 0.5) this.tread(T, dt);
     else if (this.heading !== null) this.plant(dt, v);
     else this.was = null;
+    this.footing?.over(this, dt);
     const fours = !!T?.fours && sw > 0.5;
     if (!fours && (this.stance > 0 || this.set > 0.001)) this.stand(dt, v);
     if (this.onStep) this.footfall(dt, fours || leap || this.loose || !!this.limp || this.over.some((x) => !x.upper && x.w > 0.6));
@@ -1241,16 +1364,34 @@ export class Rig {
     if (this.kneel > 0.001) this.genuflect(dt);
     else if (!this.spots) this.under[0] = this.under[1] = 0;
     if (this.sink > 0.001) for (let i = 1; i < this.mp.length; i += 3) this.mp[i] -= this.sink * this.bs;
+    this.sunken.lerp(this.below, 1 - Math.exp(-16 * dt));
+    this.below.set(0, 0, 0);
+    if (this.sunken.lengthSq() > 1e-6) this.shift(this.sunken.x, this.sunken.y, this.sunken.z);
     if (fours || this.four > 0) this.paws(dt, fours);
+    if (this.pins === 1) {
+      const p = this.key.Pelvis * 3;
+      this.own3.fromArray(this.mp, p);
+      va.copy(this.pinAt).sub(this.own3);
+      if (p >= 0) for (let i = 0; i < this.mp.length; i++) this.mp[i] += i % 3 ? (i % 3 > 1 ? va.z : va.y) : va.x;
+    }
+    this.pins = this.pins === 1 ? 2 : 0;
     for (let i = 0; i < 2; i++) if (this.footW[i] > 0.01) this.rest(i);
+    if (this.steps && this.plants < 2) this.steps.stance = null;
+    this.plants = 0;
     if (this.folded || this.lapW) this.handsOn(dt);
     if (this.laps > 0.01) this.onThighs();
     if (this.handW[0] > 0.01) this.limb('L', this.handT[0], this.handW[0]);
     if (this.handW[1] > 0.01) this.limb('R', this.handT[1], this.handW[1]);
+    for (let i = 0; i < 2; i++) if (this.handO[i].lengthSq() > 1e-6) this.led(i ? 'R' : 'L', this.handO[i]);
     if (T && !coarse && this.own > 0.01) this.loosely(v);
     if (this.atEase) this.rests(dt, v);
     this.bearing(dt, T);
+    const his = this.palms.map((_, i) => this.glides(i, real));
+    for (let i = 0; i < 2; i++)
+      if (this.palms[i].body && this.palms[i].w > 0.01) this.along(i);
+      else for (const o of this.goes[i]) o.set(0, 0, 0);
     for (let i = 0; i < 2; i++) if (this.palms[i].w > 0.01) this.touch(i);
+    for (let i = 0; i < 2; i++) this.glided(i, his[i], real);
     this.limp?.(dt);
     this.limits?.check(real);
     if (!coarse && this.lod < 1) live(this, dt);
@@ -1258,6 +1399,7 @@ export class Rig {
     for (const c of [this.cloth, this.braid])
       if (this.lod < 1) c?.step(dt, this.mp, this.mq, this.root, this.heading);
       else c?.rest();
+    this.footing?.saw(this);
     this.write();
     const own = this.bows;
     if (own) this.bend = this.bend < 0.002 ? 0 : this.bend * Math.exp(-9 * real);
@@ -1266,16 +1408,17 @@ export class Rig {
   }
   /** his weight over one leg or the other, and lower: metres to his left and up, over feet that stay */ shiftX = 0;
   shiftY = 0;
-  private shift() {
+  /** the same for whoever looks out of his own eyes, told anew for each picture: his neck stays below them, however he bends */ readonly below = new THREE.Vector3();
+  /** and how much of it there is now */ readonly sunken = new THREE.Vector3();
+  private shift(x: number, y: number, z: number) {
     const k = this.key,
-      mp = this.mp,
-      x = this.shiftX * this.bs,
-      y = this.shiftY * this.bs;
+      mp = this.mp;
     if (k.L_Foot < 0 || k.L_Thigh < 0) return;
     for (let i = 0; i < 2; i++) sT[i].fromArray(mp, (i ? k.R_Foot : k.L_Foot) * 3);
     for (let i = 1; i < mp.length; i += 3) {
       mp[i - 1] += x;
       mp[i] += y;
+      mp[i + 1] += z;
     }
     for (let i = 0; i < 2; i++) {
       const s = i ? 'R' : 'L',
@@ -1388,7 +1531,7 @@ export class Rig {
     const { mp, mq, lq, li, pose } = this;
     const yaw = (w: number) => qa.setFromAxisAngle(UP, this.lookYaw * w);
     const side = va.set(Math.cos(this.lookYaw), 0, -Math.sin(this.lookYaw)),
-      up = this.lookPitch + 0.12 * this.stepW; /* the recorded men look at the ground before them */
+      up = this.lookPitch + this.chin * this.stepW;
     /* bending low he folds in the hips, as recorded: the pelvis takes over what the small of his back can't */ const low = this.bend * 0.45,
       hips = low * smooth((this.bend - 0.25) / 0.45);
     this.mod('Pelvis', qa.setFromAxisAngle(X, hips));
@@ -1417,15 +1560,15 @@ export class Rig {
       );
       this.mod(`${s}_Calf` as KeyBone, on ? qa.setFromAxisAngle(X, swing(t, 0.75, 0.1)) : qa.identity());
     }
-    if (Math.abs(this.tilt) > 1e-4) {
-      for (const [k, w] of [
-        ['Spine', 0.45],
-        ['Spine1', 0.35],
-        ['Spine2', 0.2],
-        ['Neck', -0.25],
-        ['Head', -0.25],
+    if (Math.abs(this.tilt) + Math.abs(this.thrown) + Math.abs(this.rights) > 1e-4) {
+      for (const [k, w, t, l] of [
+        ['Spine', 0.45, 0.45, 0.1],
+        ['Spine1', 0.35, 0.35, 0.05],
+        ['Spine2', 0.2, 0.2, 0.05],
+        ['Neck', -0.25, -0.4, 0.35],
+        ['Head', -0.25, -0.45, 0.45],
       ] as const)
-        this.give(k, qb.setFromAxisAngle(Z, this.tilt * w));
+        this.give(k, qb.setFromAxisAngle(Z, this.tilt * w + this.thrown * t + this.rights * l));
     }
     this.jolt.bend(this.give);
     if (this.fine) this.vital.bend(this.give, this.lay);
@@ -1443,7 +1586,7 @@ export class Rig {
       .multiply(qa.setFromAxisAngle(UP, this.legYaw + this.aside));
     const T = this.steps,
       own = this.own;
-    if (T && own > 0) qc.multiply(qa.setFromAxisAngle(UP, T.turn * own));
+    if (T && (own > 0 || this.turns)) qc.multiply(qa.setFromAxisAngle(UP, T.turn * own + this.turns));
     const bp = vb.copy(this.bp).applyQuaternion(qc),
       bq = qc.multiply(this.bq),
       s = this.bs;
@@ -1808,6 +1951,10 @@ export class Rig {
     low: 0,
     up: 0,
   }));
+  /** A real man's recording leads him: nothing is laid over it. */
+  private get real() {
+    return this.steps instanceof Lead && this.steps.shows;
+  }
   private follow(T: Steps, dt: number) {
     const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
     const P = this.root.position,
@@ -1844,6 +1991,12 @@ export class Rig {
     }
     this.lastX = P.x;
     this.lastZ = P.z;
+    if (this.real) {
+      this.aside *= Math.exp(-11 * dt);
+      T.exact = false;
+      T.update(dt, P.x / S, P.z / S, h, Math.hypot(this.vx, this.vz) / S);
+      return;
+    }
     if (this.foresee) this.foresee(T.ahead);
     else T.drift(P.x, P.z, h, this.vx, this.vz, this.spin);
     const A = T.ahead;
@@ -1917,7 +2070,7 @@ export class Rig {
         on = T.down[i] && !busy;
       if (on && !o.was) o.lost = false;
       o.was = on;
-      if (on && !o.on && !o.lost) {
+      /* the recording has changed and it stands there, but his own foot is still on its way down */ if (on && !o.on && !o.lost && (!this.real || mp[t + 1] * S < 0.07)) {
         o.on = true;
         o.px = wx + o.x;
         o.pz = wz + o.z;
@@ -1928,14 +2081,14 @@ export class Rig {
         o.z = o.pz - wz;
         const d = Math.hypot(o.x, o.z),
           /* one foot steps after the other: while the first is on its way the second waits, as far as his leg reaches */ other = this.lock[1 - i];
-        if (d > (T.leads ? 0.3 : other.lost && this.speed < 1.5 && Math.hypot(other.x, other.z) > 0.05 ? 0.42 : 0.2)) {
+        if (d > (T.leads || this.real ? 0.3 : other.lost && this.speed < 1.5 && Math.hypot(other.x, other.z) > 0.05 ? 0.42 : 0.2)) {
           o.on = false;
           o.lost = true;
           o.far = d;
           if (d > 0.6) o.x = o.z = 0;
         }
       } else {
-        const e = Math.exp(-(busy ? 20 : 13) * dt);
+        const e = Math.exp(-(busy ? 20 : this.real && this.speed < 0.3 ? 8 : 13) * dt);
         o.x *= e;
         o.z *= e;
         if (o.lost && this.speed < 2.5 && Math.hypot(o.x, o.z) < 0.02) o.lost = false; /* the quick step is made: he stands on it again */
@@ -1947,13 +2100,14 @@ export class Rig {
     if (this.standT > 0.18) {
       const o = Math.hypot(l.x, l.z) > Math.hypot(r.x, r.z) ? l : r,
         d = Math.hypot(o.x, o.z);
-      if (d > 0.12) {
+      if (d > 0.12 && (!this.real || d > 0.25 || this.badly(O))) {
         o.on = false;
         o.lost = true;
         o.far = d;
       }
     }
-    const slow = busy ? 0 : 1 - smooth((this.speed - 3) / 0.8);
+    const slow = busy || this.real ? 0 : 1 - smooth((this.speed - 3) / 0.8),
+      ball = this.real ? this.ball * this.bs : 0;
     for (let i = 0; i < 2; i++) {
       const o = this.lock[i],
         d = Math.hypot(o.x, o.z),
@@ -1965,9 +2119,16 @@ export class Rig {
       o.wz = wz;
       if (o.on) o.low += (mp[y + 1] - o.low) * (1 - Math.exp(-10 * dt));
       /* what moves over the ground is off the ground: in the short steps of a tap the recordings let it drag */ const want =
-        o.on || way > 20 ? 0 : slow * smooth((way - 0.3) / 1.2) * Math.max(0, 0.075 / S - mp[y + 1] + o.low);
+        this.real && T.down[i] && !busy
+          ? Math.max(-0.07, Math.min(0.09, ball - mp[y + 1])) /* the weight goes from one recording to another: what is left of the old one must not press him into the ground */
+          : o.on || way > 20
+            ? 0
+            : /* he stands, and a foot goes back to where the recording has it: a step, not a slide */ this.real && !busy && this.speed < 0.6
+              ? smooth((d - 0.03) / 0.05) * Math.max(0, 0.06 - mp[y + 1] + o.low)
+              : slow * smooth((way - 0.3) / 1.2) * Math.max(0, 0.075 / S - mp[y + 1] + o.low);
       o.up += (want - o.up) * (1 - Math.exp(-(want > o.up ? 30 : 16) * dt));
-      if (d < 0.001 && o.up < 0.002) continue;
+      if (this.real && T.down[i] && !busy) o.up = Math.max(o.up, ball - 0.006 - mp[y + 1]);
+      if (d < 0.001 && Math.abs(o.up) < 0.002) continue;
       const n = i ? 'R' : 'L',
         t = sT[i].fromArray(mp, F[i] * 3);
       t.y += o.up;
@@ -1979,6 +2140,29 @@ export class Rig {
       this.refk(F[i], -1);
     }
   }
+  /** how high the ball of the foot is over a flat sole */ get ball() {
+    if (this.balls !== null) return this.balls;
+    qb.identity();
+    for (let b = this.key.L_Foot; b >= 0; b = this.def.bones[b].parent) qb.premultiply(this.def.bones[b].quat);
+    return (this.balls = this.lib.ankle + va.fromArray(this.def.flat!.pos, this.key.L_Toe0 * 3).applyQuaternion(qb).y);
+  }
+  private balls: number | null = null;
+  /** He stands with his feet across, too close or too far apart. */
+  private badly(O: number[]) {
+    const mp = this.mp,
+      [l, r] = this.lock,
+      S = this.root.scale.y || 1,
+      a = this.heading! + (this.steps?.turn ?? 0),
+      dx = (mp[O[0] * 3] - mp[O[1] * 3]) * S,
+      dz = (mp[O[0] * 3 + 2] - mp[O[1] * 3 + 2]) * S,
+      c = Math.cos(this.heading!),
+      s = Math.sin(this.heading!),
+      x = dx * c + dz * s + l.x - r.x,
+      z = dz * c - dx * s + l.z - r.z,
+      across = x * Math.cos(a) - z * Math.sin(a),
+      along = x * Math.sin(a) + z * Math.cos(a);
+    return across < 0.12 || across > 0.5 || Math.abs(along) > 0.4;
+  }
   /** On the move his hips come down only by what his leg is too short for the lower ground, so he does not run uphill in a crouch. */
   private lacks(i: number) {
     const s = i ? 'R' : 'L',
@@ -1989,6 +2173,30 @@ export class Rig {
       down = Math.sqrt(Math.max(0, l * l - (A.x - C.x) ** 2 - (A.z - C.z) ** 2)),
       over = A.y - C.y - down;
     return (Math.max(0, over - this.fy[i]) - Math.max(0, over)) * (1 - smooth((C.y - 0.12) / 0.25));
+  }
+  /** how far each heel is up because the leg is too short for the step, m */ private tip = [0, 0];
+  /** The heel goes up by `up` and the ball of the foot stays: moves the ankle `t` there and says by what angle the foot turns. */
+  private rise(f: number, o: number, up: number, t: THREE.Vector3) {
+    va.fromArray(this.mp, o * 3).sub(vb.fromArray(this.mp, f * 3));
+    const h = Math.hypot(va.x, va.z),
+      l = va.length();
+    if (h < 0.02) return 0;
+    const was = Math.asin(-va.y / l),
+      a = Math.max(0, Math.asin(Math.min(0.9, up / l - va.y / l)) - was),
+      on = (h - l * Math.cos(was + a)) / h;
+    t.x += va.x * on;
+    t.z += va.z * on;
+    t.y += l * Math.sin(was + a) + va.y;
+    this.axis.set(va.z / h, 0, -va.x / h);
+    return a;
+  }
+  private axis = new THREE.Vector3();
+  /** The foot turns by it, its toes stay flat. */
+  private ontoes(f: number, o: number, a: number) {
+    const q = this.mq;
+    qa.fromArray(q, f * 4).premultiply(qc.setFromAxisAngle(this.axis, a)).toArray(q, f * 4);
+    this.refk(f, -1);
+    qa.fromArray(q, o * 4).premultiply(qc.invert()).toArray(q, o * 4);
   }
   private feet(dt: number) {
     const k = this.key,
@@ -2002,8 +2210,9 @@ export class Rig {
     for (let i = 0; i < 2; i++) {
       const o = this.footOff[i],
         q = this.footIn[i];
-      o.x += (q.x - o.x) * e;
-      o.z += (q.z - o.z) * e;
+      const sure = this.planned ? 1 : e;
+      o.x += (q.x - o.x) * sure;
+      o.z += (q.z - o.z) * sure;
       off += Math.abs(o.x) + Math.abs(o.z);
       /* the hillside is followed at once, wherever the foot is in its step: eased, it hung 10 cm behind the ground on every way uphill. Only what sticks out of it, a stair, is eased */
       const n = this.footN[i],
@@ -2014,12 +2223,13 @@ export class Rig {
       steep = Math.max(steep, Math.hypot(g.x, g.z));
       const slope = g.x * this.mp[at] + g.z * this.mp[at + 2],
         to = (Math.max(-0.45, Math.min(0.45, this.footY[i])) - slope) * w;
-      g.y += (to - g.y) * (to > g.y ? 1 - Math.exp(-22 * dt) : e); /* up onto a stair quicker than down from it */
+      g.y += (to - g.y) * (this.planned ? 1 : to > g.y ? 1 - Math.exp(-22 * dt) : e); /* up onto a stair quicker than down from it */
       this.fy[i] = slope * W + g.y;
     }
     let want = Math.max(-0.4, Math.min(0, this.fy[0], this.fy[1]));
-    const go = smooth((this.speed - 0.6) / 1.2) * smooth(steep / 0.2);
-    if (want < -0.02 && go > 0) want += (-Math.max(this.lacks(0), this.lacks(1)) - want) * go;
+    const go = this.planned ? 1 : smooth((this.speed - 0.6) / 1.2) * smooth(steep / 0.2);
+    for (let i = 0; i < 2; i++) this.tip[i] += ((this.planned ? Math.min(0.1, this.lacks(i)) : 0) - this.tip[i]) * (1 - Math.exp(-25 * dt));
+    if (want < -0.02 && go > 0) want += (-Math.max(this.lacks(0) - this.tip[0], this.lacks(1) - this.tip[1], 0) - want) * go;
     this.drop += (want - this.drop) * e;
     if (Math.abs(this.fy[0]) + Math.abs(this.fy[1]) + Math.abs(this.drop) + this.squat + off < 0.004) return;
     const mp = this.mp;
@@ -2031,6 +2241,8 @@ export class Rig {
       const t = T[i],
         low = 1 - smooth((t.y - 0.12) / 0.25);
       t.y += this.fy[i];
+      /* on a slope the whole sole lies on it, so the ankle stands higher above the ground */ const lies = this.real ? 1 : 0.85;
+      if (this.real) t.y += 0.098 * this.bs * Math.min(0.3, 1 / Math.max(0.5, this.footN[i].y) - 1) * low * W;
       if (off > 0.004) {
         const o = this.footOff[i],
           S = this.root.scale.y || 1,
@@ -2040,13 +2252,16 @@ export class Rig {
         t.z += o.x * n + o.z * c;
         t.y += Math.min(0.05, 0.4 * Math.hypot(this.footIn[i].x - o.x, this.footIn[i].z - o.z));
       }
-      const s = i ? 'R' : 'L';
+      const s = i ? 'R' : 'L',
+        a = this.tip[i] > 0.002 ? this.rise(F[i], k[`${s}_Toe0`], this.tip[i], t) : 0;
       this.solve(k[`${s}_Thigh`], k[`${s}_Calf`], F[i], t);
+      if (a) this.ontoes(F[i], k[`${s}_Toe0`], a);
+      if (a) continue;
       qc.setFromUnitVectors(
         UP,
         vd
           .copy(UP)
-          .lerp(this.footN[i], 0.85 * low * W)
+          .lerp(this.footN[i], lies * low * W)
           .normalize(),
       );
       qa.fromArray(this.mq, F[i] * 4)
@@ -2427,8 +2642,36 @@ export class Rig {
         c = Math.cos(open);
       pole = tN.set((i ? -1 : 1) * Math.sin(open), d.z * c, -d.y * c);
     }
+    const t = k[`${s}_Toe0`] * 3,
+      x0 = this.mp[t],
+      z0 = this.mp[t + 2];
     this.solve(k[`${s}_Thigh`], k[`${s}_Calf`], f, to, true, 0, pole);
     this.level(f, w);
+    if (this.plants && t >= 0) {
+      const o = this.lock[i],
+        P = this.root.position,
+        S = this.root.scale.y || 1,
+        h = this.heading ?? this.root.rotation.y,
+        c = Math.cos(h),
+        n = Math.sin(h),
+        x = this.mp[t],
+        z = this.mp[t + 2];
+      o.on = o.was = true;
+      o.lost = false;
+      o.px = P.x + (x * c + z * n) * S;
+      o.pz = P.z + (z * c - x * n) * S;
+      o.x += ((x - x0) * c + (z - z0) * n) * S;
+      o.z += ((z - z0) * c - (x - x0) * n) * S;
+      const T = this.steps;
+      if (T && this.plants > 1) {
+        const g = this.bs * this.tall,
+          dx = this.mp[f * 3] / g - T.ox,
+          dz = this.mp[f * 3 + 2] / g - T.oz,
+          ct = Math.cos(T.turn),
+          st = Math.sin(T.turn);
+        (T.stance ??= [0, 0, 0, 0]).splice(i * 2, 2, dx * ct - dz * st, dz * ct + dx * st);
+      }
+    }
     if (this.footTilt[i]) {
       qa.fromArray(this.mq, f * 4)
         .premultiply(qb.setFromAxisAngle(X, -this.footTilt[i] * w))
@@ -2458,6 +2701,22 @@ export class Rig {
     this.solve(k[`${s}_UpperArm`], k[`${s}_Forearm`], h, sT[0].fromArray(this.mp, h * 3).lerp(t, w));
     this.refk(h, -1);
   }
+  /** The wrist a little aside from where the pose has it. The elbow keeps its side of the line from the shoulder to the wrist, wherever that line turns. */
+  private led(s: 'L' | 'R', by: THREE.Vector3) {
+    const k = this.key,
+      mp = this.mp,
+      [u, f, h] = [k[`${s}_UpperArm`], k[`${s}_Forearm`], k[`${s}_Hand`]];
+    if (h < 0) return;
+    const A = sA.fromArray(mp, u * 3),
+      to = va.fromArray(mp, h * 3),
+      line = vb.copy(to).sub(A).normalize(),
+      out = tC.fromArray(mp, f * 3).sub(A);
+    out.addScaledVector(line, -out.dot(line));
+    to.add(by);
+    if (out.lengthSq() > 1e-6) out.applyQuaternion(qb.setFromUnitVectors(line, vc.copy(to).sub(A).normalize()));
+    this.solve(u, f, h, to, false, 0, out.lengthSq() > 1e-6 ? out : null);
+    this.refk(h, -1);
+  }
   /** Finger direction, palm normal and finger joints of a hand, from the bind pose. */
   private frameOf(i: number): HandFrame | null {
     if (this.hf[i]) return this.hf[i];
@@ -2475,16 +2734,11 @@ export class Rig {
     const n = i ? a.clone().cross(f) : f.clone().cross(a);
     const inv = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(f, n, f.clone().cross(n))).invert();
     const joints: HandFrame['joints'] = [];
-    const curl = f.clone().cross(n);
-    for (const k of [1, 2, 3, 4]) {
-      const ax = curl.clone();
-      for (const t of ['', '1', '2']) {
-        const j = at('Finger' + k + t);
-        if (j < 0) break;
-        joints.push({ j, ax: ax.clone(), bind: bn[j].quat.clone(), to: new THREE.Quaternion() });
-        ax.applyQuaternion(qa.copy(bn[j].quat).invert());
+    for (const k of [0, 1, 2, 3, 4])
+      for (const [t, name] of ['', '1', '2'].entries()) {
+        const j = at('Finger' + k + name);
+        if (j >= 0) joints.push({ j, k, t, bind: bn[j].quat.clone(), to: new THREE.Quaternion() });
       }
-    }
     return (this.hf[i] = { h, inv, palm: bn[f2].pos.clone().multiplyScalar(0.9).addScaledVector(n, 0.025), grip: NaN, index: NaN, joints });
   }
   /** How far the collar bone follows a reach; without it the sleeve is pulled out of the waistcoat. */ shrug = 1;
@@ -2522,16 +2776,14 @@ export class Rig {
       if (!F || this.palms[i].w > 0.999) continue;
       /* no two fingers alike, no two hands alike, and never quite still */ const side = i ? 1.1 : 0.92,
         t = this.ft;
-      F.joints.forEach((k, n) => {
-        const f = (n / 3) | 0;
-        qa.setFromAxisAngle(
-          k.ax,
-          c * side * (f ? 0.72 + 0.17 * f : 0.6) * (n % 3 === 1 ? 1.25 : 0.9) * (1 + 0.14 * Math.sin(t * 0.43 + i * 2.1 + f * 1.3)),
-        ).multiply(k.bind);
-        qb.fromArray(this.lq, k.j * 4)
+      for (const { j, k, t: n, bind } of F.joints) {
+        const breath = 1 + 0.14 * Math.sin(t * 0.43 + i * 2.1 + k * 1.3 - 1.3);
+        if (k) qa.copy(bind).multiply(qb.setFromAxisAngle(Z, c * side * (k > 1 ? 0.55 + 0.17 * k : 0.6) * (n === 1 ? 1.25 : 0.9) * breath));
+        else finger(qa.copy(bind), 0, n, 0.55 * c * breath, i ? -1 : 1);
+        qb.fromArray(this.lq, j * 4)
           .slerp(qa, w)
-          .toArray(this.lq, k.j * 4);
-      });
+          .toArray(this.lq, j * 4);
+      }
       this.refk(F.h, -1);
     }
   }
@@ -2555,35 +2807,119 @@ export class Rig {
         .normalize();
     }
   }
+  private ways = [new Glide(), new Glide()];
+  /** That hand has got where it was going. */
+  there(i: number) {
+    return !this.ways[i].on;
+  }
+  private way = [palm(), palm()];
+  /** A hand that finds its own way: until glided() its place on that way stands for its target. The target is given back. */
+  private glides(i: number, dt: number) {
+    const o = this.palms[i],
+      G = this.ways[i],
+      F = o.on !== undefined || G.busy ? this.frameOf(i) : null;
+    if (!F) return null;
+    /* whoever sets no `on` takes the hand over from where it is */ const on = o.on !== undefined ? o.on : o.w > 0.5 ? '' : null;
+    if (on === null) G.step(null, this.palm(i, tC), tQ.fromArray(this.mq, F.h * 4), 0, dt);
+    else {
+      tN.copy(o.n).addScaledVector(o.f, -o.n.dot(o.f)).normalize();
+      tQ.setFromRotationMatrix(tM.makeBasis(o.f, tN, tC.copy(o.f).cross(tN))).multiply(F.inv);
+      G.step(on, o.p, tQ, o.grip, dt);
+    }
+    G.round(this.local(i ? 'R_UpperArm' : 'L_UpperArm', sC), sB.set(i ? -0.5 : 0.5, -0.2, 0.84), 0.34 * this.bs);
+    const P = this.way[i];
+    P.p.copy(G.p);
+    P.turn = G.turn;
+    P.f.copy(o.f);
+    P.grip = G.grip;
+    P.hold = G.held;
+    P.body = o.body;
+    P.elbow = o.elbow;
+    P.w = P.dir = on !== null || G.on ? 1 : 0;
+    this.palms[i] = P;
+    return o;
+  }
+  private glided(i: number, o: Palm | null, dt: number) {
+    if (o) {
+      o.miss = this.palms[i].miss;
+      this.palms[i] = o;
+    } else if (this.steps) {
+      const F = this.frameOf(i);
+      if (F) this.ways[i].saw(this.palm(i, tC), tQ.fromArray(this.mq, F.h * 4), this.palms[i].w, this.palms[i].grip, dt);
+    } else this.ways[i].forget();
+  }
   /** Puts a palm on its target, turns it and curls the fingers. */
+  private want = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  private has = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  private goes = [0, 1].map(() => [new THREE.Vector3(), new THREE.Vector3()]);
+  /** His chest and shoulder go along with a hand on its way: by what belongs to the new place more than to where the hand is in the pose. */
+  private along(i: number) {
+    const F = this.frameOf(i),
+      o = this.palms[i],
+      { mp, key } = this;
+    if (!F || key.Pelvis < 0) return;
+    const w = (o.hold ?? o.w) * o.body!,
+      size = this.bs * this.tall,
+      s = i ? -1 : 1,
+      hip = key.Pelvis * 3;
+    sA.fromArray(mp, F.h * 3);
+    sB.copy(o.p).addScaledVector(o.f, -0.08 * size);
+    const has = reaching(sA.sub(tN.fromArray(mp, hip)).divideScalar(size), s, this.has),
+      want = reaching(sB.sub(tN).divideScalar(size), s, this.want);
+    /* a body has weight: it follows the hand a little later */ const soon = 1 - Math.exp(-16 * this.lapse),
+      goes = this.goes[i];
+    for (const k of [0, 1]) want[k].copy(goes[k].lerp(want[k].sub(has[k]), soon)).multiplyScalar(w);
+    const by = want[0].length();
+    if (by > 1e-4) {
+      tR.setFromAxisAngle(tN.copy(want[0]).divideScalar(by), by / 2);
+      this.turn('Spine1', tR);
+      this.turn('Spine2', tR);
+      /* his eyes stay on what he looks at */ this.turn('Neck', tR.invert());
+    }
+    if (this.clav[i] === -2) this.clav[i] = this.def.bones.findIndex((b) => b.name.endsWith(i ? 'R_Clavicle' : 'L_Clavicle'));
+    const c = this.clav[i];
+    const up = want[1].length();
+    if (c >= 0 && up > 1e-4) {
+      qa.fromArray(this.mq, c * 4)
+        .premultiply(tR.setFromAxisAngle(want[1].divideScalar(up), up))
+        .normalize()
+        .toArray(this.mq, c * 4);
+      this.refk(c, -1, F.h);
+    }
+    o.elbow ??= want[2];
+  }
   private touch(i: number) {
     const F = this.frameOf(i),
       o = this.palms[i];
     if (!F) return;
-    this.collar(i, o.p, o.w);
+    const held = o.hold ?? o.w;
+    this.collar(i, o.p, held * (1 - (o.body ?? 0)));
     const { mq, mp, lq } = this,
       s = i ? 'R' : 'L',
       q = tQ.fromArray(mq, F.h * 4);
     if (o.dir > 0.01) {
-      tN.copy(o.n).addScaledVector(o.f, -o.n.dot(o.f)).normalize();
-      tR.setFromRotationMatrix(tM.makeBasis(o.f, tN, tC.copy(o.f).cross(tN))).multiply(F.inv);
+      if (o.turn) tR.copy(o.turn);
+      else {
+        tN.copy(o.n).addScaledVector(o.f, -o.n.dot(o.f)).normalize();
+        tR.setFromRotationMatrix(tM.makeBasis(o.f, tN, tC.copy(o.f).cross(tN))).multiply(F.inv);
+      }
       q.slerp(tR, o.dir * o.w).toArray(mq, F.h * 4);
     }
     const first = o.index ?? o.grip;
     if (F.grip !== o.grip || F.index !== first) {
       F.grip = o.grip;
       F.index = first;
-      F.joints.forEach((k, n) => k.to.setFromAxisAngle(k.ax, 0.12 + (n < 3 ? first : o.grip) * 1.05).multiply(k.bind));
+      for (const { k, t, bind, to } of F.joints) finger(to.copy(bind), k, t, k === 1 ? first : o.grip, i ? -1 : 1);
     }
     for (const k of F.joints)
-      if (o.w > 0.999) k.to.toArray(lq, k.j * 4);
+      if (held > 0.999) k.to.toArray(lq, k.j * 4);
       else
         qb.fromArray(lq, k.j * 4)
-          .slerp(k.to, o.w)
+          .slerp(k.to, held)
           .toArray(lq, k.j * 4);
     // A hand close to the belly: the elbow goes out to the side, not into the ribs.
     const ua = this.key[`${s}_UpperArm`],
-      near = Math.max(0, Math.min(1, (0.5 - tC.fromArray(mp, ua * 3).distanceTo(o.p)) / 0.2)) * o.w;
+      near = Math.max(0, Math.min(1, (0.5 - tC.fromArray(mp, ua * 3).distanceTo(o.p)) / 0.2)) * held;
     if (near > 0.01 && !o.elbow) {
       qc.setFromAxisAngle(Z, (i ? -0.85 : 0.85) * near);
       qa.fromArray(mq, ua * 4)
@@ -2601,15 +2937,15 @@ export class Rig {
       sT[0].fromArray(mp, F.h * 3).lerp(tN, o.w),
       false,
       i ? -1 : 1,
-      o.elbow && o.w > 0.02
+      o.elbow && held > 0.02
         ? tC
             .copy(sB.fromArray(mp, this.key[`${s}_Forearm`] * 3))
             .sub(sA.fromArray(mp, ua * 3))
             .normalize()
-            .lerp(o.elbow, o.w)
+            .lerp(o.elbow, held)
         : null,
     );
-    this.wring(i, F.h, o.w);
+    this.wring(i, F.h, held);
     this.refk(F.h, -1);
     o.miss = tC
       .copy(F.palm)
@@ -2732,7 +3068,8 @@ export class Rig {
   private matrices(d: MeshDef, O: Float32Array, o = 0) {
     const { mp, mq, girth: g, bs } = this,
       J = d.joints,
-      I = (d.flat ??= Float32Array.from(d.inv.flatMap((m) => m.elements.filter((_, i) => i % 4 < 3))));
+      I = (d.flat ??= Float32Array.from(d.inv.flatMap((m) => m.elements.filter((_, i) => i % 4 < 3)))),
+      Q = (d.spun ??= Float32Array.from(d.inv.flatMap(turnIn)));
     for (let j = 0, i = 0; j < J.length; j++, i += 12, o += 16) {
       const b = J[j] * 3,
         q = J[j] * 4,
@@ -2765,6 +3102,16 @@ export class Rig {
       O[o + 13] += mp[b + 1];
       O[o + 14] += mp[b + 2];
       O[o + 15] = 1;
+      /* the turn of this bone since the bind pose, in the free fourth numbers: see TURN in frames.ts */
+      const u = j * 4,
+        h = Q[u],
+        k = Q[u + 1],
+        f = Q[u + 2],
+        v = Q[u + 3],
+        p = w * v - x * h - y * k - z * f < 0 ? -1 : 1;
+      O[o + 3] = p * (w * h + x * v + y * f - z * k);
+      O[o + 7] = p * (w * k - x * f + y * v + z * h);
+      O[o + 11] = p * (w * f + x * k - y * h + z * v);
     }
   }
   /** World position of a bone. */
@@ -2781,6 +3128,24 @@ export class Rig {
   local(k: KeyBone, out: THREE.Vector3) {
     const i = this.key[k];
     return i < 0 ? out.set(0, 1, 0) : out.fromArray(this.mp, i * 3);
+  }
+  private pins = 0;
+  private pinAt = new THREE.Vector3();
+  private own3 = new THREE.Vector3();
+  /** For whoever sets his body down by the hips, in a car or a saddle: where the pose has them. In the next picture they are exactly there, however fast the pose moves them meanwhile. */
+  hips(out: THREE.Vector3) {
+    if (!this.pins) this.local('Pelvis', this.own3);
+    this.pins = 1;
+    return out.copy(this.pinAt.copy(this.own3));
+  }
+  /** They are where somebody put them: that is no jump, though his root goes another way. */ get placed() {
+    return this.pins > 0;
+  }
+  /** The same place in the world. */
+  hipsAt(out: THREE.Vector3) {
+    if (this.pins === 1) out.copy(this.pinAt);
+    else this.local('Pelvis', out);
+    return out.multiply(this.root.scale).applyQuaternion(this.root.quaternion).add(this.root.position);
   }
   /** Puts an object that is a child of the root between the hands. */
   hold(o: THREE.Object3D, dy = 0, dz = 0) {

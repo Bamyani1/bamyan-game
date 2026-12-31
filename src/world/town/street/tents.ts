@@ -1,0 +1,55 @@
+/** Draws the stalls of tents_plan.ts: umbrellas and tarpaulins over tables. */
+import type { Misc } from '../layout';
+import { hex, L, pick, rng, type MB, type RGB } from '../mb';
+import { bulb } from '../shop';
+import { parasol } from './draw';
+import { SHEETS } from './sarai';
+import { counterful } from './sarai_ware';
+/** Mostly red as seen from above, some orange, white and blue. */ const TOPS: RGB[] = [0xb8382f, 0xa93232, 0xc4473a, 0xd06a34, 0xdcd8cc, 0x35609a, 0xd9d4c4].map(hex),
+  GOODS = ['cloth', 'socks', 'house', 'yarn', 'hats', 'cosmetics', 'trims', 'socks'];
+/** x runs along the lane; buyers come from both sides. */
+export function tent(m: MB, o: Misc, lod: number) {
+  const r = rng((o.s * 7.7 + 0.13) % 1),
+    top = pick(r, TOPS),
+    flat = r() < 0.3,
+    c = pick(r, SHEETS);
+  m.yawFrame(o.x, o.y, o.z, o.yaw);
+  m.cast = 2;
+  if (flat) {
+    /* a tarpaulin on four poles, lower at the back */ const a = 1.5,
+      b = 1.15,
+      h = (x: number, z: number) => 2.35 + z * 0.12 + 0.05 * x;
+    m.mat(L.WOOD, [206, 190, 166]);
+    for (const x of [-a, a]) for (const z of [-b, b]) m.rod(x, 0, z, x, h(x, z) + 0.05, z, 0.028, lod ? 3 : 5);
+    const n = lod ? 1 : 4,
+      sag = (i: number, j: number) => (lod ? 0 : -0.16 * (1 - (2 * i - 1) ** 2) * (1 - (2 * j - 1) ** 2));
+    for (let i = 0; i < n; i++)
+      for (let j = 0; j < n; j++) {
+        const P = [[i, j + 1], [i + 1, j + 1], [i + 1, j], [i, j]].map(([s, t]) => {
+          const x = -a - 0.15 + ((2 * a + 0.3) * s) / n,
+            z = -b - 0.15 + ((2 * b + 0.3) * t) / n;
+          return [x, h(x, z) + sag(s / n, t / n), z] as const;
+        });
+        m.mat(L.CLOTH, top).tq(...P[0], ...P[1], ...P[2], ...P[3]);
+        m.mat(L.CLOTH, top, 0.6).tq(P[1][0], P[1][1] - 0.012, P[1][2], P[0][0], P[0][1] - 0.012, P[0][2], P[3][0], P[3][1] - 0.012, P[3][2], P[2][0], P[2][1] - 0.012, P[2][2]);
+      }
+  } else parasol(m, (r() - 0.5) * 0.5, 0.36, 0, 1.45 + r() * 0.3, top, r() < 0.65 ? top : hex(0xe2ded2), (r() - 0.5) * 0.1, lod);
+  // a table with a cloth down to the ground, goods on it and cartons beneath
+  const w = 0.92,
+    d = 0.42,
+    y = 0.82;
+  m.cast = lod ? 0 : 1;
+  m.mat(L.CLOTH, c, 0.85).box(-w, 0.08, -d, w, y, d, 1 | 2 | 16 | 32);
+  m.mat(L.PLANKS, [186, 164, 134]).box(-w - 0.03, y - 0.02, -d - 0.03, w + 0.03, y + 0.01, d + 0.03, 4);
+  if (lod) return;
+  const g = pick(r, GOODS);
+  for (const s of [0, 1]) {
+    m.push();
+    if (s) m.ry(Math.PI);
+    m.move(0, 0, d + 0.02);
+    counterful(m, g, -w + 0.04, w - 0.04, y + 0.012, 0.42, r);
+    m.pop();
+  }
+  m.mat(L.BOXES, [220, 200, 170]).ubox(w + 0.06, 0, -0.3, w + 0.44, 0.34, 0.1, 63);
+  if (r() < 0.6) bulb(m, 0.2, 1.75, 0.05, 0.4);
+}

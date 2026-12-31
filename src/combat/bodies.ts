@@ -186,7 +186,7 @@ export class Bodies {
   private person(p: Person, from: V3 | null, v: number, good: boolean): Limp | null {
     let b = this.blow;
     const r = p.rig;
-    if (!r || p.ride || p.aboard || p.model === 'boy' || (!b && from && !p.foe)) return null;
+    if (!r || p.ride || p.aboard || p.child || (!b && from && !p.foe)) return null;
     if (p.limp instanceof Down && p.limp.fall.stage < 2) {
       p.limp.dead ||= good;
       p.limp.fall.again(b ?? {}, good);

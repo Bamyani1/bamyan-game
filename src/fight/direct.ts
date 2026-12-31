@@ -95,8 +95,8 @@ export class Direct {
     g.on('player:punch', (e) => {
       const s = this.struck;
       if (!e.hit || !s || s.t !== g.time) return;
-      const a = (P as unknown as { atk?: { heavy?: boolean; clip?: string } | null }).atk,
-        hard = s.down || !!a?.heavy || a?.clip === 'kick';
+      const a = (P as unknown as { atk?: { heavy?: boolean; side?: number } | null }).atk,
+        hard = s.down || !!a?.heavy || (!!a && !a.side);
       this.feel(s.blocked ? 'guarded' : hard ? 'hard' : 'blow', fwd(_a));
       if (hard && !s.blocked) this.dust(s.pos, 0.7);
     });
@@ -151,7 +151,7 @@ export class Direct {
     const g = this.g,
       w = this.war;
     if (!w) return;
-    const s = g.world.surfaceAt(at.x, at.z),
+    const s = g.world.surfaceAt(at.x, at.z, at.y),
       k = power * (s === 'dirt' || s === 'gravel' ? 1 : s === 'grass' ? 0.6 : s === 'water' || s === 'wood' ? 0 : 0.4) * (g.world.roomSound?.kind ? 0.5 : 1);
     if (k < 0.2) return;
     if (g.sky.lie > 0.45 && !g.world.roomSound?.kind) {

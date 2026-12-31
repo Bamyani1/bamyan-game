@@ -1,6 +1,8 @@
 import type { Fighter, Sign, Soldier, Stage } from './stage';
-import { V, flat } from './stage';
+import { RULES, V, flat } from './stage';
 import { clamp } from './ground';
+import { MOST, ways } from '../kinds';
+import type { Blow } from '../types';
 
 /** Chance of a hit by distance, after Uncharted 2: sure at arm's length, one in three at 20 m, nearly none at 60. */
 const FAR: [number, number][] = [
@@ -136,6 +138,11 @@ export class Fair {
     this.ended++;
     return health;
   }
+  /** What a blow of theirs takes from the player. */ takes(b: Blow) {
+    const { harm } = this.w.rules,
+      w = ways(b.by as Soldier | null).wound;
+    return w ? Math.min(MOST, (w * harm) / RULES.harm) : b.damage * harm;
+  }
   /** In the player's picture? */
   shown(s: Soldier) {
     const c = this.w.camera();
@@ -148,8 +155,12 @@ export class Fair {
   private covered(s: Soldier, f: Fighter) {
     return this.w.wall(s.eyes(a), b.copy(f.position).setY(f.position.y + 0.45));
   }
-  /** The next shot of this man: 0 lets it fly true, otherwise so many metres beside him. */
-  shot(s: Soldier, f: Fighter) {
+  /** × chance of a hit: a man in the dark, and one who stands before the low sun. */
+  private sharp(s: Soldier, f: Fighter) {
+    return (0.5 + 0.5 * clamp(f.lit, 0, 1)) * (1 - 0.5 * this.w.air.glare(s, f.position));
+  }
+  /** The next shot of this man: 0 lets it fly true, otherwise so many metres beside him. `sure`: his own chance, instead of the one by distance; `free`: × it as long as nothing hides the other one's legs. */
+  shot(s: Soldier, f: Fighter, sure?: number, free = 1) {
     const w = this.w,
       b = this.state(f),
       now = w.time(),
@@ -161,7 +172,7 @@ export class Fair {
         this.rate > w.rules.mates * 0.19 ||
         now - this.oursT < 0.25 ||
         this.beaten(s, f) ||
-        w.random() > (0.7 + 0.8 * s.skill) * (0.35 + byDistance(d)) * w.rules.mates
+        w.random() > (0.7 + 0.8 * s.skill) * (0.35 + byDistance(d)) * w.rules.mates * this.sharp(s, f)
       ) {
         this.count(false);
         return beside();
@@ -176,13 +187,14 @@ export class Fair {
     if (me && this.warned < 0) this.warned = 0;
     if ((me && this.warns) || b.shots <= 1 || now - b.hitT < (me ? w.rules.gap : 4.5) * (f.crouching ? 1.4 : 1) * (shown ? 1 : 1.8)) return beside();
     const p =
-      byDistance(d) *
+      (sure ?? byDistance(d)) *
+      (free > 1 && !this.covered(s, f) ? free : 1) *
       clamp((b.open - 0.35) / 3.2, 0, 1) *
       (v > 4.4 ? 0.5 : v > 2.2 ? 0.65 : v > 0.5 ? 0.85 : 1) *
       (f.crouching ? (me ? w.rules.low : 0.75) : 1) *
       (me && w.rules.cover < 1 && this.covered(s, f) ? w.rules.cover : 1) *
       (shown ? 1 : 0.35) *
-      (0.5 + 0.5 * clamp(f.lit, 0, 1)) *
+      this.sharp(s, f) *
       (0.6 + 0.8 * s.skill) *
       w.rules.hit;
     if (w.random() > p) return beside();

@@ -1,4 +1,6 @@
-import type { Library } from '../actors/rig';
+import * as THREE from 'three';
+import { finger, type Library } from '../actors/rig';
+import type { BoneDef } from '../actors/look/library';
 import type { Game } from '../core/types';
 import { get } from '../core/get';
 /** One recorded movement of a fight (tools/characters/blows.py); its clip has the same name. All begin and end in the first frame of `b_ready`. */
@@ -50,7 +52,7 @@ interface Table {
 let got: Promise<{ j: Table; d: Int16Array } | null> | null = null;
 const has = new WeakSet<Library>();
 /** Puts the recorded blows into this library, once. Without the files nothing changes. */
-export async function blows(g: Game, lib: Library): Promise<void> {
+export async function blows(g: Game, lib: Library, bones: BoneDef[]): Promise<void> {
   if (has.has(lib)) return;
   has.add(lib);
   const at = g.assets.base + 'characters/blows';
@@ -58,30 +60,20 @@ export async function blows(g: Game, lib: Library): Promise<void> {
     .then(([j, b]) => (j && b ? { j: j as Table, d: new Int16Array(b) } : null))
     .catch(() => null);
   const s = await got;
-  if (s) read(lib, s.j, s.d);
+  if (s) read(lib, s.j, s.d, bones);
 }
-/** His shut fists: the frame of the old punch with the most bent fingers. */
-function shut(lib: Library, idle: Float32Array, fing: boolean[]) {
-  const c = lib.get('punch_l'),
-    B = lib.names.length;
-  let best = 0,
-    at = 0;
-  for (let f = 0; f < c.n; f++) {
-    let s = 0;
-    for (let b = 0; b < B; b++)
-      if (fing[b]) {
-        const o = (f * B + b) * 4,
-          k = b * 4;
-        s += 1 - Math.abs(c.q[o] * idle[k] + c.q[o + 1] * idle[k + 1] + c.q[o + 2] * idle[k + 2] + c.q[o + 3] * idle[k + 3]);
-      }
-    if (s > best) {
-      best = s;
-      at = f;
-    }
-  }
-  return c.q.subarray(at * B * 4, (at + 1) * B * 4);
+/** His shut fists. The recordings have none, and those of the old punch went through the back of the hand. */
+function shut(lib: Library, bones: BoneDef[], idle: Float32Array) {
+  const o = idle.slice(),
+    q = new THREE.Quaternion();
+  lib.names.forEach((n, i) => {
+    const [, s, k, t] = /([LR])_Finger(\d)(\d?)$/.exec(n) ?? [],
+      b = s && bones.find((x) => x.name === n);
+    if (b) finger(q.copy(b.quat), +k, +t, 0.95, s === 'L' ? 1 : -1).toArray(o, i * 4);
+  });
+  return o;
 }
-function read(lib: Library, j: Table, D: Int16Array) {
+function read(lib: Library, j: Table, D: Int16Array, bones: BoneDef[]) {
   const m = D[1],
     B = lib.names.length,
     bare = (x: string) => x.replace(/^Bip01[_ ]/, ''),
@@ -89,7 +81,7 @@ function read(lib: Library, j: Table, D: Int16Array) {
   if (m !== j.bones.length || to.includes(-1)) return;
   const idle = lib.get('idle').q.subarray(0, B * 4),
     fing = lib.names.map((n) => /Finger/.test(n)),
-    fist = shut(lib, idle, fing),
+    fist = shut(lib, bones, idle),
     row = m * 4 + 3;
   for (const c of j.clips) {
     const n = c.n,

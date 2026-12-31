@@ -450,6 +450,7 @@ export function create(g: Game): System {
     }
     api.enter(c);
     if (H.board) lock = g.time + H.board.dur;
+    else if (saddle(c)) lock = g.time + 1.1;
     q.step = 'shut';
     q.t = 0;
   }
@@ -597,7 +598,7 @@ export function create(g: Game): System {
     },
     route: (a, b) =>
       x.roads
-        ? x.roads.route(a.x, a.z, b.x, b.z)
+        ? (x.roads.route(a.x, a.z, b.x, b.z, a.y, b.y) as [number, number][])
         : [
             [a.x, a.z],
             [b.x, b.z],
@@ -696,14 +697,30 @@ export function create(g: Game): System {
     );
   }
   // ---- people in the way
+  /** A child, or somebody on holy ground, who can't get out of the way: the car stops before him, whoever drives. */
+  function halt(c: Car, n: Npc) {
+    w.subVectors(n.position, c.position);
+    const V = Math.abs(c.speed),
+      gap = w.dot(c.fwd) * Math.sign(c.speed) - c.model.hl - 0.7,
+      most = Math.sqrt(24 * Math.max(0, gap));
+    if (V <= most || gap < -c.model.hl || Math.abs(w.dot(c.left)) > c.model.hw + 0.4 || Math.abs(w.y) > 2.2 || !n.penned?.(c)) return;
+    const l = c.body.linvel(),
+      k = most / V;
+    c.body.setLinvel({ x: l.x * k, y: l.y, z: l.z * k }, true);
+  }
   function people() {
     for (const c of list) {
       const V = Math.abs(c.speed);
-      if (V < 2.4) continue;
+      if (V < 0.3) continue;
       const isMe = c === x.player;
       if (!isMe && c.camD > 150) continue;
       for (const n of g.npcs.list) {
         if (n.down || n.seated) continue;
+        if (n.kept) {
+          halt(c, n);
+          continue;
+        }
+        if (V < 2.4) continue;
         const p = n.position;
         if (Math.abs(p.x - c.position.x) > 6 || Math.abs(p.z - c.position.z) > 6) continue;
         if (boxDist(c, p) > 0.32 || (hitAt.get(n) ?? -9) > g.time - 1.2) continue;
@@ -781,7 +798,7 @@ export function create(g: Game): System {
     const I = g.input,
       C = c.ctl,
       B = hero().board;
-    if (g.player.state === 'scripted' || g.ui.blocking === true || (B && B.t < B.dur * 0.85) /* first both legs in */) {
+    if (g.player.state === 'scripted' || g.ui.blocking === true || (B && B.t < B.dur * 0.85) /* first both legs in */ || hero().mounting) {
       C.gas = 0;
       C.steer = 0;
       C.brake = 0.6;

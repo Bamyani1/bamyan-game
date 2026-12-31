@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { beside, holy } from '../city/holy';
 import type { Person } from '../actors/person';
 import type { Rig } from '../actors/rig';
 import { G, SOLID } from '../core/physics';
@@ -7,12 +8,15 @@ import { next } from '../core/next';
 import { Held } from './arm';
 import { PACE } from './view/link';
 import { bodies } from './bodies';
+import { elements } from './elements';
 import { meet } from './body';
 import { GUNS } from './guns';
 import { combat, type War } from './index';
+import { ways, type Kind } from './kinds';
 import { level } from './levels';
 import { minds, type Join } from './mind';
 import { gunModel } from './models';
+import { SIGNALS, isSignal, signal, type Signal } from './signal';
 import { FRAG, LETS, THROW, cast, swing } from './throw';
 import type { Blow, Cry, Fighter, Gun, Hit, Landed, Leash, Side, Soldier, SoldierSpec, Struck } from './types';
 /** A man with a gun, on either side: he walks, crouches, leans out, aims, shoots, loads, throws, is hit and falls. What he wants to do comes from mind/, or from whoever leads him. */
@@ -40,12 +44,17 @@ type P2 = { x: number; z: number };
 export class Man implements Soldier {
   readonly id: string;
   side: Side;
+  readonly kind?: Kind;
+  glint = 0;
   readonly gun: Gun;
   rounds: number;
   spare: number;
   grenades: number;
   busy = false;
-  lit = 1;
+  /** 0..1: the light he carries himself: a lamp on his chest */ lamp = 0;
+  get lit(): number {
+    return elements(this.war.g).lit(this, this.lamp);
+  }
   safe = 0;
   readonly velocity = V();
   /** A bullet close by: he ducks. Told on to his mind by mind/index.ts. */ near: Fighter['near'] = (p, gap) => {
@@ -87,6 +96,8 @@ export class Man implements Soldier {
   private loadAt = 0;
   private toss: { at: V3; t: number; gone: boolean } | null = null;
   private egg: THREE.Mesh | null = null;
+  /** the arm sign to his last call, and how much of it one sees, 0..1 */ private sig: { c: Signal; t: number; to: P2 } | null = null;
+  private sigK = 0;
   private rested = false;
   private lies = false;
   /** he has given up: seconds since then, the way he goes, and the hands beside his head 0..1 */ private tame: {
@@ -113,6 +124,7 @@ export class Man implements Soldier {
       g = war.g;
     this.id = s.id ?? n.id;
     this.side = s.side;
+    this.kind = s.kind;
     this.gun = GUNS[s.gun];
     this.rounds = this.gun.mag;
     this.spare = s.spare ?? this.gun.spare;
@@ -345,6 +357,7 @@ export class Man implements Soldier {
   private quit() {
     this.up = null;
     this.toss = null;
+    this.sig = null;
     this.bare();
     if (this.loadT > 0) {
       this.loadT = 0;
@@ -357,7 +370,9 @@ export class Man implements Soldier {
     this.spot = null;
     this.stop = o.stop ?? 0.25;
     this.facing = o.facing?.clone() ?? null;
-    this.pace = this.crouch ? LOW : (this.facing ? SIDE : o.run ? (next.can && !next.on ? RUN : PACE.foe) : WALK) * (this.gun.weight > 7 ? 0.84 : 1);
+    this.pace = this.crouch
+      ? LOW
+      : (this.facing ? SIDE : o.run ? (next.can && !next.on ? RUN : PACE.foe) * (ways(this).pace ?? 1) : WALK) * (this.gun.weight > 7 ? 0.84 : 1);
     return new Promise<boolean>((f) => {
       this.done = f;
       if (!way.length) this.end(true);
@@ -507,10 +522,12 @@ export class Man implements Soldier {
     this.grenades--;
     this.up = null;
     this.toss = { at: at.clone(), t: 0, gone: false };
-    if (this.person.camD < 60) {
-      this.egg = this.war.frags.take(this.person.root);
-      this.egg.visible = false;
-    }
+    this.arm();
+  }
+  /** One in his hand. */ private arm() {
+    if (this.egg || this.person.camD > 60) return;
+    this.egg = this.war.frags.take(this.person.root);
+    this.egg.visible = false;
   }
   /** No grenade in his hand any more. */ private bare() {
     this.war.frags.back(this.egg);
@@ -519,6 +536,24 @@ export class Man implements Soldier {
   cry(w: Cry) {
     this.war.g.emit('combat:cry', { by: this, cry: w });
     this.onCry?.(w, this);
+  }
+  sign(c: string, to?: V3) {
+    if (!isSignal(c) || !this.alive || this.resting) return;
+    if (c !== 'grenade') {
+      if (this.toss || this.sig?.c === 'grenade') return;
+    } else if (this.grenades > 0) this.arm();
+    this.sig = { c, t: 0, to: { x: to?.x ?? this.position.x + sin(this.yaw), z: to?.z ?? this.position.z + cos(this.yaw) } };
+  }
+  /** Both hands are needed for the gun, or the sign is over. */
+  private signs(dt: number) {
+    const s = this.sig;
+    if (!s) return;
+    s.t += dt;
+    const on = s.t < SIGNALS[s.c] && !this.up && this.loadT <= 0 && !this.toss && !this.resting;
+    this.sigK = clamp(this.sigK + (on ? dt : -dt) / 0.17, 0, 1);
+    if (on || this.sigK > 0) return;
+    this.sig = null;
+    if (!this.toss) this.bare();
   }
   remove() {
     if (this.over) return;
@@ -580,9 +615,11 @@ export class Man implements Soldier {
     }
     if (this.lies) return;
     if (this.tame) return this.giving(dt);
+    this.signs(dt);
     this.cool -= dt;
     const up = !!this.up && !this.resting && this.loadT <= 0 && !this.toss;
     this.k = clamp(this.k + (up ? dt : -dt * 1.2) / (q.aim.time * 1.25), 0, 1);
+    /* here and not with his body, which far away moves only every few frames */ if (this.glint && up && this.put && this.held?.o.visible) this.war.fx.glint(this.held.mark('glass', a), b.subVectors(this.up!, a).normalize(), this.glint);
     if (this.loadT > 0) {
       const was = this.loadT;
       this.loadT -= dt;
@@ -715,6 +752,14 @@ export class Man implements Soldier {
       this.late = 0;
       this.put = true;
     }
+    if (this.sig && this.sigK) {
+      const x = this.sig.to.x - n.position.x,
+        z = this.sig.to.z - n.position.z,
+        l = hypot(x, z) || 1,
+        s = sin(n.yaw),
+        k = cos(n.yaw);
+      signal(r, this.sig.c, this.sig.t, soft(this.sigK), { x: (x * k - z * s) / l, z: (x * s + z * k) / l }, this.toss ? null : this.egg);
+    }
     if (this.toss) swing(r, this.toss.t / THROW, this.egg);
     if (this.grip) {
       const k = soft(clamp(1 - this.regain / 0.4, 0, 1));
@@ -744,6 +789,10 @@ export class Man implements Soldier {
 /** Gives this man a gun and a mind, and puts him into the fight. Only grown men; `remove()` undoes it all. */
 export function soldier(g: Game, person: Person, spec: SoldierSpec, /** his squad and his round */ join: Join = {}): Soldier {
   if (/^(boy|girl|woman|elder)/.test(person.model)) throw new Error(`${person.model} is no soldier`);
+  /* no enemy is placed on holy ground: he stands at its edge */ if (spec.side === 'them' && holy(g, person.position)) {
+    const q = beside(g, person.position);
+    person.position.set(q.x, g.world.floorAt(q.x, q.z), q.z);
+  }
   const w = combat(g),
     m = new Man(w, person, spec);
   w.men.add(m);

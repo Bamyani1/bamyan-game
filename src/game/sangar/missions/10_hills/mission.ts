@@ -11,7 +11,7 @@ import type { TaleMission } from '../../info';
 import { COUNT } from '../../words';
 import { GUN } from '../../keys';
 import { hhmm } from '../../pieces/clock';
-import { arm, beat, begin, chat, checkpoint, hero, keep, line, mate, together, W } from './base';
+import { arm, beat, begin, chat, checkpoint, hero, keep, line, mate, special, together, W } from './base';
 import { BOX, EAST, Hold, kit as holdKit, LAMP, ROAD, SOUTH, YURTS } from './hold';
 import { by, HILLS, IDS, on, sky, T, walk, type P2 } from './places';
 import { Plan } from './plan';
@@ -82,6 +82,7 @@ async function crew(m: Run, post: Post, third: boolean) {
   let was = '';
   const far = () => Math.hypot(m.g.player.position.x - post.h.gun[0], m.g.player.position.z - post.h.gun[1]) > 26;
   m.mark('goal', () => V(m.g, post.h.gun, 1.6), 'place', LABEL.gun);
+  m.near('men', () => post.left);
   await m.until(() => {
     const n = post.left,
       key = `${n}${post.alert}${far()}`;
@@ -154,15 +155,15 @@ async function strike(m: Run, i: number) {
   const awake = w.clock.state(id) === 'awake';
   post.crew(awake);
   w.team.fire = awake ? 'free' : 'hold';
-  m.tip = TIP.creep;
-  m.after(() => {
-    m.tip = null;
-  }, true);
+  special(
+    m,
+    () => post.men,
+    () => (post.alert ? TIP.fight : TIP.creep),
+  );
   post.onAlert = () => {
     w.team.fire = 'free';
     music(m, 'chase');
     if (!k.loud.includes(id)) k.loud.push(id);
-    m.tip = TIP.fight;
     if (!awake) chat(m, WAY.seen);
   };
   m.after(() => {
@@ -243,12 +244,13 @@ async function last(m: Run) {
   w.clock.on = true;
   late(m);
   M.set({ most: 2, hit: 0.95 }, m.tries);
-  m.tip = TIP.fight;
-  m.after(() => {
-    m.tip = null;
-  }, true);
+  special(
+    m,
+    () => post.men,
+    () => TIP.fight,
+  );
   music(m, awake ? 'chase' : 'tense');
-  post.crew(awake);
+  post.crew(awake, true);
   w.team.fire = awake ? 'free' : 'hold';
   const fight = () => {
     w.team.fire = 'free';
@@ -339,6 +341,7 @@ function manned(m: Run) {
 async function wave(m: Run, goal: (n: number) => readonly [readonly [string, string?], readonly [string, string?]], left: () => number) {
   let was = -1;
   share(m);
+  m.near('foes', left);
   m.stay(() => V(m.g, HILLS.yurt.gun), 34, [...GOAL.back[0]], { secs: 25, why: LOST.gun[0], tip: LOST.gun[1] });
   await m.until(() => {
     const n = left();
@@ -385,10 +388,11 @@ const ready = async (m: Run, side: number) => {
   manned(m);
   light(m);
   boxes(m);
-  m.tip = TIP.hold;
-  m.after(() => {
-    m.tip = null;
-  }, true);
+  special(
+    m,
+    () => h.men,
+    () => TIP.hold,
+  );
   minds(g).set({ most: 3, sight: 60, hunt: 60, hot: true }, m.tries);
   void g.ui.fade(0, 0.8);
 };

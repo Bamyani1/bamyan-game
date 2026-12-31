@@ -6,10 +6,12 @@ import type { Game, System, V3, Vehicle } from '../core/types';
 import { bodies } from './bodies';
 import { meet } from './body';
 import { Drops } from './drop';
+import { elements } from './elements';
 import { Frags, RADIUS } from './frag';
 import { Fx } from './fx';
 import { reach } from './guns';
 import { Sign } from './hud';
+import { holy } from '../city/holy';
 import { Me } from './hero';
 import { minds } from './mind';
 import { Told } from './news';
@@ -110,6 +112,7 @@ class War implements Combat {
       drift = s?.riding ? _drift.set(Math.sin(s.yaw), 0, Math.cos(s.yaw)).multiplyScalar(s.speed) : this.g.player.velocity;
     }
     this.fx.flash(at, dir, gun, by === this.me && !this.g.player.vehicle, drift);
+    if (by) elements(this.g).shot(by);
     this.g.emit('combat:shot', { by, at, gun: gun ?? null, loud: gun?.loud ?? 150 });
     for (const f of this.ears) f(at, gun?.loud ?? 150, by);
   }
@@ -118,7 +121,7 @@ class War implements Combat {
     let m = max,
       r = null;
     for (const n of this.g.npcs.list as unknown as Person[]) {
-      if (!n.hostile || n.down || n.foe || n.model === 'boy' || !n.rig) continue;
+      if (!n.hostile || n.down || n.foe || n.kept || !n.rig) continue;
       const h = meet(n.rig, n.position, o, d, m);
       if (h) {
         m = h.dist;
@@ -134,7 +137,7 @@ class War implements Combat {
       r = null;
     for (const f of k ? this.men : []) {
       const b = f.person.rig;
-      if (!f.alive || f.side === this.me.side || !b) continue;
+      if (!f.alive || f.side === this.me.side || !b || holy(this.g, f.position)) continue;
       const fat = Math.min(0.2, 0.03 + 0.006 * f.position.distanceTo(o)) * k,
         h = meet(b, f.position, o, d, near, fat);
       if (!h) continue;
@@ -160,7 +163,7 @@ class War implements Combat {
       fist: Person | null = null;
     for (const f of this.fighters.list) {
       if (f === s.by || !f.alive || (s.by && f.side === s.by.side)) continue;
-      const h = f.meet(o, d, far + 0.2);
+      const h = !holy(g, f.position) && f.meet(o, d, far + 0.2);
       if (h && h.dist < far + 0.2) {
         far = h.dist;
         who = f;
@@ -210,7 +213,7 @@ class War implements Combat {
       l.normal = w.normal.clone();
       l.stuff = stuffOf(g, w.collider, at, w.normal);
       const v = w.collider && (g.physics.owners.get(w.collider.handle) as unknown as Vehicle | undefined);
-      if (v && g.vehicles.list.includes(v)) {
+      if (v && g.vehicles.list.includes(v) && !holy(g, v.position)) {
         l.car = v;
         v.damage(q.damage / 3);
         l.struck = v.dead ? 'down' : 'hurt';
@@ -249,8 +252,9 @@ class War implements Combat {
     o?.position.copy(l.from);
     this.lobs.push({ ...l, p: l.from.clone(), vel: l.vel.clone(), t: 0, turns: 0, o });
   }
-  blast(at: V3, radius: number, damage: number, by: Fighter | null) {
+  /** On holy ground nothing bursts, and what bursts beside it does no harm in there. */ blast(at: V3, radius: number, damage: number, by: Fighter | null) {
     const g = this.g;
+    if (holy(g, at)) return;
     this.fx.burst(at, radius);
     g.audio.play(radius > 6 ? 'blast' : 'blast_small', { pos: at });
     g.emit('combat:blast', { by, at: at.clone(), radius });
@@ -260,7 +264,7 @@ class War implements Combat {
     const hurt = (p: V3, k: (n: number, d: V3) => void) => {
       _b.subVectors(p, at);
       const l = _b.length();
-      if (l > radius) return;
+      if (l > radius || holy(g, p)) return;
       _b.divideScalar(l || 1);
       _a.copy(at).addScaledVector(_b, -0.05);
       if (l > 0.6 && g.physics.raycast(_a, _b, l - 0.35, SOLID)) return;
@@ -270,7 +274,7 @@ class War implements Combat {
       if (f.alive) hurt(f.chest(V()), (n, d) => f.take({ at: f.chest(V()), dir: d, zone: 'chest', bone: 'Spine2', damage: n, power: 3.5 * (n / damage), by }));
     for (const v of [...g.vehicles.list]) if (!v.dead) hurt(v.position.clone().setY(v.position.y + 0.8), (n) => v.damage(n * 0.8));
     for (const p of [...g.npcs.list] as unknown as Person[])
-      if (p.hostile && !p.foe && !p.down && p.model !== 'boy')
+      if (p.hostile && !p.foe && !p.down && !p.kept)
         hurt(p.position.clone().setY(p.position.y + 1), (n, d) => bodies(g).by({ dir: d, power: 3.5 * (n / damage) }, () => p.struck(n, at, true)));
   }
   private step(n: Flying, dt: number) {
@@ -404,7 +408,7 @@ class War implements Combat {
     this.fighters.list.splice(1);
     this.me.safe = 0;
     this.me.saved = null;
-    this.me.light(null);
+    elements(this.g).clear();
     this.held = null;
     this.guns.clear();
     this.drops.clear();

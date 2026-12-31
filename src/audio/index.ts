@@ -3,6 +3,7 @@ import { stands } from '../core/later';
 import { next } from '../core/next';
 import type { AudioApi, Game, LoopHandle, Npc, System } from '../core/types';
 import { Action, partOne } from './action';
+import { here } from '../city';
 import { Ambience } from './ambience';
 import { Battle } from './battle';
 import { Chatter } from './chatter';
@@ -71,6 +72,7 @@ export function create(g: Game): System {
       if (name === 'horn' && o?.pos) return veh.horn(o.pos, o.vol ?? 1);
       if (name === 'door' && o?.pos && !veh.hasDoor(o.pos)) return;
       if (name === 'rooster' && p && amb.scared) return;
+      if (here.id === 'kabul' && /^(hoof|donkey|cow|horse|sheep|goat|hen|rooster|cat)$/.test(name)) return;
       m.play(name, o);
     },
     loop: (name, o) => (name === 'horn' && o?.pos ? veh.hold(o.pos, o.vol ?? 1) : m.loop(name, o)),
@@ -161,7 +163,9 @@ export function create(g: Game): System {
           ? 'snow'
           : amb.wet > 0.45 && amb.indoor < 0.3 && (surface === 'dirt' || surface === 'grass')
             ? 'mud'
-            : surface;
+            : surface === 'dirt' && amb.city?.paved(pos.x, pos.z)
+              ? 'asphalt'
+              : surface;
     if (player) under = ground;
     fresh.step({ pos, surface, run, player, gait, v }, ground);
   });
@@ -236,6 +240,8 @@ export function create(g: Game): System {
     action.reset();
   });
   let street = false;
+  music.behind = !here.core;
+  fresh.din = () => amb.city;
   g.on('game:start', () => {
     if (!street) {
       void streetVoices(g);

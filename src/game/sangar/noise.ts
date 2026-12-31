@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Pair } from '../../core/read';
 import type { Game, V3 } from '../../core/types';
 import { combat } from '../../combat';
+import { elements } from '../../combat/elements';
 import { steps } from '../../combat/mind/senses';
 import { TONES, type Glow } from './glow';
 /** Something loud to walk behind. It goes round and round in the same order, so that a patient ear can learn it. */
@@ -94,7 +95,8 @@ export class Source {
 /** How far Jan Mohsen can be heard, and what covers him. */
 export class Noise {
   sources: Source[] = [];
-  /** metres, as drawn */ ring = 0;
+  /** metres, as drawn: less in a strong wind */ ring = 0;
+  /** how far the wind carries the ring off */ private drift = V();
   private pulse = 0;
   private off: (() => void)[] = [];
   /** what covers him just now */ cover: Source | null = null;
@@ -125,9 +127,12 @@ export class Noise {
   update(dt: number) {
     for (const s of this.sources) s.update(dt);
     const P = this.g.player,
-      want = P.state === 'foot' ? steps(combat(this.g).fighters.player) : 0;
+      E = elements(this.g),
+      w = E.wind,
+      want = P.state === 'foot' ? steps(combat(this.g).fighters.player) * (1 - 0.5 * w) : 0;
     this.ring += (want - this.ring) * (1 - Math.exp(-(want > this.ring ? 9 : 5) * dt));
-    if (this.pulse > this.ring) this.ring = this.pulse;
+    this.ring = Math.max(this.ring, this.pulse * (1 - 0.5 * w));
+    this.drift.set(E.way.x, 0, E.way.y).multiplyScalar(this.ring * ((0.25 * w) / (1 - 0.5 * w)));
     this.pulse = Math.max(0, this.pulse - 26 * dt);
     if (this.ring < 0.05) this.ring = 0;
     this.cover = this.covers(P.position);
@@ -140,7 +145,7 @@ export class Noise {
   draw(l: Glow) {
     const P = this.g.player,
       r = this.ring;
-    if (r > 0.3 && P.state === 'foot') l.steps(P.position, r, this.cover ? TONES.safe : TONES.mine);
+    if (r > 0.3 && P.state === 'foot') l.steps(this.drift.add(P.position), r, this.cover ? TONES.safe : TONES.mine);
   }
   clear() {
     for (const f of this.off.splice(0)) f();

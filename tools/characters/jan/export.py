@@ -450,11 +450,12 @@ def seen(m, uv, alpha, skin, rays=155, points=8, tries=160):
 
 
 def through_ears(m, uv, skin):
-    """The locks of which a part comes out through the front of an ear: they go."""
+    """The locks of which a part comes out through the front of an ear: they end above it."""
     e, k = np.concatenate([m.F[:, [0, 1]], m.F[:, [1, 2]], m.F[:, [2, 0]]]), np.tile(np.arange(len(m.F)), 3); q = (np.abs(m.P[e[:, 0], 0]) > .066) & (uv[e[:, 0], 1] < .667); e, k = e[q], k[q]; a, d = m.P[e[:, 0]], m.P[e[:, 1]] - m.P[e[:, 0]]; far = np.linalg.norm(d, axis=1) + 1e-9
     q = scene(skin.P[skin.F]).run(a.astype(np.float32), (d / far[:, None]).astype(np.float32), query='INTERSECT', output=1); p = a + d * (q['tfar'] / far)[:, None]; x = np.abs(p[:, 0]); n = normals(skin.P, skin.F)[skin.F[np.maximum(q['primID'], 0), 0], 0] * np.sign(p[:, 0])
     out = k[(q['primID'] >= 0) & (q['tfar'] < far) & (x > .076) & (p[:, 1] > -.016) & (p[:, 1] < .0125) & (p[:, 2] > 1.60) & (p[:, 2] < 1.648) & (n > .1)]
-    lock = connected_components(coo_matrix((np.ones(len(m.F) * 2), (m.F[:, [0, 0]].ravel(), m.F[:, 1:].ravel())), shape=(len(m.P),) * 2), directed=False)[1][m.F[:, 0]]; return np.isin(lock, lock[out])
+    lock = connected_components(coo_matrix((np.ones(len(m.F) * 2), (m.F[:, [0, 0]].ravel(), m.F[:, 1:].ravel())), shape=(len(m.P),) * 2), directed=False)[1][m.F[:, 0]]
+    return np.isin(lock, lock[out]) & (m.P[m.F][..., 2].min(1) < 1.6475)
 
 
 def strips(f, D, low, look):

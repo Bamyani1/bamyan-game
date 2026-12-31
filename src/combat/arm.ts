@@ -159,6 +159,7 @@ export class Held {
   private magAway = [0, 0];
   private butt: THREE.Vector3;
   private sight: THREE.Vector3;
+  /** the front of its scope */ private lens: THREE.Vector3;
   private slope: number;
   private relief: number;
   /** the butt over the middle of the chest: so high that the sights come up to his eye, m */ private high = 0.125;
@@ -192,6 +193,8 @@ export class Held {
       front = F ? new THREE.Vector3(...F.tip) : at('front', 0, 0.12, 0.5);
     if (!glass && !F) sight.y += this.ways.lift ?? 0.003;
     this.sight = glass?.clone() ?? sight;
+    this.lens = this.sight.clone();
+    this.lens.z += 0.32;
     this.slope = glass ? 0 : Math.atan2(front.y - sight.y, front.z - sight.z);
     this.relief = glass ? 0.08 : F ? F.eye : this.short ? 0.46 : clamp(sight.z - (this.butt.z + 0.17), 0.15, 0.46);
     if (!own) this.high = clamp(HIGH - sight.y + this.butt.y, 0.11, 0.175);
@@ -199,6 +202,13 @@ export class Held {
       .set(0, Math.sin(this.slope), Math.cos(this.slope))
       .multiplyScalar(0.05 - this.relief)
       .add(this.sight);
+  }
+  /** m further from the eye when he aims at the ground: his arms stay as long as they are ahead, else his hands would be in his chest. `y` is how the view points down. */
+  private stretch(y: number) {
+    if (y >= 0) return 0;
+    const m = -0.2 * y - 0.08 * Math.sqrt(1 - y * y),
+      R = this.relief;
+    return m + Math.sqrt(m * m + R * R + 0.16 * R) - R;
   }
   /** Seconds from low to the shoulder. */ private get time() {
     return (this.gun.aim.time * (this.own ? 1 : 1.4)) / this.quick;
@@ -216,6 +226,16 @@ export class Held {
     this.act = { s, t: 0, dur, told: 0, full: false, shell: false, on };
     this.fills = kind !== 'work';
     this.cross = 1;
+  }
+  /** Seconds until the last sound before the rounds are in, the click he listens for; below 0 after it, NaN without one. */ get click() {
+    const A = this.act;
+    if (!A || !this.fills) return NaN;
+    let at = NaN;
+    for (const [t] of A.s.sounds ?? []) if (t <= (A.s.full ?? 1)) at = t;
+    return (at - A.t) * A.dur;
+  }
+  /** What is left of it goes so many times as fast. */ hurry(k: number) {
+    if (this.act) this.act.dur /= k;
   }
   /** Leaves off; hands go back by themselves. */ stop() {
     if (this.act) {
@@ -456,12 +476,13 @@ export class Held {
       /* seen from his own eyes: beside the middle, or the sights on the line of the view */
       side.crossVectors(UP, I.dir).normalize();
       up.crossVectors(I.dir, side);
-      const f = 1 - s;
+      const f = 1 - s,
+        far = this.short ? this.stretch(I.dir.y) : 0;
       ey.p
         .copy(I.p)
         .addScaledVector(side, this.short ? -0.085 : -0.1)
         .addScaledVector(up, (this.short ? -0.135 : -0.165) - run * 0.05 - this.w * 0.05)
-        .addScaledVector(I.dir, this.short ? 0.4 : 0.2);
+        .addScaledVector(I.dir, this.short ? 0.4 + far : 0.2);
       ey.p
         .addScaledVector(side, step * 0.006 * Math.min(1.4, this.pace * 0.4) * f)
         .addScaledVector(up, -Math.abs(step) * 0.007 * Math.min(1.4, this.pace * 0.4) * f);
@@ -482,7 +503,7 @@ export class Held {
       );
       if (s > 0.001) {
         facing(I.dir, 0, qa).multiply(qb.setFromAxisAngle(a.set(1, 0, 0), this.slope));
-        b.copy(I.p).addScaledVector(I.dir, this.relief).sub(c.copy(this.sight).applyQuaternion(qa));
+        b.copy(I.p).addScaledVector(I.dir, this.relief + far).sub(c.copy(this.sight).applyQuaternion(qa));
         ey.p.lerp(b, s);
         ey.q.slerp(qa, s);
         const j = 0.0016 * Math.min(1.5, this.pace * 0.45);
@@ -569,8 +590,9 @@ export class Held {
     r.aimPitch = clamp(-Math.asin(clamp(d.y, -1, 1)) * 0.32, -0.3, 0.3) * u;
   }
   /** Off his back or onto it, x 0..1: past his right shoulder, muzzle up, then down before him. */
-  private round(r: Rig, x: number) {
+  private round(r: Rig, t: number) {
     const { at, chest: C, tmp } = this,
+      /* a hand sets off and arrives softly */ x = soft(t),
       /* it turns later than it moves, or the barrel goes through his head */ y = x ** 1.6;
     this.worn!(r, tmp);
     tmp.matrix.decompose(tmp.position, tmp.quaternion, tmp.scale);
@@ -845,9 +867,9 @@ export class Held {
     r.twist = by - (free ? 0.12 : 0.3) * this.k;
   }
   /** A place on it in the world, after the body was moved. */
-  mark(n: 'muzzle' | 'eject', out: THREE.Vector3) {
+  mark(n: 'muzzle' | 'eject' | 'glass', out: THREE.Vector3) {
     this.o.updateWorldMatrix(true, false);
-    return out.copy(n === 'muzzle' ? this.mouth : this.eject).applyMatrix4(this.o.matrixWorld);
+    return out.copy(n === 'muzzle' ? this.mouth : n === 'eject' ? this.eject : this.lens).applyMatrix4(this.o.matrixWorld);
   }
   /** Some steps away the plain one does. */ far(on: boolean) {
     plain(this.m, on);
@@ -867,10 +889,44 @@ export class Held {
     sunk.delete(r);
   }
 }
-/** Out of his own eyes one sees his arms, not the inside of his head and waistcoat. The shadow stays whole. */
+const cuts = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>(),
+  whole = new WeakMap<THREE.Mesh, THREE.BufferGeometry>();
+/** The part of a form that hangs on these bones, or on all but these. */
+function cut(g: THREE.BufferGeometry, bones: string[], these: RegExp, but = false) {
+  let s = cuts.get(g);
+  if (s) return s;
+  const { skinIndex: j, skinWeight: w } = g.attributes,
+    x = g.index!,
+    its = bones.map((n) => these.test(n)),
+    on = (i: number) => [0, 1, 2, 3].reduce((a, c) => a + (its[j.getComponent(i, c)] ? w.getComponent(i, c) : 0), 0) > 0.5 !== but,
+    l: number[] = [];
+  for (let i = 0; i < x.count; i += 3) if (on(x.getX(i))) l.push(x.getX(i), x.getX(i + 1), x.getX(i + 2));
+  s = new THREE.BufferGeometry();
+  for (const [n, a] of Object.entries(g.attributes)) s.setAttribute(n, a);
+  s.setIndex(l);
+  cuts.set(g, s);
+  return s;
+}
+/** Out of his own eyes one sees his arms, legs and shoes, not the inside of his head and waistcoat. The shadow stays whole. */
 export function bare(r: Rig, on: boolean, hands = true) {
-  for (const m of [...r.full, ...r.low]) {
-    const n = (m.material as THREE.Material).name ?? '';
-    m.layers.mask = on && !(hands && /_body|^(jan|laila)_cloth/.test(n)) ? 0 : 1;
-  }
+  const { def } = r;
+  for (const [parts, defs] of [
+    [r.full, def.meshes],
+    [r.low, def.low],
+  ] as const)
+    parts.forEach((m, i) => {
+      const n = (m.material as THREE.Material).name ?? '',
+        gear = /^(jan|laila)_gear/.test(n),
+        part = on && hands && (gear || /^(jan|laila)_cloth/.test(n)),
+        was = whole.get(m);
+      m.layers.mask = on && !part && !(hands && /_body/.test(n)) ? 0 : 1;
+      if (part && !was) {
+        const names = defs[i].joints.map((j) => def.bones[j].name);
+        whole.set(m, m.geometry);
+        m.geometry = gear ? cut(m.geometry, names, /Foot|Toe|Calf/) : cut(m.geometry, names, /Head|Eye|Jaw|Lip|Brow|Cheek|Nose/, true);
+      } else if (!part && was) {
+        m.geometry = was;
+        whole.delete(m);
+      }
+    });
 }

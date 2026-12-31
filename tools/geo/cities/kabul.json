@@ -6,6 +6,8 @@
   "far_dem": ["N34_00_E068_00", "N34_00_E069_00"],
   "canopy": "123102032",
   "above": {"year": 2020, "colour": [3], "wide": ["03-15", "04-10", 25]},
+  "roofs": {"utm": "42N", "gain": [1.7, 1.7, 1.9], "order": [["newsat24"], ["newsat28", "newsat30"], ["newsat16"], ["newsat27"]], "move": {"newsat16": [0, -3], "newsat24": [4, 0], "newsat28": [-1, 0], "newsat30": [-1, -2], "newsat27": [8, -3]}},
+  "fields_below": 150,
   "widths": {"جاده میوند": 10.5},
   "main_rivers": {"4297048": 16}
 }

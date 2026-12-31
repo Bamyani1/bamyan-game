@@ -1,8 +1,10 @@
 import { rows, slabs, taller } from './avenue';
-import type { Surface } from '../core/types';
+import type { Surface, V3 } from '../core/types';
 import type { Harvest } from './sheaves';
 import { inflate, type ValleyJson } from './valley/format';
-import { lightHeight, readLight, type Light } from './valley/light';
+import { clearLight, clearList, digOf } from './valley/byhand';
+import { laid, planted, tarred } from './valley/yard';
+import { clearTrees, lightHeight, readLight, type Light } from './valley/light';
 import { End } from './end';
 import { Track } from './racetrack';
 import { join, joinLight, type AmirJson } from './amir/data';
@@ -11,9 +13,11 @@ import type { Wash } from './amir/wash';
 import { carveRavines } from './ravines';
 import { raise } from './range';
 import { bare } from './valley/format';
+import { Decks, type Spot } from './decks';
 import type { City } from '../city/types';
 import { mainRoads } from '../city';
 import { Live } from './live';
+import { Footprints } from './valley/footprints';
 import { get } from '../core/get';
 export interface Road {
   cls: string;
@@ -22,9 +26,15 @@ export interface Road {
   /** what it is made of, where the map says so */ s?: string;
   oneway: boolean;
   name: string;
+  /** in a city of tiles: the name as the map shows it */ en?: string;
   a: number;
   b: number;
   /** x,y,z triples every ~5 m */ p: number[];
+  /** width at its first point, from there to `w` within TAPER metres (world/strips.ts) */ wa?: number;
+  /** rows of parked cars on the left and on the right, metres inside `w` */ park?: [number, number];
+  /** lanes for traffic, without those rows */ lanes?: number;
+  /** stairs up a hillside, see valley/stairs.ts */ steps?: number;
+  /** it runs on this deck (world/decks.ts), above the ground */ dk?: number;
 }
 export interface Building {
   /** mud | shop | modern | civic | mosque | construction */ k: string;
@@ -36,6 +46,7 @@ export interface Building {
   n: string;
   /** of a city of tiles: its kind, T01 to T15, height and k are then as looked up */ t?: string;
   /** its rooms lie under domes */ dome?: number;
+  /** colour of its roof, five bits each of red, green and blue */ r?: number;
   /** it stands free, without a yard */ open?: boolean;
 }
 export interface WorldJson {
@@ -63,6 +74,7 @@ export interface WorldJson {
     w: number;
     len: number;
     /** another road meets it there: metres without railing at its corners, left start, left end, right start, right end */ cut?: number[];
+    /** other roads run through its railings: stretches without one on the left and on the right, metres from its middle */ open?: [[number, number][], [number, number][]];
   }[];
   nodes: [number, number, number][];
   roads: Road[];
@@ -79,6 +91,15 @@ const pixels = async (u: string) => {
     x = c.getContext('2d', { willReadFrequently: true })!;
   x.drawImage(b, 0, 0);
   return x.getImageData(0, 0, b.width, b.height);
+};
+/** Three numbers a dot that have nothing to do with each other: as one grey picture each they are a quarter smaller. */
+const apart = async (n: string) => {
+  const [r, g, b] = await Promise.all([0, 1, 2].map((i) => pixels(`${n}_${i}.webp`)));
+  for (let i = 0; i < r.data.length; i += 4) {
+    r.data[i + 1] = g.data[i];
+    r.data[i + 2] = b.data[i];
+  }
+  return r;
 };
 /** Size and height range of far_height.bin as tools/geo/height3.py writes it. */
 const FAR = { res: 2049, half: 40960, min: -1100, max: 2600 };
@@ -173,6 +194,7 @@ export class World {
     ((b: { x: number; y: number; z: number; yaw: number; hour: number }) => Promise<void>) | null = null;
   /** the valleys around the square: what they hold, and their loaded ground */ valley: ValleyJson | null = null;
   light: Light | null = null;
+  /** where the houses stand, in a city of tiles alone; else see buildings */ prints: Footprints | null = null;
   /** Band-e Amir (world/amir): its lakes and dams */ amir: AmirJson | null = null;
   /** the swan boats, once the lakes are loaded */ swans: SwanBoats | null = null;
   /** the player is there and not in the valley of Bamyan */ atLakes = false;
@@ -196,6 +218,9 @@ export class World {
   /** What the hero walks on while he is under the ground; null above it. The town over his head then makes no sound and no water. */ below: Surface | null =
     null;
   /** Is the shop shut that this lamp belongs to? Set by town/fronts.ts. */ shopDark?: (x: number, z: number) => boolean;
+  /** Everything that throws light on people: 0..1 how strongly on somebody who stands at `p`, and where it hangs, so that a wall can be asked for. Read by combat/elements.ts. */ shines = new Set<
+    (p: V3, from: V3) => number
+  >();
   /** a lamp held up for somebody who looks closely, as when clothes are tried on */ glow?: { x: number; y: number; z: number } | null;
   /** rooms one can walk into and the places of people in them, see town/rooms/halls.ts */ halls?: import('./town/rooms/halls').Hall[];
   seats?: import('./town/rooms/halls').Seat[];
@@ -206,13 +231,14 @@ export class World {
     /** where a hand pushes the leaf */ near(x: number, z: number): { hx: number; hy: number; hz: number; nx: number; nz: number; lx: number; lz: number; k: number } | null;
     open(x: number, z: number, s?: number): void;
   };
-  /** The houses round the camera are loaded; set by town/index.ts. */ housed?: () => boolean;
+  /** The houses round the camera are loaded, the simple ones as far as `far` metres; set by town/index.ts. */ housed?: (far?: number) => boolean;
   /** The stalls of the street, and what makes them solid or not; set by town/index.ts. */ stalls?: {
     list: number[];
     show(no: number, on: boolean): void;
     away(x: number, z: number): boolean;
   };
   /** The open door leaves of a shop (number in the town) are solid, or folded away. */ leaf?: (no: number, shut: boolean) => void;
+  /** The shops of the tiles and their shutters; set by valley/village.ts. */ evening: import('./valley/evening').Evening | null = null;
   /** doors, shops, rooms and seats of the town and of each loaded tile */ live = new Live();
   /** Tops of the stovepipes on the roofs, x,y,z triples per town cell. */ flues = new Map<number, number[]>();
   /** Power poles of the town: x, z pairs. */ poles: Float32Array = new Float32Array(0);
@@ -252,6 +278,7 @@ export class World {
   >();
   private sorted = 0;
   isClear(x: number, z: number, pad = 0) {
+    if (this.valley?.yards && laid(this.valley.yards, x, z, pad)) return false;
     if (pad > 4) return !this.clear.some((c) => Math.hypot(c[0] - x, c[1] - z) < c[2] + pad);
     for (; this.sorted < this.clear.length; this.sorted++) {
       const c = this.clear[this.sorted],
@@ -284,7 +311,7 @@ export class World {
       load('height.bin').then((r) => r.arrayBuffer()),
       load('far_height.bin').then((r) => r.arrayBuffer()),
       pixels('splat_a.webp'),
-      pixels('splat_b.webp'),
+      apart('splat_b'),
       load('trees.bin').then((r) => r.arrayBuffer()),
       load('amir/amir.json')
         .then((r) => r.json())
@@ -377,14 +404,38 @@ export class World {
     };
     this.far = un(f, far.min, far.max);
     this.farSeen = new Uint16Array(f);
+    v.digs = c.sarais?.map(digOf);
+    v.byhand = c.byhand?.filter((o) => o.wild === undefined);
+    v.wild = c.byhand?.filter((o) => o.wild !== undefined);
+    if (v.decks) {
+      const D = (this.decks = new Decks(v.decks));
+      this.floors.push((x, z, y) => D.floor(x, z, y));
+      /* nothing of the map stands where a ramp lies or a deck hangs over it */ v.byhand = [
+        ...(v.byhand ?? []),
+        ...v.decks.flatMap((d) => D.outlines(d).map(({ p, over }) => ({ id: d.en, p, walk: over, deck: true, /* a flight of stairs leaves the pavement below it */ over: over || d.k === 'foot' }))),
+      ];
+    }
+    v.yards = c.yards;
+    clearList(v);
+    tarred(v);
     this.light = readLight(q, v);
+    clearLight(this.light, v.byhand);
+    planted(this.light, v.yards);
+    this.prints = new Footprints(this);
     this.valley = v;
-    this.end = new End(v.tiles);
+    this.end = new End(v.tiles, c.margin);
     this.nodes = v.nodes;
     this.rivers = v.rivers;
     this.bridges = v.bridges;
     this.places = v.places;
+    for (const [a, b, d, e] of c.bazaars ?? [])
+      for (const r of v.roads) {
+        const n = r.p.length - 3,
+          ends = (x: number, z: number, q: number) => Math.hypot(r.p[q] - x, r.p[q + 2] - z) < 4;
+        if ((ends(a, b, 0) && ends(d, e, n)) || (ends(d, e, 0) && ends(a, b, n))) r.cls = 'pedestrian';
+      }
     this.setRoads(v.roads);
+    clearTrees(this.light, v.roads, v.rivers);
     mainRoads(v.roads);
     this.setAnchor('home', c.start.x, c.start.z, c.start.yaw); /* where he stands when the city is loaded */
   }
@@ -518,17 +569,24 @@ export class World {
   urbanAt(x: number, z: number) {
     return this.px(this.splatB, x, z, 2);
   }
-  nearestRoad(x: number, z: number, max = 40, minW = 0): { road: Road; index: number; k: number; dist: number } | null {
+  /** Roads above roads; null in a place without any. */ decks: Decks | null = null;
+  /** The deck under somebody at this height: see Decks.on. */
+  onDeck(x: number, z: number, y?: number): Spot | null {
+    return this.decks && this.decks.on(x, z, y);
+  }
+  /** y: the height of who asks. Roads on decks count only for those who are up there, and the ground's then don't. */
+  nearestRoad(x: number, z: number, max = 40, minW = 0, y?: number): { road: Road; index: number; k: number; dist: number } | null {
     let b = max,
       r: { road: Road; index: number; k: number; dist: number } | null = null;
-    const n = Math.ceil(max / 32);
+    const n = Math.ceil(max / 32),
+      up = y !== undefined && !!this.decks && !!this.decks.on(x, z, y);
     for (let i = -n; i <= n; i++)
       for (let j = -n; j <= n; j++) {
         const q = this.rg.get(this.key(x + i * 32, z + j * 32));
         if (q)
           for (let m = 0; m < q.length; m += 2) {
             const rd = this.roads[q[m]];
-            if (rd.w < minW) continue;
+            if (rd.w < minW || (rd.dk !== undefined) !== up) continue;
             const p = rd.p,
               k = q[m + 1];
             const d = Math.hypot(p[k] - x, p[k + 2] - z);
@@ -540,16 +598,39 @@ export class World {
       }
     return r;
   }
+  /** Another road than `not` whose tar covers this point, else -1. */
+  tarAt(x: number, z: number, not = -1): number {
+    for (let i = -1; i <= 1; i++)
+      for (let j = -1; j <= 1; j++) {
+        const q = this.rg.get(this.key(x + i * 32, z + j * 32));
+        if (q)
+          for (let m = 0; m < q.length; m += 2) {
+            if (q[m] === not || this.roads[q[m]].dk !== undefined) continue;
+            const { p, w } = this.roads[q[m]],
+              k = q[m + 1];
+            if (k + 5 >= p.length || Math.abs(p[k] - x) > 14 + w || Math.abs(p[k + 2] - z) > 14 + w) continue;
+            const ex = p[k + 3] - p[k],
+              ez = p[k + 5] - p[k + 2],
+              t = Math.max(0, Math.min(1, ((x - p[k]) * ex + (z - p[k + 2]) * ez) / (ex * ex + ez * ez || 1)));
+            if (Math.hypot(p[k] + ex * t - x, p[k + 2] + ez * t - z) < w / 2) return q[m];
+          }
+      }
+    return -1;
+  }
   /** Race tracks (tools/geo/race_track.py). */ tracks: Track[] = [];
   /** On a race track: nobody walks or drives there while he races round it. */
   raced(x: number, z: number) {
     return this.tracks.some((t) => t.near(x, z));
   }
   /** the lakes carry a man */ frozen = false;
-  surfaceAt(x: number, z: number): Surface {
+  surfaceAt(x: number, z: number, y?: number): Surface {
     if (this.below) return this.below;
+    const d = this.onDeck(x, z, y);
+    if (d) return this.decks!.tar(d) ? 'asphalt' : 'rock';
     if (this.frozen && this.atLakes && this.lakeDepth && this.lakeDepth(x, z) > 0.02) return 'rock';
     if (this.wetAt(x, z) > 0.98) return 'water';
+    const l = this.valley?.yards && laid(this.valley.yards, x, z);
+    if (l) return l === 'tar' ? 'asphalt' : 'rock';
     if (this.px(this.splatA, x, z, 1) > 0.5) {
       if (this.tracks.some((t) => t.has(x, z))) return 'asphalt';
       const r = this.nearestRoad(x, z, 12);

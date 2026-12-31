@@ -9,20 +9,21 @@ from shapely import STRtree
 from shapely.geometry import LineString, Polygon
 from valley_houses import parts, square
 from valley_lib import say
+import added
 import kinds
 from frame import Frame
 from lines import rows
 
 CIVIC = {"education": "school", "medical": "hospital", "civic": "office", "entertainment": "office", "military": "office"}
 
-def outlines(g: Frame, raw: Path) -> tuple[np.ndarray, list[dict]]:
+def outlines(g: Frame, raw: Path, name: str) -> tuple[np.ndarray, list[dict]]:
     R = rows(raw / "building.parquet", "id, g, height, num_floors, subtype, class, rec, src"); G = shapely.make_valid(g.shapes([r[1] for r in R])); keep = shapely.contains(g.zone.buffer(-3), G) & (shapely.area(G) > 7); out, tag = [], []
     for ok, (i, _, h, n, sub, cls, rec, src), P in zip(keep, R, G):
         if not ok or cls in ("roof", "bunker"): continue
         P = max(parts(P), key=lambda q: q.area, default=None)
         if P is not None: out.append(Polygon(P.exterior)); tag.append(dict(id=rec.split("@")[0] if src == "OpenStreetMap" and rec else i, h=h if h and h < 7 * (n or 30) else None, n=n, sub=sub, cls=cls, s=zlib.crc32(i.encode()) / 2**32))
     with get_context("fork").Pool() as pool: out = pool.map(square, out, 500)
-    public(g, raw, out, tag); say("outlines", len(out)); return np.array(out, object), tag
+    added.outlines(name, out, tag); public(g, raw, out, tag); say("outlines", len(out)); return np.array(out, object), tag
 
 def public(g: Frame, raw: Path, P: list[Polygon], tag: list[dict]) -> None:
     """what stands in the grounds of a school, university or hospital belongs to it, though the map says so only of the grounds; big outlines in the grounds of a factory are halls, 9 m high (a guess)"""
@@ -31,7 +32,7 @@ def public(g: Frame, raw: Path, P: list[Polygon], tag: list[dict]) -> None:
     n = dict(civic=0, halls=0)
     for i, j in STRtree([p.centroid for p in P]).query([q for q, _ in A], predicate="contains").T:
         if A[i][1] == "industrial":
-            if P[j].area > 500 and not tag[j]["h"] and not tag[j]["n"]: tag[j].update(n=2, h=9.); n["halls"] += 1
+            if P[j].area > 500 and not tag[j]["h"] and not tag[j]["n"]: tag[j].update(n=2, h=9., guess=True); n["halls"] += 1
         elif P[j].area > 90 and not tag[j]["sub"]: tag[j]["sub"] = "medical" if A[i][1] in ("hospital", "clinic") else "education"; n["civic"] += 1
     say("houses in the grounds of schools, hospitals and factories", n)
 
@@ -72,5 +73,5 @@ def houses(g: Frame, P: list[Polygon | None], tag: list[dict], H: np.ndarray, sl
         elif t["sub"] in CIVIC and a > 60: k, kind = "civic", CIVIC[t["sub"]]
         elif (hill and t["s"] < .75 or n == 1 and t["s"] < .6) and n < 3: k = "mud"
         elif a > 170: kind = "compound"
-        out.append(dict(k=k, h=round(float(h), 1), y=round(max(float(v[:len(p)].mean()), float(v.max()) - h * .5), 2), lo=round(float(v.min()), 2), p=[float(w) for w in p.ravel()], s=round(t["s"], 4), n="", c=kind) | ({"t": t["t"]} if "t" in t else {}) | ({"dome": 1} if t.get("dome") else {}))
+        out.append(dict(k=k, h=round(float(h), 1), y=round(max(float(v[:len(p)].mean()), float(v.max()) - h * .5), 2), lo=round(float(v.min()), 2), p=[float(w) for w in p.ravel()], s=round(t["s"], 4), n="", c=kind) | ({"t": t["t"]} if "t" in t else {}) | ({"dome": 1} if t.get("dome") else {}) | ({"r": t["roof"]} if "roof" in t else {}))
     out.sort(key=lambda b: (round(b["p"][0] / 64), b["p"][0], b["p"][1])); say("houses", len(out), dict(Counter(b.get("t", b["k"]) for b in out)), "over 7.4 m", sum(b["h"] > 7.4 for b in out), "mean height", round(float(np.mean([b["h"] for b in out])), 1)); return out

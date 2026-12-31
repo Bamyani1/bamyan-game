@@ -1,0 +1,4 @@
+{
+  "note": "How skin and clothes keep their width at a bent or turned joint is our own code (src/actors/look/pivot.ts and src/actors/frames.ts); the idea is from the paper 'Real-time Skeletal Skinning with Optimized Centers of Rotation' (Binh Huy Le, Jessica K. Hodgins, 2016). No code or data of others is in it.",
+  "sources": []
+}

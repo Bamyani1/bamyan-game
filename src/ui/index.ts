@@ -11,7 +11,7 @@ import { lifeOf } from './book';
 import { away, FAR, GUIDE, here, km, wayTo } from './places';
 import { inArea } from '../core/testers';
 import { valleyPlaces } from './valleymap';
-import { en, fa, reading, readTime, titleTime, type Fact, type Pair, type Words } from '../core/read';
+import { en, fa, reading, readTime, titleTime, type Close, type Fact, type Pair, type Words } from '../core/read';
 import { textSize } from './loom';
 import { twin } from './dari';
 import { Speech } from './speech';
@@ -68,6 +68,7 @@ interface Banner {
   kind: 'start' | 'pass' | 'fail';
   facts?: Fact[];
   tip?: Words;
+  close?: Close;
   key?: Words;
   secs?: number;
   done?: (picked: boolean) => void;
@@ -529,7 +530,7 @@ export class Hud implements UiApi {
     if (kind === 'fail') this.drop();
     this.banQ.push({ title, sub, kind });
   }
-  card(title: string, sub: Words, kind: 'pass' | 'fail', o: { facts?: Fact[]; tip?: Words; key?: Words; secs?: number } = {}) {
+  card(title: string, sub: Words, kind: 'pass' | 'fail', o: { facts?: Fact[]; tip?: Words; close?: Close; key?: Words; secs?: number } = {}) {
     this.drop();
     return new Promise<boolean>((done) => this.banQ.push({ title, sub, kind, ...o, done }));
   }
@@ -582,6 +583,7 @@ export class Hud implements UiApi {
         });
       }
     }
+    if (q.close) this.near(b, q.close);
     if (q.key) {
       const p = el('div', 'go', b);
       face(el('span', 'b-key', p), keyName('Enter', this.g.input.usingPad), this.g.input.usingPad);
@@ -599,6 +601,25 @@ export class Hud implements UiApi {
     this.veil.hidden = !end;
     this.root.classList.toggle('ended', end);
     this.lost = kind === 'fail';
+  }
+  /** One bar: where he lost, his best try as a line to beat, and the goal at its end. */
+  private near(b: HTMLElement, c: Close) {
+    const o = el('div', 'near' + (c.first ? ' top' : ''), b),
+      put = (cls: string, k: number, ws: Pair[], to: HTMLElement = o) => {
+        const l = el('div', cls, to);
+        l.style.setProperty('--k', String(k));
+        for (const w of ws) {
+          el('span', '', l, en(w));
+          if (this.g.settings.dari && fa(w)) el('span', 'fa', l, fa(w));
+        }
+      };
+    put('at', c.k, c.first ? [c.now, ['Your best try yet']] : [c.now]);
+    const r = el('div', 'bar', o);
+    r.style.setProperty('--k', String(c.k));
+    el('i', '', r);
+    if (c.best) el('u', '', r).style.setProperty('--k', String(c.best.k));
+    put('end', 1, [c.end], r);
+    if (c.best) put('best', c.best.k, [['Best try:'], c.best.say]);
   }
   private now: Banner | null = null;
   /** the colours go when something went wrong */ private lost = false;
@@ -1385,7 +1406,8 @@ export class Hud implements UiApi {
           f = Math.PI / 2 - m.facing();
         x.beginPath();
         x.moveTo(q.x, q.z);
-        x.arc(q.x, q.z, (m.sight ?? 14) * ((g.player as unknown as { crouching?: boolean }).crouching ? 0.63 : 1), f - 0.64, f + 0.64);
+        const far = typeof m.sight === 'function' ? m.sight() : (m.sight ?? 14) * ((g.player as unknown as { crouching?: boolean }).crouching ? 0.63 : 1);
+        x.arc(q.x, q.z, far, f - 0.64, f + 0.64);
         x.closePath();
         x.fillStyle = 'rgba(200,40,28,.5)';
         x.fill();
@@ -1484,7 +1506,10 @@ export class Hud implements UiApi {
     this.placeAge += dt;
     if (this.placeT <= 0) {
       this.placeT = 0.8;
-      const q = here(p.x, p.z, (a, b) => g.world.nearestRoad(a, b, 9)?.road.name ?? '');
+      const q = here(p.x, p.z, (a, b) => {
+        const r = g.world.nearestRoad(a, b, 9)?.road;
+        return r?.en ?? r?.name ?? '';
+      });
       const L = lifeOf(g),
         by = L?.on ? L.list.find((a) => a.icon !== 'camera' && Math.hypot(a.x - p.x, a.z - p.z) < 6) : null;
       /* at a counter its own name, not that of the shop next door */ if (by && !(by.icon === 'seat' && q.place)) {

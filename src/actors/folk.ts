@@ -3,7 +3,8 @@ import type { Game, NpcModel } from '../core/types';
 import type { Ambient, Soul } from './ambient';
 import type { Person } from './person';
 import type { ShopAt } from '../world/town/rooms/plan';
-import { Fronts, type Front } from '../world/town/fronts';
+import { EARLY, Fronts, type Front } from '../world/town/fronts';
+import { Rows, type Bazaar } from '../world/valley/rows';
 import { Stalls, type Stall } from '../world/town/stalls';
 import { TRADER } from '../world/town/hours';
 import { Hands, V, ease } from '../game/life/hands';
@@ -39,7 +40,7 @@ const roll = (u: ShopAt, k: number) => (u.s * k) % 1;
 
 /** Lives with a clock: who keeps which shop, when he opens, eats, closes and goes home, and through which door. */
 export class Folk {
-  fronts: Fronts | null = null;
+  fronts: Bazaar | null = null;
   stalls: Stalls | null = null;
   doors: Doors;
   meals: Meals;
@@ -93,9 +94,15 @@ export class Folk {
       this.stalls.free = this.free;
       if (this.free) this.today();
     }
+    this.tiles();
     return [...(this.fronts?.kit() ?? []), ...this.doors.kit(), ...this.meals.kit(), ...this.shelter.kit(), ...this.harvest.kit()];
   }
+  /** In a city of tiles alone the shops come and go with the tiles. */
+  private tiles() {
+    if (!this.fronts && this.g.world.prints && this.g.world.evening) this.fronts = new Rows(this.g.world.evening);
+  }
   start() {
+    this.tiles();
     if (this.ending > 0) this.sweep();
     this.hour = -1;
     this.free = true;
@@ -141,7 +148,7 @@ export class Folk {
 
   // ---- who keeps which shop ----
   front(s: Soul): Front | null {
-    return s.b >= BASE ? (this.fronts?.list[s.b - BASE] ?? null) : null;
+    return s.b >= BASE ? (this.fronts?.of(s.b - BASE) ?? null) : null;
   }
   /** The same man in the same shop, in every game. */
   who(f: Front): [NpcModel, number] {
@@ -163,7 +170,7 @@ export class Folk {
     return TRADER[f.u.trade] ?? 'shopkeeper';
   }
   private keeperAt(f: Front) {
-    return this.amb.souls.find((s) => s.b === BASE + f.i);
+    return this.amb.souls.find((s) => s.b === BASE + f.id);
   }
   private mid(f: Front, z = 0, x = f.u.w / 2): [number, number] {
     return this.fronts!.at(f.u, x, z);
@@ -192,7 +199,7 @@ export class Folk {
   /** Puts the keeper of a shop into it. */
   private put(f: Front) {
     const [x, z] = this.post(f),
-      s = this.amb.add('shop', this.who(f)[0], x, z, f.yaw, { b: BASE + f.i }, '#' + this.who(f)[1]);
+      s = this.amb.add('shop', this.who(f)[0], x, z, f.yaw, { b: BASE + f.id }, '#' + this.who(f)[1]);
     s.p.position.y = s.p.floor = f.u.fy;
     this.rest(s, f);
     return s;
@@ -203,13 +210,13 @@ export class Folk {
       void s.p.play('sit_ground', { loop: true });
   }
   /** The nearest open shop without its keeper gets him, out of sight. */
-  keeper(x: number, z: number, see: (x: number, z: number) => boolean): { s: Soul; f: Front; /** he speaks with men of his own */ own: boolean } | null {
+  keeper(x: number, z: number, see: (x: number, z: number) => boolean, ok?: (f: Front) => boolean): { s: Soul; f: Front; /** he speaks with men of his own */ own: boolean } | null {
     if (!this.fronts) return null;
     let b: Front | null = null,
       bd = 28;
     for (const f of this.fronts.list) {
       const d = Math.hypot(f.u.x - x, f.u.z - z);
-      if (d < bd && f.k < 0.05 && !f.held && f.to === 0 && this.fronts.open(f) && !this.amb.taken(BASE + f.i) && !this.amb.kept(...this.mid(f, 0.6))) {
+      if (d < bd && f.k < 0.05 && !f.held && f.to === 0 && this.fronts.open(f) && !this.amb.taken(BASE + f.id) && !this.amb.kept(...this.mid(f, 0.6)) && (!ok || ok(f))) {
         bd = d;
         b = f;
       }
@@ -412,6 +419,7 @@ export class Folk {
     return [
       this.run(() => {
         this.hold(s, f, shut ? 1 : -1);
+        /* open from now on: else it would shut again behind him until its hour */ if (!shut) f.early = this.g.sky.time;
         F.shut(f, shut);
         const P = this.g.player;
         jam =
@@ -507,7 +515,7 @@ export class Folk {
         s.p.act = null;
         f.held = false;
         s.b = -1;
-        this.amb.leaveShop(BASE + f.i);
+        this.amb.leaveShop(BASE + f.id);
         s.key = this.key(f);
         s.title = this.trade(f);
         this.stroll(s);
@@ -600,11 +608,11 @@ export class Folk {
       road = this.g.world.nearestRoad(ox, oz, 30)?.index,
       from = this.doors.near(ox, oz, 12, 60, true, road);
     let s: Soul | null = null;
-    if (from) s = this.doors.exit(from, m, '#' + k, { b: BASE + f.i });
+    if (from) s = this.doors.exit(from, m, '#' + k, { b: BASE + f.id });
     else {
       const q = A.wayside(ox, oz, 22, 60);
       if (!q) return false;
-      s = A.add('walk', m, q.x, q.z, q.yaw, { b: BASE + f.i, road: q.road, k: q.k, dir: q.dir, off: q.off }, '#' + k);
+      s = A.add('walk', m, q.x, q.z, q.yaw, { b: BASE + f.id, road: q.road, k: q.k, dir: q.dir, off: q.off }, '#' + k);
     }
     if (!s) return false;
     f.held = true;
@@ -617,7 +625,7 @@ export class Folk {
       lost: () => {
         f.held = false;
         me.b = -1;
-        A.leaveShop(BASE + f.i);
+        A.leaveShop(BASE + f.id);
         me.key = this.key(f);
         me.title = this.trade(f);
       },
@@ -924,7 +932,7 @@ export class Folk {
       for (const f of F.list) {
         const d = Math.hypot(f.u.x - P.x, f.u.z - P.z),
           dh = f.hours[0] - h;
-        if (d < NEAR && !f.held && f.k > 0.95 && dh < 0.35 && h < f.hours[1] && (dh > -0.4 || f.late > 0)) near.push([d, f]);
+        if (d < NEAR && !f.held && f.k > 0.95 && dh < EARLY && h < f.hours[1] && (dh > -0.4 || f.late > 0)) near.push([d, f]);
       }
       near.sort((a, b) => a[0] - b[0]);
       /* the nearest first */ for (const [, f] of near) if (!this.keeperAt(f) && this.arrive(f)) break;

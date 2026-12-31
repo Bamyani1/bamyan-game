@@ -15,10 +15,9 @@ import { aim0, hold, letGo } from '../../hold';
 import { joinWolf, type Gorgak } from '../../../team/wolf';
 import { Lights, type Light } from '../../lights';
 import { flat, V, wrap } from '../../noise';
-import { burns, DARK, shone } from '../../sight';
 import { ahead, purpose } from '../../pieces/aim';
 import { astray } from '../../pieces/astray';
-import { Mend } from '../../pieces/mend';
+import { care, type Mend } from '../../pieces/mend';
 import { Panic } from '../../pieces/panic';
 import { rifle } from '../../props';
 import { THEM, type Line } from '../../words';
@@ -58,6 +57,7 @@ export const head = (m: Run, g: Goal, way: { x: number; z: number }[], label: Pa
     g,
     way.map((p) => [p.x, p.z]),
   );
+  m.nearBy(way.map((p) => [p.x, p.z]), label);
   m.mark('goal', on(m, way.at(-1)!), 'objective', label, true);
   leads(m, way);
   if (!calls) return;
@@ -129,14 +129,14 @@ export class Night {
     this.fires = new Fires(g);
     this.burn(FIRES);
     /* come back after the bazaar, the house there has gone up already */ if (m.step > bazaar(m)) this.burn(BLAZES);
-    this.eyes = new Eyes(m, (p) => this.bright(p));
+    this.eyes = new Eyes(m, () => combat(g).me.lit);
     this.lights = new Lights(m);
     this.lights.onFound = () => this.eyes.raise();
     this.glow = new Glow(g);
     g.scene.add(this.glow.mesh);
     g.engine.adopt(this.glow.mesh);
     this.folk = new Panic(m);
-    this.mend = new Mend(m);
+    this.mend = care(m);
     for (const p of CLOTH) this.mend.lay(p);
     m.each((dt) => this.update(dt), true);
     m.after(() => {
@@ -147,13 +147,6 @@ export class Night {
       g.ui.meter(null);
       for (const v of this.column) v.remove();
     });
-  }
-  /** How light it is there, 0..1: the night, the fires, the lamp that is on him, and the headlights of the column. */
-  bright(p: V3) {
-    let k = Math.min(1, DARK + burns(p, this.fires));
-    if (this.lights.lit) return 1;
-    for (const v of this.column) k = Math.max(k, shone(p, v.position, v.yaw, 0.45, 32));
-    return k;
   }
   burn(l: typeof BLAZES) {
     const w = this.m.g.world;
@@ -213,7 +206,7 @@ export class Night {
     const q: Guard = { n, gun, aim, way, i: 0, t: 2 + i, busy: false };
     this.guards.push(q);
     this.eyes.list.push({ at: () => (n.down || n.gone || n.hostile ? null : n.position), yaw: () => n.yaw, half: 0.62, far: eye });
-    g.ui.mark({ id, pos: () => n.position, kind: 'enemy', facing: () => n.yaw, sight: eye * 0.37, near: 60 } as never);
+    g.ui.mark({ id, pos: () => n.position, kind: 'enemy', facing: () => n.yaw, sight: () => eye * (0.12 + 0.88 * combat(g).me.lit) * (g.player.crouching ? 0.85 : 1), near: 60 });
     m.after(() => g.ui.unmark(id));
     return q;
   }

@@ -100,7 +100,7 @@ class Limb {
       far = Math.max(far, a.distanceTo(was[n]) * S);
       was[n].copy(a);
     }
-    const jump = !fresh && far > 0.14 + 5 * dt;
+    const jump = !fresh && far > 0.14 + (r.fighting ? /* a fist */ 14 : 5) * dt;
     if (jump) this.t = LEAD;
     else this.t = Math.max(0, this.t - dt);
     const w = this.late;
@@ -126,9 +126,11 @@ class Limb {
   }
 }
 export class Limits {
+  /** how far his chest may bend over his hips now */ private fold = 0;
   /** the chest is raised this far, away from the wall `at` in the world */ private tilt = 0;
   private at = V();
   /** the whole body moves over this far in the world */ private over = V();
+  /** and this fast, metres a second */ private pull = V();
   /** and did when he began to go down: his feet stay there */ private stood = V();
   /** and down to the ground */ private down = 0;
   /** so far a hand, an elbow and a foot are kept out of a wall */ private hands = [V(), V()];
@@ -213,6 +215,10 @@ export class Limits {
     mp.set(this.good.subarray(0, n));
     mq.set(this.good.subarray(n));
   }
+  /** His root moved ahead by `z` and his body stays: no jump. */
+  leaves(z: number) {
+    this.hip.p.z -= z;
+  }
   /** The hips are led over a jump, and all of him with them. */
   private hips(A: Leave, dt: number) {
     const { mp, mq, key, root } = this.r,
@@ -221,6 +227,7 @@ export class Limits {
     if (i < 0) return;
     a.fromArray(mp, i * 3);
     q.fromArray(mq, i * 4);
+    if (this.r.placed) H.p.copy(a);
     const far = a.distanceTo(H.p) * root.scale.y,
       jump = !this.fresh && (far > 0.07 + 3 * dt || q.angleTo(H.q) > 0.35 + 8 * dt);
     this.say('jump', 'Pelvis', jump ? Math.max(far, 0.01) : 0, A.state, dt);
@@ -277,7 +284,9 @@ export class Limits {
       if (far > 0 && fix.on) r.turn('Spine1', q.setFromAxisAngle(UP, -Math.sign(t) * far));
       /* the chest bent over the hips, whichever way he lies or stands */ a.copy(this.long).applyQuaternion(q.fromArray(r.mq, K.Pelvis * 4));
       b.copy(this.long).applyQuaternion(q.fromArray(r.mq, K.Spine2 * 4).multiply(q2.invert()));
-      const over = a.angleTo(b) - (A.lean > 1.2 ? 1.6 : BACK);
+      const most = A.lean > 1.2 ? 1.6 : BACK;
+      /* from sitting to getting up his back doesn't jump to what is allowed there */ this.fold = most > this.fold ? most : this.fold + (most - this.fold) * (1 - Math.exp(-5 * dt));
+      const over = a.angleTo(b) - this.fold;
       this.say('joint', 'chest', over > 0.05 ? over : 0, A.state, dt);
       if (over > 0 && fix.on) r.turn('Spine1', q.setFromAxisAngle(c.crossVectors(b, a).normalize(), over));
     }
@@ -427,7 +436,11 @@ export class Limits {
     if (!fix.on) d.set(0, 0, 0);
     if (d.length() > most) d.setLength(most);
     if (A.how === 'low') d.lerp(this.stood, 1 - r.hunker);
-    follow(over, d, dt, A.how === 'falls' ? 5 : 3);
+    if (A.how === 'up' || A.how === 'low') this.sway(d, dt);
+    else {
+      follow(over, d, dt, A.how === 'falls' ? 5 : 3);
+      this.pull.set(0, 0, 0);
+    }
     if (A.how !== 'low') this.stood.copy(over);
     const moved = this.tilt > 0 || over.lengthSq() > 0;
     if (over.lengthSq() > 0) this.move(over);
@@ -446,6 +459,17 @@ export class Limits {
       this.leg(on ? R : null, i, dt);
       this.arm(on ? R : null, A, i, dt);
     }
+  }
+  /** All of him moves over to `to`, without a jerk: a whole body doesn't start and stop at once, as a hand may. */
+  private sway(to: THREE.Vector3, dt: number) {
+    const { over, pull } = this,
+      y = (2 * Math.LN2) / (to.lengthSq() > over.lengthSq() ? 0.07 : 0.16),
+      k = Math.exp(-y * dt);
+    a.subVectors(over, to);
+    c.copy(pull).addScaledVector(a, y);
+    over.copy(to).addScaledVector(a, k).addScaledVector(c, k * dt);
+    pull.addScaledVector(c, -y * dt).multiplyScalar(k);
+    if (to.lengthSq() === 0 && over.lengthSq() < 1e-7 && pull.lengthSq() < 1e-5) (over.set(0, 0, 0), pull.set(0, 0, 0));
   }
   private reach(i: number, w: number) {
     const { r } = this,

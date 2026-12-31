@@ -6,6 +6,7 @@ import { rng } from './mb';
 import { NAME0, NAMES } from './sites';
 import { goodsAtlas, T0 } from './rooms/atlas';
 import { EXTRA, EXTRA0, EXTRA_V } from './rooms/plan';
+import { cityBoards, dariBoards } from './street/signs_city';
 import { here } from '../../city';
 const W = 512,
   H = 128;
@@ -228,6 +229,23 @@ export function signAtlas() {
   c.width = W * SIGN_COLS;
   c.height = H * SIGN_ROWS;
   const x = c.getContext('2d')!;
+  /* real names in Dari and English instead of the painted boards */ if (here?.commerce) cityBoards(x);
+  else painted(x);
+  if (SIGN_ROWS >= 64) goodsAtlas(x, H);
+  const t = new THREE.CanvasTexture(c);
+  t.flipY = false;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  t.generateMipmaps = true;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  if (here?.commerce)
+    void dariBoards(x).then(
+      () => (t.needsUpdate = true),
+      () => {},
+    );
+  return t;
+}
+function painted(x: CanvasRenderingContext2D) {
   const r = rng(0.177);
   const has = (f: string) => {
     try {
@@ -408,17 +426,9 @@ export function signAtlas() {
       }
     x.restore();
   }
-  if (SIGN_ROWS >= 64) goodsAtlas(x, H);
-  const t = new THREE.CanvasTexture(c);
-  t.flipY = false;
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 8;
-  t.generateMipmaps = true;
-  t.minFilter = THREE.LinearMipmapLinearFilter;
-  return t;
 }
 /** A painted or printed picture of what the shop sells, 124 pixels wide, over the whole height of the board. */
-function wares(x: CanvasRenderingContext2D, k: string, cx: number, r: () => number) {
+export function wares(x: CanvasRenderingContext2D, k: string, cx: number, r: () => number) {
   x.save();
   x.beginPath();
   x.rect(cx - 62, 0, 124, H);

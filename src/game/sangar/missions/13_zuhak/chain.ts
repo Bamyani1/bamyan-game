@@ -49,8 +49,6 @@ export class Breakout {
   truck: GunTruck | null = null;
   /** seconds the chain still holds */ left = 0;
   private links: THREE.InstancedMesh;
-  private calm = 0;
-  private hp = 100;
   /** 0..1 while it tears, else -1 */ private fly = -1;
   private wall: ReturnType<Run['g']['physics']['staticBox']> | null = null;
   private helpers: Soldier[] = [];
@@ -250,10 +248,6 @@ export class Breakout {
     if (this.rifle.out && this.rifle.left < 8) this.rifle.fill();
     if (g.ui.titled) combat(g).calm(0.5);
     if (this.truck) this.truck.still = P.state === 'scripted';
-    if (P.health < this.hp - 0.5) this.calm = 0;
-    else this.calm += dt;
-    if (this.calm > 2.5 && P.state !== 'dead' && P.health < P.maxHealth) P.heal(14 * dt);
-    this.hp = P.health;
   }
   /** The guns go away, the sandbags stay. */
   private ended = false;

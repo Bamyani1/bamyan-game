@@ -7,8 +7,6 @@ from scipy.ndimage import gaussian_filter
 W, OUT = sys.argv[1:3]; S = 512; H = {"User-Agent": "props-fetch/1.0"}
 # name: scan, how much stronger the relief is drawn, mean colour, how much of the scan's colour stays, the widest spots that stay (1 / part of the picture)
 WALLS = {"brick": ("red_brick", 1.5, (172, 112, 80), 0.65, 14), "plaster": ("painted_plaster_wall", 2.6, (190, 188, 182), 0.4, 34), "concrete": ("concrete_wall_007", 2.2, (158, 153, 143), 0.6, 16)}
-# pictures the pack has already, far bigger than the town reads them: name and new size
-SMALLER = {"roof_mud": 512, "corrugated_metal": 1024, "painted_shutter": 1024}
 def get(u): return urllib.request.urlopen(urllib.request.Request(u, headers=H), timeout=120).read()
 def scan(n, m):
     p = f"{W}/{n}_{m}.jpg"
@@ -24,7 +22,4 @@ def save(im, n, m, q): im.save(f"{OUT}/{n}_{m}.webp", quality=q, method=6); prin
 os.makedirs(W, exist_ok=True)
 for n, (s, k, mean, keep, wide) in WALLS.items():
     save(even(scan(s, "Diffuse"), mean, keep, wide).resize((S, S), 1), n, "col", 86); save(relief(scan(s, "nor_gl"), k).resize((S, S), 1), n, "nor", 88); save(scan(s, "arm").resize((S, S), 1), n, "arm", 80)
-for n, s in SMALLER.items():
-    for m, q in (("col", 88), ("nor", 90), ("arm", 85)):
-        im = Image.open(f"{OUT}/{n}_{m}.webp").convert("RGB")
-        if im.width > s: save(im.resize((s, s), 1), n, m, q)
+
