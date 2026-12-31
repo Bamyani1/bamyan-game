@@ -7,6 +7,9 @@ import * as IDGAH from './landmarks/idgah/plan';
 import { GHAZI } from './landmarks/ghazi/plan';
 import { GATES } from './landmarks/gates/plan';
 import { HISSAR } from './landmarks/hissar/plan';
+import { MAZANG } from './landmarks/mazang/plan';
+import { OLDWALL } from './landmarks/oldwall/plan';
+import { STEPS } from './landmarks/steps/plan';
 import { ASMAI } from './landmarks/asmai/plan';
 import * as RAHMAN from './landmarks/rahman/plan';
 import { AT, COURT, FRONT, HALL, toWorld } from './landmarks/khishti/plan';
@@ -73,4 +76,4 @@ const CLEARED: ByHand = {
   lay: 'free',
   grow: 0,
 };
-export const BYHAND: ByHand[] = [CLEARED, ...ARG, ...SHAMSHIRA, KHISHTI, HALL_OF_IT, ...ASMAI, ...HISSAR, ...ID_GAH, ...SAKHI, ...ABDUL_RAHMAN, ...TIMUR, ...BABUR, ...ZARNEGAR, ...GATES, ...GHAZI, ...TOWN_SQUARES];
+export const BYHAND: ByHand[] = [CLEARED, ...ARG, ...SHAMSHIRA, KHISHTI, HALL_OF_IT, ...ASMAI, ...HISSAR, ...ID_GAH, ...SAKHI, ...ABDUL_RAHMAN, ...TIMUR, ...BABUR, ...ZARNEGAR, ...GATES, ...GHAZI, ...MAZANG, ...OLDWALL, ...STEPS, ...TOWN_SQUARES];

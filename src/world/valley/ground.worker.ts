@@ -5,6 +5,7 @@ import { World, type Road } from '../world';
 import { folder, ROW } from '../amir/data';
 import { crust } from '../amir/flats';
 import { survey } from '../../ui/survey';
+import { carve } from './banks';
 import { clearTile, inside, within } from './byhand';
 import { Decks, sink } from '../decks';
 import { clearWalk, GREEN, layWalk, readWalk, SLAB, TAR, topAt, topsOf } from './walk';
@@ -258,6 +259,7 @@ async function load(i: number, k: number) {
     cz = middleOf(k),
     lime = feet && k >= ROW ? crust(d, feet) : null;
   clearTile(d, J.byhand, J.wild, J.digs, J.dry);
+  carve(d, J.banks);
   if (decks) sink(decks, d.h, N, STEP, edgeOf(i) - PAD, edgeOf(k) - PAD);
   layOut(d, J.yards);
   const walk = clearWalk(pieces, (x, z) => within(ours, x + cx, z + cz) || !!J.yards?.some((y) => (y.lay || y.lawn) && inside(y.p, x + cx, z + cz)));
@@ -308,6 +310,7 @@ async function load(i: number, k: number) {
   for (const s of roadStrips(layRoads(top, high, []), own).values()) if (s.ix.length) strips.push({ ...pack(s, 'asphalt'), deck: true });
   for (const [key, s] of flat) if (s.ix.length) strips.push(pack(s, key.endsWith('1') ? 'asphalt' : 'dirt'));
   for (const q of joined) {
+    if (q.dry) continue;
     let near = false;
     for (let a = 0; a < q.p.length && !near; a += 2) near = Math.abs(q.p[a] - cx) < HALF && Math.abs(q.p[a + 1] - cz) < HALF;
     if (!near) continue;

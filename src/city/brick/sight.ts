@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { Game, System } from '../../core/types';
 import { G, groups, RAPIER } from '../../core/physics';
 import { brickMaterial, shared, type Range } from './material';
-import type { Lod, P } from './mesh';
+import type { Lod, P, V } from './mesh';
 import type { Pictures } from './pictures';
 import type { Ask, Cut, SightId } from './worker';
 /** Metres up to which a level is drawn, and from which distance it is asked for. */
@@ -137,6 +137,7 @@ export interface SightOpt {
   blocks: readonly string[];
   mid: P;
   /** named spots: x, z, height to look for the floor from, way to look */ spots?: Record<string, [number, number, number, number]>;
+  /** railings that stop people: from, to, height. The shape people walk on has none */ rails?: [V, V, number][];
   then?(g: Game): void;
 }
 const all: { parts: Piece[]; eye: THREE.Vector3 }[] = [];
@@ -226,6 +227,11 @@ export function sight(g: Game, o: SightOpt): System {
       );
       g.scene.add(group);
       for (const [n, [x, z, y, yaw]] of Object.entries(o.spots ?? {})) g.world.setAnchor(n, x, z, yaw, g.world.floorAt(x, z, y));
+      if (o.rails) {
+        const at = o.rails.flatMap(([a, b, h]) => [...a, ...b, b[0], b[1] + h, b[2], a[0], a[1] + h, a[2]]),
+          idx = o.rails.flatMap((_, i) => [0, 1, 2, 0, 2, 3].map((k) => i * 4 + k));
+        g.physics.world.createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(at), new Uint32Array(idx)).setCollisionGroups(groups(G.STATIC, 0xffff)));
+      }
       o.then?.(g);
     },
     update() {
