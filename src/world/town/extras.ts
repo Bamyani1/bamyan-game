@@ -793,18 +793,18 @@ function bridge(m: MB, o: Misc, T: Town, lod: number) {
   for (const v of [-1, 1]) {
     const x = v * (s - 0.17);
     for (const [z0, z1] of railing(l, o, v)) {
-    const n = Math.max(1, Math.round((z1 - z0) / 2.5));
-    m.mat(L.CONCRETE, [250, 245, 235]);
-    for (let i = 0; i <= n; i++) {
-      const z = z0 + 0.15 + ((z1 - z0 - 0.3) * i) / n;
-      m.mat(L.CONCRETE, i % 2 ? [250, 245, 235] : [190, 70, 55]).box(x - 0.09, 0.2, z - 0.09, x + 0.09, 1.1, z + 0.09);
-    }
-    m.mat(L.METAL, w > 12 ? [232, 230, 222] : [120, 150, 170]);
-    if (lod) {
-      m.box(x - 0.03, 0.55, z0, x + 0.03, 0.98, z1);
-      continue;
-    }
-    for (const y of [0.5, 0.78, 1.02]) m.rod(x, y, z0, x, y, z1, 0.032, 7);
+      const n = Math.max(1, Math.round((z1 - z0) / 2.5));
+      m.mat(L.CONCRETE, [250, 245, 235]);
+      for (let i = 0; i <= n; i++) {
+        const z = z0 + 0.15 + ((z1 - z0 - 0.3) * i) / n;
+        m.mat(L.CONCRETE, i % 2 ? [250, 245, 235] : [190, 70, 55]).box(x - 0.09, 0.2, z - 0.09, x + 0.09, 1.1, z + 0.09);
+      }
+      m.mat(L.METAL, w > 12 ? [232, 230, 222] : [120, 150, 170]);
+      if (lod) {
+        m.box(x - 0.03, 0.55, z0, x + 0.03, 0.98, z1);
+        continue;
+      }
+      for (const y of [0.5, 0.78, 1.02]) m.rod(x, y, z0, x, y, z1, 0.032, 7);
     }
   }
 }
