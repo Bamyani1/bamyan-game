@@ -18,9 +18,10 @@ const b = await launch(),
   p = await b.newPage({ viewport: { width: 1280, height: 720 } });
 await p.routeWebSocket(/.*/, () => {});
 let bad = 0,
+  ran = 0,
   pics = 0;
 const log = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1).padStart(6), ...a),
-  ok = (n, v, d = '') => (log(v ? 'PASS' : 'FAIL', n, v ? '' : d), (bad += v ? 0 : 1), !!v),
+  ok = (n, v, d = '') => (ran++, log(v ? 'PASS' : 'FAIL', n, v ? '' : d), (bad += v ? 0 : 1), !!v),
   ev = (f, a) => p.evaluate(f, a),
   nap = (s) => p.waitForTimeout(s * 1000),
   until = (f, a, s = 60) => p.waitForFunction(f, a, { timeout: s * 1000, polling: 100 }).then(() => true, () => false),
@@ -255,6 +256,7 @@ try {
 } catch (e) {
   ok('the test ran to its end', false, e.stack ?? e.message);
 }
+if (!ran) ok('something was played: no part is called ' + what, false);
 log(bad ? `FAILED: ${bad}` : 'ALL PASS');
 await b.close();
 process.exit(bad ? 1 : 0);
