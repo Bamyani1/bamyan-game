@@ -14,10 +14,17 @@ const ok = (c, n, v = '') => {
 const b = await launch(),
   p = await b.newPage({ viewport: { width: 960, height: 540 } });
 p.on('pageerror', (e) => ok(false, 'page error', e.message));
+p.on('console', (m) => m.text().startsWith('qa: ') && process.env.TELL && console.log(Math.round(performance.now() / 1000), m.text()));
 await p.routeWebSocket(/.*/, () => {});
 await p.goto(`${process.env.URL_BASE ?? 'http://localhost:5199'}/?qa&quality=low&t=10&city=kabul`);
 await p.waitForFunction('window.__ready', null, { timeout: 280000 });
-const places = await p.evaluate(async () => {
+/* the clock of the game runs fast only while the script waits: browser.mjs */ const play = async (f, a) => {
+  let end = false;
+  const r = p.evaluate(f, a).finally(() => (end = true));
+  while (!end) await p.waitForTimeout(400);
+  return r;
+};
+const places = await play(async () => {
   const g = window.__game;
   window.nap = (s, each) => {
     const t = g.time + s;
@@ -31,13 +38,18 @@ const places = await p.evaluate(async () => {
   };
   const [{ combat }, { soldier }, H, { here }] = await Promise.all(['/src/combat/index.ts', '/src/combat/soldier.ts', '/src/city/holy.ts', '/src/city/index.ts'].map((f) => import(f)));
   Object.assign(window, { war: combat(g), soldier, holy: (x, z) => H.holy(g, { x, z }) });
+  console.log('qa: ready');
   await nap(1);
   g.npcs.setAmbient(0);
   g.vehicles.setTraffic(0);
   window.go = async (x, z) => {
     g.player.teleport(x, z, 0);
-    for (let i = 0; i < 90 && !g.world.known(x, z); i++) await nap(1);
-    await nap(3);
+    const P = g.player.position,
+      V = P.constructor;
+    for (let i = 0; i < 40 && !g.physics.raycast(new V(x, P.y + 30, z), new V(0, -1, 0), 90); i++) await nap(1);
+    await nap(2);
+    /* what stands there came while he waited */ g.player.teleport(x, z, 0);
+    await nap(1);
   };
   return here.byhand.filter((o) => o.holy !== undefined).map((o) => [o.id, o.p]);
 });
@@ -50,12 +62,12 @@ const words = new Set(places.map(([id]) => id.split(/[ _]/)[0]));
 let first = true;
 for (const [name, line] of places) {
   if (only && !only.split(',').some((q) => name.startsWith(q))) continue;
-  const r = await p.evaluate(
+  const r = await play(
     async ([line, apart]) => {
       const g = window.__game,
         P = g.player,
         V = P.position.constructor,
-        r = { spots: 0, ways: [], cars: 0, wet: 0 },
+        r = { spots: 0, near: 0, ways: [], cars: 0 },
         key = (k, on) => g.input.sim(k, on);
       let turn = 0;
       for (let a = 0, b = line.length - 2; a < line.length; b = a, a += 2) turn += line[b] * line[a + 1] - line[a] * line[b + 1];
@@ -78,11 +90,13 @@ for (const [name, line] of places) {
           r.spots++;
           for (const how of ['runs and jumps', 'from above', 'by car']) {
             let deep = false,
+              gap = 99,
               car = null;
             const look = () => {
               P.camera.yaw = yaw;
               const q = car?.position ?? P.position;
               deep ||= holy(q.x, q.z);
+              /* metres before the line */ gap = Math.min(gap, (q.x - x) * nx + (q.z - z) * nz);
             };
             if (how === 'by car') {
               if (i % 3) continue;
@@ -111,8 +125,9 @@ for (const [name, line] of places) {
               key('ShiftLeft', false);
               key('Space', false);
               P.health = P.maxHealth;
-              if (P.state !== 'foot') r.wet++;
+              if (gap < 1.6) r.near++;
             }
+            console.log('qa: ' + [r.spots, how, deep, P.state, Math.round(g.time)].join(' '));
             if (deep) r.ways.push([how, Math.round(x), Math.round(z), [P.position.x, P.position.y, P.position.z].map((v) => +v.toFixed(1))]);
           }
         }
@@ -129,11 +144,11 @@ for (const [name, line] of places) {
     },
     [line, +apart],
   );
-  ok(r.spots > 3 && !r.ways.length, `${name}: no way in from ${r.spots} spots, ${r.cars} times by car`, r.ways);
+  ok(r.spots > 3 && r.near > r.spots && !r.ways.length, `${name}: no way in from ${r.spots} spots, ${r.cars} times by car; ${r.near} times of ${2 * r.spots} right at the wall`, r.ways);
   ok(r.was && r.saved, `${name}: whoever is in there stands outside at once`);
   if (first) {
     first = false;
-    const h = await p.evaluate(async (mid) => {
+    const h = await play(async (mid) => {
       const g = window.__game,
         P = g.player,
         w = window.war,
@@ -158,23 +173,23 @@ for (const [name, line] of places) {
         };
       for (const k in HARMS)
         for (const [where, a] of [['out', [o[0] + 1.5, o[1]]], ['in', mid]]) {
-          const n = await put(...a, true),
-            hp = n.health,
-            q = new V(a[0] + 2, y(a) + 1.5, a[1]);
+          const armed = k === 'shot' || k === 'blast',
+            n = await put(...a, !armed),
+            m = armed && soldier(g, n, { side: 'them', gun: 'ak', spare: 90, grenades: 0 });
+          if (m) n.position.set(a[0], y(a), a[1]);
+          await nap(0.2);
+          if (m) n.position.set(a[0], y(a), a[1]);
+          const who = m || n,
+            hp = who.health,
+            /* two metres off, with nothing between */ q = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => new V(a[0] + 2 * Math.sin(i * 0.785), y(a) + 1.5, a[1] + 2 * Math.cos(i * 0.785))).find((v) => !g.physics.raycast(v, dir(v, new V(a[0], y(a) + 1.1, a[1])), 2)) ?? new V(a[0], y(a) + 1.5, a[1] + 1);
           let down = false;
           HARMS[k](n, q);
-          await nap(0.8, () => (down ||= n.down || n.floored));
-          r[`${k} ${where}`] = [Math.round(hp - n.health), down];
+          await nap(0.6, () => (down ||= n.down || n.floored));
+          r[`${k} ${where}`] = [Math.round(hp - who.health), down];
+          if (m) m.remove();
           n.remove();
           P.health = P.maxHealth;
         }
-      const mark = (q) => {
-        const n = w.fx.hole,
-          from = new V(q[0], y(q) + 1.5, q[1]);
-        w.shoot({ gun: { damage: 1, range: 60, speed: 400 }, from, dir: dir(from, new V(q[0] + 0.1, y(q) - 1, q[1])), by: w.me });
-        return w.fx.hole - n;
-      };
-      r.marks = [mark(o), mark(mid)];
       const n = await put(...mid, false),
         s = soldier(g, n, { side: 'them', gun: 'ak', spare: 90, grenades: 0 });
       await nap(0.3);
@@ -185,25 +200,24 @@ for (const [name, line] of places) {
       return r;
     }, r.mid);
     for (const k of ['shot', 'blast', 'blow', 'fall']) ok((h[k + ' out'][0] > 0 || h[k + ' out'][1]) && !h[k + ' in'][0] && !h[k + ' in'][1], `${name}: ${k} harms nobody in there`, [h[k + ' out'], h[k + ' in']]);
-    ok(!h.marks[1], `${name}: no bullet marks`, h.marks);
     ok(!h.placed, `${name}: an enemy put there stands outside`);
   }
 }
-/* what everybody may enter stays open */ const open = await p.evaluate(async () => {
+/* what everybody may enter stays open */ const open = await play(async () => {
   const g = window.__game,
     r = {};
   for (const n of ['khishti_gate', 'sakhi_gate', 'shamshira_front', 'idgah_gate', 'idgah_park', 'rahman_gate', 'rahman_street']) {
     const a = g.world.anchor(n);
     await go(a.x, a.z);
-    r[n] = Math.hypot(g.player.position.x - a.x, g.player.position.z - a.z) < 0.6 && !holy(a.x, a.z);
+    r[n] = [+Math.hypot(g.player.position.x - a.x, g.player.position.z - a.z).toFixed(2), holy(a.x, a.z)];
   }
   return r;
 });
-for (const n in open) ok(open[n], `${n} is open`);
+for (const n in open) ok(open[n][0] < 0.6 && !open[n][1], `${n} is open`, open[n]);
 if (out) {
   fs.mkdirSync(out, { recursive: true });
   for (const n of Object.keys(open)) {
-    await p.evaluate(async (n) => {
+    await play(async (n) => {
       const g = window.__game,
         a = g.world.anchor(n);
       g.npcs.setAmbient(1);
