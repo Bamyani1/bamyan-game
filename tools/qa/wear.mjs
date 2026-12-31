@@ -42,6 +42,24 @@ try {
     }
     await p.evaluate((k) => (__game.engine.uniforms.gWear.value.x = k), amount);
     console.log(n, c.join(), '@' + t);
+    /* a material that reads more than 16 pictures is not drawn on many graphics chips (see textures.mjs) */ const most = await p.evaluate(() => {
+      const R = __game.engine.renderer,
+        gl = R.getContext(),
+        S = new Set(Object.keys(WebGL2RenderingContext).filter((k) => /SAMPLER/.test(k)).map((k) => WebGL2RenderingContext[k]));
+      return R.info.programs
+        .map((q) => {
+          let n = 0;
+          for (let i = 0; i < gl.getProgramParameter(q.program, gl.ACTIVE_UNIFORMS); i++) {
+            const u = gl.getActiveUniform(q.program, i);
+            if (S.has(u.type) && gl.getUniformLocation(q.program, u.name)) n += u.size;
+          }
+          return [n, q.name];
+        })
+        .sort((a, b) => b[0] - a[0])
+        .slice(0, 3);
+    });
+    console.log('  pictures read:', most.map(([k, name]) => `${name || '(no name)'} ${k}${k > 16 ? ' TOO MANY' : ''}`).join(', '));
+    if (most[0][0] > 16) process.exitCode = 1;
   }
   for (const k of bad) console.log(k);
 } finally {

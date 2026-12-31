@@ -110,6 +110,8 @@ async function boot() {
   if (!['low', 'medium', 'high', 'ultra'].includes(settings.quality)) settings.quality = 'high';
   const canvas = document.getElementById('game') as HTMLCanvasElement;
   const engine = new Engine(canvas, settings);
+  const worn = q.has('wear') ? +q.get('wear')! : (city.wear ?? 0);
+  engine.worn = worn > 0;
   const subs = new Map<string, Set<(e: never) => void>>();
   const items = new Map<string, Interactable>();
   let cur: Interactable | null = null;
@@ -209,8 +211,7 @@ async function boot() {
     g.sky.lat = (city.frame.lat * Math.PI) / 180;
     g.sky.noon = 12.08 + (67.829 - city.frame.lon) / 15;
     engine.setGround(g.world.h, 2, 2048); /* level until the tiles bring their heights */
-    const worn = q.get('wear');
-    void wear(engine.uniforms, worn === null ? (city.wear ?? 0) : +worn);
+    void wear(engine.uniforms, worn);
   } else engine.setGround(g.world.h, g.world.res, g.world.half);
   engine.view.ground = (x, z) => g.world.heightAt(x, z);
   if (q.get('t')) {

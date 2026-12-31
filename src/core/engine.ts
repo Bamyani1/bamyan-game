@@ -362,6 +362,7 @@ export class Engine {
   /** the lakes that are shown, for steps that need to know where water lies (world/amir/mirror.ts) */ lakes: THREE.Scene | null = null;
   /** right after drawing */ drawn: (() => void)[] = [];
   /** the quality that is on the screen; settings.quality is ahead of it while shaders are made */ level: Settings['quality'];
+  /** the city has wear (wear.ts); to be set before its materials are made */ worn = false;
   private turn = 0;
   private busy = false;
   fps = 60;
@@ -682,7 +683,7 @@ export class Engine {
     if (m.userData.fringe) d.FRINGE = '';
     /* has waves of the wind like a plant, but does not make way for the lens */ if (m.name === 'lake') d.LAKE = '';
     if (m.userData.snow) d.SNOW = '';
-    /* takes snow, but not the wear of a city (wear.ts) */ if (m.userData.wear === false) d.NO_WEAR = '';
+    /* the wear of a city (wear.ts): one picture more, so only where a city has it */ if (this.worn && m.userData.snow && m.userData.wear !== false) d.WEAR = '';
     if (m.userData.tracks) d.TRACKS = '';
     return d;
   }
