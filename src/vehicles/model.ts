@@ -16,6 +16,7 @@ import { plates } from './plates';
 import type { Sway } from './cabin';
 import { Riders } from './riders';
 import { SPECS, VARY, type Look, type Spec } from './specs';
+import { here } from '../city';
 /** Each vehicle is drawn with a few merged meshes. Paint, dust, damage and lamps are per-instance attributes, so all vehicles of a kind share materials. */
 export interface WheelInfo {
   pos: THREE.Vector3;
@@ -248,7 +249,7 @@ export class Models {
   vary(k: VehicleKind, r = Math.random()): Look {
     let t = r;
     for (const [l, w] of VARY[k] ?? []) {
-      if ((t -= w) < 0) return l;
+      if ((t -= w) < 0) return here.farmless && l === 'tractor' ? k : l;
     }
     return k;
   }

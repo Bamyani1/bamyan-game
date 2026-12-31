@@ -1,18 +1,4 @@
 {
- "warn_ai": {
-  "title": "Male yells \"Ai!\"",
-  "author": "jorickhoofd",
-  "link": "https://freesound.org/s/179328/",
-  "licence": "CC BY 4.0",
-  "url": "https://cdn.freesound.org/previews/179/179328_2888453-hq.mp3"
- },
- "warn_hup": {
-  "title": "Male yells \"Hüh, Ha!\"",
-  "author": "jorickhoofd",
-  "link": "https://freesound.org/s/179329/",
-  "licence": "CC BY 4.0",
-  "url": "https://cdn.freesound.org/previews/179/179329_2888453-hq.mp3"
- },
  "warn_push": {
   "title": "Grunting effort pushing something.wav",
   "author": "DeqstersLab",
@@ -48,20 +34,6 @@
   "licence": "CC BY 4.0",
   "url": "https://cdn.freesound.org/previews/180/180341_2888453-hq.mp3"
  },
- "warn_sob": {
-  "title": "pain- man- crying and groaning",
-  "author": "Valerie-Vivegnis",
-  "link": "https://freesound.org/s/768194/",
-  "licence": "CC BY 4.0",
-  "url": "https://cdn.freesound.org/previews/768/768194_15375955-hq.mp3"
- },
- "warn_rifle": {
-  "title": "A heavy battle rifle being dropped on the floor; 4 takes",
-  "author": "serøutōnin--deprivəd",
-  "link": "https://freesound.org/s/755987/",
-  "licence": "CC0 1.0",
-  "url": "https://cdn.freesound.org/previews/755/755987_7157894-hq.mp3"
- },
  "warn_war": {
   "title": "Warcry Yarghh! - British Male",
   "author": "theuncertainman",
@@ -83,27 +55,6 @@
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/407/407428_7151065-hq.mp3"
  },
- "warn_start_a": {
-  "title": "Screaming, startled, falling 1",
-  "author": "AtoMediaDesign",
-  "link": "https://freesound.org/s/648981/",
-  "licence": "CC BY 4.0",
-  "url": "https://cdn.freesound.org/previews/648/648981_3571340-hq.mp3"
- },
- "warn_start_b": {
-  "title": "Screaming, startled, falling 2",
-  "author": "AtoMediaDesign",
-  "link": "https://freesound.org/s/648980/",
-  "licence": "CC BY 4.0",
-  "url": "https://cdn.freesound.org/previews/648/648980_3571340-hq.mp3"
- },
- "warn_whistle": {
-  "title": "Whistle, Finger, Short, A.wav",
-  "author": "InspectorJ",
-  "link": "https://freesound.org/s/423285/",
-  "licence": "CC BY 4.0",
-  "url": "https://cdn.freesound.org/previews/423/423285_5121236-hq.mp3"
- },
  "warn_hum_a": {
   "title": "Confused - Hmmm",
   "author": "Sadiquecat",
@@ -117,5 +68,40 @@
   "link": "https://freesound.org/s/650214/",
   "licence": "CC BY 4.0",
   "url": "https://cdn.freesound.org/previews/650/650214_13948524-hq.mp3"
+ },
+ "warn_pipe": {
+  "title": "Whistle, Finger, Long, A.wav",
+  "author": "InspectorJ",
+  "link": "https://freesound.org/s/423287/",
+  "licence": "CC BY 4.0",
+  "url": "https://cdn.freesound.org/previews/423/423287_5121236-hq.mp3"
+ },
+ "warn_ah": {
+  "title": "36_ah.aif",
+  "author": "Greencouch",
+  "link": "https://freesound.org/s/124843/",
+  "licence": "CC BY 3.0",
+  "url": "https://cdn.freesound.org/previews/124/124843_1707984-hq.mp3"
+ },
+ "warn_static": {
+  "title": "Walkie Talkie radio static",
+  "author": "SEF7",
+  "link": "https://freesound.org/s/701330/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/701/701330_15203576-hq.mp3"
+ },
+ "warn_beep": {
+  "title": "Walkie Talkie famous beep",
+  "author": "SEF7",
+  "link": "https://freesound.org/s/701326/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/701/701326_15203576-hq.mp3"
+ },
+ "warn_strain_a": {
+  "title": "Male Attack Grunt 7.wav",
+  "author": "F.M.Audio",
+  "link": "https://freesound.org/s/695382/",
+  "licence": "CC BY 4.0",
+  "url": "https://cdn.freesound.org/previews/695/695382_7805242-hq.mp3"
  }
 }

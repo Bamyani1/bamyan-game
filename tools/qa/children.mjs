@@ -2,8 +2,10 @@
 // Usage: BLIND=1 FAST=4 URL_BASE=http://localhost:PORT node tools/qa/children.mjs [fists|harms|cars]   (alone each takes about a minute after loading)
 import { launch } from './browser.mjs';
 process.env.BLIND ??= '1';
-let bad = 0;
+let bad = 0,
+  ran = 0;
 const ok = (c, n, v = '') => {
+  ran++;
   console.log(c ? 'PASS' : 'FAIL', n, typeof v === 'string' ? v : JSON.stringify(v));
   if (!c) bad++;
 };
@@ -248,6 +250,7 @@ if (part('cars')) {
   ok(home.speed > 14 && home.went < 0.5, 'a car does not stop for a child in a house', home);
   for (const [k, r] of Object.entries(out)) k.startsWith('man') ? console.log('    ', k, JSON.stringify(r)) : ok(!r.hurt && !r.down && r.deep < 0.05 && (!/28 m/.test(k) || r.speed > 25), k, r); /* on an open road he gets away in time, and nobody has to brake */
 }
+if (!ran) ok(false, 'something was played: no part is called ' + only);
 console.log(bad ? `${bad} FAILED` : 'ALL PASS');
 await b.close();
 process.exit(bad ? 1 : 0);

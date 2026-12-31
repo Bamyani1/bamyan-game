@@ -1,6 +1,7 @@
 /** Who is in the streets of a city that has no hand-made town: numbers by quarter and hour. On the main thread only; the City record itself goes to the workers and can hold no functions. */
 import type { VehicleKind } from '../core/types';
 import type { CityId } from './types';
+import type { Look } from '../vehicles/specs';
 export type Mix = [VehicleKind, number][];
 export interface Life {
   /** people wanted within sight of a place. crowd: how full the shops are on this day of the week, 1 as always */
@@ -10,6 +11,19 @@ export interface Life {
   /** share of the full traffic by the hour, 1: a usual working hour */ cars(h: number): number;
   /** moving cars round him at such an hour, at most */ most: number;
   /** what stands before the houses */ parked: Mix;
+  /** where its streets meet and everything stops: see Square */ squares?: Square[];
+}
+/** A crowded square or roundabout. By day the traffic crawls there in all its lanes, people cross between the cars, and vehicles wait for passengers. */
+export interface Square {
+  x: number;
+  z: number;
+  r: number;
+  /** who waits there, in rows */ ranks?: Rank[];
+}
+export interface Rank {
+  /** the row, through the middles of the vehicles, from the last to the first */ p: [number, number][];
+  /** they stand side by side, not nose to tail */ beside?: boolean;
+  mix: [Look, number][];
 }
 const LIST: Partial<Record<CityId, () => Promise<{ default: Life }>>> = { kabul: () => import('./kabul/life') };
 /** Null: no numbers for this city. */
@@ -17,8 +31,12 @@ export let life: Life | null = null;
 export async function loadLife(id: CityId) {
   life = (await LIST[id]?.())?.default ?? null;
 }
+/** The square a place belongs to. */
+export const squareAt = (x: number, z: number, pad = 0) => life?.squares?.find((s) => (s.x - x) ** 2 + (s.z - z) ** 2 < (s.r + pad) ** 2);
+/** 0: a square is as empty as any street, 1: full. */
+export const crush = (h: number) => (life ? Math.min(1, Math.max(0, (life.cars(h) - 0.45) / 0.4)) : 0);
 /** One of a mix; u: 0..1. */
-export const mixed = (m: Mix, u: number) => {
+export const mixed = <K extends string>(m: [K, number][], u: number): K => {
   let t = u * m.reduce((s, e) => s + e[1], 0);
   for (const [k, w] of m) if ((t -= w) <= 0) return k;
   return m[0][0];

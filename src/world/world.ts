@@ -46,7 +46,8 @@ export interface Building {
   /** footprint x,z pairs */ p: number[];
   /** stable random 0..1 */ s: number;
   n: string;
-  /** of a city of tiles: its kind, T01 to T15, height and k are then as looked up */ t?: string;
+  /** of a city of tiles: its kind, T01 to T16, height and k are then as looked up */ t?: string;
+  /** its floors, where somebody counted them and the height alone would say otherwise */ f?: number;
   /** its rooms lie under domes */ dome?: number;
   /** colour of its roof, five bits each of red, green and blue */ r?: number;
   /** it stands free, without a yard */ open?: boolean;
@@ -416,6 +417,7 @@ export class World {
     v.digs = c.sarais?.map(digOf);
     v.byhand = c.byhand?.filter((o) => o.wild === undefined);
     v.wild = c.byhand?.filter((o) => o.wild !== undefined);
+    v.farmless = c.farmless;
     if (v.decks) {
       const D = (this.decks = new Decks(v.decks));
       this.floors.push((x, z, y) => D.floor(x, z, y));

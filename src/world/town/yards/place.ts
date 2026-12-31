@@ -1,9 +1,11 @@
 /** Fills a yard: fuel, oven, washing, beds, pen, sheds along the walls, the way to the door and the gate kept free. */
 import { rng } from '../mb';
+import { here } from '../../../city';
 import { plan } from '../house';
 import type { House, Town } from '../layout';
 import { TH } from '../places/kit';
 import { rectP } from './shape';
+/** what only those who keep beasts have, see City.farmless */ export const FARM = new Set(['dung', 'hay', 'pen', 's_donkey']);
 interface Yard {
   x: number;
   z: number;
@@ -79,7 +81,7 @@ export function furnish(T: Town, H: House, R: Yard, gate: [number, number] | nul
     return [lo, hi];
   };
   const put = (t: string, l: number, d: number, sides: number[], solid = 0, a?: number, b?: number, off?: number) => {
-    const p = spot(l, d, sides, off);
+    const p = here.farmless && FARM.has(t) ? null : spot(l, d, sides, off);
     if (!p) return false;
     taken.push(p.b);
     const [lo, hi] = ground(p.b),

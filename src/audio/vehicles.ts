@@ -644,10 +644,15 @@ export class VehicleSounds {
       },
     };
   }
+  many: (() => boolean) | null = null;
   horn(pos: Vehicle['position'], vol: number) {
     if (pos === this.held) return;
     const v = this.at(pos),
       k = sound(v);
+    /* in a big city no two cars have the same horn */ if (this.many?.() && !v?.mute) {
+      const h = hash(v?.id ?? '');
+      if (k.horn !== 'horn_truck' || h < 0.5) return void this.m.shot('k_horn', 1.4 * vol, 0.84 + 0.32 * h, true, pos.x, pos.y + 0.8, pos.z);
+    }
     this.m.shot(v?.mute ? 'bike_bell' : k.horn, vol, 0.94 + 0.12 * hash(v?.id ?? ''), true, pos.x, pos.y + 0.8, pos.z);
   }
   hasDoor(pos: unknown) {

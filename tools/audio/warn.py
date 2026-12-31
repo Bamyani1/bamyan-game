@@ -37,29 +37,28 @@ def ours(name, i):
 
 
 def ting(rate): return thing('ping', 0, .5, .2, rate)
+def pure(k, a, b, rate=1, band=(900, 2600), end=.07):
+    """A tone alone, without breath and overtones and not pressed: so a whistle stays a whistle under shots."""
+    x = resample_poly(load(get('warn_' + k), 1, a, b), 100, int(round(100 * rate))); return level(fade(even(flt(x, 'band', [f * 1. for f in band], 4), 10, 2.5), .015, end))
 
 
-# name: loudness, takes; a take is a sound or several as (s, share of the level, sound). Few kinds, each of another stuff, so that they can be told apart in a fight: metal, a whistle, magazines, a radio, voices
+# name: loudness, takes; a take is a sound or several as (s, share of the level, sound). Few kinds, each of another stuff, so that they can be told apart in a fight: metal, a whistle, magazines, a radio, a shout, a war cry, fear
 T = dict(
-    # pin and lever ring alone, then he throws: his yell ends as it flies, 1.1 s after the first ring (combat/mind)
-    warn_grenade=(-12, lambda: [[(0, .8, thing('click', .05, .24)), (0, 1, ting(1.5)), (.2, 1, ting(1.2)), (.42, .85, cry('hup', 0, 1.42, r))] for r in (1.04, .98)]),
-    # one short shout
-    warn_seen=(-14, lambda: [cry('ai', 0, .62, .86), cry('ai', 0, .62, .8)]),
-    # two short whistles, the second higher: somebody moves on you, round you or straight
-    warn_flank=(-14, lambda: [[(0, .9, cry('whistle', .5, .95, 1, .06, False)), (.42, 1, cry('whistle', .5, .95, r, .06, False))] for r in (1.14, 1.2)]),
+    # pin and lever ring alone, then he throws: his grunt ends as it flies, 1.1 s after the first ring (combat/mind)
+    warn_grenade=(-12, lambda: [[(0, .8, thing('click', .05, .24)), (0, 1, ting(1.5)), (.2, 1, ting(1.2)), (.46, .8, cry('strain_a', 0, .62, r))] for r in (1, .94)]),
+    # one open shout, half a second
+    warn_seen=(-14, lambda: [cry('ah', .38, 1.04), cry('ah', .38, 1.04, 1.06)]),
+    # a signal whistle, three short even pips, low: somebody moves on you, round you or straight. Shots break a long note into a shriek
+    warn_flank=(-14, lambda: [[(t, 1, pure('pipe', .45, .59, r, (800, 2000), .03)) for t in (0, g, 2 * g)] for r, g in ((.76, .26), (.72, .28))]),
     # a long war cry
     warn_close=(-14, lambda: [cry('war', 1.15, 2.6, end=.2), cry('war', 1.15, 2.6, .92, .2)]),
-    # he starts back from the grenade
-    warn_run=(-14, lambda: [[(0, .9, cry('start_a', .1, .56)), (.4, 1, cry('start_b', .1, .52, 1.1))], [(0, .9, cry('start_b', .1, .52, 1.08)), (.38, 1, cry('start_a', .1, .56, 1.1))]]),
+    # fear, short and low: he starts back from the grenade or the wolf, or gives up
+    warn_run=(-15, lambda: [cry('fright', .1, .56, .88, .12), cry('fright', .1, .56, .82, .12)]),
     # magazine out, a grunt, magazine in
     warn_load=(-13, lambda: [[(0, 1, ours('mag_out', i)), (.22, .5, cry('push', a, b)), (.62, 1, ours('mag_in', i))] for i, a, b in ((0, .04, .34), (1, .74, 1.14))]),
     warn_mag=(-13, lambda: [[(0, 1, ours('mag_out', i)), (.2, .5, cry('effort', .02, .68)), (.8, 1, ours('mag_in', i)), (1.2, .8, ours('own_ak_bolt', i))] for i in (2, 3)]),
-    # the radio opens and closes
-    warn_help=(-15, lambda: [[(0, 1, ours('radio_on', i)), (.26, .8, ours('radio_off', i)), (.8, 1, ours('radio_on', i + 1))] for i in (0, 2)]),
-    # a mate falls
-    warn_down=(-15, lambda: [cry('fright', .1, .92), cry('fright', .1, .92, .92)]),
-    # he weeps, then his rifle falls
-    warn_quit=(-15, lambda: [[(0, 1, cry('sob', c, d, end=.15)), (d - c + .02, .7, thing('rifle', a, b, .15))] for a, b, c, d in ((.32, 1.0, 2.94, 3.9), (4.44, 5.2, 4.29, 5.12))]),
+    # a radio: it opens, hisses, and its tones end the call
+    warn_help=(-15, lambda: [[(0, .8, ours('radio_on', i)), (.05, .55, level(fade(flt(flt(load(get('warn_static'), 1, a, a + .42), 'high', 700), 'low', 3600), .01, .04))), (.46, 1, thing('beep', 0, .42, .04))] for i, a in ((0, .3), (2, 1.9))]),
     # calm: a question into the dark, a hum to himself, a sigh
     warn_who=(-16, lambda: [cry('huh', .15, .72), cry('huh', .15, .72, .92)]),
     warn_search=(-17, lambda: [cry('hum_a', 0, .92, like=False), cry('hum_b', .05, .74, like=False)]),
@@ -67,9 +66,9 @@ T = dict(
 )
 # shouts of soldiers in the fights of missions one and two, in place of the spoken lines: as long as those were, since the words on the screen stand until the voice ends (docs/voices.md)
 LINES = {
-    's01/3.x': (2.94, [(0, 1, 'seen', 0)]), 's01/4.6': (2.82, [(0, 1, 'who', 0)]), 's01/4.7': (1.83, [(0, 1, 'down', 0)]), 's01/4.x': (2.6, [(0, 1, 'seen', 1)]), 's01/7.x': (4.36, [(0, 1, 'seen', 1), (1.1, .9, 'flank', 0)]),
+    's01/3.x': (2.94, [(0, 1, 'seen', 0)]), 's01/4.6': (2.82, [(0, 1, 'who', 0)]), 's01/4.7': (1.83, [(0, 1, 'run', 0)]), 's01/4.x': (2.6, [(0, 1, 'seen', 1)]), 's01/7.x': (4.36, [(0, 1, 'seen', 1), (1.1, .9, 'flank', 0)]),
     's02/4.x': (2.65, [(0, 1, 'seen', 1)]), 's02/4.y': (2.9, [(0, 1, 'who', 1), (1.1, .8, 'flank', 0)]), 's02/7.2': (3.93, [(0, 1, 'seen', 1), (.9, .9, 'flank', 0)]), 's02/7.3': (1.54, [(0, 1, 'who', 0)]),
-    's02/7.4': (1.66, [(0, 1, 'seen', 0)]), 's02/7.5': (6.74, [(0, 1, 'down', 1), (1.6, .8, 'who', 1)]), 's02/7.6': (3.58, [(0, 1, 'flank', 1)]),
+    's02/7.4': (1.66, [(0, 1, 'seen', 0)]), 's02/7.5': (6.74, [(0, 1, 'who', 1), (1.5, .9, 'clear', 0)]), 's02/7.6': (3.58, [(0, 1, 'flank', 1)]),
 }
 FROM = {}
 
