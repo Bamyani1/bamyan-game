@@ -9,6 +9,7 @@ const SIGHTS: Record<string, () => Promise<{ BLOCKS: readonly string[]; MID: P; 
   arg: () => import('../../src/city/kabul/landmarks/arg/shape'),
   ghazi: () => import('../../src/city/kabul/landmarks/ghazi/shape'),
   hissar: () => import('../../src/city/kabul/landmarks/hissar/shape'),
+  timur: () => import('../../src/city/kabul/landmarks/timur/shape'),
   asmai: () => import('../../src/city/kabul/landmarks/asmai/shape'),
 };
 const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -100,7 +101,7 @@ if (!steelTurn) {
   const g = new THREE.PlaneGeometry(2000, 2000);
   g.rotateX(-Math.PI / 2);
   const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x8a7a62 }));
-  m.position.set(sight.MID[0], location.search.includes('ghazi') ? 2.86 : 9, sight.MID[1]);
+  m.position.set(sight.MID[0], (sight as { GROUND?: number }).GROUND ?? 9, sight.MID[1]);
   m.receiveShadow = true;
   S.add(m);
 }

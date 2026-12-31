@@ -4,7 +4,8 @@ import * as D from './plan';
 import type { Piece, Seats } from './plan';
 export const BLOCKS = ['north', 'east', 'south', 'west', 'main', 'pitch', 'halls', 'yard'] as const;
 type Block = (typeof BLOCKS)[number];
-export const MID = D.toWorld(0, 0);
+export const MID = D.toWorld(0, 0),
+  /** for the picture page */ GROUND = D.AT.y - 0.14;
 const at = (u: number, y: number, v: number): V => {
   const [x, z] = D.toWorld(u, v);
   return [x, D.AT.y + y, z];
