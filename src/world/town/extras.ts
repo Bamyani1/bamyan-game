@@ -669,6 +669,7 @@ export function misc(m: MB, o: Misc, T: Town, lod: number, parked: number[]) {
 }
 /** Worn, dusty road surface on concrete. */
 const ASPHALT: RGB = [150, 147, 142],
+  /** as grey as the tar of main streets */ GREY: RGB = [168, 173, 183],
   FILM: RGB = [212, 200, 180];
 /** The earth heaped up at the ends of a bridge that carries a dirt road. */
 const HEAPED: RGB = [255, 236, 204];
@@ -684,7 +685,7 @@ function worn(m: MB, x: number, z: number, hw: number, end: number, film = 1) {
     track = Math.exp(-(((a - 1) / 0.45) ** 2)) + (hw > 3 ? Math.exp(-(((a - 2.7) / 0.45) ** 2)) : 0);
   const k = film * Math.min(0.95, S(0.6, 1, a / hw + (n - 0.5) * 0.5) * 0.8 + (0.12 + 0.3 * n + 0.15 * f) * (1 - 0.6 * track) + end * 0.75),
     t = 0.84 + 0.24 * f - 0.14 * track;
-  const c = (i: 0 | 1 | 2) => ASPHALT[i] * t * (1 - k) + FILM[i] * (0.88 + 0.2 * n) * k;
+  const c = (i: 0 | 1 | 2) => (film < 1 ? GREY : ASPHALT)[i] * t * (1 - k) + FILM[i] * (0.88 + 0.2 * n) * k;
   m.mat(L.CONCRETE, [c(0), c(1), c(2)]);
 }
 function bridge(m: MB, o: Misc, T: Town, lod: number) {
