@@ -145,6 +145,7 @@ export class Car implements Vehicle {
   ) {
     const lk = o.look as Look;
     this.look = lk in BASE && x.models.has(lk) ? lk : kind;
+    if (lk in BASE && this.look !== lk) console.warn(`vehicle ${lk} is not loaded, a ${kind} takes its place`);
     this.mute = this.look === 'bicycle';
     const S = (this.spec = this.look === kind ? SPECS[kind] : { ...SPECS[this.look], colors: kind === 'taxi' ? SPECS.taxi.colors : SPECS[this.look].colors }),
       g = x.g;
