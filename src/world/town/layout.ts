@@ -466,7 +466,7 @@ export class Town {
     }
     return o;
   }
-  /** Grounds laid out by hand: no walled yards there. */ tended: ((x: number, z: number) => boolean) | null = null;
+  /** Grounds laid out by hand: no walled yards or field walls there. */ tended: ((x: number, z: number) => boolean) | null = null;
   /** Yards and what stands about keep off the edge of a hand-built place (x, z pairs). */
   keepOff(p: number[]) {
     for (let a = 0, b = p.length - 2; a < p.length; b = a, a += 2) {
@@ -2481,7 +2481,7 @@ export class Town {
             b = [x1 + nx * o, z1 + nz * o];
           const mx = (a[0] + b[0]) / 2,
             mz = (a[1] + b[1]) / 2;
-          if (this.field(mx + nx * 4, mz + nz * 4) < 0.55 || Math.abs(mx) > 2030 || Math.abs(mz) > 2030) continue;
+          if (this.tended?.(mx + this.ox, mz + this.oz) || this.field(mx + nx * 4, mz + nz * 4) < 0.55 || Math.abs(mx) > 2030 || Math.abs(mz) > 2030) continue;
           let bad = false;
           for (const t of [0, 0.5, 1]) {
             const x = a[0] + (b[0] - a[0]) * t,

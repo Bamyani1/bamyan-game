@@ -12,7 +12,7 @@ export interface Rise {
 }
 export interface Yard {
   /** outline as x, z pairs in the city's metres */ p: number[];
-  /** the map's own roads in it: not drawn (the yard has its own paving), or tarred */ roads?: 'gone' | 'tar';
+  /** the map's own roads in it: not drawn (the yard has its own paving), or paved with slabs */ roads?: 'gone' | 'paved';
   lawn?: boolean;
   rise?: Rise;
   /** outlines that bulge outwards everywhere */ lay?: { s: 'tar' | 'slab'; p: number[] }[];
@@ -68,14 +68,14 @@ function each(d: { i: number; k: number }, p: number[], more: number, f: (q: num
     for (let i = at(B[0] - more - x0); i < at(B[2] + more - x0); i++) f(k * N + i, x0 + i * STEP, z0 + k * STEP);
 }
 export const gone = (L: Yard[] | undefined, x: number, z: number) => !!L?.some((y) => y.roads === 'gone' && inside(y.p, x, z));
-/** The list of the city: roads that lie in a tarred yard for the most part. */
+/** The list of the city: roads that lie for the most part in a yard that paves them. */
 export function tarred(v: ValleyJson) {
   for (const y of v.yards ?? []) {
-    if (y.roads !== 'tar') continue;
+    if (y.roads !== 'paved') continue;
     for (const r of v.roads) {
       let n = 0;
       for (let q = 0; q < r.p.length; q += 3) if (inside(y.p, r.p[q], r.p[q + 2])) n++;
-      if (n * 5 > r.p.length) r.paved = true;
+      if (n * 5 > r.p.length) ((r.paved = true), (r.s = 'concrete'));
     }
   }
 }

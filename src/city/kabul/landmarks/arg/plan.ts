@@ -234,7 +234,7 @@ export const YARDS: Yard[] = [
     /* inside the walls; its drives are those of the open map */ p: [
       4522.1, -53.8, 4302, -162, 4177, 67.8, 4406.8, 195.3, 4465.5, 97.8, 4456, 61.3, 4485.9, 61.7,
     ],
-    roads: 'tar',
+    roads: 'paved',
     lawn: true,
     lay: [{ s: 'slab', p: [4431.7, -40, 4473.3, -16.7, 4453.3, 11.7, 4416, -10] }],
     trees: [],
