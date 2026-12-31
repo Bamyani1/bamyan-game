@@ -3,10 +3,12 @@ import type { Game } from '../../core/types';
 import { Fronts } from '../town/fronts';
 import { TOWN } from '../live';
 /** Shops in one row of takenIn (town/material.ts): a point of a house can name no more. */
-const ROW = 1024;
+const ROW = 1024,
+  /** numbers kept for the shops of one tile */ IDS = 2000;
 export class Evening {
   private by = new Map<number, Fronts>();
   /** key: first number and how many */ private held = new Map<number, [number, number]>();
+  /** changes with the rows */ version = 0;
   private stop: () => void;
   constructor(private g: Game) {
     this.stop = g.world.live.on('shops', (l, key, on) => {
@@ -17,7 +19,13 @@ export class Evening {
       }
       this.by.get(key)?.dispose();
       this.by.delete(key);
-      if (on) this.by.set(key, new Fronts(g, l, this.held.get(key)?.[0] ?? -1));
+      this.version++;
+      if (on) {
+        const used = new Set([...this.by.values()].map((f) => Math.floor((f.list[0]?.id ?? 0) / IDS)));
+        let n = 0;
+        while (used.has(n)) n++;
+        this.by.set(key, new Fronts(g, l, this.held.get(key)?.[0] ?? -1, n * IDS));
+      }
       else this.held.delete(key);
     });
   }
@@ -31,6 +39,9 @@ export class Evening {
     if (at + n > ROW) return -1;
     this.held.set(key, [at, n]);
     return at;
+  }
+  get rows() {
+    return [...this.by.values()];
   }
   update(dt: number) {
     for (const f of this.by.values()) f.update(dt);
