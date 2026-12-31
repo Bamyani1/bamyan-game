@@ -20,13 +20,13 @@ export function paving(lod: 0 | 1, ground: Ground, m = new Mesh(lod)) {
     to = (v: number) => () => v;
   patch(END, WEST, north, south, lod ? 13 : 26);
   patch(WEST, 9.4, street, to(-8.7), lod ? 5 : 11);
-  patch(9.4, 22.8, street, to(YARD.v0), lod ? 4 : 8);
-  patch(22.8, EAST, street, bank, lod ? 5 : 10);
+  patch(9.4, YARD.u1, street, to(YARD.v0), lod ? 4 : 8);
+  patch(YARD.u1, EAST, street, bank, lod ? 5 : 10);
   patch(WEST, -9.2, to(-8.7), to(11), lod ? 8 : 18);
   const step = lod ? 3 : 1.5,
     stone = { c: 0x918c81, k: STONE },
     pipe = plain(0x59605f);
-  for (let u = 24; u < EAST - 1; u += step) {
+  for (let u = YARD.u1; u < EAST - 1; u += step) {
     const at = (x: number): V => [x, ground(x, bank(x)) + RISE, bank(x)],
       [a, b] = [at(u), at(Math.min(u + step, EAST))],
       F =
