@@ -290,7 +290,7 @@ function boulder(m: Mesh, x: number, z: number, y: number, size: number, seed: n
   for (let i = 0; i < nu; i++)
     for (let j = 1; j < nv; j++) {
       const q: [V, V, V, V] = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)];
-      m.quad(q, q.flatMap((v) => [v[0] + v[1] * 0.6, v[2] + v[1] * 0.6]), 'rock', pale ? 0.72 : 0.95);
+      m.quad(q, q.flatMap((v) => [v[0] + v[1] * 0.6, v[2] + v[1] * 0.6]), 'rock', pale ? 0.58 : 0.95);
     }
 }
 export function build(b: Block, lod: Lod): Built {
