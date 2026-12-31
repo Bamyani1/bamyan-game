@@ -14,13 +14,8 @@ export interface Rise {
 }
 export interface Yard {
   /** outline as x, z pairs in the city's metres */ p: number[];
-<<<<<<< HEAD
-  /** the map's own roads in it: not drawn (the yard has its own paving), or paved with slabs */ roads?: 'gone' | 'paved';
-  /** worn: thin and trodden in places */ lawn?: boolean | 'worn';
-=======
   /** the map's own roads in it: not drawn (the yard has its own paving), tarred, or paved with slabs */ roads?: 'gone' | 'tar' | 'paved';
-  lawn?: boolean;
->>>>>>> origin/next
+  /** worn: thin and trodden in places */ lawn?: boolean | 'worn';
   rise?: Rise;
   /** outlines that bulge outwards everywhere; bare: earth, or something built that lies on it; under: something built hides the ground, which stays as it is round it */ lay?: {
     s: 'tar' | 'slab' | 'bare' | 'under';
