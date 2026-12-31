@@ -1,6 +1,6 @@
 /** Houses, courtyard walls and gates at three levels of detail. */
 import { L, TILE, clip, hex, mound, noise3, pick, rng, signBoard, type MB, type RGB, type Rnd } from './mb';
-import { BURNT, EARTH, FRAMES, METALS, PAINT } from './yards/palette';
+import { BURNT, EARTH, FRAMES, HILL, METALS, PAINT } from './yards/palette';
 export { EARTH, FRAMES, METALS, PAINT } from './yards/palette';
 import { CURTAIN, DOORC, gallery, isMud, look, parts, settle, towers } from './yards/shape';
 import { domes, outline, rooms } from './yards/dome';
@@ -37,6 +37,7 @@ export interface Edge {
   g: number;
   /** windows side by side, where the wall has room for all */ bays?: number;
   /** wall whose upper floors street/facade.ts draws */ s?: boolean;
+  /** wall of a house on a hillside that looks out over the city: a row of wide windows */ v?: boolean;
 }
 export interface Plan {
   edges: Edge[];
@@ -65,7 +66,8 @@ export function plan(H: House, T: Town): Plan {
     n = H.p.length / 2,
     edges: Edge[] = [];
   const top = H.y + H.h;
-  const mud = isMud(H);
+  const mud = isMud(H),
+    hill = mud && H.t === 'T04' && !H.part;
   const two = H.h > 5;
   for (let i = 0; i < n; i++) {
     const k = (i + 1) % n,
@@ -146,6 +148,17 @@ export function plan(H: House, T: Town): Plan {
     ftint = w(ftint);
     const q = r();
     win = q < 0.55 ? L.WINCASE : q < 0.8 ? L.WINWOOD : L.WINPLAST;
+    if (hill) {
+      /* a third painted, one in six of brick */ const u = (H.s * 617.3) % 1;
+      win = L.WINALU;
+      if (u < 0.17) {
+        wall = front = L.BRICK;
+        tint = ftint = [204, 214, 208];
+      } else if (u < 0.52) {
+        front = L.PLASTER;
+        ftint = HILL[Math.floor(((u - 0.17) / 0.35) ** 1.4 * HILL.length)];
+      }
+    }
   }
   const P: Plan = {
     edges,
@@ -174,7 +187,8 @@ export function plan(H: House, T: Town): Plan {
     P.door = L.DOORWOOD;
     P.tint = P.ftint = EARTH[3];
     P.win = L.WINCASE;
-  } else if (mud) {
+  } else if (hill) P.frame = (H.s * 71.9) % 1 < 0.75 ? [240, 240, 234] : [122, 92, 66];
+  else if (mud) {
     const q = r();
     if (q < 0.42) {
       P.door = L.DOORPLANK;
@@ -205,13 +219,14 @@ export function plan(H: House, T: Town): Plan {
     let g = -1e9;
     for (const t of [0.15, 0.5, 0.85]) g = Math.max(g, T.height(e.x + e.ax * e.l * t + out[0] * 0.3, e.z + e.az * e.l * t + out[1] * 0.3));
     e.g = g;
+    if (hill && e.l > 3) e.v = H.y - T.height(e.x + (e.ax * e.l) / 2 + out[0] * 5, e.z + (e.az * e.l) / 2 + out[1] * 5) > 0.9;
     if (e.l < 2.4 || (i < 30 && H.blind & (1 << i))) return;
     if (H.part && H.h < 1.6) return;
     const row = H.shops?.find((q) => q.e === i),
       f = i === H.fe,
       same = out[0] * fx + out[1] * fz > 0.8 && e.l > 3;
-    const dens = f || same || H.sign || (!mud && H.h > 5.8) ? 1 : mud ? 0.28 : 0.7;
-    const cnt = Math.max(1, Math.floor((e.l - 0.9) / bay)),
+    const dens = f || same || e.v || H.sign || (!mud && H.h > 5.8) ? 1 : mud ? 0.28 : 0.7;
+    const cnt = Math.max(1, Math.floor((e.l - 0.9) / (e.v ? 2.3 : bay))),
       st = e.l / cnt;
     e.bays = cnt;
     const di = f ? (cnt > 2 ? 1 + ((r() * (cnt - 2)) | 0) : cnt > 1 ? 1 : 0) : -1;
@@ -257,12 +272,12 @@ export function plan(H: House, T: Town): Plan {
           }
           continue;
         }
-        const small = mud && !f && !same;
-        const w = small ? 0.6 : H.k === 'mosque' ? 1.1 : ww,
-          hh = small ? 0.55 : H.k === 'mosque' ? 2.4 : wh;
+        const small = mud && !f && !same && !e.v;
+        const w = small ? 0.6 : H.k === 'mosque' ? 1.1 : e.v ? 1.55 : ww,
+          hh = small ? 0.55 : H.k === 'mosque' ? 2.4 : e.v ? 1.35 : wh;
         const y0 = y + (small ? 1.5 : H.k === 'mosque' ? 1.2 : mud ? 0.85 : 0.95);
         if (y0 < g + 0.45 || y0 + hh > top - 0.35 || c - w / 2 < 0.45 || c + w / 2 > e.l - 0.45) continue;
-        e.ops.push({ x0: c - w / 2, x1: c + w / 2, y0, y1: y0 + hh, t: 'w', lit, win: mud && r() < 0.16 ? L.WINPLAST : undefined });
+        e.ops.push({ x0: c - w / 2, x1: c + w / 2, y0, y1: y0 + hh, t: 'w', lit, win: mud && r() < 0.16 && !hill ? L.WINPLAST : undefined });
       }
     });
   });
@@ -270,6 +285,7 @@ export function plan(H: House, T: Town): Plan {
     // no two windows alike, long walls mostly blank, and a door where a long wall meets a lane
     const v = rng((H.s * 7.13 + 0.271) % 1);
     edges.forEach((e, i) => {
+      if (e.v) return;
       const w = e.ops.filter((o) => o.t === 'w' && !o.hole),
         n = w.length;
       w.forEach((o, k) => {
@@ -793,9 +809,18 @@ function shell(m: MB, H: House, T: Town, lod: number) {
     m.world();
     for (const e of E) {
       if (e.l < 0.8) continue;
-      const f = e === E[P.fe] || e.s;
+      const f = e === E[P.fe] || e.s || e.v;
       m.mat(f ? P.front : P.wall, f ? P.ftint : P.tint).weather(e.g, top);
       m.frame(e.x, 0, e.z, e.ax, e.az);
+      if (e.v && e.ops.length > 1) {
+        /* its rows of windows as a picture */ const k = 1 / TILE[m.layer],
+          q = H.h > 5 ? Math.round(H.h / 2.8) : 1,
+          c = P.ftint;
+        m.quad(0, H.lo, 0, e.l, H.lo, 0, e.l, H.y, 0, 0, H.y, 0, 0, H.lo * k, e.l * k, H.y * k);
+        m.mat(L.FACADE, P.front === L.PLASTER ? c : P.front === L.BRICK ? [172, 136, 110] : [c[0] * 0.8, c[1] * 0.7, c[2] * 0.57]);
+        m.quad(0, H.y, 0, e.l, H.y, 0, e.l, top, 0, 0, top, 0, 0, 0, e.bays!, q);
+        continue;
+      }
       const k = 1 / TILE[m.layer],
         fh = H.h / n,
         /* rows of windows as a picture on the wall */ first = (o: Op) => o.y0 < H.y + fh,
@@ -806,7 +831,7 @@ function shell(m: MB, H: House, T: Town, lod: number) {
       if (y0 > H.lo) m.quad(0, H.lo, 0, e.l, H.lo, 0, e.l, y0, 0, 0, y0, 0, 0, H.lo * k, e.l * k, y0 * k);
       if (rows) {
         /* seen from there brick is a colour */ const c: RGB = f ? P.ftint : P.tint;
-        m.mat(L.FACADE, front && P.wall === L.BRICK ? [176, 128, 104] : front && P.wall === L.CONCRETE ? [196, 190, 180] : c).quad(0, y0, 0, e.l, y0, 0, e.l, top, 0, 0, top, 0, 0, 0, e.bays!, n - f0);
+        m.mat(L.FACADE, front && P.wall === L.BRICK ? [172, 136, 110] : front && P.wall === L.CONCRETE ? [196, 190, 180] : c).quad(0, y0, 0, e.l, y0, 0, e.l, top, 0, 0, top, 0, 0, 0, e.bays!, n - f0);
         m.cast = 0;
         for (const o of e.ops) if (o.t !== 'w' || (f0 && first(o))) fill(m, o, P, -0.06, 1);
         m.cast = 2;
@@ -841,7 +866,7 @@ function shell(m: MB, H: House, T: Town, lod: number) {
   }
   if (lod === 1) {
     for (const e of E) {
-      const f = e === E[P.fe] || e.s;
+      const f = e === E[P.fe] || e.s || e.v;
       m.mat(f ? P.front : P.wall, f ? P.ftint : P.tint).weather(e.g, top);
       m.frame(e.x, 0, e.z, e.ax, e.az);
       const k = 1 / TILE[m.layer],
@@ -895,7 +920,7 @@ function shell(m: MB, H: House, T: Town, lod: number) {
     dp = mud ? 0.24 : 0.14;
   const C = ring(P, rad, mud ? 1 : 6);
   for (const e of E) {
-    const f = e === E[P.fe] || e.s;
+    const f = e === E[P.fe] || e.s || e.v;
     m.mat(f ? P.front : P.wall, f ? P.ftint : P.tint).weather(e.g, top);
     m.frame(e.x, 0, e.z, e.ax, e.az);
     const off = (x: number, y: number) => (mud ? offAt(e.x + e.ax * x, y, e.z + e.az * x) : 0);
@@ -1914,11 +1939,69 @@ const WALLK: [number, RGB][] = [
   [L.PAKHSA, [238, 216, 184]],
   [L.DAUB, [238, 216, 184]],
 ];
+/** Render of the yard walls of a city house: wall, base band */
+const RENDER: [RGB, RGB][] = [
+  [hex(0xe6dcc6), hex(0x8a5a48)],
+  [hex(0xece7da), hex(0xb9b2a4)],
+  [hex(0xd8c6a4), hex(0xa99272)],
+  [hex(0xc9c4ba), hex(0xc9c4ba)],
+  [hex(0xe4cdb4), hex(0x7d6a5c)],
+  [hex(0xd2d6cc), hex(0x8e9a94)],
+];
+/** Straight rendered wall with a painted base and a cap, on one in three a strip of sheet metal against looks from the street. */
+function rendered(m: MB, w: Wall, T: Town, lod: number, l: number) {
+  const n = lod > 1 ? 1 : Math.max(1, Math.round(l / (lod ? 6 : 3))),
+    t = w.t / 2,
+    [c, base] = RENDER[((w.s * 41.3) % 1) * RENDER.length | 0],
+    ly = (w.s * 17.9) % 1 < 0.2 ? L.BRICK : L.PLASTER,
+    tin = (w.s * 23.7) % 1 < 0.34,
+    g: number[] = [];
+  for (let i = 0; i <= n; i++) g.push(T.height(w.x0 + ((w.x1 - w.x0) * i) / n, w.z0 + ((w.z1 - w.z0) * i) / n));
+  m.frame(w.x0, 0, w.z0, (w.x1 - w.x0) / l, (w.z1 - w.z0) / l);
+  m.seed = (w.s * 255) | 0;
+  /* both sides of a strip from height a to b, z metres from the middle */ const strip = (i: number, a: number, b: number, z: number) => {
+    const x0 = (l * i) / n,
+      x1 = (l * (i + 1)) / n,
+      p = g[i],
+      q = g[i + 1];
+    m.tq(x0, p + a, z, x1, q + a, z, x1, q + b, z, x0, p + b, z);
+    m.tq(x1, q + a, -z, x0, p + a, -z, x0, p + b, -z, x1, q + b, -z);
+  };
+  for (let i = 0; i < n; i++) {
+    m.mat(ly, ly === L.BRICK ? [204, 214, 208] : c).weather((g[i] + g[i + 1]) / 2, (g[i] + g[i + 1]) / 2 + w.h);
+    strip(i, -0.8, w.h, t);
+    m.weather();
+    if (lod > 1) continue;
+    const x0 = (l * i) / n,
+      x1 = (l * (i + 1)) / n,
+      a = g[i] + w.h,
+      b = g[i + 1] + w.h,
+      e = lod ? t : t + 0.05;
+    m.mat(L.CONCRETE, [226, 220, 208]).tq(x0, a + 0.06, e, x1, b + 0.06, e, x1, b + 0.06, -e, x0, a + 0.06, -e);
+    m.cast = 0;
+    if (!lod) strip(i, w.h - 0.05, w.h + 0.06, e);
+    m.mat(L.PLASTER, base);
+    strip(i, -0.1, 0.75, t + 0.012);
+    m.cast = 2;
+  }
+  if (tin)
+    for (let i = 0; i < n; i++) {
+      m.mat(L.CORR, METALS[((w.s * 91.7) % 1) * METALS.length | 0]);
+      strip(i, w.h, w.h + 0.85, 0.02);
+    }
+  if (lod < 2)
+    for (const x of [0, l]) {
+      const i = x ? n : 0,
+        s = x ? 1 : -1;
+      m.mat(ly, ly === L.BRICK ? [204, 214, 208] : c).tq(x, g[i] - 0.8, t * s, x, g[i] - 0.8, -t * s, x, g[i] + w.h, -t * s, x, g[i] + w.h, t * s);
+    }
+}
 export function wall(m: MB, w: Wall, T: Town, lod: number) {
   const dx = w.x1 - w.x0,
     dz = w.z1 - w.z0,
     l = Math.hypot(dx, dz);
   if (l < 0.2) return;
+  if (w.k === 7) return rendered(m, w, T, lod, l);
   const [ly, tint] = WALLK[w.k];
   const ax = dx / l,
     az = dz / l,
@@ -2160,6 +2243,19 @@ export function gate(m: MB, G: Gate, lod: number) {
     m.ubox(-w / 2, 0, -0.03, 0, h - 0.05, 0.03, 63);
     m.pop();
   } else m.ubox(0, 0.06, -0.03, w, h, 0.03, 63);
+  if (G.steel) {
+    /* bars and a small door in one leaf, posts with caps */ m.mat(L.PLAIN, c, 0.7);
+    for (const y of [0.5, h - 0.45]) m.box(0.05, y, 0.03, w - 0.05, y + 0.06, 0.06, 4 | 8 | 16);
+    for (const x of [w / 2 - 0.02, w / 2 + 0.25, w / 2 + 1.05]) m.box(x, x < w / 2 ? 0.08 : 0.18, 0.03, x + 0.035, h - (x < w / 2 ? 0.02 : 0.62), 0.055, 1 | 2 | 16);
+    const post = pick(r, RENDER)[0];
+    for (const x of [-0.42, w]) {
+      m.mat(L.PLASTER, post).weather(G.y, G.y + h + 0.4);
+      m.box(x, -0.7, -0.22, x + 0.42, h + 0.34, 0.22, 63 - 8);
+      m.weather();
+      m.mat(L.CONCRETE, [226, 220, 208]).box(x - 0.05, h + 0.34, -0.27, x + 0.47, h + 0.44, 0.27);
+    }
+    return;
+  }
   const p = r() < 0.4 ? L.BRICK : L.MUD;
   m.mat(p).weather(G.y, G.y + h + 0.4);
   for (const x of [-0.42, w]) m.box(x, -0.7, -0.28, x + 0.42, h + 0.3, 0.28);

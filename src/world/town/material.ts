@@ -98,7 +98,7 @@ export function townMaterial(t: TownTex, lv: number) {
           if(tL==${L.DOORPLANK}.&&min(bt,abs(bt-.357))<.037){ w=w.yx; bd=floor(vU.y*3.)*31.+7.; } /* the battens lie across */
           w.x+=.02*tns(w*vec2(11.,1.6)+bd); float ri=tns(vec2(w.x*170.,w.y*2.3+bd)), fi=mix(.5,tns(vec2(w.x*560.,w.y*11.+bd)),smoothstep(3.,1.5,gd)), sp=smoothstep(.045,.0,abs(tns(vec2(w.x*34.,w.y*1.1+bd))-.5))*smoothstep(.55,.7,tns(vec2(w.x*9.,w.y*1.7+bd+3.)));
           tk.rgb*=1.+k*((ri-.5)*.46+(fi-.5)*.44)-k*sp*.6; tn.xy+=vec2(fi-.5+(ri-.5)*.8,0.)*k*.3; }
-        tcol=plate?tint*(tL==${L.CORR}.?min(tk.g/.56,1.3):clamp(tk.g/textureLod(tCol,vec3(tu,tL),9.).g,.5,1.5)):tk.rgb*mix(vec3(max(tint.r,max(tint.g,tint.b))),tint,tk.a); }
+        tcol=plate?tint*vec3(.78,.83,.68)*(tL==${L.CORR}.?min(tk.g/.56,1.3):clamp(tk.g/textureLod(tCol,vec3(tu,tL),9.).g,.5,1.5)):tk.rgb*mix(vec3(max(tint.r,max(tint.g,tint.b))),tint,tk.a); }
       if(tL==${L.LEAVES}.){ /* vines and vegetables turn yellow, then fall */ float lh=th(floor(vU*34.)+floor(vWp.xz*3.)); if(lh<gSeason.y*1.02) discard; float lu=dot(tcol,vec3(.3,.6,.1)); tcol=mix(tcol,lu*mix(vec3(2.5,1.7,.3),vec3(2.3,1.1,.3),lh),smoothstep(lh*.5,lh*.5+.5,gSeason.x)*.9); }
       float cd=length(vViewPosition),fr=1.-.7*smoothstep(35.,110.,cd); float along=dot(vWp.xz,vec2(.7,.71)); float mac=tns(vec2(along*.45,vWp.y*.6)+vWp.xz*.13); 
       bool room=vD.z>251.5&&vD.z<253.5; float inl=room&&vD.y<250.5?vD.y/250.:0.; if(vD.y<251.&&!room){ float hb=vD.y/40.; float nz=tns(vec2(along*1.7,vWp.y*2.)); float spl=smoothstep(.95,.05,hb+(nz-.5)*.7); vec3 dirt=vec3(.30,.225,.145); tcol=mix(tcol,tcol*.55+dirt*.32,spl*.75); tcol*=.84+.3*mac; }

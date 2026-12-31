@@ -171,7 +171,8 @@ export function lightMeshes(g: Game, L: Light, far: THREE.Material, ground: Set<
       key: number[] = [];
     let h = 0;
     const c = new THREE.Color(),
-      top = new THREE.Color();
+      top = new THREE.Color(),
+      /* as in material.ts: the sun of the game is warm and the colour was seen without it */ seen = new THREE.Color().setRGB(0.78, 0.83, 0.68, THREE.LinearSRGBColorSpace);
     T.forEach((t, n) => {
       const X = middleOf(t.i),
         Z = middleOf(t.k),
@@ -197,7 +198,7 @@ export function lightMeshes(g: Game, L: Light, far: THREE.Material, ground: Set<
         const r = rnd(h, 3);
         c.setRGB(0.44 + r * 0.1, 0.33 + r * 0.08, 0.235 + r * 0.06, THREE.LinearSRGBColorSpace).multiplyScalar(0.62 + rnd(h, 5) * 0.2);
         const roof = H[e + 7];
-        if (roof) top.setRGB((roof >> 10) / 31, ((roof >> 5) & 31) / 31, (roof & 31) / 31, THREE.SRGBColorSpace);
+        if (roof) top.setRGB((roof >> 10) / 31, ((roof >> 5) & 31) / 31, (roof & 31) / 31, THREE.SRGBColorSpace).multiply(seen);
         else top.copy(c).multiplyScalar(1.12);
         for (let f = 0; f < 5; f++) {
           const v = o + f * 4,
