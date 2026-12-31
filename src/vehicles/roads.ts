@@ -242,6 +242,7 @@ export class Roads {
     return m;
   }
   inBuilding(x: number, z: number) {
+    if (this.g.world.prints) return this.g.world.prints.has(x, z);
     for (const i of this.bcells.get((Math.floor(x / 16) + 512) * 1024 + Math.floor(z / 16) + 512) ?? []) {
       const p = this.g.world.buildings[i].p;
       let c = false;

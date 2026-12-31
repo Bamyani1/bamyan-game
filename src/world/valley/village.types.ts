@@ -33,6 +33,7 @@ export interface LayoutOut {
   floors: Float32Array;
   wires: Float32Array;
   night: Float32Array;
+  /** heads of the street lamps: x, y, z */ street: Float32Array;
   lamps: Float32Array;
   doors: Float32Array;
   /** what a tile with shops and rooms brings besides (world/live.ts); village.ts hands on whatever is there */ doorSize?: Float32Array;

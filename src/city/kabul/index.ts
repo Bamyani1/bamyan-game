@@ -10,5 +10,8 @@ export default tileCity({
   size: [8, 6],
   shops: ['R5'],
   /* where the minivan from Bamyan lets people out, before Kote Sangi (world/amir/stops.ts) */ start: { x: -1477, z: 1090, yaw: 0.95 },
+  season: 'spring',
+  lamps: true,
+  rivers: [[1937, 6144, 'Kabul River', '', 12, 50]],
   ...levelOf(frame, L),
 });

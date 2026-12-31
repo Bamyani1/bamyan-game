@@ -5,6 +5,7 @@ import { Car, type Ctx } from './car';
 import { SIGN, cluster, signTop } from './model';
 import { SPECS, SURF_BLUE, type Look } from './specs';
 import { PARKING } from '../world/town/places/list';
+import { life, mixed } from '../city/life';
 import { middleOf, tileKey } from '../world/valley/format';
 import { NEARBY } from '../world/amir/rides';
 import { here } from '../city';
@@ -148,7 +149,7 @@ export class ParkedRows {
         dz = p[o + 5] - p[o + 2],
         l = Math.hypot(dx, dz) || 1,
         side = Math.sign((hz - p[o + 2]) * dx - (hx - p[o]) * dz) || 1;
-      const kind: VehicleKind = v < 0.42 ? 'motorbike' : v < 0.68 ? 'corolla' : v < 0.86 ? 'hilux' : 'zarang',
+      const kind: VehicleKind = life ? mixed(life.parked, v) : v < 0.42 ? 'motorbike' : v < 0.68 ? 'corolla' : v < 0.86 ? 'hilux' : 'zarang',
         w = n.road.w / 2 + SPECS[kind].size[0] / 2 + 0.25,
         x = p[o] - (dz / l) * side * w,
         z = p[o + 2] + (dx / l) * side * w;
@@ -220,6 +221,8 @@ export class ParkedRows {
   private find() {
     const W = this.x.g.world,
       R = this.x.roads;
+    if (here.id === 'kabul') this.waiting(kabulOut(W).van);
+    /* all the other places are in Bamyan */ if (!W.core) return;
     const rnd = this.rnd;
     const pick = (l: [VehicleKind, number][]) => {
       let t = rnd() * l.reduce((s, e) => s + e[1], 0);
@@ -247,7 +250,6 @@ export class ParkedRows {
         o.dust = 0.45;
       }
     }
-    if (here.id === 'kabul') this.waiting(kabulOut(W).van);
     if (W.amir) {
       this.waiting(townStop(W).van);
       if (REDCITY) this.waiting(busStop(W).van);

@@ -1,6 +1,7 @@
 /** Which city this page shows: one build holds all, one page load shows one (docs/ARCHITECTURE.md, Cities). */
 import type { Look } from '../vehicles/specs';
 import type { City, CityId, Level, Spot } from './types';
+import { loadLife } from './life';
 export type { City, CityId, Level, Spot } from './types';
 const LIST: Record<CityId, (() => Promise<{ default: City }>) | null> = {
   bamyan: () => import('./bamyan/index'),
@@ -52,6 +53,7 @@ export async function pick(q: URLSearchParams): Promise<City> {
     id = asked && LIST[asked] ? asked : 'bamyan';
   if (asked && !LIST[asked]) console.warn(`no city "${asked}" in this build: Bamyan instead`);
   here = (await (LIST[id] ?? LIST.bamyan)!()).default;
+  await loadLife(id);
   return here;
 }
 /** In a helper thread: the record the page picked. */
