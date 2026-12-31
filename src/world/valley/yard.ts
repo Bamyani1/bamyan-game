@@ -14,10 +14,14 @@ export interface Rise {
 }
 export interface Yard {
   /** outline as x, z pairs in the city's metres */ p: number[];
-  /** the map's own roads in it: not drawn (the yard has its own paving), or paved with slabs */ roads?: 'gone' | 'paved';
-  lawn?: boolean;
+  /** the map's own roads in it: not drawn (the yard has its own paving), tarred, or paved with slabs */ roads?: 'gone' | 'tar' | 'paved';
+  /** worn: thin and trodden in places */ lawn?: boolean | 'worn';
   rise?: Rise;
-  /** outlines that bulge outwards everywhere; bare: earth, or something built that lies on it */ lay?: { s: 'tar' | 'slab' | 'bare'; p: number[] }[];
+  /** outlines that bulge outwards everywhere; bare: earth, or something built that lies on it; under: something built hides the ground, which stays as it is round it */ lay?: {
+    s: 'tar' | 'slab' | 'bare' | 'under';
+    p: number[];
+  }[];
+  /** lines of kerbstones, x and z, on the ground */ kerbs?: number[][];
   /** outlines of hedges and beds: people walk round them */ shut?: number[][];
   /** x, y, z, kind, scale as World.trees; the map's trees inside go */ trees?: number[];
 }
@@ -81,13 +85,20 @@ export const gone = (L: Yard[] | undefined, x: number, z: number) => !!L?.some((
 /** The list of the city: roads that lie for the most part in a yard that paves them. */
 export function tarred(v: ValleyJson) {
   for (const y of v.yards ?? []) {
-    if (y.roads !== 'paved') continue;
+    if (y.roads !== 'paved' && y.roads !== 'tar') continue;
     for (const r of v.roads) {
       let n = 0;
       for (let q = 0; q < r.p.length; q += 3) if (inside(y.p, r.p[q], r.p[q + 2])) n++;
-      if (n * 5 > r.p.length) ((r.paved = true), (r.s = 'concrete'));
+      if (n * 5 <= r.p.length) continue;
+      r.paved = true;
+      if (y.roads === 'paved') r.s = 'concrete';
     }
   }
+}
+/** Where a worn lawn is thin, 0 to 1: soft spots of 5 to 20 m. */
+function thin(x: number, z: number) {
+  const v = Math.sin(x * 0.31 + 2.1 * Math.sin(z * 0.17)) * Math.sin(z * 0.37 + 1.7 * Math.sin(x * 0.13)) + 0.5 * Math.sin(x * 0.83 + z * 0.41) * Math.sin(z * 0.91 - x * 0.29);
+  return Math.min(1, Math.max(0, v * 0.9 + 0.15));
 }
 const SOFT = 4;
 /** A tile as it was read, after clearTile. */
@@ -108,7 +119,7 @@ export function layOut(d: TileData, L: Yard[] | undefined) {
       each(d, y.p, 0, (q, x, z) => {
         if (!inside(y.p, x, z)) return;
         const o = q * 4;
-        A[o] = 255;
+        A[o] = y.lawn === 'worn' ? 255 - 150 * thin(x, z) : 255;
         A[o + 1] = A[o + 2] = 0;
         E[o] = 40 * KIND.clover;
         E[o + 1] = 255;
@@ -119,6 +130,7 @@ export function layOut(d: TileData, L: Yard[] | undefined) {
       });
     for (const { p, s } of y.lay ?? [])
       each(d, p, 1, (q, x, z) => {
+        if (s === 'under') return;
         if (s === 'bare') {
           if (!narrow(p) && depth(p, x, z) > 0) ((A[q * 4] = 0), (E[q * 4] = 0), (E[q * 4 + 1] = E[q * 4 + 2] = 255), P.fill(0, q * 4, q * 4 + 3));
           return;
@@ -162,13 +174,14 @@ export function planted(l: Light, L: Yard[] | undefined) {
     from += a.length;
   }
 }
-/** Keeps what lies on the inner side of a line, x or z (`i`) against v. */
-function cut(p: number[], i: 0 | 1, v: number, s: 1 | -1) {
-  const o: number[] = [];
+/** Keeps what lies on the inner side of a line, x, z or x + z (`i`) against v. */
+function cut(p: number[], i: 0 | 1 | 2, v: number, s: 1 | -1) {
+  const o: number[] = [],
+    of = (a: number) => (i === 2 ? p[a] + p[a + 1] : p[a + i]);
   for (let a = 0, n = p.length; a < n; a += 2) {
     const b = (a + 2) % n,
-      u = (p[a + i] - v) * s,
-      w = (p[b + i] - v) * s;
+      u = (of(a) - v) * s,
+      w = (of(b) - v) * s;
     if (u >= 0) o.push(p[a], p[a + 1]);
     if (u * w < 0) {
       const t = u / (u - w);
@@ -177,14 +190,48 @@ function cut(p: number[], i: 0 | 1, v: number, s: 1 | -1) {
   }
   return o;
 }
+/** A line of kerbstones over the ground; the tile lays the pieces that begin in it. */
+function kerb(s: Strip, d: TileData, p: number[]) {
+  const X = middleOf(d.i),
+    Z = middleOf(d.k);
+  let L = 0;
+  for (let q = 0; q + 3 < p.length; q += 2) {
+    const l = Math.hypot(p[q + 2] - p[q], p[q + 3] - p[q + 1]),
+      n = Math.ceil(l / 1.5),
+      ux = (p[q + 2] - p[q]) / l,
+      uz = (p[q + 3] - p[q + 1]) / l;
+    for (let e = 0; e < n; e++, L += l / n) {
+      const at = (t: number, o: number, up: number) => {
+          const x = p[q] + ux * t - uz * o - X,
+            z = p[q + 1] + uz * t + ux * o - Z;
+          s.p.push(x, sample(d.h, x + HALF, z + HALF) + up, z);
+          s.uv.push(450 + o + up, L + t - (e * l) / n);
+          s.a.push(1, 4.4);
+        },
+        a = (e * l) / n,
+        f = s.p.length / 3;
+      if (Math.abs(p[q] + ux * a - X) > 512 || Math.abs(p[q + 1] + uz * a - Z) > 512) continue;
+      for (const t of [a, a + l / n])
+        for (const [o, up] of [
+          [-0.15, -0.1],
+          [-0.15, 0.14],
+          [0.15, 0.14],
+          [0.15, -0.1],
+        ])
+          at(t, o, up);
+      for (let c = 0; c < 3; c++) s.ix.push(f + c, f + c + 1, f + c + 4, f + c + 1, f + c + 5, f + c + 4);
+    }
+  }
+}
 /** The paving of a tile, cut along the squares of its ground so that it lies on it; for the road shader of tar and slabs. hide: a square metre under it, from the corner of the grid; sink: a sample of the ground well under it. */
 export function pavingOf(d: TileData, L: Yard[] | undefined, hide: (x: number, z: number) => void, sink: (q: number) => void) {
   const s = new Strip(),
     x0 = middleOf(d.i) - HALF,
     z0 = middleOf(d.k) - HALF;
-  for (const y of L ?? [])
+  for (const y of L ?? []) {
+    for (const p of y.kerbs ?? []) kerb(s, d, p);
     for (const { s: kind, p } of y.lay ?? []) {
-      if (kind === 'bare') continue;
+      if (kind === 'bare' || kind === 'under') continue;
       const B = box(p),
         [ax, az] = y.rise?.at ?? y.p,
         [ux, uz] = y.rise?.way ?? [1, 0],
@@ -192,22 +239,30 @@ export function pavingOf(d: TileData, L: Yard[] | undefined, hide: (x: number, z
       each(d, p, STEP, (_, x, z) => {
         /* one tile lays each square */ if (Math.abs(x + 1 - middleOf(d.i)) > 512 || Math.abs(z + 1 - middleOf(d.k)) > 512) return;
         if (x >= B[2] || z >= B[3] || x + STEP <= B[0] || z + STEP <= B[1]) return;
-        const c = cut(cut(cut(cut(p, 0, x, 1), 0, x + STEP, -1), 1, z, 1), 1, z + STEP, -1),
-          n = c.length / 2,
-          o = s.p.length / 3;
-        if (n < 3) return;
-        let area = 0;
-        for (let q = 0; q < n; q++) {
-          const X = c[q * 2],
-            Z = c[q * 2 + 1],
-            r = ((q + 1) % n) * 2,
-            a = (X - ax) * uz - (Z - az) * ux;
-          area += X * c[r + 1] - c[r] * Z;
-          s.p.push(X - x0 - HALF, sample(d.h, X - x0, Z - z0) + up, Z - z0 - HALF);
-          /* far from the middle of any road: no wheel tracks, no broken edge */ s.uv.push(450 + a, (X - ax) * ux + (Z - az) * uz);
-          s.a.push(1, kind === 'slab' ? 4.4 : 0.4);
+        const square = cut(cut(cut(cut(p, 0, x, 1), 0, x + STEP, -1), 1, z, 1), 1, z + STEP, -1);
+        if (square.length < 6) return;
+        const at = (X: number, Z: number) => sample(d.h, X - x0, Z - z0);
+        /* in the two halves the ground is drawn in (tile.ts), or it comes through on a bumpy slope */ for (const side of [-1, 1] as const) {
+          const c = cut(square, 2, x + z + STEP, side),
+            n = c.length / 2,
+            o = s.p.length / 3,
+            e = side < 0 ? 0 : STEP,
+            h = at(x + e, z + e);
+          if (n < 3) continue;
+          let area = 0;
+          for (let q = 0; q < n; q++) {
+            const X = c[q * 2],
+              Z = c[q * 2 + 1],
+              r = ((q + 1) % n) * 2,
+              a = (X - ax) * uz - (Z - az) * ux,
+              lie = h + ((at(x + STEP - e, z + e) - h) * Math.abs(X - x - e) + (at(x + e, z + STEP - e) - h) * Math.abs(Z - z - e)) / STEP;
+            area += X * c[r + 1] - c[r] * Z;
+            s.p.push(X - x0 - HALF, lie + up, Z - z0 - HALF);
+            /* far from the middle of any road: no wheel tracks, no broken edge */ s.uv.push(450 + a, (X - ax) * ux + (Z - az) * uz);
+            s.a.push(1, kind === 'slab' ? 4.4 : 0.4);
+          }
+          for (let q = 1; q < n - 1; q++) s.ix.push(o, ...(area > 0 ? [o + q + 1, o + q] : [o + q, o + q + 1]));
         }
-        for (let q = 1; q < n - 1; q++) s.ix.push(o, ...(area > 0 ? [o + q + 1, o + q] : [o + q, o + q + 1]));
         for (const [a, b] of [
           [0, 0],
           [1, 0],
@@ -221,5 +276,6 @@ export function pavingOf(d: TileData, L: Yard[] | undefined, hide: (x: number, z
           if (depth(p, x, z) > 1.5) sink(q);
         });
     }
+  }
   return s;
 }

@@ -4,7 +4,7 @@ import { ART, mesh } from './art';
 import { CORNER, DEEP, DOMES, FLANK, FLOOR, HALF, MINARET, PORTAL, WALL } from './plan';
 const { FRIEZE, LATTICE, PANEL, SCROLL, CREAM, TURQ, MARBLE, DOME, STONE, WINDOW, VAULT, VASE, GREY, DOOR, CLOCK, MEDAL } = ART;
 export const EDGE = 0xcfc5b2,
-  GLAZE = 0x2a8b75,
+  GLAZE = 0x2b7269,
   BOX = 0x4d9db4,
   METAL = 0xa9a79f;
 const POINT = 0.42;
@@ -115,13 +115,13 @@ function portal(m: Mesh) {
   }
   /* the band with the long white field stands out a little */ const b = 0.12;
   w.slab(-b, 2 * z + b, band, top, -0.3, b, SCROLL);
-  if (fine) w.rect(0.15, 2 * z - 0.15, band + 0.12, top - 0.12, b + 0.015, MEDAL, { uv: [0, 0, 1, 1] });
+  if (fine) w.rect(0.15, 2 * z - 0.15, band + 0.12, top - 0.12, b + 0.04, MEDAL, { uv: [0, 0, 1, 1] });
   w.slab(-b - 0.06, 2 * z + b + 0.06, top - 0.09, top, -0.3, b + 0.07, STONE, { tint: EDGE });
   w.slab(-b, 2 * z + b, band - 0.06, band + 0.02, -0.2, b + 0.05, STONE, { tint: EDGE });
   /* clock */ const k = 1.17;
   w.slab(z - k, z + k, top, top + 0.12, -0.75, 0, STONE, { tint: EDGE });
   w.slab(z - k, z + k, top + 0.12, top + 2.42, -0.62, -0.08, STONE, { tint: 0xd9d8d2 });
-  w.rect(z - k, z + k, top + 0.12, top + 2.42, -0.07, CLOCK, { uv: [0, 0, 1, 1] });
+  w.rect(z - k, z + k, top + 0.12, top + 2.42, -0.02, CLOCK, { uv: [0, 0, 1, 1] });
   const rear = new Wall(m, x + 0.62, z, x + 0.62, -z);
   rear.rect(z - k, z + k, top, top + 2.42, 0, STONE, { tint: 0xb9b6ac });
   /* sides of the high part, then the lower part up to the minaret */ for (const s of [1, -1] as const) {

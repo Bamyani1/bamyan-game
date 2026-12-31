@@ -76,6 +76,7 @@ export interface City {
     number,
   ][];
   /** outlines (x, z pairs in its metres) of quarters where photos show every house in pale render */ pale?: number[][];
+  /** houses that pictures show in coloured glass on all sides: a point near the middle of each, the glass */ glazed?: { x: number; z: number; tint: number }[];
   /** outlines of its hand-built places: the map's own houses are left out there */ byhand?: ByHand[];
   /** roofed markets one can walk through, inside houses of the map: see world/town/street/sarai.ts */ sarais?: Sarai[];
   /** roads that stalls fill and no car takes, by their ends: x, z, x, z */ bazaars?: [number, number, number, number][];

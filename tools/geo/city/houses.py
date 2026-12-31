@@ -9,20 +9,21 @@ from shapely import STRtree
 from shapely.geometry import LineString, Polygon
 from valley_houses import parts, square
 from valley_lib import say
+import added
 import kinds
 from frame import Frame
 from lines import rows
 
 CIVIC = {"education": "school", "medical": "hospital", "civic": "office", "entertainment": "office", "military": "office"}
 
-def outlines(g: Frame, raw: Path) -> tuple[np.ndarray, list[dict]]:
+def outlines(g: Frame, raw: Path, name: str) -> tuple[np.ndarray, list[dict]]:
     R = rows(raw / "building.parquet", "id, g, height, num_floors, subtype, class, rec, src"); G = shapely.make_valid(g.shapes([r[1] for r in R])); keep = shapely.contains(g.zone.buffer(-3), G) & (shapely.area(G) > 7); out, tag = [], []
     for ok, (i, _, h, n, sub, cls, rec, src), P in zip(keep, R, G):
         if not ok or cls in ("roof", "bunker"): continue
         P = max(parts(P), key=lambda q: q.area, default=None)
         if P is not None: out.append(Polygon(P.exterior)); tag.append(dict(id=rec.split("@")[0] if src == "OpenStreetMap" and rec else i, h=h if h and h < 7 * (n or 30) else None, n=n, sub=sub, cls=cls, s=zlib.crc32(i.encode()) / 2**32))
     with get_context("fork").Pool() as pool: out = pool.map(square, out, 500)
-    public(g, raw, out, tag); say("outlines", len(out)); return np.array(out, object), tag
+    added.outlines(name, out, tag); public(g, raw, out, tag); say("outlines", len(out)); return np.array(out, object), tag
 
 def split(name: str, P: np.ndarray, tag: list[dict]) -> np.ndarray:
     """cities/<name>_parts.json: one outline of the map that is a tall and a low house becomes both; cities/<name>_traced.json: houses that the map lacks, traced from the satellite picture (trace.py)"""

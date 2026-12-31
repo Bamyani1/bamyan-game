@@ -18,7 +18,7 @@ import { arcades } from './street/arcade';
 import { terraces, west } from './street/west';
 import { front, HEAD, INN, OUT, PIER } from './rooms/arches';
 import { covers as lanes } from './street/cover';
-import { cutBack, fill } from './yards/cut';
+import { area, cutBack, fill } from './yards/cut';
 import { named } from './street/named';
 import { furnish } from './yards/place';
 import { buildSites, nameHouses, sites, type Frame, type Site } from './sites';
@@ -94,6 +94,7 @@ export interface House {
   /** its rooms lie under domes, see yards/dome.ts */ dome?: boolean;
   /** colour of its roof as seen from above, five bits each of red, green and blue */ roof?: number;
   /** pale render all round, see City.pale */ pale?: boolean;
+  /** glass of this colour all round, see City.glazed */ glass?: number;
   /** shops in its ground floor, see street/arcade.ts */ shops?: import('./street/arcade').Arcade[];
   /** a roofed market one can walk through, in its ground floor */ sarai?: import('./street/sarai_plan').Inside;
   /** boards on its upper floors and over its door */ boards?: import('./street/upstairs').Sign[];
@@ -1458,6 +1459,26 @@ export class Town {
     return R;
   }
   private hr: Rect[] = [];
+  /** A block with streets on several sides can't move off them: it loses the strips that lie on them instead. */
+  private offRoads(p: number[]) {
+    const R = this.rectOfPoly(p),
+      seen = new Set<string>(),
+      ways: Rect[] = [];
+    for (const [x, z] of [...fill(p), ...p.flatMap((v, i) => (i & 1 ? [] : [[v, p[i + 1]]]))]) {
+      const a = this.segs.get(this.k32(x, z)) ?? [];
+      for (let i = 0; i < a.length; i += 6) {
+        const [x0, z0, x1, z1, w] = a.slice(i, i + 5),
+          l = Math.hypot(x1 - x0, z1 - z0),
+          k = `${x0},${z0},${x1},${z1}`;
+        if (l < 0.01 || seen.has(k)) continue;
+        seen.add(k);
+        const Q = { x: (x0 + x1) / 2, z: (z0 + z1) / 2, ax: (x1 - x0) / l, az: (z1 - z0) / l, hw: l / 2, hd: w + 0.5 };
+        if (overlap(Q, R)) ways.push(Q);
+      }
+    }
+    const q = ways.length < 60 ? cutBack(p, ways, []) : null;
+    return q && area(q) > 0.4 * area(p) ? q : null;
+  }
   private fitHouses() {
     let moved = 0,
       gone = 0;
@@ -1568,8 +1589,19 @@ export class Town {
       }
       if (tot > 0) moved++;
       if (bad > 0.3 || tot > 10) {
-        gone++;
-        return;
+        const q = this.m.tile && here?.id !== 'bamyan' && b.k !== 'mud' ? this.offRoads(b.p) : null;
+        if (!q) {
+          gone++;
+          return;
+        }
+        p = [];
+        for (let i = 0; i < q.length; i += 2) A > 0 ? p.unshift(q[i], q[i + 1]) : p.push(q[i], q[i + 1]);
+        n = p.length / 2;
+        const f = fill(p);
+        if (f.filter(([x, z]) => this.houseAt(x, z) >= 0).length > f.length * 0.06) {
+          gone++;
+          return;
+        }
       }
       let R = this.rectOfPoly(p);
       if ((rowG.get(this.k32(R.x, R.z)) ?? []).some((q) => overlap(q, { ...R, hw: R.hw - 0.3, hd: R.hd - 0.3 })) || this.res.some((g) => overlap(g, R))) {
@@ -1660,6 +1692,7 @@ export class Town {
         roof: b.r,
         dome: (!!b.dome && bk === 'mud') || undefined,
         pale: here?.pale?.some((o) => inPoly(R.x + this.ox, R.z + this.oz, o)) || undefined,
+        glass: here?.glazed?.find((o) => Math.hypot(R.x + this.ox - o.x, R.z + this.oz - o.z) < 3)?.tint,
       };
       const i = this.houses.push(H) - 1;
       this.hr.push(R);

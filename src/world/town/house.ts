@@ -261,7 +261,7 @@ export function plan(H: House, T: Town): Plan {
     e.bays = cnt;
     const di = f ? (cnt > 2 ? 1 + ((r() * (cnt - 2)) | 0) : cnt > 1 ? 1 : 0) : -1;
     const shop = H.k === 'shop' && f;
-    if (dressed(H) && (row || f || same || (H.t === 'T06' && e.l > 12))) {
+    if (dressed(H) && (row || f || same || H.glass || (H.t === 'T06' && e.l > 12))) {
       e.s = true;
       e.ops.push(...openings(H, e, i));
     }

@@ -23,7 +23,7 @@ def main(fresh: Path, D: Path) -> None:
             for i, h in enumerate(j[k]):
                 q = l[key(h)]; n += 1
                 if abs(q["lo"] - h["lo"]) > .3: q = q | {"y": h["y"], "lo": h["lo"]}; moved += 1       # the ground was made another way
-                j[k][i] = q | {"p": h["p"]}
+                j[k][i] = q | {e: h[e] for e in ("p", "hand") if e in h}
             j[k] = sorted(j[k] + more, key=lambda b: (round(b["p"][0] / 64), b["p"][0], b["p"][1])) if more else j[k]
         t = json.dumps(j, ensure_ascii=False, separators=(",", ":")).encode(); t += b" " * (-len(t) % 4); f.write_bytes(zlib.compress(magic + struct.pack("<I", len(t)) + t + rest, 9))
     ha, a = light(D / "light.bin"); hb, b = light(fresh / "light.bin"); bases = [{(t[0], t[1]): t[2] for t in json.loads((q / "valley.json").read_text())["tiles"]} for q in (D, fresh)]

@@ -3,4 +3,5 @@
  {"ways": [426606901, 198613077, 426606899], "under": 6, "why": "West service road below the Kote Sangi flyover: the reading took a lane on the deck for it. By eye on the picture of 16 December 2022: from the wall 6 to 8 m of tar", "set": {"w": 6.5, "off": 3.0, "lanes": 2, "park": 0}},
  {"ways": [198613066, 752140148, 426606897, 751809149], "under": 6, "why": "East service road there, the same: 7 to 8 m, with a row of parked cars on the outer side", "set": {"w": 7.0, "off": 3.0, "lanes": 1, "park": 1}},
 {"ways": [751761671], "why": "Kote Sangi to Deh Mazang, north side: a strip of bare earth in 2022, rebuilt since with smooth tar and 2 to 3 lanes (video of 30 December 2026, which does not say which side is new). 8.5 m is a guess: two lanes", "set": {"surf": "asphalt", "w": 8.5, "lanes": 2}},
-{"ways": [1337326241, 1416626974], "why": "Not built yet in the picture of 2022, which shows houses there: its surface was read off roofs", "set": {"surf": null}}]}
+{"ways": [1337326241, 1416626974], "why": "Not built yet in the picture of 2022, which shows houses there: its surface was read off roofs", "set": {"surf": null}},
+{"ways": [200083076], "why": "Street before the Sakhi shrine: grey tar in photographs of 2021 (Milad Hamadi, sheet 08, 1, 8 and 9) and on the satellite picture of 2022", "set": {"surf": "asphalt", "sby": "colour"}}]}

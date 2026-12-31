@@ -156,5 +156,5 @@ def measure(g: Frame, city: dict, work: Path, data: Path, P: list, tag: list[dic
 
 if __name__ == "__main__":
     name, work, data = sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3]); city, g = load(name, False); raw = work / "raw"; fetch.fetch(raw, city, g.degrees(700)); (work / "sat").mkdir(exist_ok=True); by_hand = grounds.places(name, g)
-    P, tag = houses.outlines(g, raw); P = houses.split(name, P, tag); grounds.houses(by_hand, P, tag); R, _ = grounds.ways(by_hand, *lines.roads(g, raw, P, 0, names.ways(name)), 0); [r.update(w=city["widths"][r["name"]]) for r in R if r["name"] in city.get("widths", {})]; P = houses.clear(P, R, lines.rivers(g, raw))
+    P, tag = houses.outlines(g, raw, name); P = houses.split(name, P, tag); grounds.houses(by_hand, P, tag); R, _ = grounds.ways(by_hand, *lines.roads(g, raw, P, 0, names.ways(name)), 0); [r.update(w=city["widths"][r["name"]]) for r in R if r["name"] in city.get("widths", {})]; P = houses.clear(P, R, lines.rivers(g, raw))
     m = measure(g, city, work / "sat", data / name, P, tag); o = np.argsort(m["id"]); np.savez_compressed(kinds.HERE / f"{name}_roofs.npz", **{k: v[o] for k, v in m.items()})

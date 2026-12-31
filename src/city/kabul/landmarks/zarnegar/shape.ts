@@ -6,11 +6,13 @@ import { ARCHES, COLUMN, CORNER, DOME, HALL, OCTAGON } from './plan';
 const { WHITE, RED, BRICK, TIN, DOOR, SLABS, GRILLE, STONE, WINDOW, PANES } = ART,
   FOOT = -1.5,
   LIME = { tint: 0xe6e3d8 },
-  SHADE = { tint: 0xd3d1c6 },
+  SHADE = { tint: 0xc6bda8 },
   ROSE = { tint: 0xa56a64 },
   PINK = { tint: 0xc08a81 },
   DARK = { tint: 0x3b3a3b },
   GREY = { tint: 0x9b9a94 },
+  WOOD = { tint: 0x453632 },
+  RUST = { tint: 0x403a38 },
   SHEET = { tint: 0xa0746e };
 const seg = (m: Mesh, ...n: [number, number, number]) => n[m.lod];
 type Side = 'n' | 's' | 'e' | 'w';
@@ -258,10 +260,10 @@ function corner(m: Mesh, sx: number, sz: number) {
     if (m.lod < 2) {
       band(w, 9.22, 9.32, 0.07, ROSE);
       const n = m.lod ? 0 : Math.round(L / 0.42);
-      for (let i = 0; i <= n && n; i++) w.slab((L / n) * i - 0.06, (L / n) * i + 0.06, 9.45, top + 0.05, 0, 0.36, STONE, DARK);
+      for (let i = 0; i <= n && n; i++) w.slab((L / n) * i - 0.06, (L / n) * i + 0.06, 9.45, top + 0.05, 0, 0.32, STONE, WOOD);
     }
-    w.slab(-out + 0.004, L + out - 0.004, top, top + 0.16, 0, out, STONE, DARK);
-    w.slab(-out - 0.05, L + out + 0.05, top + 0.16, eave, -0.3, out + 0.06, STONE, DARK);
+    /* boards, then the thin edge of the sheet metal */ w.slab(-out + 0.104, L + out - 0.104, top, eave - 0.15, -0.3, out - 0.1, STONE, WOOD);
+    w.slab(-out - 0.05, L + out + 0.05, eave - 0.15, eave, -0.3, out + 0.06, TIN, RUST);
   }
   /* hipped roof up to a short ridge */ const e = out + 0.02,
     [cx, cz] = [(x0 + x1) / 2, (z0 + z1) / 2],
@@ -308,8 +310,8 @@ function crown(m: Mesh) {
       band(w, 11, 11.08, 0.06, ROSE);
     }
     const k = 0.35;
-    w.slab(-k * 0.42, w.len + k * 0.42, eave, eave + 0.22, -0.4, k * 0.6, STONE, ROSE);
-    w.slab(-k * 0.42, w.len + k * 0.42, eave + 0.22, eave + 0.32, -0.4, k, STONE, DARK);
+    w.slab(-k * 0.42, w.len + k * 0.42, eave, eave + 0.24, -0.4, k * 0.6, STONE, ROSE);
+    w.slab(-k * 0.42, w.len + k * 0.42, eave + 0.24, eave + 0.32, -0.4, k, TIN, RUST);
     const [t0, t1] = [p(i, R + 0.3), p(i + 1, R + 0.3)],
       [u0, u1] = [p(i, 4.1), p(i + 1, 4.1)];
     m.poly([[t0[0], eave + 0.32, t0[1]], [t1[0], eave + 0.32, t1[1]], [u1[0], top + 0.25, u1[1]], [u0[0], top + 0.25, u0[1]]], [0, 0, 2.4, 0, 1.9, 1, 0.5, 1], TIN, SHEET);
@@ -338,7 +340,7 @@ function crown(m: Mesh) {
     }
   ring([DOME.r, 15.05, 3.72, 15.12, 3.72, 15.3, 3.55, 15.4], ROSE);
   ring([3.58, 15.38, 3.78, 15.8, 3.91, 16.3, 3.94, 16.8, 3.88, 17.3, 3.74, 17.8], PINK);
-  ring([3.72, 17.62, 4.08, 17.66, 4.1, 17.78, 4, 17.84], DARK);
+  ring([3.72, 17.68, 4.08, 17.73, 4.1, 17.8, 4, 17.84], RUST);
   ring([4.08, 17.8, 3.62, 18.28, 3, 18.78, 2.3, 19.25, 1.6, 19.72, 1, 20.2, 0.55, 20.65, 0.25, 21.05], { tint: 0xa06a65 }, TIN);
   if (m.lod < 2) ring([0.24, 21, 0.4, 21.16, 0.16, 21.4, 0.27, 21.62, 0.1, 21.85, 0.14, 22, 0, 22.5], DARK, STONE, 9);
 }
@@ -355,7 +357,7 @@ export function tomb(lod: Lod) {
     k = 0.38;
   for (const [s, at, l] of [['s', z, x], ['n', -z, x], ['e', x, z], ['w', -x, z]] as const) {
     const w = face(m, s, at, -l, l);
-    w.slab(-k, w.len + k, FOOT, b - 0.1, 0, k, SLABS, { tint: 0xd6cfc0 });
+    w.slab(-k, w.len + k, FOOT, b - 0.1, 0, k, SLABS, { tint: 0xcbb998 });
     w.slab(-k - 0.05, w.len + k + 0.05, b - 0.1, b, 0, k + 0.05, STONE, SHADE);
   }
   return m;

@@ -1,9 +1,10 @@
 /**
  * Timur Shah's tomb by the Kabul river: where it stands and how large it is.
- * Plan, storeys, drum and dome: ground plan and section in the report of the Aga Khan Trust for Culture (2007), at 32 m across as in OpenStreetMap; its
+ * Plan, storeys and drum: ground plan and section in the report of the Aga Khan Trust for Culture (2007), at 32 m across as in OpenStreetMap; its
  * other numbers agree (platform 7 m wide, drum ledge 15.5 m up). Fronts: read off a photo of 2023 (Qasimmirzaie, CC BY 4.0) whose camera was worked out,
  * the narrower fronts off photos of 2005 and 2009. Check: the shadow on the satellite picture of October 2022 fits within a metre.
  * Garden: walls, arcade, paving and trees after that picture and photos of 2007 and 2009.
+ * The trees are mulberries, as in the first garden (the Trust's report and its page on Kabul).
  * Guesses: the walls in the south and east and their gate, the iron fences that keep the tomb shut, the stair to the crypt, the back rooms of the niches, the single trees, the stalls on the street.
  * Own axes: x to the building's east, z to its south, y over its floor.
  */
@@ -82,7 +83,6 @@ export const TIMUR: ByHand[] = [
     ] as [P, P, number][]
   ).map(([a, b, w], i) => ({ id: `timur wall ${i}`, p: strip(a, b, 0.2, -w - 0.2) })),
 ];
-const HIGH = [12, 8, 5];
 export const PARK: Yard = {
   p: [go(west, north, -1, STREET), go(north, west, YARD, -STREET), go(north, west, YARD), ...RIM.slice(1), west].flat(),
   roads: 'gone',
@@ -96,10 +96,10 @@ export const PARK: Yard = {
     { s: 'slab', p: strip(by(22, 6), go(gate, gate2, 9.3), 1.6) },
     { s: 'slab', p: strip(north, school, -ARCADE, -ARCADE - 2.2) },
   ],
-  trees: (GROWN as P[] | number[][]).flatMap(([x, z, h], i) => {
+  trees: (GROWN as P[] | number[][]).flatMap(([x, z, h]) => {
     const p = by(x, z),
-      kind = h > 9 ? 0 : h > 6.6 && i % 2 ? 1 : 2;
-    return [p[0], ground(p), p[1], kind, Math.min(1.4, h / HIGH[kind])];
+      /* 5: MULBERRY of world/trees.ts, which workers can't load */ tall = h > 9.5;
+    return [p[0], ground(p), p[1], tall ? 0 : 5, Math.min(1.6, h / (tall ? 12 : 5))];
   }),
 };
 /** Dark trees beside the steps and on the south side: x, y, z, height. */
