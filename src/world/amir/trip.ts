@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import type { Game, Vehicle } from '../../core/types';
 import type { Back } from '../../core/lost';
 import { atLakes } from './data';
+import { RoadCard } from '../../ui/roadcard';
 import { Choice } from './choice';
 import { AMIR, called, home, NEARBY, RED, type Ride } from './rides';
 import { busStop, lakeStop, lane, REDCITY, townStop, westStop } from './stops';
@@ -29,7 +30,7 @@ export class Trip {
   /** where a passenger gets out */ private foot: Record<string, Spot>;
   /** he left for the lakes from here, and comes back here */ private from = 'town';
   private choice: Choice;
-  private card = document.createElement('div');
+  private card = new RoadCard();
   /** places he has been told about */ private seen = new Set<string>();
   constructor(
     private g: Game,
@@ -63,7 +64,7 @@ export class Trip {
     this.choice = new Choice(
       g,
       () => !!this.held() || this.away,
-      (ride) => void this.go(true, undefined, ride, 'bus'),
+      (ride) => void (ride.city ? g.missions.journey?.leave(ride.city) : this.go(true, undefined, ride, 'bus')),
     );
     const why = (q: Gate) => this.wait(q.list ? 3 : 17);
     for (const q of this.gates) {
@@ -89,6 +90,7 @@ export class Trip {
         },
         /* these stops lie where missions play: not a word of it there */ enabled: () =>
           !this.busy &&
+          !g.missions.journey?.busy &&
           !this.choice.open &&
           !((q.list || q.ride !== AMIR) && g.missions.active) &&
           !g.player.vehicle?.dead &&
@@ -101,11 +103,6 @@ export class Trip {
         },
       });
     }
-    const c = this.card;
-    c.className = 'b-trip';
-    c.style.cssText =
-      'position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5rem;z-index:30;opacity:0;transition:opacity .5s;pointer-events:none;color:#f0e4c8;text-align:center;visibility:hidden';
-    (document.getElementById('ui') ?? document.body).append(c);
   }
   /** Between missions only, with nothing else in hand: what keeps him here, in a few words beside the key and in a sentence. */
   private wait(fast: number): [Pair, Pair] | null {
@@ -119,50 +116,12 @@ export class Trip {
         : null)
     );
   }
-  private held(): [Pair, Pair] | null {
-    const g = this.g,
-      m = g.missions as unknown as { active: string | null; free?: { fare?: unknown; life?: { cur?: unknown } } };
-    if (m.active)
-      return [
-        ['not during a mission', 'در وقت ماموریت نی'],
-        ['Finish the mission first, or leave it from the pause menu.', 'اول ماموریت را خلاص کن، یا از لیست توقف از آن بیرون شو.'],
-      ];
-    if (m.free?.fare)
-      return [
-        ['not while you drive a taxi', 'در وقت تکسی‌رانی نی'],
-        ['Press T to go off duty first.', 'اول با دکمه T کار تکسی را خلاص کن.'],
-      ];
-    if (m.free?.life?.cur)
-      return [
-        ['finish your job first', 'اول کارت را خلاص کن'],
-        ['Finish what you are doing first.', 'اول همین کارت را خلاص کن.'],
-      ];
-    if (g.vehicles.wanted > 0)
-      return [
-        ['not while the police are after you', 'وقتی پولیس پشتت است، نی'],
-        ['Get away from the police first.', 'اول از دست پولیس خلاص شو.'],
-      ];
-    if (g.town?.hunted)
-      return [
-        ['not while the soldiers are after you', 'وقتی عسکرها پشتت استند، نی'],
-        ['Get away from the soldiers first.', 'اول از دست عسکرها خلاص شو.'],
-      ];
-    return null;
+  private held() {
+    return heldBack(this.g);
   }
   private text(out: boolean, R: Ride) {
     const [to, be] = out ? [R.en, R.fa] : home(R);
-    const c = this.card;
-    c.textContent = '';
-    const line = (t: string, css: string, cls = '') => {
-      const e = document.createElement('div');
-      e.textContent = t;
-      e.className = cls;
-      e.style.cssText = css;
-      c.append(e);
-    };
-    line(to, 'font:500 2.6rem Kufi');
-    if (be) line(be, 'font-size:1.7rem', 'fa');
-    line(R.card, 'font-size:1.25rem;color:#d9c79c;margin-top:.8rem');
+    this.card.write(to, be, R.card);
   }
   /** at: back to a place where he stood before, without the card and without the hours. from: the gate where he starts. */
   async go(out: boolean, at?: Back, ride = AMIR, from = 'town') {
@@ -181,8 +140,7 @@ export class Trip {
       await g.ui.fade(1, 0.8);
       if (off()) return;
       if (!at) {
-        this.card.style.visibility = 'visible';
-        this.card.style.opacity = '1';
+        this.card.show();
       }
       const began = performance.now();
       if (out && lakes) await this.load();
@@ -216,10 +174,10 @@ export class Trip {
       if (off()) return;
       put();
       P.camera.yaw = q.yaw;
-      this.card.style.opacity = '0';
+      this.card.dim();
       await nap(450);
       if (off()) return;
-      this.card.style.visibility = 'hidden';
+      this.card.hide();
       P.setControl(true);
       await g.ui.fade(0, 1.2);
       const told = !out || at || this.seen.has(ride.id);
@@ -245,8 +203,7 @@ export class Trip {
       console.error('road trip', e);
       if (off()) return;
       if (out && lakes && !atLakes(P.position.z)) this.show(false);
-      this.card.style.opacity = '0';
-      this.card.style.visibility = 'hidden';
+      this.card.hide();
       P.setControl(true);
       await g.ui.fade(0, 0.6);
       g.ui.toast(['The road is closed', 'سرک بند است'], ['Something could not be loaded. Try again later.', 'یک چیز بار نشد. پسان باز کوشش کن.']);
@@ -268,8 +225,7 @@ export class Trip {
   private stop() {
     this.n++;
     this.end();
-    this.card.style.opacity = '0';
-    this.card.style.visibility = 'hidden';
+    this.card.hide();
     this.dark = 4;
   }
   /** Seconds until this trip gives picture and control back itself. Whoever called it off does so sooner, as a rule. */
@@ -291,6 +247,36 @@ export class Trip {
     g.player.setControl(true);
     void g.ui.fade(0, 0.6);
   }
+}
+/** What keeps him here: a few words beside the key, and a sentence. */
+export function heldBack(g: Game): [Pair, Pair] | null {
+  const m = g.missions as unknown as { active: string | null; free?: { fare?: unknown; life?: { cur?: unknown } } };
+  if (m.active)
+    return [
+      ['not during a mission', 'در وقت ماموریت نی'],
+      ['Finish the mission first, or leave it from the pause menu.', 'اول ماموریت را خلاص کن، یا از لیست توقف از آن بیرون شو.'],
+    ];
+  if (m.free?.fare)
+    return [
+      ['not while you drive a taxi', 'در وقت تکسی‌رانی نی'],
+      ['Press T to go off duty first.', 'اول با دکمه T کار تکسی را خلاص کن.'],
+    ];
+  if (m.free?.life?.cur)
+    return [
+      ['finish your job first', 'اول کارت را خلاص کن'],
+      ['Finish what you are doing first.', 'اول همین کارت را خلاص کن.'],
+    ];
+  if (g.vehicles.wanted > 0)
+    return [
+      ['not while the police are after you', 'وقتی پولیس پشتت است، نی'],
+      ['Get away from the police first.', 'اول از دست پولیس خلاص شو.'],
+    ];
+  if (g.town?.hunted)
+    return [
+      ['not while the soldiers are after you', 'وقتی عسکرها پشتت استند، نی'],
+      ['Get away from the soldiers first.', 'اول از دست عسکرها خلاص شو.'],
+    ];
+  return null;
 }
 /** Free roam goes on: no mission, no title screen. */
 export const roams = (g: Game) => (g.missions as unknown as { free?: { active: boolean } }).free?.active !== false;

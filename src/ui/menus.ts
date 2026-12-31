@@ -15,7 +15,7 @@ import { HOW, LIST, allBoards, drawBoard, tripSigns, type Board } from './tripsi
 import { landOf } from './valleymap';
 import { at, calm, el, looks, type Hud } from './index';
 import { creditLines } from './credits';
-import { coming, here } from '../city';
+import { coming, here, turnBack } from '../city';
 import { hang, measure } from './loom';
 import { roams } from '../world/amir/trip';
 import { twin } from './dari';
@@ -531,6 +531,7 @@ export class Menus {
     g.setPaused(false);
     this.hud.setWaypoint(null);
     void this.story.quit().then(() => {
+      if (!here.core) return turnBack(); /* the title and all it offers are in Bamyan */
       if (g.started) return;
       this.leaving = false;
       this.fly = 0;

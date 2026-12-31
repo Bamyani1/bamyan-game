@@ -316,6 +316,7 @@ export interface MissionsApi {
     to: import('../city/types').CityId,
     at?: import('../city/types').Spot | null,
   ): void;
+  /** the road to another city, with its scenes */ readonly journey?: { readonly busy: boolean; leave(to: import('../city/types').CityId): Promise<void> };
   readonly sherds: number;
   readonly money: number;
 }

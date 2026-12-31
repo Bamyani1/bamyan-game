@@ -9,6 +9,6 @@ export default tileCity({
   base: 1790,
   size: [8, 6],
   shops: ['R5'],
-  start: { x: -1328, z: 1560, yaw: Math.PI },
+  /* where the minivan from Bamyan lets people out, before Kote Sangi (world/amir/stops.ts) */ start: { x: -1477, z: 1090, yaw: 0.95 },
   ...levelOf(frame, L),
 });

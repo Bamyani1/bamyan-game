@@ -7,7 +7,8 @@ import { SPECS, SURF_BLUE, type Look } from './specs';
 import { PARKING } from '../world/town/places/list';
 import { middleOf, tileKey } from '../world/valley/format';
 import { NEARBY } from '../world/amir/rides';
-import { busStop, lakeStop, REDCITY, townStop, westStop } from '../world/amir/stops';
+import { here } from '../city';
+import { busStop, kabulOut, lakeStop, REDCITY, townStop, westStop } from '../world/amir/stops';
 /** Rows of parked vehicles. Far ones are cheap copies; each becomes a real, drivable car shortly before the player reaches it. */
 interface Spot {
   x: number;
@@ -246,6 +247,7 @@ export class ParkedRows {
         o.dust = 0.45;
       }
     }
+    if (here.id === 'kabul') this.waiting(kabulOut(W).van);
     if (W.amir) {
       this.waiting(townStop(W).van);
       if (REDCITY) this.waiting(busStop(W).van);
