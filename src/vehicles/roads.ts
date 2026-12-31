@@ -5,6 +5,7 @@ import { squareAt } from '../city/life';
 import { inCore, middleOf, tileAt, tileKey } from '../world/valley/format';
 /** In a city with main streets nobody drives through the quiet lanes (src/city); in Bamyan every road counts. */ const busy = (r: Road) => {
   if (!here.streets) return true;
+  /* two cars that meet there can't pass */ if (r.w < 4.5 && !r.oneway) return false;
   const q = Math.floor(r.p.length / 6) * 3;
   return level(r.p[q], r.p[q + 2]) !== 'quiet';
 };
@@ -126,8 +127,8 @@ export class Roads {
           way = [...(cut.get(n) ?? []), i],
           total = way.reduce((s, j) => s + this.len[j], 0);
         ch = true;
-        if (total > 700 && !inCore(tileAt(nodes[n][0]), tileAt(nodes[n][2]))) {
-          /* the long way up a valley: people live there, and drive home and back */ for (const j of way) this.live[j] = true;
+        if (total > 700 && (here.core || roads[way[0]].cls !== 'service') && !inCore(tileAt(nodes[n][0]), tileAt(nodes[n][2]))) {
+          /* the long way up a valley: people live there, and drive home and back; in a city a service road only leads to a gate, such as that of the television masts */ for (const j of way) this.live[j] = true;
           const t = roads[way[0]],
             lone = (q: number) => this.adj[q].filter((j) => this.live[j]).length === 1;
           ends.add(lone(t.a) ? t.a : t.b).add(n);
