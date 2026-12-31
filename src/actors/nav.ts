@@ -32,10 +32,22 @@ export class Nav {
   buildingsAt(x: number, z: number) {
     return this.cells.get(Math.floor(x / 24) * 4096 + Math.floor(z / 24));
   }
+  /** In a lane of a roofed market, which leads through a house. */
+  private roofed(x: number, z: number, pad: number) {
+    for (const h of this.g.world.halls ?? []) {
+      if (h.group !== 'sarai') continue;
+      const dx = x - h.x,
+        dz = z - h.z,
+        /* its pieces and crossings follow on each other */ u = Math.abs(dx * h.ax + dz * h.az) - h.w / 2,
+        v = Math.abs(dz * h.ax - dx * h.az) - h.d / 2;
+      if (h.w < h.d ? u < -pad && v < 0.4 : v < -pad && u < 0.4) return true;
+    }
+    return false;
+  }
   /** Inside a footprint or closer than `pad` to one. */
   inBuilding(x: number, z: number, pad = 0.35) {
     const F = this.g.world.prints;
-    if (F) return F.has(x, z, pad);
+    if (F) return F.has(x, z, pad) && !this.roofed(x, z, pad);
     const q = this.buildingsAt(x, z);
     if (!q) return false;
     for (const i of q) {

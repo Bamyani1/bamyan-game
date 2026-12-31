@@ -7,6 +7,7 @@ export interface Lists {
   shops: ShopAt[];
   halls: Hall[];
   seats: Seat[];
+  /** tables in a bazaar road: x, y, z, yaw (town/street/tents_plan.ts) */ tables: Float32Array;
 }
 export type Kind = keyof Lists;
 /** The key of the town; a valley tile has -2 - tileKey, as in World.flues. */

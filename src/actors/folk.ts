@@ -210,13 +210,13 @@ export class Folk {
       void s.p.play('sit_ground', { loop: true });
   }
   /** The nearest open shop without its keeper gets him, out of sight. */
-  keeper(x: number, z: number, see: (x: number, z: number) => boolean): { s: Soul; f: Front; /** he speaks with men of his own */ own: boolean } | null {
+  keeper(x: number, z: number, see: (x: number, z: number) => boolean, ok?: (f: Front) => boolean): { s: Soul; f: Front; /** he speaks with men of his own */ own: boolean } | null {
     if (!this.fronts) return null;
     let b: Front | null = null,
       bd = 28;
     for (const f of this.fronts.list) {
       const d = Math.hypot(f.u.x - x, f.u.z - z);
-      if (d < bd && f.k < 0.05 && !f.held && f.to === 0 && this.fronts.open(f) && !this.amb.taken(BASE + f.id) && !this.amb.kept(...this.mid(f, 0.6))) {
+      if (d < bd && f.k < 0.05 && !f.held && f.to === 0 && this.fronts.open(f) && !this.amb.taken(BASE + f.id) && !this.amb.kept(...this.mid(f, 0.6)) && (!ok || ok(f))) {
         bd = d;
         b = f;
       }

@@ -521,7 +521,7 @@ export class Reach {
       this.h.busy ||
       !this.h.ground ||
       q.floored ||
-      q.child ||
+      q.kept ||
       this.h.p.distanceTo(P) > 2.2
     )
       return Promise.resolve(false);

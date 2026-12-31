@@ -75,10 +75,7 @@ export function create(g: Game): System {
       g.world.floors.push((x, z) => (Math.abs(x - 1340) < 90 && Math.abs(z - 440) < 75 ? floor(x, z) : null));
       flock = birds(g);
       g.scene.add(flock.group);
-      const spot = (name: string, x: number, z: number, yaw: number) => g.world.setAnchor(name, x, z, yaw, floor(x, z) ?? undefined);
-      spot('sakhi_gate', 1306, 424.6, Math.PI / 2);
-      spot('sakhi_court', 1344.5, 434, Math.PI / 2);
-      spot('sakhi_yard', 1309, 460, Math.PI / 2);
+      /* in the street before the shut gate */ g.world.setAnchor('sakhi_gate', 1290.4, 420.2, 0.96);
     },
     update() {
       flock?.update();

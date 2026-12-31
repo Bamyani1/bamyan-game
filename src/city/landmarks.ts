@@ -1,6 +1,7 @@
 /** The hand-built sights of a city of tiles, one folder each under city/<id>/landmarks/. */
 import type * as THREE from 'three';
 import type { Game, System } from '../core/types';
+import { shut } from './holy';
 import { here, type CityId } from './index';
 type Sight = () => Promise<{ create(g: Game): System }>;
 /** One line each: name in messages, folder. */
@@ -10,6 +11,7 @@ const SIGHTS: Partial<Record<CityId, Record<string, Sight>>> = {
     shamshira: () => import('./kabul/landmarks/shamshira/index'),
     arg: () => import('./kabul/landmarks/arg/index'),
     idgah: () => import('./kabul/landmarks/idgah/index'),
+    babur: () => import('./kabul/landmarks/babur/index'),
     rahman: () => import('./kabul/landmarks/rahman/index'),
     hissar: () => import('./kabul/landmarks/hissar/index'),
     sakhi: () => import('./kabul/landmarks/sakhi/index'),
@@ -18,7 +20,7 @@ const SIGHTS: Partial<Record<CityId, Record<string, Sight>>> = {
   },
 };
 export function create(g: Game): System {
-  const l: System[] = [];
+  const l: System[] = [shut(g)];
   /* one that fails is reported and left out, the others stand */
   const each = async (what: string, f: (s: System) => unknown) => {
     await Promise.all(

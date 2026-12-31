@@ -697,7 +697,7 @@ export function create(g: Game): System {
     );
   }
   // ---- people in the way
-  /** A child who can't get out of the way: the car stops before him, whoever drives. */
+  /** A child, or somebody on holy ground, who can't get out of the way: the car stops before him, whoever drives. */
   function halt(c: Car, n: Npc) {
     w.subVectors(n.position, c.position);
     const V = Math.abs(c.speed),
@@ -716,7 +716,7 @@ export function create(g: Game): System {
       if (!isMe && c.camD > 150) continue;
       for (const n of g.npcs.list) {
         if (n.down || n.seated) continue;
-        if (n.child) {
+        if (n.kept) {
           halt(c, n);
           continue;
         }
