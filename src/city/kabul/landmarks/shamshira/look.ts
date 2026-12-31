@@ -40,6 +40,7 @@ export function look(domeAt: number) {
         else if(mk<5.5){ vec2 q=laid(sp,vec2(.74,.36),pm); sc*=(.72+.34*q.y+.14*mid)*mix(.55,1.,q.x)*(.95+.1*fin); sc=mix(sc,sc*vec3(.6,.6,.52),.5*smoothstep(-2.,-4.4,vP.y)); }
         else if(mk>7.5){ vec2 q=laid(sp,vec2(.6,.6),pm); sc*=(.8+.22*q.y+.12*mid)*mix(.62,1.,q.x)*(.94+.12*fin); }
         else { sc*=.9+.14*mid; gRo=.62; }
+        if(mk<1.5||(mk>3.5&&mk<4.5)) gWearK.z=.35; /* plaster and trim carry stains of their own: little of the city's wear on top */
         diffuseColor.rgb*=sc*mix(.35,1.,mo);`,
       )
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gRo;');
