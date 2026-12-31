@@ -466,7 +466,6 @@ export class Hero implements PlayerApi {
   /** how fast that goes: he comes out of a car with the speed he has */ trailing = new THREE.Vector3();
   /** No punches while a ball or a tool is in play. */
   peaceful = false;
-  /** He stands on holy ground: no fists, no kicks (combat/peace.ts). */ truce = false;
   /** He carries a rifle: no fists. While he aims he walks slowly and faces where the view looks. The rifle itself is in game/sangar. */ gun: {
     aim: boolean;
   } | null = null;
@@ -1934,7 +1933,7 @@ export class Hero implements PlayerApi {
     else this.over.jump(dt, free, photo);
     // fighting
     this.arms?.keys?.(free && !photo && !this.swim.on && !this.ski.on);
-    this.fight(dt, free && !photo && !this.truce && !this.swim.on && !this.ski.on);
+    this.fight(dt, free && !photo && !this.swim.on && !this.ski.on);
     this.stepAttack(dt);
     const al = g.physics.alpha;
     this.position.lerpVectors(this.pp, this.p, al);

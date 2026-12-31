@@ -433,9 +433,7 @@ export class Man implements Soldier {
   }
   shoot(miss = 0, warns = false): Landed | null {
     if (!this.ready || !this.up) return null;
-    const g = this.war.g;
-    if (holy(g, this.position) || holy(g, this.up)) return null;
-    const
+    const g = this.war.g,
       q = this.gun,
       h = this.held,
       o = this.shoulder(V()),
@@ -597,7 +595,6 @@ export class Man implements Soldier {
     this.velocity.subVectors(p, this.last).divideScalar(dt);
     if (this.velocity.lengthSq() > 400) this.velocity.set(0, 0, 0);
     this.last.copy(p);
-    /* on holy ground nobody sees him as a foe */ if (n.kept) this.safe = max(this.safe, this.war.g.time + 0.4);
     if (n.down && !this.lies) this.fallen(null); /* a car, or an arm round his neck */
     if (n.caught && n.rig && !this.lies) this.held?.hang(n.rig, dt);
     if (this.grip) {

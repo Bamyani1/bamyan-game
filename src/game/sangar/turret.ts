@@ -1,4 +1,3 @@
-import { holy } from '../../city/holy';
 import * as THREE from 'three';
 import type { Camera } from '../../actors/camera';
 import { G, SOLID } from '../../core/physics';
@@ -148,8 +147,7 @@ export class Turret {
     if (this.quiet > 0.35) this.heat = Math.max(0, this.heat - dt * (this.hot ? 0.3 : 0.2));
     if (this.hot && this.heat < 0.3) this.hot = false;
     this.back *= Math.exp(-22 * dt);
-    const M = this.mate,
-      /* on holy ground nobody works the guns */ still = holy(g, car.position);
+    const M = this.mate;
     M.watch(dt);
     if (mine !== this.on) {
       this.on = mine;
@@ -159,7 +157,7 @@ export class Turret {
     }
     if (!mine) {
       this.kept = 0;
-      if (M.man && !car.dead && !still) this.manned(dt);
+      if (M.man && !car.dead) this.manned(dt);
       else {
         M.on = false;
         if (this.root.visible) this.rest(dt);
@@ -168,7 +166,7 @@ export class Turret {
     }
     const I = g.input,
       m = I.mouse,
-      free = cam.mode === 'follow' && !car.dead && !still,
+      free = cam.mode === 'follow' && !car.dead,
       zoom = free && m.right,
       trigger = free && m.left;
     cam.scope += ((zoom ? 1 : 0) - cam.scope) * (1 - Math.exp(-11 * dt));
@@ -179,7 +177,7 @@ export class Turret {
       if (I.pressed('Digit2')) this.swap(1);
     }
     this.kept = zoom || trigger || (free && (m.wheel || I.pressed('KeyQ'))) ? KEEP : this.kept - dt;
-    if (M.man && !car.dead && !still && this.kept <= 0) {
+    if (M.man && !car.dead && this.kept <= 0) {
       this.manned(dt);
       return;
     }

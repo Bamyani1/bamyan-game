@@ -1,5 +1,6 @@
 /** The mosque, its court and the wall round it, as triangles. No writing on it: where the real bands carry words, tendrils stand here. */
 import { ART, Mesh, Wall, type Hole, type Lod, type V } from './mesh';
+import { leaf } from './leaf';
 import { ARCADE, COURT, DOME, DOOR, EAVE, FRONT, GATE, HALL, LOFT, MINARET } from './plan';
 const { ASHLAR, CHECK, SCROLL, GREEN, VINE, ROSE, PAVE, SEAM, STONE, WINDOW, PANE, NICHE } = ART;
 const CREAM = 0xe9dfca,
@@ -346,7 +347,7 @@ export function court(lod: Lod) {
   }
   return m;
 }
-/** The round-arched gate to the street. */
+/** The round-arched gate to the street, its two iron leaves shut. */
 function doorway(w: Wall, c: number) {
   const { m } = w,
     h = DOOR.half,
@@ -367,5 +368,6 @@ function doorway(w: Wall, c: number) {
     f([q(i, R, 0.15), q(i + 1, R, 0.15), q(i + 1, R, -0.8), q(i, R, -0.8)]);
     f([q(i, r, -0.8), q(i + 1, r, -0.8), q(i + 1, r, 0.15), q(i, r, 0.15)]);
   }
+  for (const s of [-1, 1]) leaf(m, w, s > 0 ? c + 0.02 : c - r, s > 0 ? c + r : c - 0.02, 0.03, y + 0.05, -0.35, 0x2f5a48);
   for (let i = 0; i < 4; i++) w.slab(c - h + 0.1, c + h - 0.1, -1.6, -0.16 * i, -0.5, 0.1 + 0.36 * (i + 1), STONE, { tint: 0xbdb3a0 });
 }

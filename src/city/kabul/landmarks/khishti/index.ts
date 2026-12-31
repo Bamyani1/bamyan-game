@@ -66,8 +66,8 @@ export function create(g: Game): System {
       trees = pines(g, rows());
       g.scene.add(trees.group);
       g.world.floors.push((x, z) => (Math.abs(x - AT.x) < 130 && Math.abs(z - AT.z) < 130 && inside(COURT, ...toOwn(x, z)) ? AT.y : null));
-      const [x, z] = toWorld(58, DOOR.z);
-      g.world.setAnchor('khishti_court', x, z, YAW - Math.PI / 2, AT.y);
+      const [x, z] = toWorld(71, DOOR.z);
+      g.world.setAnchor('khishti_gate', x, z, YAW - Math.PI / 2);
     },
     update() {
       if (!trees) return;

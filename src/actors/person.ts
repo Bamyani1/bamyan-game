@@ -1770,7 +1770,7 @@ export class Person implements FighterNpc {
     this.ts = 0;
     this.strafe = false;
     this.wantYaw = null;
-    /* nobody fights on holy ground: he lets go of him at its edge */ if (P.state === 'dead' || (P as unknown as { truce?: boolean }).truce || this.blessed) {
+    if (P.state === 'dead') {
       this.guard(false);
       this.freeTurn();
       this.mode = 'idle';

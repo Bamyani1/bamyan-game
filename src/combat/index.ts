@@ -15,7 +15,6 @@ import { holy } from '../city/holy';
 import { Me } from './hero';
 import { minds } from './mind';
 import { Told } from './news';
-import { Peace } from './peace';
 import { Shooter } from './shooter';
 import type { Man } from './soldier';
 import { stuffOf } from './stuff';
@@ -79,7 +78,6 @@ class War implements Combat {
   /** trucks with a gun on them: truck.ts */ trucks = new Set<GunTruck>();
   private sign: Sign;
   /** what the enemies are up to: calm, search or fight */ told = new Told(this);
-  /** the hero on holy ground */ peace = new Peace(this);
   private ears = new Set<(at: V3, loud: number, by: Fighter | null) => void>();
   private lobs: Flying[] = [];
   constructor(public g: Game) {
@@ -398,7 +396,6 @@ class War implements Combat {
     }
     if (dt > 0) this.told.update(dt, minds(this.g).squads);
     for (const f of this.also) f(dt);
-    this.peace.update();
     this.sign.draw(dt);
   }
   /** Whatever else has to run each frame while it lives: guns in hands, minds. */ also = new Set<(dt: number) => void>();
