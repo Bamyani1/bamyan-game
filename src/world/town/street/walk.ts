@@ -34,7 +34,7 @@ export function walk(m: MB, w: Laid, ox: number, oz: number, turn: number) {
     for (let q = 0; q < f.length; q += 2) {
       const a = f[q] * 3,
         b = f[q + 1] * 3;
-      m.tq(v[b], v[b + 1] - 0.4, v[b + 2], v[a], v[a + 1] - 0.4, v[a + 2], v[a], v[a + 1], v[a + 2], v[b], v[b + 1], v[b + 2]);
+      m.tq(v[a], v[a + 1] - 0.4, v[a + 2], v[b], v[b + 1] - 0.4, v[b + 2], v[b], v[b + 1], v[b + 2], v[a], v[a + 1], v[a + 2]);
     }
     return;
   }

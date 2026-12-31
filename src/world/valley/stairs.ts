@@ -73,7 +73,7 @@ function climb(p: number[], hw: number, ground: (x: number, z: number) => number
         [R0, L0, R1, L1] = [edge(i, 1), edge(i, -1), edge(k, 1), edge(k, -1)],
         [e, f, g, h] = [put(...L0), put(...R0), put(...R1), put(...L1)],
         low = Math.min(ground(...R0), ground(...L0), ground(...R1), ground(...L1)) - 0.1;
-      c.f.push(e, g, f, e, h, g);
+      c.f.push(e, f, g, e, g, h);
       face(R0, R1, low);
       face(L1, L0, low);
       i = k;
