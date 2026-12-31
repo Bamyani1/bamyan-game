@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { beside, holy } from '../city/holy';
 import type { Person } from '../actors/person';
 import type { Rig } from '../actors/rig';
 import { G, SOLID } from '../core/physics';
@@ -432,7 +433,9 @@ export class Man implements Soldier {
   }
   shoot(miss = 0, warns = false): Landed | null {
     if (!this.ready || !this.up) return null;
-    const g = this.war.g,
+    const g = this.war.g;
+    if (holy(g, this.position) || holy(g, this.up)) return null;
+    const
       q = this.gun,
       h = this.held,
       o = this.shoulder(V()),
@@ -594,6 +597,7 @@ export class Man implements Soldier {
     this.velocity.subVectors(p, this.last).divideScalar(dt);
     if (this.velocity.lengthSq() > 400) this.velocity.set(0, 0, 0);
     this.last.copy(p);
+    /* on holy ground nobody sees him as a foe */ if (n.kept) this.safe = max(this.safe, this.war.g.time + 0.4);
     if (n.down && !this.lies) this.fallen(null); /* a car, or an arm round his neck */
     if (n.caught && n.rig && !this.lies) this.held?.hang(n.rig, dt);
     if (this.grip) {
@@ -781,6 +785,10 @@ export class Man implements Soldier {
 /** Gives this man a gun and a mind, and puts him into the fight. Only grown men; `remove()` undoes it all. */
 export function soldier(g: Game, person: Person, spec: SoldierSpec, /** his squad and his round */ join: Join = {}): Soldier {
   if (/^(boy|girl|woman|elder)/.test(person.model)) throw new Error(`${person.model} is no soldier`);
+  /* no enemy is placed on holy ground: he stands at its edge */ if (spec.side === 'them' && holy(g, person.position)) {
+    const q = beside(g, person.position);
+    person.position.set(q.x, g.world.floorAt(q.x, q.z), q.z);
+  }
   const w = combat(g),
     m = new Man(w, person, spec);
   w.men.add(m);

@@ -66,7 +66,21 @@ export class Shooter implements Cross {
   own: Own[] = [];
   now: Own | null = null;
   /** told of each shot of his, and what it did */ onShot: ((s: Struck) => void) | null = null;
-  /** a mission or a scene keeps his hands off the trigger */ free = true;
+  private may = true;
+  /** a mission or a scene keeps his hands off the trigger, or he stands on holy ground */ get free() {
+    return this.may && !this.war.peace.on;
+  }
+  set free(on: boolean) {
+    this.may = on;
+  }
+  /** in his hands, or about to be */ get out() {
+    if (this.saddle?.mounted) return this.want > 0;
+    return next.on ? this.play.hand : !this.busy && !!(this.next ?? (this.swap ? null : this.now));
+  }
+  /** Back over his shoulder, on a horse too. */ lower() {
+    if (this.saddle?.mounted) this.want = 0;
+    else this.draw(null);
+  }
   /** 0..1 aiming, over the shoulder or through the sights */ k = 0;
   /** 0..1 looking out of his own eyes */ e = 0;
   // for the screen

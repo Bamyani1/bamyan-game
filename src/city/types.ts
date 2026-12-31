@@ -75,6 +75,7 @@ export interface City {
   ][];
   /** outlines (x, z pairs in its metres) of quarters where photos show every house in pale render */ pale?: number[][];
   /** outlines of its hand-built places: the map's own houses are left out there */ byhand?: ByHand[];
+  /** its mosques, shrines and graves, by the first word of their ids in `byhand`: no weapon, no fight and no damage there (city/holy.ts) */ holy?: string[];
   /** roofed markets one can walk through, inside houses of the map: see world/town/street/sarai.ts */ sarais?: Sarai[];
   /** roads that stalls fill and no car takes, by their ends: x, z, x, z */ bazaars?: [number, number, number, number][];
   /** its grounds laid out by hand: paving, lawns, trees */ yards?: Yard[];

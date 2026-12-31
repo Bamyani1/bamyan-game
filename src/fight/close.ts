@@ -159,7 +159,7 @@ export class Close implements Closer {
   answer(m: Soldier) {
     const p = m.position,
       P = this.P;
-    if (this.kick || !m.person.rig || P.state !== 'foot' || hypot(P.position.x - p.x, P.position.z - p.z) > LUNGE || !this.daze(m as Man, 9)) return;
+    if (this.kick || !m.person.rig || P.state !== 'foot' || P.truce || hypot(P.position.x - p.x, P.position.z - p.z) > LUNGE || !this.daze(m as Man, 9)) return;
     this.start(m as Man, true);
   }
 
