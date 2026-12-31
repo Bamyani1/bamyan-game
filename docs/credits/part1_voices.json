@@ -60,7 +60,7 @@
    "changes": "wordless shouts of soldiers in fights, made with tools/audio/warn.py"
   },
   {
-   "file": "audio/voice/s01/3.x.m4a, s02/4.x.m4a",
+   "file": "audio/voice/s01/3.x.m4a, s02/4.x.m4a, s01/7.x.m4a",
    "title": "Male yells \"Ai!\"",
    "author": "jorickhoofd",
    "licence": "CC BY 4.0",
@@ -68,7 +68,7 @@
    "changes": "wordless shouts of soldiers in fights, made with tools/audio/warn.py"
   },
   {
-   "file": "audio/voice/s01/4.x.m4a, s02/7.2.m4a",
+   "file": "audio/voice/s01/4.x.m4a, s02/7.2.m4a, s01/7.x.m4a",
    "title": "\"HA!\" - NO reverb.wav",
    "author": "WelvynZPorterSamples",
    "licence": "CC0 1.0",
