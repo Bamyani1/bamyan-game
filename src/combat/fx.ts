@@ -680,10 +680,11 @@ export class Fx {
     if (!this.ready) return;
     const cam = this.g.camera,
       l = _c.subVectors(cam.position, at).length(),
-      a = k * (0.16 + 0.84 * (this.g.engine.uniforms.gDay.value as number)) * smooth((_c.dot(dir) / l - 0.86) / 0.11) * rnd(0.8, 1);
+      day = this.g.engine.uniforms.gDay.value as number,
+      a = k * (0.16 + 0.84 * day) * smooth((_c.dot(dir) / l - 0.86) / 0.11) * rnd(0.8, 1);
     if (a < 0.02) return;
     _c.divideScalar(l);
-    /* as big in the picture at 60 m as at 25 */ const s = Math.max(0.05, 0.011 * Math.min(l, 60)) * (0.6 + 0.4 * k),
+    /* as big in the picture at 60 m as at 25; by day bigger, for the ground is pale */ const s = Math.max(0.05, 0.011 * Math.min(l, 60)) * (1 + 0.4 * day) * (0.6 + 0.4 * k),
       p = this.p,
       piece = (size: number, long: number, b: number) => {
         const o = this.born(STILL, GLOW, at.x + _c.x * 0.05, at.y + _c.y * 0.05, at.z + _c.z * 0.05, 1e-4, size);

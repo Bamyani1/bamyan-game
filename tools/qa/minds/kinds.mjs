@@ -32,6 +32,8 @@ const HABITS = [
 /** The runner among others: does he still count where three guards punish the habit too? Four times as many fights, for the difference is smaller. */
 const MIXED = ['runner, 2 guards', 'gunner, runner, guard'],
   MORE = 4;
+/** m: so far off nobody but the sharpshooter does him any harm */
+const FAR = 90;
 /** One gun of each sort he may carry. With the AK he meets every squad, with the others those of three. */
 const GUNS = ['ak', 'enfield', 'mp5', 'makarov', 'pump'],
   squads = (gun) => Object.keys(MEN).filter((k) => (gun === 'ak' ? MEN[k].length !== 2 : MEN[k].length === 3));
@@ -41,6 +43,7 @@ const KNOWN = 'gunner, sharp, guard | cover | 28 | pump';
 const L = {
   /** the habit: so many more of 100 fights lost than against guards, and × the health lost in the first minute */ lost: 10,
   worse: 1,
+  /** health more in the first minute, where guards take next to nothing */ away: 15,
   /** the same for the runner among others: so many more of 100 lost within the first minute. Over a whole fight three guards beat this player nearly always, and then only how soon it happens can tell them apart */ quick: 10,
   /** what helps: × that health at most, and so many fewer of 100 lost */ better: 0.8,
   spared: 8,
@@ -73,6 +76,7 @@ export async function kinds({ n, opt, has, one, fan }) {
     };
   for (const [kind, bad, good, far] of HABITS) for (const w of [bad, good, 'cover']) for (const men of [kind + ', guard', 'two guards']) cell(men, w, far);
   for (const men of [...MIXED, 'three guards']) for (const w of ['sit', 'watch']) cells.get(cell(men, w)).more = MORE;
+  for (const men of ['sharp, guard', 'two guards']) cell(men, 'open', FAR);
   for (const kind of ['guard', 'gunner', 'sharp']) cell(kind, 'circle');
   for (const gun of GUNS) for (const men of squads(gun)) cell(men, 'cover', 28, gun);
   const jobs = [...cells.values()].flatMap(({ more = 1, ...c }) => Array.from({ length: n * more }, (_, i) => ({ ...c, seed: i + 1, place: PLACES[i % 3] }))),
@@ -140,6 +144,10 @@ export async function kinds({ n, opt, has, one, fan }) {
     line(b.died <= a.died - L.spared && b.soon <= a.soon * L.better, `3. helps: ${r0(b.died)} of 100 lost instead of ${r0(a.died)} (at least ${L.spared} fewer); health lost × ${(b.soon / a.soon).toFixed(2)} (at most ${L.better})`);
     line(p.secs <= b.secs * L.fast, `4. the plain way takes ${r0(p.secs)} s, the right one ${r0(b.secs)} s: × ${(p.secs / b.secs).toFixed(2)} (at most ${L.fast})`);
   }
+  console.log(`\nsharp: ${FAR} m off, in the open`);
+  const far = show(cell('sharp, guard', 'open', FAR)),
+    none = show(cell('two guards', 'open', FAR));
+  line(far.died >= none.died + L.lost && far.soon >= none.soon + L.away, `2. far off is not safe: ${r0(far.died)} of 100 lost, against guards ${r0(none.died)} (at least ${L.lost} more); health lost in the first minute ${r0(far.soon)}, against guards ${r0(none.soon)} (at least ${L.away} more)`);
   console.log('\nrunner among others: the same habit, the same help');
   const t = show(cell('three guards', 'sit'));
   for (const men of MIXED) {
@@ -181,6 +189,8 @@ export async function kinds({ n, opt, has, one, fan }) {
     rash = Math.max(sum(duels, (r) => r.fast), sum(duels, (r) => r.early));
   console.log('\n5. The rules for all of them');
   line(rash <= hits * 0.03, `hits right after another or just as he came out: ${rash} of ${hits} (at most 3 of 100)`);
+  const blind = sum(duels, (r) => r.blind);
+  line(!blind, `a scope glints or fires before the barrel lies on him: ${blind} times (never)`);
   line(held.length <= duels.length * 0.004, `stuck: ${held.length} of ${duels.length} fights (at most 4 of 1000)${held.length ? '; ' + held.join('; ') : ''}`);
   console.log(`\n${((Date.now() - t0) / 1000).toFixed(0)} s, ${jobs.length + old.length} fights. ${faults.length ? 'FAILED\n  ' + faults.join('\n  ') : 'all passed'}`);
   return faults.length ? 1 : 0;
