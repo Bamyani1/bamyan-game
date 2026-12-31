@@ -5,7 +5,7 @@
   "author": "theuncertainman",
   "link": "https://freesound.org/s/397302/",
   "licence": "CC BY 4.0",
-  "changes": "cut out, filtered, compressed, some at two or three pitches, loudness matched"
+  "changes": "cut out, filtered, compressed, loudness matched"
  },
  {
   "what": "audio/warn_close.m4a",
@@ -13,7 +13,7 @@
   "author": "theuncertainman",
   "link": "https://freesound.org/s/458067/",
   "licence": "CC BY 4.0",
-  "changes": "cut out, filtered, compressed, some at two or three pitches, loudness matched"
+  "changes": "cut out, filtered, compressed, loudness matched"
  },
  {
   "what": "audio/warn_close.m4a",
@@ -21,7 +21,15 @@
   "author": "theuncertainman",
   "link": "https://freesound.org/s/458068/",
   "licence": "CC BY 4.0",
-  "changes": "cut out, filtered, compressed, some at two or three pitches, loudness matched"
+  "changes": "cut out, filtered, compressed, loudness matched"
+ },
+ {
+  "what": "audio/warn_close_b.m4a",
+  "title": "stop right there this isnt over yet.wav",
+  "author": "balloonhead",
+  "link": "https://freesound.org/s/364952/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, compressed, loudness matched"
  },
  {
   "what": "audio/warn_covers.m4a",
@@ -29,7 +37,23 @@
   "author": "TyrantTim",
   "link": "https://freesound.org/s/814225/",
   "licence": "CC0 1.0",
-  "changes": "cut out, filtered, compressed, some at two or three pitches, loudness matched"
+  "changes": "cut out, filtered, compressed, loudness matched"
+ },
+ {
+  "what": "audio/warn_covers_b.m4a",
+  "title": "Fire!/Shoot Them! Voice Lines (Mixed)",
+  "author": "EvanBoyerman",
+  "link": "https://freesound.org/s/376637/",
+  "licence": "CC BY 3.0",
+  "changes": "cut out, filtered, compressed, loudness matched"
+ },
+ {
+  "what": "audio/warn_covers_c.m4a",
+  "title": "Crappy Tactical FPS Voice",
+  "author": "qubodup",
+  "link": "https://freesound.org/s/191661/",
+  "licence": "CC BY 4.0",
+  "changes": "cut out, filtered, compressed, loudness matched"
  },
  {
   "what": "audio/warn_flank.m4a",
@@ -37,7 +61,7 @@
   "author": "theuncertainman",
   "link": "https://freesound.org/s/402642/",
   "licence": "CC BY 4.0",
-  "changes": "cut out, filtered, compressed, some at two or three pitches, loudness matched"
+  "changes": "cut out, filtered, compressed, loudness matched"
  },
  {
   "what": "audio/warn_flank.m4a",
@@ -45,7 +69,7 @@
   "author": "theuncertainman",
   "link": "https://freesound.org/s/402643/",
   "licence": "CC BY 4.0",
-  "changes": "cut out, filtered, compressed, some at two or three pitches, loudness matched"
+  "changes": "cut out, filtered, compressed, loudness matched"
  },
  {
   "what": "audio/warn_flank.m4a",
@@ -53,7 +77,15 @@
   "author": "theuncertainman",
   "link": "https://freesound.org/s/402644/",
   "licence": "CC BY 4.0",
-  "changes": "cut out, filtered, compressed, some at two or three pitches, loudness matched"
+  "changes": "cut out, filtered, compressed, loudness matched"
+ },
+ {
+  "what": "audio/warn_flank_b.m4a",
+  "title": "Crappy Tactical FPS Voice",
+  "author": "qubodup",
+  "link": "https://freesound.org/s/191661/",
+  "licence": "CC BY 4.0",
+  "changes": "cut out, filtered, compressed, loudness matched"
  },
  {
   "what": "audio/warn_grenade.m4a",
@@ -61,7 +93,7 @@
   "author": "qubodup",
   "link": "https://freesound.org/s/855894/",
   "licence": "CC0 1.0",
-  "changes": "cut out, filtered, compressed, some at two or three pitches, loudness matched"
+  "changes": "cut out, filtered, compressed, loudness matched"
  },
  {
   "what": "audio/warn_help.m4a",
@@ -69,7 +101,7 @@
   "author": "TyrantTim",
   "link": "https://freesound.org/s/814233/",
   "licence": "CC0 1.0",
-  "changes": "cut out, filtered, compressed, some at two or three pitches, loudness matched"
+  "changes": "cut out, filtered, compressed, loudness matched"
  },
  {
   "what": "audio/warn_hold.m4a",
@@ -77,7 +109,7 @@
   "author": "theuncertainman",
   "link": "https://freesound.org/s/458069/",
   "licence": "CC BY 4.0",
-  "changes": "cut out, filtered, compressed, some at two or three pitches, loudness matched"
+  "changes": "cut out, filtered, compressed, loudness matched"
  },
  {
   "what": "audio/warn_load.m4a",
@@ -85,7 +117,7 @@
   "author": "TyrantTim",
   "link": "https://freesound.org/s/800861/",
   "licence": "CC0 1.0",
-  "changes": "cut out, filtered, compressed, some at two or three pitches, loudness matched"
+  "changes": "cut out, filtered, compressed, loudness matched"
  },
  {
   "what": "audio/warn_mag.m4a",
@@ -93,7 +125,7 @@
   "author": "TyrantTim",
   "link": "https://freesound.org/s/814236/",
   "licence": "CC0 1.0",
-  "changes": "cut out, filtered, compressed, some at two or three pitches, loudness matched"
+  "changes": "cut out, filtered, compressed, loudness matched"
  },
  {
   "what": "audio/warn_near.m4a",
@@ -101,15 +133,23 @@
   "author": "TyrantTim",
   "link": "https://freesound.org/s/814223/",
   "licence": "CC0 1.0",
-  "changes": "cut out, filtered, compressed, some at two or three pitches, loudness matched"
+  "changes": "cut out, filtered, compressed, loudness matched"
+ },
+ {
+  "what": "audio/warn_near_b.m4a",
+  "title": "Cover Me Soldier",
+  "author": "dersuperanton",
+  "link": "https://freesound.org/s/436151/",
+  "licence": "CC BY 4.0",
+  "changes": "cut out, filtered, compressed, loudness matched"
  },
  {
   "what": "audio/warn_quit.m4a",
-  "title": "R15-49-Man Hyperventilating and Screaming",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Voices_Men_1",
-  "licence": "CC0 1.0",
-  "changes": "cut out, filtered, compressed, some at two or three pitches, loudness matched"
+  "title": "Voice Request #37 - Okay, I quit (No SFX).wav",
+  "author": "InspectorJ",
+  "link": "https://freesound.org/s/431166/",
+  "licence": "CC BY 4.0",
+  "changes": "cut out, filtered, compressed, loudness matched"
  },
  {
   "what": "audio/warn_run.m4a",
@@ -117,7 +157,7 @@
   "author": "TyrantTim",
   "link": "https://freesound.org/s/800514/",
   "licence": "CC0 1.0",
-  "changes": "cut out, filtered, compressed, some at two or three pitches, loudness matched"
+  "changes": "cut out, filtered, compressed, loudness matched"
  },
  {
   "what": "audio/warn_run.m4a",
@@ -125,31 +165,31 @@
   "author": "TyrantTim",
   "link": "https://freesound.org/s/814226/",
   "licence": "CC0 1.0",
-  "changes": "cut out, filtered, compressed, some at two or three pitches, loudness matched"
+  "changes": "cut out, filtered, compressed, loudness matched"
+ },
+ {
+  "what": "audio/warn_run_b.m4a",
+  "title": "Crappy Tactical FPS Voice",
+  "author": "qubodup",
+  "link": "https://freesound.org/s/191661/",
+  "licence": "CC BY 4.0",
+  "changes": "cut out, filtered, compressed, loudness matched"
  },
  {
   "what": "audio/warn_search.m4a",
-  "title": "19.Muttering_man.wav",
-  "author": "miguelab1998",
-  "link": "https://freesound.org/s/408593/",
-  "licence": "CC0 1.0",
-  "changes": "cut out, filtered, compressed, some at two or three pitches, loudness matched"
+  "title": "Request #41 - Where Are You.wav",
+  "author": "InspectorJ",
+  "link": "https://freesound.org/s/476651/",
+  "licence": "CC BY 4.0",
+  "changes": "cut out, filtered, compressed, loudness matched"
  },
  {
-  "what": "audio/warn_search.m4a",
-  "title": "R15-24-Man Clearing Throat and Coughing",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Voices_Men_1",
+  "what": "audio/warn_search_b.m4a",
+  "title": "Who_s_There.wav",
+  "author": "iccleste",
+  "link": "https://freesound.org/s/260982/",
   "licence": "CC0 1.0",
-  "changes": "cut out, filtered, compressed, some at two or three pitches, loudness matched"
- },
- {
-  "what": "audio/warn_search.m4a",
-  "title": "R15-42-Man Sighing",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Voices_Men_1",
-  "licence": "CC0 1.0",
-  "changes": "cut out, filtered, compressed, some at two or three pitches, loudness matched"
+  "changes": "cut out, filtered, compressed, loudness matched"
  },
  {
   "what": "audio/warn_seen.m4a",
@@ -157,6 +197,22 @@
   "author": "EvanBoyerman",
   "link": "https://freesound.org/s/376638/",
   "licence": "CC BY 3.0",
-  "changes": "cut out, filtered, compressed, some at two or three pitches, loudness matched"
+  "changes": "cut out, filtered, compressed, loudness matched"
+ },
+ {
+  "what": "audio/warn_seen_b.m4a",
+  "title": "male_look_over_there.wav",
+  "author": "KendraYoder",
+  "link": "https://freesound.org/s/203335/",
+  "licence": "CC BY 3.0",
+  "changes": "cut out, filtered, compressed, loudness matched"
+ },
+ {
+  "what": "audio/warn_seen_c.m4a",
+  "title": "Look, Over There.flac",
+  "author": "qubodup",
+  "link": "https://freesound.org/s/209413/",
+  "licence": "CC BY 3.0",
+  "changes": "cut out, filtered, compressed, loudness matched"
  }
 ]
