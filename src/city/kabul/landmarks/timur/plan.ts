@@ -99,7 +99,7 @@ export const PARK: Yard = {
   trees: (GROWN as P[] | number[][]).flatMap(([x, z, h]) => {
     const p = by(x, z),
       /* 5: MULBERRY of world/trees.ts, which workers can't load */ tall = h > 9.5;
-    return [p[0], ground(p), p[1], tall ? 0 : 5, Math.min(1.4, h / (tall ? 12 : 8))];
+    return [p[0], ground(p), p[1], tall ? 0 : 5, Math.min(1.6, h / (tall ? 12 : 5))];
   }),
 };
 /** Dark trees beside the steps and on the south side: x, y, z, height. */
