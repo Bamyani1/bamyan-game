@@ -9,7 +9,7 @@
    "retrieved": "2026-12-31",
    "changes": "made to repeat without a seam; the dense top rows stretched into long rain runs (green), the whole curtain kept for dirt below a wall's top and above its foot (blue)",
    "used_in": [
-    "textures/wear.webp"
+    "textures/wear.avif"
    ]
   },
   {
@@ -20,7 +20,7 @@
    "retrieved": "2026-12-31",
    "changes": "mixed, large light and dark places flattened so that the repeat does not show (red: blotches)",
    "used_in": [
-    "textures/wear.webp"
+    "textures/wear.avif"
    ]
   },
   {
@@ -31,7 +31,7 @@
    "retrieved": "2026-12-31",
    "changes": "rings, splashes and spots laid together, the spots only in clusters (alpha: stains on floors)",
    "used_in": [
-    "textures/wear.webp"
+    "textures/wear.avif"
    ]
   }
  ]
