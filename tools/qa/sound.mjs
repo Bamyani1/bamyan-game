@@ -85,6 +85,8 @@ const bare = {
 };
 
 const CRIES = [['seen'], ['flank'], ['near'], ['cover_me', 'covers'], ['close'], ['grenade'], ['run'], ['hold'], ['back'], ['loading', 'load'], ['loading', 'mag'], ['help'], ['search'], ['give_up', 'quit']].map(([c, f]) => [c, 'warn_' + (f ?? c)]);
+/** The other speakers, at 12 m. */
+const OTHERS = ['seen_b', 'seen_c', 'flank_b', 'near_b', 'covers_b', 'covers_c', 'close_b', 'run_b', 'search_b'].map((f) => [f.slice(0, -2).replace('covers', 'cover_me'), 'warn_' + f]);
 const SCENES = {
   log: `const [A,B]=${JSON.stringify([+opt('from', 0), +opt('to', 1e9)])},L=log.filter((c)=>c[0]<=B),vec=(o)=>o?.pos?{...o,pos:V(...o.pos)}:(o??{}),loops=new Map(),{action,close}=window.__audio,rank=m.rank;let about=null;
     m.occluded=()=>!!about?.wall;m.his=()=>!!about?.his;m.echo=()=>about?.echo||null;m.rank=(n,x,z,p)=>about&&about.rank!==4?about.rank:p;
@@ -113,8 +115,8 @@ const SCENES = {
     mark('fight');me1();own();cry();for(let i=0;i<E;i++)foe(i,10+i*4,-1.2+i*.8);for(let i=0;i<4;i++)run(i,8+i*2,-1+i*.6);await wait(20000);on=false;mark('after');await wait(2000);`,
   /* the same fight, and into it every warning of the soldiers at 5, 12 and 25 m, one every 2.2 s. Once with --solo=warn_ and once with --mute=warn_: how far the voices stand above the fight */ warn: `let on=true;const E=4,me1=async()=>{while(on){for(let i=0;i<4&&on;i++){me();setTimeout(()=>play('bullet_mudbrick',{pos:P(rnd(12,25),rnd(-1,1))}),30);await wait(100);}await wait(rnd(700,1200));}},
     foe=async(i,d,a)=>{while(on){await wait(rnd(300,1500));const p=P(d,a);for(let k=0;k<3+Math.random()*3&&on;k++){play('gun_auto',{pos:p});play(Math.random()<.5?'bullet_mudbrick':'bullet_earth',{pos:P(rnd(1,5),rnd(-3.1,3.1),1)});await wait(100);}}};
-    await Promise.all(CRIES.map(([,f])=>m.load(f)));me1();for(let i=0;i<E;i++)foe(i,10+i*4,-1.2+i*.8);await wait(800);
-    for(const d of [5,12,25])for(const [c,f] of CRIES){const n=man(0,P(d,.4));mark(f+' '+d+' m');g.emit('combat:call',{by:{position:n.position,id:'w'+d+c,side:'them',person:n},cry:c,text:'x',hot:true,sound:f==='warn_mag'?f:undefined});await wait(2200);}on=false;mark('after');await wait(800);`.replaceAll('CRIES', JSON.stringify(CRIES)),
+    await Promise.all([...CRIES,...OTHERS].map(([,f])=>m.load(f)));me1();for(let i=0;i<E;i++)foe(i,10+i*4,-1.2+i*.8);await wait(800);
+    for(const [d,L] of [[5,CRIES],[12,CRIES],[25,CRIES],[12,OTHERS]])for(const [c,f] of L){const n=man(0,P(d,.4));mark(f+' '+d+' m');g.emit('combat:call',{by:{position:n.position,id:'w'+d+f,side:'them',person:n},cry:c,text:'x',hot:true,sound:f});await wait(2200);}on=false;mark('after');await wait(800);`.replaceAll('CRIES', JSON.stringify(CRIES)).replaceAll('OTHERS', JSON.stringify(OTHERS)),
   last: `for(let i=0;i<4;i++){me();await wait(100);}tick(true);mark('last');play('quiet');for(let i=0;i<7;i++){if(i===5)mark('quiet');await wait(500);play('shell',{pos:V(1,0,0)});play('gun_auto_far',{pos:P(300)});}mark('later');await wait(1500);`,
   deaf: `const gun=async(n,k)=>{for(let i=0;i<k;i++){mark(n);play('gun_auto',{pos:P(10)});await wait(500);}};await gun('before',4);play('deaf',{vol:4});await gun('dull',5);await wait(1500);await gun('open again',4);`,
 };
