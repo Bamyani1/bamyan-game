@@ -12,12 +12,13 @@ const TONES: Record<string, RGB[]> = Object.fromEntries(
     T03: [0xead6bd, 0xd4bea5, 0xb4afa6, 0xe3b9a8, 0xd9d6c8],
     T05: [0xe7e8e0, 0xd8cbb4, 0xc4b69c],
     T06: [0xb7aea2, 0xaea390, 0x9f9c96],
-    T07: [0xdcd3b0, 0xf4f0ea, 0xd5d5d4, 0xeed0dc],
+    T07: [0xdcd3b0, 0xf4f0ea, 0xd5d5d4, 0xe6d3c8],
     T08: [0xdbd1b6, 0xd2c1a3, 0xe0d2c6, 0xe5e5e5, 0xc8c6c8],
     T09: [0xb6b2ac, 0xa8a49e],
     T10: [0xddb5b0, 0xf4f2e0, 0xa9cbc9, 0xcdb994, 0xc9bfae, 0xc3d3bd, 0xe2cf9a, 0xa9a59f, 0xe6dccb],
     T11: [0xcaaba1, 0xc9bfb2, 0xe3cca6, 0xc4bca4, 0xaec2b7],
     T12: [0xb1ab96, 0xb79f86, 0xc2b9a6],
+    T16: [0xe6dcc6, 0xd8cbb4, 0xc3d3bd, 0xe3c9b4],
   }).map(([t, l]) => [t, l.map(hex)]),
 );
 export const tone = (H: House): RGB => {
@@ -27,7 +28,7 @@ export const tone = (H: House): RGB => {
 };
 /** A city of tiles has tall houses by the hundred: from the middle distance on they get a leaner form. Bamyan keeps its own. */
 export const sparse = () => here?.core === 0;
-export const floorsOf = (H: House) => Math.round(H.h / 3.2);
+export const floorsOf = (H: House) => H.floors ?? Math.round(H.h / 3.2);
 /** Does a road of a city run closer than this to the wall, anywhere from u0 to u1 along it? */
 const road = (H: House, e: Plan['edges'][0], T: Town, u0: number, u1: number, out: number) => {
   if (!H.t) return false;
@@ -60,7 +61,7 @@ export function flight(H: House, P: Plan, T: Town): { c: number; y: number; n: n
 export const porch = (H: House, P: Plan, T: Town) => {
   const e = P.edges[P.fe],
     d = e?.ops.find((o) => o.t === 'd');
-  if (!H.t || !d) return !H.t;
+  if (!H.t || !d || H.t === 'T16') return !H.t;
   const c = (d.x0 + d.x1) / 2;
   return [-2.6, 0, 2.6].every((u) => T.edge(e.x + e.ax * (c + u) - e.az * 2.6, e.z + e.az * (c + u) + e.ax * 2.6).d > 0.3);
 };
