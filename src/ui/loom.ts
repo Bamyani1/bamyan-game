@@ -56,12 +56,45 @@ export function hang(title: boolean, plain: boolean) {
   }
   return { c, K, w, h };
 }
+/** The lines stay on the woven field: they come closer when that saves the niches; else the niches go, then the lines get smaller, and at the very end the list scrolls. Answers whether the niches had to go. `text`: the size of the words from the settings. */
+export function settle(inn: HTMLElement, list: HTMLElement, size: ReturnType<typeof measure>, text = 1) {
+  const room = size.low - size.top,
+    high = () => inn.offsetHeight;
+  /* a Dari name that just misses its line gives up the air around it before it breaks in two */ for (const b of list.querySelectorAll<HTMLElement>(
+    ':scope > .b-item',
+  )) {
+    const f = b.querySelector<HTMLElement>(':scope > span.fa'),
+      r = document.createRange();
+    if (!f || !b.firstChild) continue;
+    r.selectNodeContents(b.firstChild);
+    const q = f.getBoundingClientRect();
+    if ((q.top + q.bottom) / 2 > r.getBoundingClientRect().bottom) {
+      b.style.paddingRight = '0';
+      f.style.marginLeft = '0';
+    }
+  }
+  const arch = size.arch - size.top;
+  if (high() > arch) {
+    inn.classList.add('many');
+    if (high() > arch) inn.classList.remove('many');
+  }
+  if (high() > room) {
+    inn.classList.add('many');
+    /* with large words the rows may give back what the setting added, not more */ for (let k = 1, least = 0.8 / Math.max(1, text); k > least && high() > room; k -= 0.03)
+      inn.style.setProperty('--s', String(k));
+    if (high() > room) {
+      list.style.maxHeight = `${list.offsetHeight - (high() - room)}px`;
+      list.classList.add('long');
+    }
+  }
+  return size.top + high() > size.arch;
+}
 let tips: ReturnType<typeof setInterval> | undefined,
   H = 0,
   over: HTMLElement | null = null,
   inner: HTMLElement | null = null;
-/** Hangs the rug on the loading screen, at the very place where the title has it. */
-export function loom() {
+/** Hangs the rug on the loading screen, at the very place where the title has it. `menu`: the title stands there already (front.ts), and only the corner says how far the loading is. */
+export function loom(menu = false) {
   let t = 1,
     dari = DARI;
   try {
@@ -90,11 +123,11 @@ export function loom() {
   } catch {
     /* no store */
   }
-  const r = hang(true, plain);
+  /* behind the menu the rug of the menu itself is seen, not this one */ const r = menu ? measure(true) : hang(true, plain);
   H = r.h;
   over.style.width = r.w + 'px';
   over.style.height = H + 'px';
-  inner.prepend(r.c);
+  if ('c' in r) inner.prepend(r.c);
   const n = byId('load-name')!,
     w = byId('load-warp')!;
   n.style.cssText = `left:${9 * r.K}px;right:${9 * r.K}px;top:${25 * r.K}px`;
@@ -102,7 +135,12 @@ export function loom() {
   w.style.backgroundSize = `${2 * r.K}px 100%`;
   byId('load-foot')!.style.left = `calc(5vw + ${r.w}px + 4rem)`;
   const city = new URLSearchParams(location.search).get('city') ?? 'bamyan';
-  all = city === 'bamyan' ? +(byId('load')!.dataset.bytes ?? 0) : 0;
+  try {
+    /* the build writes down what each city has to fetch (tools/pack) */ all = +(JSON.parse(byId('load')!.dataset.bytes ?? '{}')[city] ?? 0) || 0;
+  } catch {
+    all = 0;
+  }
+  byId('load')!.classList.toggle('menu', menu);
   weaving(0.02, 'Setting up the loom');
   beat = setInterval(show, 250);
   void over.offsetWidth;
@@ -230,14 +268,26 @@ export function weaving(p: number, t: string) {
   doing = t;
   show();
 }
-let shown = 0;
+let shown = 0,
+  told = '',
+  /** ms without a byte while files are on their way, counted only while the page itself is awake */ idle = 0,
+  bytes = -1;
+/** A line that broke or stands still: the player reads it instead of watching a bar that does not move. */
+function trouble(now: number) {
+  idle = got.open > 0 && got.bytes === bytes ? idle + Math.min(300, now - shown) : 0;
+  bytes = got.bytes;
+  return got.again ? 'The download stopped. Trying again' : idle > 8000 ? 'The connection is slow. Still loading' : '';
+}
 /** Two moves that cancel each other uncover the rug: the browser runs them by itself, also while the game keeps the page busy. */
 function show() {
   const now = performance.now(),
     p = done(),
     m = byId('load-msg');
-  if (step < 1 && now - shown < 200 && m?.textContent === doing) return;
+  if (step < 1 && now - shown < 200 && told === doing) return;
+  const slow = trouble(now),
+    text = slow || doing;
   /* called many times a second */ shown = now;
+  told = doing;
   if (!seen.length || p >= seen[seen.length - 1][0] + 0.02) seen.push([p, now]);
   far = Math.max(far, spent(p));
   const y = (1 - far) * H;
@@ -245,10 +295,10 @@ function show() {
     over.style.transform = `translateY(${-y}px)`;
     inner.style.transform = `translateY(${y}px)`;
   }
-  if (m && m.textContent !== doing) {
-    m.textContent = doing;
-    m.dataset.fa = DOING[doing] ?? '';
-    /* a long line gets its Dari below it, not squeezed in behind */ m.classList.toggle('long', doing.length > 26);
+  if (m && m.textContent !== text) {
+    m.textContent = text;
+    m.dataset.fa = slow ? '' : (DOING[doing] ?? '');
+    /* a long line gets its Dari below it, not squeezed in behind */ m.classList.toggle('long', text.length > 26);
   }
   const l = byId('load'),
     n = byId('load-num'),
@@ -256,6 +306,7 @@ function show() {
     s = left(now),
     mb = (b: number) => Math.round(b / 1e6);
   l?.setAttribute('aria-valuenow', String(q));
+  l?.classList.toggle('slow', !!slow);
   if (!n || !l) return;
   n.textContent =
     `${q}%` +
@@ -337,18 +388,24 @@ export function stuck(e: unknown) {
   const l = byId('load'),
     m = byId('load-msg');
   if (!l || !m) return;
+  clearInterval(beat);
   l.classList.add('bad');
+  l.classList.remove('slow');
   delete m.dataset.fa;
-  const gl = !!document.createElement('canvas').getContext('webgl2');
-  m.textContent = gl ? 'The game could not start.' : dropped() ? 'The graphics chip is not back yet.' : 'This browser cannot draw the game.';
+  const gl = !!document.createElement('canvas').getContext('webgl2'),
+    why = String((e as Error)?.message ?? e),
+    /* a file of the game, or a part of its code, did not come */ net = !!(e as { net?: boolean })?.net || /dynamically imported|importing a module|Failed to fetch/i.test(why);
+  m.textContent = net ? 'The download stopped.' : gl ? 'The game could not start.' : dropped() ? 'The graphics chip is not back yet.' : 'This browser cannot draw the game.';
   const p = document.createElement('p');
-  p.textContent = gl
-    ? `Load the page again. If it stops here a second time, close other tabs first. (${(e as Error)?.message ?? e})`
+  p.textContent = net
+    ? `Check your connection, then try again. Your saved games are safe. (${why})`
+    : gl
+    ? `Load the page again. If it stops here a second time, close other tabs first. (${why})`
     : dropped()
       ? 'Your progress is saved. Close other tabs and load again. If that does not help, restart the browser.'
       : 'It needs WebGL 2. Use a current version of Chrome, Edge, Firefox or Safari, and turn on hardware acceleration in its settings.';
   const b = document.createElement('button');
-  b.textContent = 'Load again';
+  b.textContent = net ? 'Try again' : 'Load again';
   b.onclick = () => location.reload();
   m.after(p, b);
   b.focus();
