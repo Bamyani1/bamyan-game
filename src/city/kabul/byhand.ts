@@ -1,4 +1,5 @@
 /** Outlines of Kabul's hand-built places, in the city's metres: the map's own houses, walls, trees, poles and lamps are left out inside them (world/valley/byhand.ts). */
+import { KIND } from '../../world/plots';
 import type { ByHand } from '../../world/valley/byhand';
 import { ARG } from './landmarks/arg/plan';
 import * as IDGAH from './landmarks/idgah/plan';
@@ -27,7 +28,7 @@ const ID_GAH: ByHand[] = [
     walk: true,
     level: IDGAH.AT.y + IDGAH.LAWN,
     soft: 1.7,
-    grow: 3,
+    grow: KIND.lawn,
   },
   ...[
     box(-6, 14.3, -TERRACE.z, TERRACE.z),

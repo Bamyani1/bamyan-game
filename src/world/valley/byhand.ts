@@ -132,7 +132,7 @@ function sow(d: TileData, p: number[], kind: number, built: boolean) {
       if (!inside(p, x0 + a * STEP, z0 + b * STEP)) continue;
       const q = (b * N + a) * 4;
       d.A[q] = kind ? 255 : 0;
-      d.E[q] = Math.min(4, kind) * 40;
+      d.E[q] = (kind > 4 ? 3 : kind) * 40;
       d.E[q + 1] = 255;
       if (built) d.E[q + 2] = 255;
       d.P[q] = kind << 4;
