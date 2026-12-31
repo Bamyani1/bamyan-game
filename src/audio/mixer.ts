@@ -359,7 +359,7 @@ export class Mixer {
     cave.connect(cg);
     niche.connect(ng);
     this.bus.sfx.connect(this.reverbIn);
-    /* a shout under the open sky: hardly any of it comes back */ this.bus.open.connect(G(this.reverbIn, 0.25));
+    /* a shout under the open sky: hardly any of it comes back */ this.bus.open.connect(G(this.reverbIn, 0.08));
     // The open valley: slopes on both sides give a far call a soft, late tail. Placed sounds send more of themselves here the farther off they are.
     const vy = c.createConvolver();
     vy.buffer = this.ir(2.6, 2.1, 1500, 0.045, [0.17, 0.31, 0.52]);
@@ -919,7 +919,7 @@ export class Mixer {
     const level = vol * (S?.vol ?? 1) * (wall ? 0.6 : 1) * this.front(name, now);
     if (h.far)
       h.far.gain.setValueAtTime(
-        this.echoing ? 0 : Math.max(tail(d0, r) * (S?.bus === 'open' ? 0.3 : 1), S?.bus === 'amb' ? 0.6 * this.ring * Math.min(1, r / Math.max(r, d0)) : 0) * this.busVol(S?.bus),
+        this.echoing ? 0 : Math.max(S?.bus === 'open' ? 0.3 * tail(d0 - 20, r) : tail(d0, r), S?.bus === 'amb' ? 0.6 * this.ring * Math.min(1, r / Math.max(r, d0)) : 0) * this.busVol(S?.bus),
         t,
       );
     h.gain.gain.setValueAtTime(level, t);

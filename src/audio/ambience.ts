@@ -484,7 +484,7 @@ export class Ambience {
     const force = clamp(blow + 0.25 * Math.max(0, swell));
     const open = this.home ? 1 : 0.6; /* among so many houses, and on a hill in the middle of them */
     this.set('wind', open * (0.58 + 0.3 * high + 0.15 * airport) * out * gust * (1 - 0.35 * market) * (1 + 0.9 * blow), e);
-    this.set('wind_high', open * 0.95 * high * out * gust * (1 + 0.5 * blow), e);
+    this.set('wind_high', open * (this.city ? 2.8 : 0.95) * high * out * gust * (1 + 0.5 * blow), e);
     this.set('gust', (0.85 * step(0.25, 0.9, blow) + 0.12 * high) * (1 - 0.7 * ind), e);
     this.set('wind_holes', nearCliff * (0.22 + 0.7 * blow) * gust * (1 - 0.5 * ind), e);
     this.set('leaves', (1 - 0.92 * bare) * (0.6 * tree + 0.25 * pop) * gust * (0.55 + 1.3 * force), e, 0.96 + 0.16 * force);
@@ -768,7 +768,7 @@ export class Ambience {
     if (farm && day > 0.3 && field > 0.45) this.want('spade');
     if (p.market > 0.2) this.want('coins', 'dishes', 'hammer', 'snips', 'sheet', 'shutter_roll');
     if (calm > 0.4) {
-      if (day > 0.3 && this.due('bird', e, (5 - 3 * hours(H, 5.5, 9)) * (1 + 2 * p.cold))) {
+      if (day > 0.3 && !(this.city && p.high > 0.5) && this.due('bird', e, (5 - 3 * hours(H, 5.5, 9)) * (1 + 2 * p.cold))) {
         const q = rnd();
         if (p.cold < 0.5 && ((field > 0.35 && q < 0.5) || (p.high > 0.6 && q < 0.35))) this.far('bird_lark', 18, 60, 0.8 * out, 22);
         else if (tree > 0.12 || urban > 0.3) this.far(q > 0.88 && tree > 0.1 ? 'bird_magpie' : 'bird_sparrow', 8, 34, out, 5);
@@ -784,7 +784,7 @@ export class Ambience {
         m.shot('swifts', 0.9 * out, 0.95 + rnd() * 0.1, true, cx, w.heightAt(cx, cz) + 18 + rnd() * 25, cz);
       }
       // choughs tumble about the cliff and the ruins all year, rock doves coo in the holes, chukars call from the dry slopes
-      if (day > 0.4 && (p.cd < 320 || p.high > 0.6) && urban < 0.5 && this.due('chough', e, 15)) {
+      if (day > 0.4 && (p.cd < 320 || p.high > 0.6) && urban < 0.5 && this.due('chough', e, this.city ? 40 : 15)) {
         const cl = w.j.cliff.pts,
           i = Math.max(0, Math.min(cl.length - 2, p.ci + 2 * Math.round((rnd() - 0.5) * 30)));
         for (let k = 0, n = 1 + ((rnd() * 2.6) | 0); k < n; k++) {
@@ -868,11 +868,13 @@ export class Ambience {
       m.shot('shutter_roll', 0.9, 0.9 + rnd() * 0.2, true, sx, w.heightAt(sx, sz) + 2, sz);
     }
     // trade: money counted, a sack set down, a crate, glasses, somebody unloading
-    if (p.market > 0.5 && this.due('trade', e, 2.6)) {
-      const n = TRADE[(rnd() * TRADE.length) | 0];
-      this.far(n, 5, 19, (0.5 + rnd() * 0.5) * p.market * (1 - 0.6 * p.rain) * out, 0.9);
+    const roof = this.city?.roof ?? 0,
+      birds = this.city?.birds ?? 0;
+    if (p.market > 0.5 && this.due('trade', e, (2.6 - 1.2 * roof) * (1 + 3 * birds))) {
+      const n = roof > 0.5 && rnd() < 0.35 ? 'coins' : birds > 0.3 ? 'coins' : TRADE[(rnd() * TRADE.length) | 0];
+      this.far(n, 5 - 2 * roof, 19 - 11 * roof, (0.5 + rnd() * 0.5) * (1 + 1.5 * roof * (1 - birds)) * p.market * (1 - 0.6 * p.rain) * out, 0.9);
     }
-    if (p.market > 0.5 && this.due('cart', e, 30)) {
+    if (p.market > 0.5 && this.due('cart', e, 30 - 14 * roof)) {
       const dir = rnd() < 0.5 ? 1 : -1;
       this.move('handcart', x - dir * 16, z + (rnd() - 0.5) * 10, 0.4, dir * (1.1 + rnd() * 0.5), 0, 22, 0.55, 3);
     }
