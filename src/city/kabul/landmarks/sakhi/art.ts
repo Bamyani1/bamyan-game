@@ -194,11 +194,11 @@ const LIST: ((g: Pen) => void)[] = [
   },
   /* the yard: pressed tiles in small squares, dusty */ (g) => {
     const q = dice(41);
-    fill(g, 0x7f766a);
+    fill(g, 0x6b6359);
     for (let j = 0; j < 8; j++)
       for (let i = 0; i < 8; i++) {
         const k = 0.88 + q() * 0.2,
-          c = q() < 0.12 ? 0xb0a797 : 0x9b9182;
+          c = q() < 0.12 ? 0x9a9184 : 0x877e71;
         for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) rect(g, c, i * 64 + a * 15.5 + 2, j * 64 + b * 15.5 + 2, 13, 13, k * (0.96 + q() * 0.08));
       }
     shade(g, 42, 900, 0x55493a, 0.22);
