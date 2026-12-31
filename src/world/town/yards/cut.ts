@@ -11,7 +11,7 @@ interface R4 {
 const GAP = 0.3,
   MIN = 18,
   THIN = 2.5;
-const area = (p: number[]) => {
+export const area = (p: number[]) => {
   let s = 0;
   for (let i = 0, n = p.length, j = n - 2; i < n; j = i, i += 2) s += p[j] * p[i + 1] - p[i] * p[j + 1];
   return Math.abs(s) / 2;
