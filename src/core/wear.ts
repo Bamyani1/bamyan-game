@@ -3,8 +3,8 @@
  *  The engine adds it to every lit material that also takes snow. A city turns it on with `wear` in its record (engine.worn); elsewhere it is not compiled, for it costs every material one of its 16 pictures. */
 import * as THREE from 'three';
 import { picture } from './picture';
-/** gWearK, set by a material before the light is worked out: metres above the foot of its wall and below its top (less than 0: not known, the height above the ground is taken and no curtain hangs from the top), how much wear it takes (0: none, as lit signs and rooms), 1 for glass. */
-export const WEAR_PARS = '\n#ifdef WEAR\nuniform sampler2D tWear; uniform vec4 uGWear;\n#endif\nvec4 gWearK = vec4(-1.0, -1.0, 1.0, 0.0);';
+/** gLitter: how many scraps of paper and plastic lie on a floor (0: none, the rule for all that is not street). gWearK, set by a material before the light is worked out: metres above the foot of its wall and below its top (less than 0: not known, the height above the ground is taken and no curtain hangs from the top), how much wear it takes (0: none, as lit signs and rooms), 1 for glass. */
+export const WEAR_PARS = '\n#ifdef WEAR\nuniform sampler2D tWear; uniform vec4 uGWear;\n#endif\nvec4 gWearK = vec4(-1.0, -1.0, 1.0, 0.0); float gLitter = 0.0;';
 /** Needs gWp and the engine's ground heights. uGWear: how much, and the colour of the dust there. */
 export const WEAR = /* glsl */ `
 #if defined(STANDARD) && defined(WEAR) && !defined(PLANT)
@@ -43,6 +43,18 @@ export const WEAR = /* glsl */ `
    }
    wDu *= wK * (1.0 - 0.6 * wGlass);
    wC = mix(wC, wDust * (0.8 + 0.36 * wA.r), wDu);
+   if (gLitter > 0.0 && wLies && wN.y > 0.0 && vViewPosition.z < 45.0) { /* scraps of paper and plastic, gathered where the dirt is; never on a roof */
+     vec2 wP = gWp.xz * 2.6, wI = floor(wP);
+     float wR = fract(sin(dot(wI, vec2(127.1, 311.7))) * 43758.5453), wE = fract(wR * 61.7), wO = fract(wR * 517.3), wPx = (abs(wX.x) + abs(wX.z) + abs(wY.x) + abs(wY.z)) * 2.6;
+     if (wR < 0.085 * uGWear.x * gLitter * smoothstep(0.42, 0.7, wS) * (0.5 + wA.r)) {
+       float wAn = wE * 6.283;
+       vec2 wF = wP - wI - 0.5 - (vec2(wO, fract(wO * 7.3)) - 0.5) * 0.4;
+       wF = vec2(wF.x * cos(wAn) + wF.y * sin(wAn), wF.y * cos(wAn) - wF.x * sin(wAn));
+       float wIn = (1.0 - smoothstep(-wPx, 0.5 * wPx + 0.01, max(abs(wF.x) - 0.07 - 0.2 * wO, abs(wF.y) - 0.05 - 0.12 * wE) + 0.05 * (wA.r - 0.5))) * (1.0 - smoothstep(25.0, 45.0, vViewPosition.z));
+       if (wIn > 0.0 && (gGround.x <= 0.0 || gWp.y - texture2D(tGroundH, gWp.xz / gGround.x + 0.5).r < 1.5))
+         wC = mix(wC, (wE < 0.45 ? vec3(0.62, 0.6, 0.55) : wE < 0.63 ? vec3(0.3, 0.42, 0.6) : wE < 0.78 ? vec3(0.03, 0.03, 0.035) : wE < 0.9 ? vec3(0.5, 0.36, 0.2) : vec3(0.55, 0.2, 0.22)) * (0.75 + 0.4 * wO), 0.92 * wIn);
+     }
+   }
    material.diffuseColor = wC; material.diffuseContribution = wC * (1.0 - material.metalness);
    material.roughness = mix(material.roughness, 0.95, max(wDu, wK * 0.4 * wM) * (1.0 - 0.5 * wGlass));
  }
