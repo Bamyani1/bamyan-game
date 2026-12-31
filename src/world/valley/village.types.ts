@@ -40,6 +40,7 @@ export interface LayoutOut {
   shops?: ShopAt[];
   halls?: Hall[];
   seats?: Seat[];
+  tables?: Float32Array;
   flues: number[];
   fires: number[];
   /** 16 x 16 cells with something in them */ occ: Uint8Array;
