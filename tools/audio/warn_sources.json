@@ -1,18 +1,4 @@
 {
- "warn_hey": {
-  "title": "Voice_Man_hey_calling_far_away_shout.wav",
-  "author": "ValentinPetiteau",
-  "link": "https://freesound.org/s/557375/",
-  "licence": "CC0 1.0",
-  "url": "https://cdn.freesound.org/previews/557/557375_10443988-hq.mp3"
- },
- "warn_whistle": {
-  "title": "loudwhistle.wav",
-  "author": "erihamster",
-  "link": "https://freesound.org/s/126669/",
-  "licence": "CC0 1.0",
-  "url": "https://cdn.freesound.org/previews/126/126669_2240820-hq.mp3"
- },
  "warn_cover": {
   "title": "Soldier Covering Fire",
   "author": "TyrantTim",
@@ -76,14 +62,6 @@
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/408/408593_7673623-hq.mp3"
  },
- "warn_hold": {
-  "title": "R21-25-Man Yells Hold Up",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Voices_Men_1",
-  "licence": "CC0 1.0",
-  "item": "Red_Library_Voices_Men_1",
-  "file": "R21-25-Man Yells Hold Up.flac"
- },
  "warn_no": {
   "title": "R15-49-Man Hyperventilating and Screaming",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
@@ -108,20 +86,60 @@
   "item": "Red_Library_Voices_Men_1",
   "file": "R15-42-Man Sighing.flac"
  },
- "warn_men": {
-  "title": "R24-03-Several Men Shouting Individually",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Voices_Men_2",
-  "licence": "CC0 1.0",
-  "item": "Red_Library_Voices_Men_2",
-  "file": "R24-03-Several Men Shouting Individually.flac"
+ "warn_enemy": {
+  "title": "Enemy Spotted!/Over There! Voice Lines (Mixed)",
+  "author": "EvanBoyerman",
+  "link": "https://freesound.org/s/376638/",
+  "licence": "CC BY 3.0",
+  "url": "https://cdn.freesound.org/previews/376/376638_6823432-hq.mp3"
  },
- "warn_yell": {
-  "title": "R28-33-Man Long and Short Yells",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Voices_Men_2",
-  "licence": "CC0 1.0",
-  "item": "Red_Library_Voices_Men_2",
-  "file": "R28-33-Man Long and Short Yells.flac"
+ "warn_go_a": {
+  "title": "Go Go Go - (Version 1) Northern British Soldier",
+  "author": "theuncertainman",
+  "link": "https://freesound.org/s/402642/",
+  "licence": "CC BY 4.0",
+  "url": "https://cdn.freesound.org/previews/402/402642_6492957-hq.mp3"
+ },
+ "warn_go_b": {
+  "title": "Go Go Go - (Version 2) Northern British Soldier",
+  "author": "theuncertainman",
+  "link": "https://freesound.org/s/402643/",
+  "licence": "CC BY 4.0",
+  "url": "https://cdn.freesound.org/previews/402/402643_6492957-hq.mp3"
+ },
+ "warn_go_c": {
+  "title": "Go Go Go - (Version 3) Northern British Soldier",
+  "author": "theuncertainman",
+  "link": "https://freesound.org/s/402644/",
+  "licence": "CC BY 4.0",
+  "url": "https://cdn.freesound.org/previews/402/402644_6492957-hq.mp3"
+ },
+ "warn_charge_a": {
+  "title": "Charge! - (Version 1) British Warrior",
+  "author": "theuncertainman",
+  "link": "https://freesound.org/s/458067/",
+  "licence": "CC BY 4.0",
+  "url": "https://cdn.freesound.org/previews/458/458067_6492957-hq.mp3"
+ },
+ "warn_charge_b": {
+  "title": "Charge! - (Version 2) British Warrior",
+  "author": "theuncertainman",
+  "link": "https://freesound.org/s/458068/",
+  "licence": "CC BY 4.0",
+  "url": "https://cdn.freesound.org/previews/458/458068_6492957-hq.mp3"
+ },
+ "warn_fall": {
+  "title": "I need to fall back at once!",
+  "author": "theuncertainman",
+  "link": "https://freesound.org/s/397302/",
+  "licence": "CC BY 4.0",
+  "url": "https://cdn.freesound.org/previews/397/397302_6492957-hq.mp3"
+ },
+ "warn_line": {
+  "title": "Hold the line! - British Warrior",
+  "author": "theuncertainman",
+  "link": "https://freesound.org/s/458069/",
+  "licence": "CC BY 4.0",
+  "url": "https://cdn.freesound.org/previews/458/458069_6492957-hq.mp3"
  }
 }
