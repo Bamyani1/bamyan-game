@@ -1,7 +1,7 @@
 /** The six-sided stone tower of Deh Mazang: two storeys, buttressed corners, a dome. Pure: runs in the worker. */
 import { lathe, slab } from '../../../brick/bits';
 import { Mesh, mix, plane, type Built, type Face, type Lod, type P, type Skin, type V } from '../../../brick/mesh';
-import { AT, corner, HIGH, LOW } from './plan';
+import { AT, corner, HIGH, LOW, RING } from './plan';
 export const BLOCKS = ['tower'] as const;
 export const MID: P = [AT.x, AT.z],
   GROUND = AT.y;
@@ -133,5 +133,13 @@ export function build(_: string, lod: Lod): Built {
       const p = corner(i, 2.4);
       lathe(m, p, AT.y, [[0.001, 5.72], [0.12, 5.76], [0.185, 5.9], [0.17, 6.02], [0.1, 6.11], [0.001, 6.14]], 'cream', lod ? 7 : 12);
     }
+  /* the planted ring inside a kerb painted red and white */
+  const K = [60, 60, 20, 12][lod],
+    ring = (i: number, r: number): P => [AT.x + Math.sin((i / K) * Math.PI * 2) * r, AT.z + Math.cos((i / K) * Math.PI * 2) * r];
+  m.flat(Array.from({ length: K }, (_, i) => ring(i, RING)), AT.y + 0.12, 'earth');
+  for (let i = 0; i < K; i++) {
+    const F = plane(ring(i, RING), ring(i + 1, RING));
+    slab(m, (a, y, d) => F(a, y + AT.y, d), 0, F.len, -0.4, 0.26, -0.18, 0, lod > 1 ? 'pink' : i % 2 ? 'white' : 'red');
+  }
   return m.data();
 }
