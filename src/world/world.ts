@@ -29,6 +29,10 @@ export interface Road {
   a: number;
   b: number;
   /** x,y,z triples every ~5 m */ p: number[];
+  /** width at its first point, from there to `w` within TAPER metres (world/strips.ts) */ wa?: number;
+  /** rows of parked cars on the left and on the right, metres inside `w` */ park?: [number, number];
+  /** lanes for traffic, without those rows */ lanes?: number;
+  /** stairs up a hillside, see valley/stairs.ts */ steps?: number;
 }
 export interface Building {
   /** mud | shop | modern | civic | mosque | construction */ k: string;
@@ -68,6 +72,7 @@ export interface WorldJson {
     w: number;
     len: number;
     /** another road meets it there: metres without railing at its corners, left start, left end, right start, right end */ cut?: number[];
+    /** other roads run through its railings: stretches without one on the left and on the right, metres from its middle */ open?: [[number, number][], [number, number][]];
   }[];
   nodes: [number, number, number][];
   roads: Road[];

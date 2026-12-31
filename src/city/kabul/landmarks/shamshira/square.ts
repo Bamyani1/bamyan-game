@@ -1,13 +1,14 @@
 /** Round the mosque: grey paving down to the street, poles with wires, sellers of seed with their umbrellas, a kiosk. Places in plan.ts; which seller stands where is made up, that they stand there is not. */
-import { FLAGS, Mesh, PLAIN, STONE, type Face, type Paint, type V } from './mesh';
+import { FLAGS, Mesh, PLAIN, type Face, type Paint, type V } from './mesh';
 import { EAST, KIOSK, POLES, street, TABLES, WEST } from './plan';
 import { YARD } from './shape';
+import { RISE } from '../../../../world/valley/walk';
 const plain = (c: number, ao = 1): Paint => ({ c, k: PLAIN, ao });
 /** ground: height over the mosque's floor at u, v. */
 export function square(lod: 0 | 1, ground: (u: number, v: number) => number) {
   const m = new Mesh(lod),
     paved = { c: 0x85837d, k: FLAGS },
-    up = 0.045,
+    up = RISE,
     patch = (u0: number, u1: number, from: (u: number) => number, to: (u: number) => number, n: number) => {
       const step = (u1 - u0) / Math.ceil((u1 - u0) / (lod ? 2 : 1)),
         p = (u: number, t: number): V => {
@@ -17,7 +18,7 @@ export function square(lod: 0 | 1, ground: (u: number, v: number) => number) {
       for (let u = u0; u < u1 - 1e-6; u += step)
         for (let j = 0; j < n; j++) m.quad([p(u, (j + 1) / n), p(u + step, (j + 1) / n), p(u + step, j / n), p(u, j / n)], paved);
     },
-    edge = (u: number) => street(u) + 0.25;
+    edge = street;
   patch(WEST, 9.4, edge, () => -8.7, lod ? 5 : 11);
   patch(9.4, EAST, edge, () => YARD.v0, lod ? 4 : 8);
   patch(
@@ -27,12 +28,6 @@ export function square(lod: 0 | 1, ground: (u: number, v: number) => number) {
     () => 11,
     lod ? 8 : 18,
   );
-  /* kerb along the street */ for (let u = WEST; u < EAST - 0.01; u++) {
-    const a: V = [u, ground(u, edge(u)), edge(u)],
-      b: V = [u + 1, ground(u + 1, edge(u + 1)), edge(u + 1)],
-      F: Face = (t, y, d) => [b[0] + (a[0] - b[0]) * t, b[1] + (a[1] - b[1]) * t + y, b[2] + (a[2] - b[2]) * t - d];
-    m.slab(F, 0, 1, -0.3, 0.09, -0.1, 0.12, { c: 0xa29c90, k: STONE });
-  }
   /* poles and wires */ const tops = POLES.map(([u, v]): V => {
     const y = ground(u, v),
       at = (x: number, z: number, h: number): V => [u + x, y + h, v + z];
