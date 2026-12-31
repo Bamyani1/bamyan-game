@@ -11,6 +11,8 @@ const SIGHTS: Record<string, () => Promise<{ BLOCKS: readonly string[]; MID: P; 
   hissar: () => import('../../src/city/kabul/landmarks/hissar/shape'),
   babur: () => import('../../src/city/kabul/landmarks/babur/shape'),
   timur: () => import('../../src/city/kabul/landmarks/timur/shape'),
+  zoo: () => import('../../src/city/kabul/landmarks/gates/zoo'),
+  campus: () => import('../../src/city/kabul/landmarks/gates/campus'),
   asmai: () => import('../../src/city/kabul/landmarks/asmai/shape'),
 };
 const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
