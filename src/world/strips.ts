@@ -281,6 +281,7 @@ export interface StripGeo {
   a: Float32Array;
   ix: Uint16Array | Uint32Array;
   /** middle and radius */ ball: [number, number, number, number];
+  /** it lies on a deck (world/decks.ts) */ deck?: boolean;
 }
 export function pack(s: Strip, kind: StripGeo['kind']): StripGeo {
   const p = new Float32Array(s.p),
