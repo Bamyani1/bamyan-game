@@ -469,6 +469,7 @@ export class Town {
     }
     return o;
   }
+  /** Grounds laid out by hand: no walled yards or field walls there. */ tended: ((x: number, z: number) => boolean) | null = null;
   /** Yards and what stands about keep off the edge of a hand-built place (x, z pairs). */
   keepOff(p: number[]) {
     for (let a = 0, b = p.length - 2; a < p.length; b = a, a += 2) {
@@ -1880,7 +1881,7 @@ export class Town {
           const cu = (u0 - sl + u1 + sr) / 2,
             [x, z] = at(cu, v1 + f / 2 + 0.15);
           const q: Rect = { x, z, ax, az, hw: (u1 - u0 + sl + sr) / 2, hd: f / 2 };
-          if (!this.free(q, i, 0.7) || this.fronts.some((c) => overlap(c, q))) continue;
+          if (this.tended?.(x + this.ox, z + this.oz) || !this.free(q, i, 0.7) || this.fronts.some((c) => overlap(c, q))) continue;
           let ok = true,
             lo = 1e9,
             hi = -1e9;
@@ -2488,7 +2489,7 @@ export class Town {
             b = [x1 + nx * o, z1 + nz * o];
           const mx = (a[0] + b[0]) / 2,
             mz = (a[1] + b[1]) / 2;
-          if (this.field(mx + nx * 4, mz + nz * 4) < 0.55 || Math.abs(mx) > 2030 || Math.abs(mz) > 2030) continue;
+          if (this.tended?.(mx + this.ox, mz + this.oz) || this.field(mx + nx * 4, mz + nz * 4) < 0.55 || Math.abs(mx) > 2030 || Math.abs(mz) > 2030) continue;
           let bad = false;
           for (const t of [0, 0.5, 1]) {
             const x = a[0] + (b[0] - a[0]) * t,
