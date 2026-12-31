@@ -2,7 +2,8 @@
 
 Usage: python3 tools/geo/city/business.py <data folder of the open pull> [--review <file>]
 The data folder holds osm/places.geojson, osm/roads.osm and overture/overture_places.geojson (Kabul: the project folder kabul/data).
-Reads kabul_business_fix.csv (decisions by hand, id = first 13 characters) and kabul_trades.json (areas); writes kabul_business.csv:
+Reads kabul_business_fix.csv (decisions by hand, id = first 13 characters), kabul_business_add.csv (places neither source has, each with the page that
+names it and where its spot comes from; dari only as the source writes it) and kabul_trades.json (areas); writes kabul_business.csv:
 kind, the game trade that can draw it (draw, empty: needs a new front), size, board (the English name on it, empty: the trade word),
 dari (the same for its Dari line, letter for letter from the source, empty if it has none; set "dari" in the fix file only takes one away),
 name_local (all Arabic letters the source has), name_from, game x/z, lat/lon, nearest named road, area of kabul_trades.json, why a name was blanked.
@@ -269,6 +270,10 @@ def main(data: Path, out: Path):
     rows = list(from_osm(data / "osm/places.geojson", drop))
     n_osm = len(rows)
     rows += list(from_overture(data / "overture/overture_places.geojson", drop))
+    add = out.with_name(out.stem + "_add.csv")
+    for a in csv.DictReader(add.open(encoding="utf-8")) if add.exists() else ():
+        rows.append(dict(id=a["id"], source="page", dari=[a["dari"]], kind=a["kind"], name=a["board"], name_en=a["board"], names=a["board"], lon=float(a["lon"]), lat=float(a["lat"]),
+                         confidence="", updated=a["seen"], address=a["floor"], category="", phones=[]))
     for r in rows:
         r["x"], r["z"] = game_xz(r["lon"], r["lat"])
 
@@ -311,8 +316,8 @@ def main(data: Path, out: Path):
         r["dari"] = "" if why or ("board" in f and not f["board"]) or any(re.search(pat, norm(dari)) for _, pat in BOARD_BAN) or re.search(HIDDEN, dari) else dari
         kept.append(r)
 
-    # one business, one row: the OSM point wins (mapped by hand), then the surer Overture record
-    kept.sort(key=lambda r: (r["source"] != "OSM", -(r["confidence"] or 1)))
+    # one business, one row: the OSM point or the page read by hand wins, then the surer Overture record
+    kept.sort(key=lambda r: (r["source"] == "Overture", -(r["confidence"] or 1)))
     out_rows, cells, phones = [], collections.defaultdict(list), {}
     for r in kept:
         key = (int(r["x"] // 300), int(r["z"] // 300))

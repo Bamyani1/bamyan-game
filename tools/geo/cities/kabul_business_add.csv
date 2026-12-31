@@ -1,0 +1,10 @@
+id,kind,board,dari,lat,lon,floor,seen,page,spot
+aib-dawodzai,bank,Afghanistan International Bank,بانک بین‌المللی افغانستان,34.523859,69.174983,,2026-12-31,https://aib.af/about/locator,the bank's own coordinates; ground floor of Daudzai Business Center
+aib-karteseh,bank,Afghanistan International Bank,بانک بین‌المللی افغانستان,34.509078,69.141558,,2026-12-31,https://aib.af/about/locator,the bank's own coordinates; in front of the police station of District 3
+aib-mirwais,bank,Afghanistan International Bank,بانک بین‌المللی افغانستان,34.517184,69.118056,2nd floor,2026-12-31,https://aib.af/about/locator,the bank's own coordinates; Zamzam Tower
+nkb-shahzada,bank,New Kabul Bank,نوی کابل بانک,34.51661,69.17969,,2026-12-31,https://newkabulbank.af/branches,"Haidari Market, a point of OpenStreetMap"
+nkb-hamid,bank,New Kabul Bank,نوی کابل بانک,34.518976,69.178148,,2026-12-31,https://newkabulbank.af/branches,"Hamid Exchange Market, a point of OpenStreetMap"
+nkb-cinema,bank,New Kabul Bank,نوی کابل بانک,34.513,69.17431,,2026-12-31,https://newkabulbank.af/branches,in front of Maiwand Hospital (OpenStreetMap): Jada-e Maiwand before the hospital
+nkb-mirwais,bank,New Kabul Bank,نوی کابل بانک,34.517184,69.118056,,2026-12-31,https://newkabulbank.af/branches,"Aryana Kabul Building, next to Zamzam Tower by AIB's page, whose coordinates it gets"
+bma-hameed,bank,Bank-e-Millie Afghan,بانک ملی افغان,34.518976,69.178148,,2026-12-31,https://www.bma.com.af/branches,"Hameed Business Center near Rabia Balkhi Hospital, taken as Hamid Market of OpenStreetMap, 75 m from it"
+jam-super,supermarket,Jam Supermarket,,34.535159,69.174962,,2026-12-31,https://aib.af/about/locator,coordinates of the bank's cash machine in it; Overture has it 12 m away
