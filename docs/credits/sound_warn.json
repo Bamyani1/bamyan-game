@@ -16,18 +16,10 @@
   "changes": "cut out, filtered, compressed, tone and loudness matched"
  },
  {
-  "what": "audio/warn_down.m4a",
-  "title": "Short scared scream 2",
-  "author": "jorickhoofd",
-  "link": "https://freesound.org/s/180341/",
-  "licence": "CC BY 4.0",
-  "changes": "cut out, filtered, compressed, tone and loudness matched"
- },
- {
   "what": "audio/warn_flank.m4a",
-  "title": "Whistle, Finger, Short, A.wav",
+  "title": "Whistle, Finger, Long, A.wav",
   "author": "InspectorJ",
-  "link": "https://freesound.org/s/423285/",
+  "link": "https://freesound.org/s/423287/",
   "licence": "CC BY 4.0",
   "changes": "cut out, filtered, compressed, tone and loudness matched"
  },
@@ -65,22 +57,6 @@
  },
  {
   "what": "audio/warn_help.m4a",
-  "title": "End radio transmission",
-  "author": "ReadeOnly",
-  "link": "https://freesound.org/s/47646/",
-  "licence": "CC0 1.0",
-  "changes": "cut out, filtered, compressed, tone and loudness matched"
- },
- {
-  "what": "audio/warn_help.m4a",
-  "title": "Radio Sign Off / Squelch",
-  "author": "JovianSounds",
-  "link": "https://freesound.org/s/524205/",
-  "licence": "CC0 1.0",
-  "changes": "cut out, filtered, compressed, tone and loudness matched"
- },
- {
-  "what": "audio/warn_help.m4a",
   "title": "Radio Sign Off / Squelch",
   "author": "JovianSounds",
   "link": "https://freesound.org/s/524205/",
@@ -97,17 +73,17 @@
  },
  {
   "what": "audio/warn_help.m4a",
-  "title": "Walkie Talkie Beep",
-  "author": "SoundBiterSFX",
-  "link": "https://freesound.org/s/732209/",
+  "title": "Walkie Talkie famous beep",
+  "author": "SEF7",
+  "link": "https://freesound.org/s/701326/",
   "licence": "CC0 1.0",
   "changes": "cut out, filtered, compressed, tone and loudness matched"
  },
  {
   "what": "audio/warn_help.m4a",
-  "title": "Walkie-talkie end of transmission",
-  "author": "LukaCafuka",
-  "link": "https://freesound.org/s/760245/",
+  "title": "Walkie Talkie radio static",
+  "author": "SEF7",
+  "link": "https://freesound.org/s/701330/",
   "licence": "CC0 1.0",
   "changes": "cut out, filtered, compressed, tone and loudness matched"
  },
@@ -352,34 +328,10 @@
   "changes": "cut out, filtered, compressed, tone and loudness matched"
  },
  {
-  "what": "audio/warn_quit.m4a",
-  "title": "A heavy battle rifle being dropped on the floor; 4 takes",
-  "author": "serøutōnin--deprivəd",
-  "link": "https://freesound.org/s/755987/",
-  "licence": "CC0 1.0",
-  "changes": "cut out, filtered, compressed, tone and loudness matched"
- },
- {
-  "what": "audio/warn_quit.m4a",
-  "title": "pain- man- crying and groaning",
-  "author": "Valerie-Vivegnis",
-  "link": "https://freesound.org/s/768194/",
-  "licence": "CC BY 4.0",
-  "changes": "cut out, filtered, compressed, tone and loudness matched"
- },
- {
   "what": "audio/warn_run.m4a",
-  "title": "Screaming, startled, falling 1",
-  "author": "AtoMediaDesign",
-  "link": "https://freesound.org/s/648981/",
-  "licence": "CC BY 4.0",
-  "changes": "cut out, filtered, compressed, tone and loudness matched"
- },
- {
-  "what": "audio/warn_run.m4a",
-  "title": "Screaming, startled, falling 2",
-  "author": "AtoMediaDesign",
-  "link": "https://freesound.org/s/648980/",
+  "title": "Short scared scream 2",
+  "author": "jorickhoofd",
+  "link": "https://freesound.org/s/180341/",
   "licence": "CC BY 4.0",
   "changes": "cut out, filtered, compressed, tone and loudness matched"
  },
@@ -401,10 +353,10 @@
  },
  {
   "what": "audio/warn_seen.m4a",
-  "title": "Male yells \"Ai!\"",
-  "author": "jorickhoofd",
-  "link": "https://freesound.org/s/179328/",
-  "licence": "CC BY 4.0",
+  "title": "36_ah.aif",
+  "author": "Greencouch",
+  "link": "https://freesound.org/s/124843/",
+  "licence": "CC BY 3.0",
   "changes": "cut out, filtered, compressed, tone and loudness matched"
  },
  {
