@@ -4,7 +4,7 @@
  * other numbers agree (platform 7 m wide, drum ledge 15.5 m up). Fronts: read off a photo of 2023 (Qasimmirzaie, CC BY 4.0) whose camera was worked out,
  * the narrower fronts off photos of 2005 and 2009. Check: the shadow on the satellite picture of October 2022 fits within a metre.
  * Garden: walls, arcade, paving and trees after that picture and photos of 2007 and 2009.
- * Guesses: the walls in the south and east and their gate, the stair to the crypt, the back rooms of the niches, the single trees, the stalls on the street.
+ * Guesses: the walls in the south and east and their gate, the iron fences that keep the tomb shut, the stair to the crypt, the back rooms of the niches, the single trees, the stalls on the street.
  * Own axes: x to the building's east, z to its south, y over its floor.
  */
 import type { ByHand } from '../../../../world/valley/byhand';
@@ -54,7 +54,8 @@ const { west, north, school, bend, east, east2, gate, gate2, south } = CORNER,
   };
 export { go };
 /** The pavement on the river street, where the stalls stand: so far out of the wall. */
-export const STREET = 9;
+export const STREET = 9,
+  /** a neighbour's yard takes the first metres */ START = 9;
 /** Depth of the arcade, and of the plain walls. */
 export const ARCADE = 2.2,
   PLAIN = 0.55;
@@ -63,7 +64,7 @@ const strip = (a: P, b: P, w: number, w1 = -w) => [go(a, b, 0, w), go(b, a, 0, -
   corner = toWorld(...octagon(BASE.h, BASE.m)[1]);
 /** What the map's own houses, walls and people have to leave free. */
 export const TIMUR: ByHand[] = [
-  { id: 'timur park', walk: true, p: [go(west, north, -1, STREET), go(north, west, -1, -STREET), north, school, bend, east, east2, gate, gate2, south, west].flat() },
+  { id: 'timur park', walk: true, p: [go(west, north, START, STREET), go(north, west, -1, -STREET), north, school, bend, east, east2, gate, gate2, south, west, go(west, north, START)].flat() },
   { id: 'timur', p: octagon(WALL.h + 0.5, WALL.m + 0.2).flatMap(([x, z]) => toWorld(x, z)) },
   ...(
     [
@@ -83,12 +84,12 @@ export const TIMUR: ByHand[] = [
 ];
 const HIGH = [12, 8, 5];
 export const PARK: Yard = {
-  p: [go(west, north, -1, STREET), go(north, west, -1, -STREET), ...RIM.slice(1), west].flat(),
+  p: [go(west, north, START, STREET), go(north, west, -1, -STREET), ...RIM.slice(1), west, go(west, north, START)].flat(),
   roads: 'gone',
   lawn: true,
   rise: GARDEN,
   lay: [
-    { s: 'slab', p: [go(west, north, -1, STREET), go(north, west, -1, -STREET), north, west].flat() },
+    { s: 'slab', p: [go(west, north, START, STREET), go(north, west, -1, -STREET), north, go(west, north, START)].flat() },
     { s: 'slab', p: strip(door, corner, 1.3) },
     { s: 'slab', p: octagon(BASE.h + 2.6, BASE.m + 1.1).flatMap(([x, z]) => toWorld(x, z)) },
     { s: 'slab', p: [by(-14, 22), by(6, 22), by(3, 41), by(-6, 42), by(-12, 35)].flat() },

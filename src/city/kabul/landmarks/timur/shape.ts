@@ -1,6 +1,6 @@
 /** Timur Shah's tomb in brick: eight fronts round a square hall, a flat roof, a drum of sixteen sides, a round one and a dome of sheet iron; round it the arcade and walls of the garden. Ornament only, no writing. Pure: runs in the worker. */
 import { bow, Mesh, mix, plane, type Built, type Face, type Hole, type Lod, type P, type Skin, type V } from '../../../brick/mesh';
-import { ARCADE, BASE, CORNER, FLOOR, GATE, GROUND, go, ground, MID, octagon, PLAIN, PLATFORM, toWorld, WALL } from './plan';
+import { ARCADE, BASE, CORNER, FLOOR, GATE, GROUND, go, ground, MID, octagon, PLAIN, PLATFORM, START, toWorld, WALL } from './plan';
 export { GROUND, MID };
 export const BLOCKS = ['tomb', 'platform', 'river', 'school', 'walls'] as const;
 type Block = (typeof BLOCKS)[number];
@@ -139,6 +139,26 @@ function bands(m: Mesh, F: Face, half: number) {
 }
 const pillars = (m: Mesh, F: Face, l: [number, number][]) =>
   m.lod < 3 && l.forEach(([a, b]) => [-1, 1].forEach((s) => slab(m, F, Math.min(s * a, s * b), Math.max(s * a, s * b), 0, 7.1, -IN, 0, 'rose')));
+/** An iron fence with a shut gate across a niche: the tomb is closed. */
+function grille(m: Mesh, F: Face, w: number) {
+  const L = m.lod,
+    d = -0.3,
+    n = Math.round((2 * w) / (L < 2 ? 0.13 : 0.3)),
+    rail = (y: number) => slab(m, F, -w, w, y, y + 0.05, d - 0.03, d + 0.03, 'dark', false);
+  if (L > 2) return;
+  for (let i = 1; i < n; i++) {
+    const x = -w + (i * 2 * w) / n,
+      q = 0.011,
+      y = 2.32 + (L ? 0 : 0.1 * (i % 2));
+    for (const s of [1, -1]) m.quad([F(x - s * q, 0.06, d + s * q), F(x + s * q, 0.06, d + s * q), F(x + s * q, y, d + s * q), F(x - s * q, y, d + s * q)], [0, 0, 1, 0, 1, 1, 0, 1], 'dark');
+    if (L) continue;
+    for (const s of [1, -1]) m.quad([F(x + s * q, 0.06, d + s * q), F(x + s * q, 0.06, d - s * q), F(x + s * q, y, d - s * q), F(x + s * q, y, d + s * q)], [0, 0, 1, 0, 1, 1, 0, 1], 'dark');
+  }
+  if (L > 1) return;
+  for (const y of [0.1, 1.05, 2.18]) rail(y);
+  for (const x of [-w + 0.04, -0.95, -0.03, 0.03, 0.95, w - 0.04]) slab(m, F, x - 0.035, x + 0.035, 0, Math.abs(x) < 0.1 ? 2.3 : 2.5, d - 0.04, d + 0.04, 'dark');
+  slab(m, F, -0.14, 0.14, 0.98, 1.22, d - 0.05, d + 0.05, 'dark');
+}
 /** One of the four main fronts with its tall niche. */
 function main(m: Mesh, F: Face & { half: number }) {
   const H = F.half,
@@ -168,6 +188,7 @@ function main(m: Mesh, F: Face & { half: number }) {
     frame(m, F, 0, 0, 0.88, 1.75, 1.1, D - 0.83, [0.85, 1.25], 0.55);
     frame(m, F, 0, 3.65, 0.88, 1.2, 0.6, D - 0.1, [0.75], 0.36);
   }
+  grille(m, F, 3.3);
   parapet(m, F, -H, -4, 8.42, [panel(-5.08, 7.8, 0.95, 0.4)]);
   parapet(m, F, 4, H, 8.42, [panel(5.08, 7.8, 0.95, 0.4)]);
   parapet(m, F, -4, 4, 8.97, [panel(0, 7.82, 3.34, 0.85)], true);
@@ -194,6 +215,7 @@ function narrow(m: Mesh, F: Face & { half: number }) {
   ]);
   room(m, F, { ...up, deep: 2.9 + IN }, 0, [arch(0.7, 4, 0.55, 1.6, 0.35, 0.2, 'glass')]);
   frame(m, F, 0.7, 4, 0.55, 1.35, 0.6, -2.9 - IN - 0.18, [0.8, 1.1], 0.5);
+  grille(m, F, 2.1);
   parapet(m, F, -H, H, 8.42, [panel(-4.42, 7.8, 0.92, 0.4), panel(0, 7.8, 2.8, 0.4), panel(4.42, 7.8, 0.92, 0.4)]);
 }
 /** A bundle of shafts on a turned foot at a corner, a lantern with a small dome on top. */
@@ -609,7 +631,7 @@ function stalls(m: Mesh, A: P, B: P) {
     tint: Skin[] = ['red', 'white', 'orange', 'white', 'blue', 'red', 'cream'];
   for (let i = 0; i * 3.3 < len - 5; i++) {
     const s = 2.6 + i * 3.3 + r(i) * 0.7;
-    if (Math.abs(s - GATE) < 4 || r(i + 50) < 0.12) continue;
+    if (s < START + 1 || Math.abs(s - GATE) < 4 || r(i + 50) < 0.12) continue;
     const c = go(A, B, s, 3.4 + r(i + 9) * 3),
       y = ground(c),
       a = r(i + 20) * 1.2,
