@@ -315,8 +315,9 @@ export class Roads {
     if (!r.lanes || r.w < 8) return undefined;
     const [l, k] = r.park ? (e.fwd ? r.park : [r.park[1], r.park[0]]) : [0, 0],
       m = Math.floor(r.p.length / 6) * 3,
-      /* on a square the edge is for those who stop or wait */ edge = k || r.dk !== undefined || r.w < 13 || !squareAt(r.p[m], r.p[m + 2]) ? k : 3,
-      a = r.oneway ? 0.3 + l - r.w / 2 : 0.2,
+      sq = r.dk === undefined && !!squareAt(r.p[m], r.p[m + 2]),
+      /* on a square the edge is for those who stop or wait, and round its middle the way is smoothed inwards */ edge = k || r.w < 13 || !sq ? k : 3,
+      a = r.oneway ? (sq ? 1.3 : 0.3) + l - r.w / 2 : 0.2,
       b = r.w / 2 - edge - 0.3,
       n = Math.max(1, Math.min(4, Math.floor((b - a) / 3.1)));
     return a + ((Math.min(n - 1, Math.floor(u * n)) + 0.5) * (b - a)) / n;
