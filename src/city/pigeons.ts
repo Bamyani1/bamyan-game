@@ -101,7 +101,25 @@ export function pigeons(g: Game, flocks: Flock[], white: number) {
   hook(shade, false, false);
   far.castShadow = true;
   far.customDepthMaterial = shade;
-  let shown = '';
+  let shown = '',
+    looked = 0;
+  /* the fine ground comes with its tile, later than the birds: they are set on it then */
+  const settle = () => {
+    let moved = false;
+    for (let k = 0; k < N; k++) {
+      const f = flocks[id[k]];
+      if (f.kind !== 'walk') continue;
+      const y = g.world.heightAt(home[k * 4], home[k * 4 + 2]);
+      if (Math.abs(y - home[k * 4 + 1]) < 0.02) continue;
+      home[k * 4 + 1] = y;
+      moved = true;
+    }
+    if (!moved) return;
+    const H = far.geometry.getAttribute('home') as THREE.InstancedBufferAttribute;
+    (H.array as Float32Array).set(home);
+    H.needsUpdate = true;
+    shown = '';
+  };
   return {
     group,
     update() {
@@ -109,6 +127,10 @@ export function pigeons(g: Game, flocks: Flock[], white: number) {
         d = Math.hypot(c.x - mid.x, c.z - mid.z);
       group.visible = d < SEEN;
       if (!group.visible) return;
+      if (d < 200 && performance.now() - looked > 2000) {
+        looked = performance.now();
+        settle();
+      }
       night.value = g.engine.uniforms.gNight.value > 0.75 ? 1 : 0;
       flocks.forEach((f, a) => {
         const l = Math.hypot(f.at[0] - c.x, f.at[1] - c.y, f.at[2] - c.z) - f.r;
