@@ -41,6 +41,18 @@ function depth(p: number[], x: number, z: number) {
   }
   return least;
 }
+/** A path so narrow that the ground's samples, 2 m apart, can't show it: the lawn runs on under it. */
+const narrow = (p: number[]) => {
+  let x = 0,
+    z = 0;
+  for (let q = 0; q < p.length; q += 2) ((x += p[q]), (z += p[q + 1]));
+  return depth(p, (x * 2) / p.length, (z * 2) / p.length) < 1.9;
+};
+/** Paving here, or closer than `pad`. */
+export const laid = (L: Yard[] | undefined, x: number, z: number, pad = 0) => {
+  if (L) for (const y of L) if (y.lay && off(y.p, x, z) <= pad) for (const l of y.lay) if (depth(l.p, x, z) > -pad) return l.s;
+  return null;
+};
 const box = (p: number[]) => {
   const X = p.filter((_, q) => !(q & 1)),
     Z = p.filter((_, q) => q & 1);
@@ -93,7 +105,7 @@ export function layOut(d: TileData, L: Yard[] | undefined) {
       });
     for (const { p } of y.lay ?? [])
       each(d, p, 1, (q, x, z) => {
-        if (depth(p, x, z) < -0.6) return;
+        if (narrow(p) || depth(p, x, z) < 0.3) return;
         A[q * 4] = 0;
         A[q * 4 + 1] = 255;
         A[q * 4 + 3] = 0;
@@ -156,7 +168,8 @@ export function pavingOf(d: TileData, L: Yard[] | undefined, hide: (x: number, z
     for (const { s: kind, p } of y.lay ?? []) {
       const B = box(p),
         [ax, az] = y.rise?.at ?? y.p,
-        [ux, uz] = y.rise?.way ?? [1, 0];
+        [ux, uz] = y.rise?.way ?? [1, 0],
+        up = narrow(p) ? 0.06 : 0.02;
       each(d, p, STEP, (_, x, z) => {
         /* one tile lays each square */ if (Math.abs(x + 1 - middleOf(d.i)) > 512 || Math.abs(z + 1 - middleOf(d.k)) > 512) return;
         if (x >= B[2] || z >= B[3] || x + STEP <= B[0] || z + STEP <= B[1]) return;
@@ -171,7 +184,7 @@ export function pavingOf(d: TileData, L: Yard[] | undefined, hide: (x: number, z
             r = ((q + 1) % n) * 2,
             a = (X - ax) * uz - (Z - az) * ux;
           area += X * c[r + 1] - c[r] * Z;
-          s.p.push(X - x0 - HALF, sample(d.h, X - x0, Z - z0) + 0.02, Z - z0 - HALF);
+          s.p.push(X - x0 - HALF, sample(d.h, X - x0, Z - z0) + up, Z - z0 - HALF);
           /* far from the middle of any road: no wheel tracks, no broken edge */ s.uv.push(450 + a, (X - ax) * ux + (Z - az) * uz);
           s.a.push(1, kind === 'slab' ? 4.4 : 0.4);
         }
@@ -184,9 +197,10 @@ export function pavingOf(d: TileData, L: Yard[] | undefined, hide: (x: number, z
         ])
           if (depth(p, x + a + 0.5, z + b + 0.5) > 1.6) hide(x + a - x0, z + b - z0);
       });
-      each(d, p, 0, (q, x, z) => {
-        if (depth(p, x, z) > 1.5) sink(q);
-      });
+      if (up < 0.05)
+        each(d, p, 0, (q, x, z) => {
+          if (depth(p, x, z) > 1.5) sink(q);
+        });
     }
   return s;
 }

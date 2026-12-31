@@ -5,6 +5,7 @@ import { RAPIER, G, groups } from '../core/physics';
 import { swept } from './avenue';
 import { createTrees, undergrowth } from './trees';
 import { KIND, plots } from './plots';
+import { laid } from './valley/yard';
 import { ditchCells, ditchKey } from './ground';
 import { Field, LEVEL, type Cell } from './field';
 import { harvest } from './harvest';
@@ -113,7 +114,11 @@ class B {
   leaf(o: number[], dir: number, len: number, w: number, tilt: number, c: THREE.Color, d: THREE.Color) {
     const f = [Math.cos(dir) * Math.cos(tilt), Math.sin(tilt), Math.sin(dir) * Math.cos(tilt)],
       s = [-Math.sin(dir), 0, Math.cos(dir)];
-    const a = (t: number, k: number, dr: number) => [o[0] + f[0] * len * t + s[0] * w * k, o[1] + f[1] * len * t - dr, o[2] + f[2] * len * t + s[2] * w * k];
+    const a = (t: number, k: number, dr: number) => [
+      o[0] + f[0] * len * t + s[0] * w * k,
+      o[1] + f[1] * len * t - dr,
+      o[2] + f[2] * len * t + s[2] * w * k,
+    ];
     this.tri(a(0, 0, 0), a(0.45, 1, 0), a(0.5, 0, -0.012), d, c, c, 0.55);
     this.tri(a(0, 0, 0), a(0.5, 0, -0.012), a(0.45, -1, 0), d, c, c, 0.55);
     this.tri(a(0.45, 1, 0), a(1, 0, 0.03), a(0.5, 0, -0.012), c, c, c, 0.55);
@@ -251,7 +256,16 @@ function shrub(seed: number) {
   for (let i = 0; i < 54; i++) {
     const a = rnd(i, seed) * 6.283,
       e = 0.25 + rnd(i, seed, 1) * 0.9;
-    b.blade(Math.cos(a) * 0.07, Math.sin(a) * 0.07, 0.22 + rnd(i, seed, 2) * 0.22, 0.007, a, e, lo, hi.clone().offsetHSL(0, 0, (rnd(i, seed, 3) - 0.5) * 0.12));
+    b.blade(
+      Math.cos(a) * 0.07,
+      Math.sin(a) * 0.07,
+      0.22 + rnd(i, seed, 2) * 0.22,
+      0.007,
+      a,
+      e,
+      lo,
+      hi.clone().offsetHSL(0, 0, (rnd(i, seed, 3) - 0.5) * 0.12),
+    );
   }
   return b.geo();
 }
@@ -272,7 +286,9 @@ function stone(seed: number, detail = 2) {
   }
   g.computeVertexNormals();
   {
-    /* worn edges: halfway between flat faces and a round shape */ const q = mergeVertices(new THREE.BufferGeometry().setAttribute('position', p.clone())),
+    /* worn edges: halfway between flat faces and a round shape */ const q = mergeVertices(
+        new THREE.BufferGeometry().setAttribute('position', p.clone()),
+      ),
       N = g.attributes.normal;
     q.computeVertexNormals();
     const s = q.toNonIndexed().attributes.normal;
@@ -314,8 +330,16 @@ const FIELD = (map: THREE.Texture, amp: number, what: number, reach: { value: nu
   );
   cut('fragmentShader', 'float faceDirection = 1.0;', 'float faceDirection = uWhat==1. && !gl_FrontFacing ? -1. : 1.;');
   cut('fragmentShader', '{ /* green dries', 'if(uWhat<.5) { /* green dries');
-  /* wild tulips, mustard, vetch and daisies come up in drifts in spring */ cut('fragmentShader', 'gSnowK.w=.62; }', 'gSnowK.w=.62; if(uWhat>.26) diffuseColor.rgb=mix(diffuseColor.rgb,l*vec3(.5,1.3,.2),gSeason.z*.9); if(uWhat==.25&&vNs.z>.5) diffuseColor.rgb=(vNs.y<.42?vec3(.58,.035,.02):vNs.y<.68?vec3(.74,.50,.05):vNs.y<.86?vec3(.34,.2,.58):vec3(.8,.78,.72))*(.75+.6*fract(vNs.w*31.)); }');
-  cut('fragmentShader', 'material.specularColor*=.45; material.specularF90=.2;', 'if(uWhat<.5){ material.specularColor*=.45; material.specularF90=.2; }');
+  /* wild tulips, mustard, vetch and daisies come up in drifts in spring */ cut(
+    'fragmentShader',
+    'gSnowK.w=.62; }',
+    'gSnowK.w=.62; if(uWhat>.26) diffuseColor.rgb=mix(diffuseColor.rgb,l*vec3(.5,1.3,.2),gSeason.z*.9); if(uWhat==.25&&vNs.z>.5) diffuseColor.rgb=(vNs.y<.42?vec3(.58,.035,.02):vNs.y<.68?vec3(.74,.50,.05):vNs.y<.86?vec3(.34,.2,.58):vec3(.8,.78,.72))*(.75+.6*fract(vNs.w*31.)); }',
+  );
+  cut(
+    'fragmentShader',
+    'material.specularColor*=.45; material.specularF90=.2;',
+    'if(uWhat<.5){ material.specularColor*=.45; material.specularF90=.2; }',
+  );
   cut('fragmentShader', '{ vec3 vd=normalize(', 'if(uWhat<.5) { vec3 vd=normalize(');
   cut(
     'fragmentShader',
@@ -447,7 +471,14 @@ function reed(seed: number) {
       o = at(0),
       t = at(1);
     b.tri([o[0] - Z * w, 0, o[2] + X * w], [o[0] + Z * w, 0, o[2] - X * w], [t[0] + Z * w * 0.6, t[1], t[2] - X * w * 0.6], lo, lo, hi);
-    b.tri([o[0] - Z * w, 0, o[2] + X * w], [t[0] + Z * w * 0.6, t[1], t[2] - X * w * 0.6], [t[0] - Z * w * 0.6, t[1], t[2] + X * w * 0.6], lo, hi, hi);
+    b.tri(
+      [o[0] - Z * w, 0, o[2] + X * w],
+      [t[0] + Z * w * 0.6, t[1], t[2] - X * w * 0.6],
+      [t[0] - Z * w * 0.6, t[1], t[2] + X * w * 0.6],
+      lo,
+      hi,
+      hi,
+    );
     for (let k = 0; k < 4; k++) b.leaf(at(0.2 + k * 0.17), d + k * 2.3 + rnd(i, seed, k + 4), 0.3 - k * 0.03, 0.011, 0.75, hi, leaf);
     if (i % 4 !== 3)
       for (let k = 0; k < 9; k++) {
@@ -692,7 +723,15 @@ function cut(t: number) {
     for (let i = 0; i < 34; i++) {
       const a = (rnd(i, 6) - 0.5) * 1.5 + (i % 2 ? 3.14 : 0),
         y = 0.03 + rnd(i, 7) * 0.13;
-      b.leaf([(rnd(i, 8) - 0.5) * 0.5, y, (rnd(i, 9) - 0.5) * 0.6], a, 0.42 + rnd(i, 10) * 0.25, 0.012, (rnd(i, 11) - 0.45) * 0.35, i % 3 ? s2 : s1, s1);
+      b.leaf(
+        [(rnd(i, 8) - 0.5) * 0.5, y, (rnd(i, 9) - 0.5) * 0.6],
+        a,
+        0.42 + rnd(i, 10) * 0.25,
+        0.012,
+        (rnd(i, 11) - 0.45) * 0.35,
+        i % 3 ? s2 : s1,
+        s1,
+      );
     }
   else
     for (let i = 0; i < 46; i++) {
@@ -806,8 +845,24 @@ function willow(seed: number) {
         z = Math.sin(d),
         c = g1.clone().offsetHSL(0, 0, (rnd(i, k, seed) - 0.5) * 0.1),
         L = 0.095;
-      b.tri(o, [o[0] + x * L * 0.45 - z * 0.011, o[1] + 0.03, o[2] + z * L * 0.45 + x * 0.011], [o[0] + x * L, o[1] + 0.026, o[2] + z * L], g2, c, c, 0.6);
-      b.tri(o, [o[0] + x * L, o[1] + 0.026, o[2] + z * L], [o[0] + x * L * 0.45 + z * 0.011, o[1] + 0.03, o[2] + z * L * 0.45 - x * 0.011], g2, c, c, 0.6);
+      b.tri(
+        o,
+        [o[0] + x * L * 0.45 - z * 0.011, o[1] + 0.03, o[2] + z * L * 0.45 + x * 0.011],
+        [o[0] + x * L, o[1] + 0.026, o[2] + z * L],
+        g2,
+        c,
+        c,
+        0.6,
+      );
+      b.tri(
+        o,
+        [o[0] + x * L, o[1] + 0.026, o[2] + z * L],
+        [o[0] + x * L * 0.45 + z * 0.011, o[1] + 0.03, o[2] + z * L * 0.45 - x * 0.011],
+        g2,
+        c,
+        c,
+        0.6,
+      );
     }
   }
   return b.geo();
@@ -892,7 +947,11 @@ export function create(g: Game): System {
     return m;
   };
   /** how wide each kind of rock is at the water, by its number in the field */ const waists = new Map<number, Float32Array>();
-  /** what stones are made of; white until it is loaded */ let rock: THREE.Texture = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+  /** what stones are made of; white until it is loaded */ let rock: THREE.Texture = new THREE.DataTexture(
+    new Uint8Array([255, 255, 255, 255]),
+    1,
+    1,
+  );
   rock.needsUpdate = true;
   let Qm = LEVEL[g.engine.level].grow;
   const CELL = 8,
@@ -968,16 +1027,22 @@ export function create(g: Game): System {
         a = rnd(x, z, 5) * 6.283,
         cs = Math.cos(a) * s,
         sn = Math.sin(a) * s,
-        /* taken as an oval: how far it reaches along the stream and across it */ along = Math.hypot(g[i] * (c.dx * cs - c.dz * sn), g[i + 1] * (c.dx * sn + c.dz * cs)),
+        /* taken as an oval: how far it reaches along the stream and across it */ along = Math.hypot(
+          g[i] * (c.dx * cs - c.dz * sn),
+          g[i + 1] * (c.dx * sn + c.dz * cs),
+        ),
         across = Math.hypot(g[i] * (c.dz * cs + c.dx * sn), g[i + 1] * (c.dx * cs - c.dz * sn));
       if (h < 0.94) parts.push(x + g[i + 2] * cs + g[i + 3] * sn, z - g[i + 2] * sn + g[i + 3] * cs, across, Math.max(0, along - across), c.dx, c.dz);
     };
     // Paths, yards and built places that reach this cell: no crops there. The story's potato field keeps its plants round the sacks.
     const kept = W.clear.filter((c) => Math.hypot(c[0] - x0 - 4, c[1] - z0 - 4) < c[2] + 8 && Math.hypot(c[0] - 612, c[1] - 518) > 7),
+      yards = W.valley?.yards,
       over = W.bridges.filter((b) => Math.hypot(b.x - x0 - 4, b.z - z0 - 4) < b.len / 2 + 17);
     const trod = (x: number, z: number) =>
       kept.some(
-        (c) => Math.hypot(c[0] - x, c[1] - z) < c[2] + (c[2] === 3 ? 1.7 : 0) /* the citadel path is wider than its row of circles */ - rnd(x, z, 33) * 0.7,
+        (c) =>
+          Math.hypot(c[0] - x, c[1] - z) <
+          c[2] + (c[2] === 3 ? 1.7 : 0) /* the citadel path is wider than its row of circles */ - rnd(x, z, 33) * 0.7,
       );
     const bare = W.fieldAt(x0 + 4, z0 + 4) < 0.05 && W.wetAt(x0 + 4, z0 + 4) < 0.05;
     const lake = z0 > 12000; /* Band-e Amir: wet meadows of sedge and reeds, no hedges, whips or weeds as in the fields of the town */
@@ -988,7 +1053,7 @@ export function create(g: Game): System {
         for (let b = 0; b < CELL; b += st) {
           const x = x0 + a + (rnd(x0 + a, z0 + b) - 0.5) * st,
             z = z0 + b + (rnd(x0 + a, z0 + b, 1) - 0.5) * st;
-          if (over.some((q) => onBridge(q, x, z, 0.4))) continue;
+          if (over.some((q) => onBridge(q, x, z, 0.4)) || (yards && laid(yards, x, z, 0.1))) continue;
           let f = W.fieldAt(x, z);
           const wet = W.wetAt(x, z),
             r = rnd(x, z, 2);
@@ -1051,7 +1116,11 @@ export function create(g: Game): System {
           }
           if (W.roadAt(x, z) > 0.45) continue;
           if (e < 0.85 && cr) {
-            /* which side of the plot: a few carry a hedge, a few a line of young poplars */ const hedge = rnd(Math.floor(x / 48), Math.floor(z / 48), 61);
+            /* which side of the plot: a few carry a hedge, a few a line of young poplars */ const hedge = rnd(
+              Math.floor(x / 48),
+              Math.floor(z / 48),
+              61,
+            );
             if (r < 0.07) put(id.weed[r < 0.04 ? 0 : 1], x, z, 0.7 + rnd(x, z, 21) * 0.5);
             else if (r < 0.085) put(id.thistle[r < 0.078 ? 0 : 1], x, z, 0.8 + rnd(x, z, 21) * 0.4);
             else if (r > 0.93 && e < 0.5 && hedge > 0.93) put(id.willow[r < 0.965 ? 0 : 1], x, z, 0.75 + rnd(x, z, 21) * 0.35, 0.15);
@@ -1105,7 +1174,11 @@ export function create(g: Game): System {
             } else if (r < 0.75) put(id.cut[0], x, z, 0.8 + r * 0.6);
             else if (r > 0.99) put(id.dry[0], x, z, 0.7);
           } else {
-            /* bare plots: clods and stones raked aside, thistles in patches, last year's straw */ const pt = rnd(Math.floor(x / 9), Math.floor(z / 9), 28),
+            /* bare plots: clods and stones raked aside, thistles in patches, last year's straw */ const pt = rnd(
+                Math.floor(x / 9),
+                Math.floor(z / 9),
+                28,
+              ),
               q = rnd(x, z, 27);
             if (r < 0.05) put(id.stone[(r * 60) | 0], x, z, 0.025 + q * q * q * 0.13, 1, 1, 1, -0.01);
             else if (r < 0.05 + pt * 0.07) put(id.cut[0], x, z, 0.5 + q * 0.5);
@@ -1126,7 +1199,8 @@ export function create(g: Game): System {
         const rd = W.nearestRoad(x, z, 7);
         if (rd && rd.dist < rd.road.w / 2 + 0.6) continue;
         if (i >= 9 * Qm) {
-          /* the high plain at the lakes: small cushions and dry tufts a step or two apart */ if (r < 0.45) put(id.shrub[r < 0.22 ? 0 : 1], x, z, 0.35 + r * 0.9);
+          /* the high plain at the lakes: small cushions and dry tufts a step or two apart */ if (r < 0.45)
+            put(id.shrub[r < 0.22 ? 0 : 1], x, z, 0.35 + r * 0.9);
           else put(id.dry[r < 0.72 ? 0 : 1], x, z, 0.3 + r * 0.45);
         } else if (r < 0.2) {
           if (r < 0.11 && id.bush.length) put(id.bush[((r * 900) | 0) % id.bush.length], x, z, 0.45 + r * 4);
@@ -1137,7 +1211,8 @@ export function create(g: Game): System {
         else if (r < 0.8) {
           const k = 0.06 + Math.pow(rnd(x, z, 3), 5) * (s > 0.4 ? 1.5 : 0.5);
           if (k > 0.2 && s > 0.75) continue;
-          /* a boulder rolls down from there */ if (k > 0.2 && id.rock.length) put(id.rock[((r * 900) | 0) % id.rock.length], x, z, k * 1.2, 1, 1, 1, -0.05);
+          /* a boulder rolls down from there */ if (k > 0.2 && id.rock.length)
+            put(id.rock[((r * 900) | 0) % id.rock.length], x, z, k * 1.2, 1, 1, 1, -0.05);
           else put(id.stone[((r * 90) | 0) % 3], x, z, k, 1, 1, 1, -0.02);
         }
       }
@@ -1208,7 +1283,10 @@ export function create(g: Game): System {
   /** Sows for a little while; all: until every square is there. */
   const work = (all = false) => {
     const t0 = performance.now(),
-      ms = Math.max(todo.length > 90 ? 4 : todo.length > 24 ? 2.5 : 1.2, Math.min(60, (t0 - was) * 0.08) /* a slow machine may not wait for its plants */);
+      ms = Math.max(
+        todo.length > 90 ? 4 : todo.length > 24 ? 2.5 : 1.2,
+        Math.min(60, (t0 - was) * 0.08) /* a slow machine may not wait for its plants */,
+      );
     was = t0;
     while (now || todo.length) {
       if (!now) {
@@ -1371,7 +1449,12 @@ export function create(g: Game): System {
         stump: add(stump(), sm, R, 60, true),
         sapling: add(sapling(), sm, R, 160, true),
         willow: [1, 2].map((v) => add(willow(v), sm, R, 420, true)),
-        dung: add(paint(plain(new THREE.SphereGeometry(0.11, 7, 4, 0, 6.283, 0, 1.57).scale(1, 0.3, 1)), new THREE.Color(0.34, 0.27, 0.18)), st, R, 80),
+        dung: add(
+          paint(plain(new THREE.SphereGeometry(0.11, 7, 4, 0, 6.283, 0, 1.57).scale(1, 0.3, 1)), new THREE.Color(0.34, 0.27, 0.18)),
+          st,
+          R,
+          80,
+        ),
       };
       const one = async (nm: string, unit: boolean) => {
         const gl = await g.assets.model(`nature/${nm}.glb`).catch(() => null);
@@ -1440,7 +1523,12 @@ export function create(g: Game): System {
       const inRiver = (x: number, z: number) => wet.has(`${Math.round(x)},${Math.round(z)}`);
       const stands = (x: number, z: number, side: number) => {
         const rd = w().nearestRoad(x, z, 9, 4);
-        return !(!w().isClear(x, z, 1) || inRiver(x, z) || w().j.bridges.some((b) => onBridge(b, x, z, 1.4)) || (rd && rd.dist < rd.road.w / 2 + side));
+        return !(
+          !w().isClear(x, z, 1) ||
+          inRiver(x, z) ||
+          w().j.bridges.some((b) => onBridge(b, x, z, 1.4)) ||
+          (rd && rd.dist < rd.road.w / 2 + side)
+        );
       };
       const t = w().trees;
       for (let i = 0; i < t.length; i += 6) {

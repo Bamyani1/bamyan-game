@@ -3,7 +3,7 @@ import type { Surface, V3 } from '../core/types';
 import type { Harvest } from './sheaves';
 import { inflate, type ValleyJson } from './valley/format';
 import { clearLight, clearList } from './valley/byhand';
-import { planted, tarred } from './valley/yard';
+import { laid, planted, tarred } from './valley/yard';
 import { clearTrees, lightHeight, readLight, type Light } from './valley/light';
 import { End } from './end';
 import { Track } from './racetrack';
@@ -202,9 +202,8 @@ export class World {
   /** What the hero walks on while he is under the ground; null above it. The town over his head then makes no sound and no water. */ below: Surface | null =
     null;
   /** Is the shop shut that this lamp belongs to? Set by town/fronts.ts. */ shopDark?: (x: number, z: number) => boolean;
-  /** Everything that throws light on people: 0..1 how strongly on somebody who stands at `p`, and where it hangs, so that a wall can be asked for. Read by combat/elements.ts. */ shines = new Set<
-    (p: V3, from: V3) => number
-  >();
+  /** Everything that throws light on people: 0..1 how strongly on somebody who stands at `p`, and where it hangs, so that a wall can be asked for. Read by combat/elements.ts. */ shines =
+    new Set<(p: V3, from: V3) => number>();
   /** a lamp held up for somebody who looks closely, as when clothes are tried on */ glow?: { x: number; y: number; z: number } | null;
   /** rooms one can walk into and the places of people in them, see town/rooms/halls.ts */ halls?: import('./town/rooms/halls').Hall[];
   seats?: import('./town/rooms/halls').Seat[];
@@ -212,7 +211,10 @@ export class World {
   /** front doors that open, see town/leaves.ts */ leaves?: {
     at(x: number, z: number): boolean;
     /** how far open, 0 to 1 */ far(x: number, z: number): number;
-    /** where a hand pushes the leaf */ near(x: number, z: number): { hx: number; hy: number; hz: number; nx: number; nz: number; lx: number; lz: number; k: number } | null;
+    /** where a hand pushes the leaf */ near(
+      x: number,
+      z: number,
+    ): { hx: number; hy: number; hz: number; nx: number; nz: number; lx: number; lz: number; k: number } | null;
     open(x: number, z: number, s?: number): void;
   };
   /** The houses round the camera are loaded, the simple ones as far as `far` metres; set by town/index.ts. */ housed?: (far?: number) => boolean;
@@ -230,7 +232,10 @@ export class World {
   /** Middle lines of rivers, channels and ditches, downstream: leaves float along them (see loose.ts). */ flows: import('./loose').Flow[] = [];
   /** What stands in the rivers and parts the water; set by ground.ts. */ stream?: import('./stream').Stream;
   /** Cloth that hangs in the wind, by town cell: x, y, z, square metres. */ cloth = new Map<string, Float32Array>();
-  /** The faces of the walls near the player and what they are made of, by town cell, see made() in town/order.ts. */ made = new Map<string, Uint32Array>();
+  /** The faces of the walls near the player and what they are made of, by town cell, see made() in town/order.ts. */ made = new Map<
+    string,
+    Uint32Array
+  >();
   /** Walls and heavy things round the hero as they are drawn. */ faces!: import('./faces').Faces;
   /** The power is off: no lamp burns, in the street or in the houses. */ blackout = false;
   /** Do the shops follow the clock? In missions and on the title screen they stay open. */ shopsFree?: boolean;
@@ -262,6 +267,7 @@ export class World {
   >();
   private sorted = 0;
   isClear(x: number, z: number, pad = 0) {
+    if (this.valley?.yards && laid(this.valley.yards, x, z, pad)) return false;
     if (pad > 4) return !this.clear.some((c) => Math.hypot(c[0] - x, c[1] - z) < c[2] + pad);
     for (; this.sorted < this.clear.length; this.sorted++) {
       const c = this.clear[this.sorted],
@@ -342,7 +348,8 @@ export class World {
     this.valley = v;
     this.end = v && new End(v.tiles);
     for (const r of v?.tracks ?? []) this.tracks.push(new Track(r));
-    /* nothing grows and no stone lies on a ski run and under its lift */ for (const r of v?.runs ?? []) for (let i = 0; i < r.p.length; i += 6) this.clear.push([r.p[i], r.p[i + 2], r.w / 2 + 2.5]);
+    /* nothing grows and no stone lies on a ski run and under its lift */ for (const r of v?.runs ?? [])
+      for (let i = 0; i < r.p.length; i += 6) this.clear.push([r.p[i], r.p[i + 2], r.w / 2 + 2.5]);
     const both = <K extends 'roads' | 'nodes' | 'rivers' | 'bridges' | 'places'>(k: K) => (v ? [...this.j[k], ...v[k]] : this.j[k]) as WorldJson[K];
     this.nodes = both('nodes');
     this.rivers = both('rivers');
@@ -359,7 +366,13 @@ export class World {
       load(c.data + 'light.bin').then(inflate),
       load(c.data + 'far_height.bin').then((r) => r.arrayBuffer()),
     ]);
-    if (v.city !== c.id || !v.frame || Math.abs(v.frame.lat - c.frame.lat) > 1e-6 || Math.abs(v.frame.lon - c.frame.lon) > 1e-6 || v.frame.base !== c.base)
+    if (
+      v.city !== c.id ||
+      !v.frame ||
+      Math.abs(v.frame.lat - c.frame.lat) > 1e-6 ||
+      Math.abs(v.frame.lon - c.frame.lon) > 1e-6 ||
+      v.frame.base !== c.base
+    )
       throw new Error(`data/${c.data} is not the city ${c.id} of this build: ${JSON.stringify([v.city, v.frame])}`);
     bare();
     this.core = false;
@@ -387,7 +400,8 @@ export class World {
     };
     this.far = un(f, far.min, far.max);
     this.farSeen = new Uint16Array(f);
-    v.byhand = c.byhand;
+    v.byhand = c.byhand?.filter((o) => !o.wild);
+    v.wild = c.byhand?.filter((o) => o.wild);
     v.yards = c.yards;
     clearList(v);
     tarred(v);
@@ -587,6 +601,8 @@ export class World {
     if (this.below) return this.below;
     if (this.frozen && this.atLakes && this.lakeDepth && this.lakeDepth(x, z) > 0.02) return 'rock';
     if (this.wetAt(x, z) > 0.98) return 'water';
+    const l = this.valley?.yards && laid(this.valley.yards, x, z);
+    if (l) return l === 'tar' ? 'asphalt' : 'rock';
     if (this.px(this.splatA, x, z, 1) > 0.5) {
       if (this.tracks.some((t) => t.has(x, z))) return 'asphalt';
       const r = this.nearestRoad(x, z, 12);

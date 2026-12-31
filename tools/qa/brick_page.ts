@@ -7,6 +7,8 @@ import { noisePicture } from '../../src/core/noise';
 import type { Built, Lod, P } from '../../src/city/brick/mesh';
 const SIGHTS: Record<string, () => Promise<{ BLOCKS: readonly string[]; MID: P; build(b: never, l: Lod): Built }>> = {
   arg: () => import('../../src/city/kabul/landmarks/arg/shape'),
+  hissar: () => import('../../src/city/kabul/landmarks/hissar/shape'),
+  asmai: () => import('../../src/city/kabul/landmarks/asmai/shape'),
 };
 const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 R.shadowMap.enabled = true;
@@ -66,7 +68,34 @@ function group(lod: Lod) {
   have.set(lod, g);
   return g;
 }
-{
+const steelTurn = await (async () => {
+  if (!location.search.includes('asmai')) return null;
+  const { unpack, inflate, sample, PAD, edgeOf } = await import('../../src/world/valley/format'),
+    { masts } = await import('../../src/city/kabul/landmarks/asmai/masts'),
+    { steel } = await import('../../src/city/steel/draw'),
+    T = await Promise.all([3, 4].map(async (i) => unpack(await inflate(await fetch(`/data/kabul/${i}_2.bin`))))),
+    at = (x: number, z: number) => {
+      const i = x < edgeOf(4) ? 0 : 1;
+      return sample(T[i].h, x - edgeOf(3 + i) + PAD, z - edgeOf(2) + PAD);
+    },
+    g = new THREE.PlaneGeometry(1100, 800, 550, 400);
+  g.rotateX(-Math.PI / 2);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) + 2400, at(p.getX(i) + 2400, p.getZ(i) + 480) - 0.02, p.getZ(i) + 480);
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x8a7a62 }));
+  m.receiveShadow = true;
+  S.add(m);
+  const q = masts(),
+    night = { value: +(new URLSearchParams(location.search).get('night') ?? 0) };
+  console.info('bars', q.groups.map((e) => e.bars.d.length / 8).join(' '), 'faces', q.groups.map((e) => e.faces.i.length / 3).join(' '), 'lamps', q.lamps.length);
+  const adoptMaterial = (m: THREE.Material) => {
+    const own = m.onBeforeCompile;
+    m.onBeforeCompile = (s, r) => (Object.assign(s.uniforms, { gNight: night, gTime: { value: 1 } }), own.call(m, s, r));
+  };
+  return steel({ engine: { adoptMaterial, renderer: R, uniforms: { gNight: night } }, camera: cam, scene: S, world: { blackout: false } } as never, sight.MID, q.groups, q.lamps);
+})();
+if (!steelTurn) {
   const g = new THREE.PlaneGeometry(2000, 2000);
   g.rotateX(-Math.PI / 2);
   const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x8a7a62 }));
@@ -93,13 +122,14 @@ const PM = new THREE.PMREMGenerator(R);
   cam.position.set(o.at[0], o.at[1], o.at[2]);
   cam.lookAt(o.to[0], o.to[1], o.to[2]);
   const s = o.sun ?? [230, 40],
-    key = s.join();
+    key = s.join() + (steelTurn ? o.to.join() : '');
   if (key !== now) {
     now = key;
     const a = ((180 - s[0]) * Math.PI) / 180,
       e = (s[1] * Math.PI) / 180,
       d = new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
-    sun.target.position.set(sight.MID[0], 0, sight.MID[1]);
+    if (steelTurn) sun.target.position.set(o.to[0], o.to[1], o.to[2]);
+    else sun.target.position.set(sight.MID[0], 0, sight.MID[1]);
     sun.target.updateMatrixWorld();
     sun.position.copy(d).multiplyScalar(300).add(sun.target.position);
     U.sunPosition.value.copy(d);
@@ -112,6 +142,7 @@ const PM = new THREE.PMREMGenerator(R);
   }
   for (const g of have.values()) g.removeFromParent();
   S.add(group(o.lod ?? 0));
+  steelTurn?.();
   R.render(S, cam);
   console.info('drawn', R.info.render.triangles);
   return R.domElement.toDataURL('image/png');

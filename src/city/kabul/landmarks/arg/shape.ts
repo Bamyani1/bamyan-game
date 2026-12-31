@@ -643,17 +643,7 @@ function outer(m: Mesh) {
       const s = 11.9 + i * 3.4;
       prism(m, B(A, ...S(s, s + 0.95), f0 + 0.85, f0 + 1.75), { y0: g - 1.8, roof: y, skin: 'stone', foot: g + 0.4 });
     }
-    m.quad(
-      [
-        at3(A, S(9, 27.4)[0], f0 + 1.9, g + 0.18),
-        at3(A, S(9, 27.4)[1], f0 + 1.9, g + 0.18),
-        at3(A, S(9, 27.4)[1], f0 - 1.3, g + 0.18),
-        at3(A, S(9, 27.4)[0], f0 - 1.3, g + 0.18),
-      ],
-      [0, 0, 18, 0, 18, 3.2, 0, 3.2],
-      'slab',
-      0.8,
-    );
+    /* the porch floor */ prism(m, B(A, ...S(9, 27.4), f0 - 1.3, f0 + 1.9), { y0: g - 1.8, roof: g + 0.18, skin: 'stone', roofSkin: 'slab' });
     /* the end house: a long part and a taller box at the square */
     const [d0, d1, gg] = k < 0 ? [-7, 19, 9] : [-2.8, 22.5, 10.2],
       cut = d1 - 7.2;

@@ -1,10 +1,11 @@
 /** Places somebody builds by hand in a city of tiles (city/<id>/byhand.ts): inside their outlines the map's own houses, walls, trees, poles and lamps are left out, near and far. Pure: workers use it too. */
-import { middleOf, N, PAD, STEP, TILE, type TileData, type ValleyJson } from './format';
+import { edgeOf, middleOf, N, PAD, STEP, TILE, type TileData, type ValleyJson } from './format';
 import type { Light } from './light';
 export interface ByHand {
   id: string;
   /** outline as x, z pairs in the city's metres */ p: number[];
   /** people may walk in there, as in a court; else they keep out as of a house */ walk?: boolean;
+  /** nothing is cleared but the fields that the map draws on this ground by mistake */ wild?: boolean;
   /** height of its ground in the city's metres, even all over; outside, over `soft` metres (4), it goes back to the ground of the map */ level?: number;
   soft?: number;
   /** so many metres outside the map's trees go too: its canopy map also saw the crowns of the trees that stand in here */ trees?: number;
@@ -61,10 +62,10 @@ function share(L: ByHand[], p: number[]) {
 }
 /** A house goes when a sixth of it or more would stand in the hand-built place. */
 const MOST = 1 / 6;
-/** The list of the city: walls end where an outline begins. */
+/** The list of the city: walls end where an outline or a laid out garden begins. */
 export function clearList(v: ValleyJson) {
-  const L = v.byhand;
-  if (!L) return;
+  const L = [...(v.byhand ?? []), ...(v.yards ?? []).filter((y) => y.lawn)];
+  if (!L.length) return;
   v.walls = v.walls.flatMap((w) => {
     const out: typeof v.walls = [];
     let run: number[] = [],
@@ -108,13 +109,32 @@ function even(d: TileData, o: ByHand) {
     for (let i = cut(Math.floor((Math.min(...X) - soft - 3 - x0) / STEP)); i <= cut(Math.ceil((Math.max(...X) + soft + 3 - x0) / STEP)); i++) {
       const x = x0 + i * STEP,
         z = z0 + k * STEP;
-      /* the first samples outside are even too, so that no slope begins inside */ const w = 1 - Math.min(1, Math.max(0, (off(o.p, x, z) - 1.5 * STEP) / soft)),
+      /* the first samples outside are even too, so that no slope begins inside */ const w =
+          1 - Math.min(1, Math.max(0, (off(o.p, x, z) - 1.5 * STEP) / soft)),
         q = k * N + i;
       if (w > 0) d.h[q] += (y - d.h[q]) * w * w * (3 - 2 * w);
     }
 }
 /** A tile as it was read. */
-export function clearTile(d: TileData, L: ByHand[] | undefined) {
+export function clearTile(d: TileData, L: ByHand[] | undefined, wild?: ByHand[]) {
+  for (const { p } of wild ?? []) {
+    const x0 = edgeOf(d.i) - PAD,
+      z0 = edgeOf(d.k) - PAD,
+      span = (o: number, c: number) => {
+        const v = p.filter((_, q) => (q & 1) === c);
+        return [Math.max(0, Math.ceil((Math.min(...v) - o) / STEP)), Math.min(N - 1, Math.floor((Math.max(...v) - o) / STEP))];
+      },
+      [a0, a1] = span(x0, 0),
+      [b0, b1] = span(z0, 1);
+    for (let b = b0; b <= b1; b++)
+      for (let a = a0; a <= a1; a++) {
+        if (!inside(p, x0 + a * STEP, z0 + b * STEP)) continue;
+        const q = (b * N + a) * 4;
+        d.A[q] = d.E[q] = 0;
+        d.E[q + 1] = 255;
+        d.P.fill(0, q, q + 3);
+      }
+  }
   if (!L) return;
   for (const o of L) if (o.level !== undefined) even(d, o);
   const free = (b: TileData['own'][number]) => share(L, b.p) < MOST;
