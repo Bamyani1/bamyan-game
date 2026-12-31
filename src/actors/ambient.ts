@@ -11,6 +11,8 @@ import type { Stall } from '../world/town/stalls';
 import { Indoors } from './indoors';
 import { Guests } from './guests';
 import { Talks } from './talks';
+import { Visitors } from './visitors';
+import type { Front } from '../world/town/fronts';
 import { ditchCells, ditchKey } from '../world/ground';
 import { life } from '../city/life';
 import { Pave } from './pave';
@@ -116,6 +118,7 @@ export class Ambient {
   indoors: Indoors;
   guests: Guests;
   talks: Talks;
+  visitors: Visitors;
   constructor(
     private g: Game,
     public nav: Nav,
@@ -232,6 +235,7 @@ export class Ambient {
     this.guests = new Guests(g, this);
     this.day = new Day(g, this, spawn);
     this.talks = new Talks(g, this);
+    this.visitors = new Visitors(g, this);
     const self = this;
     g.interact.add({
       id: 'npc_greet',
@@ -538,15 +542,17 @@ export class Ambient {
       if (this.pave) this.want += this.souls.filter((s) => s.job === 'shop').length;
       this.want = Math.min(this.busy > 1.1 ? 104 : 96, Math.round(this.want * (1 - 0.55 * this.rain)));
       this.want = g.player.vehicle && g.world.raced(P.x, P.z) ? -2 : Math.max(0, this.want - this.apart);
-      const adults = this.adults;
+      const adults = this.adults,
+        V = this.visitors,
+        /* the rest are visitors of a market */ all = Math.max(0, this.want - V.room - V.posts);
       for (const s of [...this.souls]) {
         const d = Math.hypot(s.p.position.x - P.x, s.p.position.z - P.z);
         if (s.job === 'inside' || (d < 98 && this.talks.mine(s))) continue;
         if (
           d > DROP ||
           (adults && (s.p.model === 'boy' || s.p.girl)) ||
-          (d > 42 &&
-            (this.souls.length > this.want + 2 || (this.day.on && shop > 7 && d > 98)) &&
+          ((d > 42 || (V.deep && d > 10 && !V.inner(s))) &&
+            (this.souls.length > all + 2 || (this.day.on && shop > 7 && d > 98)) &&
             this.hidden(s.p.position.x, s.p.position.y, s.p.position.z, d)) ||
           (s.p.stuck > 6 && this.hidden(s.p.position.x, s.p.position.y, s.p.position.z, d))
         )
@@ -559,14 +565,14 @@ export class Ambient {
         if (this.fill < this.full - 0.1) {
           if (!this.plan) {
             this.plan = this.line(P);
-            /* open shops have their keepers before anybody walks by */ if (!this.day.late()) for (let i = 0; i < 6 && this.souls.length < this.want; i++) this.keeper(P.x, P.z, () => true);
+            /* open shops have their keepers before anybody walks by */ if (!this.day.late()) for (let i = 0; i < 6 && this.souls.length < all; i++) this.keeper(P.x, P.z, () => true);
           }
-          for (let i = 0; i < 24 && this.plan.length && this.souls.length < this.want; i++) this.birth(P, 1, this.plan.shift());
+          for (let i = 0; i < 24 && this.plan.length && this.souls.length < all; i++) this.birth(P, 1, this.plan.shift());
         }
       } else {
         this.plan = null;
         const n = this.fill > 0 ? 6 : 2;
-        for (let i = 0; i < n && this.souls.length < this.want; i++) this.birth(P, Math.min(1, shop / 14));
+        for (let i = 0; i < n && this.souls.length < all && !V.deep; i++) this.birth(P, Math.min(1, shop / 14));
       }
       this.pickNear(P);
     }
@@ -575,6 +581,7 @@ export class Ambient {
     this.indoors.update(dt);
     this.guests.update(dt);
     this.talks.update(dt);
+    this.visitors.update(dt, this.want, this.day.on || typeof g.missions?.active !== 'string');
   }
   private rows = 0;
   private open = 0;
@@ -585,13 +592,15 @@ export class Ambient {
     this.rows = n;
     this.open -= Math.max(dt, 0.3);
     const now = this.fill > 0 || this.open > 0;
-    for (let i = 0; n && i < (now ? 12 : 1) && this.souls.length < 96; i++) {
+    const V = this.visitors,
+      /* in a market those next to him come first, and leave room for the buyers */ few = V.near && this.souls.filter((s) => s.job === 'shop').length > (V.deep ? 46 : 40);
+    for (let i = 0; n && !few && i < (now ? 12 : 1) && this.souls.length < 96 - V.room; i++) {
       const a = R() * 6.283,
-        r = i ? R() * 48 : 0;
+        r = i || V.near ? R() * (V.near ? 24 : 48) : 0;
       this.keeper(P.x + Math.cos(a) * r, P.z + Math.sin(a) * r, (x, z) => {
         const d = Math.hypot(x - P.x, z - P.z);
         return now || d > 45 || this.hidden(x, P.y, z, d);
-      });
+      }, V.deep ? (f) => V.stall(f) : undefined);
     }
   }
   /** The one who answers the player just now. */ get asked() {
@@ -939,8 +948,8 @@ export class Ambient {
     return b;
   }
   /** The keeper in his own shop, now and then with a customer at the front. */
-  private keeper(x: number, z: number, see: (x: number, z: number) => boolean) {
-    const k = this.folk.keeper(x, z, see);
+  private keeper(x: number, z: number, see: (x: number, z: number) => boolean, ok?: (f: Front) => boolean) {
+    const k = this.folk.keeper(x, z, see, ok);
     if (!k) return false;
     const u = k.f.u,
       yaw = k.f.yaw,
@@ -950,7 +959,7 @@ export class Ambient {
         fem = R() < 0.4 && !(this.day.on && this.day.late());
       for (let i = 0; i < n; i++) {
         const along = u.w / 2 + (i - (n - 1) / 2) * 0.8,
-          [cx, cz] = at(along, 1.4);
+          [cx, cz] = at(along, this.visitors.stall(k.f) ? 0.62 : 1.4);
         if (
           piled(u, along) ||
           this.solid(cx, cz) ||

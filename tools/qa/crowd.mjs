@@ -17,7 +17,8 @@ mkdirSync(out, { recursive: true });
 const CITY = {
   kabul: [
     ['maiwand', 4300, 1142, 1.4],
-    ['mandawi', 4141, 852, 1.6],
+    ['mandawi road', 4202.7, 919, -0.87],
+    ['mandawi lanes', 4165.9, 895.8, -2.44],
     ['shahr-e naw', 3300, -1150, 0],
     ['kote sangi', -1328, 1560, 3.1],
     ['hill', 2900, 900, 0],
