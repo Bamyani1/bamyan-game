@@ -252,7 +252,7 @@ function tall(m: Mesh, z: number) {
   const { x } = MINARET,
     seg = [18, 10, 6][m.lod],
     a0 = Math.PI / 8,
-    stone = { tint: 0xb3b0a6 };
+    stone = { tint: 0x8f9791 };
   m.turned(x, z, [0.62, FLOOR, 0.62, FLOOR + 0.25, 0.5, FLOOR + 0.35, 0.62, 2.3, 0.6, 2.9, 0.46, 3.65, 0.62, 3.85, 0.62, 3.98, 0.48, 4.02], seg, VASE, { round: 3 });
   m.turned(x, z, [0.5, 4, 0.48, 14.3], seg, LATTICE, { round: 2 });
   m.turned(x, z, [0.52, 14.3, 0.52, 14.95], seg, CREAM, { tint: 0xc98a80, round: 2 });
@@ -274,7 +274,7 @@ function tall(m: Mesh, z: number) {
 function corner(m: Mesh, x: number, z: number) {
   const seg = [16, 9, 5][m.lod];
   m.turned(x, z, [0.52, FLOOR, 0.5, 12.6], seg, LATTICE, { round: 2 });
-  m.turned(x, z, [0.5, 12.58, 0.6, 12.75, 0.6, 12.9, 0.42, 12.98, 0.4, 13.1], seg, STONE, { tint: 0xb3b0a6 });
+  m.turned(x, z, [0.5, 12.58, 0.6, 12.75, 0.6, 12.9, 0.42, 12.98, 0.4, 13.1], seg, STONE, { tint: 0x8f9791 });
   ball(m, x, z, 13.65, 0.67, 14.95);
 }
 /** What stands before the front: the blue sheet-metal boxes where shoes are left. */

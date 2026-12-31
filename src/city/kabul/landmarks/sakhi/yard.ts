@@ -5,13 +5,13 @@ import { ART, mesh } from './art';
 import { AT, EAST, FAR, FLIGHTS, GATE, ground, HALL, LOW, MID, PEN, RING, SLOPE, SOUTH, TERRACE, WAY } from './plan';
 import { box, EDGE, GLAZE, rim } from './shape';
 const { FRIEZE, SCROLL, MARBLE, EARTH, STONE, PANE, PAVE, RUBBLE, BLUE, GREY, MEDAL } = ART;
-const MINT = 0x74b79f,
+const MINT = 0x6fd3ab,
   IRON = 0x4f97b8,
   CAP = 0xb3a78f,
   SLAB = 0x2e2f33;
 const at = (x: number, y: number, z: number): V => [x - AT.x, y - AT.y, z - AT.z],
   wall = (m: Mesh, x0: number, z0: number, x1: number, z1: number) => new Wall(m, x0 - AT.x, z0 - AT.z, x1 - AT.x, z1 - AT.z),
-  g = (x: number, z: number) => ground(x, z) - AT.y;
+  g = (x: number, z: number, plain = false) => ground(x, z, plain) - AT.y;
 /** The north and south edge of the grounds at x, from the wall. */
 const north = (x: number) => {
   const i = Math.max(0, Math.min(8, RING.findIndex((q) => q.x > x) - 1)),
@@ -31,7 +31,7 @@ function sheet(m: Mesh, x0: number, x1: number, z0: Edge, z1: Edge, art: number,
         z = a + ((f(z1, x) - a) * k) / nz,
         X = Math.min(x1 - 0.01, Math.max(x0 + 0.01, x)),
         Z = Math.min(f(z1, x) - 0.01, Math.max(a + 0.01, z));
-      return at(x, ground(X, Z), z);
+      return at(x, ground(X, Z, true), z);
     };
   for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) m.lie([p(i, k), p(i, k + 1), p(i + 1, k + 1), p(i + 1, k)], art, { tint });
 }
@@ -76,7 +76,7 @@ function hold(m: Mesh, x: number, z0: number, z1: number, art = RUBBLE, more = 0
     const a = z0 + ((z1 - z0) * i) / n,
       b = z0 + ((z1 - z0) * (i + 1)) / n,
       w = wall(m, x, a, x, b),
-      [l0, l1, h0, h1] = [g(x - 0.05, a + 0.05), g(x - 0.05, b - 0.05), g(x + 0.05, a + 0.05), g(x + 0.05, b - 0.05)].map((v, k) => (k < 2 ? v - 0.3 : v + more)),
+      [l0, l1, h0, h1] = [g(x - 0.05, a + 0.05, true), g(x - 0.05, b - 0.05, true), g(x + 0.05, a + 0.05, true), g(x + 0.05, b - 0.05, true)].map((v, k) => (k < 2 ? v - 0.3 : v + more)),
       L = w.len,
       d = 0.02;
     m.poly([w.at(0, l0, d), w.at(L, l1, d), w.at(L, h1, d), w.at(0, h0, d)], [a / 3.2, l0 / 3.2, b / 3.2, l1 / 3.2, b / 3.2, h1 / 3.2, a / 3.2, h0 / 3.2], art);
@@ -297,11 +297,11 @@ function hall(m: Mesh) {
   const face = (w: Wall, n: number, front: boolean) => {
     const s = w.len / n,
       holes: Hole[] = [];
-    w.rect(0, w.len, y - 2.5, y, 0, STONE, { tint: 0x6d9c8a });
-    for (let i = 0; i < n; i++) holes.push({ c: (i + 0.5) * s, w: s * 0.36, y: y + 0.05, spring: y + 1.75, top: y + 3.05, deep: front && i > 4 ? 0.9 : 0.12, back: STONE, look: { tint: front && i > 4 ? 0x2f423d : 0x68a892 }, point: 0.42 });
+    w.rect(0, w.len, y - 2.5, y, 0, STONE, { tint: 0x62a88c });
+    for (let i = 0; i < n; i++) holes.push({ c: (i + 0.5) * s, w: s * 0.36, y: y + 0.05, spring: y + 1.75, top: y + 3.05, deep: front && i > 4 ? 0.9 : 0.12, back: STONE, look: { tint: front && i > 4 ? 0x2f423d : 0x5cba95 }, point: 0.42 });
     w.field(0, w.len, y, y + 3.5, holes, STONE, o);
     w.rect(0, w.len, y + 3.5, y + top - 0.3, 0, STONE, o);
-    if (fine) for (const h of holes) rim(w, h, 0.09, 0.05, 0x5f9d89);
+    if (fine) for (const h of holes) rim(w, h, 0.09, 0.05, 0x4fae8a);
     for (let i = 0; i < n; i++) {
       const c = (i + 0.5) * s,
         r = Math.min(0.98, s * 0.3);
@@ -310,7 +310,7 @@ function hall(m: Mesh) {
         w.rect(c - r, c + r, y + 4.15, y + 5.95, 0.04, PANE, { uv: [0, 0, 1, 1] });
         if (!m.lod) w.slab(c - r - 0.08, c + r + 0.08, y + 4.02, y + 4.15, 0, 0.16, STONE, { tint: 0xa9cabd });
       }
-      if (!m.lod && i) w.slab(i * s - 0.05, i * s + 0.05, y, y + top - 0.4, 0, 0.09, STONE, { tint: 0x5d8f80 });
+      if (!m.lod && i) w.slab(i * s - 0.05, i * s + 0.05, y, y + top - 0.4, 0, 0.09, STONE, { tint: 0x55b08d });
     }
     w.slab(-0.35, w.len + 0.35, y + top - 0.3, y + top, -0.4, 0.35, STONE, { tint: 0xc9c9c0 });
   };

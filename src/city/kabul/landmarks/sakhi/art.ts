@@ -130,28 +130,28 @@ const LIST: ((g: Pen) => void)[] = [
   },
   /* light turquoise scrolls */ (g) => scrolls(g, 7, 0x5fa6b6, [0xc3dade, 0x3b7b98], [WHITE, YELLOW, 0x8b5a83], 6, 7),
   /* cream marble in blocks */ (g) => slabs(g, 21, 4, 8, [0xcfc6b4, 0xc7bda9, 0xd5cdbd, 0xbfb49e], 0x978b76, 2.5, 0.5),
-  /* green glaze, a white band of tendrils, a toothed white edge at the foot */ (g) => {
+  /* green glaze, a white band of palmettes, a toothed white edge at the foot */ (g) => {
     const q = dice(5);
     fill(g, GREEN);
     for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) rect(g, GREEN, i * 32, j * 32, 31.4, 31.4, 0.94 + q() * 0.13);
-    g.lineJoin = 'round';
-    for (let i = 0; i < 4; i++) {
-      const x = i * 128;
-      for (let k = 0; k < 3; k++) {
-        const a = x + 22 + k * 36;
-        g.strokeStyle = rgb(WHITE);
-        g.lineWidth = 7;
-        g.beginPath();
-        g.moveTo(a, 392);
-        g.quadraticCurveTo(a - 12, 330, a + 5, 272 - (k === 1 ? 26 : 0));
-        g.quadraticCurveTo(a + 16, 250, a + 18, 276);
-        g.stroke();
-      }
-      curl(g, x + 34, 366, 26, WHITE, 6, i);
-      curl(g, x + 94, 372, 22, WHITE, 6, i + 2);
-      curl(g, x + 64, 316, 15, YELLOW, 5, i);
-      star(g, x + 118, 268, 9, 4, 0.5, YELLOW);
+    /* standing palmettes, so that nothing here can be taken for writing */ for (let i = 0; i < 6; i++) {
+      const x = (i + 0.5) * (S / 6),
+        big = i % 2 ? 1 : 0.8,
+        leaf = (cx: number, y0: number, y1: number, w: number, lean: number, c: number) => {
+          g.fillStyle = rgb(c);
+          g.beginPath();
+          g.moveTo(cx, y0);
+          g.quadraticCurveTo(cx - w + lean * 0.3, (y0 + y1) / 2, cx + lean, y1);
+          g.quadraticCurveTo(cx + w + lean * 0.6, (y0 + y1) / 2, cx, y0);
+          g.fill();
+        };
+      leaf(x, 398, 398 - 150 * big, 24, 0, WHITE);
+      leaf(x, 372, 398 - 118 * big, 13, 0, GREEN);
+      leaf(x, 362, 398 - 90 * big, 6, 0, YELLOW);
+      for (const e of [-1, 1]) for (const [k, l] of [[96, 34], [58, 38]]) leaf(x + e * 5, 398, 398 - k * big, 8, e * l, WHITE);
+      star(g, x + S / 12, 410, 8, 4, 0.5, YELLOW);
     }
+    rect(g, WHITE, 0, 420, S, 6);
     rect(g, 0x174f45, 0, 470, S, 42);
     for (let i = 0; i < 24; i++) {
       g.fillStyle = rgb(WHITE);
@@ -247,9 +247,9 @@ const LIST: ((g: Pen) => void)[] = [
     for (let i = 0; i < 3; i++) curl(g, 196 + i * 60, 350, 32, 0x95425a, 7, i);
     rect(g, 0xc9bfa9, 0, 436, S, 22);
   },
-  /* foot of a minaret: a vase in yellow and green */ (g) => {
-    scrolls(g, 71, 0xb9ad72, [0x6d7d4c, 0x9c8a44], [0x5a7f86, CREAM], 6, 7);
-    for (const y of [0, 482]) rect(g, 0x8f8a62, 0, y, S, 30);
+  /* foot of a minaret: a vase in grey and green */ (g) => {
+    scrolls(g, 71, 0x9d967c, [0x6b705c, 0x82795a], [0x5a7f86, CREAM], 6, 7);
+    for (const y of [0, 482]) rect(g, 0x7d7862, 0, y, S, 30);
   },
   /* the blue wall of the yard */ (g) => {
     fill(g, 0x3f9dbd);

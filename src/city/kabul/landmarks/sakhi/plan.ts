@@ -90,17 +90,17 @@ export const PEN = { x0: 1301, z0: 465, x1: 1315, z1: 476.5 };
 const plane = (x: number) => 34.3 + 0.125 * (x - LOW),
   court = (x: number) => AT.y - 0.05 * Math.max(0, AT.x - 1.2 - x),
   bank = (z: number, k: number, s: number) => Math.max(0, 400 - z) * k + Math.max(0, z - 470) * s;
-/** The ground inside the wall, in the city's metres; `lift` leaves out the steps. */
-export function ground(x: number, z: number) {
+/** The ground inside the wall, in the city's metres; `plain` leaves out the steps. */
+export function ground(x: number, z: number, plain = false) {
   const way = z > WAY.z0 && z < WAY.z1;
-  for (const f of FLIGHTS) if (x >= f.x0 && x <= f.x1 && z >= f.z0 && z <= f.z1) return f.y0 + ((x - f.x0) / (f.x1 - f.x0)) * (f.y1 - f.y0);
+  if (!plain) for (const f of FLIGHTS) if (x >= f.x0 && x <= f.x1 && z >= f.z0 && z <= f.z1) return f.y0 + ((x - f.x0) / (f.x1 - f.x0)) * (f.y1 - f.y0);
   const main = FLIGHTS[0];
   if (z > main.z0 && z < main.z1 && x >= LOW && x < main.x0) return Math.min(main.y0, plane(x));
   if (x < LOW) return plane(x) + (z > SOUTH ? 0.4 : 0);
   if (x < MID) return way ? Math.min(MID_Y, plane(x)) : MID_Y;
   let k = SLOPE.length - 1;
   for (; k >= 0; k--) if (x >= SLOPE[k][0]) return SLOPE[k][1] + bank(z, [0.22, 0.15, 0.1, 0.06][k], [0.17, 0.12, 0.09, 0.04][k]);
-  if (z > TERRACE && x > EAST) return 40 + bank(z, 0, 0.12);
+  if (z > TERRACE && x > EAST) return 40 + Math.max(0, z - 489) * 0.25;
   if (x > FAR) return 40 + bank(z, 0.28, 0);
   /* a planted bank against the high ground to the north */ if (x > 1364 && z < 396) return court(x) + ((396 - z) / 15) * Math.min(1, (x - 1364) / 6) * (x - 1356) * 0.24;
   return court(x);
