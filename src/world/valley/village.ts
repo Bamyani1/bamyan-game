@@ -332,7 +332,7 @@ export class Village {
     }
     if (L.street.length) {
       const w = this.g.world,
-        o = lampSpills(new Float32Array(0), L.street, (x, z) => w.heightAt(x, z));
+        o = lampSpills(new Float32Array(0), L.street, (x, z) => w.heightAt(x, z), 0.95, 12 /* no real lights stand under these, as in the bazaar */);
       if (this.spillMat) {
         (o.material as THREE.Material).dispose();
         o.material = this.spillMat;
