@@ -256,7 +256,7 @@ function outer(m: Mesh, p: Piece) {
     const a = (i + 0.5) * w,
       k = hash(i * 5.3 + len);
     if (gates.some((g) => Math.abs(g - a) < 2.8)) continue;
-    holes.push({ a, y: 3.35, w: Math.min(1.2, w * 0.3), h: 0.85, rise: 0.95, deep: 0.22, back: k < 0.55 ? 'glass' : k < 0.75 ? 'blue' : 'dark' });
+    holes.push({ a, y: 3.35, w: Math.min(1.2, w * 0.3), h: 0.85, rise: 0.95, deep: 0.22, back: k < 0.68 ? 'glass' : k < 0.78 ? 'blue' : 'dark' });
     if (gap && a > gap[0] - 1 && a < gap[1] + 1) continue;
     if (p.doors) holes.push({ a, y: 0, w: k < 0.35 ? 0.6 : Math.min(1.35, w * 0.34), h: k < 0.35 ? 2.2 : 2.35, deep: 0.25, back: k < 0.35 ? 'blue' : k < 0.7 ? 'maroon' : 'glass', door: false });
   }
@@ -454,6 +454,9 @@ function roof(m: Mesh) {
   q4(m, [[a, rear, v1], [b, rear, v1], [b, top, v0], [a, top, v0]], [0, 0, W, 0, W, 21, 0, 21], 'sheet');
   q4(m, [[a, low, v0], [b, low, v0], [b, low, D.MAIN.back], [a, low, D.MAIN.back]], [0, 0, W, 0, W, 4.6, 0, 4.6], 'sheet', 0.45);
   q4(m, [[a, low + 0.9, D.MAIN.end], [b, low + 0.9, D.MAIN.end], [b, low + 0.9, v1], [a, low + 0.9, v1]].reverse() as [V, V, V, V], [0, 0, W, 0, W, 1, 0, 1], 'sheet', 0.5);
+  /* under the open frame at the east end */
+  const e = D.MAIN.wide;
+  q4(m, [[e, low, D.MAIN.back], [b, low, D.MAIN.back], [b, low, v1], [e, low, v1]], [0, 0, 6, 0, 6, 17, 0, 17], 'yard', 0.5);
   if (m.lod === 3) return;
   const n = 14;
   for (let i = 0; i <= n; i++) block(m, a + 0.3 + ((W - 0.6) * i) / n, (v0 + D.MAIN.back) / 2, 0.11, (D.MAIN.back - v0) / 2, low - 0.42, low + 0.02, 'maroon', { hang: true });
@@ -795,7 +798,7 @@ function fence(m: Mesh) {
       const [u, w] = [mix(a, b, i / k), mix(a, b, (i + 1) / k)],
         y = ground((u + w) / 2);
       block(m, (u + w) / 2, F.v, (w - u) / 2, 0.14, y - 1.2, y + 0.62, 'render', { top: 'cement' });
-      block(m, u, F.v, 0.17, 0.17, y - 1.2, y + 2.1, 'red', { top: 'cement' });
+      block(m, u, F.v, 0.17, 0.17, y - 1.2, y + 2.1, 'maroon', { top: 'cement' });
       if (m.lod > 1) continue;
       for (const h of [0.85, 1.85]) bar(m, [u, y + h, F.v], [w, y + h, F.v], 0.022, 'link');
       if (m.lod) for (const o of [0, 1]) veil(m, [u, w], F.v, y + 0.62, y + 1.95, !!o);
@@ -808,7 +811,7 @@ function fence(m: Mesh) {
     block(m, u, F.v, 0.5, 0.5, y + 3.1, y + 3.3, 'maroon', { hang: true, top: 'cement' });
     /* leaves stand open into the yard */
     const w = (g1 - g0) / 2 - 0.45;
-    block(m, u + s * 0.42, F.v - w / 2 - 0.4, 0.03, w / 2, y + 0.12, y + 2.3, 'blue', { hang: true });
+    block(m, u + s * 0.42, F.v - w / 2 - 0.4, 0.03, w / 2, y + 0.12, y + 2.3, 'iron', { hang: true });
   }
 }
 /** Bars seen from so far that they are a veil. */
