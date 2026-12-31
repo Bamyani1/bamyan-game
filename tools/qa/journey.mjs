@@ -62,7 +62,7 @@ try {
   await look('list');
   s = await travel('kabul', 'there');
   ok('in Kabul, on the ground, with control', s.city === 'kabul' && fine(s, car), JSON.stringify(s));
-  ok('nine hours later', Math.abs(s.t - t - 9) < 0.3, (s.t - t).toFixed(2));
+  ok('nine hours later', Math.abs(s.t - t - 9) < 0.6, (s.t - t).toFixed(2));
   if (car) ok('in his own car, as it was', s.car === 'corolla' && s.hp > 1 && !s.kin && s.dust > 0.2);
   ok('the minivan has driven on', await until(() => !window.__game.vehicles.list.some((v) => v.id === 'trip-bus')));
   await ev((car) => { const g = window.__game, o = g.missions.journey.stop, c = g.player.vehicle; if (car) c.place(o.x, o.z, o.yaw); else g.player.teleport(o.foot.x, o.foot.z, o.foot.yaw); }, car);

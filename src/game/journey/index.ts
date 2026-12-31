@@ -207,7 +207,7 @@ export class Journey {
       to = this.beside(bus, DOOR.out, DOOR.z);
     P.teleport(from.x, from.z, S.yaw);
     bus.door[DOOR.i] = 1;
-    this.film(this.spot(S, 4.9, 5, 1.6), () => P.position, 46, 1.1);
+    this.film(this.door(S), () => P.position, 46, 1.1);
     await g.ui.fade(0, 0.6);
     P.setControl(true); /* the view of a scene still keeps the keys from him */
     P.guide = { ...to, yaw: turn(S.yaw + Math.PI / 2), hand: null, side: 0 };
@@ -226,7 +226,7 @@ export class Journey {
     this.cut = false;
     P.teleport(from.x, from.z, turn(S.yaw - Math.PI / 2));
     bus.door[DOOR.i] = 1;
-    this.film(this.spot(S, 6.2, 5.4, 1.6), () => P.position, 42, 1.1);
+    this.film(this.door(S), () => P.position, 42, 1.1);
     if (g.ui.black) void g.ui.fade(0, 0.4);
     await this.rest(0.55);
     P.root.visible = true;
@@ -248,6 +248,10 @@ export class Journey {
   /** From the edge of the road past the stop, back at the road he comes along: in Kabul between the two roads, in Bamyan on the bank of the canal. */
   private beyond(S: Stop) {
     return here.id === 'kabul' ? this.spot(S, 13, 4.6, 1.75) : this.spot(S, 12, -4.3, 1.6);
+  }
+  /** On the side of the sliding door; in Bamyan out of the gap between two yards. */
+  private door(S: Stop) {
+    return here.id === 'kabul' ? this.spot(S, 4.9, 5, 1.6) : this.spot(S, 1, 6.4, 1.6);
   }
   /** Until the ground and the houses in the picture are there. */
   private async ready(S: Stop) {
