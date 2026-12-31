@@ -52,7 +52,7 @@ const PLAIN = [
   [0.03, 0.11, 0.07, 0.7],
   [0.1, 0.16, 0.12, 0.6],
 ];
-const ROCK = LAYERS + 7,
+/** in less than 0.62 of the light it is pale limestone */ const ROCK = LAYERS + 7,
   HEDGE = LAYERS + 11,
   /** the skins of a sports ground (sport.ts) are the last twelve */ SPORT = LAYERS + PLAIN.length - 12,
   /** the bricks of layer 1 in other tints: less yellow, rosy, greyish; they have no colour of their own */ BROWN = LAYERS + PLAIN.length,
@@ -96,7 +96,7 @@ const PAINT = /* glsl */ `float cd=length(vViewPosition); { float zn=fract(52.98
     else if(bId==12||bId==14){ bc*=.88+.16*m3+.08*m2; float run=smoothstep(.55,.9,bns(vec2(along*2.7,bp.y*.11+vK.z*9.)))*smoothstep(1.6,.05,vW.y); bc*=1.-.24*run; }
     else if(bId==15){ /* trodden stone: dust in patches, dark wet stains, earth in the hollows */ float a=bns(bp.xz*.21), b=bns(bp.xz*.83+7.), c=bns(bp.xz*3.7); bc*=.48+.38*a+.26*b+.12*c; bc=mix(bc,vec3(.2,.16,.112)*(.7+.6*c),smoothstep(.42,.72,b*.6+c*.4)*.65); bc*=1.-.42*smoothstep(.58,.8,bns(bp.xz*1.3+31.)); }
     else if(bId<9){ bc*=.82+.36*m3; bc*=.9+.2*m2; } else bc*=.9+.2*m2; }
-  else { bc=bPlain[bId-${LAYERS}].rgb; if(bId==${GLASS}){ vec2 g=abs(fract(vBu*vec2(4.,6.))-.5); float f=max(g.x,g.y), w=fwidth(vBu.x)*4.; bc=mix(bc,vec3(.09,.045,.022),smoothstep(.4-w,.42+w,f)); bn.z=mix(.12,.7,step(.41,f)); } if(bId==${ROCK}) bc*=(.7+.6*bns(vBu*.9+vK.z))*(.8+.4*bns(vBu*vec2(3.1,4.3)))*(.9+.2*bns(vBu*11.)); else if(bId==${HEDGE}) bc*=.45+1.5*bns(vBu*vec2(7.,8.)+vK.z*9.)*(.35+bns(vBu*21.)); else if(bId>=${SPORT}){ ${sport(SPORT)} } else if(bId>=${CUT}){ ${STONES} } else if(bId==${CUT - 1}) bc*=.55+.5*bns(vBu*vec2(43.,37.))+.25*bns(vBu*9.)+.2*bns(bp.xz*.4); else if(bId>=${RED}){ bc*=.8+.4*bns(vBu*vec2(1.7,.35)+vK.z); if(bId<${RED + 2}||bId==${BLUSH}){ /* seams of the sheets */ float g=abs(fract(vBu.x/.62)-.5), w=fwidth(vBu.x)/.62; bc*=1.-.45*smoothstep(.44-w,.47+w,g)*clamp(.12/max(w,.01),0.,1.); } } }
+  else { bc=bPlain[bId-${LAYERS}].rgb; if(bId==${GLASS}){ vec2 g=abs(fract(vBu*vec2(4.,6.))-.5); float f=max(g.x,g.y), w=fwidth(vBu.x)*4.; bc=mix(bc,vec3(.09,.045,.022),smoothstep(.4-w,.42+w,f)); bn.z=mix(.12,.7,step(.41,f)); } if(bId==${ROCK}) bc*=(vK.y<.62?vec3(1.5,1.63,1.9):vec3(1.))*(.7+.6*bns(vBu*.9+vK.z))*(.8+.4*bns(vBu*vec2(3.1,4.3)))*(.9+.2*bns(vBu*11.)); else if(bId==${HEDGE}) bc*=.45+1.5*bns(vBu*vec2(7.,8.)+vK.z*9.)*(.35+bns(vBu*21.)); else if(bId>=${SPORT}){ ${sport(SPORT)} } else if(bId>=${CUT}){ ${STONES} } else if(bId==${CUT - 1}) bc*=.55+.5*bns(vBu*vec2(43.,37.))+.25*bns(vBu*9.)+.2*bns(bp.xz*.4); else if(bId>=${RED}){ bc*=.8+.4*bns(vBu*vec2(1.7,.35)+vK.z); if(bId<${RED + 2}||bId==${BLUSH}){ /* seams of the sheets */ float g=abs(fract(vBu.x/.62)-.5), w=fwidth(vBu.x)/.62; bc*=1.-.45*smoothstep(.44-w,.47+w,g)*clamp(.12/max(w,.01),0.,1.); } } }
   diffuseColor.rgb=bc;`;
 export function brickMaterial(s: Shared, r: Range): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });
