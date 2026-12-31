@@ -1,19 +1,15 @@
-"""Smaller copies of pictures for the download. Run it again after a maker script has written one of them anew: python3 tools/pack/pictures.py [cover fumes gun small] (needs Pillow 11.3 or later).
-The large ones stay in the repository: they are the source, and some places show them in full."""
+"""Smaller copies of pictures for the download. Run it again after a maker script has written one of them anew: python3 tools/pack/pictures.py [cover fumes gun], or for ground and walls: pictures.py sets <folder of lossless pictures> [find] [names] (needs Pillow 13).
+What is made here from a file of the repository keeps that file beside it, it is the source."""
 import io, json, os, struct, sys
 import numpy as np
 from PIL import Image
+import closest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 P = HERE + '/../../public/'
 T = P + 'assets/textures/'
-# The game shrinks these to this many dots a side before it shows them (S in world/terrain.ts and world/town/textures.worker.ts)
-SMALL = {
-    1024: ['dry_dirt', 'gravel', 'green_grass', 'dry_grass', 'ploughed_field', 'crop_field', 'river_pebbles'],
-    512: ['wood_planks'],  # not painted_shutter: the town cuts a part out of it first
-}
-# Reliefs keep all their colour points (4:4:4): two directions lie in red and green, and half the points would bend them
-QUALITY = {'col': 83, 'nor': 80, 'arm': 80}
+# How each picture of textures/ is packed: dots a side, the encoder's tuning, quality. Those in small/ are for what shows them with 1024 (or 512) dots (S in world/terrain.ts and world/town/textures.worker.ts).
+HOW = HERE + '/pictures.json'
 
 
 def off(a, b):
@@ -21,18 +17,24 @@ def off(a, b):
     return 10 * np.log10(65025 / max(d.mean(), 1e-9))
 
 
-def small():
-    os.makedirs(T + 'small', exist_ok=True)
-    for side, names in SMALL.items():
-        for n in names:
-            for k, q in QUALITY.items():
-                src, to = f'{T}{n}_{k}.webp', f'{T}small/{n}_{k}.avif'
-                im = Image.open(src).convert('RGB')
-                if im.width == side:
-                    continue  # small enough: the game takes the file as it is
-                im = im.resize((side, side), Image.LANCZOS)
-                im.save(to, 'AVIF', quality=q, subsampling='4:4:4', speed=3)
-                print(f'{n}_{k} {os.path.getsize(src) // 1000} -> {os.path.getsize(to) // 1000} kB, {off(im, Image.open(to).convert("RGB")):.1f} dB')
+def sets(src, *names):
+    """Ground and walls from the lossless pictures of tools/props/texbuild.py in the folder src. `find` in names: looks for new qualities, so that no file is further from its original than the one it replaces (closest.py); needed after a picture was drawn anew."""
+    how, new = json.load(open(HOW)), 'find' in names
+    for k, (side, tune, q) in how.items():
+        n, to = k.split('/')[-1], f'{T}{k}.avif'
+        if not os.path.exists(f'{src}/{n}.png') or set(names) - {'find'} and n.rsplit('_', 1)[0] not in names:
+            continue
+        im = Image.open(f'{src}/{n}.png').convert('RGB')
+        im = im if im.width == side else im.resize((side, side), Image.LANCZOS)
+        if new:
+            b, tune, q = closest.find(n.rsplit('_', 1)[1], im, Image.open(to))
+            how[k] = [side, tune, q]
+        else:
+            b = closest.pack(im, tune, q)
+        print(k, os.path.getsize(to) // 1000, '->', len(b) // 1000, 'kB')
+        open(to, 'wb').write(b)
+    if new:
+        open(HOW, 'w').write('{\n' + ',\n'.join(f' {json.dumps(k)}: {json.dumps(v)}' for k, v in how.items()) + '\n}\n')
 
 
 def cover():
@@ -91,6 +93,9 @@ def fumes():
 
 
 if __name__ == '__main__':
-    parts = {'cover': cover, 'fumes': fumes, 'gun': lambda: inside(P + 'assets/arms/demo_ak.glb'), 'small': small}
-    for p in sys.argv[1:] or parts:
-        parts[p]()
+    parts = {'cover': cover, 'fumes': fumes, 'gun': lambda: inside(P + 'assets/arms/demo_ak.glb')}
+    if sys.argv[1:2] == ['sets']:
+        sets(*sys.argv[2:])
+    else:
+        for p in sys.argv[1:] or parts:
+            parts[p]()
