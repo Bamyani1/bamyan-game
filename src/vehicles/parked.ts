@@ -3,9 +3,9 @@ import type { VehicleKind } from '../core/types';
 import { G, RAPIER, groups } from '../core/physics';
 import { Car, type Ctx } from './car';
 import { SIGN, cluster, signTop } from './model';
-import { SPECS, SURF_BLUE, type Look } from './specs';
+import { BASE, SPECS, SURF_BLUE, type Look } from './specs';
 import { PARKING } from '../world/town/places/list';
-import { life, mixed } from '../city/life';
+import { crush, life, mixed, squareAt } from '../city/life';
 import { middleOf, tileKey } from '../world/valley/format';
 import { NEARBY } from '../world/amir/rides';
 import { here } from '../city';
@@ -28,6 +28,8 @@ interface Spot {
   /** times moved along the row to find room */ tries: number;
   /** set by hand in a yard, where no other car may stand */ sure: boolean;
   /** tile of the valleys it stands in */ tile?: number;
+  /** waits on a square by day only; away: it is night and it has gone */ day?: boolean;
+  away?: boolean;
   /** what is tied on its roof (loads.ts), none: -1 */ load?: number;
 }
 interface List {
@@ -172,6 +174,7 @@ export class ParkedRows {
       if (s) s.tile = key;
     }
     this.rows(X, Z, key);
+    this.ranks(X, Z, key);
     this.seed = seed;
   }
   /** The rows of parked cars that were measured along the main streets of a city of tiles: their places are real, the cars and the gaps are not. */
@@ -197,7 +200,7 @@ export class ParkedRows {
               o = r.w / 2 - w / 2 - 0.1,
               x = p[q] + dx * t - (dz / l) * side * o,
               z = p[q + 2] + dz * t + (dx / l) * side * o;
-            if (u > 0.5 || Math.abs(x - X) > 512 || Math.abs(z - Z) > 512) continue;
+            if (u > (squareAt(x, z, 60) ? 0.85 : 0.5) || Math.abs(x - X) > 512 || Math.abs(z - Z) > 512) continue;
             /* the crossings stay free */ if (Math.hypot(x - end[0], z - end[1]) < 9 || Math.hypot(x - end[2], z - end[3]) < 9) continue;
             const kind: VehicleKind = life ? mixed(life.parked, v) : 'corolla',
               e = this.put(x, z, Math.atan2(dx, dz) + (r.oneway || side > 0 ? 0 : Math.PI) + (v - 0.5) * 0.08, kind, w + 0.3);
@@ -207,6 +210,28 @@ export class ParkedRows {
         }
       }
     }
+  }
+  /** Those who wait for passengers on the squares. */
+  private ranks(X: number, Z: number, key: number) {
+    for (const q of life?.squares ?? [])
+      for (const { p, beside, mix } of q.ranks ?? [])
+        for (let i = 1, next = 0; i < p.length; i++) {
+          const [x0, z0] = p[i - 1],
+            dx = p[i][0] - x0,
+            dz = p[i][1] - z0,
+            l = Math.hypot(dx, dz),
+            yaw = Math.atan2(dx, dz);
+          for (; next <= l; ) {
+            const x = x0 + (dx / l) * next + (this.rnd() - 0.5) * 0.4,
+              z = z0 + (dz / l) * next + (this.rnd() - 0.5) * 0.4,
+              look = mixed(mix, this.rnd());
+            next += beside ? 2.75 : SPECS[look].size[2] + 0.9 + this.rnd() * 0.9;
+            if (Math.abs(x - X) > 512 || Math.abs(z - Z) > 512) continue;
+            const e = this.put(x, z, yaw + (beside ? Math.PI / 2 : 0) + (this.rnd() - 0.5) * 0.14, BASE[look], 99, 0.4, look);
+            if (e) Object.assign(e, { tile: key, day: true });
+          }
+          next -= l;
+        }
   }
   /** The minivans of the trips. The other rows keep their places. */
   private waiting(v: { x: number; z: number; yaw: number }) {
@@ -478,6 +503,7 @@ export class ParkedRows {
   private put(x: number, z: number, yaw: number, kind: VehicleKind, onRoad: number, gap = 0.5, look: Look = this.x.models.vary(kind, this.rnd()), /** a place set by hand, inside a yard */ sure = false): Spot | null {
     const W = this.x.g.world,
       R = this.x.roads;
+    /* a body that has not come yet: the plain one of its type stands there and stays */ look = this.x.models.worn(look, kind);
     const S = SPECS[look],
       hw = S.size[0] / 2,
       hl = S.size[2] / 2,
@@ -661,6 +687,11 @@ export class ParkedRows {
       this.loads = M.loads.all.map((l) => list(l.g, m, 24));
     }
   }
+  /** A body that came after the title: with the next tile it may stand here, so its rows are made now. */
+  prepare(l: Look) {
+    const f = SPECS[l].file;
+    if (!this.lists.has(f)) this.late(f);
+  }
   /** Same test as for a real car: does a wall, stall or prop stand here? */
   private blocked(s: Spot) {
     const M = this.x.models.get(s.look),
@@ -696,7 +727,8 @@ export class ParkedRows {
         else if (!s.car) continue;
       }
       if (d > SHOW + 40 && !s.car) continue;
-      s.hide = !s.sure && !W.isClear(s.x, s.z, 3);
+      if (s.day && (first || d > 150 || !this.f.intersectsSphere(this.ball.set(_v.set(s.x, p.y, s.z), 4)))) s.away = crush(x.g.sky.time) < 0.3;
+      s.hide = !!s.away || (!s.sure && !W.isClear(s.x, s.z, 3));
       if (s.car) {
         const c = s.car;
         if (c.gone) {
