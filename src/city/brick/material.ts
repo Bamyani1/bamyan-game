@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { once } from '../../core/spare';
 import { noise } from '../../core/noise';
 import { LAYERS, S, SIZE, type Pictures } from './pictures';
+import { sport, SPORT_LINES } from './sport';
 export interface Range {
   lo: { value: number };
   hi: { value: number };
@@ -12,7 +13,7 @@ export interface Shared {
   nor: THREE.DataArrayTexture;
   mean: { value: THREE.Vector3[] };
 }
-/** dark, iron, glass, white, red and grey sheet roofs, cream paint, bare rock, plain cement, orange and bright blue paint, clipped hedge, pink plaster, faded red sheet roof, pinkish tan plaster, new sheet iron, varnished wood, ochre plaster, teal paint, bronze, still water: colour in linear light, roughness */
+/** dark, iron, glass, white, red and grey sheet roofs, cream paint, bare rock, plain cement, orange and bright blue paint, clipped hedge, pink plaster, faded red sheet roof, pinkish tan plaster, new sheet iron, varnished wood, ochre plaster, teal paint, bronze, still water; of a sports ground: buff render, dark red and faded red paint, red, pale and grey plastic seats, pale roof sheets, poured concrete, artificial turf, track, court, wire mesh: colour in linear light, roughness */
 const PLAIN = [
   [0.012, 0.011, 0.01, 0.95],
   [0.56, 0.5, 0.38, 0.45],
@@ -35,9 +36,22 @@ const PLAIN = [
   [0.05, 0.25, 0.18, 0.5],
   [0.085, 0.07, 0.04, 0.38],
   [0.05, 0.16, 0.17, 0.08],
+  [0.47, 0.385, 0.275, 0.93],
+  [0.135, 0.04, 0.036, 0.75],
+  [0.33, 0.185, 0.15, 0.88],
+  [0.34, 0.045, 0.042, 0.5],
+  [0.47, 0.53, 0.58, 0.45],
+  [0.3, 0.315, 0.34, 0.5],
+  [0.42, 0.49, 0.54, 0.4],
+  [0.35, 0.32, 0.27, 0.95],
+  [0.034, 0.056, 0.021, 0.95],
+  [0.18, 0.115, 0.095, 0.95],
+  [0.03, 0.11, 0.07, 0.7],
+  [0.1, 0.16, 0.12, 0.6],
 ];
 const ROCK = LAYERS + 7,
   HEDGE = LAYERS + 11,
+  /** the skins of a sports ground (sport.ts) are the last twelve */ SPORT = LAYERS + PLAIN.length - 12,
   /** the bricks of layer 1 in other tints: less yellow, rosy, greyish; they have no colour of their own */ BROWN = LAYERS + PLAIN.length,
   GLASS = LAYERS + 2,
   RED = LAYERS + 4,
@@ -74,7 +88,7 @@ const PAINT = /* glsl */ `float cd=length(vViewPosition); { float zn=fract(52.98
     else if(bId==5){ float far=bns(bp.xz*.07); bc*=mix(vec3(1.12,.98,.92),vec3(.74,.96,.72),smoothstep(.35,.65,m3*.45+far*.55)); bc*=.8+.4*m2; }
     else if(bId==12||bId==14){ bc*=.88+.16*m3+.08*m2; float run=smoothstep(.55,.9,bns(vec2(along*2.7,bp.y*.11+vK.z*9.)))*smoothstep(1.6,.05,vW.y); bc*=1.-.24*run; }
     else if(bId<9){ bc*=.82+.36*m3; bc*=.9+.2*m2; } else bc*=.9+.2*m2; }
-  else { bc=bPlain[bId-${LAYERS}].rgb; if(bId==${GLASS}){ vec2 g=abs(fract(vBu*vec2(4.,6.))-.5); float f=max(g.x,g.y), w=fwidth(vBu.x)*4.; bc=mix(bc,vec3(.09,.045,.022),smoothstep(.4-w,.42+w,f)); bn.z=mix(.12,.7,step(.41,f)); } if(bId==${ROCK}) bc*=(.7+.6*bns(vBu*.9+vK.z))*(.8+.4*bns(vBu*vec2(3.1,4.3)))*(.9+.2*bns(vBu*11.)); else if(bId==${HEDGE}) bc*=.45+1.5*bns(vBu*vec2(7.,8.)+vK.z*9.)*(.35+bns(vBu*21.)); else if(bId>=${RED}){ bc*=.8+.4*bns(vBu*vec2(1.7,.35)+vK.z); if(bId<${RED + 2}||bId==${BLUSH}){ /* seams of the sheets */ float g=abs(fract(vBu.x/.62)-.5), w=fwidth(vBu.x)/.62; bc*=1.-.45*smoothstep(.44-w,.47+w,g)*clamp(.12/max(w,.01),0.,1.); } } }
+  else { bc=bPlain[bId-${LAYERS}].rgb; if(bId==${GLASS}){ vec2 g=abs(fract(vBu*vec2(4.,6.))-.5); float f=max(g.x,g.y), w=fwidth(vBu.x)*4.; bc=mix(bc,vec3(.09,.045,.022),smoothstep(.4-w,.42+w,f)); bn.z=mix(.12,.7,step(.41,f)); } if(bId==${ROCK}) bc*=(.7+.6*bns(vBu*.9+vK.z))*(.8+.4*bns(vBu*vec2(3.1,4.3)))*(.9+.2*bns(vBu*11.)); else if(bId==${HEDGE}) bc*=.45+1.5*bns(vBu*vec2(7.,8.)+vK.z*9.)*(.35+bns(vBu*21.)); else if(bId>=${SPORT}){ ${sport(SPORT)} } else if(bId>=${RED}){ bc*=.8+.4*bns(vBu*vec2(1.7,.35)+vK.z); if(bId<${RED + 2}||bId==${BLUSH}){ /* seams of the sheets */ float g=abs(fract(vBu.x/.62)-.5), w=fwidth(vBu.x)/.62; bc*=1.-.45*smoothstep(.44-w,.47+w,g)*clamp(.12/max(w,.01),0.,1.); } } }
   diffuseColor.rgb=bc;`;
 export function brickMaterial(s: Shared, r: Range): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });
@@ -103,7 +117,7 @@ export function brickMaterial(s: Shared, r: Range): THREE.MeshStandardMaterial {
     put(
       'fragmentShader',
       '#include <common>',
-      `#include <common>\nvarying vec4 vK; varying vec2 vW,vBu; varying vec3 vBp; uniform float zLo,zHi,bSize[${LAYERS}]; uniform mediump sampler2DArray tBc,tBn; uniform vec3 bMean[${LAYERS}]; uniform vec4 bPlain[${PLAIN.length}]; int bId; vec4 bn; vec2 bGx,bGy;\n${noise('bns')}`,
+      `#include <common>\nvarying vec4 vK; varying vec2 vW,vBu; varying vec3 vBp; uniform float zLo,zHi,bSize[${LAYERS}]; uniform mediump sampler2DArray tBc,tBn; uniform vec3 bMean[${LAYERS}]; uniform vec4 bPlain[${PLAIN.length}]; int bId; vec4 bn; vec2 bGx,bGy;\n${noise('bns')}\n${SPORT_LINES}`,
     );
     put('fragmentShader', '#include <map_fragment>', PAINT);
     put(

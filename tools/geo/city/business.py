@@ -382,7 +382,7 @@ def main(data: Path, out: Path):
                     r["area"], best = a["id"], c[2]
         r["size"] = "upstairs" if UPSTAIRS.search(r["address"] + " " + r["name"]) and SIZE.get(r["kind"]) != "building" else SIZE.get(r["kind"], "shop")
 
-        r["show"] = shows(r, "known" in fixes.get(r["id"][:13], {}))
+        r["show"] = fixes.get(r["id"][:13], {}).get("show") or shows(r, "known" in fixes.get(r["id"][:13], {}))
 
     out_rows.sort(key=lambda r: (int((r["x"] + 2048) // 1024), int((r["z"] + 2048) // 1024), r["x"], r["z"]))
     cols = ["id", "source", "kind", "draw", "size", "show", "board", "dari", "name_local", "name_from", "x", "z", "lat", "lon", "street", "area", "confidence", "updated", "why"]

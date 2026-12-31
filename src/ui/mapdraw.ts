@@ -53,6 +53,7 @@ interface Way {
   w: number;
   cls: string;
   name: string;
+  /** on a flyover: drawn over the others, with dark edges */ dk: boolean;
   /** a race track that he has not found yet stays off the map */ track?: { seen: boolean };
 }
 const CELL = 256,
@@ -158,9 +159,9 @@ export class MapArt {
         z0 = Math.min(z0, b);
         z1 = Math.max(z1, b);
       }
-      this.roads.push({ p, pts, x0, x1, z0, z1, w: r.w, cls: WAY[r.cls] ? r.cls : 'residential', name: here.core ? r.name : (r.en ?? ''), track });
+      this.roads.push({ p, pts, x0, x1, z0, z1, w: r.w, cls: WAY[r.cls] ? r.cls : 'residential', name: here.core ? r.name : (r.en ?? ''), track, dk: r.dk !== undefined });
     }
-    this.roads.sort((a, b) => WAY[a.cls][2] - WAY[b.cls][2] || a.w - b.w);
+    this.roads.sort((a, b) => +a.dk - +b.dk || WAY[a.cls][2] - WAY[b.cls][2] || a.w - b.w);
     for (const b of this.w.buildings) {
       const c = this.cell(b.p[0], b.p[1]),
         k = b.c ?? '',
@@ -483,18 +484,21 @@ export class MapArt {
     }
     const vis = this.roads.filter((r) => (r.track?.seen ?? true) && r.x1 > x0 && r.x0 < x1 && r.z1 > z0 && r.z0 < z1 && (z1x > 0.3 || WAY[r.cls][2] > 2));
     const W = (r: Way) => Math.max(r.w * (WAY[r.cls][2] ? 1 : 0.6), WAY[r.cls][3] * px);
-    for (const r of vis)
-      if (WAY[r.cls][1]) {
-        x.strokeStyle = WAY[r.cls][1];
-        x.lineWidth = W(r) + 1.8 * px;
+    for (const up of [false, true]) {
+      for (const r of vis)
+        if (WAY[r.cls][1] && r.dk === up) {
+          x.strokeStyle = up ? '#3d2a1c' : WAY[r.cls][1];
+          x.lineWidth = W(r) + (up ? 2.6 : 1.8) * px;
+          x.stroke(r.p);
+        }
+      for (const r of vis) {
+        if (r.dk !== up) continue;
+        x.strokeStyle = WAY[r.cls][0];
+        x.lineWidth = Math.min(W(r), WAY[r.cls][2] ? 1e9 : 2.2 * px);
+        if (!WAY[r.cls][2]) x.setLineDash(FOOT.has(r.cls) ? [0.1 * px, 3.4 * px] : [6 * px, 4 * px]);
         x.stroke(r.p);
+        if (!WAY[r.cls][2]) x.setLineDash([]);
       }
-    for (const r of vis) {
-      x.strokeStyle = WAY[r.cls][0];
-      x.lineWidth = Math.min(W(r), WAY[r.cls][2] ? 1e9 : 2.2 * px);
-      if (!WAY[r.cls][2]) x.setLineDash(FOOT.has(r.cls) ? [0.1 * px, 3.4 * px] : [6 * px, 4 * px]);
-      x.stroke(r.p);
-      if (!WAY[r.cls][2]) x.setLineDash([]);
     }
     if (z1x > 0.24)
       for (const b of this.w.bridges) {
