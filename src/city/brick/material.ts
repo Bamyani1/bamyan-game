@@ -12,7 +12,7 @@ export interface Shared {
   nor: THREE.DataArrayTexture;
   mean: { value: THREE.Vector3[] };
 }
-/** dark, iron, glass, white, red and grey sheet roofs, cream paint, bare rock, plain cement, orange and bright blue paint, clipped hedge, new sheet iron: colour in linear light, roughness */
+/** dark, iron, glass, white, red and grey sheet roofs, cream paint, bare rock, plain cement, orange and bright blue paint, clipped hedge, new sheet iron, varnished wood: colour in linear light, roughness */
 const PLAIN = [
   [0.012, 0.011, 0.01, 0.95],
   [0.56, 0.5, 0.38, 0.45],
@@ -27,6 +27,7 @@ const PLAIN = [
   [0.05, 0.2, 0.42, 0.7],
   [0.034, 0.066, 0.02, 0.95],
   [0.29, 0.35, 0.39, 0.4],
+  [0.3, 0.105, 0.035, 0.55],
 ];
 const ROCK = LAYERS + 7,
   HEDGE = LAYERS + 11,

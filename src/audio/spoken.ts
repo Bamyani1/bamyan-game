@@ -222,10 +222,10 @@ export class Voices {
         }
       air.type = 'lowpass';
       then(air);
-      gain.gain.value = W.vol / Math.sqrt(many.length);
+      gain.gain.value = (W.vol * (p.set.din ?? 1)) / Math.sqrt(many.length);
       then(gain);
       then(pan);
-      pan.connect(m.speech);
+      pan.connect(p.set.din ? m.crowd : m.speech);
       if (W.room) {
         const send = c.createGain();
         send.gain.value = W.room;
@@ -246,7 +246,7 @@ export class Voices {
         this.free(p);
       }
     };
-    m.talk(this.busy());
+    m.talk(this.now.some((p) => p.on && !p.set.din));
     const q = p.parts[0].seen;
     if (p.from > 0) return;
     this.log.push({ t: this.g.time, who: p.who, text: p.text, file: p.file, secs: p.secs, at: q && [q.x, q.y, q.z] });
@@ -270,7 +270,7 @@ export class Voices {
     for (const q of p.parts) for (const n of q.nodes) n.disconnect();
     p.parts = [];
     this.now = this.now.filter((o) => o !== p);
-    this.m.talk(this.busy());
+    this.m.talk(this.now.some((p) => p.on && !p.set.din));
   }
   quiet(p: Playing, fade: number) {
     const t = this.m.ctx.currentTime;

@@ -26,9 +26,9 @@ const CALLS: Record<string, Call[]> = {
   ],
   seen: [
     { v: 'Y', text: 'There! By the [name]!' },
-    { v: 'D', text: "Hey! That's him!" },
+    { v: 'D', text: 'Enemy! Right there!' },
     { v: 'S', text: 'There! Spread out!', all: true },
-    { v: 'Y', text: 'Hey! I see him!' },
+    { v: 'Y', text: "Enemy! That's him!" },
   ],
   lost_him: [
     { v: 'Y', text: 'Where did he go?' },
@@ -54,12 +54,12 @@ const CALLS: Record<string, Call[]> = {
     { v: 'S', text: 'Leave him! Stay low!', led: false, all: true },
   ],
   flank: [
-    { v: 'S', text: 'Round his left!', side: -1 },
-    { v: 'Y', text: 'I take his left!', side: -1 },
-    { v: 'D', text: 'His left, the [name]!', side: -1 },
-    { v: 'S', text: 'Round his right!', side: 1 },
-    { v: 'Y', text: 'I take his right!', side: 1 },
-    { v: 'D', text: 'His right, the [name]!', side: 1 },
+    { v: 'S', text: 'Go! Round his left!', side: -1 },
+    { v: 'Y', text: 'Go! Take his left!', side: -1 },
+    { v: 'D', text: 'Go left, the [name]!', side: -1 },
+    { v: 'S', text: 'Go! Round his right!', side: 1 },
+    { v: 'Y', text: 'Go! Take his right!', side: 1 },
+    { v: 'D', text: 'Go right, the [name]!', side: 1 },
   ],
   cover_me: [
     { v: 'D', text: 'Hit him! Go!', gun: true },
@@ -70,20 +70,20 @@ const CALLS: Record<string, Call[]> = {
     { v: 'S', text: "Covering fire! I'm moving!", gun: true },
   ],
   close: [
-    { v: 'Y', text: "I'm going in!" },
-    { v: 'D', text: 'Now I get him!' },
-    { v: 'S', text: "He's mine! Watch me!", all: true },
+    { v: 'Y', text: "Charge! I'm going in!" },
+    { v: 'D', text: 'Charge! Get him!' },
+    { v: 'S', text: 'Charge! Watch me!', all: true },
   ],
   hold: [
-    { v: 'S', text: 'Hold up! Stay there!', all: true },
+    { v: 'S', text: 'Hold the line!', all: true },
     { v: 'S', text: 'Stay where you are!', all: true },
     { v: 'S', text: 'Nobody leaves this truck!', all: true, car: true },
     { v: 'D', text: 'Wait. Let him come.', all: true },
   ],
   back: [
-    { v: 'S', text: 'Back! To the [name]!' },
-    { v: 'D', text: "We're too few! Back!", all: true },
-    { v: 'Y', text: 'Leave it! Run!' },
+    { v: 'S', text: 'Fall back! The [name]!' },
+    { v: 'D', text: 'Fall back! Too few!', all: true },
+    { v: 'Y', text: 'Fall back! Leave it!' },
   ],
   help: [{ v: 'S', text: "We're cut off! Ring the Commander!", back: ['Y', 'You ring him!'] }],
   search: [

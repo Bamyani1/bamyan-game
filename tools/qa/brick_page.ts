@@ -100,7 +100,7 @@ if (!steelTurn) {
   const g = new THREE.PlaneGeometry(2000, 2000);
   g.rotateX(-Math.PI / 2);
   const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x8a7a62 }));
-  m.position.set(sight.MID[0], 9, sight.MID[1]);
+  m.position.set(sight.MID[0], (sight as { GROUND?: number }).GROUND ?? 9, sight.MID[1]);
   m.receiveShadow = true;
   S.add(m);
 }

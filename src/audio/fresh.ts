@@ -174,7 +174,7 @@ export class Fresh {
     this.spoke.set(who.id, t + (hot ? 2.2 : 4));
     if (this.spoke.size > 60) this.spoke.clear();
     this.voiceT = t + 0.9;
-    m.shot(name, carry(d, 1.75 * k, 0.4), 0.88 + (Math.abs(h) % 9) * 0.024, true, p.x, p.y + 1.5, p.z, d + 1, 0, m.air(d, 14));
+    /* a warning is no louder beside him than 10 m away: there it would only be crushed */ m.shot(name, carry(name.startsWith('warn_') ? Math.max(10, d) : d, 1.75 * k, 0.4), 0.88 + (Math.abs(h) % 9) * 0.024, true, p.x, p.y + 1.5, p.z, d + 1, 0, m.air(d, 14));
   }
   reset() {
     this.men.clear();

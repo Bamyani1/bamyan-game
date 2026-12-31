@@ -65,6 +65,7 @@ export const SKINS = [
   'blue',
   'hedge',
   'zinc',
+  'teak',
   'brown',
   'rose',
   'dun',
@@ -168,9 +169,9 @@ export class Mesh {
       least = [0, 0.07, 0.38, 0.85][L];
     const holes = (o.holes ?? []).filter((h) => (h.door || h.w >= least) && h.a - h.w > a0 + 0.01 && h.a + h.w < a1 - 0.01),
       cut = new Set([a0, a1]),
-      arcs = [8, 5, 3, 2][L];
+      arcs = (h: Hole) => (L ? [5, 3, 2][L - 1] : h.w > 2 ? 14 : 8);
     for (const h of holes) {
-      const n = h.rise ? arcs : 1;
+      const n = h.rise ? arcs(h) : 1;
       for (let i = 0; i <= n; i++) cut.add(h.a - h.w * Math.cos((i / n) * Math.PI));
     }
     const xs = [...cut].sort((a, b) => a - b),

@@ -6,6 +6,8 @@ export const METALS = [0x2f6f9c, 0x2e7a56, 0x8f2f28, 0x6e7478, 0x3d8f8a, 0x3a4f8
 export const EARTH = [0xffffff, 0xf4ead9, 0xe9dcc6, 0xfff3df, 0xe4d2b8, 0xf6e2c4, 0xd9cab2, 0xd2c6b4, 0xe2d8ca, 0xfbe4c6, 0xcdb99c].map(hex);
 /** Paint of the houses on Kabul's hills, the common ones first (sangar/kabul/photo_notes.md, T04). */
 export const HILL = [0xeee6d0, 0xeadfc2, 0xf2efe6, 0xeceadf, 0xe8b183, 0xe9b9b4, 0x9cc4be, 0xe3cf8a, 0x9a5f58].map(hex);
+/** Render of the offices round the Arg of Kabul. */
+export const PALE = [0xf2efe7, 0xe9e5db, 0xefe8d8, 0xdfddd6, 0xf4f1ea].map(hex);
 /** Burnt brick of Herat (layer BUFF), paler and darker. */
 export const BURNT = [0xffffff, 0xf6ead8, 0xe8d8c0, 0xfff2dc].map(hex);
 /** Lower part of the walls inside: oil paint as in photos of homes and tea houses. */

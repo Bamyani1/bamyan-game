@@ -1,7 +1,7 @@
 /** Timur Shah's tomb in brick: eight fronts round a square hall, a flat roof, a drum of sixteen sides, a round one and a dome of sheet iron; round it the arcade and walls of the garden. Ornament only, no writing. Pure: runs in the worker. */
 import { bow, Mesh, mix, plane, type Built, type Face, type Hole, type Lod, type P, type Skin, type V } from '../../../brick/mesh';
 import { ARCADE, BASE, CORNER, FLOOR, GATE, GROUND, go, ground, MID, octagon, PLAIN, PLATFORM, toWorld, WALL } from './plan';
-export { MID };
+export { GROUND, MID };
 export const BLOCKS = ['tomb', 'platform', 'river', 'school', 'walls'] as const;
 type Block = (typeof BLOCKS)[number];
 const TIP = 0.47,
@@ -15,8 +15,9 @@ const front = (A: P, B: P, up = FLOOR): Face & { half: number } => {
 };
 /** A block on a front, from d0 out to d1. */
 function slab(m: Mesh, F: Face, x0: number, x1: number, y0: number, y1: number, d0: number, d1: number, s: Skin, ends = true) {
-  const G: Face = (a, y, d) => F(a, y, d + d1);
-  m.sheet(G, x0, x1, y0, y1, { skin: s, foot: y0 < 0.5 ? 0 : -9 });
+  /* the coping is bricks on end */
+  if (s === 'coping') m.quad([F(x0, y0, d1), F(x1, y0, d1), F(x1, y1, d1), F(x0, y1, d1)], [y0, x0, y0, x1, y1, x1, y1, x0], (s = 'dun'));
+  else m.sheet((a, y, d) => F(a, y, d + d1), x0, x1, y0, y1, { skin: s, foot: y0 < 0.5 ? 0 : -9 });
   if (m.lod > 2 || (m.lod > 1 && d1 - d0 < 0.12)) return;
   const t = d1 - d0;
   m.quad([F(x0, y1, d1), F(x1, y1, d1), F(x1, y1, d0), F(x0, y1, d0)], [x0, 0, x1, 0, x1, t, x0, t], s);
@@ -62,7 +63,7 @@ function room(m: Mesh, F: Face, h: Hole, low: number, holes: Hole[], s: Skin = '
 function frame(m: Mesh, F: Face, x: number, y: number, w: number, h: number, rise: number, d: number, bars: number[], sill = 0) {
   if (m.lod > 1) return;
   const t = 0.06,
-    b = (x0: number, x1: number, y0: number, y1: number) => slab(m, F, x0, x1, y0, y1, d, d + 0.05, 'wood');
+    b = (x0: number, x1: number, y0: number, y1: number) => slab(m, F, x0, x1, y0, y1, d, d + 0.05, 'teak');
   b(x - w, x - w + t, y, y + h);
   b(x + w - t, x + w, y, y + h);
   b(x - t, x + t, y, y + h);
@@ -89,7 +90,7 @@ function parapet(m: Mesh, F: Face, x0: number, x1: number, top: number, holes: H
   const L = m.lod,
     b = 0.35;
   m.sheet(F, x0, x1, 7.6, top, { skin: 'rose', holes: L > 1 ? [] : holes, foot: -9 });
-  if (L < 3) slab(m, F, x0, x1, top - 0.2, top, 0, 0.035, 'rose');
+  if (L < 3) slab(m, F, x0, x1, top - 0.2, top, 0, 0.035, 'coping');
   m.sheet((a, y, d) => F(x0 + x1 - a, y, -b - d), x0, x1, ROOF - 0.1, top, { skin: 'dun', foot: -9, ao: 0.85 });
   m.quad([F(x0, top, 0), F(x1, top, 0), F(x1, top, -b), F(x0, top, -b)], [0, 0, x1 - x0, 0, x1 - x0, b, 0, b], 'coping');
   if (!step) return;
@@ -292,7 +293,7 @@ function top(m: Mesh) {
     }
     m.sheet(G, -G.half, G.half, 11.7, 13.12, { skin: 'dun', foot: -9, lid: 14.2 });
     m.quad([F(-H, 11.6, 0), F(H, 11.6, 0), G(G.half, 11.72, 0), G(-G.half, 11.72, 0)], [0, 0, 1, 0, 1, 0.4, 0, 0.4], 'dun', 0.6);
-    m.sheet(K, -K.half, K.half, 13.1, 13.3, { skin: 'coping' });
+    slab(m, K, -K.half, K.half, 13.1, 13.3, 0, 0, 'coping', false);
   }
   m.flat(lip, f + 13.3, 'pave', 0.9);
   const R = 8.2,
@@ -512,21 +513,21 @@ function arcade(m: Mesh, A: P, B: P, lattice: boolean) {
     };
     if (lattice && L < 2) {
       const back: Face = (a, y, d) => out(a, y, d - 0.25);
-      m.sheet((a, y, d) => out(a, y, d - IN), -H, H, -0.8, top, { skin: 'rose', holes: [{ ...arch(0, 0.75, r, 1, 1.1, 0.17, null, true) }], foot: 0 });
+      m.sheet((a, y, d) => out(a, y, d - IN), -H - 0.01, H + 0.01, -0.8, top, { skin: 'rose', holes: [{ ...arch(0, 0.75, r, 1, 1.1, 0.17, null, true) }], foot: 0 });
       m.sheet(back, -r - 0.01, r + 0.01, 0.74, 2.9, { skin: 'rose', holes: lace(L ? 0.44 : 0.29, L ? 0.12 : 0.075), ao: 0.8, foot: 0 });
-      m.sheet((a, y, d) => out(-a, y, -0.47 - d), -H + 0.1, H - 0.1, -0.2, 3, { skin: 'rose', holes: lace(L ? 0.44 : 0.29, L ? 0.12 : 0.075), ao: 0.6, foot: 0 });
+      m.sheet((a, y, d) => out(-a, y, -0.47 - d), -H - 0.01, H + 0.01, -0.2, 3.04, { skin: 'rose', holes: lace(L ? 0.44 : 0.29, L ? 0.12 : 0.075), ao: 0.6, foot: 0 });
     } else {
-      m.sheet((a, y, d) => out(a, y, d - IN), -H, H, -0.8, top, { skin: 'rose', holes: lattice ? [arch(0, 0.75, r, 1, 1.1, 0.17, 'dark')] : [], foot: 0 });
-      if (L < 3) m.sheet((a, y, d) => out(-a, y, -0.47 - d), -H + 0.1, H - 0.1, -0.2, 3, { skin: 'rose', ao: 0.6, foot: 0, holes: L < 2 ? [arch(0, 0.4, 0.75, 1.3, 0.6, 0.12, 'rose')] : [] });
+      m.sheet((a, y, d) => out(a, y, d - IN), -H - 0.01, H + 0.01, -0.8, top, { skin: 'rose', holes: lattice ? [arch(0, 0.75, r, 1, 1.1, 0.17, 'dark')] : [], foot: 0 });
+      if (L < 3) m.sheet((a, y, d) => out(-a, y, -0.47 - d), -H - 0.01, H + 0.01, -0.2, 3.04, { skin: 'rose', ao: 0.6, foot: 0, holes: L < 2 ? [arch(0, 0.4, 0.75, 1.3, 0.6, 0.12, 'rose')] : [] });
     }
     if (L < 3) {
-      for (const s of [-1, 1]) slab(m, out, Math.min(s * (H - 0.33), s * H), Math.max(s * (H - 0.33), s * H), -0.8, top, -IN, 0, 'rose');
+      for (const s of [-1, 1]) slab(m, out, Math.min(s * (H - 0.33), s * H), Math.max(s * (H - 0.33), s * (H + 0.01)), -0.8, top, -IN, 0, 'rose');
       slab(m, out, -H, H, 3.2, top, -IN, 0, 'rose', false);
       slab(m, out, -H, H, 3.62, 3.72, 0, 0.05, 'coping', false);
     }
     /* the side of the garden */
     const F: Face = (a, y, d) => out(-a, y, -ARCADE - d);
-    m.sheet(F, -H, H, -0.8, top, { skin: 'rose', holes: [{ ...arch(0, 0.1, r + 0.1, 1.75, 1.05, 0.5, L > 2 ? 'dark' : null, true) }], foot: 0 });
+    m.sheet(F, -H - 0.01, H + 0.01, -0.8, top, { skin: 'rose', holes: [{ ...arch(0, 0.1, r + 0.1, 1.75, 1.05, 0.5, L > 2 ? 'dark' : null, true) }], foot: 0 });
     if (L < 3) {
       m.sheet((a, y, d) => out(a, y, -ARCADE + 0.5 + d), -H, H, 0.1, 3.05, { skin: 'rose', holes: [arch(0, 0.1, r + 0.1, 1.75, 1.05, 0.1, null, true)], ao: 0.6, foot: 0 });
       const S = (a: number, y: number, d: number) => F(a, y, d);

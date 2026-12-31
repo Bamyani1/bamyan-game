@@ -212,7 +212,7 @@ export class CitySound {
       roofed = this.place.roofed(x, z) ? step(0.4, 0.8, n.lane) : 0,
       day = hours(H, 6, 19);
     this.set('k_traffic', 0.8 * street * out, e);
-    this.set('k_city', (0.5 + 0.5 * n.high) * hum * step(0.15, 0.6, cars) * (1 - 0.65 * street) * out, e);
+    this.set('k_city', (0.5 + 0.3 * n.high) * hum * step(0.15, 0.6, cars) * (1 - 0.65 * street) * out, e);
     this.set('k_night', 0.8 * hum * (1 - step(0.15, 0.6, cars)) * out, e);
     this.set('k_bazaar', 0.95 * market * (1 - 0.85 * roofed) * out, e);
     this.set('k_lane', market * roofed * out, e);
