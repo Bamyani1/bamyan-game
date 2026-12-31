@@ -26,6 +26,8 @@ const USUAL: Record<Gait, number> = { crouch: 1.5, walk: 1.5, run: 4.2, sprint: 
 const URGENT = /^(seen|flank|grenade|help)$/;
 /** So many passers-by are heard walking, the nearest ones; more only patter. */
 const WALKERS = 3;
+/** A shouted warning in the open: about 3 dB less at 12 m than at 5, another 5.5 dB less at 25 m. */
+const shout = (d: number) => 1.68 * Math.pow(12 / Math.max(4, d), d < 12 ? 0.38 : 0.87);
 /** A sound of others at `d` metres: `near` is its level at 10 m, and it falls by half as many decibels as in nature, so that a man at 20 m is still there. */
 const carry = (d: number, near: number, k = 0.5) => near * Math.pow(10 / Math.max(3, d), k);
 
@@ -174,7 +176,9 @@ export class Fresh {
     this.spoke.set(who.id, t + (hot ? 2.2 : 4));
     if (this.spoke.size > 60) this.spoke.clear();
     this.voiceT = t + 0.9;
-    /* a warning is no louder beside him than 10 m away: there it would only be crushed */ m.shot(name, carry(name.startsWith('warn_') ? Math.max(10, d) : d, 1.75 * k, 0.4), 0.88 + (Math.abs(h) % 9) * 0.024, true, p.x, p.y + 1.5, p.z, d + 1, 0, m.air(d, 14));
+    const rate = 0.88 + (Math.abs(h) % 9) * 0.024;
+    if (name.startsWith('warn_')) m.shot(name, shout(d) * k, 0.95 + (Math.abs(h) % 9) * 0.0125, true, p.x, p.y + 1.5, p.z, d + 1, 0, Math.max(2200, 17000 * Math.exp(-Math.max(0, d - 4) / 21)));
+    else m.shot(name, carry(d, 1.75 * k, 0.4), rate, true, p.x, p.y + 1.5, p.z, d + 1, 0, m.air(d, 14));
   }
   reset() {
     this.men.clear();
