@@ -31,3 +31,11 @@ export const num = (n: number | string): Pair => [String(n), digits(n)],
     const s = Math.round(secs);
     return num(`${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
   };
+/** The bar on the card after a loss, from 0 to 1: where he lost and what was left, his best try if it was nearer, and what stands at its end. */
+export interface Close {
+  k: number;
+  now: Pair;
+  end: Pair;
+  best?: { k: number; say: Pair };
+  /** nearer than ever before */ first?: boolean;
+}

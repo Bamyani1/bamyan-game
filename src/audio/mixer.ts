@@ -783,7 +783,7 @@ export class Mixer {
     d.t = now;
     d.guns *= fade;
     d.lands *= fade;
-    const k = lands ? 0.8 / (1 + 0.12 * d.lands) : name.startsWith('call') ? 1 + Math.min(0.7, 0.05 * (d.guns + d.lands)) : 1;
+    const k = lands ? 0.8 / (1 + 0.12 * d.lands) : /^(call|warn_)/.test(name) ? 1 + Math.min(0.7, 0.05 * (d.guns + d.lands)) : 1;
     if (this.echoing) return k;
     if (lands) d.lands++;
     else if (/^(gun_|foe_ak)/.test(name) && !/_(tail|far)$/.test(name)) d.guns++;

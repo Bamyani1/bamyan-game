@@ -43,13 +43,15 @@ const MODULES: Record<string, () => Promise<{ create(g: Game): System }>> = {
   fight: () => import('./fight/index'),
   missions: () => import('./game/missions'),
   occupied: () => import('./game/town/index'),
+  landmarks: () => import('./city/landmarks'),
 } as never;
 /** What a part needs from other parts before it can start. All others start side by side: while one waits for a file or a helper, the next one works. */
 const NEEDS: Record<string, string[]> = {
   nature: ['terrain'] /* tree widths and sheaves ask for the plots */,
   valley: ['terrain'],
+  landmarks: ['terrain'],
   amir: ['valley'],
-  player: ['heritage', 'town'],
+  player: ['heritage', 'town', 'landmarks'],
   audio: ['heritage', 'town'],
   planes: ['town', 'player'],
   horses: ['town', 'player'],
@@ -179,7 +181,7 @@ async function boot() {
   g.assets.ready = (o) => engine.gate.early(o);
   const only = q.get('only')?.split(','),
     off = q.get('off')?.split(',') ?? [];
-  const names = Object.keys(MODULES).filter((n) => (!only || only.includes(n)) && !off.includes(n) && (city.modules?.includes(n) ?? true));
+  const names = Object.keys(MODULES).filter((n) => (!only || only.includes(n)) && !off.includes(n) && (city.modules?.includes(n) ?? n !== 'landmarks'));
   const mods = names.map((n) =>
     MODULES[n]().then(
       (m) => ({ n, m }),
@@ -231,6 +233,7 @@ async function boot() {
     vehicles: 'Starting engines',
     audio: 'Tuning the dambura',
     planes: 'Fuelling the plane',
+    landmarks: 'Raising domes and gates',
     ui: 'Drawing the map',
     missions: 'Preparing the missions',
     occupied: 'Preparing the missions',

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { SOLID } from '../../../../core/physics';
 import type { Npc } from '../../../../core/types';
+import { along } from '../../../near';
 import type { Run, Said } from '../../../run';
 import { LOST, METER, TIP } from './words';
 type Who = 'anwar' | 'musa';
@@ -67,6 +68,8 @@ export class Shadow {
   async walk(way: P2[], looks: number[]) {
     const { m, n } = this;
     let from: P2 = [n.position.x, n.position.z];
+    const all: P2[] = [from, ...way];
+    m.near('metres', () => along(all, n.position), ['Where he goes']);
     for (const [i, p] of way.entries()) {
       await m.guard(n.walkTo(p[0], p[1], { stop: way.length > 9 ? 0.45 : 0.7 }));
       if (looks.includes(i)) {
@@ -85,5 +88,6 @@ export class Shadow {
       /* he takes his time when the player has fallen back */ let t = 0;
       await m.until((dt) => (t += dt) > 8 || Math.hypot(n.position.x - m.g.player.position.x, n.position.z - m.g.player.position.z) < 34);
     }
+    m.nearness.end();
   }
 }

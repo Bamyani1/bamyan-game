@@ -46,7 +46,7 @@ export class Fresh {
     g.on('body:breath', ({ out, hard }) => this.breath(out, hard));
     // Steps, shots and calls of the three nearest men come before everything else.
     m.rank = (name, x, z, prio) => {
-      if (/^(call|gun_)/.test(name)) return name.endsWith('_tail') ? 5 : name.endsWith('_far') ? 9 : 10;
+      if (/^(call|warn_|gun_)/.test(name)) return name.endsWith('_tail') ? 5 : name.endsWith('_far') ? 9 : 10;
       if (name === 'foe_ak') return 10;
       if (!/^(foe_|step_|run_)/.test(name)) return prio;
       const now = g.time,
