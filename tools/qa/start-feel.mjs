@@ -101,6 +101,7 @@ function hot(profile, nav, f, from, to) {
     up = new Map(),
     long = [],
     tables = { part: new Map(), began: new Map(), inner: new Map() },
+    each = [],
     short = (u) => u.replace(/^https?:\/\/[^/]+\//, '').replace(/[?#].*$/, '').replace(/^node_modules\/\.vite\/deps\//, ''),
     name = (c) => `${c.functionName || '(no name)'} ${short(c.url) || '(browser)'}${c.url ? ':' + (c.lineNumber + 1) : ''}`,
     add = (m, k, d) => m.set(k, (m.get(k) ?? 0) + d);
@@ -118,6 +119,7 @@ function hot(profile, nav, f, from, to) {
     if (leaf.functionName === '(idle)') return;
     all += d;
     add(tables.inner, name(leaf), d);
+    const one = (each[k] ??= { began: new Map(), inner: new Map() });
     let deep = null,
       high = null;
     for (let n = id; n !== undefined; n = up.get(n)) {
@@ -128,9 +130,16 @@ function hot(profile, nav, f, from, to) {
     }
     add(tables.part, deep ? short(deep.url) : leaf.url ? '(shared code: ' + short(leaf.url) + ')' : '(the browser itself)', d);
     add(tables.began, high ? name(high) : '(no part of the game)', d);
+    add(one.began, high ? name(high) : '(no part of the game)', d);
+    add(one.inner, name(leaf), d);
   });
   const top = (m, n) => [...m].sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, d]) => `${k} ${Math.round(d)}`).join('; ');
-  return [`  inside the long frames the profiler saw ${s1(all)} of work, in ms:`, `    by part: ${top(tables.part, 16)}`, `    by the step that began it: ${top(tables.began, 22)}`, `    by innermost function: ${top(tables.inner, 22)}`].join('\n');
+  const worst = long
+    .map(([a, b], i) => ({ a, d: b - a, i }))
+    .sort((x, y) => y.d - x.d)
+    .slice(0, 14)
+    .map((x) => `    ${Math.round(x.d)} ms at ${s1(x.a + x.d)}: began by ${each[x.i] ? top(each[x.i].began, 4) : '(nothing seen)'} | innermost ${each[x.i] ? top(each[x.i].inner, 4) : ''}`);
+  return [`  inside the long frames the profiler saw ${s1(all)} of work, in ms:`, `    by part: ${top(tables.part, 16)}`, `    by the step that began it: ${top(tables.began, 22)}`, `    by innermost function: ${top(tables.inner, 22)}`, '  the longest frames, each with what filled it:', ...worst].join('\n');
 }
 async function visit(name, query, { dir = fresh(), play = 0, bps = 0 } = {}) {
   rate = bps;
