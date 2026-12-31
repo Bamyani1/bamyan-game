@@ -45,17 +45,19 @@ export const WEAR = /* glsl */ `
    wC = mix(wC, wDust * (0.8 + 0.36 * wA.r), wDu);
    if (gLitter > 0.0 && wLies && wN.y > 0.0 && vViewPosition.z < 45.0) { /* scraps of paper and plastic, gathered where the dirt is; never on a roof */
      vec2 wP = gWp.xz * 1.6, wI = floor(wP);
-     float wR = fract(sin(dot(wI, vec2(127.1, 311.7))) * 43758.5453), wE = fract(wR * 61.7), wO = fract(wR * 517.3), wPx = sqrt(length(wX.xz) * length(wY.xz)) * 1.6; /* a point's size on the floor; the mean, since seen flat it is long one way only */
+     /* whole numbers: a sine of a place 6 km from the middle gives the same number for many squares, and another on each chip */ uvec2 wJ = uvec2(ivec2(wI)); wJ = 1103515245u * ((wJ >> 1u) ^ wJ.yx); uint wH = 1103515245u * (wJ.x ^ (wJ.y >> 3u));
+     float wR = float(wH >> 8) / 16777216.0, wE = float((wH * 747796405u + 2891336453u) >> 8) / 16777216.0, wO = float((wH * 2654435761u + 1013904223u) >> 8) / 16777216.0, wPx = sqrt(length(wX.xz) * length(wY.xz)) * 1.6; /* a point's size on the floor; the mean, since seen flat it is long one way only */
      if (wR < 0.4 * uGWear.x * gLitter * (0.06 + 0.94 * smoothstep(0.42, 0.62, wS)) * (0.5 + wA.r)) {
        float wAn = wE * 6.283, wZ = 0.05 + 0.26 * wO * wO; /* most are small, a few as large as a bag */
        vec2 wF = wP - wI - 0.5 - (vec2(fract(wO * 13.7), fract(wO * 7.3)) - 0.5) * (0.8 - 2.3 * wZ);
        wF = vec2(wF.x * cos(wAn) + wF.y * sin(wAn), (wF.y * cos(wAn) - wF.x * sin(wAn)) / (0.62 + 0.3 * wE));
-       float wTh = atan(wF.y, wF.x), wRd = wE < 0.2 ? max(abs(wF.x), abs(wF.y)) / wZ /* a sheet */ : length(wF) / (wZ * (1.0 + 0.22 * sin(wTh * 3.0 + wE * 40.0) + 0.13 * sin(wTh * 7.0 + wO * 90.0))) /* crumpled */;
+       /* crumpled: a shape of four to seven uneven corners, each fold with a light of its own */ float wTh = atan(wF.y, wF.x) + wE * 6.283, wSg = 6.283 / (4.0 + floor(wO * 3.99)), wHs = fract(sin(floor(wTh / wSg) * 12.9898 + wE * 78.233) * 43758.5453);
+       float wRd = wE < 0.2 ? max(abs(wF.x), abs(wF.y)) / wZ /* a sheet */ : length(wF) * cos(mod(wTh, wSg) - wSg * 0.5) / (wZ * cos(wSg * 0.5) * (0.62 + 0.5 * wHs));
        float wAa = clamp(wPx / wZ, 0.02, 1.0), wFar = 1.0 - smoothstep(25.0, 45.0, vViewPosition.z), wIn = (1.0 - smoothstep(1.0 - wAa, 1.0 + wAa, wRd)) * wFar;
        if (wRd < 1.5 + wAa && (gGround.x <= 0.0 || gWp.y - texture2D(tGroundH, gWp.xz / gGround.x + 0.5).r < 1.5)) {
          wC *= 1.0 - 0.3 * wFar * (1.0 - smoothstep(1.0, 1.4, wRd)) * (1.0 - wIn); /* it lies on the ground: a rim of shade */
-         vec3 wL = wE < 0.38 ? vec3(0.56, 0.54, 0.5) : wE < 0.6 ? vec3(0.3, 0.4, 0.55) : wE < 0.78 ? vec3(0.035, 0.035, 0.04) : wE < 0.92 ? vec3(0.45, 0.33, 0.19) : vec3(0.5, 0.18, 0.2);
-         wC = mix(wC, mix(wL, uGWear.yzw, 0.3) * (0.8 + 0.3 * wO) * (0.85 + 0.25 * sin(wTh * 2.0 + wO * 30.0) * smoothstep(0.1, 0.7, wRd)), 0.94 * wIn);
+         vec3 wL = wE < 0.38 ? vec3(0.46, 0.44, 0.4) : wE < 0.6 ? vec3(0.3, 0.4, 0.55) : wE < 0.78 ? vec3(0.035, 0.035, 0.04) : wE < 0.92 ? vec3(0.45, 0.33, 0.19) : vec3(0.5, 0.18, 0.2);
+         wC = mix(wC, mix(wL, uGWear.yzw, 0.35) * (0.8 + 0.3 * wO) * (wE < 0.2 ? 1.0 : mix(0.62 + 0.6 * wHs, 0.92, wAa)), 0.94 * wIn);
        }
      }
    }
