@@ -169,13 +169,14 @@ export function planted(l: Light, L: Yard[] | undefined) {
     from += a.length;
   }
 }
-/** Keeps what lies on the inner side of a line, x or z (`i`) against v. */
-function cut(p: number[], i: 0 | 1, v: number, s: 1 | -1) {
-  const o: number[] = [];
+/** Keeps what lies on the inner side of a line, x, z or x + z (`i`) against v. */
+function cut(p: number[], i: 0 | 1 | 2, v: number, s: 1 | -1) {
+  const o: number[] = [],
+    of = (a: number) => (i === 2 ? p[a] + p[a + 1] : p[a + i]);
   for (let a = 0, n = p.length; a < n; a += 2) {
     const b = (a + 2) % n,
-      u = (p[a + i] - v) * s,
-      w = (p[b + i] - v) * s;
+      u = (of(a) - v) * s,
+      w = (of(b) - v) * s;
     if (u >= 0) o.push(p[a], p[a + 1]);
     if (u * w < 0) {
       const t = u / (u - w);
@@ -233,22 +234,30 @@ export function pavingOf(d: TileData, L: Yard[] | undefined, hide: (x: number, z
       each(d, p, STEP, (_, x, z) => {
         /* one tile lays each square */ if (Math.abs(x + 1 - middleOf(d.i)) > 512 || Math.abs(z + 1 - middleOf(d.k)) > 512) return;
         if (x >= B[2] || z >= B[3] || x + STEP <= B[0] || z + STEP <= B[1]) return;
-        const c = cut(cut(cut(cut(p, 0, x, 1), 0, x + STEP, -1), 1, z, 1), 1, z + STEP, -1),
-          n = c.length / 2,
-          o = s.p.length / 3;
-        if (n < 3) return;
-        let area = 0;
-        for (let q = 0; q < n; q++) {
-          const X = c[q * 2],
-            Z = c[q * 2 + 1],
-            r = ((q + 1) % n) * 2,
-            a = (X - ax) * uz - (Z - az) * ux;
-          area += X * c[r + 1] - c[r] * Z;
-          s.p.push(X - x0 - HALF, sample(d.h, X - x0, Z - z0) + up, Z - z0 - HALF);
-          /* far from the middle of any road: no wheel tracks, no broken edge */ s.uv.push(450 + a, (X - ax) * ux + (Z - az) * uz);
-          s.a.push(1, kind === 'slab' ? 4.4 : 0.4);
+        const square = cut(cut(cut(cut(p, 0, x, 1), 0, x + STEP, -1), 1, z, 1), 1, z + STEP, -1);
+        if (square.length < 6) return;
+        const at = (X: number, Z: number) => sample(d.h, X - x0, Z - z0);
+        /* in the two halves the ground is drawn in (tile.ts), or it comes through on a bumpy slope */ for (const side of [-1, 1] as const) {
+          const c = cut(square, 2, x + z + STEP, side),
+            n = c.length / 2,
+            o = s.p.length / 3,
+            e = side < 0 ? 0 : STEP,
+            h = at(x + e, z + e);
+          if (n < 3) continue;
+          let area = 0;
+          for (let q = 0; q < n; q++) {
+            const X = c[q * 2],
+              Z = c[q * 2 + 1],
+              r = ((q + 1) % n) * 2,
+              a = (X - ax) * uz - (Z - az) * ux,
+              lie = h + ((at(x + STEP - e, z + e) - h) * Math.abs(X - x - e) + (at(x + e, z + STEP - e) - h) * Math.abs(Z - z - e)) / STEP;
+            area += X * c[r + 1] - c[r] * Z;
+            s.p.push(X - x0 - HALF, lie + up, Z - z0 - HALF);
+            /* far from the middle of any road: no wheel tracks, no broken edge */ s.uv.push(450 + a, (X - ax) * ux + (Z - az) * uz);
+            s.a.push(1, kind === 'slab' ? 4.4 : 0.4);
+          }
+          for (let q = 1; q < n - 1; q++) s.ix.push(o, ...(area > 0 ? [o + q + 1, o + q] : [o + q, o + q + 1]));
         }
-        for (let q = 1; q < n - 1; q++) s.ix.push(o, ...(area > 0 ? [o + q + 1, o + q] : [o + q, o + q + 1]));
         for (const [a, b] of [
           [0, 0],
           [1, 0],
