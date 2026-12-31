@@ -47,12 +47,13 @@ const places = await play(async () => {
     const P = g.player.position,
       V = P.constructor;
     for (let i = 0; i < 40 && !g.physics.raycast(new V(x, P.y + 30, z), new V(0, -1, 0), 90); i++) await nap(1);
-    await nap(2);
-    /* the fine ground may come while he waits, and he slides on the coarse one */ for (let i = 0; i < 8; i++) {
-      g.player.teleport(x, z, 0);
-      await nap(1);
-      if (Math.hypot(P.x - x, P.z - z) < 0.3) break;
-    }
+    /* far away the exact ground comes late, and on the rough one before it he stands lower and slides */ const t = performance.now(),
+      there = () => [...window.__valley.spots.values()].some((s) => s.tile && x >= s.tile.x0 && x < s.tile.x0 + 1024 && z >= s.tile.z0 && z < s.tile.z0 + 1024 && s.tile.need(x, z, 450) === 1e9);
+    do await nap(1);
+    while (!there() && performance.now() - t < 240000);
+    await nap(1);
+    g.player.teleport(x, z, 0);
+    await nap(1);
   };
   return here.byhand.filter((o) => o.holy !== undefined).map((o) => [o.id, o.p]);
 });
