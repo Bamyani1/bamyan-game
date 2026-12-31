@@ -1,5 +1,5 @@
 /** Places somebody builds by hand in a city of tiles (city/<id>/byhand.ts): inside their outlines the map's own houses, walls, trees, poles and lamps are left out, near and far. Pure: workers use it too. */
-import { edgeOf, middleOf, N, PAD, STEP, TILE, type TileData, type ValleyJson } from './format';
+import { edgeOf, middleOf, N, PAD, sample, STEP, TILE, type TileData, type ValleyJson } from './format';
 import type { Light } from './light';
 import type { Sarai } from '../../city/types';
 export interface ByHand {
@@ -9,6 +9,7 @@ export interface ByHand {
   /** a mosque, a shrine or a grave behind this outline: nobody gets in, on foot or by car, and nothing in there comes to harm (city/holy.ts). A wall with shut gates must be drawn along it, so many metres inside the outline */ holy?: number;
   /** the foot of a flyover, or (over) what hangs above the ground: the pavements below it stay */ deck?: boolean;
   over?: boolean;
+  /** a way that has to be free: a house goes too when only its corner stands in it */ touch?: boolean;
   /** nothing is cleared but the fields that the map draws on this ground by mistake, and it is trodden earth: hardly any grass, fading out over so many metres outside */ wild?: number;
   /** on wild ground: a hill round x, z, then pairs of metres from there and the height; goes over into the ground of the map outside, over `soft` metres */ hill?: number[];
   /** on wild ground: a cut bank becomes one slope from edge to edge of the outline */ bank?: boolean;
@@ -18,6 +19,7 @@ export interface ByHand {
   soft?: number;
   /** its ground slopes: metres up for each metre to the east and to the south, `level` is the height at the first corner */ tilt?: [number, number];
   /** a road of the map that ends inside ends at the outline instead: it is paved by hand there */ gate?: boolean;
+  /** an island in a road, or a square of tar: laid by the road tools (tools/geo/city/roadmesh.py), only the map's houses and trees go here; free: nothing is laid */ lay?: 'green' | 'stone' | 'tar' | 'free';
   /** what grows on its ground instead of the map's fields: a KIND of world/plots.ts, 0 for bare earth; later places win */ grow?: number;
   /** so many metres outside the map's trees go too: its canopy map also saw the crowns of the trees that stand in here */ trees?: number;
   /** a wall of the open map that its list of walls lacks, x and z pairs; it ends at roads and outlines */ wall?: number[];
@@ -76,6 +78,20 @@ function share(L: ByHand[], p: number[]) {
 }
 /** A house goes when a sixth of it or more would stand in the hand-built place. */
 const MOST = 1 / 6;
+/** Does the house p stand in a place that has to be free? */
+const blocks = (L: ByHand[], p: number[]) =>
+  L.some((o) => {
+    if (!o.touch || Math.hypot(o.p[0] - p[0], o.p[1] - p[1]) > 80) return false;
+    const edge = (a: number[], b: number[]) => {
+      for (let q = 0, e = a.length - 2; q < a.length; e = q, q += 2) {
+        const n = Math.ceil(Math.hypot(a[q] - a[e], a[q + 1] - a[e + 1]) / 0.4);
+        for (let s = 0; s < n; s++) if (inside(b, a[e] + ((a[q] - a[e]) * s) / n, a[e + 1] + ((a[q + 1] - a[e + 1]) * s) / n)) return true;
+      }
+      return false;
+    };
+    return edge(o.p, p) || edge(p, o.p);
+  });
+const goes = (L: ByHand[], p: number[]) => share(L, p) >= MOST || blocks(L, p);
 /** The list of the city: walls end where an outline or a laid out garden begins. */
 export function clearList(v: ValleyJson) {
   const L = [...(v.byhand ?? []), ...(v.yards ?? []).filter((y) => y.lawn)];
@@ -159,6 +175,38 @@ function dig(d: TileData, p: number[], level: number) {
   for (let k = box[2]; k <= box[3]; k++)
     for (let i = box[0]; i <= box[1]; i++) if (inside(p, x0 + i * STEP, z0 + k * STEP)) d.h[k * N + i] = Math.min(d.h[k * N + i], level);
 }
+/** Half the width in which the bed of a covered stream is filled, as in tools/geo/city/roadform.py. */
+const BED = 7;
+/** A stream that runs under the ground today: its bed level with both banks. */
+function fill(d: TileData, p: number[]) {
+  const x0 = edgeOf(d.i) - PAD,
+    z0 = edgeOf(d.k) - PAD,
+    at = (v: number) => Math.min(N - 1, Math.max(0, v)),
+    near = new Map<number, number[]>();
+  for (let e = 0; e + 3 < p.length; e += 2) {
+    const [a, b, c, f] = p.slice(e, e + 4),
+      l = Math.hypot(c - a, f - b);
+    if (!l) continue;
+    const u = (c - a) / l,
+      v = (f - b) / l;
+    for (let k = at(Math.ceil((Math.min(b, f) - BED - z0) / STEP)); k <= at(Math.floor((Math.max(b, f) + BED - z0) / STEP)); k++)
+      for (let i = at(Math.ceil((Math.min(a, c) - BED - x0) / STEP)); i <= at(Math.floor((Math.max(a, c) + BED - x0) / STEP)); i++) {
+        const x = x0 + i * STEP - a,
+          z = z0 + k * STEP - b,
+          s = Math.min(l, Math.max(0, x * u + z * v)),
+          off = Math.hypot(x - u * s, z - v * s),
+          q = k * N + i;
+        if (off < BED && off < (near.get(q)?.[0] ?? BED)) near.set(q, [off, a + u * s, b + v * s, u, v, z * u - x * v]);
+      }
+  }
+  const h = d.h.slice(),
+    get = (x: number, z: number) => sample(h, x - x0, z - z0);
+  for (const [q, [, x, z, u, v, side]] of near) {
+    const t = 0.5 + Math.min(1, Math.max(-1, side / BED)) / 2;
+    /* no gravel, no reeds */ d.A[q * 4 + 2] = 0;
+    d.h[q] = get(x + v * BED, z - u * BED) * (1 - t) + get(x - v * BED, z + u * BED) * t;
+  }
+}
 /** Lawn (a KIND of plots.ts) or bare earth (0) instead of the map's fields; weeds keep off ground that counts as `built`. */
 function sow(d: TileData, p: number[], kind: number, built: boolean) {
   const x0 = edgeOf(d.i) - PAD,
@@ -226,7 +274,8 @@ function shapeWild(d: TileData, o: ByHand) {
     });
 }
 /** A tile as it was read. */
-export function clearTile(d: TileData, L: ByHand[] | undefined, wild?: ByHand[], digs?: ValleyJson['digs']) {
+export function clearTile(d: TileData, L: ByHand[] | undefined, wild?: ByHand[], digs?: ValleyJson['digs'], dry?: number[][]) {
+  for (const p of dry ?? []) fill(d, p);
   for (const o of wild ?? []) {
     sow(d, o.p, 0, false);
     shapeWild(d, o);
@@ -237,7 +286,7 @@ export function clearTile(d: TileData, L: ByHand[] | undefined, wild?: ByHand[],
     if (o.level !== undefined) even(d, o);
     if (o.grow !== undefined) sow(d, o.p, o.grow, !o.grow);
   }
-  const free = (b: TileData['own'][number]) => share(L, b.p) < MOST;
+  const free = (b: TileData['own'][number]) => !goes(L, b.p);
   d.own = d.own.filter(free);
   d.near = d.near.filter(free);
   for (const { homes } of L) d.own.push(...(homes ?? []).filter(({ p }) => Math.abs(p[0] - middleOf(d.i)) <= TILE / 2 && Math.abs(p[1] - middleOf(d.k)) <= TILE / 2));
@@ -259,7 +308,7 @@ export function clearLight(l: Light, L: ByHand[] | undefined) {
         at = (u: number, v: number) => [X + H[e] / 16 + u * C - v * S, Z + H[e + 1] / 16 + u * S + v * C],
         a = H[e + 2],
         b = H[e + 3];
-      if (share(L, [...at(-a, -b), ...at(a, -b), ...at(a, b), ...at(-a, b)]) < MOST) keep.push(e);
+      if (!goes(L, [...at(-a, -b), ...at(a, -b), ...at(a, b), ...at(-a, b)])) keep.push(e);
     }
     if (keep.length * 7 === H.length) continue;
     if (t.roofs) t.roofs = Int16Array.from(keep, (e) => t.roofs![e / 7]);

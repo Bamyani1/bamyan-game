@@ -2173,29 +2173,29 @@
  },
  "textures": {
   "green_grass": {
-   "col": "assets/textures/green_grass_col.webp",
-   "nor": "assets/textures/green_grass_nor.webp",
-   "arm": "assets/textures/green_grass_arm.webp",
+   "col": "assets/textures/green_grass_col.avif",
+   "nor": "assets/textures/green_grass_nor.avif",
+   "arm": "assets/textures/green_grass_arm.avif",
    "tile_m": 1.5
   },
   "ploughed_field": {
-   "col": "assets/textures/ploughed_field_col.webp",
-   "nor": "assets/textures/ploughed_field_nor.webp",
-   "arm": "assets/textures/ploughed_field_arm.webp",
+   "col": "assets/textures/ploughed_field_col.avif",
+   "nor": "assets/textures/ploughed_field_nor.avif",
+   "arm": "assets/textures/ploughed_field_arm.avif",
    "tile_m": 2,
    "note": "furrows run along V, 0.4 m apart"
   },
   "crop_field": {
-   "col": "assets/textures/crop_field_col.webp",
-   "nor": "assets/textures/crop_field_nor.webp",
-   "arm": "assets/textures/crop_field_arm.webp",
+   "col": "assets/textures/crop_field_col.avif",
+   "nor": "assets/textures/crop_field_nor.avif",
+   "arm": "assets/textures/crop_field_arm.avif",
    "tile_m": 2,
    "note": "planted rows along V, 0.4 m apart"
   },
   "river_pebbles": {
-   "col": "assets/textures/river_pebbles_col.webp",
-   "nor": "assets/textures/river_pebbles_nor.webp",
-   "arm": "assets/textures/river_pebbles_arm.webp",
+   "col": "assets/textures/river_pebbles_col.avif",
+   "nor": "assets/textures/river_pebbles_nor.avif",
+   "arm": "assets/textures/river_pebbles_arm.avif",
    "tile_m": 2.2
   },
   "brick": {
@@ -2217,23 +2217,23 @@
    "tile_m": 2.16
   },
   "painted_shutter": {
-   "col": "assets/textures/painted_shutter_col.webp",
-   "nor": "assets/textures/painted_shutter_nor.webp",
-   "arm": "assets/textures/painted_shutter_arm.webp",
+   "col": "assets/textures/painted_shutter_col.avif",
+   "nor": "assets/textures/painted_shutter_nor.avif",
+   "arm": "assets/textures/painted_shutter_arm.avif",
    "tile_m": 2,
    "note": "neutral paint: tint with material colour (blue, green...)"
   },
   "corrugated_metal": {
-   "col": "assets/textures/corrugated_metal_col.webp",
-   "nor": "assets/textures/corrugated_metal_nor.webp",
-   "arm": "assets/textures/corrugated_metal_arm.webp",
+   "col": "assets/textures/corrugated_metal_col.avif",
+   "nor": "assets/textures/corrugated_metal_nor.avif",
+   "arm": "assets/textures/corrugated_metal_arm.avif",
    "tile_m": 1.8,
    "note": "ridges run along V"
   },
   "wood_planks": {
-   "col": "assets/textures/wood_planks_col.webp",
-   "nor": "assets/textures/wood_planks_nor.webp",
-   "arm": "assets/textures/wood_planks_arm.webp",
+   "col": "assets/textures/wood_planks_col.avif",
+   "nor": "assets/textures/wood_planks_nor.avif",
+   "arm": "assets/textures/wood_planks_arm.avif",
    "tile_m": 2,
    "note": "planks run along V"
   },
@@ -2245,9 +2245,9 @@
    "note": "neutral: tint with material colour"
   },
   "roof_mud": {
-   "col": "assets/textures/roof_mud_col.webp",
-   "nor": "assets/textures/roof_mud_nor.webp",
-   "arm": "assets/textures/roof_mud_arm.webp",
+   "col": "assets/textures/roof_mud_col.avif",
+   "nor": "assets/textures/roof_mud_nor.avif",
+   "arm": "assets/textures/roof_mud_arm.avif",
    "tile_m": 3,
    "note": "flat mud roof"
   },
@@ -2259,62 +2259,62 @@
    "note": "tileable field without border; whole rugs are in props/"
   },
   "cliff_rock": {
-   "col": "assets/textures/cliff_rock_col.webp",
-   "nor": "assets/textures/cliff_rock_nor.webp",
-   "arm": "assets/textures/cliff_rock_arm.webp",
+   "col": "assets/textures/cliff_rock_col.avif",
+   "nor": "assets/textures/cliff_rock_nor.avif",
+   "arm": "assets/textures/cliff_rock_arm.avif",
    "tile_m": 1.8,
    "note": "scan is 1.8 m; on big cliffs use 6-10 m plus a second scale"
   },
   "cliff_rock_b": {
-   "col": "assets/textures/cliff_rock_b_col.webp",
-   "nor": "assets/textures/cliff_rock_b_nor.webp",
-   "arm": "assets/textures/cliff_rock_b_arm.webp",
+   "col": "assets/textures/cliff_rock_b_col.avif",
+   "nor": "assets/textures/cliff_rock_b_nor.avif",
+   "arm": "assets/textures/cliff_rock_b_arm.avif",
    "tile_m": 2.7,
    "note": "conglomerate"
   },
   "mudbrick": {
-   "col": "assets/textures/mudbrick_col.webp",
-   "nor": "assets/textures/mudbrick_nor.webp",
-   "arm": "assets/textures/mudbrick_arm.webp",
+   "col": "assets/textures/mudbrick_col.avif",
+   "nor": "assets/textures/mudbrick_nor.avif",
+   "arm": "assets/textures/mudbrick_arm.avif",
    "tile_m": 2,
    "note": "16 courses, 8 bricks per tile"
   },
   "mud_plaster": {
-   "col": "assets/textures/mud_plaster_col.webp",
-   "nor": "assets/textures/mud_plaster_nor.webp",
-   "arm": "assets/textures/mud_plaster_arm.webp",
+   "col": "assets/textures/mud_plaster_col.avif",
+   "nor": "assets/textures/mud_plaster_nor.avif",
+   "arm": "assets/textures/mud_plaster_arm.avif",
    "tile_m": 2,
    "note": "mud with chopped straw"
   },
   "dry_dirt": {
-   "col": "assets/textures/dry_dirt_col.webp",
-   "nor": "assets/textures/dry_dirt_nor.webp",
-   "arm": "assets/textures/dry_dirt_arm.webp",
+   "col": "assets/textures/dry_dirt_col.avif",
+   "nor": "assets/textures/dry_dirt_nor.avif",
+   "arm": "assets/textures/dry_dirt_arm.avif",
    "tile_m": 4
   },
   "gravel": {
-   "col": "assets/textures/gravel_col.webp",
-   "nor": "assets/textures/gravel_nor.webp",
-   "arm": "assets/textures/gravel_arm.webp",
+   "col": "assets/textures/gravel_col.avif",
+   "nor": "assets/textures/gravel_nor.avif",
+   "arm": "assets/textures/gravel_arm.avif",
    "tile_m": 2
   },
   "dirt_road": {
-   "col": "assets/textures/dirt_road_col.webp",
-   "nor": "assets/textures/dirt_road_nor.webp",
-   "arm": "assets/textures/dirt_road_arm.webp",
+   "col": "assets/textures/dirt_road_col.avif",
+   "nor": "assets/textures/dirt_road_nor.avif",
+   "arm": "assets/textures/dirt_road_arm.avif",
    "tile_m": 4,
    "note": "wheel tracks run along V, at U=0.30 and 0.70"
   },
   "cracked_asphalt": {
-   "col": "assets/textures/cracked_asphalt_col.webp",
-   "nor": "assets/textures/cracked_asphalt_nor.webp",
-   "arm": "assets/textures/cracked_asphalt_arm.webp",
+   "col": "assets/textures/cracked_asphalt_col.avif",
+   "nor": "assets/textures/cracked_asphalt_nor.avif",
+   "arm": "assets/textures/cracked_asphalt_arm.avif",
    "tile_m": 3
   },
   "dry_grass": {
-   "col": "assets/textures/dry_grass_col.webp",
-   "nor": "assets/textures/dry_grass_nor.webp",
-   "arm": "assets/textures/dry_grass_arm.webp",
+   "col": "assets/textures/dry_grass_col.avif",
+   "nor": "assets/textures/dry_grass_nor.avif",
+   "arm": "assets/textures/dry_grass_arm.avif",
    "tile_m": 2
   }
  },

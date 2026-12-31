@@ -165,10 +165,10 @@ function plate(w: number, h: number, wood: CanvasImageSource | null, head = fals
 export async function arena(g: Game, boards: number) {
   const A = g.assets,
     [map, normalMap, arm, planks] = await Promise.all([
-      A.texture('textures/mudbrick_col.webp', true),
-      A.texture('textures/mudbrick_nor.webp'),
-      A.texture('textures/mudbrick_arm.webp'),
-      A.texture('textures/wood_planks_col.webp', true),
+      A.texture('textures/mudbrick_col.avif', true),
+      A.texture('textures/mudbrick_nor.avif'),
+      A.texture('textures/mudbrick_arm.avif'),
+      A.texture('textures/wood_planks_col.avif', true),
     ]);
   const mud = new THREE.MeshStandardMaterial({ map, normalMap, roughnessMap: arm, roughness: 1, metalness: 0, color: 0xddd8cc }),
     root = new THREE.Group(),

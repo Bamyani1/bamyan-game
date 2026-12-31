@@ -89,7 +89,7 @@ try {
       },
       [x, z, up, H],
     );
-    const on = new Set([...Object.keys(r.beds), ...Object.entries(r.city).filter(([k, v]) => k.startsWith('k_') && v > 0.04).map(([k]) => k), ...r.city.loops, ...r.loops, ...Object.keys(r.shots)]);
+    const on = new Set([...Object.keys(r.beds), ...Object.entries(r.city).filter(([k, v]) => k.startsWith('k_') && v > 0.04).map(([k]) => k), ...r.city.loops.map((l) => l.split('@')[0]), ...r.loops, ...Object.keys(r.shots)]);
     for (const s of must.split(' ').filter(Boolean)) if (!on.has(s)) bad.push(`${name}: no ${s}`);
     for (const s of on) if (HOME.test(s) || not.split(' ').includes(s)) bad.push(`${name}: ${s}`);
     if (r.state !== 'running') bad.push(`${name}: the sound is ${r.state}`);
