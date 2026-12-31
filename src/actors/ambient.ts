@@ -627,6 +627,9 @@ export class Ambient {
   /** The player has just come here by a jump: people may appear in view. */ get fresh() {
     return this.fill > 0;
   }
+  /** The same, and just after the shops of a tile came. */ get arriving() {
+    return this.fresh || this.open > 0;
+  }
   private full = 3;
   private plan: Slot[] | null = null;
   /** Places on both sides of the main road, by distance from the player: the first 60 m of the view, then the rest. */

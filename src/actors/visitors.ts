@@ -9,8 +9,8 @@ import { give } from './loads';
 
 /** most of them in the lanes while the hero is inside, while he is before the door, and along the road */
 const INSIDE = 34,
-  BEFORE = 16,
-  ROAD = 22,
+  BEFORE = 10,
+  ROAD = 34,
   NEAR = 52,
   /** where he stands before a stall */ OFF = 0.62;
 const MEN: NpcModel[] = ['man_a', 'man_b', 'man_c', 'elder_man'],
@@ -111,7 +111,7 @@ export class Visitors {
   }
   update(dt: number, want: number, free: boolean) {
     if ((this.t -= dt) > 0) return;
-    this.t = this.amb.fresh ? 0.1 : 0.4;
+    this.t = this.amb.arriving ? 0.1 : 0.4;
     this.map();
     const A = this.amb,
       P = this.g.player.position,
@@ -150,10 +150,9 @@ export class Visitors {
         this.sellers.delete(q);
         if (A.souls.includes(s) && s.job === 'stand') A.folk.stroll(s);
       }
-    for (let i = 0, c = A.fresh ? 12 : 2; i < c && A.souls.length < want; i++) {
-      if (lane > 0 && (road <= 0 || R() < 0.5)) this.enter(P, open(stalls));
-      else if (road > 0) this.come(P, pick(spots));
-    }
+    const ready = open(stalls);
+    for (let i = 0, c = A.arriving ? 14 : 2; i < 40 && c > 0 && this.room > 0 && A.souls.length < want; i++)
+      if (lane > 0 && (road <= 0 || R() < 0.4) ? this.enter(P, ready) : road > 0 && this.come(P, pick(spots))) c--;
     for (const [s, k] of [...this.list])
       if (k === 'lane' && s.job === 'walk' && !s.steps && !s.p.down && !s.p.fleeing) {
         const next = R() < 0.8 ? this.trip(s.p.position.x, s.p.position.z, open(stalls)) : [];
@@ -162,7 +161,7 @@ export class Visitors {
       } else if (k === 'road' && s.job === 'walk' && !s.steps && !s.dest && !s.goal && s.p.camD < 80 && R() < 0.03) this.stop(s, open(street), open(stalls));
   }
   private sees(x: number, y: number, z: number) {
-    return !this.amb.fresh && !this.amb.unseen(x, y, z);
+    return !this.amb.arriving && !this.amb.unseen(x, y, z);
   }
   private crowded(x: number, z: number, r = 1.1) {
     return this.amb.souls.some((s) => Math.hypot(s.p.position.x - x, s.p.position.z - z) < r);
@@ -193,11 +192,11 @@ export class Visitors {
   private enter(P: THREE.Vector3, L: Front[]) {
     const l = pick(this.lanes),
       A = this.amb;
-    if (!l || !L.length) return;
+    if (!l || !L.length) return false;
     const m = 0.75,
       [x, z] = world(l, l.u0 + m + R() * (l.u1 - l.u0 - 2 * m), l.v0 + m + R() * (l.v1 - l.v0 - 2 * m)),
       d = Math.hypot(x - P.x, z - P.z);
-    if (d < 4 || d > NEAR || this.crowded(x, z) || this.sees(x, l.y, z) || A.solid(x, z)) return;
+    if (d < 4 || d > NEAR || this.crowded(x, z) || this.sees(x, l.y, z) || A.solid(x, z)) return false;
     const trip = this.trip(x, z, L),
       two = R() < 0.4 ? 2 : 1,
       m1 = this.who();
@@ -208,6 +207,7 @@ export class Visitors {
       this.list.set(s, 'lane');
       this.go(s, trip, i);
     }
+    return true;
   }
   /** The stalls he wants to see, one after another. */
   private trip(x: number, z: number, L: Front[]) {
@@ -298,11 +298,12 @@ export class Visitors {
       x = p[k] + dx * u - (dz / l) * off,
       z = p[k + 2] + dz * u + (dx / l) * off,
       d = Math.hypot(x - P.x, z - P.z);
-    if (!off || d < 5 || d > NEAR + 8 || this.crowded(x, z) || this.sees(x, w.heightAt(x, z), z) || A.busyAt(x, z, 0.35)) return;
+    if (!off || d < 5 || d > NEAR + 8 || this.crowded(x, z) || this.sees(x, w.heightAt(x, z), z) || A.busyAt(x, z, 0.35)) return false;
     const dir = R() < 0.5 ? 1 : -1,
       s = A.add('walk', this.who(), x, z, Math.atan2(dx, dz) + (dir < 0 ? Math.PI : 0), { road: i, k, dir, off, t: 200 });
     this.load(s);
     this.list.set(s, 'road');
+    return true;
   }
   /** On his way he stops at a shop, or goes into the roofed market. */
   private stop(s: Soul, street: Front[], stalls: Front[]) {

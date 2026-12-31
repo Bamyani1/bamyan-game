@@ -165,6 +165,7 @@ export class ParkedRows {
         w = n.road.w / 2 + SPECS[kind].size[0] / 2 + 0.25,
         x = p[o] - (dz / l) * side * w,
         z = p[o + 2] + (dx / l) * side * w;
+      /* no car gets into a bazaar road (City.bazaars) */ if (n.road.cls === 'pedestrian' && kind !== 'motorbike') continue;
       if (inside(x, z, SPECS[kind].size[2] / 2)) continue;
       const s = this.put(x, z, Math.atan2(dx, dz) + turn + (v - 0.5) * 0.12, kind, 0.4);
       if (s) s.tile = key;
