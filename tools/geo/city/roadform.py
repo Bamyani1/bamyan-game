@@ -49,7 +49,7 @@ class City:
         keep = CITIES / f"{name}_graph.json.gz"; J = self.J
         if J.get("form"):
             now = J["roads"]; J |= json.loads(gzip.decompress(keep.read_bytes()))
-            for r, q in zip(J["roads"], now): r |= {k: q[k] for k in ("name", "en") if k in q}         # names may have been put right since; pieces cut off come after all others
+            for r, q in zip(J["roads"], now): [r.pop(k, None) for k in ("name", "en")]; r |= {k: q[k] for k in ("name", "en") if k in q}         # names may have been put right since; pieces cut off come after all others
         else: keep.write_bytes(gzip.compress(json.dumps({k: J[k] for k in ("nodes", "roads", "bridges")}, ensure_ascii=False, separators=(",", ":")).encode(), 9, mtime=0))
         self.T = Tiles(D, name); W = json.loads(gzip.decompress((CITIES / f"{name}_ways.json.gz").read_bytes())); self.ways = {int(k): (c, r, self.xz(p)) for k, (c, r, p) in W["ways"].items()}
         self.areas = [(k, Polygon(self.xz(o), [self.xz(i) for i in inner])) for k, o, inner in W["areas"]]; self.points = [(k, *self.xz([a, b])[0]) for k, a, b in W["points"]]
