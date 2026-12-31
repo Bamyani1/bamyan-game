@@ -19,7 +19,7 @@ try {
     Object.assign(__L, { noleaves: __L.hide((o) => leaf(o)), nofar: __L.hide((o) => /^far_(poplar|round|group)/.test(o.name)), nogarden: __L.hide((o) => { for (let q = o; q; q = q.parent) if (/^(pines|shrubs)$/.test(q.name)) return true; return false; }) });
     __L.nonear = __L.hide((o) => { for (let q = o; q; q = q.parent) if (q.name === 'trees') return !/^far_/.test(o.name); return false; });
     const gl = e.renderer.getContext(), px = new Uint8Array(4), end = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
-    __L.time = (k = 6) => { end(); const a = performance.now(); for (let i = 0; i < k; i++) e.render(0); end(); return (performance.now() - a) / k; };
+    __L.time = (k = 8) => { end(); const a = performance.now(); for (let i = 0; i < k; i++) e.render(0); end(); return (performance.now() - a) / k; };
   });
   const go = async (n, turn = +(n.split('@')[1] ?? 0)) => { const [t, x, y, z, a] = SPOTS[n.split('@')[0]], r = ((a + turn) * Math.PI) / 180; await p.evaluate(([t, x, y, z, r]) => { const g = __game, W = g.world; g.paused = false; g.sky.set(t); g.sky.frozen = true; const X = x + Math.sin(r) * 60, Z = z + Math.cos(r) * 60; __cam.splice(0, 6, x, y, z, X, W.heightAt(x, z) + y - W.heightAt(X, Z), Z); g.player.teleport(x - Math.sin(r) * 4, z - Math.cos(r) * 4); }, [t, x, y, z, r]); await p.waitForTimeout(time ? 4000 : 6000); await p.waitForFunction(() => !window.__valley?.busy, null, { timeout: 120000, polling: 300 }).catch(() => bad.add(n + ' not finished')); await p.waitForTimeout(time ? 2500 : 4000); };
   const shot = (f) => p.screenshot({ path: path.join(out, f), ...(f.endsWith('.jpg') && { type: 'jpeg', quality: 85 }), timeout: 120000 }), res = {};
