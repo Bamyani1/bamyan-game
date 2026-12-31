@@ -58,6 +58,7 @@ export const head = (m: Run, g: Goal, way: { x: number; z: number }[], label: Pa
     g,
     way.map((p) => [p.x, p.z]),
   );
+  m.nearBy(way.map((p) => [p.x, p.z]), label);
   m.mark('goal', on(m, way.at(-1)!), 'objective', label, true);
   leads(m, way);
   if (!calls) return;

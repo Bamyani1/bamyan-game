@@ -82,6 +82,7 @@ async function crew(m: Run, post: Post, third: boolean) {
   let was = '';
   const far = () => Math.hypot(m.g.player.position.x - post.h.gun[0], m.g.player.position.z - post.h.gun[1]) > 26;
   m.mark('goal', () => V(m.g, post.h.gun, 1.6), 'place', LABEL.gun);
+  m.near('men', () => post.left);
   await m.until(() => {
     const n = post.left,
       key = `${n}${post.alert}${far()}`;
@@ -339,6 +340,7 @@ function manned(m: Run) {
 async function wave(m: Run, goal: (n: number) => readonly [readonly [string, string?], readonly [string, string?]], left: () => number) {
   let was = -1;
   share(m);
+  m.near('foes', left);
   m.stay(() => V(m.g, HILLS.yurt.gun), 34, [...GOAL.back[0]], { secs: 25, why: LOST.gun[0], tip: LOST.gun[1] });
   await m.until(() => {
     const n = left();

@@ -64,6 +64,7 @@ m.fail(why, tip);   m.tip = tip;   m.tries;   m.did();
 - **Buttons** stand in braces in both languages: `{E}`, `{Click}`, `{RightClick}`, `{Mouse}`, `{W}{A}{S}{D}`, `{1}`. A controller shows its own. `teach` shows one at a time in the middle, until `done`, or until one of its keys was used.
 - **Time**: the title hides the goal while it stands (`g.ui.titled`). No danger and no clock begins before it has gone, also when he comes back to a checkpoint from a saved game.
 - **Losing**: `tip` says what to do next time. `m.tip` is the advice for dying in this step. `m.tries` counts the losses at this checkpoint.
+- **How near he was**: the card after a loss has one bar: where he lost, his best try since the checkpoint, the goal. `m.near('men', () => S.left)` says what decides a part of a step and how much of it is still to do (units in `src/game/near.ts`; third the name of the bar's end, fourth the whole). `m.nearTo(place, name)` and `m.nearBy(points, name)` count metres; `reach` and `use` do it by themselves. Only true numbers: men who are still to come count as left, and where nothing can be counted there is no bar. `node tools/qa/near.mjs s08_dust` shows what it says at every checkpoint.
 - **See it as a newcomer**: `BLIND=1 node tools/qa/guide.mjs s08_dust --act idle` (also `away`, `fail`, `--pad xbox`) writes down every word on the screen, second by second.
 
 ## Sounds

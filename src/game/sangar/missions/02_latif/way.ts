@@ -28,6 +28,7 @@ async function road(m: Run, x = 1e9, signs = false) {
   /* the goal itself says where the post is */ purpose(m, PURPOSE);
   m.goal(REACH[0], signs ? ARM : REACH[1], { way: false, nudge: STUCK.post });
   m.mark('goal', p, 'objective', DO.post, 'small');
+  m.nearTo(p, DO.post);
   const calm = () => P.state === 'foot' && !n.squad.angry;
   m.teach('dark', TEACH.dark, { when: () => calm() && P.position.x > 130 && P.position.x < 180 });
   m.teach('stone', TEACH.stone, { when: () => calm() && P.crouching && flat(P.position, DARK[1]) < 5 });

@@ -1,9 +1,10 @@
 /** The road signs on the drawn map: to the bus station and to the ski hill, and back to Bamyan from the places the minivans go to. They stand where a minivan waits. When that spot is outside the picture, it stays at its edge and points there. */
 import type { World } from '../world/world';
-import { AMIR, home, NEARBY } from '../world/amir/rides';
+import { AMIR, home, KABUL, NEARBY } from '../world/amir/rides';
 import { busStop, lakeStop } from '../world/amir/stops';
 import { badge } from './mapdraw';
 import { TESTERS } from '../core/testers';
+import { here } from '../city';
 import { PLACES, type Place } from './places';
 const INK = '#f2efe2',
   BLUE = '#1b4f9b';
@@ -14,7 +15,7 @@ export const HOW: [string, string] = [
 ];
 /** The same for the bus station. */
 export const LIST =
-  'The minivans go to eight places. Stop at the big board and pick one: ride along on foot, or drive there in your own car. Finish your mission or job first.';
+  'The minivans go to nine places. Stop at the big board and pick one: ride along on foot, or drive there in your own car. Finish your mission or job first.';
 let made: { station: Place; lakes: Place; home: Place[] } | null = null;
 /** The signs of the land the player is in: the bus station and the ski hill, and the minivan home where that is nearer than the station. */
 export function tripSigns(w: World, me: { x: number; z: number }): Place[] {
@@ -22,7 +23,6 @@ export function tripSigns(w: World, me: { x: number; z: number }): Place[] {
     away = (p: Place): Place => ({ ...p, km: far(p) > 950 ? Math.round(far(p) / 1000) : Math.max(0.1, Math.round(far(p) / 100) / 10) }),
     hill = w.valley?.runs?.length && !w.atLakes && PLACES.find((p) => p.k === 'ski'),
     ski = hill ? [away(hill)] : [];
-  if (!w.amir || TESTERS) return ski;
   const put = (id: string, en: string, fa: string, v: { x: number; z: number }, km: number): Place => ({
     id,
     en,
@@ -34,6 +34,8 @@ export function tripSigns(w: World, me: { x: number; z: number }): Place[] {
     r: 0,
     km,
   });
+  if (here.id === 'kabul') return [put('trip', ...home(KABUL), KABUL.stop(w).van, KABUL.km)];
+  if (!w.amir || TESTERS) return ski;
   made ??= {
     station: put('station', 'Bus station', 'ترمینل', busStop(w).van, 0),
     lakes: put('trip', ...home(AMIR), lakeStop(w).van, AMIR.km),

@@ -168,6 +168,7 @@ export class Watch {
       g = m.g;
     if (!this.angry) return;
     m.goal(...GOAL.fight, { left: () => this.alive.length, way: false });
+    m.near('men', () => (this.angry ? this.alive.length : 0));
     m.teach('punch7', TEACH.punch, { when: () => this.angry });
     const off = () => g.ui.unmark('goal');
     off();

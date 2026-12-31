@@ -1,6 +1,7 @@
 import type { Game, V3 } from '../core/types';
 import { next } from '../core/next';
 import { bark } from '../ui/bark';
+import { SPOKEN } from './calls_spoken';
 import { minds } from './mind';
 import type { Soldier } from './types';
 /** What the enemies shout and when: the only gate for their voices. The mind says what a man does (`combat:shout`), here he gets words for it; `combat:call` hands them to the sound. */
@@ -14,7 +15,9 @@ interface Call {
   /** needs others who hear it */ all?: true;
   /** only with a car near by */ car?: true;
   /** what another one answers */ back?: [Voice, string];
+  /** these words have a recording of their own */ sound?: string;
 }
+/** Some have been spoken (calls_spoken.ts). The others get the recording of their kind (tools/audio/warn.py); where that one says words, the text begins with the same ones. */
 const CALLS: Record<string, Call[]> = {
   who: [
     { v: 'Y', text: "Who's there?" },
@@ -23,9 +26,9 @@ const CALLS: Record<string, Call[]> = {
   ],
   seen: [
     { v: 'Y', text: 'There! By the [name]!' },
-    { v: 'D', text: "That's him! Shoot!", gun: true },
+    { v: 'D', text: "Hey! That's him!" },
     { v: 'S', text: 'There! Spread out!', all: true },
-    { v: 'Y', text: 'I see him! Down!', gun: true },
+    { v: 'Y', text: 'Hey! I see him!' },
   ],
   lost_him: [
     { v: 'Y', text: 'Where did he go?' },
@@ -33,17 +36,16 @@ const CALLS: Record<string, Call[]> = {
     { v: 'S', text: 'Lost him. Eyes open!' },
   ],
   loading: [
-    { v: 'Y', text: 'Loading!' },
-    { v: 'D', text: 'Empty! Cover me!', all: true },
-    { v: 'S', text: 'New magazine! Wait!' },
+    { v: 'Y', text: 'Reloading!' },
+    { v: 'D', text: 'Reloading! Cover me!', all: true },
+    { v: 'S', text: 'Changing mag! Wait!', sound: 'warn_mag' },
   ],
   grenade: [
-    { v: 'S', text: 'Grenade! Heads down!' },
-    { v: 'D', text: 'This moves him. Throwing!' },
+    { v: 'S', text: 'Fire in the hole!' },
   ],
   run: [
-    { v: 'Y', text: 'Grenade! Get away!' },
-    { v: 'S', text: 'Out! Out of there!' },
+    { v: 'Y', text: 'Take cover! Grenade!' },
+    { v: 'S', text: 'Take cover! Get out!' },
   ],
   down: [
     { v: 'Y', text: "He's down! He's down!", led: false },
@@ -60,12 +62,22 @@ const CALLS: Record<string, Call[]> = {
     { v: 'D', text: 'His right, the [name]!', side: 1 },
   ],
   cover_me: [
-    { v: 'D', text: "Go! I've got him.", gun: true },
-    { v: 'S', text: "Go, go! We're shooting.", gun: true },
+    { v: 'D', text: 'Hit him! Go!', gun: true },
+    { v: 'S', text: 'Hit him! Keep shooting!', gun: true },
+  ],
+  near: [
+    { v: 'Y', text: 'Covering fire!', gun: true },
+    { v: 'S', text: "Covering fire! I'm moving!", gun: true },
+  ],
+  close: [
+    { v: 'Y', text: "I'm going in!" },
+    { v: 'D', text: 'Now I get him!' },
+    { v: 'S', text: "He's mine! Watch me!", all: true },
   ],
   hold: [
+    { v: 'S', text: 'Hold up! Stay there!', all: true },
     { v: 'S', text: 'Stay where you are!', all: true },
-    { v: 'S', text: 'Nobody leaves this [name]!', all: true },
+    { v: 'S', text: 'Nobody leaves this truck!', all: true, car: true },
     { v: 'D', text: 'Wait. Let him come.', all: true },
   ],
   back: [
@@ -73,7 +85,7 @@ const CALLS: Record<string, Call[]> = {
     { v: 'D', text: "We're too few! Back!", all: true },
     { v: 'Y', text: 'Leave it! Run!' },
   ],
-  help: [{ v: 'S', text: 'Somebody ring the Commander!', back: ['Y', 'You ring him!'] }],
+  help: [{ v: 'S', text: "We're cut off! Ring the Commander!", back: ['Y', 'You ring him!'] }],
   search: [
     { v: 'D', text: 'Look under the truck.', car: true, back: ['Y', 'You look under the truck.'] },
     { v: 'D', text: 'My boots are wet, and he sits somewhere dry.' },
@@ -92,8 +104,8 @@ const CALLS: Record<string, Call[]> = {
     { v: 'S', text: 'The wolf! Get it off him!', all: true },
   ],
   give_up: [
-    { v: 'Y', text: "Don't shoot! I'm done!" },
-    { v: 'D', text: "Enough. I'm going home." },
+    { v: 'Y', text: "No! No! I'm done!" },
+    { v: 'D', text: "No! I'm going home!" },
   ],
 };
 const FAR = 45,
@@ -106,8 +118,10 @@ const FAR = 45,
   BY = 12,
   /** rad off the middle of the picture from which on there is a left and a right */ SIDE = 0.25,
   CAR = 12;
-const URGENT = ['grenade', 'flank', 'run', 'wolf'],
-  HOT = ['seen', 'wolf', 'flank', 'grenade', 'run', 'help'],
+/** What can hurt him next: these are heard always, also when there is no room for the words. */
+export const ATTACK = ['grenade', 'flank', 'near', 'close'];
+const URGENT = [...ATTACK, 'run', 'wolf'],
+  HOT = [...ATTACK, 'seen', 'wolf', 'run', 'help'],
   LONGER = ['search', 'help', 'clear'];
 interface Named {
   at: [number, number];
@@ -128,6 +142,7 @@ export function sideOf(from: V3, yaw: number, to: V3): -1 | 0 | 1 {
   return a > SIDE ? -1 : a < -SIDE ? 1 : 0;
 }
 class Voices {
+  private fetched = false;
   private lastT = -99;
   private spoke = new Map<string, number>();
   /** which words were called in this fight, and when */ private used = new Map<string, number>();
@@ -166,16 +181,21 @@ class Voices {
     const g = this.g,
       P = g.player,
       t = g.time,
-      l = by.position.distanceTo(P.position),
-      answer = cry === 'cover_me';
+      l = by.position.distanceTo(P.position);
     if (t < this.lastT) this.reset();
     if (by.side !== 'them' || !by.alive || l > FAR) return;
-    /* the same cry also means "cover me, I go": only as an answer has it words */ if (answer && (t - this.flankT > 2 || by.id === this.flanker)) return;
-    if (t - this.lastT < (answer || URGENT.includes(cry) ? SOON : GAP) || t - (this.spoke.get(by.id) ?? -99) < SAME) return;
-    if (cry === 'search' && (this.seen || l > QUIET || t - this.talkT < TALK)) return;
-    if (cry === 'clear' && (P.state === 'dead' || P.health <= 0)) return;
+    if (!this.speech(by, cry, t, l, to) && ATTACK.includes(cry)) g.emit('combat:call', { by, cry, text: '', hot: true });
+  }
+  /** Whether he got words. */
+  private speech(by: Soldier, cry: string, t: number, l: number, to?: V3): boolean {
+    const P = this.g.player,
+      answer = cry === 'cover_me';
+    /* the same cry also means "cover me, I go": only as an answer has it words */ if (answer && (t - this.flankT > 2 || by.id === this.flanker)) return false;
+    if (t - this.lastT < (answer || URGENT.includes(cry) ? SOON : GAP) || t - (this.spoke.get(by.id) ?? -99) < SAME) return false;
+    if (cry === 'search' && (this.seen || l > QUIET || t - this.talkT < TALK)) return false;
+    if (cry === 'clear' && (P.state === 'dead' || P.health <= 0)) return false;
     const c = this.choose(by, cry, to);
-    if (!c || !this.speak(by, cry, c.text)) return;
+    if (!c || !this.speak(by, cry, c.text, c.call.sound)) return false;
     this.used.set(c.call.text, t);
     if (cry === 'search') this.talkT = t;
     if (cry === 'flank') {
@@ -185,6 +205,7 @@ class Voices {
     const b = c.call.back,
       o = b && this.other(by, b[0]);
     if (b && o) this.due.push({ t: t + ANSWER, by: o, cry, text: b[1] });
+    return true;
   }
   private choose(by: Soldier, cry: string, to?: V3) {
     const g = this.g,
@@ -219,22 +240,35 @@ class Voices {
       from = own.length ? own : some;
     return from[Math.floor(Math.random() * from.length)] ?? null;
   }
-  private speak(by: Soldier, cry: string, text: string) {
+  private speak(by: Soldier, cry: string, text: string, sound?: string) {
     const g = this.g;
     if (!bark(g, by.person, text)) return false;
     this.lastT = g.time;
     this.spoke.set(by.id, g.time);
     if (this.spoke.size > 80) this.spoke.clear();
-    g.emit('combat:call', { by, cry, text, hot: HOT.includes(cry) });
+    g.emit('combat:call', { by, cry, text, hot: HOT.includes(cry), sound });
     return true;
+  }
+  /** The spoken calls: the fight is there before the sound is. */
+  private fetch() {
+    const g = this.g;
+    if (this.fetched || !g.audio?.voices) return;
+    this.fetched = true;
+    void g.audio.voices.add('calls', {
+      base: g.assets.base + 'audio/voice/s01/',
+      lines: SPOKEN.map(([t, file, way]) => ['*', t, file, way]),
+      from: () => null,
+      lazy: true,
+    });
   }
   /** The second man of a talk. */
   private answer() {
+    this.fetch();
     const t = this.g.time;
     if (!this.due.length) return;
     this.due = this.due.filter((d) => {
       if (t < d.t) return t > d.t - ANSWER - 1;
-      if (d.by.alive && (d.cry !== 'search' || !this.seen) && d.by.position.distanceTo(this.g.player.position) < FAR) this.speak(d.by, d.cry, d.text);
+      if (d.by.alive && (d.cry !== 'search' || !this.seen) && d.by.position.distanceTo(this.g.player.position) < FAR) this.speak(d.by, d.cry, d.text, 'call');
       return false;
     });
   }

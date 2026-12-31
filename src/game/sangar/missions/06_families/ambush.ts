@@ -118,6 +118,9 @@ export class Ambush {
   left(i: number) {
     return this.groups[i].alive.length;
   }
+  all(i: number) {
+    return this.groups[i].men.length;
+  }
   get rest() {
     return this.groups.reduce((n, s) => n + s.alive.length, 0);
   }

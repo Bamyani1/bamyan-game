@@ -1,6 +1,6 @@
 /** Shared contract. Every system talks to the others only through `Game` and these interfaces. */
 import type { Beside } from './beside';
-import type { Fact, Pair } from './read';
+import type { Close, Fact, Pair } from './read';
 import type * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { Engine } from './engine';
@@ -265,7 +265,7 @@ export interface UiApi {
     title: string,
     sub: Pair,
     kind: 'pass' | 'fail',
-    o?: { facts?: Fact[]; /** what to do better */ tip?: Pair; key?: Pair; secs?: number },
+    o?: { facts?: Fact[]; /** what to do better */ tip?: Pair; /** how near he was */ close?: Close; key?: Pair; secs?: number },
   ): Promise<boolean>;
   mark(m: MarkerOpts): void;
   unmark(id: string): void;
@@ -316,6 +316,7 @@ export interface MissionsApi {
     to: import('../city/types').CityId,
     at?: import('../city/types').Spot | null,
   ): void;
+  /** the road to another city, with its scenes */ readonly journey?: { readonly busy: boolean; leave(to: import('../city/types').CityId): Promise<void> };
   readonly sherds: number;
   readonly money: number;
 }

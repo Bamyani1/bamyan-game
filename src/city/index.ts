@@ -1,4 +1,5 @@
 /** Which city this page shows: one build holds all, one page load shows one (docs/ARCHITECTURE.md, Cities). */
+import type { Look } from '../vehicles/specs';
 import type { City, CityId, Level, Spot } from './types';
 import { loadLife } from './life';
 export type { City, CityId, Level, Spot } from './types';
@@ -22,6 +23,19 @@ export interface Trip {
   from: CityId;
   at: Spot | null;
   hour: number;
+  /** by the road, with a scene (game/journey): his own car, null in the minivan */ by?: By | null;
+  /** what he played there */ mode?: Mode;
+}
+export type Mode = 'story' | 'free' | 'tale';
+export interface By {
+  look: Look;
+  color: number;
+  hp: number;
+  fuel: number;
+  dust: number;
+  mud: number;
+  dents?: number[][];
+  /** its id in the save, if it is his */ own?: string;
 }
 const note = (): Trip | null => {
   try {
@@ -104,9 +118,9 @@ export function level(x: number, z: number): Level {
   return main && close(main, x, z, FACE) ? 'road' : 'quiet';
 }
 /** Leaves for another city by loading the page again. Save first. */
-export function travel(to: CityId, hour: number, at: Spot | null = null) {
+export function travel(to: CityId, hour: number, at: Spot | null = null, more: Pick<Trip, 'by' | 'mode'> = {}) {
   try {
-    sessionStorage.setItem(TRIP, JSON.stringify({ city: to, from: here.id, at, hour } satisfies Trip));
+    sessionStorage.setItem(TRIP, JSON.stringify({ city: to, from: here.id, at, hour, ...more } satisfies Trip));
   } catch {
     /* no room: he arrives at the city's own spot, through the title */
   }
