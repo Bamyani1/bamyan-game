@@ -16,6 +16,7 @@ export interface ByHand {
   /** a road of the map that ends inside ends at the outline instead: it is paved by hand there */ gate?: boolean;
   /** what grows on its ground instead of the map's fields: a KIND of world/plots.ts, 0 for bare earth; later places win */ grow?: number;
   /** so many metres outside the map's trees go too: its canopy map also saw the crowns of the trees that stand in here */ trees?: number;
+  /** a wall of the open map that its list of walls lacks, x and z pairs; it ends at roads and outlines */ wall?: number[];
   /** vehicles left there: x, z, heading, kind */ cars?: [number, number, number, string][];
 }
 export const inside = (p: number[], x: number, z: number) => {
@@ -86,6 +87,7 @@ export function clearList(v: ValleyJson) {
         }
         if (cut) v.nodes[start ? r.a : r.b] = r.p.slice(end(), end() + 3) as (typeof v.nodes)[number];
       }
+  for (const { wall } of v.byhand ?? []) if (wall) v.walls.push({ k: 'wall', h: 2.4, p: wall });
   v.walls = v.walls.flatMap((w) => {
     const out: typeof v.walls = [];
     let run: number[] = [],
