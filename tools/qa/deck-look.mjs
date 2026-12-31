@@ -1,6 +1,6 @@
 // Whole screens as a player sees them, on and under every road above a road, then the map: node tools/qa/deck-look.mjs out [city] [hour] [x,z of a plain street to compare with] [decks=1,2] [x,y,z,x,y,z a view from there to there]. For a free Mac: npm run cloud -- --mac <branch> "deck-look.mjs out kabul 10"
 import { launch } from './browser.mjs';
-const [, , out, city = 'kabul', hour = '10', ...more] = process.argv, plain = more.find((q) => q.split(',').length === 2), views = more.filter((q) => q.split(',').length === 6), some = more.find((q) => q.startsWith('decks='))?.slice(6).split(',').map(Number), b = await launch();
+const [, , out, city = 'kabul', hour = '10', ...more] = process.argv, plain = more.find((q) => !q.includes('=') && q.split(',').length === 2), views = more.filter((q) => q.split(',').length === 6), some = more.find((q) => q.startsWith('decks='))?.slice(6).split(',').map(Number), b = await launch();
 try {
   const p = await b.newPage({ viewport: { width: 1600, height: 900 } }), bad = new Set(); p.on('pageerror', (e) => bad.add(e.message)); p.on('console', (m) => m.type() === 'error' && bad.add(m.text().slice(0, 200)));
   await p.goto(`${process.env.URL_BASE ?? 'http://localhost:5199'}/?qa&city=${city}&mission=free&fulltraffic&t=${hour}`); await p.waitForFunction('window.__ready', null, { timeout: 280000 });
