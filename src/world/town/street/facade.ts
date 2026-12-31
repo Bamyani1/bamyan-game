@@ -85,6 +85,7 @@ export function lookOf(H: House): Look {
     glazed: block ? 0.5 : flats ? 0.12 : 0.22,
     led: panel && r() < 0.6 ? pick(r, LEDS) : null,
   };
+  if (H.pale) Object.assign(k, { wall: panel ? wall : L.PLASTER, side: L.PLASTER, tint: base, sideTint: base, second: k.trim });
   looks.set(H, k);
   return k;
 }

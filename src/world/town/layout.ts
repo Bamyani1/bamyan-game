@@ -92,6 +92,7 @@ export interface House {
   /** kind of house in a city of tiles */ t?: string;
   /** its rooms lie under domes, see yards/dome.ts */ dome?: boolean;
   /** colour of its roof as seen from above, five bits each of red, green and blue */ roof?: number;
+  /** pale render all round, see City.pale */ pale?: boolean;
   /** shops in its ground floor, see street/arcade.ts */ shops?: import('./street/arcade').Arcade[];
   /** a roofed market one can walk through, in its ground floor */ sarai?: import('./street/sarai_plan').Inside;
   /** boards on its upper floors and over its door */ boards?: import('./street/upstairs').Sign[];
@@ -1653,6 +1654,7 @@ export class Town {
         open: b.open,
         roof: b.r,
         dome: (!!b.dome && bk === 'mud') || undefined,
+        pale: here?.pale?.some((o) => inPoly(R.x + this.ox, R.z + this.oz, o)) || undefined,
       };
       const i = this.houses.push(H) - 1;
       this.hr.push(R);

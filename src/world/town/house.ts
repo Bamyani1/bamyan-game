@@ -161,6 +161,10 @@ export function plan(H: House, T: Town): Plan {
       }
     }
   }
+  if (H.pale && H.k !== 'construction' && !dressed(H)) {
+    wall = front = L.PLASTER;
+    tint = ftint = tone(H);
+  }
   const P: Plan = {
     edges,
     top,
