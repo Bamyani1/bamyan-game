@@ -69,13 +69,6 @@
   "licence": "CC BY 4.0",
   "url": "https://cdn.freesound.org/previews/402/402645_6492957-hq.mp3"
  },
- "warn_hm": {
-  "title": "OneHmm-question.wav",
-  "author": "esperar",
-  "link": "https://freesound.org/s/170779/",
-  "licence": "CC0 1.0",
-  "url": "https://cdn.freesound.org/previews/170/170779_377731-hq.mp3"
- },
  "warn_ping": {
   "title": "SFX_MetalPing-01",
   "author": "Wavewire",
@@ -110,5 +103,19 @@
   "link": "https://freesound.org/s/423285/",
   "licence": "CC BY 4.0",
   "url": "https://cdn.freesound.org/previews/423/423285_5121236-hq.mp3"
+ },
+ "warn_hum_a": {
+  "title": "Confused - Hmmm",
+  "author": "Sadiquecat",
+  "link": "https://freesound.org/s/801302/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/801/801302_5287430-hq.mp3"
+ },
+ "warn_hum_b": {
+  "title": "\"Hmm\" 02",
+  "author": "Alba_Mac",
+  "link": "https://freesound.org/s/650214/",
+  "licence": "CC BY 4.0",
+  "url": "https://cdn.freesound.org/previews/650/650214_13948524-hq.mp3"
  }
 }

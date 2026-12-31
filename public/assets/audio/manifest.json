@@ -504,7 +504,7 @@
 "warn_mag":{"slot":2.013991,"takes":2},
 "warn_quit":{"slot":1.701995,"takes":2},
 "warn_run":{"slot":0.840181,"takes":2},
-"warn_search":{"slot":0.711995,"takes":2},
+"warn_search":{"slot":0.961995,"takes":2},
 "warn_seen":{"slot":0.817007,"takes":2},
 "warn_who":{"slot":0.661565,"takes":2},
 "wheat":{"loop":[0.12,20.0]},

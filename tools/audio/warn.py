@@ -62,7 +62,7 @@ T = dict(
     warn_quit=(-15, lambda: [[(0, 1, cry('sob', c, d, end=.15)), (d - c + .02, .7, thing('rifle', a, b, .15))] for a, b, c, d in ((.32, 1.0, 2.94, 3.9), (4.44, 5.2, 4.29, 5.12))]),
     # calm: a question into the dark, a hum to himself, a sigh
     warn_who=(-16, lambda: [cry('huh', .15, .72), cry('huh', .15, .72, .92)]),
-    warn_search=(-17, lambda: [cry('hm', .03, .7), cry('hm', .03, .7, 1.07)]),
+    warn_search=(-17, lambda: [cry('hum_a', 0, .92, like=False), cry('hum_b', .05, .74, like=False)]),
     warn_clear=(-21, lambda: [cry('sigh', .08, 1.2, end=.25)]),
 )
 # shouts of soldiers in the fights of missions one and two, in place of the spoken lines: as long as those were, since the words on the screen stand until the voice ends (docs/voices.md)
