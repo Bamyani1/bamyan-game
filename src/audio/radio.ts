@@ -1,3 +1,4 @@
+import { here } from '../city';
 import type { Game } from '../core/types';
 import { Knob, type Mixer } from './mixer';
 import type { Music } from './music';
@@ -207,6 +208,7 @@ export class Radio {
   init() {
     const w = this.g.world;
     for (const [s, p, up, a, b] of SETS) {
+      if (!here.core && typeof p !== 'string') continue; /* a shop of Bamyan */
       const q = typeof p === 'string' ? w.anchors.get(p) : this.wall(p[0], p[1]);
       if (q) this.spots.push({ s, x: q.x, y: q.y + up, z: q.z, a, b });
     }
