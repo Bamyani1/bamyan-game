@@ -4,6 +4,8 @@
 // free   Free play asks the city, then whom; Back at every step; nothing begins after Back; the choice is on the Play line next time
 // kabul  the other city has the same title; Play there is remembered; another city is another page that asks whom while it loads; a story line there goes home to Bamyan
 // fail   a file that does not come: the screen says that it tries again, then that it stopped, and Try again loads the game
+// guns   free play stands without guns and arms; a start that needs them waits and then begins, gun in hand
+// cars   free play stands without the five rarer car bodies; the common ones drive and stand; who needs one by name waits and gets it; nothing that stands changes
 import fs from 'fs';
 import { launch } from './browser.mjs';
 const [, , what = 'new'] = process.argv,
@@ -106,6 +108,52 @@ try {
     ok('and they come', await until(() => !document.getElementById('hold') || !!document.querySelector('#hold [data-id=start]'), null, 90));
     if (await ev(() => !!document.querySelector('#hold [data-id=start]'))) await tap('start');
     ok('then it begins, gun in hand', await until(() => window.__game?.started === true && window.__got.files.some((f) => /guns\.glb/.test(f)), null, 90), JSON.stringify(await state()));
+  }
+  if (what === 'cars') {
+    /* five rarer vehicle bodies come after the title; until then the common ones drive and stand, and who asks for one by its name gets that one: here they are kept at the door */ let letIn = () => {};
+    const held = new Promise((f) => (letIn = f)),
+      LATE = /vehicles\/(wagon|jeep|jingle|hatch|canter)\.glb/,
+      rare = (l) => l.filter((k) => /^(wagon|jeep|jingle|hatch|canter)$/.test(k)),
+      warns = [];
+    p.on('console', (m) => /is not loaded/.test(m.text()) && warns.push(m.text()));
+    await p.route(LATE, async (r) => {
+      await held;
+      await r.continue().catch(() => {});
+    });
+    await open();
+    await ready();
+    ok('the world stands without the rarer cars', await ev((s) => !window.__got.files.some((f) => new RegExp(s).test(f)), LATE.source));
+    await has('.b-items [data-id=play]', 30);
+    await tap('play');
+    ok('free play begins', await until(() => window.__game.started === true, null, 90));
+    await until(() => window.__game.vehicles.list.length > 2, null, 60);
+    const first = await ev(() => window.__game.vehicles.list.map((v) => String(v.look)));
+    ok('cars are there, all of the common kinds', first.length > 0 && !rare(first).length, first.join(' '));
+    await shot('common');
+    const asked = await ev(() => {
+      const w = window.__game.vehicles.need(['jingle']);
+      window.__asked = false;
+      void w?.then(() => (window.__asked = true));
+      return !!w;
+    });
+    await nap(3);
+    ok('who needs one by its name has to wait for it', asked && !(await ev(() => window.__asked)));
+    letIn();
+    ok('and gets it', await until(() => window.__asked === true, null, 180));
+    ok('then all of them come', await until(() => window.__game.vehicles.need() === null, null, 300));
+    const made = await ev(() => {
+      const g = window.__game,
+        P = g.player.position,
+        v = g.vehicles.spawn('truck', { x: P.x + 14, z: P.z + 14, look: 'jingle' }),
+        look = String(v.look);
+      v.remove();
+      return look;
+    });
+    ok('a painted truck asked for by name is a painted truck', made === 'jingle', made);
+    const then = await ev(() => window.__game.vehicles.list.map((v) => String(v.look)));
+    ok('no car that stood there has changed its body', first.every((l, i) => then[i] === l) || then.length < first.length, `${first.join(' ')} / ${then.join(' ')}`);
+    ok('and nobody got a stand-in for a name', !warns.length, warns.join(' | '));
+    await shot('all');
   }
   if (what === 'free') {
     const letIn = await door();
