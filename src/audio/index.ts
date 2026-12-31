@@ -240,6 +240,7 @@ export function create(g: Game): System {
   });
   let street = false;
   music.behind = !here.core;
+  fresh.din = () => amb.city;
   g.on('game:start', () => {
     if (!street) {
       void streetVoices(g);

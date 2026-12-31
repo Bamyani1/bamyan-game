@@ -24,7 +24,7 @@ const pace = (v: number, k: number) => {
 const USUAL: Record<Gait, number> = { crouch: 1.5, walk: 1.5, run: 4.2, sprint: 6 };
 /** Calls that cannot wait until another voice is done. */
 const URGENT = /^(seen|flank|grenade|help)$/;
-/** So many passers-by are heard walking, the nearest ones; more only patter. */
+/** So many passers-by are heard walking, the nearest ones; more only patter. In a big city only whoever goes by close. */
 const WALKERS = 3;
 /** A sound of others at `d` metres: `near` is its level at 10 m, and it falls by half as many decibels as in nature, so that a man at 20 m is still there. */
 const carry = (d: number, near: number, k = 0.5) => near * Math.pow(10 / Math.max(3, d), k);
@@ -73,6 +73,7 @@ export class Fresh {
     }
     return best;
   }
+  /** the big city he is in: people few there, or a thick crowd */ din: (() => { few: number; thick: number } | null) | null = null;
   step(e: { pos: V3; surface: Surface; run: boolean; player: boolean; gait?: Gait; v?: number }, ground: string) {
     if (e.player) return this.mine(e.gait ?? (e.run ? 'run' : 'walk'), ground as Ground, e.v);
     const m = this.m,
@@ -82,11 +83,13 @@ export class Fresh {
     const n = this.who(p),
       foe = !!(n as unknown as { foe?: boolean } | null)?.foe,
       key = n?.id ?? (n ? 'n' + this.g.npcs.list.indexOf(n) : `${Math.round(p.x)},${Math.round(p.z)}`);
-    const now = this.g.time;
+    const now = this.g.time,
+      din = foe ? null : this.din?.();
+    if (din && d > 9 + 4 * din.thick) return;
     if (!foe) {
       let nearer = 0;
       for (const [k, q] of this.men) if (k !== key && !q.foe && now - q.t < 1.5 && Math.hypot(q.x - m.lx, q.z - m.lz) < d) nearer++;
-      if (nearer >= WALKERS) return;
+      if (nearer >= (din ? 1 : WALKERS)) return;
     }
     this.men.set(key, { x: p.x, z: p.z, t: now, foe });
     const wet = ground === 'water',
@@ -97,7 +100,7 @@ export class Fresh {
         : foe
           ? (e.run ? 'foe_run' : 'foe_step') + (SOFT.test(ground) ? '_soft' : '')
           : (e.run ? 'run_' : 'step_') + ground;
-    const v = carry(d, foe ? 0.62 : 0.52) * (0.92 + Math.random() * 0.16) * Math.min(1, (27 - d) / 3);
+    const v = carry(d, foe ? 0.62 : din ? 0.4 - 0.18 * din.thick : 0.52) * (0.92 + Math.random() * 0.16) * Math.min(1, (27 - d) / 3);
     m.shot(name, v, e.run ? 1.01 : 0.97, true, p.x, p.y, p.z, d + 1, 0, m.air(d, 7));
   }
   private mine(gait: Gait, ground: Ground, v = USUAL[gait]) {

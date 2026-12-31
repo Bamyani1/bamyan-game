@@ -12,6 +12,8 @@ export interface Place {
   /** loop, x, z, metres above the ground, level, full level within, heard within, hours */
   spots: [string, number, number, number, number, number, number, number, number][];
   /** houses with a big generator: x, z */ power: number[];
+  /** lanes full of metal workshops: x, z */ forges: number[];
+  /** junctions with a jam from morning to evening: x, z, m */ jams: number[];
 }
 const LIST: Partial<Record<CityId, () => Promise<{ default: Place }>>> = { kabul: () => import('../city/kabul/sound') };
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -32,7 +34,7 @@ export function cut(x: number, z: number, H: number) {
     noon = 9 + 5 * hash(k, i);
   return (H > 17.4 && H < 21.8 && hash(i, k) < 0.7) || (H > noon && H < noon + 2.2);
 }
-const BEDS = ['k_traffic', 'k_city', 'k_night', 'k_bazaar', 'k_lane', 'k_kids'] as const;
+const BEDS = ['k_traffic', 'k_jam', 'k_city', 'k_night', 'k_bazaar', 'k_lane', 'k_kids'] as const;
 type Bed = (typeof BEDS)[number];
 /** How loud a main road is beside a small one. */
 const ROAD: Record<string, number> = { primary: 1, secondary: 0.85, tertiary: 0.65 };
@@ -75,6 +77,35 @@ export class CitySound {
   private road: { p: number[]; k: number; near: number } | null = null;
   private quarter = [0, 0, 0.6];
   private town = 0;
+  /** workshops along the lanes of the smiths */ private forges: THREE.Vector3[] = [];
+  /** 0..1: people are few and far between here, a lane of homes or a hill */ few = 0;
+  /** 0..1: in the thick of a bazaar, where single steps and voices drown */ thick = 0;
+  /** Men who mend a main road at night: heard from afar, never reached. */
+  private works: { at: THREE.Vector3; h: LoopHandle } | null = null;
+  private mend(n: Now) {
+    const { x, z, H } = n,
+      W = this.works,
+      on = (H > 21.5 || H < 4.3) && n.rain < 0.3 && !n.quiet;
+    if (W) {
+      const d = Math.hypot(W.at.x - x, W.at.z - z);
+      if (on && d > 75 && d < 300) return;
+      W.h.stop(3);
+      this.works = null;
+    }
+    if (!on || this.m.live > CAP - 6) return;
+    const r = this.g.world.nearestRoad(x, z, 230, 8),
+      p = r?.road.p;
+    if (!r || !p || !ROAD[r.road.cls]) return;
+    for (let i = 3; i < p.length; i += 3)
+      for (const k of [r.k + i, r.k - i]) {
+        const d = p[k] === undefined ? 0 : Math.hypot(p[k] - x, p[k + 2] - z);
+        if (d < 110 || d > 230) continue;
+        /* not every road is dug up */ if (hash(Math.floor(p[k] / 400), Math.floor(p[k + 2] / 400)) > 0.6) return;
+        const at = new THREE.Vector3(p[k], p[k + 1] + 1, p[k + 2]);
+        this.works = { at, h: this.m.loop('k_works', { pos: at, vol: 1.6, ref: 30 }) };
+        return;
+      }
+  }
   /** An ice cream cart on its way through the lanes. */
   private cart: { p: number[]; k: number; dir: number; at: THREE.Vector3; t: number; h: LoopHandle } | null = null;
   private next = { horn: 3, bus: 40, smith: 2, dogs: 6, ice: 60, keeper: 20, myna: 5, dove: 8, hawk: 25, shutter: 4 };
@@ -97,7 +128,30 @@ export class CitySound {
         }
         for (let i = 0; i < p.power.length; i += 2) {
           const [x, z] = [p.power[i], p.power[i + 1]];
-          add('k_gen_big', x, z, 1, 0.75, 9, 130, (H) => cut(x, z, H));
+          add('k_gen_big', x, z, 1, 0.35, 7, 70, (H) => cut(x, z, H));
+        }
+        for (let i = 0; i < p.forges.length; i += 2) {
+          const r = w.nearestRoad(p.forges[i], p.forges[i + 1], 60);
+          if (!r) continue;
+          const q = r.road.p,
+            off = r.road.w / 2 + 1.2;
+          let gone = 99,
+            side = 1;
+          for (let k = 0; k + 5 < q.length; k += 3) {
+            const [ax, az] = [q[k], q[k + 2]],
+              dx = q[k + 3] - ax,
+              dz = q[k + 5] - az,
+              l = Math.hypot(dx, dz) || 1;
+            for (let t = 0; t < l; t += 2) {
+              gone += 2;
+              const x = ax + (dx * t) / l,
+                z = az + (dz * t) / l;
+              if (gone < 13 || Math.hypot(x - p.forges[i], z - p.forges[i + 1]) > 75) continue;
+              gone = 0;
+              side = -side;
+              this.forges.push(new THREE.Vector3(x - (dz / l) * off * side, w.heightAt(x, z) + 0.8, z + (dx / l) * off * side));
+            }
+          }
         }
         this.place = p;
       })
@@ -106,7 +160,8 @@ export class CitySound {
   /** 0..1: he stands in a bazaar that is open, not on the hill above it. */
   market(x: number, z: number, H: number, quiet: boolean, high: number) {
     if (!this.place || !life) return 0;
-    return step(0.3, 0.85, life.town(x, z)) * this.place.trade(H) * (quiet ? 0.6 : 1) * (1 - step(0.2, 0.7, high));
+    /* a lane of homes has a shop here and there, no bazaar, unless a main street is near */ const homes = 1 - Math.min(1, 1.6 * this.quarter[0]) * (1 - (this.road?.near ?? 0));
+    return step(0.3, 0.85, life.town(x, z)) * homes * this.place.trade(H) * (quiet ? 0.6 : 1) * (1 - step(0.2, 0.7, high));
   }
   /** Hard ground: beside a tarred main road, and in the roofed lanes of the bazaar. */
   paved(x: number, z: number) {
@@ -114,7 +169,7 @@ export class CitySound {
     return (!!r?.road.paved && r.dist < r.road.w / 2 + 7) || !!this.place?.roofed(x, z);
   }
   private set(b: Bed, v: number, e: number) {
-    this.lev[b] += (clamp(v, 0, 1.2) - this.lev[b]) * Math.min(1, e * 1.2);
+    this.lev[b] += (clamp(v, 0, 2.2) - this.lev[b]) * Math.min(1, e * 1.2);
     const l = this.lev[b],
       h = this.bed[b];
     if (l > 0.04) {
@@ -160,13 +215,14 @@ export class CitySound {
     for (const s of near) {
       const k = `${Math.round(s.x)},${Math.round(s.z)}`;
       keep.add(k);
-      if (!this.small.has(k)) this.small.set(k, { name: 'k_gen', x: s.x, y: 0.5, z: s.z, vol: 0.5, ref: 3, reach: 50, on: (H) => H > 7.5 && H < 21.5 && cut(s.x, s.z, H), h: null });
+      if (!this.small.has(k)) this.small.set(k, { name: 'k_gen', x: s.x, y: 0.5, z: s.z, vol: 1.3, ref: 6, reach: 45, on: (H) => H > 7.5 && H < 21.5 && cut(s.x, s.z, H), h: null });
     }
     for (const [k, q] of this.small) {
       this.tend(q, x, z, n.H, keep.has(k));
       if (!keep.has(k)) this.small.delete(k);
     }
     for (const q of this.fixed) this.tend(q, x, z, n.H);
+    this.mend(n);
   }
   /** Along the lane he stands near, from one side to the other. */
   private send(n: Now) {
@@ -210,28 +266,41 @@ export class CitySound {
       [homes, roofs, hum] = this.quarter,
       market = this.market(x, z, H, n.quiet, n.high) * (1 - 0.45 * n.rain),
       roofed = this.place.roofed(x, z) ? step(0.4, 0.8, n.lane) : 0,
-      day = hours(H, 6, 19);
-    this.set('k_traffic', 0.8 * street * out, e);
-    this.set('k_city', (0.5 + 0.3 * n.high) * hum * step(0.15, 0.6, cars) * (1 - 0.65 * street) * out, e);
-    this.set('k_night', 0.8 * hum * (1 - step(0.15, 0.6, cars)) * out, e);
-    this.set('k_bazaar', 0.95 * market * (1 - 0.85 * roofed) * out, e);
-    this.set('k_lane', market * roofed * out, e);
+      day = hours(H, 6, 19),
+      J = this.place.jams;
+    let jam = 0;
+    for (let i = 0; i < J.length; i += 3) jam = Math.max(jam, 1 - step(0.45 * J[i + 2], J[i + 2], Math.hypot(J[i] - x, J[i + 1] - z)));
+    jam *= hours(H, 6.8, 19.5) * (n.quiet ? 0.5 : 1);
+    this.thick = market;
+    this.few = clamp(Math.max(n.high, homes) * (1 - market) * (1 - 0.8 * street));
+    this.set('k_traffic', 1.35 * street * (1 - 0.6 * jam) * (cut(x, z, H) ? 0.45 : 1) * out, e);
+    this.set('k_jam', 1.5 * jam * out, e);
+    this.set('k_city', (0.65 + 0.85 * n.high) * hum * step(0.15, 0.6, cars) * (1 - 0.65 * street) * out, e);
+    this.set('k_night', 1.1 * hum * (1 - step(0.15, 0.6, cars)) * out, e);
+    this.set('k_bazaar', 1.35 * market * (1 - 0.85 * roofed) * out, e);
+    this.set('k_lane', 1.6 * market * roofed * out, e);
     const kids = n.quiet ? 0 : homes * hours(H, 14, 18.4) * n.easy;
-    this.set('k_kids', 0.8 * kids * (1 - 0.7 * street) * out, e);
+    this.set('k_kids', 1.7 * kids * (1 - 0.7 * street) * (1 - 0.75 * n.high) * out, e);
 
-    if (street > 0.1 && this.road && this.due('horn', e, 5 / (0.25 + street))) {
+    if (street > 0.1 && this.road && this.due('horn', e, (5 - 3 * jam) / (0.25 + street))) {
       // somewhere along the road, never right beside him: there the real cars sound
       const { p, k } = this.road,
         q = clamp(k + 3 * Math.round((rnd() - 0.5) * 60), 0, p.length - 3),
         i = q - (q % 3),
         d = Math.hypot(p[i] - x, p[i + 2] - z);
-      if (d > 28 && d < 260) m.shot('k_horn', (0.6 + 0.4 * rnd()) * out, 0.88 + 0.24 * rnd(), true, p[i], p[i + 1] + 1, p[i + 2]);
+      if (d > 18 && d < 260) m.shot('k_horn', (0.6 + 0.4 * rnd()) * out, 0.88 + 0.24 * rnd(), true, p[i], p[i + 1] + 1, p[i + 2]);
     } else if (street <= 0.1 && cars > 0.3 && this.due('horn', e, 14)) A.far('k_horn', 90, 260, 0.8 * out, 1);
     if (cars > 0.3 && this.due('bus', e, 95)) A.far('k_horn_bus', 80, 240, out, 2);
 
-    /* over the ringing of the thin metal, the blows on the anvil of the nearest workshop */ const forge = this.fixed.find((q) => q.name === 'k_smiths' && q.h && Math.hypot(q.x - x, q.z - z) < 90);
-    if (forge && this.due('smith', e, 2.6))
-      m.shot('hammer', 1.2, 0.86 + 0.14 * rnd(), true, forge.x + 5 * (rnd() - 0.5), w.heightAt(forge.x, forge.z) + 0.8, forge.z + 5 * (rnd() - 0.5), 14);
+    // the nearest workshops work side by side, never quite together
+    if (hours(H, 8, 17.5) > 0.5 && this.due('smith', e, 1.9)) {
+      const l = this.forges
+          .map((p) => ({ p, d: Math.hypot(p.x - x, p.z - z) }))
+          .filter((q) => q.d > 5 && q.d < 60)
+          .sort((p, q) => p.d - q.d),
+        q = l[Math.floor(rnd() * rnd() * Math.min(4, l.length))];
+      if (q) m.shot(rnd() < 0.5 ? 'k_anvil' : 'hammer', 1.5 * out, 0.86 + 0.2 * hash(q.p.x, q.p.z), true, q.p.x, q.p.y, q.p.z, 11);
+    }
     if (cars < 0.3 && n.easy > 0.4 && this.due('dogs', e, 9)) A.far('dog', 40, 120, 0.9 * out, 6);
 
     const opening = hours(H, 7, 8.8, 0.3) + hours(H, 18, 20, 0.3);
@@ -262,7 +331,7 @@ export class CitySound {
     }
     if (day > 0.4 && this.due('myna', e, 11 - 6 * hours(H, 5.8, 9))) A.far('k_myna', 9, 38, out * (1 - 0.5 * street), 6);
     if (day > 0.3 && (n.tree > 0.1 || homes > 0.4) && this.due('dove', e, 17 - 8 * hours(H, 5.5, 9.5))) A.far('k_dove', 9, 34, out * (1 - 0.5 * street), 6);
-    if (hours(H, 9, 17) > 0.6 && this.due('hawk', e, 55)) A.far('k_hawk', 30, 120, out, 45);
+    if (hours(H, 9, 17) > 0.6 && this.due('hawk', e, 55 - 38 * n.high)) A.far('k_hawk', 30, 120 - 60 * n.high, out, 45 - 20 * n.high);
   }
   /** For tests. */
   get state() {
@@ -271,6 +340,7 @@ export class CitySound {
       quarter: this.quarter.map((v) => +v.toFixed(2)),
       loops: [...this.fixed, ...this.small.values()].filter((q) => q.h).map((q) => q.name),
       cart: !!this.cart,
+      works: !!this.works,
     };
   }
 }
