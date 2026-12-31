@@ -1,6 +1,7 @@
 /** Places somebody builds by hand in a city of tiles (city/<id>/byhand.ts): inside their outlines the map's own houses, walls, trees, poles and lamps are left out, near and far. Pure: workers use it too. */
 import { edgeOf, middleOf, N, PAD, STEP, TILE, type TileData, type ValleyJson } from './format';
 import type { Light } from './light';
+import type { Sarai } from '../../city/types';
 export interface ByHand {
   id: string;
   /** outline as x, z pairs in the city's metres */ p: number[];
@@ -132,6 +133,23 @@ function even(d: TileData, o: ByHand) {
       if (w > 0) d.h[q] += (y - d.h[q]) * w * w * (3 - 2 * w);
     }
 }
+/** The ground in a roofed market, a hand below its floor. */
+export const digOf = ({ at: [x, z], dir: [a, b], dig: [u0, d0, u1, d1], y }: Sarai) => ({
+  p: [u0, d0, u1, d0, u1, d1, u0, d1].flatMap((u, q, l) => (q & 1 ? [] : [x + a * u + b * l[q + 1], z + b * u - a * l[q + 1]])),
+  level: y - 0.3,
+});
+/** Takes the ground down to the level, never up. */
+function dig(d: TileData, p: number[], level: number) {
+  const x0 = middleOf(d.i) - TILE / 2 - PAD,
+    z0 = middleOf(d.k) - TILE / 2 - PAD,
+    box = [0, 1].flatMap((q) => {
+      const v = p.filter((_, e) => (e & 1) === q),
+        o = q ? z0 : x0;
+      return [Math.max(0, Math.floor((Math.min(...v) - o) / STEP)), Math.min(N - 1, Math.ceil((Math.max(...v) - o) / STEP))];
+    });
+  for (let k = box[2]; k <= box[3]; k++)
+    for (let i = box[0]; i <= box[1]; i++) if (inside(p, x0 + i * STEP, z0 + k * STEP)) d.h[k * N + i] = Math.min(d.h[k * N + i], level);
+}
 /** Lawn (a KIND of plots.ts) or bare earth (0) instead of the map's fields; weeds keep off ground that counts as `built`. */
 function sow(d: TileData, p: number[], kind: number, built: boolean) {
   const x0 = edgeOf(d.i) - PAD,
@@ -156,8 +174,9 @@ function sow(d: TileData, p: number[], kind: number, built: boolean) {
     }
 }
 /** A tile as it was read. */
-export function clearTile(d: TileData, L: ByHand[] | undefined, wild?: ByHand[]) {
+export function clearTile(d: TileData, L: ByHand[] | undefined, wild?: ByHand[], digs?: ValleyJson['digs']) {
   for (const { p } of wild ?? []) sow(d, p, 0, false);
+  for (const o of digs ?? []) dig(d, o.p, o.level);
   if (!L) return;
   for (const o of L) {
     if (o.level !== undefined) even(d, o);

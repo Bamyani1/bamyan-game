@@ -1,6 +1,7 @@
 /** Kabul, 8 by 6 tiles from Pul-e Sokhta to Bala Hissar. */
 import { levelOf, tileCity } from '../tiles';
 import { BYHAND } from './byhand';
+import { BAZAARS, SARAIS } from './sarais';
 import { YARDS } from './yards';
 import L from './level.json';
 import shops from './shops.json';
@@ -17,6 +18,8 @@ export default tileCity({
   season: 'spring',
   lamps: true,
   byhand: BYHAND,
+  sarais: SARAIS,
+  bazaars: BAZAARS,
   yards: YARDS,
   rivers: [[1937, 6144, 'Kabul River', '', 12, 50]],
   ...levelOf(frame, L),

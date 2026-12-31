@@ -333,6 +333,7 @@ function lay(d: TileIn) {
     dark.add(`${H.cx + H.fx * 4},${H.cz + H.fz * 4}`);
   });
   T.shops = T.shops.filter((u) => mine(u.of!));
+  T.stalls = T.stalls.filter((u) => mine(u.of!));
   const shops = tileShops(T, X, Z);
   T.bays();
   O.cells.delete(0);
@@ -399,6 +400,7 @@ function lay(d: TileIn) {
     stats: { ...O.stats, own: houses, ms: Math.round(performance.now() - t0) },
   };
   if (shops.length) out.shops = shops;
+  if (O.halls.length) out.halls = O.halls.map((H) => ({ ...H, x: H.x + X, z: H.z + Z, door: [H.door[0] + X, H.door[1], H.door[2] + Z] }));
   post(
     out,
     [boxes, out.floors, out.wires, out.night, out.lamps, out.street, out.doors, occ].map((a) => a.buffer as ArrayBuffer),

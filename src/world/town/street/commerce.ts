@@ -5,6 +5,8 @@ import { inPoly, Town, type House, type Unit } from '../layout';
 import { floorsOf, isTall } from '../yards/hotel';
 import { pick, rng, type Rnd } from '../mb';
 import { ABOVE, KINDS } from './kinds';
+import { saraiOf } from './sarai_plan';
+import { tents } from './tents_plan';
 import type { Sign } from './upstairs';
 export interface Business {
   /** key of KINDS */ kind: string;
@@ -79,15 +81,27 @@ function room(T: Town, f: { x: number; z: number; ax: number; az: number }, l: n
     w = Math.min(way(0.2), way(0.5), way(0.8));
   return [w, road];
 }
+/** Hands the stalls and the lanes of a roofed market to the cells they lie in. */
+function market(T: Town, H: House) {
+  const I = H.sarai!;
+  T.stalls.push(...I.stalls);
+  for (const u of I.stalls) T.cellAt(...Town.pt(u, u.w / 2, -0.5)).units.push(u);
+  I.parts.forEach(([a, b, c, d], q) => {
+    const [x, z] = Town.pt(I.f, (a + c) / 2, -(b + d) / 2);
+    T.add('sarai', x, z, 0, H.s, I.y, q).of = I;
+  });
+}
 export function commerce(T: Town, X: number, Z: number) {
   const C = here!.commerce!;
   T.out.stats.known = T.out.stats.fronts = T.out.stats.carts = 0;
   T.houses.forEach((H, id) => {
     if (H.k === 'ruined' || H.k === 'mosque' || H.k === 'construction') return;
     T.who = H;
+    if (here!.sarais && (H.sarai = saraiOf(T, H, here!.sarais, X, Z) ?? undefined)) market(T, H);
     house(T, C, H, id, X, Z);
   });
   T.who = null;
+  if (here!.bazaars) tents(T, X, Z);
 }
 function house(T: Town, C: Commerce, H: House, id: number, X: number, Z: number) {
   const p = H.p,
@@ -170,21 +184,25 @@ function house(T: Town, C: Commerce, H: House, id: number, X: number, Z: number)
         put({ x, f: Math.min(1, floors - 1), w: 2.8, b: known(C, q, r) });
       });
     const free = own.map((_, i) => i).filter((i) => own[i] === null && i > 0 && i < c - 1),
+      hole = H.sarai?.holes.find((h) => h.e === e),
+      way = hole ? Math.floor(((hole.x0 + hole.x1) / 2 - 0.2) / w) : -1,
+      front = hole && H.sarai!.steps.find((q) => q.out > 0),
       door = floors > 1 && !H.shops && free.length ? free[Math.floor(r() * free.length)] : -1,
       bays: Unit[] = [],
       mix = mixAt(C, at(l / 2)[0] + X, at(l / 2)[1] + Z, road);
+    if (front) front.walk = walk;
     let prev: Unit | null = null;
     for (let i = 0, N = 1; i < c; i += N) {
       const who = own[i];
       N = 1;
-      if (who !== null) while (i + N < c && own[i + N] === who) N++;
+      if (who !== null) while (i + N < c && own[i + N] === who && i + N !== way) N++;
       const seed = [r(), r(), r(), r(), r()],
         fy = flat ? hi : Math.max(...G.slice(i, i + N)),
         h1 = tall(i) - (flat ? 0 : fy - G[i]),
         W = w * N;
       let d = 0.6;
       while (d < 4.6 && [0.1, 0.5, 0.9].every((a) => inPoly(...Town.pt(f, 0.2 + i * w + a * W, -d - 0.4), p))) d += 0.4;
-      if ((who === null && (!row || i === door)) || !fits(i) || d < 1.4) {
+      if (i === way || (who === null && (!row || i === door)) || !fits(i) || d < 1.4) {
         if (who !== null) put({ x: 0.2 + i * w + W / 2, f: 0, w: Math.min(W - 0.3, 4), b: known(C, low[who][1], r) });
         if (prev) prev.last = true;
         prev = null;

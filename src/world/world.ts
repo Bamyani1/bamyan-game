@@ -2,7 +2,7 @@ import { rows, slabs, taller } from './avenue';
 import type { Surface, V3 } from '../core/types';
 import type { Harvest } from './sheaves';
 import { inflate, type ValleyJson } from './valley/format';
-import { clearLight, clearList } from './valley/byhand';
+import { clearLight, clearList, digOf } from './valley/byhand';
 import { laid, planted, tarred } from './valley/yard';
 import { clearTrees, lightHeight, readLight, type Light } from './valley/light';
 import { End } from './end';
@@ -388,6 +388,7 @@ export class World {
     };
     this.far = un(f, far.min, far.max);
     this.farSeen = new Uint16Array(f);
+    v.digs = c.sarais?.map(digOf);
     v.byhand = c.byhand?.filter((o) => !o.wild);
     v.wild = c.byhand?.filter((o) => o.wild);
     v.yards = c.yards;
@@ -403,6 +404,12 @@ export class World {
     this.rivers = v.rivers;
     this.bridges = v.bridges;
     this.places = v.places;
+    for (const [a, b, d, e] of c.bazaars ?? [])
+      for (const r of v.roads) {
+        const n = r.p.length - 3,
+          ends = (x: number, z: number, q: number) => Math.hypot(r.p[q] - x, r.p[q + 2] - z) < 4;
+        if ((ends(a, b, 0) && ends(d, e, n)) || (ends(d, e, 0) && ends(a, b, n))) r.cls = 'pedestrian';
+      }
     this.setRoads(v.roads);
     clearTrees(this.light, v.roads, v.rivers);
     mainRoads(v.roads);

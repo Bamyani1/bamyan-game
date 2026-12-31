@@ -24,6 +24,7 @@ export interface ValleyJson extends Pick<WorldJson, 'nodes' | 'roads' | 'rivers'
   points: NonNullable<WorldJson['points']>;
   walls: NonNullable<WorldJson['walls']>;
   /** outlines of hand-built places, from the record of the city: see byhand.ts */ byhand?: ByHand[];
+  /** outlines in which the ground is no higher than `level`: floors inside houses */ digs?: { p: number[]; level: number }[];
   /** grounds laid out by hand: see yard.ts */ yards?: Yard[];
   /** ground without fields, from the same list */ wild?: ByHand[];
   /** race tracks off the net of roads: nobody drives, walks or finds a way there by himself, and the map keeps quiet about them */ tracks?: (WorldJson['roads'][number] & { /** the way there from the highway: x and z every 2 m */ way: number[] })[];

@@ -281,6 +281,7 @@ export const pilesAt = (w: number) => [w - 0.52, ...(w > 3.4 ? [w - 1.2] : []), 
 export const piled = (u: { open?: boolean; s: number; w: number }, x: number, r = 0.27) => spills(u) && pilesAt(u.w).some((q) => Math.abs(q - x) < 0.3 + r);
 /** Where the goods on the step stand and the free way in beside them, for a tarpaulin at night and for the keeper: [x0, z0, x1, z1, height][], and the x of the way (null: nobody gets through). */
 export function stepOf(u: ShopAt): { goods: number[][]; way: number | null } {
+  if (u.roofed) return { goods: [], way: null };
   const W = u.w - 0.2,
     goods = solids({ ...u, open: true } as unknown as Unit)
       .filter((b) => b[2] > -0.05 && b[2] < 1.3 && b[5] > 0.3 && b[4] < 1.3)
@@ -315,6 +316,7 @@ export interface ShopAt {
   /** how far the roof over the walk reaches, 0: none */ roof: number;
   /** metres of its step, 2.05 if absent */ step?: number;
   /** its number in takenIn if that is not its place in the list, see valley/evening.ts */ no?: number;
+  /** a stall in a roofed market: nothing stands before it */ roofed?: boolean;
 }
 const TAG = 'shop|';
 /** The worker sends the open shops along with the named places; readShops takes them out again. */
@@ -359,7 +361,7 @@ export function shopPlan(T: Town) {
 /** Nothing of these stands before the door. */ const NOWHERE = new Set(['office', 'clinic', 'hospital', 'cafe', 'electro', 'furniture', 'garage', 'wear']);
 /** The same for the shops of one tile, whose trades street/arcade.ts has given. */
 export function tileShops(T: Town, X: number, Z: number): ShopAt[] {
-  const L = T.shops,
+  const L = [...T.shops, ...T.stalls],
     o: ShopAt[] = [],
     /* a quarter of the tile has a quarter of the numbers: the same number comes back 512 m away or farther (valley/evening.ts) */ used = [0, 0, 0, 0];
   let mate: Unit | null = null;
@@ -368,7 +370,7 @@ export function tileShops(T: Town, X: number, Z: number): ShopAt[] {
       u.no = o.length;
       if (u.biz) {
         const k = (u.x < 0 ? 0 : 1) + (u.z < 0 ? 0 : 2);
-        u.no = NOWHERE.has(u.trade) || u.biz.gate ? undefined : used[k] < 256 ? k * 256 + used[k]++ : mate?.of === u.of && mate?.ax === u.ax ? mate?.no : undefined;
+        u.no = NOWHERE.has(u.trade) || u.biz.gate || u.inside ? undefined : used[k] < 256 ? k * 256 + used[k]++ : mate?.of === u.of && mate?.ax === u.ax ? mate?.no : undefined;
         if (u.no !== undefined) mate = u;
       }
       o.push({
@@ -386,8 +388,9 @@ export function tileShops(T: Town, X: number, Z: number): ShopAt[] {
         col: metal(u),
         roof: roofOut(u),
         ...(u.biz && { step: u.biz.step, no: u.no ?? -1 }),
+        ...(u.inside && { roofed: true }),
       });
     }
-  solid(T, L);
+  solid(T, T.shops);
   return o;
 }
