@@ -34,8 +34,8 @@ class Tiles:
             b = zlib.decompress(f.read_bytes()); n = struct.unpack("<I", b[4:8])[0]; j = json.loads(b[8:8 + n]); q = np.frombuffer(b, np.uint8, 2 * N * N, 8 + n).astype(np.int64); v = (q[:N * N] + (q[N * N:] << 8)).reshape(N, N)
             self.h[j["i"], j["k"]] = j["base"] + (np.cumsum(np.cumsum(v, 0), 1) & 0xffff) / 100; self.houses += [Polygon(np.array(o["p"]).reshape(-1, 2)) for o in j["own"] if len(o["p"]) > 5]
         L = [(o, shapely.make_valid(Polygon(np.array(o["p"]).reshape(-1, 2)))) for o in json.loads(subprocess.run(["node", str(Path(__file__).parent / "byhand.mjs"), name], capture_output=True, check=True).stdout)]; self.yards = [q for o, q in L if o.get("yard")]; self.lay = [(o["lay"], q) for o, q in L if o.get("lay")]
-        # hand-built places stand for the map's houses in them, as in the game (valley/byhand.ts): a sixth inside is enough
-        self.hand = [q for q in shapely.get_parts(unary_union([q for o, q in L if not o.get("yard") and not o.get("lay")])) if q.area > 1]; H = np.array([shapely.make_valid(q) for q in self.houses], object); a, b = STRtree(H).query(clear := self.hand + [q for _, q in self.lay], predicate="intersects"); gone = [e for q, e in zip(a, b) if shapely.intersection(H[e], clear[q]).area > H[e].area / 6]; self.houses = np.concatenate([np.delete(H, gone), np.array(self.hand, object)]); print("hand-built places", len(self.hand), "for", len(set(gone)), "houses")
+        # hand-built places stand for the map's houses in them, as in the game (valley/byhand.ts): a sixth inside is enough, and any corner where it says touch
+        self.hand = [q for q in shapely.get_parts(unary_union([q for o, q in L if not o.get("yard") and not o.get("lay")])) if q.area > 1]; H = np.array([shapely.make_valid(q) for q in self.houses], object); a, b = STRtree(H).query(clear := self.hand + [q for _, q in self.lay], predicate="intersects"); gone = [e for q, e in zip(a, b) if shapely.intersection(H[e], clear[q]).area > H[e].area / 6]; way = [q for o, q in L if o.get("touch")]; gone += list(STRtree(H).query(way, predicate="intersects")[1]) if way else []; self.houses = np.concatenate([np.delete(H, gone), np.array(self.hand, object)]); print("hand-built places", len(self.hand), "for", len(set(gone)), "houses")
     def fill(self, p: np.ndarray) -> None:
         """a stream that runs under the ground today: its bed level with both banks, as in the game (valley/byhand.ts, `fill`)"""
         L = LineString(p); x0, z0, x1, z1 = L.bounds; new = []
@@ -86,7 +86,7 @@ class City:
         ids = [i for i in self.ways if i in self.S]; L = [LineString(self.ways[i][2]) for i in ids]; tree = STRtree(L); self.M, off = [], 0; self.way = []
         for r, p in zip(self.R, self.P):
             line = LineString(p); best = None; at = shapely.points(p[[len(p) // 4, len(p) // 2, 3 * len(p) // 4]])
-            for j in tree.query(line.buffer(4)):
+            for j in tree.query(line.buffer(4)) if "new" not in r else []:
                 d = float(shapely.distance(at, L[j]).max())
                 if d < 3 and (best is None or d < best[0] - .05): best = (d, j)
             if best is None: self.M.append(None); self.way.append(None); off += r["cls"] in MAIN; continue
@@ -166,6 +166,8 @@ class City:
             fit = 2 * np.minimum(o - lo, hi - o); cut["points"] += len(w); cut["too narrow between houses"] += int((fit < w - .3).sum()); f["fit"] = np.maximum(fit, 5.)
         for i, q in self.pair.items():                # what moving could not give the strip, both edges give
             f = self.form[i]; lack = np.array([self.lack(i, k, q[k]) if k in q else 0. for k in range(len(f["w"]))]); lack = np.array([lack[max(0, k - 4):k + 5].max() for k in range(len(lack))]); f["fit"] = np.minimum(f["fit"], np.maximum(f["w"] - lack, 5.)); cut["narrowed for the strip"] += int((lack > .2).sum())
+        for i in main:                                # what newroads.py laid is right as it is
+            if "new" in self.R[i]: f = self.form[i]; f["w"][:] = f["fit"][:] = self.R[i]["w"]; f["o"][:] = 0
         print(dict(cut))
     def lack(self, i: int, k: int, hit: tuple) -> float:
         """metres missing to the strip between two carriageways; the other one lies on the same side of its own way"""
@@ -299,7 +301,7 @@ class City:
         at = {}
         for i, r in enumerate(self.R): at.setdefault(r["a"], []).append((i, 0)); at.setdefault(r["b"], []).append((i, 1))
         for i, r in enumerate(self.R):                # a wider or narrower piece takes 10 m to get there
-            r.pop("wa", None); prev = [j for j, e in at[r["a"]] if j != i and self.R[j]["cls"] in MAIN and e == 1]
+            r.pop("wa", None); r.pop("new", None); prev = [j for j, e in at[r["a"]] if j != i and self.R[j]["cls"] in MAIN and e == 1]
             if i in self.form and len(at[r["a"]]) == 2 and len(prev) == 1 and abs(self.R[prev[0]]["w"] - r["w"]) > .05: r["wa"] = self.R[prev[0]]["w"]
         J["roads"], J["nodes"], J["bridges"] = self.R, self.N, self.B; J["form"] = 1
 

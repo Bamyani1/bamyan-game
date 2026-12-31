@@ -1,6 +1,7 @@
 /** The files of the valley tiles (see docs/BIGGER_MAP.md). Pure: workers and tests use it too. */
 import type { Building, WorldJson } from '../world';
 import type { Deck } from '../decks';
+import type { Banks } from './banks';
 import type { ByHand } from './byhand';
 import type { Yard } from './yard';
 /** Side of a tile, the strip of its neighbours around it, spacing and number of its samples, half of its whole grid. */
@@ -30,6 +31,7 @@ export interface ValleyJson extends Pick<WorldJson, 'nodes' | 'roads' | 'rivers'
   /** outlines in which the ground is no higher than `level`: floors inside houses */ digs?: { p: number[]; level: number }[];
   /** streams that run under the ground today: x and z of their old beds, which are filled */ dry?: number[][];
   /** grounds laid out by hand: see yard.ts */ yards?: Yard[];
+  /** a river between walls: see banks.ts */ banks?: Banks;
   /** ground without fields, from the same list */ wild?: ByHand[];
   /** no crops, see City */ farmless?: boolean;
   /** race tracks off the net of roads: nobody drives, walks or finds a way there by himself, and the map keeps quiet about them */ tracks?: (WorldJson['roads'][number] & { /** the way there from the highway: x and z every 2 m */ way: number[] })[];

@@ -169,9 +169,10 @@ export const SOUNDS: Record<string, Sound> = {
   ),
   // Kabul: city.ts plays them, tools/audio/kabul.py makes them
   ...Object.fromEntries(
-    ['traffic', 'city', 'night', 'bazaar', 'lane', 'kids', 'gen', 'gen_big', 'loft', 'cage', 'jam', 'works', 'ice'].map((n) => ['k_' + n, s('k_' + n, 1, 4, 1, 0, 'amb')]),
+    ['traffic', 'city', 'night', 'bazaar', 'lane', 'kids', 'gen', 'gen_big', 'loft', 'cage', 'jam', 'works', 'forge', 'ice'].map((n) => ['k_' + n, s('k_' + n, 1, 4, 1, 0, 'amb')]),
   ),
   k_anvil: s('k_anvil', 0.8, 9, 3, 0.03, 'amb'),
+  k_file: s('k_file', 0.6, 6, 2, 0.05, 'amb'),
   k_horn: s('k_horn', 0.55, 16, 2, 0.06, 'amb'),
   k_horn_bus: s('k_horn_bus', 0.6, 22, 2, 0.03, 'amb'),
   k_shutter: s('k_shutter', 0.7, 6, 3, 0.05, 'amb'),
@@ -332,7 +333,7 @@ export const SOUNDS: Record<string, Sound> = {
     foe_ak: s('foe_ak', 1.6, 9, 9, 0.02),
     // what the enemy calls before he does it, one sound for each: tools/audio/warn.py
     ...Object.fromEntries(
-      'seen seen_b seen_c flank flank_b near near_b covers covers_b covers_c close close_b grenade run run_b hold back load mag help search search_b quit'
+      'seen seen_b flank near covers close close_b grenade run hold back load mag help down quit who search clear'
         .split(' ')
         .map((n) => ['warn_' + n, s('warn_' + n, 0.9, 9, 7, 0.02, 'open')]),
     ),

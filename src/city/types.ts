@@ -1,6 +1,7 @@
 /** One city: where it lies on the earth, which files hold it and which parts of the game run in it. */
 import type { Pair } from '../core/read';
 import type { SeasonName } from '../core/types';
+import type { Banks } from '../world/valley/banks';
 import type { ByHand } from '../world/valley/byhand';
 import type { Yard } from '../world/valley/yard';
 /** grey: the speed test's Kabul; malan: a small place a mission plays in */
@@ -68,6 +69,7 @@ export interface City {
   /** metres that the player is kept from the end of its last tiles, if not 350 (world/end.ts) */ margin?: number;
   /** street lamps stand along its main roads */ lamps?: boolean;
   /** nobody farms or keeps beasts there: no animals but birds, no work in fields, and what the map takes for fields is lawn where it stays green and bare ground elsewhere */ farmless?: boolean;
+  /** how worn and dusty its walls and floors are, 0 to 1 (core/wear.ts); none: clean */ wear?: number;
   /** names of its rivers on the map: between which x, name, the same in Dari, narrowest and widest piece in metres */ rivers?: [
     number,
     number,
@@ -79,6 +81,7 @@ export interface City {
   /** outlines (x, z pairs in its metres) of quarters where photos show every house in pale render */ pale?: number[][];
   /** houses that pictures show in coloured glass on all sides: a point near the middle of each, the glass */ glazed?: { x: number; z: number; tint: number }[];
   /** outlines of its hand-built places: the map's own houses are left out there */ byhand?: ByHand[];
+  /** its river between walls, nearly dry */ banks?: Banks;
   /** roofed markets one can walk through, inside houses of the map: see world/town/street/sarai.ts */ sarais?: Sarai[];
   /** roads that stalls fill and no car takes, by their ends: x, z, x, z */ bazaars?: [number, number, number, number][];
   /** its grounds laid out by hand: paving, lawns, trees */ yards?: Yard[];

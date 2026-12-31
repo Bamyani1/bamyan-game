@@ -137,7 +137,8 @@ function pegs(m: Mesh, at: (a: number, y: number) => V, a0: number, a1: number, 
       m.quad([at(a - w, y), at(a + w, y), at(a + w, y + h), at(a - w, y + h)], [0, 0, 1, 0, 1, 1, 0, 1], 'dark');
     }
 }
-function wall(m: Mesh, l: Line, seed: number) {
+/** thick: metres; the old city wall uses it too. */
+export function wall(m: Mesh, l: Omit<Line, 'id'>, seed: number, thick = THICK) {
   const L = m.lod,
     p = l.p,
     k = corners(p),
@@ -183,7 +184,7 @@ function wall(m: Mesh, l: Line, seed: number) {
         walk,
       };
     });
-    body(m, cut, THICK, [q === 0 || !!l.step, q === pieces - 1 || !!l.step], { made: !!l.made, open: l.bays });
+    body(m, cut, thick, [q === 0 || !!l.step, q === pieces - 1 || !!l.step], { made: !!l.made, open: l.bays });
     if (l.made && L < 2)
       for (let a = s0 + 0.4; a < s1 - 0.2; a += 0.75) {
         const y = (l.step ? level : of(a, 2)) - 0.95,
@@ -272,7 +273,7 @@ function drum(m: Mesh, t: Drum, seed: number) {
     skin(m, n, 1, (i, j) => out(ang(i), mix(t.g, t.top, f) + j * 0.1, 0.09), (i, j) => [ang(i) * r, j * 0.1], 'dark', 0.8);
 }
 /** A boulder: a ball pushed out of shape, flat faces, half in the ground. */
-function boulder(m: Mesh, x: number, z: number, y: number, size: number, seed: number, pale: boolean) {
+export function boulder(m: Mesh, x: number, z: number, y: number, size: number, seed: number, pale = false) {
   const less = Math.min(3, m.lod + (size < 1.5 ? 1 : 0)),
     nu = [13, 8, 5, 4][less],
     nv = [7, 5, 3, 2][less],
