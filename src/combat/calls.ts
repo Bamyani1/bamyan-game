@@ -258,7 +258,7 @@ class Voices {
     if (!this.due.length) return;
     this.due = this.due.filter((d) => {
       if (t < d.t) return t > d.t - ANSWER - 1;
-      if (d.by.alive && (d.cry !== 'search' || !this.seen) && d.by.position.distanceTo(this.g.player.position) < FAR) this.speak(d.by, d.cry, d.text, d.cry === 'help' ? 'warn_covers' : 'warn_who');
+      if (d.by.alive && (d.cry !== 'search' || !this.seen) && d.by.position.distanceTo(this.g.player.position) < FAR) this.speak(d.by, d.cry, d.text, 'warn_who');
       return false;
     });
   }
