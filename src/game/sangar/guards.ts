@@ -1,5 +1,6 @@
 import { combat, type Soldier } from '../../combat';
 import { elements } from '../../combat/elements';
+import { arm, KINDS, type Kind } from '../../combat/foe';
 import { minds, type Mind as Head, type Rules, type Stop } from '../../combat/mind';
 import { carry } from '../../combat/mind/senses';
 import { soldier, type Man as Trooper } from '../../combat/soldier';
@@ -42,6 +43,7 @@ export class Man {
     look: number,
     readonly round: Stop[],
     y?: number,
+    kind?: Kind,
   ) {
     const m = q.m,
       g = m.g,
@@ -51,9 +53,11 @@ export class Man {
         model,
         THEM.one,
         { x: p.x, z: p.z, y: y ?? g.world.floorAt(p.x, p.z), yaw: p.yaw ?? 0 },
-        { look, health: 100 },
+        { look, health: kind ? KINDS[kind].health : 100 },
       ) as unknown as Person);
-    this.s = soldier(g, n, { side: 'them', gun: 'ak', id: this.id, grenades: 0 }, { squad: PACK, round });
+    const o = { id: this.id, grenades: 0 },
+      join = { squad: PACK, round };
+    this.s = kind ? arm(g, n, kind, o, join) : soldier(g, n, { side: 'them', gun: 'ak', ...o }, join);
     /* the lamp on his chest shows him too */ (this.s as Trooper).lamp = LAMP;
     this.faced = p.yaw ?? 0;
     this.mark();

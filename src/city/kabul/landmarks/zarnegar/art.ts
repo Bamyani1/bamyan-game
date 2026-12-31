@@ -2,10 +2,10 @@
 import type { Kit } from '../khishti/look';
 import { dice, fill, rect, rgb, S, slabs, star, type Pen } from '../khishti/art';
 /** STONE and WINDOW have the numbers that the kit in ../khishti/mesh.ts expects. */
-export const ART = { WHITE: 0, RED: 1, BRICK: 2, TIN: 3, DOOR: 4, SLABS: 5, GRILLE: 6, LEAF: 7, BLOOM: 8, STONE: 9, WINDOW: 10, PANES: 11, WATER: 12 };
+export const ART = { WHITE: 0, RED: 1, BRICK: 2, TIN: 3, DOOR: 4, SLABS: 5, GRILLE: 6, LEAF: 7, BLOOM: 8, STONE: 9, WINDOW: 10, PANES: 11, WATER: 12, PAVERS: 13 };
 /** Metres of wall under each. */
-export const METRES = [3, 3, 1.2, 2, 2.5, 4.8, 1.2, 1.6, 1.2, 2, 2.3, 1.2, 6];
-export const KIT: Kit = { name: 'zarnegar', rough: [0.9, 0.88, 0.85, 0.5, 0.6, 0.8, 0.6, 0.95, 0.9, 0.85, 0.4, 0.4, 0.12], glass: [ART.WINDOW, ART.PANES], smooth: ART.WATER };
+export const METRES = [3, 3, 1.2, 2, 2.5, 4.8, 1.2, 1.6, 1.2, 2, 2.3, 1.2, 6, 2.4];
+export const KIT: Kit = { name: 'zarnegar', rough: [0.9, 0.88, 0.85, 0.5, 0.6, 0.8, 0.6, 0.95, 0.9, 0.85, 0.4, 0.4, 0.12, 0.92], glass: [ART.WINDOW, ART.PANES], smooth: ART.WATER, grime: [ART.WHITE, ART.STONE] };
 const specks = (g: Pen, seed: number, n: number, light: number, dark: number, a: number, big: number) => {
   const q = dice(seed);
   g.globalAlpha = a;
@@ -17,6 +17,18 @@ const worn = (g: Pen, seed: number, c: number, a: number) => {
   const q = dice(seed);
   g.globalAlpha = a;
   for (let i = 0; i < 50; i++) rect(g, c, q() * S, q() * S, 2 + q() * 9, 30 + q() * 120);
+  g.globalAlpha = 1;
+};
+/** Rows of bricks that show through paint. */
+const courses = (g: Pen, seed: number, n: number, joint: number, a: number) => {
+  const q = dice(seed),
+    h = S / n;
+  for (let j = 0; j < n; j++) {
+    g.globalAlpha = a * (0.55 + q() * 0.45);
+    rect(g, joint, 0, j * h, S, 2.4);
+    g.globalAlpha = a * 0.45;
+    for (let i = 0; i < 12; i++) if (q() < 0.8) rect(g, joint, (i + (j % 2) / 2) * (S / 12), j * h, 2, h);
+  }
   g.globalAlpha = 1;
 };
 const line = (g: Pen, c: number, w: number, ...p: number[]) => {
@@ -58,11 +70,13 @@ const leaves = (g: Pen, seed: number, wood: number, dark: number, bars: number) 
 export const PAINT: ((g: Pen) => void)[] = [
   /* white limewash, uneven */ (g) => {
     fill(g, 0xe2dfd3);
+    courses(g, 41, 36, 0xc9c5b6, 0.32);
     specks(g, 3, 1200, 0xefeee8, 0xa9a597, 0.09, 22);
     worn(g, 4, 0x8d897b, 0.05);
   },
   /* brick-red paint on plaster */ (g) => {
     fill(g, 0x955853);
+    courses(g, 42, 36, 0x66403b, 0.6);
     specks(g, 5, 1200, 0xab7069, 0x6e3e3a, 0.1, 20);
     worn(g, 6, 0x583431, 0.08);
   },
@@ -145,5 +159,18 @@ export const PAINT: ((g: Pen) => void)[] = [
     fill(g, 0x4d6058);
     specks(g, 36, 260, 0x6a7f76, 0x3a4a43, 0.12, 60);
     specks(g, 37, 60, 0x8a7a45, 0x6d6a3c, 0.6, 7);
+  },
+  /* small worn paving stones, dust in and over the joints */ (g) => {
+    slabs(g, 51, 8, 12, [0xb3ab9b, 0xa9a192, 0xbab2a3, 0xa39a89], 0x857b69, 5, 0.5);
+    specks(g, 52, 2200, 0xc9bfa9, 0x6f6554, 0.14, 9);
+    const q = dice(53);
+    for (let i = 0; i < 60; i++) {
+      g.globalAlpha = 0.16;
+      g.fillStyle = rgb(0xa8997c);
+      g.beginPath();
+      g.ellipse(q() * S, q() * S, 14 + q() * 46, 8 + q() * 26, q() * 3.1, 0, 7);
+      g.fill();
+    }
+    g.globalAlpha = 1;
   },
 ];
