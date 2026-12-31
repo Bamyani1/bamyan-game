@@ -10,7 +10,7 @@ import type { Building, Road, WorldJson } from '../world';
 import { extent, parts, towerSize, rectP } from './yards/shape';
 import { roofSolids } from './yards/dome';
 import { roomColliders } from './yards/rooms';
-import { flight, isTall, porch } from './yards/hotel';
+import { flight, isTall, porch, tread } from './yards/hotel';
 import { here } from '../../city';
 import { arcades } from './street/arcade';
 import { terraces, west } from './street/west';
@@ -2960,13 +2960,13 @@ export class Town {
     H.door = [(o.x0 + o.x1) / 2, o.y0];
     const F = isTall(H) ? flight(H, P, this) : null;
     if (F) {
-      this.fbox(e, F.c - 2.6, H.lo, 0, F.c + 2.6, F.y, 2.5);
-      this.fbox(e, F.c - 2.6, F.y, 2.38, F.c + 2.6, F.y + 1, 2.46);
-      const x0 = F.c + 2.6,
+      this.fbox(e, F.c - F.w, H.lo, 0, F.c + F.w, F.y, F.d);
+      this.fbox(e, F.c - F.w, F.y, F.d - 0.12, F.c + F.w, F.y + 1, F.d - 0.04);
+      const x0 = F.c + F.w,
         x1 = x0 + F.n * 0.29 + 0.25,
         b = F.y - F.n * 0.2,
         h: number[] = [];
-      for (const z of [0.1, 2])
+      for (const z of [0.1, F.w > 2 ? 2 : 1])
         for (const [x, y] of [
           [x0, F.y],
           [x1, b],
@@ -2985,7 +2985,7 @@ export class Town {
       n = Math.min(9, Math.round((o.y0 - this.height(gx, gz)) / 0.2));
     if (n < 1) return;
     const y = o.y0 - 0.03,
-      d = 0.62 + (n - 1) * 0.29,
+      d = 0.62 + (n - 1) * tread(H, e, c, n, this),
       h: number[] = [];
     for (const x of [o.x0 - 0.2, o.x1 + 0.2])
       for (const [z, yy] of [

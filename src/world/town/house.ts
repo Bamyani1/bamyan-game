@@ -4,7 +4,7 @@ import { BURNT, EARTH, FRAMES, HILL, METALS, PAINT } from './yards/palette';
 export { EARTH, FRAMES, METALS, PAINT } from './yards/palette';
 import { CURTAIN, DOORC, gallery, isMud, look, parts, settle, towers } from './yards/shape';
 import { domes, outline, rooms } from './yards/dome';
-import { dress, flight, floorsOf, isTall, sparse, tone } from './yards/hotel';
+import { dress, flight, floorsOf, isTall, sparse, tone, tread } from './yards/hotel';
 import { inside, interior, openDoor, openWindow } from './yards/rooms';
 import { here } from '../../city';
 import { gateSize, inPoly, type Gate, type House, type Town, type Wall } from './layout';
@@ -981,12 +981,13 @@ function shell(m: MB, H: House, T: Town, lod: number) {
       if (o.t === 'd' && !(isTall(H) && flight(H, P, T))) {
         const c = (o.x0 + o.x1) / 2,
           g = T.height(e.x + e.ax * c - e.az * 1.1, e.z + e.az * c + e.ax * 1.1),
-          n = Math.min(9, Math.round((o.y0 - g) / 0.2));
+          n = Math.min(9, Math.round((o.y0 - g) / 0.2)),
+          t = tread(H, e, c, n, T);
         m.cast = 1;
         m.mat(L.STONE, [255, 248, 236]);
         for (let i = 0; i < n; i++) {
           const y = o.y0 - 0.03 - i * 0.2;
-          m.box(o.x0 - 0.2, H.lo, i ? 0.3 + i * 0.29 : 0, o.x1 + 0.2, y, 0.62 + i * 0.29, 1 | 2 | 4 | 16);
+          m.box(o.x0 - 0.2, H.lo, i ? 0.3 + i * t : 0, o.x1 + 0.2, y, 0.62 + i * t, 1 | 2 | 4 | 16);
         }
         m.cast = 2;
       }
