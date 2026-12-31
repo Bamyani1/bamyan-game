@@ -17,7 +17,7 @@ import { Lights, type Light } from '../../lights';
 import { flat, V, wrap } from '../../noise';
 import { ahead, purpose } from '../../pieces/aim';
 import { astray } from '../../pieces/astray';
-import { Mend } from '../../pieces/mend';
+import { care, type Mend } from '../../pieces/mend';
 import { Panic } from '../../pieces/panic';
 import { rifle } from '../../props';
 import { THEM, type Line } from '../../words';
@@ -136,7 +136,7 @@ export class Night {
     g.scene.add(this.glow.mesh);
     g.engine.adopt(this.glow.mesh);
     this.folk = new Panic(m);
-    this.mend = new Mend(m);
+    this.mend = care(m);
     for (const p of CLOTH) this.mend.lay(p);
     m.each((dt) => this.update(dt), true);
     m.after(() => {

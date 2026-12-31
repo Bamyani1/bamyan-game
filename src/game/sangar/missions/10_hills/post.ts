@@ -10,6 +10,7 @@ import { rugs } from '../../../../world/nature';
 import { lamp } from '../../../kit';
 import { mats, mesh, once, rod } from '../../../life/things';
 import type { Run } from '../../../run';
+import { care } from '../../pieces/mend';
 import { rack, sandbags } from '../../props';
 import { THEM } from '../../words';
 import { beat, chat, hero, lamp as own, line, W } from './base';
@@ -130,6 +131,8 @@ export class Post {
     this.lampAt = lit.position.clone();
     this.lampAt.y += 0.1;
     this.phone = V(t[0], top + 0.1, t[1]);
+    const cloth = on(g, by(h, 3.5, -2.3));
+    care(m).lay({ ...cloth, yaw: y });
     clean(m, [{ x: h.gun[0], z: h.gun[1], r: 5.5 }, { x: c[0], z: c[1], r: 2 }, ...h.bags.map((b) => ({ x: b.at[0], z: b.at[1], r: 2.2 }))]);
   }
   get pos() {
