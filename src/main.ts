@@ -209,6 +209,7 @@ async function boot() {
     g.sky.noon = 12.08 + (67.829 - city.frame.lon) / 15;
     engine.setGround(g.world.h, 2, 2048); /* level until the tiles bring their heights */
   } else engine.setGround(g.world.h, g.world.res, g.world.half);
+  engine.view.ground = (x, z) => g.world.heightAt(x, z);
   if (q.get('t')) {
     g.sky.set(+q.get('t')!);
     g.sky.frozen = true;

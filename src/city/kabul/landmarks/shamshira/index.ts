@@ -123,6 +123,7 @@ export function create(g: Game): System {
         e.name = `shamshira ${lod}`;
         e.castShadow = e.receiveShadow = true;
         e.visible = false;
+        /* near him the middle shape throws the wide shadows of the fine one */ if (lod < 2) g.engine.view.only(e, (pass) => (lod ? shown > 0 || pass > 0 : pass < 1));
         all.push(e);
         group.add(e);
       }
@@ -182,7 +183,7 @@ export function create(g: Game): System {
         want = far(1) ? 2 : far(0) ? 1 : 0;
       if (want === shown) return;
       shown = want;
-      all.forEach((e, j) => (e.visible = j === want));
+      all.forEach((e, j) => (e.visible = j === want || (!want && j === 1)));
       around.forEach((e, j) => (e.visible = j === want));
     },
   };

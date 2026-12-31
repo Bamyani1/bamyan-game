@@ -10,6 +10,7 @@ import { plots } from './plots';
 import { atLakes } from './amir/data';
 import { BareAtlas, speck, thinner, twigMaterial, twigs, type Sitter } from './bare';
 import { get } from '../core/get';
+import { here } from '../city';
 type Shader = THREE.WebGLProgramParametersWithUniforms;
 type Shared = Record<string, THREE.IUniform>;
 type Mats = { material: THREE.Material; depth: THREE.Material };
@@ -799,12 +800,13 @@ export async function createTrees(g: Game) {
   };
   glide(true);
   /** Metres from one picture to the next that nobody walks or drives: the view was cut. */ const CUT = 10;
-  /** Meshes only for trees in view (with room for 3 m of walking and 6 degrees of turning); shadows for all trees around. */
+  /* parks of a city are as dense as a grove, with houses and people beside them: fewer full trees, and lists made more often, so that fewer stand in them for nothing */ const [STEP, FULL, MIDDLE] = here.core === 0 ? [1.5, 3, 34] : [3, 5, 44];
+  /** Meshes only for trees in view (with room for STEP metres of walking and 6 degrees of turning); shadows for all trees around. */
   const place = () => {
     const cam = g.camera,
       p = cam.position;
     cam.getWorldDirection(dir);
-    if (p.distanceTo(last) < 3 && dir.dot(lastDir) > 0.9945 && cam.fov === lastFov) return;
+    if (p.distanceTo(last) < STEP && dir.dot(lastDir) > 0.9945 && cam.fov === lastFov) return;
     const jump = p.distanceTo(last) > CUT;
     last.copy(p);
     lastDir.copy(dir);
@@ -822,28 +824,28 @@ export async function createTrees(g: Game) {
       for (const [d, i] of cast) if ((n -= T[i * 6 + 3] === 3 ? 0.5 : 1) < 0) return d;
       return 1e9;
     };
-    want.near = THREE.MathUtils.clamp(upTo(5), Math.min(7, D.near), D.near);
-    want.mid = THREE.MathUtils.clamp(upTo(44), Math.min(18, D.mid), D.mid);
+    want.near = THREE.MathUtils.clamp(upTo(FULL), Math.min(7, D.near), D.near);
+    want.mid = THREE.MathUtils.clamp(upTo(MIDDLE), Math.min(18, D.mid), D.mid);
     const cr = THREE.MathUtils.clamp(Math.ceil(upTo(13) / 6) * 6, 12, want.mid);
     /* leaf shadows beyond the first trees come from flat pictures */ if (cr !== want.cast) {
       want.cast = cr;
       lastFar.set(1e9, 0, 0);
     }
     if (jump) glide(true);
-    const n1 = Math.max(now.near, want.near) + 3.2,
-      m0 = Math.min(now.near, want.near) * 0.95 - 3.2,
-      m1 = Math.max(now.mid, want.mid) + 3.2;
+    const n1 = Math.max(now.near, want.near) + STEP + 0.2,
+      m0 = Math.min(now.near, want.near) * 0.95 - STEP - 0.2,
+      m1 = Math.max(now.mid, want.mid) + STEP + 0.2;
     for (const [d, i] of cast) {
       if (d > m1) break;
       const s = slots[V[i]],
         h = M[i * 16 + 5] * 9;
       ball.center.set(T[i * 6], T[i * 6 + 1] + h, T[i * 6 + 2]);
-      ball.radius = h + 4 + d * 0.12;
+      ball.radius = h + 1 + STEP + d * 0.12;
       if (!fr.intersectsSphere(ball)) continue;
       if (d < n1) put(s.near, i);
       if (d > m0) put(s.mid, i);
     }
-    const cut = Math.max(now.cast, want.cast) + 3.2,
+    const cut = Math.max(now.cast, want.cast) + STEP + 0.2,
       sun = Math.max(0.1, g.engine.uniforms.gSunDir.value.y),
       reach = g.engine.csm.maxFar * 0.07 + 8 + (20 * Math.sqrt(1 - sun * sun)) / sun;
     for (const [d, i] of cast) {
