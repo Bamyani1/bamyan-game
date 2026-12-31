@@ -55,7 +55,7 @@ export class Stream {
           for (let q = 0; q < l.length; q += 2) {
             const r = R[l[q]],
               k = l[q + 1];
-            if (r.jui && !small) continue;
+            if (r.dry || (r.jui && !small)) continue;
             const ux = r.p[k + 2] - r.p[k],
               uz = r.p[k + 3] - r.p[k + 1],
               t = Math.max(0, Math.min(1, ((x - r.p[k]) * ux + (z - r.p[k + 1]) * uz) / (ux * ux + uz * uz || 1))),

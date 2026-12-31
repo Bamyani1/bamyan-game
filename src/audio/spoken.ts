@@ -226,9 +226,10 @@ export class Voices {
       then(gain);
       then(pan);
       pan.connect(p.set.din ? m.crowd : m.speech);
-      if (W.room) {
+      /* in the street of a city the houses answer */ const room = p.set.din ? Math.max(1.1, W.room ?? 0) : W.room;
+      if (room) {
         const send = c.createGain();
-        send.gain.value = W.room;
+        send.gain.value = room;
         pan.connect(send);
         send.connect(m.reverbIn);
         nodes.push(send);

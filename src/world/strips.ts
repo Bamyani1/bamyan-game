@@ -370,7 +370,7 @@ export function joinRivers(rivers: River[]) {
       to: typeof r | null = null,
       at = 0;
     for (const q of rivers)
-      if (q !== r)
+      if (q !== r && !q.dry)
         for (let k = 0; k < q.y.length; k++) {
           const l = Math.hypot(q.p[k * 2] - ex, q.p[k * 2 + 1] - ez);
           if (l < d) {
@@ -389,7 +389,7 @@ export function joinRivers(rivers: River[]) {
         if (at < 3) wide[i] = Math.max(r.w, to.w + ((r.w - to.w) * (n - i)) / 8);
       }
     }
-    return { p, y, wide, jui: r.jui };
+    return { p, y, wide, jui: r.jui, dry: r.dry };
   });
 }
 /** own: only the pieces that start there; the strip stays whole where it is cut. */
