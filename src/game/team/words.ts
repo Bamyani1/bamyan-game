@@ -20,6 +20,8 @@ export const DEEDS = {
   gone: ['out of the fight', 'برده شد'],
 } satisfies Record<string, Pair>;
 export const UP = (n: string, fa = ''): Pair => [`Help ${n} up`, `${fa} را بلند کن`];
+/** With a bandage in his pocket; it is used up. */
+export const BIND = (n: string): Pair => [`Give ${n} your bandage`];
 export const HURT = (n: string, fa = ''): Pair => [`${n} is hurt`, `${fa} زخمی است`];
 export const HURT_HOW: Pair = ['Go close and press {E}.', 'پیشش برو و {E} را بزن.'];
 export const GONE = (n: string, fa = ''): Pair => [`${n} is out of the fight`, `${fa} را بردند`];

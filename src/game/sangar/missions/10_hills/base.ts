@@ -144,10 +144,7 @@ export async function begin(m: Run, at: { x: number; z: number; yaw: number }): 
     }),
   );
   g.audio.prepare?.('guns');
-  let calm = 0,
-    was = 0,
-    title = false;
-  const P = g.player;
+  let title = false;
   m.each((dt) => {
     k.t += dt;
     /* not under the title */ if (g.ui.titled !== title) {
@@ -155,10 +152,6 @@ export async function begin(m: Run, at: { x: number; z: number; yaw: number }): 
       world.signs.off = title;
     }
     clock.note = [`${CLOCK.pins[0]}: ${k.pins.length} / 3`, `${CLOCK.pins[1]}: ${'۰۱۲۳'[k.pins.length]} از ۳`];
-    if (P.health < was - 0.01) calm = 0;
-    else calm += dt;
-    if (calm > 3 && P.state === 'foot' && P.health < P.maxHealth) P.heal(13 * dt);
-    was = P.health;
     for (const q of world.posts.values()) q.tick(dt);
   }, true);
   /* one real light, on the lamp of the gun he is at */ world.light = g.heritage.lantern(true);
