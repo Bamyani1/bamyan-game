@@ -29,6 +29,7 @@ export interface ValleyJson extends Pick<WorldJson, 'nodes' | 'roads' | 'rivers'
   /** flyovers and footbridges: see world/decks.ts */ decks?: Deck[];
   /** outlines of hand-built places, from the record of the city: see byhand.ts */ byhand?: ByHand[];
   /** outlines in which the ground is no higher than `level`: floors inside houses */ digs?: { p: number[]; level: number }[];
+  /** streams that run under the ground today: x and z of their old beds, which are filled */ dry?: number[][];
   /** grounds laid out by hand: see yard.ts */ yards?: Yard[];
   /** a river between walls: see banks.ts */ banks?: Banks;
   /** ground without fields, from the same list */ wild?: ByHand[];
