@@ -1,4 +1,4 @@
-// A city with and without its wear (core/wear.ts), whole screen, in one loading: node tools/qa/wear.mjs <outdir> "x,y,z,tx,ty,tz ...@17" [--city kabul] [--amount 1] [--wait 25]
+// A city with and without its wear (core/wear.ts), whole screen, in one loading: node tools/qa/wear.mjs <outdir> "x,y,z,tx,ty,tz[,angle] ...@17" [--city kabul] [--amount 1] [--wait 25]
 // each place as for cam= in shot.mjs, @ hour. Writes <n>_clean.jpg and <n>_worn.jpg. Needs a server (URL_BASE, default http://localhost:5199). --wait: seconds at each place.
 import fs from 'fs';
 import { launch } from './browser.mjs';
@@ -28,6 +28,9 @@ try {
           h = (x, z) => g.world.heightAt(x, z);
         g.sky.set(t);
         [c[0], c[1], c[2], c[3], h(c[0], c[2]) + c[4] - h(c[3], c[5]), c[5]].forEach((v, i) => (__cam[i] = v));
+        const k = g.engine.camera;
+        k.fov = c[6] ?? (k.userData.wide ??= k.fov); /* a seventh number: the angle of view, a long lens for what stands far off */
+        k.updateProjectionMatrix();
       },
       { c, t },
     );

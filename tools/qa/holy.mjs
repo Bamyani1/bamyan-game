@@ -63,9 +63,11 @@ const words = new Set(places.map(([id]) => id.split(/[ _]/)[0]));
     const says = /mosque|shrine|tomb|grave|holy|prayer/i.test(['index.ts', 'plan.ts'].map((f) => (fs.existsSync(`src/city/kabul/landmarks/${n}/${f}`) ? fs.readFileSync(`src/city/kabul/landmarks/${n}/${f}`, 'utf8') : '')).join());
     ok(!says || words.has(n), `${n}: ${says ? 'holy, and shut' : 'no holy place'}`);
   }
-let first = true;
+let first = true,
+  hit = 0;
 for (const [name, line] of places) {
   if (only && !only.split(',').some((q) => name.startsWith(q))) continue;
+  hit++;
   const r = await play(
     async ([line, apart]) => {
       const g = window.__game,
@@ -238,6 +240,7 @@ if (out) {
     await p.screenshot({ path: `${out}/${n}.png`, timeout: 120000 });
   }
 }
+if (!hit) ok(false, 'something was played: no holy place is called ' + only);
 console.log(bad ? `${bad} FAILED` : 'ALL PASS');
 await b.close();
 process.exit(bad ? 1 : 0);
