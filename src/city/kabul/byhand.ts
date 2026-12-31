@@ -5,8 +5,11 @@ import { ARG } from './landmarks/arg/plan';
 import * as IDGAH from './landmarks/idgah/plan';
 import { HISSAR } from './landmarks/hissar/plan';
 import { ASMAI } from './landmarks/asmai/plan';
+import * as RAHMAN from './landmarks/rahman/plan';
 import { AT, COURT, FRONT, HALL, toWorld } from './landmarks/khishti/plan';
+import { SAKHI } from './landmarks/sakhi/plan';
 import { SHAMSHIRA } from './landmarks/shamshira/plan';
+import { TIMUR } from './landmarks/timur/plan';
 /** the mosque and its court: even marble */
 const KHISHTI: ByHand = {
   id: 'khishti',
@@ -19,6 +22,8 @@ const HALL_OF_IT: ByHand = {
   id: 'khishti hall',
   p: [[0, 0], [HALL.x, 0], [HALL.x, FRONT.z0], [FRONT.x, FRONT.z0], [FRONT.x, FRONT.z1], [HALL.x, FRONT.z1], [HALL.x, HALL.z], [0, HALL.z]].flatMap(([x, z]) => toWorld(x, z)),
 };
+/** The palace grounds and the offices round them: white, cream and light grey on the photos of 2013 from the clock tower's side. */
+export const PALE = [[4085, -250, 4330, -290, 4700, -110, 4700, 330, 4420, 330, 4085, 150]];
 /** Id Gah: its park as one even lawn, bare earth under terrace, drive and paved squares, then the house itself */
 const { PARK, TERRACE, DRIVE, END, FROM, NOTCH, SQUARES, SQUARE, ACROSS, ALONG, NARROW, box } = IDGAH;
 const ID_GAH: ByHand[] = [
@@ -39,4 +44,10 @@ const ID_GAH: ByHand[] = [
   ].map((p, i) => ({ id: `idgah bare ${i}`, p, walk: true, grow: 0 })),
   { id: 'idgah', p: [[-15.5, -END - 0.7], [NOTCH, -END - 0.7], [NOTCH, -IDGAH.FRONT - 0.7], [0.6, -IDGAH.FRONT - 0.7], [0.6, -FROM], [1.7, -FROM], [3.2, -8], [3.2, 8], [1.7, FROM], [0.6, FROM], [0.6, IDGAH.FRONT + 0.7], [NOTCH, IDGAH.FRONT + 0.7], [NOTCH, END + 0.7], [-15.5, END + 0.7]].flatMap(([x, z]) => IDGAH.toWorld(x, z)) },
 ];
-export const BYHAND: ByHand[] = [...ARG, ...SHAMSHIRA, KHISHTI, HALL_OF_IT, ...ASMAI, ...HISSAR, ...ID_GAH];
+/** Abdul Rahman mosque: lawn up to the park, bare earth under all that is paved, then the house itself */
+const ABDUL_RAHMAN: ByHand[] = [
+  { id: 'rahman grounds', p: RAHMAN.world(RAHMAN.GROUND), walk: true, level: RAHMAN.AT.y, soft: 6, grow: KIND.lawn, trees: 3 },
+  ...[...RAHMAN.PAVED.map((q) => RAHMAN.box(...q)), ...RAHMAN.LANES.map((l) => RAHMAN.world(RAHMAN.lane(l).flat()))].map((p, i) => ({ id: `rahman bare ${i}`, p, walk: true, grow: 0 })),
+  { id: 'rahman', p: RAHMAN.world(RAHMAN.HOUSE) },
+];
+export const BYHAND: ByHand[] = [...ARG, ...SHAMSHIRA, KHISHTI, HALL_OF_IT, ...ASMAI, ...HISSAR, ...ID_GAH, ...SAKHI, ...ABDUL_RAHMAN, ...TIMUR];

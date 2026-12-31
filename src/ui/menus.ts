@@ -317,7 +317,7 @@ export class Menus {
       [name, dari] = here.name;
     c.id = 'arrive';
     c.style.cssText =
-      "position:fixed;inset:0;z-index:60;border:0;background:linear-gradient(#14100c00 40%,#14100cd9);color:#eadfc9;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:.3rem;padding:0 2rem 12vh;font:500 2.6rem/1.25 'Load Kufi',system-ui,sans-serif;cursor:pointer";
+      "position:fixed;inset:0;z-index:60;border:0;outline:none;background:linear-gradient(#14100c00 40%,#14100cd9);color:#eadfc9;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:.3rem;padding:0 2rem 12vh;font:500 2.6rem/1.25 'Load Kufi',system-ui,sans-serif;cursor:pointer";
     el('span', '', c, name);
     el('span', 'fa', c, dari);
     const p = el('span', '', c, 'Press a key');

@@ -133,7 +133,7 @@ export const SOUNDS: Record<string, Sound> = {
   van_open: s('van_open', 0.8, 5, 5, 0.03),
   van_close: s('van_close', 0.85, 6, 6, 0.03),
   clap: s('clap', 0.6, 4, 4, 0.05),
-  /** two claps of one man for a stroke right in the middle, see life/act.ts */ well_done: s('well_done', 0.75, 5, 6, 0.03),
+  /** a man hums, content, at a stroke right in the middle, see life/act.ts */ well_done: s('well_done', 0.75, 5, 6, 0.03),
   snips: s('snips', 0.6, 4, 3, 0.05),
   /** sheet metal */ sheet: s('sheet', 0.65, 6, 3, 0.05),
   paper: s('paper', 0.65, 3, 5, 0.05),

@@ -33,18 +33,18 @@ const MORE: Record<string, Voice> = { wolf: ['call_long', 1.1] };
 /** The enemy's warnings: one recording each, never used for anything else, and never for a friend. */
 const WARN: Record<string, Voice> = {
   seen: ['warn_seen', 1],
-  flank: ['warn_flank', 0.9],
-  near: ['warn_near', 1],
-  close: ['warn_close', 1.1],
-  cover_me: ['warn_covers', 0.9],
-  grenade: ['warn_grenade', 1.15],
+  flank: ['warn_flank', 1],
+  near: ['warn_near', 1.1],
+  close: ['warn_close', 1],
+  cover_me: ['warn_covers', 1.1],
+  grenade: ['warn_grenade', 1.1],
   run: ['warn_run', 1.1],
-  hold: ['warn_hold', 0.9],
-  back: ['warn_back', 0.9],
-  loading: ['warn_load', 0.8],
+  hold: ['warn_hold', 1],
+  back: ['warn_back', 1],
+  loading: ['warn_load', 1.1],
   help: ['warn_help', 1],
-  search: ['warn_search', 0.6],
-  give_up: ['warn_quit', 0.8],
+  search: ['warn_search', 0.9],
+  give_up: ['warn_quit', 1.05],
 };
 const FAR = ['gun_auto', 'gun_machine', 'gun_m4'];
 type Body = Fighter & { person?: { model: string } };
