@@ -759,7 +759,7 @@ export class Person implements FighterNpc {
           if (this.camD < 25)
             g.emit('footstep', {
               pos: this.position.clone(),
-              surface: g.world.surfaceAt(this.position.x, this.position.z),
+              surface: g.world.surfaceAt(this.position.x, this.position.z, this.position.y),
               run: v > 2.4,
               player: false,
               gait: low ? 'crouch' : v > 5 ? 'sprint' : v > 2.4 ? 'run' : 'walk',
