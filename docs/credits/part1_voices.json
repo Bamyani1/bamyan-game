@@ -20,14 +20,6 @@
    "changes": "cut into single lines, silence trimmed, loudness matched, encoded as AAC (tools/audio/voices.py)"
   },
   {
-   "file": "audio/voice/s02/4.y.m4a, s02/7.4.m4a",
-   "title": "Male Yell Ha",
-   "author": "jorickhoofd",
-   "licence": "CC BY 4.0",
-   "source": "https://freesound.org/s/179327/",
-   "changes": "wordless shouts of soldiers in fights, made with tools/audio/warn.py"
-  },
-  {
    "file": "audio/voice/s01/4.7.m4a, s02/7.5.m4a",
    "title": "Short scared scream 2",
    "author": "jorickhoofd",
@@ -36,43 +28,19 @@
    "changes": "wordless shouts of soldiers in fights, made with tools/audio/warn.py"
   },
   {
-   "file": "audio/voice/s02/7.2.m4a",
-   "title": "Whistle, Finger, Long, A.wav",
+   "file": "audio/voice/s01/7.x.m4a, s02/4.y.m4a, s02/7.2.m4a, s02/7.6.m4a",
+   "title": "Whistle, Finger, Short, A.wav",
    "author": "InspectorJ",
    "licence": "CC BY 4.0",
-   "source": "https://freesound.org/s/423287/",
+   "source": "https://freesound.org/s/423285/",
    "changes": "wordless shouts of soldiers in fights, made with tools/audio/warn.py"
   },
   {
-   "file": "audio/voice/s02/7.2.m4a",
-   "title": "Whistle, Finger, Medium, A.wav",
-   "author": "InspectorJ",
-   "licence": "CC BY 4.0",
-   "source": "https://freesound.org/s/423286/",
-   "changes": "wordless shouts of soldiers in fights, made with tools/audio/warn.py"
-  },
-  {
-   "file": "audio/voice/s02/7.6.m4a",
-   "title": "Male yells \"Hüh, Ha!\"",
-   "author": "jorickhoofd",
-   "licence": "CC BY 4.0",
-   "source": "https://freesound.org/s/179329/",
-   "changes": "wordless shouts of soldiers in fights, made with tools/audio/warn.py"
-  },
-  {
-   "file": "audio/voice/s01/3.x.m4a, s02/4.x.m4a, s01/7.x.m4a",
+   "file": "audio/voice/s01/3.x.m4a, s01/4.x.m4a, s01/7.x.m4a, s02/4.x.m4a, s02/7.2.m4a, s02/7.4.m4a",
    "title": "Male yells \"Ai!\"",
    "author": "jorickhoofd",
    "licence": "CC BY 4.0",
    "source": "https://freesound.org/s/179328/",
-   "changes": "wordless shouts of soldiers in fights, made with tools/audio/warn.py"
-  },
-  {
-   "file": "audio/voice/s01/4.x.m4a, s02/7.2.m4a, s01/7.x.m4a",
-   "title": "\"HA!\" - NO reverb.wav",
-   "author": "WelvynZPorterSamples",
-   "licence": "CC0 1.0",
-   "source": "https://freesound.org/s/623441/",
    "changes": "wordless shouts of soldiers in fights, made with tools/audio/warn.py"
   },
   {
