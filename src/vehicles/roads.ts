@@ -7,7 +7,8 @@ import { inCore, middleOf, tileAt, tileKey } from '../world/valley/format';
   const q = Math.floor(r.p.length / 6) * 3;
   return level(r.p[q], r.p[q + 2]) !== 'quiet';
 };
-type P2 = [number, number];
+/** The third number is 1 on a deck (world/decks.ts). */
+export type P2 = [number, number, number?];
 const cell = (x: number, z: number) => (Math.floor(x / 64) + 2048) * 4096 + Math.floor(z / 64) + 2048;
 /** forward, sideways */ const LOOP = [
   [5, 3.5],
@@ -279,7 +280,7 @@ export class Roads {
     return this.bridgeRoad;
   }
   ground(x: number, z: number) {
-    const h = this.g.world.heightAt(x, z),
+    const h = this.g.world.decks?.floor(x, z, 1e9) ?? this.g.world.heightAt(x, z),
       d = this.deck(x, z);
     return d !== null && d > h ? d : h;
   }
@@ -294,7 +295,7 @@ export class Roads {
     return ax * bx + az * bz > 0.5;
   }
   /** Direction in which a road leaves its first node, over about 12 m. */
-  private leaving(e: Edge): P2 {
+  private leaving(e: Edge): [number, number] {
     const p = this.g.world.roads[e.i].p,
       n = p.length / 3,
       at = (q: number) => (e.fwd ? q : n - 1 - q) * 3,
@@ -306,7 +307,7 @@ export class Roads {
       l = Math.hypot(x, z) || 1;
     return [x / l, z / l];
   }
-  /** Points of an edge in travel direction: x, z, width, limit. */
+  /** Points of an edge in travel direction: x, z, width, limit, one lane, on a deck. */
   points(e: Edge, from = 0, to = 1e9): number[][] {
     const r = this.g.world.roads[e.i],
       n = r.p.length / 3,
@@ -318,22 +319,23 @@ export class Roads {
       if (k < from || k > to) continue;
       const x = r.p[k * 3],
         z = r.p[k * 3 + 2];
-      o.push([x, z, r.w, top > lim ? lim + (top - lim) * this.open(x, z) : lim, r.oneway || r.w < 5 ? 1 : 0 /* a lane for one car: drive in its middle */]);
+      o.push([x, z, r.w, top > lim ? lim + (top - lim) * this.open(x, z) : lim, r.oneway || r.w < 5 ? 1 : 0 /* a lane for one car: drive in its middle */, r.dk === undefined ? 0 : 1]);
     }
     return o;
   }
-  route(ax: number, az: number, bx: number, bz: number): P2[] {
+  /** ay, by: heights of both ends, where they may be on a deck. */
+  route(ax: number, az: number, bx: number, bz: number, ay?: number, by?: number): P2[] {
     const W = this.g.world,
       R = W.roads;
-    const near = (x: number, z: number) => {
+    const near = (x: number, z: number, y?: number) => {
       for (const m of [40, 160, 600]) {
-        const n = W.nearestRoad(x, z, m, 3);
+        const n = W.nearestRoad(x, z, m, 3, y);
         if (n) return n;
       }
       return null;
     };
-    const s = near(ax, az),
-      t = near(bx, bz);
+    const s = near(ax, az, ay),
+      t = near(bx, bz, by);
     if (!s || !t)
       return [
         [ax, az],
@@ -342,9 +344,10 @@ export class Roads {
     const sk = s.k / 3,
       tk = t.k / 3;
     const seg = (r: Road, a: number, b: number) => {
-      const o: P2[] = [];
-      if (a <= b) for (let k = a; k <= b; k++) o.push([r.p[k * 3], r.p[k * 3 + 2]]);
-      else for (let k = a; k >= b; k--) o.push([r.p[k * 3], r.p[k * 3 + 2]]);
+      const o: P2[] = [],
+        put = (k: number) => o.push(r.dk === undefined ? [r.p[k * 3], r.p[k * 3 + 2]] : [r.p[k * 3], r.p[k * 3 + 2], 1]);
+      if (a <= b) for (let k = a; k <= b; k++) put(k);
+      else for (let k = a; k >= b; k--) put(k);
       return o;
     };
     if (s.index === t.index) return seg(s.road, sk, tk);
@@ -497,10 +500,10 @@ export class Roads {
     for (const p of points) {
       const q = o[o.length - 1];
       if (q && Math.hypot(q[0] - p[0], q[1] - p[1]) > 34) {
-        const r = this.route(q[0], q[1], p[0], p[1]);
+        const r = this.route(q[0], q[1], p[0], p[1], q[2] ? 1e9 : undefined, p[2] ? 1e9 : undefined);
         for (const v of r) o.push(v);
         if (Math.hypot(r[r.length - 1][0] - p[0], r[r.length - 1][1] - p[1]) > 8) o.push(p);
-      } else o.push([p[0], p[1]]);
+      } else o.push([...p]);
     }
     // Short there-and-back spikes at waypoints are cut. A long way back is meant: it gets a loop to turn in.
     for (let i = 1; i < o.length - 1;) {
@@ -545,9 +548,10 @@ export class Path {
   s: Float32Array;
   v: Float32Array;
   k: Float32Array;
+  /** its points that lie on a deck; null: none */ up: Uint8Array | null = null;
   n: number;
   len: number;
-  /** pts rows: x, z, road width, limit, oneway. off: metres to the right as a share of the width (0 = centre). */
+  /** pts rows: x, z, road width, limit, oneway, on a deck. off: metres to the right as a share of the width (0 = centre). */
   constructor(
     pts: number[][],
     off: number,
@@ -560,7 +564,8 @@ export class Path {
     const X: number[] = [],
       Z: number[] = [],
       W: number[] = [],
-      L: number[] = [];
+      L: number[] = [],
+      U: number[] = [];
     let acc = 0;
     for (let i = 0; i < pts.length; i++) {
       const p = pts[i];
@@ -569,6 +574,7 @@ export class Path {
         Z.push(p[1]);
         W.push(p[2]);
         L.push(p[3]);
+        U.push(p[5] ?? 0);
         continue;
       }
       const q = pts[i - 1],
@@ -581,6 +587,7 @@ export class Path {
         Z.push(q[1] + (p[1] - q[1]) * t);
         W.push(p[4] ? 0 : p[2]);
         L.push(p[3]);
+        U.push(p[5] ?? 0);
         d += D;
       }
       acc = l - (d - D);
@@ -591,13 +598,16 @@ export class Path {
       Z.push(e[1]);
       W.push(e[2]);
       L.push(e[3]);
+      U.push(e[5] ?? 0);
     }
     if (X.length < 3) {
       X.splice(1, 0, (X[0] + X[1]) / 2);
       Z.splice(1, 0, (Z[0] + Z[1]) / 2);
       W.push(W[0]);
       L.push(L[0]);
+      U.push(U[0]);
     }
+    if (U.includes(1)) this.up = Uint8Array.from(U);
     const n = X.length;
     const sm = (a: number[], t: number) => {
       for (let r = 0; r < t; r++) {
@@ -656,7 +666,7 @@ export class Path {
     while (i < this.n - 2 && this.s[i + 1] < s) i++;
     return i;
   }
-  /** Writes x, z, tangent x, tangent z, speed limit, curvature. `lat` metres to the right. */
+  /** Writes x, z, tangent x, tangent z, speed limit, curvature, 1 on a deck. `lat` metres to the right. */
   at(s: number, o: number[], lat = 0) {
     if (this.loop) s = ((s % this.len) + this.len) % this.len;
     const i = this.idx(s),
@@ -689,6 +699,7 @@ export class Path {
     const u = Math.min(1, Math.max(0, t));
     o[4] = this.v[i] * (1 - u) + this.v[i + 1] * u;
     o[5] = this.k[i];
+    o[6] = this.up ? this.up[i] | this.up[i + 1] : 0;
     return o;
   }
   /** Closest s near a guess (or anywhere with span = Infinity). Returns s; lat (to the right) in out[0]. */

@@ -746,7 +746,7 @@ export class Fx {
     if (far > 320) return;
     this.spot.copy(at);
     if (l.car && !this.skin(l.car, at, n, dir)) return;
-    if (l.stuff === 'stone' && n.y > 0.7 && this.g.world.surfaceAt(at.x, at.z) === 'asphalt') k = TAR;
+    if (l.stuff === 'stone' && n.y > 0.7 && this.g.world.surfaceAt(at.x, at.z, at.y) === 'asphalt') k = TAR;
     else if (!l.car && !l.who && l.stuff !== 'body' && Math.abs(n.y) < 0.5 && this.g.world.made) {
       const f = wall(this.g, at, dir.x, dir.y, dir.z);
       if (f > 0) {

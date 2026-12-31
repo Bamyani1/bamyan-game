@@ -7,6 +7,8 @@ export interface ByHand {
   /** outline as x, z pairs in the city's metres */ p: number[];
   /** people may walk in there, as in a court; else they keep out as of a house */ walk?: boolean;
   /** a mosque, a shrine or a grave behind this outline: nobody gets in, on foot or by car, and nothing in there comes to harm (city/holy.ts). A wall with shut gates must be drawn along it, so many metres inside the outline */ holy?: number;
+  /** the foot of a flyover, or (over) what hangs above the ground: the pavements below it stay */ deck?: boolean;
+  over?: boolean;
   /** nothing is cleared but the fields that the map draws on this ground by mistake, and it is trodden earth: hardly any grass, fading out over so many metres outside */ wild?: number;
   /** on wild ground: a hill round x, z, then pairs of metres from there and the height; goes over into the ground of the map outside, over `soft` metres */ hill?: number[];
   /** on wild ground: a cut bank becomes one slope from edge to edge of the outline */ bank?: boolean;
