@@ -1,33 +1,52 @@
 /** Round the mosque: grey paving down to the street, poles with wires, sellers of seed with their umbrellas, a kiosk. Places in plan.ts; which seller stands where is made up, that they stand there is not. */
-import { FLAGS, Mesh, PLAIN, type Face, type Paint, type V } from './mesh';
-import { EAST, KIOSK, POLES, street, TABLES, WEST } from './plan';
+import { FLAGS, Mesh, PLAIN, STONE, type Face, type Paint, type V } from './mesh';
+import { bank, EAST, END, KIOSK, north, POLES, south, street, TABLES, WEST } from './plan';
 import { YARD } from './shape';
 import { RISE } from '../../../../world/valley/walk';
 const plain = (c: number, ao = 1): Paint => ({ c, k: PLAIN, ao });
-/** ground: height over the mosque's floor at u, v. */
-export function square(lod: 0 | 1, ground: (u: number, v: number) => number) {
-  const m = new Mesh(lod),
-    paved = { c: 0x85837d, k: FLAGS },
-    up = RISE,
+type Ground = (u: number, v: number) => number;
+/** The paving, and the low parapet of stone along the river. Also what stops his feet. */
+export function paving(lod: 0 | 1, ground: Ground, m = new Mesh(lod)) {
+  const flags = { c: 0x85837d, k: FLAGS },
     patch = (u0: number, u1: number, from: (u: number) => number, to: (u: number) => number, n: number) => {
       const step = (u1 - u0) / Math.ceil((u1 - u0) / (lod ? 2 : 1)),
         p = (u: number, t: number): V => {
           const v = from(u) + (to(u) - from(u)) * t;
-          return [u, ground(u, v) + up, v];
+          return [u, ground(u, v) + RISE, v];
         };
       for (let u = u0; u < u1 - 1e-6; u += step)
-        for (let j = 0; j < n; j++) m.quad([p(u, (j + 1) / n), p(u + step, (j + 1) / n), p(u + step, j / n), p(u, j / n)], paved);
+        for (let j = 0; j < n; j++) m.quad([p(u, (j + 1) / n), p(u + step, (j + 1) / n), p(u + step, j / n), p(u, j / n)], flags);
     },
-    edge = street;
-  patch(WEST, 9.4, edge, () => -8.7, lod ? 5 : 11);
-  patch(9.4, EAST, edge, () => YARD.v0, lod ? 4 : 8);
-  patch(
-    WEST,
-    -9.2,
-    () => -8.7,
-    () => 11,
-    lod ? 8 : 18,
-  );
+    to = (v: number) => () => v;
+  patch(END, WEST, north, south, lod ? 13 : 26);
+  patch(WEST, 9.4, street, to(-8.7), lod ? 5 : 11);
+  patch(9.4, YARD.u1, street, to(YARD.v0), lod ? 4 : 8);
+  patch(YARD.u1, EAST, street, bank, lod ? 5 : 10);
+  patch(WEST, -9.2, to(-8.7), to(11), lod ? 8 : 18);
+  const step = lod ? 3 : 1.5,
+    stone = { c: 0x918c81, k: STONE },
+    pipe = plain(0x59605f);
+  for (let u = YARD.u1; u < EAST - 1; u += step) {
+    const at = (x: number): V => [x, ground(x, bank(x)) + RISE, bank(x)],
+      [a, b] = [at(u), at(Math.min(u + step, EAST))],
+      F =
+        (s: 1 | -1): Face =>
+        (t, y, d) => {
+          const [p, q] = s > 0 ? [a, b] : [b, a];
+          return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t + y, p[2] + (q[2] - p[2]) * t + s * d];
+        };
+    m.slab(F(1), 0, 1, -1.2, 0.5, 0, 0.35, stone);
+    m.slab(F(-1), 0, 1, -0.2, 0.5, -0.35, 0, stone);
+    const over = (p: V, y: number): V => [p[0], p[1] + y, p[2] + 0.17];
+    if (!lod) m.bar(over(a, 0.5), over(a, 0.98), 0.025, pipe);
+    m.bar(over(a, 0.96), over(b, 0.96), 0.03, pipe);
+  }
+  return m;
+}
+/** ground: height over the mosque's floor at u, v. */
+export function square(lod: 0 | 1, ground: Ground) {
+  const m = paving(lod, ground),
+    up = RISE;
   /* poles and wires */ const tops = POLES.map(([u, v]): V => {
     const y = ground(u, v),
       at = (x: number, z: number, h: number): V => [u + x, y + h, v + z];
@@ -143,7 +162,7 @@ export function square(lod: 0 | 1, ground: (u: number, v: number) => number) {
       n = 8,
       rim = (j: number): V => at(-0.5 + 1.25 * Math.cos((j / n) * 2 * Math.PI), top - 0.42, -0.35 + 1.25 * Math.sin((j / n) * 2 * Math.PI)),
       peak = at(-0.5, top, -0.35),
-      cloth = no ? [0xc9682c, 0xd9cdb2] : [0xb13a34, 0xd8b13c, 0x3d7c56, 0x35649a];
+      cloth = no > 3 ? [0xc4602a] : no ? [0xc9682c, 0xd9cdb2] : [0xb13a34, 0xd8b13c, 0x3d7c56, 0x35649a];
     m.bar(at(-0.5, 0, -0.35), peak, 0.025, plain(0xa9a9a4));
     for (let j = 0; j < n; j++) {
       m.quad([rim(j + 1), rim(j), peak], plain(cloth[j % cloth.length]));

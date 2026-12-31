@@ -1,23 +1,25 @@
 /** A roofed market from inside: lanes under a low concrete ceiling on beams, and the stalls along them. The plan is sarai_plan.ts. No light of the sky gets in but at the doors, so the light of the lamps is laid into the colours of every wall. */
 import type { Misc, Town, Unit } from '../layout';
 import { hex, L, pick, rng, TILE, type Daylight, type MB, type RGB, type Rnd } from '../mb';
-import { G } from '../rooms/atlas';
 import { daylight } from '../rooms/daylight';
-import { pic, rack, rackSide } from '../rooms/kit';
+import { pic } from '../rooms/kit';
 import { bulb, pavement } from '../shop';
 import { METALS } from '../yards/palette';
 import { board } from './board';
+import { dariOf } from './dari';
 import { LOOKS, type Look } from './sarai_goods';
 import { STAIR, stepRise, type Inside, type Lamp, type Side } from './sarai_plan';
+import { dress, THINGS } from './sarai_walls';
+import { CELLS, counterful, cubbies, cubbiesSide, onHooks } from './sarai_ware';
 /** Cloth and oilcloth before a counter. */
-export const SHEETS = [0x8e3a34, 0x3d5788, 0xc9c5b8, 0x8a3230, 0x4c7480].map(hex);
+export const SHEETS = [0x8e3a34, 0x3d5788, 0xc9c5b8, 0x8a3230, 0x4c7480, 0x6f6a5c, 0x9aa79e, 0x5c3b52].map(hex);
 const RAW: RGB = [176, 170, 160],
   LIME: RGB = [206, 200, 186],
   FLOOR: RGB = [178, 170, 158],
-  THREAD = [0xd2ae58, 0xb04a42, 0x4a6ea0, 0xe8e2d2, 0x4f7d5e, 0xa2507a, 0xd9a850, 0x6e4f80, 0x34302f, 0xd9d3c6, 0xc9b48a].map(hex),
+  LIMES: RGB[] = [[198, 192, 178], [186, 200, 194], [208, 196, 164], [196, 198, 204]],
+  WOODS: RGB[] = [[196, 160, 118], [196, 160, 118], [212, 208, 198], [150, 112, 78], [166, 186, 184]],
   STOOLS = [0x2f62b8, 0xb8302c, 0xd98aa4, 0xe8e6e0, 0xd9732c].map(hex),
   /** how bright surfaces are of themselves: over 148 they show by day too (material.ts) */ GLOW = 168,
-  /** pictures that are no shelves with rows */ CARDS = new Set<number>([G.JEWEL, G.CASES, G.TOOLS, G.SMALL, G.PHONES]),
   /** height of a stall's opening */ OPEN = 2.12;
 /** Light of the lamps at a point (u, d, metres over the floor) that faces n: red, green, blue. */
 function lit(near: Lamp[], u: number, d: number, y: number, nu: number, nd: number, ny: number, o: number[]) {
@@ -161,6 +163,15 @@ function bare(m: MB, I: Inside, near: Lamp[], w: Side, u: number, d: number, ste
       y = 0.9 + r() * 1.2;
     sheet(m, near, L.CONCRETE, [150, 142, 130], on(x, y, 0.008), a.map((v) => v * Math.min(q, w.w - x)), [0, 0.25 + r() * 0.5, 0], step);
   }
+  m.push()
+    .move(...(on(0, 0, 0.012) as [number, number, number]))
+    .ry(Math.atan2(n[0], n[2]));
+  dress(m, w.w, r, I.s.h, (x) => {
+    const p = on(x, 0, 0);
+    lit(near, p[0], -p[2], 1.6, n[0], -n[2], 0, _c);
+    return Math.max(0.45, Math.min(1, (_c[0] + _c[1] + _c[2]) * 0.6));
+  });
+  m.pop();
 }
 function stair(m: MB, near: Lamp[], [a, b, c, d]: number[], H: number, step: number, lod: number) {
   sheet(m, near, L.CONCRETE, [92, 88, 84], [a, 0, -d], [c - a, 0, 0], [0, H, 0], step);
@@ -194,32 +205,35 @@ function lamps(m: MB, I: Inside, near: Lamp[], has: (u: number, d: number) => bo
     m.glow = g;
   }
 }
-/** Black cables in loose bundles along both sides, a pale pipe, a small fan. */
+/** Black cables in loose bundles, up in the corners between wall and ceiling so that they clear the boards of the stalls; a pale pipe, a small fan. */
 function ceiling(m: MB, I: Inside, [u0, d0, u1, d1]: number[], r: Rnd, near: Lamp[]) {
   const up = d1 - d0 > u1 - u0,
     l = up ? d1 - d0 : u1 - u0,
-    H = I.s.h - 0.37,
+    W = up ? u1 - u0 : d1 - d0,
+    H = I.s.h,
     pt = (s: number, side: number): [number, number] => (up ? [u0 + side * (u1 - u0), -(d0 + s)] : [u0 + s, -(d0 + side * (d1 - d0))]);
   m.mat(L.PLAIN, [26, 25, 26]);
-  for (let i = 0; i < 4; i++) {
-    const side = i % 2 ? 0.07 + r() * 0.05 : 0.9 + r() * 0.05;
+  for (let i = 0; i < 5; i++) {
+    const at = (0.035 + r() * 0.06) / W,
+      side = i % 2 ? at : 1 - at,
+      top = H - 0.03 - r() * 0.05;
     let p = pt(0, side),
-      y = H - r() * 0.04;
+      y = top;
     for (let s = 1; s <= 4; s++) {
-      const q = pt((l * s) / 4, side + (r() - 0.5) * 0.03),
-        h = H - r() * (s < 4 ? 0.16 : 0.04);
-      m.rod(p[0], y, p[1], q[0], h, q[1], 0.008 + r() * 0.008, 3);
+      const q = pt((l * s) / 4, side),
+        h = s < 4 ? top - r() * 0.035 : top;
+      m.rod(p[0], y, p[1], q[0], h, q[1], 0.007 + r() * 0.007, 3);
       p = q;
       y = h;
     }
   }
-  const a = pt(0, 0.03),
-    b = pt(l, 0.03);
-  m.mat(L.PLAIN, [150, 148, 140]).rod(a[0], H - 0.05, a[1], b[0], H - 0.05, b[1], 0.03, 5);
+  const a = pt(0, 0.16 / W),
+    b = pt(l, 0.16 / W);
+  m.mat(L.PLAIN, [150, 148, 140]).rod(a[0], H - 0.035, a[1], b[0], H - 0.035, b[1], 0.028, 5);
   if (r() < 0.4) {
     const [x, z] = pt(l * (0.3 + r() * 0.4), 0.5);
     if (near.every((q) => q[3] === 3 || Math.hypot(q[0] - x, q[1] + z) > 0.8)) {
-      m.mat(L.PLAIN, [206, 206, 200]).rod(x, I.s.h, z, x, 2.62, z, 0.012, 4);
+      m.mat(L.PLAIN, [206, 206, 200]).rod(x, H, z, x, 2.62, z, 0.012, 4);
       m.lathe(x, 2.56, z, [0, 0, 0.07, 0.02, 0.07, 0.07, 0, 0.09], 8);
       for (let i = 0; i < 3; i++) {
         m.push().move(x, 2.6, z).ry(i * 2.094 + r());
@@ -246,7 +260,7 @@ function porch(m: MB, I: Inside, q: Inside['steps'][number], T: Town, lod: numbe
   if (s > 0) {
     const [x, , z] = m.f;
     pavement(m, { x, z, ax: I.f.ax, az: I.f.az, w, fy: I.y, walk: q.walk ?? 0, s: 0.4 } as Unit, T, lod, q.land + 0.3 * q.n);
-    board(m, { kind: 'market', name: 'MARKET', line: '', real: false }, 0.12, 2.9, w - 0.12, 3.75, 0.2, Math.min(1, lod), 0.31, 170);
+    board(m, { kind: 'market', name: 'MARKET', line: '', dari: dariOf('MARKET', ''), real: false }, 0.12, 2.9, w - 0.12, 3.75, 0.2, Math.min(1, lod), 0.31, 170);
     if (!lod) {
       /* leaves of the gate, folded back to the walls of the passage */ m.mat(L.DOORMETAL, [96, 116, 124]);
       for (const x of [0.46, w - 0.5]) m.ubox(x, 0.03, -1.35, x + 0.035, 2.5, -0.12, 63);
@@ -278,10 +292,14 @@ export function stall(m: MB, u: Unit, lod: number) {
   m.mat(L.CONCRETE, c);
   for (const x of [0, w - 0.16]) m.box(x, 0, -0.16, x + 0.16, H, 0.05, lod ? 16 : 1 | 2 | 16);
   m.mat(L.PLASTER, LIME, 0.92 * t).box(0.16, OPEN, -0.16, w - 0.16, H, 0, lod ? 16 : 8 | 16);
+  if (!lod && u.accent > 0.45) {
+    /* a wire comes down the column to a switch */ m.mat(L.PLAIN, [44, 42, 42], t).rod(0.06, 1.42, 0.058, 0.06, H, 0.058, 0.008, 3);
+    m.mat(L.PLAIN, [222, 220, 210], t).box(0.02, 1.32, 0.05, 0.1, 1.43, 0.08, 1 | 2 | 4 | 8 | 16);
+  }
   if (u.tint < 0.62) {
     const l = Math.min(w - 0.5, 1.3 + u.tint * 1.6),
       x = 0.2 + (w - 0.4 - l) * u.accent;
-    board(m, u.biz!, x, OPEN + 0.12, x + l, OPEN + 0.12 + (u.s < 0.4 ? 0.28 : 0.42), 0.035, lod, u.s, 165);
+    board(m, u.biz!, x, OPEN + 0.12, x + l, OPEN + 0.12 + (u.s < 0.4 && !u.biz!.dari ? 0.28 : 0.42), 0.035, lod, u.s, 165);
     m.glow = GLOW;
   }
   m.mat(L.CONCRETE, FLOOR, 0.62 * t).tq(0, 0.002, 0.03, w, 0.002, 0.03, w, 0.002, -0.2, 0, 0.002, -0.2);
@@ -298,7 +316,7 @@ export function stall(m: MB, u: Unit, lod: number) {
   }
   if (lod) {
     pic(m, k.shelf, 0.16, 0, w - 0.16, OPEN, -0.5, 0, 0, 1, 0.8, 0.8);
-    m.mat(L.CLOTH, SHEETS[(u.s * 5) | 0], 0.8).face(0.16, 0, w - 0.16, 0.9, -0.1);
+    m.mat(L.CLOTH, SHEETS[(u.s * SHEETS.length) | 0], 0.8).face(0.16, 0, w - 0.16, 0.9, -0.1);
     return end(m);
   }
   open(m, u, k, w, D, r);
@@ -306,58 +324,63 @@ export function stall(m: MB, u: Unit, lod: number) {
 }
 function open(m: MB, u: Unit, k: Look, w: number, D: number, r: Rnd) {
   const a = 0.16,
-    b = w - 0.16;
+    b = w - 0.16,
+    kind = u.inside!.goods;
   m.glow = 196;
-  m.mat(L.PLASTER, [198, 192, 178], 0.7).tq(a, 0, 0, a, 0, D, a, OPEN, D, a, OPEN, 0);
-  m.tq(b, 0, D, b, 0, 0, b, OPEN, 0, b, OPEN, D);
+  m.mat(L.PLASTER, pick(r, LIMES), 0.7).tq(a, 0, -0.16, a, 0, D, a, OPEN, D, a, OPEN, -0.16);
+  m.tq(b, 0, D, b, 0, -0.16, b, OPEN, -0.16, b, OPEN, D);
+  m.tq(a, 0, D, b, 0, D, b, OPEN, D, a, OPEN, D);
   m.mat(L.PLAIN, [170, 164, 152], 0.6).tq(a, OPEN, D, b, OPEN, D, b, OPEN, 0, a, OPEN, 0);
   m.mat(L.CONCRETE, FLOOR, 0.7).tq(a, 0.004, 0, b, 0.004, 0, b, 0.004, D, a, 0.004, D);
-  // cubbies from the floor to the ceiling, behind and on both sides
-  const wood: RGB = r() < 0.7 ? [196, 160, 118] : [212, 208, 198];
-  if (CARDS.has(k.shelf)) {
-    /* goods on cards, close beside each other on a white wall */ const n = Math.round((b - a) / 0.9);
-    for (let i = 0; i < n * 2; i++) {
-      const x = a + ((b - a) * (i >> 1)) / n,
-        y = i & 1 ? 1.08 : 0.1,
-        o = r() * 0.2;
-      pic(m, k.shelf, x + 0.02, y, x + (b - a) / n - 0.02, y + 0.94, D + 0.06, o, 0, o + 0.8, 1, 0.95);
-    }
-    m.mat(L.PLANKS, wood).box(a, 1.04, D, b, 1.07, D + 0.26, 4 | 8 | 16);
-  } else rack(m, a, b, 0.08, OPEN - 0.04, D + 0.01, k.shelf, 0.92, r, 0.26, wood);
-  const side = CARDS.has(k.side) ? G.DRY : k.side;
-  rackSide(m, a, D + 0.3, -0.75, 0.08, OPEN - 0.04, 1, side, 0.86, r, 0.2);
-  if (r() < 0.75) rackSide(m, b, D + 0.3, -0.75, 0.08, OPEN - 0.04, -1, side, 0.86, r, 0.2);
+  // cubbies from the floor to the ceiling, behind and on both sides; often a piece of the wall is left for a calendar, a clock, a mirror
+  const wood: RGB = pick(r, WOODS),
+    x2 = a + (b - a) * (r() < 0.55 ? 0.62 + r() * 0.1 : 1),
+    flip = r() < 0.5,
+    [p, q] = flip ? [a + b - x2, b] : [a, x2];
+  cubbies(m, kind, p, q, 0.08, OPEN - 0.04, D + 0.004, 0.3, r, wood);
+  if (x2 < b) {
+    const [c, d] = flip ? [a, p] : [q, b],
+      mid = (c + d) / 2;
+    m.push().move(0, 0, D + 0.004);
+    m.glow = 178;
+    if (r() < 0.5) onHooks(m, kind, c + 0.08, d - 0.08, 1.5, 0, r);
+    else cubbies(m, kind, c + 0.03, d - 0.03, 0.08, 1.28, 0, 0.28, r, wood);
+    pick(r, THINGS)(m, mid, 1.8, r, 0.95);
+    m.pop();
+    m.glow = 196;
+  }
+  cubbiesSide(m, kind, a, D + 0.32, -0.78, 0.08, OPEN - 0.04, 1, 0.24, r, wood);
+  if (r() < 0.75) cubbiesSide(m, kind, b, D + 0.32, -0.78, 0.08, OPEN - 0.04, -1, 0.24, r, wood);
+  // the front ends of the side walls, over the counter
+  for (const s of [1, -1]) {
+    m.push();
+    if (s > 0) m.move(a, 0, -0.1).ry(Math.PI / 2);
+    else m.move(b, 0, -0.76).ry(-Math.PI / 2);
+    if (r() < 0.55) onHooks(m, kind, 0.04, 0.62, 1.96, 0.004, r);
+    else pick(r, THINGS)(m, 0.33, 1.62, r, 0.9);
+    m.pop();
+  }
   // the counter, with a gap for the man behind it
   const gap = r() < 0.5 ? 0.5 : 0,
     x0 = a + (r() < 0.5 ? gap : 0),
     x1 = b - (x0 > a ? 0 : gap),
     top = k.glass ? 0.98 : 0.82 + r() * 0.1;
   m.cast = 1;
-  if (k.glass) {
-    const f: RGB = pick(r, [[214, 216, 214], [168, 46, 40], [232, 232, 228]] as RGB[]);
-    m.mat(L.PLANKS, [170, 150, 130], 0.7).box(x0, 0, -0.62, x1, 0.4, -0.1, 1 | 2 | 16);
-    m.glow = 220;
-    pic(m, k.side === G.SMALL ? G.SMALL : G.CASES, x0 + 0.03, 0.43, x1 - 0.03, top - 0.03, -0.12, 0, r() * 0.4, 1, 0.75 + r() * 0.2, 1);
-    m.glow = 190;
-    m.mat(L.METAL, f);
-    for (const y of [0.4, top - 0.035]) m.box(x0, y, -0.62, x1, y + 0.035, -0.095, 1 | 2 | 4 | 16);
-    for (let i = 0; i <= 2; i++) m.box(x0 + ((x1 - x0 - 0.03) * i) / 2, 0.4, -0.13, x0 + ((x1 - x0 - 0.03) * i) / 2 + 0.03, top, -0.095, 1 | 2 | 16);
-    if (r() < 0.5) {
-      /* a strip of light under the glass */ m.mat(L.EMIT, [206, 226, 255]).glow = 215;
-      m.box(x0 + 0.05, top - 0.055, -0.13, x1 - 0.05, top - 0.04, -0.115);
-      m.glow = 190;
-    }
-  } else {
+  if (k.glass) glassCase(m, kind, x0, x1, top, r);
+  else {
     const c = pick(r, SHEETS);
     m.mat(L.PLANKS, wood, 0.8).box(x0, top - 0.03, -0.66, x1, top, -0.06, 1 | 2 | 4 | 16);
     m.mat(L.CLOTH, c, 0.92).tq(x0, 0.06, -0.075, x1, 0.06, -0.075, x1, top - 0.02, -0.055, x0, top - 0.02, -0.055);
     m.mat(L.CLOTH, c, 0.8).tq(x0, 0.06, -0.62, x0, 0.06, -0.075, x0, top - 0.02, -0.055, x0, top - 0.02, -0.62);
     m.tq(x1, 0.06, -0.075, x1, 0.06, -0.62, x1, top - 0.02, -0.62, x1, top - 0.02, -0.055);
   }
-  goodsOn(m, k.top, x0 + 0.06, x1 - 0.06, top, r);
-  if (k.hang) hang(m, k.hang, a + 0.1, b - 0.1, r);
-  // light under the lintel, a stool in the lane
   m.cast = 0;
+  m.push().move(0, 0, -0.08);
+  counterful(m, kind, x0 + 0.06, x1 - 0.04, top + 0.002, 0.52, r);
+  m.pop();
+  if (k.hang)
+    /* the middle stays free for the buyer */ for (const [c, d] of [[a + 0.06, a + (b - a) * 0.27], [b - (b - a) * 0.27, b - 0.06]]) if (r() < 0.8) onHooks(m, kind, c, d, OPEN - 0.05, -0.08, r);
+  // light under the lintel, a stool in the lane
   if (r() < 0.6) {
     m.mat(L.EMIT, [238, 245, 255]).glow = 240;
     m.box(w / 2 - 0.55, OPEN - 0.05, -0.24, w / 2 + 0.55, OPEN - 0.015, -0.205, 63);
@@ -367,64 +390,34 @@ function open(m: MB, u: Unit, k: Look, w: number, D: number, r: Rnd) {
     m.mat(L.PLAIN, pick(r, STOOLS), 0.6).lathe(r() < 0.5 ? 0.24 : w - 0.24, 0, 0.24, [0.17, 0, 0.155, 0.02, 0.12, 0.4, 0.135, 0.43, 0, 0.435], 10);
   }
 }
-/** Goods on a table from a to b along it, y high; its front edge lies at z 0. k: how deep it is, 1 as deep as a counter. */
-export function goodsOn(m: MB, what: Look['top'], a: number, b: number, y: number, r: Rnd, k = 1) {
-  const row = (d: number, f: (x: number, i: number) => void) => {
-    let i = 0;
-    for (let x = a + d / 2; x < b - d / 2 + 0.01; x += d) if (r() < 0.9) f(x, i++);
-  };
-  switch (what) {
-    case 'rolls':
-      /* reels of braid, on their sides and standing */ row(0.2, (x) => {
-        for (const z of [-0.5, -0.28]) m.mat(L.FABRIC, pick(r, THREAD)).lathe(x, y, z, [0.085, 0, 0.09, 0.05 + r() * 0.06, 0.03, 0.12, 0, 0.12], 8);
-      });
-      break;
-    case 'bolts':
-      row(0.34, (x) => {
-        for (let i = 0, n = 2 + r() * 4; i < n; i++) m.mat(L.CLOTH, pick(r, THREAD), 0.7).ubox(x - 0.15, y + i * 0.065, -0.6 * k + r() * 0.04, x + 0.15, y + i * 0.065 + 0.058, -0.12 * k - r() * 0.05, 1 | 2 | 4 | 16);
-      });
-      break;
-    case 'hats':
-      row(0.27, (x) => {
-        const c = pick(r, THREAD);
-        for (let i = 0, n = 2 + r() * 5; i < n; i++) m.mat(L.CLOTH, c, 0.8 + 0.1 * (i % 2)).lathe(x, y + i * 0.05, -0.34 * (k + 0.2), [0.105, 0, 0.1, 0.075, 0.07, 0.1, 0, 0.105], 9);
-      });
-      break;
-    case 'bags':
-      row(0.36, (x) => m.mat(L.VELVET, pick(r, THREAD)).heap(x, y, -0.36 * (k + 0.2), 0.19, 0.22 * (k + 0.2), 0.26 + r() * 0.12, 8));
-      break;
-    case 'packs':
-      row(0.24, (x) => {
-        for (const z of k < 1 ? [-0.2] : [-0.5, -0.22]) m.mat(L.PACKS, [255, 250, 240], 0.9).ubox(x - 0.1, y, z - 0.08, x + 0.1, y + 0.08 + r() * 0.16, z + 0.08, 1 | 2 | 4 | 16);
-      });
-      break;
-    case 'pots':
-      row(0.3, (x) => m.mat(r() < 0.6 ? L.METAL : L.PLAIN, r() < 0.6 ? [206, 208, 210] : pick(r, THREAD)).lathe(x, y, -0.36 * (k + 0.2), [0.1, 0, 0.13, 0.05, 0.12, 0.2, 0.05, 0.26, 0.05, 0.3, 0, 0.31], 10));
-      break;
-    case 'locks':
-    case 'cards':
-      row(0.3, (x) => {
-        /* cards and trays laid out flat, tipped to the buyer */ m.push().move(x, y + 0.02, -0.34).rx(-1.25);
-        pic(m, what === 'locks' ? G.TOOLS : G.JEWEL, -0.13, -0.2, 0.13, 0.2, 0.01, r() * 0.7, 0, 0.3 + 0.7 * r(), 0.5, 1);
-        m.pop();
-      });
+/** A counter one looks into: two boards of goods behind a metal frame. The pane itself is not drawn. */
+function glassCase(m: MB, kind: string, x0: number, x1: number, top: number, r: Rnd) {
+  const f: RGB = pick(r, [[214, 216, 214], [168, 46, 40], [232, 232, 228]] as RGB[]),
+    back: RGB = pick(r, [[226, 222, 212], [74, 34, 44], [40, 48, 70]] as RGB[]);
+  m.mat(L.PLANKS, [170, 150, 130], 0.7).box(x0, 0, -0.62, x1, 0.4, -0.1, 1 | 2 | 16);
+  m.glow = 190;
+  m.mat(L.METAL, f);
+  for (const y of [0.4, top - 0.035]) m.box(x0, y, -0.62, x1, y + 0.035, -0.095, 1 | 2 | 4 | 16);
+  m.mat(L.PLAIN, back, 0.8).tq(x0, 0.43, -0.6, x1, 0.43, -0.6, x1, top, -0.6, x0, top, -0.6);
+  m.tq(x0 + 0.004, 0.43, -0.1, x0 + 0.004, 0.43, -0.6, x0 + 0.004, top, -0.6, x0 + 0.004, top, -0.1);
+  m.tq(x1 - 0.004, 0.43, -0.6, x1 - 0.004, 0.43, -0.1, x1 - 0.004, top, -0.1, x1 - 0.004, top, -0.6);
+  m.mat(L.PLAIN, [206, 220, 222]).box(x0, 0.69, -0.6, x1, 0.698, -0.18, 4 | 8 | 16);
+  m.mat(L.METAL, f);
+  for (let i = 0; i <= 2; i++) m.box(x0 + ((x1 - x0 - 0.03) * i) / 2, 0.4, -0.13, x0 + ((x1 - x0 - 0.03) * i) / 2 + 0.03, top, -0.095, 1 | 2 | 16);
+  if (r() < 0.7) {
+    /* a strip of light under the top */ m.mat(L.EMIT, [206, 226, 255]).glow = 215;
+    m.box(x0 + 0.05, top - 0.055, -0.13, x1 - 0.05, top - 0.04, -0.115);
   }
-}
-function hang(m: MB, what: NonNullable<Look['hang']>, a: number, b: number, r: Rnd) {
-  const y = OPEN - 0.06,
-    z = -0.03;
-  m.mat(L.METAL, [120, 120, 118]).rod(a, y, z, b, y, z, 0.01, 4);
-  const ends = [
-    [a, a + (b - a) * 0.3],
-    [b - (b - a) * 0.3, b],
-  ];
-  for (const [p, q] of what === 'braid' ? [[a, b]] : ends)
-    for (let x = p; x < q - 0.05; ) {
-      const l = what === 'cloth' ? 0.3 : what === 'packs' ? 0.17 : 0.05,
-        /* the middle stays free for the buyer */ mid = Math.abs((x - a) / (b - a) - 0.5) < 0.3,
-        h = what === 'cloth' ? 0.7 + r() * 0.5 : what === 'packs' ? 0.24 : mid ? 0.12 + r() * 0.16 : 0.4 + r() * 0.6;
-      if (what === 'packs') for (let i = 0; i < 4; i++) m.mat(L.PACKS, [255, 250, 240]).box(x, y - 0.04 - (i + 1) * 0.27, z - 0.01, x + l, y - 0.04 - i * 0.27, z + 0.012, 16);
-      else m.mat(what === 'beads' ? L.PLAIN : L.CLOTH, pick(r, THREAD), 0.66).box(x, y - h, z - 0.006, x + l * 0.82, y - 0.01, z + 0.006, 16 | 32);
-      x += l * (1.05 + r() * 0.3);
+  m.glow = 206;
+  m.cast = 0;
+  const C = CELLS[kind],
+    n = Math.max(1, Math.round((x1 - x0) / 0.42)),
+    q = (x1 - x0 - 0.06) / n;
+  for (const y of [0.437, 0.7])
+    for (let i = 0; i < n; i++) {
+      m.push().move(x0 + 0.03 + i * q + 0.02, y, -0.58);
+      C[(r() * C.length) | 0](m, r, q - 0.04, 0.23, y < 0.6 ? 0.43 : 0.37);
+      m.pop();
     }
+  m.glow = 190;
 }

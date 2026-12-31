@@ -1,5 +1,21 @@
 [
  {
+  "what": "audio/k_anvil.m4a",
+  "title": "Hammer hitting an anvil",
+  "author": "draftcraft",
+  "link": "https://freesound.org/s/434339/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/k_anvil.m4a",
+  "title": "Hitting nails with Hammer.wav",
+  "author": "aidansamuel",
+  "link": "https://freesound.org/s/540139/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
   "what": "audio/k_bazaar.m4a",
   "title": "Walkthrough of Empress Market",
   "author": "Chris Weaver",
@@ -152,6 +168,22 @@
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },
  {
+  "what": "audio/k_jam.m4a",
+  "title": "traffic heavy throaty trucks cars motorcycles rickshaws horn honks haze movement +some nearby people and hammering India.flac",
+  "author": "kyles",
+  "link": "https://freesound.org/s/451513/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/k_jam.m4a",
+  "title": "traffic jam.wav",
+  "author": "isohoo",
+  "link": "https://freesound.org/s/501820/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
   "what": "audio/k_kids.m4a",
   "title": "Children playing ambience, birds, river in a distance",
   "author": "felix.blume",
@@ -248,14 +280,6 @@
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },
  {
-  "what": "audio/k_smiths.m4a",
-  "title": "Blacksmiths working in the street in Kinshasa",
-  "author": "felix.blume",
-  "link": "https://freesound.org/s/503019/",
-  "licence": "CC0 1.0",
-  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
- },
- {
   "what": "audio/k_traffic.m4a",
   "title": "SE 4CH DELHI ATMO cars horns traffic jam busy street (Binaural conversion & shorter version).mp3",
   "author": "SoundEnsemble",
@@ -277,6 +301,22 @@
   "author": "jerry.berumen",
   "link": "https://freesound.org/s/769485/",
   "licence": "CC BY 4.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/k_works.m4a",
+  "title": "Asphalt roller packing machine 80 horse moving forward and backward with beep.wav",
+  "author": "AGFX",
+  "link": "https://freesound.org/s/378103/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/k_works.m4a",
+  "title": "construction jackhammer echo narrow street.flac",
+  "author": "kyles",
+  "link": "https://freesound.org/s/453828/",
+  "licence": "CC0 1.0",
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  }
 ]
