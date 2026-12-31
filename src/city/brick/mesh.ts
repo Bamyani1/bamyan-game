@@ -63,6 +63,7 @@ export const SKINS = [
   'cement',
   'orange',
   'blue',
+  'hedge',
   'brown',
 ] as const;
 export type Skin = (typeof SKINS)[number];
