@@ -382,9 +382,9 @@ export function draw(): Pictures {
         w = Math.abs(Math.sin((V[i] * 9 + W[i] * 1.6 + id * 7 + (x + y) / S) * 3.1)),
         vein = step(0.22, 0, w) * (0.4 + 0.6 * A[i]),
         e = step(0.1, 0.5, d);
-      o[0] = 199 + id * 16;
-      o[1] = 199 + id * 14;
-      o[2] = 192 + id * 14;
+      o[0] = 210 + id * 16;
+      o[1] = 209 + id * 14;
+      o[2] = 202 + id * 14;
       lit(o, 0.88 + 0.16 * V[i] + 0.07 * (B[i] - 0.5) - vein * 0.2 - (1 - e) * 0.26);
       o[3] = e * 0.12;
       o[4] = 0.55 + 0.2 * B[i];
@@ -419,11 +419,11 @@ export function draw(): Pictures {
           } else if (d < b) b = d;
         }
       const e = step(0.03, 0.15, b - a + (C[i] - 0.5) * 0.08),
-        g = 104 + id * 62,
-        warm = t > 0.55 ? (t - 0.55) * 2.2 : 0;
-      o[0] = g * (1 + warm * 0.2);
+        g = 122 + id * 58,
+        warm = t > 0.6 ? (t - 0.6) * 2 : 0;
+      o[0] = g * (1 + warm * 0.1);
       o[1] = g * (0.985 - warm * 0.03);
-      o[2] = g * (0.95 - warm * 0.26);
+      o[2] = g * (0.945 - warm * 0.18);
       const m = [116, 108, 94];
       for (let c = 0; c < 3; c++) o[c] = m[c] + (o[c] - m[c]) * e;
       lit(o, 0.78 + 0.3 * B[i] + 0.22 * (C[i] - 0.4) - (1 - e) * 0.22);

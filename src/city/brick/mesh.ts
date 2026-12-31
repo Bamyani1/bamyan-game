@@ -633,7 +633,7 @@ export function stair(m: Mesh, A: P, B: P, w: number, y0: number, y1: number, o:
         b = ((i + 1) * len) / n,
         p = mix(y0, y1, i / n),
         q = mix(y0, y1, (i + 1) / n);
-      m.quad([at(a, -h, p), at(a, h, p), at(a, h, q), at(a, -h, q)], [0, 0, w, 0, w, q - p, 0, q - p], 'coping', 0.8);
+      m.quad([at(a, -h, p), at(a, h, p), at(a, h, q), at(a, -h, q)], [0, 0, w, 0, w, q - p, 0, q - p], o.skin ?? 'coping', 0.8);
       m.quad([at(a, -h, q), at(a, h, q), at(b, h, q), at(b, -h, q)], [0, a, w, a, w, b, 0, b], s);
     }
   for (const d of [h, -h])

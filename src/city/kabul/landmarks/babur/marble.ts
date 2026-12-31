@@ -42,13 +42,13 @@ export function mosque(m: Mesh) {
         band(m, F, h.a - e, h.a + e, f, f + 0.09, 0.05, 'marble');
         for (const k of [-1, 1]) {
           band(m, F, h.a + k * e - 0.05, h.a + k * e + 0.05, y, f + 0.09, 0.05, 'marble');
-          if (!m.lod) leaf(m, F, { a: h.a + k * h.w * 0.74, y: y + 3.02, w: 0.13, h: 0.13, rise: 0.13 }, 0.04, 'coping');
+          if (!m.lod) leaf(m, F, { a: h.a + k * h.w * 0.74, y: y + 3.02, w: 0.13, h: 0.13, rise: 0.13 }, 0.04, 'slab');
         }
       }
     }
     m.sheet(F, 0, L, top, lid, { skin: 'marble', foot: g - 9 });
     /* a band of small leaves in place of the parapet's plain face */ if (!m.lod)
-      for (const h of every(L, 0.42, (a) => ({ a, y: top + 0.28, w: 0.13, h: 0.1, rise: 0.17 }))) leaf(m, F, h, 0.02, 'coping');
+      for (const h of every(L, 0.42, (a) => ({ a, y: top + 0.28, w: 0.13, h: 0.1, rise: 0.17 }))) leaf(m, F, h, 0.02, 'slab');
     band(m, F, -0.06, L + 0.06, lid, lid + 0.08, 0.06, 'marble');
     if (long) {
       /* the middle bay stands higher */ const [a, b] = A[1] > B[1] ? [v1 - bay[1], v1 - bay[0]] : [bay[0] - v0, bay[1] - v0];
@@ -56,7 +56,7 @@ export function mosque(m: Mesh) {
       band(m, F, a - 0.1, b + 0.1, lid + 0.02, lid + 0.14, 0.2, 'marble');
       band(m, F, a - 0.06, b + 0.06, lid + 0.62, lid + 0.7, 0.12, 'marble');
     }
-    if (m.lod < 3) m.sheet(plane(B, A, -0.35), 0.3, L - 0.3, y + 3.95, lid, { skin: 'marble', ao: 0.8 });
+    if (m.lod < 3) m.sheet(plane(B, A, 0.35), 0.3, L - 0.3, y + 3.95, lid, { skin: 'marble', ao: 0.8 });
   }
   /* inside */ if (rows(m)) {
     const t = 0.75;
@@ -105,7 +105,7 @@ export function tomb(m: Mesh) {
       at = Array.from({ length: n }, (_, k) => (k + 0.5) * pitch);
     m.seed += 5;
     m.sheet(F, 0, L, y - 0.3, top, { skin: 'pink', holes: [...at.filter((a) => !door(a)).map((a) => arch(a, y, 0.38)), ...(i ? [] : [open])], reveal: 'pink' });
-    const I = plane(B, A, -t);
+    const I = plane(B, A, t);
     m.sheet(I, t, L - t, y - 0.1, top, { skin: 'pink', ao: 0.95, holes: [...at.slice(1, -1).filter((a) => !door(a)).map((a) => arch(L - a, y, 0.38)), ...(i ? [] : [{ ...open, a: L - gate, deep: 0.01 }])] });
     if (m.lod < 2) {
       for (let k = 0; k <= n; k++) for (const [G, a] of [[F, k * pitch], [I, L - k * pitch]] as const) if (G === F || (k && k < n)) band(m, G, Math.max(0, a - 0.17), Math.min(L, a + 0.17), y, top, 0.07, 'pink');
@@ -131,7 +131,7 @@ function screen(m: Mesh) {
   const ring: [P, P][] = [[[s0, v0], [s0, v1]], [[s0, v1], [s1, v1]], [[s1, v1], [s1, v0]], [[s1, v0], [s0, v0]]];
   for (const [i, [A, B]] of ring.entries())
     for (const inner of [false, true]) {
-      const F = inner ? plane(B, A, -0.28) : plane(A, B),
+      const F = inner ? plane(B, A, 0.28) : plane(A, B),
         L = F.len,
         c = L / 2,
         open = i === 0,
@@ -147,7 +147,7 @@ function screen(m: Mesh) {
         const [p, q] = inner ? [Math.max(a, 0.28), Math.min(b, L - 0.28)] : [a, b];
         band(m, F, p, q, top, top + 0.07, 0.07, 'marble');
         m.sheet(F, p, q, top, lid, { skin: 'marble', foot: 40 });
-        if (!m.lod) for (const h of every(q - p, 0.24, (e) => ({ a: p + e, y: top + 0.14, w: 0.055, h: 0.08, rise: 0.09 }))) leaf(m, F, h, 0.004, 'coping');
+        if (!m.lod) for (const h of every(q - p, 0.24, (e) => ({ a: p + e, y: top + 0.14, w: 0.055, h: 0.08, rise: 0.09 }))) leaf(m, F, h, 0.004, 'slab');
       }
       if (!inner) band(m, F, c - 0.88, c + 0.88, lid + 0.18, lid + 0.27, 0.13, 'marble');
     }
@@ -163,7 +163,7 @@ function screen(m: Mesh) {
     B = plane([cs + 0.42, cv + 0.78], [cs - 0.42, cv + 0.78]);
   for (const G of [F, B]) {
     leaf(m, G, { a: 0.42, y, w: 0.42, h: 1.05, rise: 0.42 }, 0, 'marble');
-    leaf(m, G, { a: 0.42, y: y + 0.35, w: 0.27, h: 0.6, rise: 0.26 }, 0.008, 'coping');
+    leaf(m, G, { a: 0.42, y: y + 0.35, w: 0.27, h: 0.6, rise: 0.26 }, 0.008, 'slab');
     leaf(m, G, { a: 0.42, y: y + 0.4, w: 0.23, h: 0.53, rise: 0.22 }, 0.014, 'marble');
   }
   block(m, cs - 0.42, cs + 0.42, cv + 0.78, cv + 0.9, y, y + 1.05, 'marble', 'marble', 'ns');

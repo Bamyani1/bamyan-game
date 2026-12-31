@@ -1,5 +1,5 @@
 /** The houses of Babur's Gardens: the pavilion over the promenade, the Queen's palace round its court, the brick inn at the street, the bath, two sheds. */
-import { bow, every, plane, prism, rail, stair, type Face, type Hole, type Mesh, type P, type Skin } from '../../../brick/mesh';
+import { bow, every, plane, prism, stair, type Face, type Hole, type Mesh, type P, type Skin } from '../../../brick/mesh';
 import { band, block, floor, grow, hipped, leaf, turned } from './kit';
 import { INN, INNER, level, lower, PALACE, PAVILION, type Q } from './plan';
 /** Slim columns with arches between them along a face; the first and last stand at the ends. */
@@ -103,6 +103,7 @@ interface Row {
   w: number;
   pitch: number;
   win?: (i: number) => boolean;
+  /** width of the window in it, as a share */ wide?: number;
 }
 function front(m: Mesh, A: Q, B: Q, y0: (s: number, v: number) => number, y1: number, rows: Row[], skin: Skin, skip: [number, number][] = [], out = 0) {
   const F = plane(A as P, B as P, out),
@@ -119,7 +120,7 @@ function front(m: Mesh, A: Q, B: Q, y0: (s: number, v: number) => number, y1: nu
       if (h.h - lost < 0.5) continue;
       const u = { ...h, y: h.y + lost, h: h.h - lost };
       holes.push(u);
-      if (r.win?.(k)) glass.push({ a: h.a, y: h.y + Math.max(lost, 0.35) + 0.15, w: r.w * 0.52, h: h.h - Math.max(lost, 0.35) - 0.25, rise: r.rise * 0.5 });
+      if (r.win?.(k)) glass.push({ a: h.a, y: h.y + Math.max(lost, 0.35) + 0.15, w: r.w * (r.wide ?? 0.52), h: h.h - Math.max(lost, 0.35) - 0.25, rise: r.rise * 0.5 });
     }
   }
   m.seed += 5;
@@ -177,11 +178,11 @@ export function palace(m: Mesh) {
         const p = F(x, 0, -0.1);
         turned(m, p[0], p[2], up, [[0.1, 0.1], [0.06, 0.25], [0.12, 0.45], [0.06, 0.65], [0.1, 0.74]], 'mud', 5);
       }
-      m.sheet(plane(B as P, A as P, -0.2), 0, F.len, up + 0.72, up + 0.88, { skin: 'mud' });
+      m.sheet(plane(B as P, A as P, 0.2), 0, F.len, up + 0.72, up + 0.88, { skin: 'mud' });
     }
   }
   /* round the court: arches with stone behind below, a veranda on slim columns above */ const deep = 3.1,
-    white: Row = { y: up + 0.1, h: 1.95, rise: 0.8, w: 0.78, pitch: 3.15, win: () => true };
+    white: Row = { y: up + 0.1, h: 1.95, rise: 0.8, w: 0.78, pitch: 3.15, win: () => true, wide: 0.78 };
   const court: [Q, Q, number][] = [
     /* south wing */ [g, h, 1],
     /* east wing */ [h, i, 1],
@@ -195,7 +196,7 @@ export function palace(m: Mesh) {
       /* the north wing has no veranda at its west end */ at = (t: number): Q => [F(t, 0, 0)[0], F(t, 0, 0)[2]],
       len = L * part,
       from = k === 2 ? L - len : k === 0 ? 7 : 0,
-      to = k === 0 ? L : k === 2 ? L : L;
+      to = L;
     /* below */ const n = Math.round((to - from) / 3);
     m.sheet(F, from, to, yard - 0.6, up, {
       skin: 'mud',
@@ -249,9 +250,8 @@ export function palace(m: Mesh) {
     if (m.lod < 2) band(m, G, 0, len, top - 0.3, top, 0.1, 'mud');
   };
   pierced(F, F.len, false);
-  pierced(plane(B as P, A as P, -0.55), F.len, true);
-  for (const [G, s] of [[F, 1], [plane(B as P, A as P, -0.55), -1]] as [Face, number][]) {
-    void s;
+  pierced(plane(B as P, A as P, 0.55), F.len, true);
+  for (const G of [F, plane(B as P, A as P, 0.55)]) {
     m.quad([G(0, top, 0.25), G(F.len, top, 0.25), G(F.len, top + 0.35, -0.275), G(0, top + 0.35, -0.275)], [0, 0, F.len, 0, F.len, 0.6, 0, 0.6], 'tin');
   }
   const S = plane(A as P, B as P);
@@ -278,11 +278,10 @@ export function inn(m: Mesh) {
   }
   const wings: [Q, Q, number][] = [[i1, i2, 9], [i2, i3, 8], [i3, i0, 9]];
   for (const [k, [A, B]] of wings.entries()) {
-    const F = plane(B as P, A as P),
+    const F = plane(A as P, B as P),
       L = F.len,
       n = 8,
       pitch = L / n,
-      mid = Math.round(n / 2 - 0.5) * pitch + pitch / 2,
       bays = Array.from({ length: n }, (_, q) => (q + 0.5) * pitch),
       /* the tunnel lies in the middle of the outer face */ door = k === 1 ? L / 2 : -99;
     m.seed += 3;
@@ -294,7 +293,6 @@ export function inn(m: Mesh) {
         return Math.abs(a - door) < pitch * 0.9 ? [] : [{ a, y: y + 0.05, w: 1.5, h: 1.5, rise: 1.05, deep: 1.5, back: 'brick' }, up];
       }).concat(k === 1 ? [{ ...way, a: door, deep: 0.02 }] : []),
     });
-    void mid;
     if (m.lod < 3)
       for (const a of bays) {
         if (Math.abs(a - door) < pitch * 0.9) continue;
@@ -313,7 +311,7 @@ export function inn(m: Mesh) {
   }
   /* roofs with their low walls */ for (const q of [[i1, o1, o2, i2], [i2, o2, o3, i3], [i3, o3, o0, i0]]) m.flat(q as P[], top, 'pave');
   if (m.lod < 3) for (const [A, B] of [...outer.map(([a, b]) => [b, a] as [Q, Q])]) {
-    const F = plane(A as P, B as P, -0.35);
+    const F = plane(A as P, B as P, 0.35);
     m.sheet(F, 0, F.len, top, top + 0.5, { skin: 'brick' });
     m.quad([F(0, top + 0.5, 0), F(F.len, top + 0.5, 0), F(F.len, top + 0.5, -0.35), F(0, top + 0.5, -0.35)], [0, 0, F.len, 0, F.len, 0.35, 0, 0.35], 'coping');
   }
@@ -321,13 +319,8 @@ export function inn(m: Mesh) {
     const F = plane(A as P, B as P);
     m.sheet(F, 0, F.len, y - 0.3, top + 0.5, { skin: 'brick', foot: y, holes: [{ a: F.len / 2, y: y + 0.6, w: 1.1, h: 3.2, rise: 0.9, deep: 0.3, back: 'brick' }] });
   }
-  /* towards the garden: a lower wall with three gates */ const F = plane(i0 as P, i1 as P, 0),
-    E = plane(i1 as P, i0 as P, -0.02),
-    lid = y + 4.3,
-    c = 22,
-    gates = [c - 0.4 - 7, c - 0.4, c - 0.4 + 7];
-  void F;
-  const G = plane([-33.9, 10.9], [-33.5, -22]),
+  /* towards the garden: a lower wall with three gates */ const lid = y + 4.3,
+    G = plane([-33.9, 10.9], [-33.5, -22]),
     H = plane([-34.7, -22], [-35.1, 10.9]),
     L = G.len;
   for (const [T, flip] of [[G, false], [H, true]] as [Face, boolean][]) {
@@ -338,8 +331,6 @@ export function inn(m: Mesh) {
     band(m, T, 0, L, lid - 0.12, lid + 0.05, 0.1, 'coping');
   }
   m.flat([[-33.9, 10.9], [-33.5, -22], [-34.7, -22], [-35.1, 10.9]], lid + 0.05, 'pave');
-  void E;
-  void gates;
 }
 /** The swimming court: a low house with a shed roof, a pool with a pale rim. */
 export function bath(m: Mesh) {
@@ -370,4 +361,3 @@ export function sheds(m: Mesh) {
   const g = level(287, -109);
   prism(m, [[279.5, -113], [292, -117], [295, -106], [282.5, -102]], { y0: g - 1.4, roof: g + 3.2, top: g + 3.6, skin: 'mud', holes: (e) => every(e.len, 3.4, (a) => ({ a, y: g + 0.95, w: 0.6, h: 1.25, deep: 0.14, back: 'glass' })) });
 }
-export { rail };
