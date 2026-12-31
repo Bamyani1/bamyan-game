@@ -6,6 +6,7 @@ import type { Front } from '../world/town/fronts';
 import type { Hall } from '../world/town/rooms/halls';
 import type { Step } from './folk';
 import { give } from './loads';
+import { here } from '../city';
 
 /** most of them in the lanes while the hero is inside, while he is before the door, and along the road */
 const INSIDE = 34,
@@ -116,7 +117,7 @@ export class Visitors {
     const A = this.amb,
       P = this.g.player.position,
       F = A.folk.fronts;
-    this.roads ??= this.g.world.roads.flatMap((r, i) => (r.cls === 'pedestrian' ? [i] : []));
+    this.roads ??= !here.bazaars ? [] : this.g.world.roads.flatMap((r, i) => (r.cls === 'pedestrian' ? [i] : []));
     for (const s of this.list.keys()) if (!A.souls.includes(s) || (this.list.get(s) === 'road' && s.job === 'walk' && s.road >= 0 && !this.roads.includes(s.road))) this.list.delete(s);
     this.room = this.posts = 0;
     this.deep = this.near = false;
