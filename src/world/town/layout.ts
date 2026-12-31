@@ -20,7 +20,7 @@ import { front, HEAD, INN, OUT, PIER } from './rooms/arches';
 import { covers as lanes } from './street/cover';
 import { area, cutBack, fill } from './yards/cut';
 import { named } from './street/named';
-import { furnish } from './yards/place';
+import { FARM, furnish } from './yards/place';
 import { buildSites, nameHouses, sites, type Frame, type Site } from './sites';
 export interface InitMsg {
   h: Float32Array;
@@ -2567,7 +2567,7 @@ export class Town {
               z = a[1] + (b[1] - a[1]) * t;
             if (this.edge(x, z).d < 0.6 || this.river(x, z) < 3 || this.solidAt(x, z, 0.5) || Math.hypot(x + this.ox - 621, z + this.oz - 520) < 32) bad = true;
           }
-          if (bad) continue;
+          if (bad || this.paved(a[0], a[1], b[0], b[1])) continue;
           /* mud, loose field stones or a low bank of earth, each for a stretch of the way */ const wx = x0 + this.ox,
             wz = z0 + this.oz,
             q = noise3(wx * 0.02, side * 7 + 3, wz * 0.02),
@@ -2680,7 +2680,7 @@ export class Town {
     this.channels();
     let r = rng(0.271);
     const tile = !!this.m.tile,
-      kinds = ['rubble', 'hay', 'woodpile', 'bricks', 'rubble', 'dung', 'cartold', 'barrel', 'sandpile'];
+      kinds = ['rubble', 'hay', 'woodpile', 'bricks', 'rubble', 'dung', 'cartold', 'barrel', 'sandpile'].filter((t) => !here.farmless || !FARM.has(t));
     let n = 0;
     this.m.j.roads.forEach((rd) => {
       if (rd.cls !== 'residential' && rd.cls !== 'unclassified') return;

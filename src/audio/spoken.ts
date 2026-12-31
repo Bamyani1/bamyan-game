@@ -199,7 +199,7 @@ export class Voices {
       const src = c.createBufferSource(),
         gain = c.createGain(),
         air = c.createBiquadFilter(),
-        pan = m.panner(W.ref),
+        pan = m.panner(p.set.din ? 3.5 : W.ref),
         nodes: AudioNode[] = [src];
       src.buffer = p.buf;
       const then = (n: AudioNode) => {
@@ -226,10 +226,15 @@ export class Voices {
       then(gain);
       then(pan);
       pan.connect(p.set.din ? m.crowd : m.speech);
-      /* in the street of a city the houses answer */ const room = p.set.din ? Math.max(1.1, W.room ?? 0) : W.room;
-      if (room) {
+      if (p.set.din) {
+        /* in the street of a city the houses answer */ const back = c.createGain();
+        back.gain.value = 0.4;
+        gain.connect(back).connect(m.yard);
+        nodes.push(back);
+      }
+      if (W.room) {
         const send = c.createGain();
-        send.gain.value = room;
+        send.gain.value = W.room;
         pan.connect(send);
         send.connect(m.reverbIn);
         nodes.push(send);

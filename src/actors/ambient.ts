@@ -12,13 +12,16 @@ import { Indoors } from './indoors';
 import { Guests } from './guests';
 import { Talks } from './talks';
 import { Visitors } from './visitors';
+import { Overways, type Over } from './overway';
+import { Crossing } from './crossing';
 import type { Front } from '../world/town/fronts';
 import { ditchCells, ditchKey } from '../world/ground';
 import { life } from '../city/life';
+import { here } from '../city';
 import { Pave } from './pave';
 import { piled, solids, type ShopAt } from '../world/town/rooms/plan';
 
-type Job = 'walk' | 'chat' | 'shop' | 'sit' | 'farm' | 'kid' | 'carry' | 'stand' | 'wait' | 'task' | 'inside';
+type Job = 'walk' | 'chat' | 'shop' | 'sit' | 'farm' | 'kid' | 'carry' | 'stand' | 'wait' | 'task' | 'inside' | 'over';
 /** People standing together: one has the word, the others listen. */
 interface Talk {
   all: Person[];
@@ -51,6 +54,7 @@ export interface Soul {
   talk?: Talk;
   /** time to the next check for solid things */ look2?: number;
   goal?: { x: number; z: number };
+  /** on a footbridge or a flyover */ over?: Over;
   p: Person;
   job: Job;
   t: number;
@@ -119,6 +123,8 @@ export class Ambient {
   guests: Guests;
   talks: Talks;
   visitors: Visitors;
+  overways: Overways;
+  private crossing: Crossing;
   constructor(
     private g: Game,
     public nav: Nav,
@@ -237,6 +243,8 @@ export class Ambient {
     this.day = new Day(g, this, spawn);
     this.talks = new Talks(g, this);
     this.visitors = new Visitors(g, this);
+    this.overways = new Overways(g, this);
+    this.crossing = new Crossing(g, this);
     const self = this;
     g.interact.add({
       id: 'npc_greet',
@@ -401,7 +409,7 @@ export class Ambient {
   private fromCar(s: Soul) {
     const p = s.p,
       q = p.position;
-    if (s.steps || s.b >= 0 || s.job === 'inside' || p.down || p.fleeing) return;
+    if (s.steps || s.b >= 0 || s.job === 'inside' || s.job === 'over' || p.down || p.fleeing) return;
     const c = this.parked(q.x, q.z, -0.12);
     if (!c) return;
     if (this.fill > 0) {
@@ -584,6 +592,8 @@ export class Ambient {
     this.guests.update(dt);
     this.talks.update(dt);
     this.visitors.update(dt, this.want, this.day.on || typeof g.missions?.active !== 'string');
+    this.overways.update(dt, this.want, this.day.on || typeof g.missions?.active !== 'string');
+    this.crossing.update(dt, this.want, this.day.on || typeof g.missions?.active !== 'string');
   }
   private rows = 0;
   private open = 0;
@@ -719,7 +729,7 @@ export class Ambient {
       z = P.z + Math.sin(a) * r;
     const see = (x: number, z: number) => wide || this.hidden(x, w.heightAt(x, z), z, Math.hypot(x - P.x, z - P.z));
     const roll = R();
-    if (w.fieldAt(x, z) > 0.6 && w.urbanAt(x, z) < 0.3 && !(this.pave && bz > 0.2) && !this.nav.inBuilding(x, z, 1)) {
+    if (!here.farmless && w.fieldAt(x, z) > 0.6 && w.urbanAt(x, z) < 0.3 && !(this.pave && bz > 0.2) && !this.nav.inBuilding(x, z, 1)) {
       const farms = this.souls.filter((s) => s.job === 'farm').length;
       if (farms < 2 && roll < 0.55 && this.day.fields() && see(x, z) && w.wetAt(x, z) < 0.3) {
         const s = this.add('farm', this.model(['man_a', 'man_b', 'man_c', 'elder_man']), x, z, R() * 6);
@@ -1265,6 +1275,9 @@ export class Ambient {
     switch (s.job) {
       case 'task':
         this.folk.work(s, dt);
+        break;
+      case 'over':
+        this.overways.step(s, go);
         break;
       case 'walk':
       case 'carry': {

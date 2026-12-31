@@ -715,6 +715,17 @@ export class Mixer {
     this.k.valley.to((this.shutIn ? 0.12 : 0.5) * (1 - shut) * (1 - 0.7 * niche) * (1 - 0.6 * this.soft), 0.5);
     this.k.tone.to(Math.min(this.shutIn ? 1200 : OPEN, 18000 * Math.pow(0.05, shut)), this.shutIn ? 0.13 : 0.35);
   }
+  private yardIn: GainNode | null = null;
+  /** What comes back of a voice between the houses of a big city, as loud from afar as from near by. */
+  get yard() {
+    if (this.yardIn) return this.yardIn;
+    const v = this.ctx.createConvolver();
+    v.buffer = this.ir(1.1, 0.75, 2600, 0.035, [0.05, 0.085, 0.13, 0.19]);
+    v.connect(this.crowd);
+    this.yardIn = this.ctx.createGain();
+    this.yardIn.connect(v);
+    return this.yardIn;
+  }
   where = { room: 0, shut: 0, street: 0 };
   /** Made up at first, then as recorded in real places: tools/audio/echo.py. */ private rings!: Record<
     'cave' | 'niche' | 'room' | 'street' | 'valley',
@@ -801,15 +812,17 @@ export class Mixer {
     this.fades(this.ctx.currentTime).guns++;
   }
   private warned = 0;
+  /** the ring of a grenade needs more room than a voice */ private pin = 0;
   /** In a dense fight the bullets that land step back, up to 8 dB, and a call comes forward, up to 4.5 dB: guns and voices are never drowned. A warning takes 3.5 dB and no more, or near and far would be equally loud at the top of the mix; instead the guns of others, their echo and the hits make room for it. */
   private front(name: string, now: number) {
     const d = this.fades(now),
       lands = /^bullet_(?!by)/.test(name),
       warn = name.startsWith('warn_'),
-      room = warn || now > this.warned ? 1 : lands || /_(tail|far)$/.test(name) ? 0.55 : /^(gun_|foe_ak)/.test(name) ? 0.7 : 1,
+      room = warn || now > this.warned ? 1 : lands || /_(tail|far)$/.test(name) ? 0.55 : /^(gun_|foe_ak)/.test(name) ? (now < this.pin ? 0.45 : 0.7) : 1,
       k = lands ? 0.8 / (1 + 0.12 * d.lands) : warn ? 1 + Math.min(0.5, 0.06 * (d.guns + d.lands)) : name.startsWith('call') ? 1 + Math.min(0.7, 0.05 * (d.guns + d.lands)) : 1;
     if (this.echoing) return k * room;
     if (warn) this.warned = now + 1;
+    if (name === 'warn_grenade') this.warned = this.pin = now + 1.4;
     if (lands) d.lands++;
     else if (/^(gun_|foe_ak)/.test(name) && !/_(tail|far)$/.test(name)) d.guns++;
     return k * room;
