@@ -70,13 +70,14 @@ export function townMaterial(t: TownTex, lv: number) {
         '#include <common>',
         /* glsl */ `#include <common>
       varying vec2 vU; varying vec4 vC,vD; vec3 vWp; /* place in the world */ uniform mediump sampler2DArray tCol,tNor; uniform float gDay; uniform sampler2D tSign; uniform float gNight,gHour,gShop,uGrain; uniform vec4 gSeason,gHim,gPost[2]; vec4 tk,tn; float tL;
+      /* windows of a far house: the part of this point of the picture that they cover, so they fade into the wall instead of flickering */ vec2 pane(vec2 p,vec2 w,vec2 a,vec2 b){ vec2 l=p-w*.5,h=p+w*.5; return (floor(h)*(b-a)+clamp(fract(h)-a,vec2(0.),b-a)-floor(l)*(b-a)-clamp(fract(l)-a,vec2(0.),b-a))/w; }
       float th(vec2 p){ p=fract(p*vec2(.3183099,.3678794)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
       ${noise('tns')}`,
       )
       .replace(
         '#include <map_fragment>',
         /* glsl */ `
-      vWp=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz; tL=floor(vD.x+.5); if(tL>99.||(vD.z>251.5&&vD.z<253.5)) gSnowK.w=0.; vec3 tint=pow(vC.rgb,vec3(2.2)); vec3 tcol;
+      vWp=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz; tL=floor(vD.x+.5); if(tL>99.||(vD.z>251.5&&vD.z<253.5)) gSnowK.w=0.; vec3 tint=pow(vC.rgb,vec3(2.2)); vec3 tcol; float fc=0.,fl0=0.; vec2 fw=max(fwidth(vU),vec2(1e-4)); if(tL==${L.FACADE}.){ tL=${L.PLASTER}.; vec2 q=pane(vU,fw,vec2(.25,.3),vec2(.75,.75)); fc=q.x*q.y; }
       if(tL>99.){ tk=vec4(texture2D(tSign,vU).rgb,0.); tn=vec4(.5,.5,.6,1.); tcol=tk.rgb*max(tint.r,max(tint.g,tint.b)); }
       else { vec2 tu=vU; vec2 gx=dFdx(vU),gy=dFdy(vU);
         // sheets: shift every panel by whole ridges so rust never repeats side by side
@@ -112,6 +113,7 @@ export function townMaterial(t: TownTex, lv: number) {
         if(goes&&dot(normalize(vNormal),viewMatrix[1].xyz)<.7) for(int i=0;i<2;i++) nK=max(nK,gPost[i].w*(1.-smoothstep(gPost[i].z-.12,gPost[i].z,distance(vWp.xz,gPost[i].xy)))*smoothstep(fl+.02,fl+.1,vWp.y)*(1.-smoothstep(fl+2.4,fl+2.9,vWp.y)));
         if(hangs){ vec3 nH=(viewMatrix*vec4(gHim.xyz,1.)).xyz; float nT=vViewPosition.z/-nH.z; if(nT>0.&&vViewPosition.z<-nH.z+.15) nK=max(nK,1.-smoothstep(.85,1.1,length((-vViewPosition.xy/nT-nH.xy)/vec2(.31,gHim.w)))); }
         if(nK>0.&&1.-nK<=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))) discard; }
+      if(fc>0.){ vec4 gk=textureLod(tCol,vec3(.5,.5,${L.WINALU}.),9.); tcol=mix(tcol,gk.rgb*.5,fc); tn=mix(tn,textureLod(tNor,vec3(.5,.5,${L.WINALU}.),9.),fc); fl0=1.-gk.a; }
       diffuseColor.rgb*=tcol;`,
       )
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(tn.z,.06,1.);')
@@ -125,6 +127,7 @@ export function townMaterial(t: TownTex, lv: number) {
         /* glsl */ `{ float g=vC.a; vec3 warm=vec3(1.,.72,.44); float nt=smoothstep(.05,.7,gNight), sd=floor(vD.w+.5); bool win=tL==${L.WINWOOD}.||tL==${L.WINALU}.||tL==${L.WINCASE}.||tL==${L.WINPLAST}.;
         if(mod(sd,2.)>.5&&!(vD.z>251.5&&vD.z<253.5)){ /* shops and houses: every shop puts its lamp out at its own hour, and people go to bed */ nt*=smoothstep(0.,.03,(win?${BED[0]}.+${BED[1]}*fract(g*7.3+sd*.37):${closing('sd')})-(win?gHour:gShop)); if(!win&&tL!=${L.EMIT}.) warm=2.7*(fract(sd*.618)<${COOL}?vec3(.86,.93,1.):warm); }
         if(win){ float gl=1.-tk.a; float cur=.55+.45*tns(vU*vec2(5.,2.)+g*40.); totalEmissiveRadiance+=mix(vec3(1.,.55,.22),vec3(.95,.78,.5),step(.82,g))*gl*g*nt*cur*1.25; }
+        else if(fc>0.){ /* 45 of 100 windows have a lamp, each with its own hour; further off than one window for a point their mean */ float h=th(floor(vU)+floor(vD.w+.5)*7.), k=.43+1.27*h, on=smoothstep(0.,.03,${BED[0]}.+${BED[1]}*fract(k*7.3+sd*.37)-gHour); totalEmissiveRadiance+=vec3(.97,.7,.4)*fl0*fc*.62*smoothstep(.05,.7,gNight)*on*mix(step(h,.45),.45,smoothstep(.5,1.5,max(fw.x,fw.y))); }
         else if(tL==${L.EMIT}.) totalEmissiveRadiance+=pow(vC.rgb,vec3(2.2))*mix(vec3(1.),vec3(1.,.74,.44),step(.95,g))*g*(.12+5.5*nt);
         else totalEmissiveRadiance+=diffuseColor.rgb*g*(warm*nt*1.15+vec3(.8,.75,.66)*gDay*1.5*step(.58,g)); }`,
       )

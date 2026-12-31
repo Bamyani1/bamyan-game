@@ -10,6 +10,7 @@ import { nightPoints, toGeometry, townDepth, townMaterial, wireMaterial, wireMes
 import type { Ramp } from '../town/layout';
 import { GOODS } from '../town/faces';
 import { through } from './through';
+import { sparse } from '../town/yards/hotel';
 import { TILE, edgeOf, middleOf, tileAt, tileKey, type ValleyJson } from './format';
 import { CELLS, WRAP, wrap, type CellOut, type In, type LayoutOut } from './village.types';
 const CS = 64,
@@ -406,6 +407,11 @@ export class Village {
       add(v, x, z, r);
     }
   }
+  /** How far full and middle detail reach. In a big city the far form begins sooner: its houses stand close and hide each other. */
+  private get reach() {
+    const [near, mid] = REACH[this.g.engine.level];
+    return [near, sparse() ? mid * 0.75 : mid];
+  }
   private dist(s: Slot, x: number, z: number) {
     const n = SPAN[s.lod] * CS,
       a = Math.max(0, s.x0 - x, x - s.x0 - n),
@@ -420,7 +426,7 @@ export class Village {
   }
   /** Is this detail close enough to be shown? Full detail comes ahead of time and waits unseen. */
   private due(s: Slot, x: number, z: number) {
-    const [NEAR, MID] = REACH[this.g.engine.level];
+    const [NEAR, MID] = this.reach;
     return s.lod > 1 || (s.lod ? this.dist(s, x, z) < MID + 40 : Math.hypot(this.fast ? this.ahead(s, x, z, 1) : this.dist(s, x, z), this.hy) < NEAR + 4);
   }
   /** What should be here, by where the camera is and goes. Same distances as in the town. */
@@ -428,7 +434,7 @@ export class Village {
     const c = this.g.camera.position,
       x = c.x,
       z = c.z,
-      [NEAR, MID] = REACH[this.g.engine.level],
+      [NEAR, MID] = this.reach,
       W = this.want;
     {
       const ux = (x - this.ox) / dt,
