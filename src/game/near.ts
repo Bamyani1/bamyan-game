@@ -48,6 +48,7 @@ export interface Try {
   through: string[];
   id: string;
   k: number;
+  /** the number he reads */ n: number;
   say: Pair;
 }
 /** Metres from `p` to the end of a way, along it. */
@@ -101,14 +102,15 @@ export class Nearness {
     const p = this.part,
       l = p ? Math.max(0, p.left()) : 0;
     /* between two parts there is no number: only what he got through counts */ if (!p || !(p.all > 0))
-      return { best: best && best.through.length >= this.through.length ? best : { through: [...this.through], id: '', k: 0, say: [''] } };
+      return { best: best && best.through.length >= this.through.length ? best : { through: [...this.through], id: '', k: 0, n: 0, say: [''] } };
     const k = Math.min(1, Math.max(0, 1 - l / p.all)),
-      say = SAY[p.unit](p.unit === 'truck' ? Math.ceil((l / p.all) * 100) : Math.ceil(l)),
-      now: Try = { through: [...this.through], id: p.id, k, say },
+      n = Math.ceil(p.unit === 'truck' ? (l / p.all) * 100 : l),
+      say = SAY[p.unit](n),
+      now: Try = { through: [...this.through], id: p.id, k, n, say },
       past = !!best?.through.includes(p.id),
       same = best?.id === p.id,
       top = past || (same && best!.k >= k) ? best! : now,
-      /* as far as before, in the number he reads: neither better nor worse */ even = same && best.say[0] === say[0],
+      /* neither better nor worse, unless the bar and the number both say so */ even = same && (k - best.k) * (best.n - n) <= 0,
       nearest = !!best && !even && (now.through.includes(best.id) || (same && best.k < k)),
       line = past ? { k: 1, say: ['got past this'] as Pair } : same && !even && !nearest ? { k: best.k, say: best.say } : undefined;
     /* it began beside the goal: that says nothing */ if (FAR.has(p.unit) && p.all < SHORT) return { best: top };

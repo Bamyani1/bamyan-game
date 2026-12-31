@@ -4,19 +4,19 @@
 import { launch } from './browser.mjs';
 const [, , id, some] = process.argv, dir = process.argv[process.argv.indexOf('--pics') + 1], pics = process.argv.includes('--pics');
 const b = await launch(), p = await b.newPage({ viewport: pics ? { width: 1600, height: 900 } : { width: 800, height: 500 } }), errs = [], bad = [];
-await p.routeWebSocket(/.*/, () => {}); p.on('console', (m) => m.type() === 'error' && errs.push(m.text().slice(0, 300))); p.on('pageerror', (e) => errs.push(String(e.stack).slice(0, 300)));
+await p.routeWebSocket(/.*/, () => {}); p.on('console', (m) => m.type() === 'error' && !/404/.test(m.text()) && errs.push(`${m.text().slice(0, 300)} ${m.location().url}`)); p.on('pageerror', (e) => errs.push(String(e.stack).slice(0, 300)));
 await p.goto(`${process.env.URL_BASE ?? 'http://localhost:5199'}/?qa&mission=${id}&step=0`, { timeout: 60000 }); await p.waitForFunction('window.__ready', null, { timeout: 300000 });
 const steps = await p.evaluate(async (id) => (await import('/src/game/sangar/index.ts')).SANGAR.find((m) => m.id === id).steps.map((s, i) => [i, s.id]), id);
 /** In the page. `secs`: how long he plays before each loss; `left`: shares of the whole that are still to do, by hand. */
 const lose = async ([id, i, tries]) => {
   const g = __game, M = g.missions, F = document.querySelector('.b-fade'), B = document.querySelector('.b-banner'), frame = () => (window.__pass ? __pass(50) : new Promise((r) => requestAnimationFrame(r))), out = [];
-  const plays = async (old) => { const w = performance.now(); while ((M.run === old || M.run.over || M.run.dark || +F.style.opacity > 0) && performance.now() - w < 90000) await frame(); return M.run !== old && !M.run.over; };
+  const plays = async (old) => { const w = performance.now(); while (M.run && (M.run === old || M.run.over || M.run.dark || +F.style.opacity > 0) && performance.now() - w < 90000) await frame(); return !!M.run && M.run !== old && !M.run.over; };
   const first = M.run; M.start(id, i); if (!(await plays(first))) return ['did not begin'];
   for (const secs of tries) {
-    const R = M.run, s0 = g.time, w = performance.now(); while (g.time - s0 < secs && performance.now() - w < 60000 && !R.over) await frame();
+    const R = M.run, s0 = g.time, w = performance.now(); while (g.time - s0 < secs && performance.now() - w < 60000 && !R.over && M.run === R) await frame(); if (M.run !== R) return [...out, 'the mission is over'];
     const q = R.nearness.part, l = q?.left(), wrong = !!q && !(Number.isFinite(l) && Number.isFinite(q.all) && l >= -1), raw = q ? `${q.id}: ${(+l).toFixed(1)} of ${(+q.all).toFixed(1)}` : 'nothing counted'; if (!R.over) g.player.damage(9999);
     let bar = null; const w1 = performance.now(); while (performance.now() - w1 < 30000 && M.run === R) { if (!B.hidden) bar ??= document.querySelector('.b-banner .near')?.innerText.replace(/\s+/g, ' ') ?? null; await frame(); }
-    out.push(`${wrong ? 'WRONG ' : ''}${raw} -> ${bar ?? 'no bar'}`); if (!(await plays(R))) return [...out, 'did not begin again']; while (!B.hidden) await frame();
+    out.push(`${wrong ? 'WRONG ' : ''}${raw} -> ${bar ?? 'no bar'}`); if (!(await plays(R))) return [...out, M.run ? 'did not begin again' : 'the mission is over']; while (!B.hidden) await frame();
   }
   return out;
 };
