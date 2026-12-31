@@ -1,6 +1,7 @@
 /** The mosque of Shah-do Shamshira by the river Kabul. A house of prayer: nobody fights here, nothing on it breaks, and its doors stay shut. */
 import * as THREE from 'three';
 import type { Game, System } from '../../../../core/types';
+import { pigeons, type Flock, type V3 } from '../../../pigeons';
 import { look } from './look';
 import { D, L, PORCH, YARD, build } from './shape';
 /** Middle of the main building, its floor above the city's zero, and the turn of its long axis from the east towards the north. */
@@ -28,10 +29,34 @@ function floor(u: number, v: number) {
   if (Math.abs(v) < 1.9 && u >= u1 && u < u1 + 1.4) return high * Math.min(1, Math.max(0, 1 - (u - u1 - 0.1) / 1.28));
   return u > YARD.u0 && u < YARD.u1 && v < YARD.v1 && (v > D - 0.5 || (u > L && v > YARD.v0)) ? 0 : null;
 }
+/** The pigeons that everybody feeds here: on the square before the porch, on the ledges and gables, and in the air. */
+function birds(g: Game) {
+  const at = (u: number, v: number, y?: number): V3 => {
+      const [x, z] = toWorld(u, v);
+      return [x, y === undefined ? g.world.heightAt(x, z) : AT.y + y, z];
+    },
+    spots: V3[] = [],
+    line = (n: number, f: (t: number) => V3) => {
+      for (let j = 0; j < n; j++) if ((j * 7) % 10 < 6) spots.push(f((j + 0.5 + 0.6 * Math.sin(j * 12.9)) / n));
+    };
+  /* ridge and eaves of the porch, the ledges of the north side, the edge of the dome */ line(20, (t) => at(PORCH.u0 + 5 * t, 0, 7.75));
+  line(22, (t) => at(PORCH.u0 + 5 * t, -4.2, 6.13));
+  line(34, (t) => at(-7 + 12.5 * t, -8.6, 12.92));
+  line(26, (t) => at(-7 + 12.5 * t, -8.6, 7.2));
+  line(30, (t) => at(-0.5 + 5.5 * Math.cos(t * 6.28), 5.5 * Math.sin(t * 6.28), 15.99));
+  const flocks: Flock[] = [
+    { kind: 'walk', at: at(18, -10.5), r: 5, n: 90 },
+    { kind: 'walk', at: at(8, -13), r: 3, n: 30 },
+    { kind: 'sit', at: at(4, -5, 9), r: 12, n: spots.length, spots },
+    { kind: 'fly', at: at(6, -8, 19), r: 20, n: 26 },
+  ];
+  return pigeons(g, flocks, 0.12);
+}
 export function create(g: Game): System {
   const group = new THREE.Group(),
     all: THREE.Mesh[] = [];
-  let shown = -1;
+  let shown = -1,
+    flock: ReturnType<typeof pigeons> | null = null;
   group.name = 'shamshira';
   group.position.set(AT.x, AT.y, AT.z);
   group.rotation.y = AT.turn;
@@ -54,7 +79,8 @@ export function create(g: Game): System {
         all.push(e);
         group.add(e);
       }
-      g.scene.add(group);
+      flock = birds(g);
+      g.scene.add(group, flock.group);
       const { u0, u1, v, floor: high } = PORCH,
         Y = YARD;
       solid(-L, L, -D, D, -5, 15);
@@ -82,10 +108,8 @@ export function create(g: Game): System {
       spot('shamshira_front', u1 + 2.6, -1, -Math.PI / 2);
       spot('shamshira_yard', 12, 8, Math.PI);
     },
-    async warm() {
-      return [];
-    },
     update() {
+      flock?.update();
       const c = g.camera.position,
         d = Math.hypot(c.x - AT.x, c.y - AT.y - 8, c.z - AT.z),
         /* a little slack, so that it does not flicker at the line */ far = (k: number) => d > REACH[k] * (shown > k ? 0.95 : 1.05),
