@@ -48,13 +48,16 @@ function block(x: number, z: number, size: number, n: number) {
 function rock(x: number, z: number, g: number) {
   const a = at(ROCK, x, z) / 255;
   if (a < 0.04) return -1;
-  const b = block(x, z, 4.6, 1),
-    s = block(x, z, 1.7, 5),
-    step = 0.55 * (ground(b.cx, b.cz) - g) + 0.25 * (ground(s.cx, s.cz) - g);
-  return Math.min(a * 5, step + b.tilt + 0.5 * s.tilt + (b.r - 0.42) * 2.6 + (s.r - 0.5) * 0.7) - (1 - a) * 1.9;
+  const b = block(x, z, 3.9, 1),
+    s = block(x, z, 1.5, 5),
+    step = 0.4 * (ground(b.cx, b.cz) - g) + 0.3 * (ground(s.cx, s.cz) - g);
+  return Math.min(a * 4, step + 0.8 * b.tilt + 0.6 * s.tilt + (b.r - 0.22) * 1.7 + (s.r - 0.45) * 0.9) - (1 - a) * 1.9;
 }
 export function crags(m: Mesh) {
-  const step = [1.05, 1.7, 2.8, 5.6][m.lod],
+  /* far away it takes every second or fourth of the same corners, so that nothing jumps */
+  const fine = 0.85,
+    skip = [1, 1, 2, 4][m.lod],
+    step = fine * skip,
     nx = Math.floor(((C.w - 1) * C.step) / step),
     nz = Math.floor(((C.h - 1) * C.step) / step),
     p: V[] = [],
@@ -62,8 +65,8 @@ export function crags(m: Mesh) {
   for (let j = 0; j <= nz; j++)
     for (let i = 0; i <= nx; i++) {
       /* corners a little off the grid, so that no straight lines show */
-      const x = C.x + (i + (hash(i, j, 9) - 0.5) * 0.5) * step,
-        z = C.z + (j + (hash(i, j, 10) - 0.5) * 0.5) * step,
+      const x = C.x + (i * skip + (hash(i * skip, j * skip, 9) - 0.5) * 0.6) * fine,
+        z = C.z + (j * skip + (hash(i * skip, j * skip, 10) - 0.5) * 0.6) * fine,
         g = ground(x, z),
         r = rock(x, z, g);
       p.push([x, g + Math.max(-1.2, r), z]);
