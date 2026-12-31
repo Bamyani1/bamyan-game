@@ -1,4 +1,5 @@
 /** Houses, courtyard walls and gates at three levels of detail. */
+import { boards } from './street/upstairs';
 import { L, TILE, clip, hex, mound, noise3, pick, rng, signBoard, type MB, type RGB, type Rnd } from './mb';
 import { BURNT, EARTH, FRAMES, HILL, METALS, PAINT } from './yards/palette';
 export { EARTH, FRAMES, METALS, PAINT } from './yards/palette';
@@ -308,7 +309,7 @@ export function plan(H: House, T: Town): Plan {
         o.y0 = Math.max(o.y0 - 0.25, o.y0 + up);
         o.y1 = Math.min(o.y0 + kh, top - 0.35);
       });
-      if (i !== H.fe && e.l > 8 && i < 30 && !(H.blind & (1 << i)) && !e.ops.some((o) => o.t === 'd') && v() < 0.75) {
+      if (i !== H.fe && e.l > 8 && i < 30 && !shopsOf(H, i) && !(H.blind & (1 << i)) && !e.ops.some((o) => o.t === 'd') && v() < 0.75) {
         const wd = mud ? 1.05 : 1.15 + v() * 0.5,
           c = 1.2 + wd / 2 + v() * (e.l - 2.4 - wd),
           X = e.x + e.ax * c,
@@ -787,6 +788,7 @@ export function house(m: MB, H: House, T: Town, lod: number) {
   }
 }
 function shell(m: MB, H: House, T: Town, lod: number) {
+  if (H.boards) boards(m, H, plan(H, T).edges, lod);
   if (H.sign && !H.gate && lod < 2 && H.k !== 'construction') {
     nameBoard(m, H, plan(H, T));
     m.world();
@@ -903,7 +905,7 @@ function shell(m: MB, H: House, T: Town, lod: number) {
     }
     if (corners.length) towers(m, H, P.tint, 1, corners);
     if (wooden(H, P)) verandah(m, H, P, T, 1);
-    if (!H.part && !P.mud && P.two && !H.sign && !isTall(H)) balcony(m, H, P, 1);
+    if (!H.part && !P.mud && P.two && !H.sign && !isTall(H) && !shopsOf(H, P.fe)) balcony(m, H, P, 1);
     return;
   }
   const base = foot,
@@ -1159,7 +1161,7 @@ function shell(m: MB, H: House, T: Town, lod: number) {
   if (corners.length) towers(m, H, P.tint, 0, corners);
   if (wooden(H, P)) verandah(m, H, P, T, 0);
   if (H.part) return;
-  if (!mud && P.two && !H.sign && !isTall(H)) balcony(m, H, P, 0);
+  if (!mud && P.two && !H.sign && !isTall(H) && !shopsOf(H, P.fe)) balcony(m, H, P, 0);
   if (H.k === 'mosque') mosque(m, H, 0);
   else if (hipped(H)) hip(m, H, P, 0);
   else roofStuff(m, H, P, 0);
@@ -1323,6 +1325,8 @@ function extras(m: MB, H: House, P: Plan, K: ReturnType<typeof look>, T: Town, o
   m.world();
   m.mat(L.MUD);
 }
+/** Shops of today on this wall: no balcony before their boards, no second door between them. */
+const shopsOf = (H: House, e: number) => H.shops?.find((q) => q.e === e && q.bays[0].biz);
 function balcony(m: MB, H: House, P: Plan, lod: number) {
   const e = P.edges[P.fe],
     y = H.y + H.h / 2 - 0.12,

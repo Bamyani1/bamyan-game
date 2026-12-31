@@ -79,7 +79,7 @@ function summit(m: Mesh) {
   lid(m, HOUSE, y + H, 0.6, 'white', 'white', 0.18);
   hip(m, HOUSE, y + H + 0.18, 2, 0.6);
   /* from the end of the road up to the terrace */
-  stair(m, [2715.6, 663.6], [2716.1, 667.3], 3.4, 307.3, T.y + 0.55, { foot: 305.5, skin: 'cement' });
+  stair(m, [2704.1, 663.9], [2704.6, 667.6], 3, 307.3, T.y + 0.55, { foot: 305.5, skin: 'cement' });
 }
 function west(m: Mesh) {
   const { c, r, floor, roof } = ROUND,
@@ -146,7 +146,9 @@ export function build(b: (typeof BLOCKS)[number], lod: Lod): Built {
     if ((b === 'west' && Math.hypot(c[0] - ROUND.c[0], c[1] - ROUND.c[1]) < 6) || (b === 'summit' && Math.hypot(c[0] - 2717.7, c[1] - 680.8) < 5)) continue;
     const a = Math.abs(area(r)) / 2,
       k = hash(r[0][0], r[0][1], 1);
-    hut(m, r, h.lo, Math.min(h.hi, h.lo + 4.5), a < 14 ? 2.4 : 2.9 + 0.5 * k, LOOKS[Math.floor(hash(r[0][0], r[0][1], 2) * LOOKS.length)]);
+    /* the bright blue ones stand in the video notes of 2022, at the foot of the masts */
+    const blue = zone > 1 && a < 22 && k > 0.7;
+    hut(m, r, h.lo, Math.min(h.hi, h.lo + 4.5), a < 14 ? 2.4 : 2.9 + 0.5 * k, blue ? { wall: 'blue', roof: 'cement' } : LOOKS[Math.floor(hash(r[0][0], r[0][1], 2) * LOOKS.length)]);
   }
   return m.data();
 }
