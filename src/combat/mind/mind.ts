@@ -432,7 +432,7 @@ export class Mind {
       best = r === 'near' ? Math.max(this.squad.retreated ? 14 : this.best, l - 9) : r === 'back' ? l + 16 : Math.max(this.best, Math.min(l, this.best + 12 * w.rules.near));
     const o: Want = {
       foes,
-      near: r === 'back' ? l + 4 : 8,
+      near: r === 'back' ? l + 4 : this.ways.least ? Math.min(l, this.ways.least) : 8,
       best,
       /* nearer means nearer, not only a better corner where he is */ far: r === 'near' ? Math.max(best, l - 5) : 70,
       reach: r === 'back' ? 90 : this.squad.known.size && l > 55 ? 90 : 42,
@@ -873,7 +873,7 @@ export class Mind {
       this.goal = null;
     } else if (!q) s.low(this.role !== 'press' && !f.beast);
     const began = w.time(),
-      bursts = G ? 3 : (pin ? 3 : 1) + Math.floor(w.random() * (0.8 + s.skill) + 0.5),
+      bursts = G ? 3 : (pin ? 2 : 1) + Math.floor(w.random() * (0.8 + s.skill) + 0.5),
       was = V();
     let shotT = -9;
     for (let n = 0; n < bursts && !down(); n++) {
@@ -939,7 +939,7 @@ export class Mind {
           break;
         }
         if (!this.lane(s.eyes(a), this.mark) || this.stray(a, f)) break;
-        const l = s.shoot(this.trails ? 0 : this.sees(f) ? w.fair.shot(s, f, G && this.sure(G, f, was)) : w.fair.wild(s), me && w.fair.warns);
+        const l = s.shoot(this.trails ? 0 : this.sees(f) ? w.fair.shot(s, f, G && this.sure(G, f, was), this.ways.free) : w.fair.wild(s), me && w.fair.warns);
         shotT = w.time();
         if (me && l?.who === f && l.struck) w.fair.from = { kind: 'hit', who: s, at: V().copy(s.position), k: 1, till: w.time() + 1.6 };
         if (i < shots - 1) yield* this.wait(gap);

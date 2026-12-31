@@ -722,7 +722,7 @@ export class Man implements Soldier {
       this.put = true;
     }
     if (this.toss) swing(r, this.toss.t / THROW, this.egg);
-    if (this.glint && h.up && this.up) this.war.fx.glint(h.mark('glass', a), b.subVectors(this.up, a).normalize(), this.glint);
+    if (this.glint && h.up && this.up && dt > 0) this.war.fx.glint(h.mark('glass', a), b.subVectors(this.up, a).normalize(), this.glint);
     if (this.grip) {
       const k = soft(clamp(1 - this.regain / 0.4, 0, 1));
       r.inHand(M, 'R_Hand', this.grip);

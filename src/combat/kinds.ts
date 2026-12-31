@@ -13,6 +13,7 @@ export interface Ways {
   /** s he goes on shooting at the place where he lost him; × the pause between two bursts */ pin?: number;
   rest?: number;
   /** shots in a row, from .. to */ row?: [number, number];
+  /** × chance of a hit on somebody whose legs nothing hides */ free?: number;
   /** rad/s: no faster does his barrel come round */ turn?: number;
   /** health a hit of his takes from the player, wherever it goes in; never more than MOST */ wound?: number;
   glass?: Glass;
@@ -62,29 +63,30 @@ export const KINDS: Record<Kind, Row> = {
   gunner: {
     rank: 'gunner',
     gun: 'pkm',
-    health: 140,
-    skill: 0.5,
+    health: 120,
+    skill: 0.3,
     press: 0.1,
     grenades: 0,
     goes: 'last',
     least: 20,
     pin: 6,
-    rest: 0.45,
+    free: 1.6,
     turn: 0.35,
   },
   /** hits far off who stands still or looks twice round the same corner; his glass gives him away, and close by he is slow */
   sharp: {
     rank: 'hunter' /* marksman once the look is in */,
     gun: 'svd',
-    health: 80,
-    skill: 0.8,
+    health: 70,
+    skill: 0.65,
     press: 0,
     grenades: 0,
     goes: 'never',
     least: 28,
     turn: 0.5,
-    wound: 48,
-    glass: { glint: 1, every: [2.5, 3], hold: 4, hit: 0.95, near: [14, 0.35], moved: [2.5, 0.12], cone: 0.4, late: 4 },
+    wound: 46,
+    rest: 1.2,
+    glass: { glint: 1, every: [2.5, 3], hold: 2, hit: 0.85, near: [14, 0.35], moved: [2.5, 0.12], cone: 0.4, late: 4 },
   },
 };
 const NONE: Ways = {};

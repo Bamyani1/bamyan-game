@@ -155,8 +155,8 @@ export class Fair {
   private covered(s: Soldier, f: Fighter) {
     return this.w.wall(s.eyes(a), b.copy(f.position).setY(f.position.y + 0.45));
   }
-  /** The next shot of this man: 0 lets it fly true, otherwise so many metres beside him. `sure`: his own chance, instead of the one by distance. */
-  shot(s: Soldier, f: Fighter, sure?: number) {
+  /** The next shot of this man: 0 lets it fly true, otherwise so many metres beside him. `sure`: his own chance, instead of the one by distance; `free`: × it as long as nothing hides the other one's legs. */
+  shot(s: Soldier, f: Fighter, sure?: number, free = 1) {
     const w = this.w,
       b = this.state(f),
       now = w.time(),
@@ -184,6 +184,7 @@ export class Fair {
     if ((me && this.warns) || b.shots <= 1 || now - b.hitT < (me ? w.rules.gap : 4.5) * (f.crouching ? 1.4 : 1) * (shown ? 1 : 1.8)) return beside();
     const p =
       (sure ?? byDistance(d)) *
+      (free > 1 && !this.covered(s, f) ? free : 1) *
       clamp((b.open - 0.35) / 3.2, 0, 1) *
       (v > 4.4 ? 0.5 : v > 2.2 ? 0.65 : v > 0.5 ? 0.85 : 1) *
       (f.crouching ? (me ? w.rules.low : 0.75) : 1) *

@@ -27,8 +27,11 @@ export interface Score {
   hits: number;
   most: number;
   stuck: number;
+  /** right after another; just as he came out */ fast: number;
+  early: number;
   /** theirs */ shots: number;
-  /** health lost in the first 30 s, and whose hits they all were */ soon: number;
+  /** health lost in the first minute, the most one hit took, and whose hits they all were */ soon: number;
+  worst: number;
   from: Record<string, number>;
   /** m: the nearest anybody came */ near: number;
   /** s until one of them stood at his side, within 16 m */ beside: number | null;
@@ -208,6 +211,7 @@ export function duel(place: Place, o: Duel): Score {
   const from: Record<string, number> = {};
   let lost = 0,
     soon = 0,
+    worst = 0,
     had = 100,
     most = 0,
     frame = 0,
@@ -216,15 +220,17 @@ export function duel(place: Place, o: Duel): Score {
     won: number | null = null,
     died: number | null = null;
   me.onHurt = (b) => {
-    lost += had - Math.max(0, me.health);
-    if (s.t < 30) soon += had - Math.max(0, me.health);
+    const took = had - Math.max(0, me.health);
+    lost += took;
+    if ((b.by as Grunt | null)?.kind === 'sharp') worst = Math.max(worst, had - me.health);
+    if (s.t < 60) soon += took;
     const by = (b.by as Grunt | null)?.kind ?? '-';
     from[by] = (from[by] ?? 0) + 1;
     had = me.health;
     if (o.log) s.events.push(`${s.t.toFixed(1).padStart(6)} --- hit by ${b.by?.id} from ${flat(b.by!.position, me.position).toFixed(0)} m, ${me.health.toFixed(0)} left`);
     hurt(b);
   };
-  while (s.t < (o.secs ?? 150)) {
+  while (s.t < (o.secs ?? 200)) {
     if (s.t > 1 && s.t - DT <= 1) s.minds.alarm();
     s.step(DT, (dt) => {
       play(dt);
@@ -240,7 +246,10 @@ export function duel(place: Place, o: Duel): Score {
         const e = was.get(m),
           mind = s.minds.of(m) as Mind;
         if (mind.goal && e && flat(e, m.position) < 0.6) {
-          if (s.t - e.t > 4) stuck.add(m);
+          if (s.t - e.t > 4 && !stuck.has(m)) {
+            stuck.add(m);
+            s.note(m, `STUCK at ${m.position.x.toFixed(1)}, ${m.position.z.toFixed(1)}: ${mind.role} ${mind.doing}, moving ${m.moving}`);
+          }
         } else was.set(m, { x: m.position.x, z: m.position.z, t: s.t });
         if (o.log && frame % 60 === 0)
           s.events.push(
@@ -257,5 +266,5 @@ export function duel(place: Place, o: Duel): Score {
     }
   }
   if (o.log) console.log(s.events.join('\n'));
-  return { place: place.name, won, died, lost, secs: s.t, hits: s.hitsOnMe.length, most, stuck: stuck.size, shots: men.reduce((n, m) => n + m.shots, 0), near, beside, soon, from };
+  return { place: place.name, won, died, lost, secs: s.t, hits: s.hitsOnMe.length, most, stuck: stuck.size, shots: men.reduce((n, m) => n + m.shots, 0), near, beside, soon, from, worst, fast: s.fast, early: s.early };
 }
