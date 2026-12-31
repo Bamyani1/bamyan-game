@@ -3,7 +3,7 @@ import type { Game, NpcModel } from '../core/types';
 import type { Ambient, Soul } from './ambient';
 import type { Person } from './person';
 import type { ShopAt } from '../world/town/rooms/plan';
-import { Fronts, type Front } from '../world/town/fronts';
+import { EARLY, Fronts, type Front } from '../world/town/fronts';
 import { Rows, type Bazaar } from '../world/valley/rows';
 import { Stalls, type Stall } from '../world/town/stalls';
 import { TRADER } from '../world/town/hours';
@@ -419,6 +419,7 @@ export class Folk {
     return [
       this.run(() => {
         this.hold(s, f, shut ? 1 : -1);
+        /* open from now on: else it would shut again behind him until its hour */ if (!shut) f.early = this.g.sky.time;
         F.shut(f, shut);
         const P = this.g.player;
         jam =
@@ -931,7 +932,7 @@ export class Folk {
       for (const f of F.list) {
         const d = Math.hypot(f.u.x - P.x, f.u.z - P.z),
           dh = f.hours[0] - h;
-        if (d < NEAR && !f.held && f.k > 0.95 && dh < 0.35 && h < f.hours[1] && (dh > -0.4 || f.late > 0)) near.push([d, f]);
+        if (d < NEAR && !f.held && f.k > 0.95 && dh < EARLY && h < f.hours[1] && (dh > -0.4 || f.late > 0)) near.push([d, f]);
       }
       near.sort((a, b) => a[0] - b[0]);
       /* the nearest first */ for (const [, f] of near) if (!this.keeperAt(f) && this.arrive(f)) break;

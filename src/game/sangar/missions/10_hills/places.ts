@@ -25,6 +25,7 @@ export interface Hill {
   bags: Bags[];
   men: Watch[];
   /** two more, when they are awake */ more: P2[];
+  /** behind the first sandbags: open ground before a machine gun, and a way behind the houses to its side; none at the library, where the last 15 m on every side are bare */ nest?: P2;
 }
 const NEAR: Watch[] = [
   { stops: [{ s: 2.4, f: -3.3, wait: 9, look: 0 }] },
@@ -69,6 +70,7 @@ export const HILLS: Record<HillId, Hill> = {
       [18, 113],
       [33, 117],
     ],
+    nest: [19.5, 116.5],
   },
   lib: {
     id: 'lib',
@@ -111,6 +113,7 @@ export const HILLS: Record<HillId, Hill> = {
       [-602, 308],
       [-582, 300],
     ],
+    nest: [-600, 311.5],
   },
 };
 export const IDS: HillId[] = ['view', 'lib', 'yurt'];

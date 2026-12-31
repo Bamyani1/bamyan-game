@@ -1,4 +1,5 @@
 import type { Fighter, Soldier } from '../types';
+import { ways, type Glass, type Ways } from '../kinds';
 import { link } from '../view/link';
 import { LOW, TALL, turn, type Job, type Spot, type View, type Want } from './ground';
 import { Senses } from './senses';
@@ -19,6 +20,10 @@ const OWN: Record<Own, Cry | null> = { near: 'cover_me', close: 'cover_me', run:
 const FIRST = 0.5;
 /** A man who can give up: his gun falls, his hands go up, and he walks this way. */
 type Tired = Soldier & { surrender?(way: { x: number; z: number }[], from: Fighter): void };
+/** So often he waits for one of his own to leave his line of fire. */
+const SHUT = 3;
+/** rad: so near to him a slow barrel must lie before he aims through his glass. */
+const ON = 0.05;
 /** Metres from which each kind of gun likes to work. */
 const BEST = { rifle: 20, smg: 13, sniper: 36, shotgun: 11, pistol: 13, machine: 26 };
 const a = V(),
@@ -51,6 +56,7 @@ export class Mind {
   private bad: { x: number; z: number; r: number; t: number }[] = [];
   private heard: V3 | null = null;
   private stuck = 0;
+  /** how often in a row one of his own stood in his line of fire */ private shut = 0;
   /** no other place for him before then */ stayT = -9;
   /** the stop of his round he goes to or stands at, and until when he stays there */ i = 0;
   until = 0;
@@ -59,6 +65,13 @@ export class Mind {
   private cryT = new Map<Say, number>();
   /** bullets are flying round him: no aiming before then */ private duckT = -9;
   private sawT = -99;
+  /** when he leaves the place he has, even if it is a good one */ private leaveT = 0;
+  /** where the other one was when he had come round his side */ private besides: V3 | null = null;
+  /** his place at the side when nothing covers him there */ private wide: Spot | null = null;
+  /** the way his barrel points, and how far it is behind him: only with `turn` */ private bear = 0;
+  private lag = 0;
+  /** he walks sideways or backwards */ private faced = false;
+  readonly ways: Ways;
   /** he has seen the wolf leap: until he finds his voice */ private shock: { foe: Fighter; t: number } | null = null;
   constructor(
     readonly w: Stage,
@@ -66,6 +79,7 @@ export class Mind {
     private round: Stop[] = [],
   ) {
     this.senses = new Senses(w, s);
+    this.ways = s.side === 'them' ? ways(s) : {};
     this.home = round[0] ?? { x: s.position.x, z: s.position.z, yaw: s.yaw };
   }
   get able() {
@@ -209,6 +223,7 @@ export class Mind {
     }
     this.nerve = Math.min(1, this.nerve + dt * (now < this.squad.shaken ? 0.12 : 0.24));
     this.senses.update(dt, foes, this.awake);
+    if (this.ways.turn) this.swing(dt);
     for (let i = this.late.length - 1; i >= 0; i--) if (now >= this.late[i].t) this.call(this.late.splice(i, 1)[0]);
     if (this.bad.length && this.bad[0].t < now) this.bad.shift();
     /* an enemy never stands there with an empty gun for the rest of the night */ if (this.awake && !this.ours && s.spare <= 0) s.spare = s.gun.mag;
@@ -232,6 +247,31 @@ export class Mind {
     if (this.deed!.next().done) this.deed = null;
     if (this.sign && this.sign.till < now) this.sign = null;
   }
+  /** A heavy or a long gun comes round slowly. */
+  private swing(dt: number) {
+    const s = this.s,
+      f = this.foe,
+      p = f && (this.sees(f) ? f.position : this.squad.known.get(f)?.at);
+    this.lag = 0;
+    if ((s.moving && !this.faced) || !this.awake || !p) return void (this.bear = s.yaw);
+    const o = turn(Math.atan2(p.x - s.position.x, p.z - s.position.z) - this.bear),
+      most = this.ways.turn! * dt;
+    this.bear += Math.max(-most, Math.min(most, o));
+    this.lag = o - Math.max(-most, Math.min(most, o));
+    if (s.glint && Math.abs(this.lag) >= ON) s.glint = 0;
+  }
+  /** Where he looks and aims while his barrel is still behind: not at p, but beside it; and never so little beside it that he might hit by chance. */
+  private behind(p: V3) {
+    const l = flat(p, this.s.position),
+      q = Math.abs(this.lag) * l;
+    if (q < 0.2) return p;
+    const y = Math.atan2(p.x - this.s.position.x, p.z - this.s.position.z) - (q < 0.7 ? (Math.sign(this.lag) * 0.7) / l : this.lag);
+    return p.set(this.s.position.x + Math.sin(y) * l, p.y, this.s.position.z + Math.cos(y) * l);
+  }
+  private get trails() {
+    const f = this.foe;
+    return !!this.lag && !!f && Math.abs(this.lag) * flat(f.position, this.s.position) >= 0.2;
+  }
   private begin(q: Deed) {
     this.clear();
     this.deed = q;
@@ -245,6 +285,7 @@ export class Mind {
     this.job?.job && (this.job.job.dropped = true);
     this.job = null;
     this.w.fair.free(s);
+    if (s.glint) s.glint = 0;
     if (going && s.moving && !s.resting) s.halt();
     s.lean(0);
     if (!this.able) this.spot = null;
@@ -328,6 +369,7 @@ export class Mind {
       end = way[way.length - 1];
     if (!end) return true;
     this.goal = end;
+    this.faced = !!o.facing;
     s.lean(0);
     s.low(false);
     void s.go(way, { run: o.run ?? true, stop: 0.25, facing: o.facing ?? null });
@@ -400,7 +442,7 @@ export class Mind {
       best = r === 'near' ? Math.max(this.squad.retreated ? 14 : this.best, l - 9) : r === 'back' ? l + 16 : Math.max(this.best, Math.min(l, this.best + 12 * w.rules.near));
     const o: Want = {
       foes,
-      near: r === 'back' ? l + 4 : 8,
+      near: r === 'back' ? l + 4 : this.ways.least ? Math.min(l, this.ways.least) : 8,
       best,
       /* nearer means nearer, not only a better corner where he is */ far: r === 'near' ? Math.max(best, l - 5) : 70,
       reach: r === 'back' ? 90 : this.squad.known.size && l > 55 ? 90 : 42,
@@ -417,7 +459,11 @@ export class Mind {
         o.reach = o.post.r * 1.7;
       }
     }
-    if (r === 'flank') Object.assign(o, { round: { from: this.squad.bearing(k), least: 0.95 }, reach: 190, fear: 3.5, best: 15, far: 32 });
+    if (r === 'flank') {
+      const [best, far, fear] = this.ways.side ?? [15, 32, 3.5],
+        alone = this.ways.side && this.squad.up.length === 1;
+      Object.assign(o, { round: { from: alone ? Math.atan2(s.position.x - k.at.x, s.position.z - k.at.z) : this.squad.bearing(k), least: 0.95 }, reach: 190, fear, best, far, ...(this.ways.side && { near: best - 1.5 }) });
+    }
     return o;
   }
   /** Out of the hero's line of fire. */
@@ -464,6 +510,10 @@ export class Mind {
         yield* this.press(k);
         continue;
       }
+      if (this.shut >= SHUT) {
+        yield* this.shift(k);
+        continue;
+      }
       if (this.role !== 'hold' || !this.good(k, now)) {
         yield* this.settle(k);
         continue;
@@ -473,7 +523,7 @@ export class Mind {
         yield* this.giveUp();
         continue;
       }
-      if (s.rounds <= Math.min(3, s.gun.mag * 0.12) && s.spare > 0) {
+      if (s.rounds <= Math.max(Math.min(3, s.gun.mag * 0.12), this.ways.belt ? s.gun.mag - this.ways.belt : 0) && s.spare > 0) {
         yield* this.load();
         continue;
       }
@@ -484,7 +534,7 @@ export class Mind {
       s.low(true);
       s.lean(0);
       s.aim(null);
-      s.look(k.at);
+      s.look(this.ways.turn ? this.behind(k.at.clone()) : k.at);
       /* a lull: fill up */ if (s.rounds < s.gun.mag * 0.45 && s.spare > 0 && !s.loading && now < this.rest) yield* this.load();
       yield;
     }
@@ -524,14 +574,24 @@ export class Mind {
     )
       return false;
     const h = this.w.ground.holds(q, k.view);
-    this.bareT = h.hidden ? 0 : this.bareT + 1;
-    if (this.bareT >= 2 || flat(q, k.at) < 6) return false;
+    this.bareT = h.hidden || (q === this.wide && this.nerve > 0.5 && this.there(k)) ? 0 : this.bareT + 1;
+    if (this.bareT >= 2 || flat(q, k.at) < (this.ways.side && this.there(k) ? 3 : 6)) return false;
     this.blindT = h.shoots ? now : this.blindT || now;
+    if (this.ways.stay && now > this.leaveT && this.nerve > 0.5 && !this.there(k)) {
+      /* he does not sit still: beside it, and nearer when he is alone; else his way there leads round the side */ this.leaveT = now + this.ways.stay[1];
+      this.bad.push({ x: q.x, z: q.z, r: 2.5, t: now + 10 });
+      if (flat(q, k.at) > this.best + 2 && now > this.stayT && this.squad.up.length === 1) this.role = 'near';
+      return false;
+    }
     if (now - this.blindT > 7 && this.role === 'hold' && this.noCover < now) {
       this.bad.push({ x: q.x, z: q.z, r: 2.5, t: now + 25 });
       return false;
     }
     return true;
+  }
+  /** Round the side and near him: that is where he wanted to be, until the other one goes elsewhere. */
+  there(k: Known) {
+    return !!this.besides && flat(this.besides, k.at) < 5 && flat(this.s.position, k.at) < this.best + 8;
   }
   /** Behind something, by the way they see least of. */
   private *settle(k: Known): Deed {
@@ -548,7 +608,8 @@ export class Mind {
       else yield* this.wait(0.5);
       return;
     }
-    const q = yield* this.answer(w.ground.cover(s.position, this.want(k)));
+    let q = yield* this.answer(w.ground.cover(s.position, this.want(k)));
+    if (r === 'flank' && this.ways.side && (!q || q.kind === 'hide')) q = yield* this.bare(k);
     this.role = r === 'back' ? 'back' : 'hold';
     this.bareT = 0;
     this.blindT = 0;
@@ -613,16 +674,40 @@ export class Mind {
     s.low(true);
     s.look(k.at);
     this.rest = Math.max(this.rest, w.time() + 0.3 + w.random() * 0.7);
+    if (r === 'flank') this.besides = k.at.clone();
+    if (this.ways.stay) this.leaveT = w.time() + this.ways.stay[0] + w.random() * (this.ways.stay[1] - this.ways.stay[0]);
+  }
+  /** Nothing to hide behind at his side: a runner comes all the same, and kneels in the open where he sees him. */
+  private *bare(k: Known): Deed<Spot | null> {
+    const { round, reach, near, best, far, fear, taken, post } = this.want(k),
+      p = k.at,
+      q = (yield* this.answer(
+        this.w.ground.places(
+          this.s.position,
+          reach,
+          1,
+          (x, y, z, c) => {
+            const l = Math.hypot(x - p.x, z - p.z);
+            if (l < near || l > far || Squad.off({ x, z }, k, round!.from) < round!.least || (post && flat(post, { x, z }) > post.r)) return -1e9;
+            if (taken!.some((o) => flat(o, { x, z }) < o.r) || !k.view.clear(x, y + LOW, z)) return -1e9;
+            return -Math.abs(l - best) * 0.11 - c * 0.1;
+          },
+          { foes: [k.view], fear },
+        ),
+      ))?.[0];
+    return (this.wide = q ? { ...q, kind: 'over', peek: null, side: 0 } : null);
   }
   /** Two or three at a time go round the houses until they see him. */
   private *close(k: Known): Deed<boolean> {
     const w = this.w,
-      s = this.s;
+      s = this.s,
+      least = this.ways.least ?? 11;
+    if (this.ways.least && flat(s.position, k.at) < least) return false;
     if (this.nerve < 0.5 || this.squad.up.filter((m) => m !== this && m.doing === 'close').length > 1) return false;
     const r = yield* this.answer(w.ground.way(s.position, k.at, { fear: 1.5, foes: [k.view] }));
     if (!r?.way.length || r.left > 6) return false;
     this.doing = 'close';
-    const until = () => this.sees(k.foe) || flat(s.position, k.at) < 11 || this.squad.phase !== 'fight' || this.nerve < 0.4;
+    const until = () => this.sees(k.foe) || flat(s.position, k.at) < least || this.squad.phase !== 'fight' || this.nerve < 0.4;
     yield* this.walk(r.way, { run: flat(s.position, k.at) > 24, until });
     this.spot = null;
     this.noCover = 0;
@@ -663,6 +748,7 @@ export class Mind {
           yield* this.load();
         } else if (w.time() > this.rest && s.fire === 'free' && !s.loading && w.fair.ask(s, f)) {
           yield* this.shoot(k);
+          if (this.shut >= SHUT) yield* this.shift(k);
           room = Math.max(3.5, room - 1.5);
           this.rest = w.time() + 0.3 + w.random() * 0.6;
         } else yield;
@@ -756,9 +842,33 @@ export class Mind {
     s.low(true);
     s.look(k.at);
   }
+  /** One of his own has stood in his line of fire again and again: a few steps aside, to where it is free. Otherwise two who have the player between them would wait for each other for ever. */
+  private *shift(k: Known): Deed {
+    const w = this.w,
+      s = this.s,
+      p = s.position,
+      l = flat(p, k.at),
+      post = s.post,
+      to = V(k.at.x, k.at.y + 1.05, k.at.z);
+    this.shut = 0;
+    const q = (yield* this.answer(
+      w.ground.places(p, Math.min(20, Math.max(9, l)), 1, (x, y, z, c) => {
+        const e = Math.hypot(x - k.at.x, z - k.at.z);
+        if (c < 1 || e < 3 || (post && Math.hypot(x - post.x, z - post.z) > post.r) || !k.view.clear(x, y + TALL, z) || !this.lane(V(x, y + TALL, z), to)) return -1e9;
+        return -c * 0.3 - Math.abs(e - l) * 0.2;
+      }),
+    ))?.[0];
+    if (!q) return void (yield* this.wait(0.5));
+    s.aim(null);
+    yield* this.walk(q.way, { until: () => !k.foe.alive });
+    this.spot = null;
+    this.noCover = w.time() + 3;
+    s.look(k.at);
+  }
   /** Is there anything to shoot at? Him, or the wall he went behind a moment ago. */
   private chance(k: Known, now: number) {
     const p = this.spot;
+    if (this.ways.shy && flat(this.s.position, k.at) > this.ways.shy && this.squad.up.length > 1) return false;
     if (this.sees(k.foe)) return true;
     if (now - k.t > 7) return false;
     if (!p) return k.seen;
@@ -786,6 +896,7 @@ export class Mind {
     const P = this.w.fighters.player,
       seen = f === P && this.sees(P);
     if (this.ours || seen || !P.alive) return false;
+    /* he keeps him down behind his wall: through it nothing goes */ if (this.ways.pin && f === P && this.w.wall(from, P.chest(b)) && this.w.wall(from, P.eyes(b))) return false;
     d.subVectors(this.mark, from).normalize();
     P.chest(b).sub(from);
     const t = b.dot(d);
@@ -809,8 +920,11 @@ export class Mind {
     const aim = () => {
         if (this.sees(f)) f.chest(this.mark);
         else this.mark.copy(k.at).setY(k.at.y + 1.05);
+        if (this.ways.turn) this.behind(this.mark);
         s.aim(this.mark);
       },
+      G = f.beast ? undefined : this.ways.glass,
+      pin = this.ways.pin ?? 0,
       down = () => this.nerve < 0.25 || w.time() < this.duckT || w.time() - this.hitT < 0.5 || !f.alive;
     s.low(false);
     if (out) {
@@ -819,31 +933,52 @@ export class Mind {
       this.goal = null;
     } else if (!q) s.low(this.role !== 'press' && !f.beast);
     const began = w.time(),
-      bursts = 1 + Math.floor(w.random() * (0.8 + s.skill) + 0.5);
+      bursts = G ? 3 : (pin ? 2 : 1) + Math.floor(w.random() * (0.8 + s.skill) + 0.5),
+      was = V();
+    let shotT = -9;
     for (let n = 0; n < bursts && !down(); n++) {
-      const tell = (n ? 0.4 + w.random() * 0.4 : 0.75 + w.random() * 0.35) * w.rules.react,
-        t = w.time();
-      while (w.time() - t < tell || (s.steady < 0.6 && w.time() - t < tell + 1)) {
+      const tell = (G ? G.glint : n ? 0.4 + w.random() * 0.4 : 0.75 + w.random() * 0.35) * w.rules.react;
+      if (G) {
+        /* between two shots somebody else may aim */ if (n) {
+          w.fair.free(s);
+          s.glint = 0;
+          this.sign = null;
+          const next = shotT + G.every[0] + w.random() * (G.every[1] - G.every[0]) - tell;
+          while (w.time() < next && !down()) {
+            aim();
+            yield;
+          }
+          if (down() || !w.fair.ask(s, f)) break;
+          if (me) this.show('aim', s.position, 8);
+        }
+        if (!(yield* this.through(G, f, k, tell, was, aim, down))) break;
+      }
+      const t = w.time();
+      while (!G && (w.time() - t < tell || ((s.steady < 0.6 || (pin && Math.abs(this.lag) > 0.35)) && w.time() - t < tell + (pin ? 4 : 1)))) {
         aim();
-        if (this.sign) this.sign.k = Math.min(1, (w.time() - t) / tell);
+        const up = Math.min(1, (w.time() - t) / tell);
+        if (this.sign) this.sign.k = up;
         if (down()) break;
         yield;
       }
       if (down()) break;
       s.eyes(a);
       const seen = this.sees(f);
-      if (!seen && (w.time() - k.t > (this.ours ? 2.5 : 7) || n > 0)) break;
+      if (!seen && (G || w.time() - k.t > (this.ours ? 2.5 : pin || 7) || (n > 0 && !pin))) break;
       if (!this.lane(a, this.mark)) {
+        this.shut++;
         yield* this.wait(0.5);
         if (n) break;
         continue;
       }
       const g = s.gun,
         shots =
-          g.fire === 'bolt' || g.fire === 'pump'
+          G || g.fire === 'bolt' || g.fire === 'pump'
             ? 1
             : g.fire === 'single'
               ? 1 + Math.floor(w.random() * 2)
+              : this.ways.row
+                ? this.ways.row[0] + Math.floor(w.random() * (this.ways.row[1] - this.ways.row[0] + 1))
               : g.kind === 'machine'
                 ? 5 + Math.floor(w.random() * 5)
                 : 2 + Math.floor(w.random() * 3),
@@ -859,23 +994,51 @@ export class Mind {
           }
           break;
         }
-        if (!this.lane(s.eyes(a), this.mark) || this.stray(a, f)) break;
-        const l = s.shoot(this.sees(f) ? w.fair.shot(s, f) : w.fair.wild(s), me && w.fair.warns);
+        if (!this.lane(s.eyes(a), this.mark) || this.stray(a, f) || (G && s.glint! < 1)) break;
+        const l = s.shoot(this.trails ? 0 : this.sees(f) ? w.fair.shot(s, f, G && this.sure(G, f, was), this.ways.free) : w.fair.wild(s), me && w.fair.warns);
+        shotT = w.time();
+        this.shut = 0;
         if (me && l?.who === f && l.struck) w.fair.from = { kind: 'hit', who: s, at: V().copy(s.position), k: 1, till: w.time() + 1.6 };
         if (i < shots - 1) yield* this.wait(gap);
       }
-      if (s.rounds <= 0 || w.time() - began > 4) break;
+      if (s.rounds <= 0 || w.time() - began > (G ? 12 : pin ? 7 : 4)) break;
       yield;
     }
     this.sign = null;
+    if (G) s.glint = 0;
     w.fair.free(s);
     s.aim(null);
     s.lean(0);
-    this.rest = w.time() + (1.3 + w.random() * 1.9) * (1.25 - 0.5 * s.skill) * (this.ours && w.guarded() ? 0.5 : 1);
+    this.rest = w.time() + (1.3 + w.random() * 1.9) * (1.25 - 0.5 * s.skill) * (this.ways.rest ?? 1) * (this.ours && w.guarded() ? 0.5 : 1);
     if (out && flat(s.position, q) > 0.5) yield* this.walk([q], { run: false, facing: k.at });
     s.low(this.role !== 'press' && !f.beast);
     this.doing = 'fight';
     if (!q) this.noCover = Math.min(this.noCover, w.time() + w.random() * 2);
+  }
+  /** He brings his long barrel round, and only when it lies on him does the glass begin to glint, for `tell` s; if it falls behind he begins again. Behind a corner he waits for him a little longer. False: no shot. */
+  private *through(G: Glass, f: Fighter, k: Known, tell: number, was: V3, aim: () => void, down: () => boolean): Deed<boolean> {
+    const w = this.w,
+      s = this.s,
+      from = w.time();
+    for (let t = from; !down() && w.time() - from < tell + G.hold + 6; ) {
+      aim();
+      const on = Math.abs(this.lag) < ON && s.steady >= 0.6;
+      if (!on) t = w.time();
+      const gone = w.time() - t,
+        up = Math.min(1, gone / tell);
+      if (!gone) was.copy(this.sees(f) ? f.position : k.at);
+      s.glint = up;
+      if (this.sign) this.sign.k = up;
+      if (on && gone >= tell && this.sees(f)) return true;
+      if (gone > tell + G.hold) break;
+      yield;
+    }
+    return false;
+  }
+  /** What the shot through his glass is worth: little up close, and next to nothing after a few steps since the glint began. */
+  private sure(G: Glass, f: Fighter, was: V3) {
+    const k = Math.min(1, flat(f.position, was) / G.moved[0]);
+    return G.hit * (1 - k * (1 - G.moved[1])) * (flat(f.position, this.s.position) < G.near[0] ? G.near[1] : 1);
   }
   private *load(): Deed {
     const s = this.s;
@@ -1035,6 +1198,7 @@ export class Mind {
       while (this.squad.phase === 'search') yield;
       return;
     }
+    if (this.ways.goes === 'never') return yield* this.watch();
     yield* this.wait(0.3 + w.random() * 2.2);
     while (this.squad.phase === 'search') {
       const j = this.squad.next(this),
@@ -1051,6 +1215,23 @@ export class Mind {
         s.look(V(s.position.x + Math.sin(y + o) * 6, s.position.y + 1.4, s.position.z + Math.cos(y + o) * 6));
         if (yield* this.wait(0.9, () => this.squad.phase !== 'search')) break;
       }
+    }
+  }
+  /** He leaves the searching to the others and keeps his eyes on the place; after a while he goes where he can see it from afar, if nobody has given him a post. */
+  private *watch(): Deed {
+    const w = this.w,
+      s = this.s,
+      least = this.ways.least ?? 0,
+      over = () => this.squad.phase !== 'search';
+    s.low(false);
+    while (!over()) {
+      const k = this.squad.main;
+      if (k) s.look(k.at);
+      if (yield* this.wait(7 + w.random() * 5, over)) return;
+      if (!k || s.post || flat(s.position, k.at) < least) continue;
+      const r = yield* this.answer(w.ground.way(s.position, k.at)),
+        eye = V(k.at.x, k.at.y + TALL, k.at.z);
+      if (r?.way.length) yield* this.walk(r.way, { run: false, until: () => over() || flat(s.position, k.at) < least || !w.wall(s.eyes(a), eye) });
     }
   }
   /** Something was there: he looks, goes there, looks round, and goes back. */

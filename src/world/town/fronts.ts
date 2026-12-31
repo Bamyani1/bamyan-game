@@ -17,6 +17,7 @@ export interface Front {
   /** what hangs before it: 0 outside, 1 taken in */ n: number;
   u: ShopAt;
   hours: [number, number];
+  /** when its keeper came to open it, a little before its hours */ early: number;
   goods: number[][];
   /** x of the free way in, null: nobody walks through */ way: number | null;
   /** 0 open, 1 shut */ k: number;
@@ -29,6 +30,7 @@ export interface Front {
   col: RAPIER.Collider | null;
   yaw: number;
 }
+/** A keeper opens up to this many hours before his time. */ export const EARLY = 0.35;
 const SPEED = 1 / 3.2,
   SOLID_AT = 45,
   COVER_AT = 120,
@@ -195,6 +197,7 @@ export class Fronts {
         n: 0,
         u,
         hours: hoursOf(u),
+        early: 99,
         ...stepOf(u),
         k: 0,
         to: 0,
@@ -252,7 +255,7 @@ export class Fronts {
     for (const f of this.list) f.hours = h(hoursOf(f.u), f.u.trade, f.u.s);
   }
   open(f: Front, t = this.g.sky.time) {
-    return !this.free || inHours(f.hours, t);
+    return !this.free || inHours(f.hours, t) || (t >= f.early && t < f.hours[0] && f.hours[0] - t < EARLY);
   }
   /** Somebody stands in the shop or in its door. */
   private inside(f: Front) {

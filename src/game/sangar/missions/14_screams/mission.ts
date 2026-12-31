@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { as } from '../../../../actors/cast';
 import type { Person } from '../../../../actors/person';
 import { combat } from '../../../../combat';
+import type { Kind } from '../../../../combat/foe';
 import { minds } from '../../../../combat/mind';
 import { soldier } from '../../../../combat/soldier';
 import type { GunTruck } from '../../../../combat/truck';
@@ -42,9 +43,9 @@ import {
   type Hill,
   type P2,
 } from './ground';
-import { AT_ONCE, awake, HILL, lied, SQUADS, trucks, yunus } from './numbers';
+import { AT_ONCE, awake, HILL, lied, SQUADS, trucks, TYPES, yunus } from './numbers';
 import { sheet, type Shown } from './plan';
-import { bags, MEN, pal, Storm, turnTo, type Choice } from './storm';
+import { bags, MEN, nest, pal, Storm, turnTo, type Choice } from './storm';
 import {
   ASK,
   BEAM,
@@ -336,8 +337,15 @@ function light(m: Run) {
 }
 /** The flatter side of the path there: the sandbags lie beside the path, and the path itself stays open. */
 const beside = (H: Hill, k: number) => (Math.abs(H.on(k, 3).y - H.on(k).y) <= Math.abs(H.on(k, -3).y - H.on(k).y) ? 1 : -1);
+/** Whom he puts among the guards of a sangar: a runner has no place of his own, the others have one with sandbags. */
+interface Extra {
+  kind: Kind;
+  up?: number;
+  side?: number;
+  to?: number;
+}
 /** His men at one row of sandbags. Far away they wait; near, they are soldiers. */
-function sangar(m: Run, k: number, n: number, rest: boolean) {
+function sangar(m: Run, squad: string, k: number, n: number, extra: Record<number, Extra>) {
   const s = S(m),
     H = s.H,
     c = H.on(k),
@@ -345,32 +353,46 @@ function sangar(m: Run, k: number, n: number, rest: boolean) {
     e = beside(H, k - 2);
   bags(m, H.on(k - 2, e * 2.7), H.yaw(k - 2), 7);
   for (let i = 0; i < n; i++) {
-    const p = H.on(k + 0.6 + (i % 2) * 1.4, (((i * 3) % 5) - 2) * 0.95 + e * 2.5);
-    men.push(s.foe({ x: p.x, z: p.z, y: p.y, yaw: H.yaw(k) + PI }, { post: { x: c.x, z: c.z, r: 8 }, rest }));
+    const { kind, up, side, to } = extra[i] ?? ({} as Partial<Extra>),
+      own = up === undefined ? null : H.on(k + up, side),
+      p = own ?? H.on(k + 0.6 + (i % 2) * 1.4, (((i * 3) % 5) - 2) * 0.95 + e * 2.5),
+      post = own ? { x: p.x, z: p.z, r: 2.5 } : kind === 'runner' ? null : { x: c.x, z: c.z, r: 8 };
+    if (own) nest(m, own, H.on(k + (to ?? 0)));
+    men.push(s.foe({ x: p.x, z: p.z, y: p.y, yaw: H.yaw(k) + PI }, { kind, squad, post, rest: true }));
   }
   return men;
 }
+/** What to say when he falls: about the types that still stand there. */
+const advice = (men: Soldier[], plain: Pair) => {
+  const on = (k: Kind) => men.some((q) => q.alive && q.kind === k);
+  return on('gunner') ? TIP.gunner : on('sharp') ? (on('runner') ? TIP.pair : TIP.sharp) : on('runner') ? TIP.runner : plain;
+};
 /** A goal that ends when none of these men stands. */
 async function clear(m: Run, men: Soldier[], goal: (left: number) => [Pair, Pair], label: Pair, spot: V3, way: P2[], nudge: Said) {
   const g = m.g,
     s = S(m),
     P = g.player,
-    up = () => men.filter((q) => q.alive).length;
+    up = () => men.filter((q) => q.alive).length,
+    /* the last of them may stand far from the sangar: the sharpshooter above it, or a runner */ last = () => {
+      const l = men.filter((q) => q.alive);
+      return l.length && l.every((q) => flat(q.position, spot) > 15) ? l[0].position : spot;
+    };
   let shown = -1,
     woke = false,
     quiet = 0,
     pushed = false;
-  m.mark('goal', spot, 'objective', label, true);
+  m.mark('goal', last, 'objective', label, true);
   m.near('men', up, label);
   // when the last of them sit behind their bags and nothing happens, the friends go in by themselves
   const push = () => {
     pushed = true;
     chat(m, CLIMB.push);
+    const to = last();
     let i = 0;
     for (const q of s.team.mates)
       if (q.able) {
         const a = i++ * 2.1;
-        q.order('go', { x: spot.x + Math.sin(a) * 3.5, z: spot.z + Math.cos(a) * 3.5 });
+        q.order('go', { x: to.x + Math.sin(a) * 3.5, z: to.z + Math.cos(a) * 3.5 });
       }
   };
   await m.until((dt) => {
@@ -378,6 +400,7 @@ async function clear(m: Run, men: Soldier[], goal: (left: number) => [Pair, Pair
       woke = true;
       s.wake(men);
     }
+    m.tip = advice(men, TIP.climb);
     const l = up();
     if (l !== shown) {
       shown = l;
@@ -715,8 +738,12 @@ const M: TaleMission = {
             k = I[late ? 2 : i % 3],
             side = (((i * 7) % 5) - 2) * 0.7 + (late ? 0 : E[i % 3] * 2.2),
             p = late ? H.on(I[2] + 16 + (i % 3) * 2, side) : H.on(k + 1 + (i % 2), side),
-            c = H.on(k);
-          return s.foe({ x: p.x, z: p.z, y: p.y, yaw: H.yaw(k) + PI }, { post: { x: c.x, z: c.z, r: 10 }, rest: !late });
+            c = H.on(k),
+            runs = TYPES.gate.runners.includes(i);
+          return s.foe(
+            { x: p.x, z: p.z, y: p.y, yaw: H.yaw(k) + PI },
+            { kind: runs ? 'runner' : 'guard', squad: 'gate', post: runs ? null : { x: c.x, z: c.z, r: 10 }, rest: !late },
+          );
         };
         for (let i = 0; i < min(n, AT_ONCE.foes); i++) one();
         const left = () => s.up.length + (n - made),
@@ -762,6 +789,7 @@ const M: TaleMission = {
             return false;
           }
           t += dt;
+          m.tip = live.t ? TIP.yard : advice(s.men, TIP.yard);
           while (made < n && s.up.length < AT_ONCE.foes - 2) one(true);
           if (!live.t && sent < all && t > due) {
             sent++;
@@ -831,7 +859,9 @@ const M: TaleMission = {
         g.audio.music('chase');
         chat(m, CLIMB.path);
         m.teach('m14-sign', TEACH.sign, { when: () => minds(g).angry });
-        await clear(m, sangar(m, i4, HILL.low - easy, true), GOAL.low, MARK.low, H.on(i4), H.way(i3, i4), NUDGE.path);
+        const L = TYPES.low,
+          U = TYPES.high;
+        await clear(m, sangar(m, 'low', i4, HILL.low - easy, { [L.gunner]: { kind: 'gunner', ...L } }), GOAL.low, MARK.low, H.on(i4), H.way(i3, i4), NUDGE.path);
         chat(m, CLIMB.low);
         if (s.wolf && s.wolf.deed !== 'heel') {
           const p = H.on(i4 - 8, 1.5);
@@ -842,7 +872,7 @@ const M: TaleMission = {
         }
         s.sends = true;
         m.teach('m14-guard', TEACH.guard, { when: () => minds(g).angry });
-        const high = sangar(m, i5, few ? 2 : HILL.high - easy, true);
+        const high = sangar(m, 'high', i5, few ? 2 : HILL.high - easy, { [U.sharp]: { kind: 'sharp', ...U }, [U.runner]: { kind: 'runner' } });
         if (few) {
           const p = H.on(i5 + 10);
           let fired = false;
