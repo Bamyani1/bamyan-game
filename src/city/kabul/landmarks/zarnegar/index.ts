@@ -40,6 +40,7 @@ export function create(g: Game): System {
     forms: THREE.Mesh[][] = [],
     now = PARTS.map(() => -1);
   let trees: ReturnType<typeof pines> | null = null;
+  /* nothing grows in the basin */ g.world.clear.push([POND.x, POND.z, POND.r]);
   group.name = 'zarnegar';
   group.position.set(AT.x, AT.y, AT.z);
   return {

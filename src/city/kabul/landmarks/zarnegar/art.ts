@@ -57,22 +57,22 @@ const leaves = (g: Pen, seed: number, wood: number, dark: number, bars: number) 
 };
 export const PAINT: ((g: Pen) => void)[] = [
   /* white limewash, uneven */ (g) => {
-    fill(g, 0xdeddd4);
+    fill(g, 0xe2dfd3);
     specks(g, 3, 1200, 0xefeee8, 0xa9a597, 0.09, 22);
     worn(g, 4, 0x8d897b, 0.05);
   },
   /* brick-red paint on plaster */ (g) => {
-    fill(g, 0xa2524c);
-    specks(g, 5, 1200, 0xb96e64, 0x74332f, 0.1, 20);
-    worn(g, 6, 0x5c2b28, 0.07);
+    fill(g, 0x955853);
+    specks(g, 5, 1200, 0xab7069, 0x6e3e3a, 0.1, 20);
+    worn(g, 6, 0x583431, 0.08);
   },
   /* small red bricks in thin rows */ (g) => {
     const q = dice(8),
       n = 20,
       h = S / n;
-    fill(g, 0x74332f);
-    for (let j = 0; j < n; j++) for (let i = -1; i < 6; i++) rect(g, 0xa4564f, (i + (j % 2) / 2) * 85.3 + 1, j * h + 3, 83.3, h - 5, 0.88 + q() * 0.2);
-    specks(g, 9, 600, 0xc08076, 0x5a2825, 0.1, 10);
+    fill(g, 0x6c3d39);
+    for (let j = 0; j < n; j++) for (let i = -1; i < 6; i++) rect(g, 0x955a54, (i + (j % 2) / 2) * 85.3 + 1, j * h + 3, 83.3, h - 5, 0.88 + q() * 0.2);
+    specks(g, 9, 600, 0xb08178, 0x563330, 0.1, 10);
   },
   /* sheet metal with standing seams */ (g) => {
     const q = dice(9);

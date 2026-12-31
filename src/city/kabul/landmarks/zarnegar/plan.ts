@@ -35,7 +35,7 @@ export const APRON = { x: 21, z: 14.5, soft: 8 };
 /** The round basin: outer edge of its rim; the way round it up to `way`. */
 export const POND = { x: 4138.7, z: 286, y: 13.5, r: 14.6, way: 17.4, soft: 6 };
 /** The part of the park that is laid out here, in the city's metres: from the streets to the town hall and the mosque's grounds. */
-export const PARK = [4000, 180, 4153.9, 263.9, 4160, 270, 4163.4, 278.6, 4164.1, 285.6, 4132.4, 412.6, 4127.2, 420, 4122.5, 423.6, 4115.6, 424.1, 4002.7, 400.8, 3975.2, 394.2, 3952, 389, 3952.5, 376, 3971.5, 349, 3960, 326, 3987, 309, 3980, 294, 3975, 284, 3975, 262, 3984, 234, 4000, 206];
+export const PARK = [4001.5, 183.1, 4153, 265.7, 4157.8, 270.4, 4161, 279, 4161.7, 285.4, 4130.4, 411.5, 4125.7, 418, 4121.9, 421.1, 4115.8, 421.7, 4003, 398.5, 3975.7, 391.9, 3953.8, 387, 3952.5, 376, 3971.5, 349, 3960, 326, 3987, 309, 3980, 294, 3975, 284, 3975, 262, 3984, 234, 4000, 206];
 export type P2 = [number, number];
 /** Middle lines of the ways with half their width; the first six show in the satellite picture. */
 export const WAYS: { w: number; p: P2[] }[] = [
@@ -91,14 +91,28 @@ export const PAVED: number[][] = [
   CLEARING.flat(),
   TERRACE.flat(),
   block(APRON.x, APRON.z),
-  round(POND.way),
-  /* the pavement outside the fence */ ...FENCE.p.slice(1, 10).map((q, i) => {
-    const p = FENCE.p[i],
-      l = Math.hypot(q[0] - p[0], q[1] - p[1]),
-      [x, z] = [((q[1] - p[1]) / l) * 1.35, (-(q[0] - p[0]) / l) * 1.35];
-    return strip([p[0] + x, p[1] + z], [q[0] + x, q[1] + z], 1.1);
+  ...Array.from({ length: 24 }, (_, i) => {
+    const at = (j: number): P2 => [POND.x + Math.sin((j / 12) * Math.PI) * (POND.r + POND.way) * 0.5, POND.z + Math.cos((j / 12) * Math.PI) * (POND.r + POND.way) * 0.5];
+    return strip(at(i), at(i + 1), (POND.way - POND.r) / 2 + 0.25, 0.25);
   }),
 ];
+/** Metres from each corner of the fence to the edge of the street; the map's streets are narrower than the real ones. */
+const REACH = [11, 11, 9.5, 10, 12.2, 13, 12, 11.5, 12.5, 11.8, 12.2, 12.5];
+/** The fence's line moved outwards: by `d` metres, or by `more` past the edge of the street. */
+const along = (d: number | null, more = 0): P2[] =>
+  FENCE.p.map((p, i, l) => {
+    const n = [l[i - 1], l[i + 1]].flatMap((q, k) => {
+        if (!q) return [];
+        const [a, b] = k ? [p, q] : [q, p],
+          m = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        return [[(b[1] - a[1]) / m, -(b[0] - a[0]) / m]];
+      }),
+      x = n.reduce((t, q) => t + q[0], 0) / n.length,
+      z = n.reduce((t, q) => t + q[1], 0) / n.length,
+      by = (d ?? REACH[i] + more) / (x * x + z * z);
+    return [p[0] + x * by, p[1] + z * by];
+  });
+const between = (a: P2[], b: P2[]) => a.slice(1).map((q, i) => [...a[i], ...b[i], ...b[i + 1], ...q]);
 /** The ground in the city's metres: the map's own heights every 6 m, evened out as world/valley does it. */
 export function ground(x: number, z: number) {
   const { h, w, step } = GROUND,
@@ -144,6 +158,6 @@ export const BENCHES: [number, number, number][] = [
 ];
 export const LAMPS = beside(27, 3, 0.55, 1);
 /** For yards.ts. */
-export const GROUNDS: Yard[] = [{ p: PARK, roads: 'gone', lawn: true, lay: PAVED.map((p) => ({ s: 'slab', p })), trees: TREES }];
+export const GROUNDS: Yard[] = [{ p: PARK, lawn: true, lay: PAVED.map((p) => ({ s: 'slab', p })), trees: TREES }, /* pavement and the edge of the street outside the fence */ { p: [...along(0.3), ...along(null, 1.4).reverse()].flat(), lay: [...between(along(0.1), along(3.7)).map((p) => ({ s: 'slab' as const, p })), ...between(along(3.6), along(null)).map((p) => ({ s: 'tar' as const, p }))] }];
 /** For byhand.ts. */
 export const HANDS: ByHand[] = [...EVEN.map((e, i): ByHand => ({ id: `zarnegar even ${i}`, ...e, walk: true })), { id: 'zarnegar', p: WALLS }];

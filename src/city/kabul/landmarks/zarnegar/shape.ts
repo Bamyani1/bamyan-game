@@ -5,13 +5,13 @@ import { ART, METRES } from './art';
 import { ARCHES, COLUMN, CORNER, DOME, HALL, OCTAGON } from './plan';
 const { WHITE, RED, BRICK, TIN, DOOR, SLABS, GRILLE, STONE, WINDOW, PANES } = ART,
   FOOT = -1.5,
-  LIME = { tint: 0xe2e1d9 },
+  LIME = { tint: 0xe6e3d8 },
   SHADE = { tint: 0xd3d1c6 },
-  ROSE = { tint: 0xb0645c },
-  PINK = { tint: 0xc98479 },
+  ROSE = { tint: 0xa56a64 },
+  PINK = { tint: 0xc08a81 },
   DARK = { tint: 0x3b3a3b },
   GREY = { tint: 0x9b9a94 },
-  SHEET = { tint: 0xa66f68 };
+  SHEET = { tint: 0xa0746e };
 const seg = (m: Mesh, ...n: [number, number, number]) => n[m.lod];
 type Side = 'n' | 's' | 'e' | 'w';
 /** A wall that looks to one side: along x for north and south, along z for east and west; a and b its ends in that direction. */
@@ -46,7 +46,7 @@ function blind(w: Wall, a0: number, a1: number, window = true) {
     over(w, a0, a1, spring, HALL.y, holes, WHITE);
     for (const h of holes) {
       reveal(w, h, 0, -deep, LIME);
-      w.fill(h, -deep, WHITE, { tint: 0xf1efe7 }, seg(m, 10, 6, 2));
+      w.fill(h, -deep, WHITE, {}, seg(m, 10, 6, 2));
       hoop(w, h, 0.1, 0.06, LIME);
     }
     for (let i = 0; i < 4; i++) {
@@ -339,7 +339,7 @@ function crown(m: Mesh) {
   ring([DOME.r, 15.05, 3.72, 15.12, 3.72, 15.3, 3.55, 15.4], ROSE);
   ring([3.58, 15.38, 3.78, 15.8, 3.91, 16.3, 3.94, 16.8, 3.88, 17.3, 3.74, 17.8], PINK);
   ring([3.72, 17.62, 4.08, 17.66, 4.1, 17.78, 4, 17.84], DARK);
-  ring([4.08, 17.8, 3.62, 18.28, 3, 18.78, 2.3, 19.25, 1.6, 19.72, 1, 20.2, 0.55, 20.65, 0.25, 21.05], { tint: 0xa8605a }, TIN);
+  ring([4.08, 17.8, 3.62, 18.28, 3, 18.78, 2.3, 19.25, 1.6, 19.72, 1, 20.2, 0.55, 20.65, 0.25, 21.05], { tint: 0xa06a65 }, TIN);
   if (m.lod < 2) ring([0.24, 21, 0.4, 21.16, 0.16, 21.4, 0.27, 21.62, 0.1, 21.85, 0.14, 22, 0, 22.5], DARK, STONE, 9);
 }
 export function tomb(lod: Lod) {
