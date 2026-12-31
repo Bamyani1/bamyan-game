@@ -158,7 +158,7 @@ function main(m: Mesh, F: Face & { half: number }) {
     door,
     win,
     ...[-1, 1].flatMap((s) => [
-      arch(s * 2.65, 0, 0.52, 1.6, 0.1, 0.35, 'zinc'),
+      arch(s * 2.65, 0, 0.52, 1.6, 0.1, 0.35, 'tin'),
       arch(s * 2.65, 2.05, 0.57, 0.65, 0.42, 0.1, 'dun'),
       arch(s * 1.5, 1.82, 0.19, 0.3, 0.17, 0.35, 'dark'),
     ]),
@@ -289,7 +289,7 @@ function top(m: Mesh) {
     }
     if (L < 2) {
       slab(m, F, -H - 0.01, H + 0.01, 11.28, 11.38, 0, 0.05, 'dun', false);
-      m.quad([F(-H, 7.17, 0.35), F(H, 7.17, 0.35), F(H, 7.5, 0), F(-H, 7.5, 0)], [0, 0, 1, 0, 1, 0.4, 0, 0.4], 'cream');
+      m.quad([F(-H - 0.07, 7.17, 0.35), F(H + 0.07, 7.17, 0.35), F(H, 7.5, 0), F(-H, 7.5, 0)], [0, 0, 1, 0, 1, 0.4, 0, 0.4], 'cream');
     }
     m.sheet(G, -G.half, G.half, 11.7, 13.12, { skin: 'dun', foot: -9, lid: 14.2 });
     m.quad([F(-H, 11.6, 0), F(H, 11.6, 0), G(G.half, 11.72, 0), G(-G.half, 11.72, 0)], [0, 0, 1, 0, 1, 0.4, 0, 0.4], 'dun', 0.6);
@@ -385,6 +385,11 @@ function tomb(m: Mesh) {
     'pave',
     0.95,
   );
+  /* shadows are cast by faces turned away from the sun: a ceiling keeps it out of the hollow house */
+  if (m.lod === 2) {
+    const q = c.map(([x, z]) => m.v([x, FLOOR + ROOF - 0.12, z], [0, -1, 0], x, z, 'dark'));
+    for (let i = 1; i < 7; i++) m.i.push(q[0], q[i + 1], q[i]);
+  }
   top(m);
 }
 /** Steps between two cheeks: from A up to B, w wide. */
@@ -405,7 +410,7 @@ function flight(m: Mesh, A: P, B: P, w: number, y0: number, y1: number, n: numbe
       b = ((i + 1) * l) / n,
       p = mix(y0, y1, i / n),
       q = mix(y0, y1, (i + 1) / n);
-    m.quad([at(a, -h, p), at(a, h, p), at(a, h, q), at(a, -h, q)], [0, 0, w, 0, w, q - p, 0, q - p], 'brick', 0.75);
+    m.quad([at(a, -h, p), at(a, h, p), at(a, h, q), at(a, -h, q)], [0, 0, w, 0, w, q - p, 0, q - p], 'rose', 0.75);
     m.quad([at(a, -h, q), at(a, h, q), at(b, h, q), at(b, -h, q)], [0, a, w, a, w, b, 0, b], 'slab');
   }
 }
@@ -437,7 +442,7 @@ function platform(m: Mesh) {
       m.quad([F(-F.half - 0.03, y, 0.04), F(F.half + 0.03, y, 0.04), F(F.half, y, -w), F(-F.half, y, -w)], [0, 0, 1, 0, 1, 1, 0, 1], 'white');
     }
   });
-  m.flat(P, up(PLATFORM), 'pave');
+  m.flat(P, up(PLATFORM), 'slab');
   /* plinth */
   const w = world(octagon(WALL.h + 0.42, WALL.m + 0.17)),
     v = world(octagon(WALL.h + 0.52, WALL.m + 0.21)),
@@ -471,7 +476,7 @@ function platform(m: Mesh) {
   }
   const box = world([[3, 16.3], [-3, 16.3], [-3, 19.7], [3, 19.7]]), // prettier-ignore
     S = front(box[2], box[3]);
-  m.flat(box, up(0), 'pave');
+  m.flat(box, up(0), 'slab');
   m.sheet(S, -S.half, S.half, low, 0, { skin: 'rose', holes: [arch(0, g, 0.86, 0.8, 0.35, 0.5, 'wood')] });
   for (const [a, b] of [[1, 2], [3, 0]]) { const F = front(box[a], box[b]); m.sheet(F, -F.half, F.half, low, 0, { skin: 'rose' }); } // prettier-ignore
   flight(m, [4.1, 18], [3, 18], 3.4, PLATFORM, 0, 4);
