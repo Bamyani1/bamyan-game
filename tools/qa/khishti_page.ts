@@ -1,16 +1,19 @@
-/** The mosques of Pul-e Khishti and Id Gah and the Sakhi shrine without the game, for quick pictures: tools/qa/khishti.mjs. */
+/** The mosques of Pul-e Khishti, Id Gah and Abdul Rahman and the Sakhi shrine without the game, for quick pictures: tools/qa/khishti.mjs. */
 import * as THREE from 'three';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { noisePicture } from '../../src/core/noise';
 import * as I from '../../src/city/kabul/landmarks/idgah/art';
 import * as idgah from '../../src/city/kabul/landmarks/idgah/shape';
+import * as A from '../../src/city/kabul/landmarks/rahman/art';
+import * as rahman from '../../src/city/kabul/landmarks/rahman/shape';
 import { paint } from '../../src/city/kabul/landmarks/khishti/art';
 import { look } from '../../src/city/kabul/landmarks/khishti/look';
 import type { Lod } from '../../src/city/kabul/landmarks/khishti/mesh';
 import { pineMaterial, pineShape } from '../../src/city/pine';
 import { court, mosque } from '../../src/city/kabul/landmarks/khishti/shape';
 import * as sakhi from '../../src/city/kabul/landmarks/sakhi/index';
-const ID = location.search.includes('idgah'),
+const RA = location.search.includes('rahman'),
+  ID = RA || location.search.includes('idgah'),
   SAKHI = location.search.includes('sakhi'),
   R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }),
   S = new THREE.Scene(),
@@ -32,11 +35,11 @@ sun.shadow.normalBias = 0.06;
 sun.shadow.bias = -0.0004;
 sun.target.position.set(20, 0, 25);
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x8a7a62 }));
-floor.position.y = SAKHI ? -14 : ID ? -1.05 : -0.7;
+floor.position.y = SAKHI ? -14 : RA ? 0 : ID ? -1.05 : -0.7;
 floor.receiveShadow = true;
 S.add(sun, sun.target, sky, floor);
-const parts = SAKHI ? sakhi.PARTS : ID ? [idgah.mosque, idgah.park] : [mosque, court],
-  mat = SAKHI ? await sakhi.material() : ID ? look(await paint(I.PAINT), I.KIT) : look(await paint()),
+const parts = SAKHI ? sakhi.PARTS : RA ? [rahman.mosque, rahman.yard] : ID ? [idgah.mosque, idgah.park] : [mosque, court],
+  mat = SAKHI ? await sakhi.material() : RA ? look(await paint(A.PAINT), A.KIT) : ID ? look(await paint(I.PAINT), I.KIT) : look(await paint()),
   shader = mat.onBeforeCompile,
   P = new THREE.PMREMGenerator(R),
   have = new Map<Lod, THREE.Group>();
@@ -59,7 +62,7 @@ function group(l: Lod) {
   return g;
 }
 /** at, to: metres along its own axes. c: a camera worked out from a photograph (f, cx, cy, x, z, y, yaw, pitch) for a picture of w by h. sun: compass and height in degrees. */
-(window as never as { __pic: unknown }).__pic = (o: { w: number; h: number; k?: number; lod?: Lod; at: number[]; to: number[]; fov: number; c?: number[]; sun?: [number, number] }) => {
+(window as never as { __pic: unknown }).__pic = (o: { w: number; h: number; k?: number; lod?: Lod; at: number[]; to: number[]; fov: number; c?: number[]; up?: number[]; sun?: [number, number] }) => {
   const k = o.k ?? 1;
   R.setSize(o.w * k, o.h * k);
   cam.aspect = o.w / o.h;
@@ -74,10 +77,11 @@ function group(l: Lod) {
     cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
   } else {
     cam.position.fromArray(o.at);
+    cam.up.fromArray(o.up ?? [0, 1, 0]);
     cam.lookAt(new THREE.Vector3().fromArray(o.to));
   }
   const [c, e] = (o.sun ?? [165, 42]).map((q) => (q * Math.PI) / 180),
-    a = Math.PI - c - (SAKHI ? 0 : 0.3756),
+    a = Math.PI - c - (SAKHI ? 0 : RA ? 0.4985 : 0.3756),
     d = new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
   sun.position.copy(sun.target.position).addScaledVector(d, 250);
   U.sunPosition.value.copy(d);

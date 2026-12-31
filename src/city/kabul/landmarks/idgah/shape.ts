@@ -13,8 +13,8 @@ const GOLD = { tint: 0xf2d9a4 },
 const seg = (m: Mesh, ...n: [number, number, number]) => n[m.lod];
 const curve = (w: Wall, h: Hole) => w.curve(h, seg(w.m, 14, 8, 4));
 /** The wall over the arches from their feet up; below its foot the caller sets the piers. */
-function over(w: Wall, a0: number, a1: number, y0: number, y1: number, holes: Hole[], art: number, o: Look = {}) {
-  const e = METRES[art],
+export function over(w: Wall, a0: number, a1: number, y0: number, y1: number, holes: Hole[], art: number, o: Look = {}) {
+  const e = w.m.metres[art],
     put = (q: [number, number][]) =>
       w.m.poly(
         q.map((p) => w.at(p[0], p[1])),
@@ -32,7 +32,7 @@ function over(w: Wall, a0: number, a1: number, y0: number, y1: number, holes: Ho
   w.rect(from, a1, y0, y1, 0, art, o);
 }
 /** Jambs and vault of an opening from depth d0 back to d1. */
-function reveal(w: Wall, h: Hole, d0: number, d1: number, o: Look) {
+export function reveal(w: Wall, h: Hole, d0: number, d1: number, o: Look) {
   const c = curve(w, h),
     ring = [[h.c + h.w, h.y], [h.c - h.w, h.y], ...c, [h.c + h.w, h.y]].slice(1),
     t = (d0 - d1) / 2;
@@ -43,7 +43,7 @@ function reveal(w: Wall, h: Hole, d0: number, d1: number, o: Look) {
   }
 }
 /** A raised band round an arch, down to its foot. */
-function hoop(w: Wall, h: Hole, wide: number, d: number, o: Look) {
+export function hoop(w: Wall, h: Hole, wide: number, d: number, o: Look) {
   const c = curve(w, h),
     out = curve(w, { ...h, w: h.w + wide, top: h.top + wide * 1.25 }),
     I = [[h.c - h.w, h.y], ...c, [h.c + h.w, h.y]],
@@ -59,7 +59,7 @@ function hoop(w: Wall, h: Hole, wide: number, d: number, o: Look) {
   }
 }
 /** Four raised bars round a field. */
-function frame(w: Wall, a0: number, a1: number, y0: number, y1: number, t: number, d: number, o: Look) {
+export function frame(w: Wall, a0: number, a1: number, y0: number, y1: number, t: number, d: number, o: Look) {
   if (w.m.lod > 1) return;
   w.slab(a0, a0 + t, y0, y1, 0, d, STONE, o);
   w.slab(a1 - t, a1, y0, y1, 0, d, STONE, o);
