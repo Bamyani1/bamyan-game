@@ -21,6 +21,7 @@ export function boards(m: MB, H: House, E: Edge[], lod: number) {
     top = H.y + H.h;
   m.seed = (H.s * 255) | 1;
   for (const s of H.boards!) {
+    if (s.b.bare === 'none') continue;
     const e = E[s.e],
       w = Math.min(s.w, e.l - 0.3),
       x = Math.max(w / 2 + 0.15, Math.min(e.l - w / 2 - 0.15, s.x)),

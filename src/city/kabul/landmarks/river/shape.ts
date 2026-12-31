@@ -1,8 +1,8 @@
 /** The stone walls of Kabul river with their parapet, the paving behind them, stones and rubbish in the bed. Pure: runs in the worker. */
 import { bed, LID, type Station } from '../../../../world/valley/banks';
-import { Mesh, mix, type Built, type Lod, type P, type Skin, type V } from '../../../brick/mesh';
+import { Mesh, mix, stair, type Built, type Lod, type P, type Skin, type V } from '../../../brick/mesh';
 import { boulder } from '../hissar/shape';
-import { MID, RIVER, RUN } from './plan';
+import { MID, RIVER, RUN, stairsAt } from './plan';
 export { MID };
 const AT = RIVER.at;
 export const BLOCKS = Array.from({ length: Math.ceil((AT.length - 1) / RUN) }, (_, i) => String(i));
@@ -48,6 +48,36 @@ function strip(m: Mesh, a: Cut, b: Cut, lo: [number, number], hi: [number, numbe
   }
   m.quad(q as [V, V, V, V], uv.flat(), s, ao);
 }
+const between = (p: Cut, q: Cut, t: number): Cut => ({ ...p, p: [mix(p.p[0], q.p[0], t), mix(p.p[1], q.p[1], t)], top: mix(p.top, q.top, t), foot: mix(p.foot, q.foot, t), s: mix(p.s, q.s, t) });
+/** width of a stair down to the bed, and of the gap in the parapet before it */ const WIDE = 1.3,
+  GAP = 1.5;
+/** Stone steps along the wall down to the bed, back under the piece of parapet that ends at them. */
+function steps(m: Mesh, p: Cut, q: Cut, water: number) {
+  const l = q.s - p.s,
+    u: P = [(p.p[0] - q.p[0]) / l, (p.p[1] - q.p[1]) / l],
+    mid = -0.3 - WIDE / 2,
+    base: P = [q.p[0] + p.n[0] * mid, q.p[1] + p.n[1] * mid],
+    on = (a: number): P => [base[0] + u[0] * a, base[1] + u[1] * a],
+    low = water - 0.1,
+    run = ((q.top - low) / 0.2) * 0.3,
+    foot = low - 0.8;
+  /* a landing before the gap */
+  const c = [
+    [0, -1],
+    [GAP, -1],
+    [GAP, 1],
+    [0, 1],
+  ].map(([a, e]): P => [on(a)[0] + p.n[0] * e * (WIDE / 2 + (e > 0 ? 0.35 : 0)), on(a)[1] + p.n[1] * e * (WIDE / 2 + (e > 0 ? 0.35 : 0))]);
+  m.flat(c, q.top + 0.01, 'slab');
+  c.forEach((a, i) => {
+    const b = c[(i + 1) % 4],
+      w = Math.hypot(b[0] - a[0], b[1] - a[1]),
+      side = (x: P, y: P) => m.quad([[x[0], foot, x[1]], [y[0], foot, y[1]], [y[0], q.top + 0.01, y[1]], [x[0], q.top + 0.01, x[1]]], [0, foot, w, foot, w, q.top, 0, q.top], 'rubble', 0.95);
+    side(a, b);
+    side(b, a);
+  });
+  stair(m, on(GAP + run), on(GAP), WIDE, low, q.top + 0.01, { foot, skin: 'rubble', side: 'rubble', rise: 0.2 });
+}
 export function build(b: string, lod: Lod): Built {
   const m = new Mesh(lod, MID),
     i0 = +b * RUN,
@@ -59,8 +89,11 @@ export function build(b: string, lod: Lod): Built {
       /* far away every second or fourth will do, but the edges of bridges stay */ K = all.filter((k, i) => i === all.length - 1 || i % every === 0 || !k.room || !all[i - 1]?.room || !all[i + 1]?.room),
       /* the left wall is seen from the right side, so its strips run the other way */ f = !!c;
     for (let i = 0; i + 1 < K.length; i++) {
-      const [p, q] = [K[i], K[i + 1]],
-        open = !p.room || !q.room,
+      const p = K[i],
+        way = lod < 3 && stairsAt(i0 + all.indexOf(p), c) && K[i + 1] === all[all.indexOf(p) + 1];
+      if (way) steps(m, p, K[i + 1], AT[i0 + all.indexOf(p)][10]);
+      let q = K[i + 1];
+      const open = !p.room || !q.room,
         lean = (k: Cut, y: number) => -LEAN * (1 - (y - k.foot) / Math.max(1, k.top - k.foot));
       const face = (y0: (k: Cut) => number, y1: (k: Cut) => number, s: Skin, ao: number, out = 0) =>
         strip(m, p, q, [lean(p, y0(p)) - out, y0(p)], [lean(p, y1(p)) - out, y1(p)], [lean(q, y1(q)) - out, y1(q)], [lean(q, y0(q)) - out, y0(q)], s, f, ao);
@@ -70,12 +103,18 @@ export function build(b: string, lod: Lod): Built {
         /* under a bridge the wall ends in a ledge that goes back under the deck */ strip(m, p, q, [-0.06, p.top], [3, p.top], [3, q.top], [-0.06, q.top], 'cement', f, 0.6);
         continue;
       }
-      const up = (k: Cut) => k.top + LOW,
+      const end = q,
+        up = (k: Cut) => k.top + LOW,
         back = (k: Cut) => Math.min(LID, k.room + 0.25);
+      strip(m, p, end, [THICK, p.top + 0.03], [back(p), p.top - 0.05], [back(end), end.top - 0.05], [THICK, end.top + 0.03], 'slab', f, 0.95);
+      if (way) {
+        /* the parapet leaves room for the stair at the end of this piece */
+        strip(m, p, end, [-0.06, p.top + 0.01], [THICK, p.top + 0.03], [THICK, end.top + 0.03], [-0.06, end.top + 0.01], 'slab', f);
+        q = between(p, end, 1 - GAP / (end.s - p.s));
+      }
       strip(m, p, q, [-0.06, p.top], [-0.06, up(p)], [-0.06, up(q)], [-0.06, q.top], 'stone', f);
       strip(m, p, q, [-0.06, up(p)], [THICK, up(p)], [THICK, up(q)], [-0.06, up(q)], 'cement', f);
       strip(m, p, q, [THICK, up(p)], [THICK, p.top + 0.02], [THICK, q.top + 0.02], [THICK, up(q)], 'stone', f, 0.9);
-      strip(m, p, q, [THICK, p.top + 0.03], [back(p), p.top - 0.05], [back(q), q.top - 0.05], [THICK, q.top + 0.03], 'slab', f, 0.95);
       /* one pipe on short posts */
       if (lod > 1) continue;
       const r = 0.035,
@@ -130,7 +169,8 @@ function litter(m: Mesh, i: number, a: Station, b: Station) {
     if (stone && m.lod) continue;
     const r = 0.09 + 0.16 * h(5),
       g = h(6) * 6.28,
-      c: V = [x, y + r * (0.35 + 0.5 * h(7)), z],
+      /* rubbish lies flat and lopsided */
+      c: V = [x + r * (h(14) - 0.5), y + r * (stone ? 0.35 + 0.5 * h(7) : 0.2 + 0.3 * h(7)), z + r * (h(15) - 0.5)],
       skin = stone ? 'rock' : BAGS[Math.floor(h(8) * BAGS.length)],
       rim = Array.from({ length: 5 }, (_, e): V => {
         const q = g + (e / 5) * 6.2832,
