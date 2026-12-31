@@ -8,7 +8,7 @@ const UP = 0.05,
 interface Cut {
   v0: number;
   v1: number;
-  kind: 'bed' | 'slab' | 'stairs' | 'none';
+  kind: 'bed' | 'lawn' | 'slab' | 'stairs' | 'none';
 }
 /** A retaining wall that looks down the garden at s, from v0 to v1. */
 function retain(m: Mesh, s: number, v0: number, v1: number, lo: Height, hi: (s: number, v: number) => number, skin: Skin = 'dry') {
@@ -28,7 +28,8 @@ function terrace(m: Mesh, s: number, lo: (s: number, v: number) => number, hi: (
     retain(m, s, v0, v1, lo, hi);
     cope(m, s, v0, v1, hi);
     const y = (_: number, v: number) => hi(s, v) + UP;
-    if (kind !== 'bed') floor(m, s + 0.5, s + DECK + 0.02, v0, v1, (_, v) => hi(s, v) + UP + 0.02, 'flag');
+    /* the photos show lawn beside the water, up to the walls' tops */ if (kind === 'lawn') floor(m, s + 0.5, s + DECK, v0, v1, y, 'lawn');
+    else if (kind !== 'bed') floor(m, s + 0.5, s + DECK + 0.02, v0, v1, (_, v) => hi(s, v) + UP + 0.02, 'flag');
     else {
       const e = paved ? s + 2.9 : s + 0.5;
       if (paved) floor(m, s + 0.5, e, v0, v1, (_, v) => hi(s, v) + UP + 0.02, 'flag');
@@ -79,16 +80,16 @@ export function waters() {
 /** Eight walls have a pool at their foot (guess which: those of the slab paths). */
 const pool = (i: number) => i % 2 === 0 || i === 11;
 function channel(m: Mesh, s0: number, s1: number, y: number) {
-  for (const k of [-1, 1]) block(m, s0, s1, Math.min(k * W, k * E), Math.max(k * W, k * E), y - 0.15, y + 0.17, 'marble');
+  for (const k of [-1, 1]) block(m, s0, s1, Math.min(k * W, k * E), Math.max(k * W, k * E), y - 0.15, y + 0.17, 'block');
   floor(m, s0, s1, -W, W, y + 0.015, 'slab', 0.6);
 }
 function basin(m: Mesh, s0: number, s1: number, v: number, y: number, gap: boolean) {
   const r = 0.38,
     h = 0.24;
-  block(m, s0 - r, s1, -v - r, -v, y - 0.2, y + h, 'marble');
-  block(m, s0 - r, s1, v, v + r, y - 0.2, y + h, 'marble');
-  if (gap) for (const k of [-1, 1]) block(m, s0 - r, s0, Math.min(k * W, k * v), Math.max(k * W, k * v), y - 0.2, y + h, 'marble');
-  else block(m, s0 - r, s0, -v, v, y - 0.2, y + h, 'marble');
+  block(m, s0 - r, s1, -v - r, -v, y - 0.2, y + h, 'block');
+  block(m, s0 - r, s1, v, v + r, y - 0.2, y + h, 'block');
+  if (gap) for (const k of [-1, 1]) block(m, s0 - r, s0, Math.min(k * W, k * v), Math.max(k * W, k * v), y - 0.2, y + h, 'block');
+  else block(m, s0 - r, s0, -v, v, y - 0.2, y + h, 'block');
   floor(m, s0, s1, -v, v, y + 0.02, 'slab', 0.6);
 }
 export function lowerPart(m: Mesh, from: number, to: number) {
@@ -99,9 +100,9 @@ export function lowerPart(m: Mesh, from: number, to: number) {
       mid: Cut[] =
         i < 13
           ? [
-              { v0: -12.2, v1: -E, kind: slabs(i) ? 'slab' : 'bed' },
+              { v0: -12.2, v1: -E, kind: slabs(i) ? 'slab' : 'lawn' },
               { v0: -E, v1: E, kind: 'none' },
-              { v0: E, v1: 12.3, kind: slabs(i) ? 'slab' : 'bed' },
+              { v0: E, v1: 12.3, kind: slabs(i) ? 'slab' : 'lawn' },
             ]
           : [
               { v0: -20.3, v1: -16.7, kind: 'stairs' },
@@ -114,8 +115,8 @@ export function lowerPart(m: Mesh, from: number, to: number) {
       b = lower(s + 0.01, 0),
       end = i < 12 ? TERRACES[i + 1][0] : 240;
     const F = plane([s - 0.05, -E], [s - 0.05, E]);
-    m.sheet(F, 0, F.len, a - 0.2, b + 0.02, { skin: 'marble' });
-    for (const k of [-1, 1]) floor(m, s - 0.05, s + DECK, Math.min(k * W, k * E), Math.max(k * W, k * E), b + 0.02, 'marble');
+    m.sheet(F, 0, F.len, a - 0.2, b + 0.02, { skin: 'block' });
+    for (const k of [-1, 1]) floor(m, s - 0.05, s + DECK, Math.min(k * W, k * E), Math.max(k * W, k * E), b + 0.02, 'block');
     channel(m, s - 0.05, end - (i < 12 && pool(i + 1) ? 2.35 + 0.38 : 0), b);
     if (pool(i)) basin(m, s - 2.35, s - 0.02, 2.3, a, true);
   }
@@ -123,12 +124,12 @@ export function lowerPart(m: Mesh, from: number, to: number) {
     const y = lower(0, 0);
     channel(m, -0.22, 4.9 - 2.73, y);
     basin(m, -2.7, -0.6, 1.6, y, false);
-    block(m, -0.6, -0.22, -1.98, -W, y - 0.2, y + 0.24, 'marble');
-    block(m, -0.6, -0.22, W, 1.98, y - 0.2, y + 0.24, 'marble');
+    block(m, -0.6, -0.22, -1.98, -W, y - 0.2, y + 0.24, 'block');
+    block(m, -0.6, -0.22, W, 1.98, y - 0.2, y + 0.24, 'block');
   }
   if (to > 12) {
     const y = lower(240, 0);
-    block(m, 240, 241.8, -1.4, 1.4, y - 0.2, y + 0.24, 'marble');
+    block(m, 240, 241.8, -1.4, 1.4, y - 0.2, y + 0.24, 'block');
   }
   /* a bed along the foot of the south wall; the ground's samples dip there */ for (let i = Math.max(3, from); i < Math.min(13, to); i++) {
     const [a, b] = [TERRACES[i][0] + DECK, TERRACES[i + 1][0]];
@@ -183,7 +184,7 @@ const between = (p: P[], k: 0 | 1, lo: number, hi: number) =>
 export function paving(m: Mesh) {
   const [S, V] = BENDS,
     into = (x: number, l: number[], i: number) => Math.min(l[i + 1] - 0.01, Math.max(l[i] + 0.01, x));
-  for (const [l, skin] of [[PAVED, 'flag'], [MARBLE, 'marble']] as const)
+  for (const [l, skin] of [[PAVED, 'flag'], [MARBLE, 'tile']] as const)
     for (const p of l)
       for (let i = 0; i + 1 < S.length; i++)
         for (let j = 0; j + 1 < V.length; j++) {
