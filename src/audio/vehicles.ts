@@ -534,6 +534,7 @@ class Voice {
       }
     }
   }
+  /** s until brakes in the traffic may squeak again: in a jam not every one does */ private static quiet = 0;
   /** He comes to a stand: old brakes squeak over the last metres, a lorry lets its air out. */
   private brakes(dt: number, sp: number, d: number, k: KindSound) {
     this.slow += ((this.was - sp) / dt - this.slow) * Math.min(1, dt * 8);
@@ -546,6 +547,11 @@ class Voice {
       big = k.e === 'lorry',
       hard = Math.min(1, this.slow / 7);
     if (v.mute || k.bike || v.skid > 0.3 || d > 60) return;
+    const now = this.m.ctx.currentTime;
+    if (!this.own) {
+      if (now < Voice.quiet) return;
+      Voice.quiet = now + 4 + 4 * Math.random();
+    }
     if (big || hash(v.id + 'b') > 0.4) this.m.shot('brakes', 0.3 + 0.5 * hard, big ? 0.8 : 0.95 + 0.2 * hash(v.id), true, p.x, p.y, p.z);
     if (big && !k.open) this.m.shot('air_off', 0.5 + 0.5 * hard, 1, true, p.x, p.y, p.z, undefined, sp / this.slow + 0.25);
   }
