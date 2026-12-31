@@ -1,12 +1,14 @@
 // How the start feels on a real computer, in numbers: the menu while the world builds behind it, the seconds until one can play, a second visit, the first minute of free play.
-// node tools/qa/start-feel.mjs [--dist dist] [--short]   on a computer with a graphics chip and a built game (npm run build); about 6 minutes. In the cloud it only proves that the script runs.
+// node tools/qa/start-feel.mjs [--dist dist] [--short] [--menu] [--url http://localhost:5199/]   on a computer with a graphics chip and a built game (npm run build); about 6 minutes. In the cloud it only proves that the script runs.
+//   --menu  only the four visits plain, bare, bare, plain: what makes the menu stutter, in a minute and a half
+//   --url   a running game instead of the built one, plain visits only. With `npm run dev` the busy parts are named by file and function.
 // Each visit has a browser of its own that keeps its files on disk, as a player's does:
 //   plain        as a player gets it. He presses Play at once, then stands in free play for 90 s: the first 45 s, when guns and rarer cars arrive, against the last 30 s, when nothing arrives.
 //   bare (twice) ?ahead=0&keep=0: nothing is fetched ahead and nothing kept. What those two cost the menu.
 //   plain        once more, without Play: the order plain, bare, bare, plain evens out the warming of the chip.
 //   again        the second visit of the first browser.
 //   line         20 Mbit/s, held by the server in here so that helper threads count too: plain against ?ahead=0.
-// "long frames" are what a hand on the menu feels: the page could not answer for that long.
+// "long frames" are what a hand on the menu feels: the page could not answer for that long. "busy with" names the script that ran in them, as the browser tells it (long animation frames).
 import fs from 'fs';
 import http from 'http';
 import os from 'os';
@@ -16,9 +18,11 @@ const av = process.argv.slice(2),
   opt = (k, d) => (av.includes(k) ? av[av.indexOf(k) + 1] : d),
   DIST = path.resolve(opt('--dist', 'dist')),
   SHORT = av.includes('--short'),
+  MENU = av.includes('--menu'),
+  URL_ = opt('--url', ''),
   LINE = 2.5e6 /* bytes a second */,
   TYPE = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', json: 'application/json', wasm: 'application/wasm', webp: 'image/webp', avif: 'image/avif', jpg: 'image/jpeg', png: 'image/png', woff2: 'font/woff2', glb: 'model/gltf-binary', m4a: 'audio/mp4' };
-if (!fs.existsSync(path.join(DIST, 'index.html'))) throw new Error(`${DIST} holds no built game`);
+if (!URL_ && !fs.existsSync(path.join(DIST, 'index.html'))) throw new Error(`${DIST} holds no built game`);
 let rate = 0,
   sent = 0,
   free = 0,
@@ -54,9 +58,28 @@ const server = http.createServer(async (rq, r) => {
   r.end();
 });
 await new Promise((f) => server.listen(0, 'localhost', f));
-const url = `http://localhost:${server.address().port}/`,
+const url = URL_ || `http://localhost:${server.address().port}/`,
   /** every frame of the page with its time, and the moment the menu can be pressed */ REC = `(() => { performance.setResourceTimingBufferSize(4000); const f = (window.__f = []); let was = performance.now(); const tick = () => { const t = performance.now(); f.push(t, t - was); was = t; requestAnimationFrame(tick); }; requestAnimationFrame(tick);
-    const look = setInterval(() => { if (document.querySelector('[data-id=play]')) { window.__menu = performance.now(); clearInterval(look); } }, 10); })()`,
+    const look = setInterval(() => { if (document.querySelector('[data-id=play]')) { window.__menu = performance.now(); clearInterval(look); } }, 10);
+    const long = (window.__long = []); try { new PerformanceObserver((l) => { for (const e of l.getEntries()) long.push([e.startTime, e.duration, (e.scripts ?? []).map((s) => [s.sourceURL, s.sourceFunctionName, s.invokerType, s.duration])]); }).observe({ type: 'long-animation-frame', buffered: true }); } catch {} })()`,
+  /** Which scripts ran in the long frames between two moments: the ten that took most. */ busy = (long, from, to) => {
+    const by = new Map();
+    let all = 0;
+    for (const [t, d, scripts] of long) {
+      if (t < from || t > to) continue;
+      all += d;
+      for (const [u, fn, how, ms] of scripts) {
+        const file = (u || '').replace(/[?#].*$/, '').replace(/^.*\/(src|assets|node_modules)\//, '$1/').replace(/-[\w-]{8}(\.\w+)$/, '$1') || '(the browser)',
+          k = `${file} ${fn || how}`,
+          o = by.get(k) ?? by.set(k, { ms: 0, n: 0, worst: 0 }).get(k);
+        o.ms += ms;
+        o.n++;
+        o.worst = Math.max(o.worst, ms);
+      }
+    }
+    const top = [...by].sort((a, b) => b[1].ms - a[1].ms).slice(0, 10);
+    return `${long.length ? '' : '(this browser does not tell) '}${s1(all)} in long frames; ` + top.map(([k, o]) => `${k}: ${Math.round(o.ms)} ms in ${o.n}, longest ${Math.round(o.worst)}`).join('; ');
+  },
   dirs = [],
   fresh = () => (dirs.push(fs.mkdtempSync(path.join(os.tmpdir(), 'bamyan-start-'))), dirs.at(-1)),
   s1 = (ms) => (ms / 1000).toFixed(1) + ' s',
@@ -84,11 +107,12 @@ async function visit(name, query, { dir = fresh(), play = 0, bps = 0 } = {}) {
     await p.waitForFunction('window.__menu', null, { timeout: 120000, polling: 20 });
     if (play) await p.evaluate(() => document.querySelector('[data-id=play]').click());
     await p.waitForFunction('window.__ready', null, { timeout: 600000, polling: 20 });
-    const a = await p.evaluate(() => ({ menu: window.__menu, ready: performance.now(), f: window.__f.slice(), kept: window.__got?.kept ?? 0 })),
+    const a = await p.evaluate(() => ({ menu: window.__menu, ready: performance.now(), f: window.__f.slice(), kept: window.__got?.kept ?? 0, long: window.__long.slice() })),
       over = sent;
     console.log(`${name}: menu after ${s1(a.menu)}, the world stands after ${s1(a.ready)}; ${(over / 1e6).toFixed(1)} MB over the line, ${(a.kept / 1e6).toFixed(1)} MB from what the game kept`);
     console.log(`  menu until the world stands: ${say(frames(a.f, a.menu, a.ready))}`);
     console.log(`    longest: ${frames(a.f, a.menu, a.ready).top.join(', ')}`);
+    console.log(`    busy with: ${busy(a.long, a.menu, a.ready)}`);
     if (play) {
       for (let i = 0; i < 600 && !(await p.evaluate(() => window.__game?.started === true)); i++) {
         await p.evaluate(() => document.querySelector('#hold [data-id=start]')?.click());
@@ -113,18 +137,22 @@ async function visit(name, query, { dir = fresh(), play = 0, bps = 0 } = {}) {
     await c.close();
   }
 }
-try {
+async function all() {
   const PLAY = SHORT ? 12 : 90,
-    first = await visit('plain, with Play', '', { play: PLAY });
+    first = await visit(MENU || URL_ ? 'plain' : 'plain, with Play', '', { play: MENU || URL_ ? 0 : PLAY });
+  if (URL_) return;
   const bare = [(await visit('bare', '?ahead=0&keep=0')).ready, (await visit('bare', '?ahead=0&keep=0')).ready],
     plain = [first.ready, (await visit('plain', '')).ready];
   console.log(`the world stands: plain ${plain.map(s1).join(' and ')}, bare ${bare.map(s1).join(' and ')}`);
+  if (MENU) return;
   await visit('again, second visit', '', { dir: first.dir });
-  if (!SHORT) {
-    const a = await visit('line of 20 Mbit/s, plain', '', { bps: LINE }),
-      b = await visit('line of 20 Mbit/s, nothing fetched ahead', '?ahead=0', { bps: LINE });
-    console.log(`at 20 Mbit/s the world stands after ${s1(a.ready)} with fetching ahead, ${s1(b.ready)} without`);
-  }
+  if (SHORT) return;
+  const a = await visit('line of 20 Mbit/s, plain', '', { bps: LINE }),
+    b = await visit('line of 20 Mbit/s, nothing fetched ahead', '?ahead=0', { bps: LINE });
+  console.log(`at 20 Mbit/s the world stands after ${s1(a.ready)} with fetching ahead, ${s1(b.ready)} without`);
+}
+try {
+  await all();
 } finally {
   server.close();
   for (const d of dirs) fs.rmSync(d, { recursive: true, force: true });
