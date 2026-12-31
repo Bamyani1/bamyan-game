@@ -8,12 +8,11 @@ export function atOnce<T>(w: Steps<T>): T {
     if (s.done) return s.value;
   }
 }
-type Yield = { scheduler?: { yield?: () => Promise<void> } };
 const port = new MessageChannel(),
   line: (() => void)[] = [];
 port.port1.onmessage = () => line.shift()?.();
-/** The page draws and answers, and the work goes on right after: no timer, so a page out of sight builds as fast. */
-const turn = (): Promise<void> => (globalThis as Yield).scheduler?.yield?.() ?? new Promise((r) => (line.push(r), port.port2.postMessage(0)));
+/** The page draws and answers, and the work goes on right after. A message, because it waits its turn behind a picture that is due (`scheduler.yield()` goes before it: the pieces then ran on end and the page drew ten times a second), and because no timer slows it where the page is out of sight. */
+const turn = () => new Promise<void>((r) => (line.push(r), port.port2.postMessage(0)));
 /** A piece of building may take this long before the page gets its turn, ms. */
 const PIECE = 8;
 let turned = 0,

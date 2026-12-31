@@ -11,7 +11,7 @@ import { atLakes } from './amir/data';
 import { BareAtlas, speck, thinner, twigMaterial, twigs, type Sitter } from './bare';
 import { get } from '../core/get';
 import { here } from '../city';
-import { breath as rest } from '../core/steps';
+import { breath as rest, inTurns, type Steps } from '../core/steps';
 type Shader = THREE.WebGLProgramParametersWithUniforms;
 type Shared = Record<string, THREE.IUniform>;
 type Mats = { material: THREE.Material; depth: THREE.Material };
@@ -546,7 +546,7 @@ async function loadTrees(base: string) {
 }
 
 /** Joins poplars into whole rows and groves for the view from 700 m and more. trees: flat [x, y, z, kind, scale, rotation]. Returns { groups: [{ type, x, y, z, yaw, sx, sy, n, dense }] (dense 0..2 picks variant a, b or c), single: tree numbers }. */
-function groupTrees(trees: Float32Array): { groups: Group[]; single: number[] } {
+function* groupTrees(trees: Float32Array): Steps<{ groups: Group[]; single: number[] }> {
   const CE = 24,
     cells = new Map<number, number[]>(),
     used = new Uint8Array(trees.length / 6),
@@ -605,7 +605,8 @@ function groupTrees(trees: Float32Array): { groups: Group[]; single: number[] } 
       d = Math.hypot((a - c) / 2, b);
     return { x, y, z, s, th, long: Math.sqrt((m + d) / n), thin: Math.sqrt(Math.max(0, m - d) / n), fall: hi - lo };
   };
-  for (const i of ids) {
+  for (const [n, i] of ids.entries()) {
+    if (!(n & 255)) yield;
     if (used[i]) continue;
     let l = near(trees[i * 6], trees[i * 6 + 2], 13);
     if (l.length < 5) continue;
@@ -993,8 +994,7 @@ export async function createTrees(g: Game) {
     else cells.set(key, [i]);
     lists[where[V[i]].atlas].push(i);
   }
-  await rest();
-  const gr = groupTrees(T),
+  const gr = await inTurns(groupTrees(T)),
     solo = new Set<number>(gr.single);
   await rest();
   // Trees that belong to a row or grove hand over to it past D.group; the others keep their own card to the horizon.

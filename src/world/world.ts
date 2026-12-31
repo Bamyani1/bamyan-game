@@ -1,5 +1,5 @@
 import { rows, slabs, taller } from './avenue';
-import { breath } from '../core/steps';
+import { breath, inTurns } from '../core/steps';
 import type { Surface, V3 } from '../core/types';
 import type { Harvest } from './sheaves';
 import { inflate, type ValleyJson } from './valley/format';
@@ -337,11 +337,7 @@ export class World {
     this.splatA = a;
     this.splatB = s;
     await breath();
-    this.trees = rows(
-      this.j.roads,
-      new Float32Array(t),
-      this.buildings.map((q) => q.p),
-    );
+    this.trees = await inTurns(rows(this.j.roads, new Float32Array(t), this.buildings.map((q) => q.p)));
     await breath();
     taller(this.trees, j.roads);
     if (f.byteLength === 2 * FAR.res * FAR.res) this.j.far = { ...FAR };

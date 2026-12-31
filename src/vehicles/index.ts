@@ -4,7 +4,7 @@ import type { Hero } from '../actors/player';
 import type { Game, LoopHandle, Npc, System, Vehicle, VehicleKind, VehicleSpawn, VehiclesApi } from '../core/types';
 import { next } from '../core/next';
 import { chosen, later } from '../core/later';
-import { inSteps } from '../core/steps';
+import { breath, inSteps } from '../core/steps';
 import { G, SOLID, groups, RAPIER } from '../core/physics';
 import { Brain } from './ai';
 import { POWER } from './beam';
@@ -910,9 +910,13 @@ export function create(g: Game): System {
       const rest = after();
       await x.models.init(rest);
       await g.world.stands;
+      /* the menu is up meanwhile, and others waited for the same moment: the page gets a turn between the pieces */ await breath();
       x.roads = new Roads(g);
+      await breath();
       x.fx = new Fx(g);
+      await breath();
       traffic = new Traffic(x);
+      await breath();
       police = new Police(x, traffic);
       traffic.density = pendingDensity;
       if (g.q.has('notraffic')) traffic.density = 0;
@@ -1002,7 +1006,9 @@ export function create(g: Game): System {
           if (tgt) tryEnter(tgt);
         },
       });
+      await breath();
       dash = new Dash((m) => g.engine.adoptMaterial(m));
+      await breath();
       tank = x.tank = new Tank(x);
       ready = true;
       for (const l of rest) void later(() => arrive(l));
