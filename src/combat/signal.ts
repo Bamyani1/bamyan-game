@@ -41,7 +41,7 @@ export function signal(r: Rig, kind: Signal, t: number, w: number, to: { x: numb
     }
     case 'near': {
       /* a flat hand chops ahead beside his ear, twice */ const k = 0.5 - 0.5 * Math.cos(Math.min(t, 1) * Math.PI * 4);
-      p.add(q.set(0.3 - 0.08 * k, 0.42 - 0.26 * k, 0.12 + 0.42 * k));
+      p.add(q.set(0.32 + 0.04 * k, 0.42 - 0.3 * k, 0.12 + 0.42 * k));
       f.set(0, 1 - 0.85 * k, 0.15 + 0.85 * k);
       n.set(-1, 0, 0);
       break;

@@ -1,38 +1,12 @@
 import type { Person } from '../../../../actors/person';
 import type { V3, VoiceSet, VoiceWay } from '../../../../core/types';
+import { SPOKEN } from '../../../../combat/calls_spoken';
 import type { Run } from '../../../run';
 import type { Man } from '../../guards';
 import { V } from '../../noise';
 import { HOUSE, STORE, from as inside } from './door_place';
 import { SCRIPT, type No } from './script';
 /** Which file belongs to which line, and whose mouth it comes from: public/assets/audio/voice/s01/<number of the script>.m4a. To change a line put another file in its place (docs/voices.md). */
-/** What the men call to each other in a fight, in every mission: src/combat/calls.ts. */
-export const CALLS: [string, string, VoiceWay][] = [
-  ["Who's there?", '72', 'talk'],
-  ['Is that the relief?', '73', 'talk'],
-  ['Quiet. Listen.', '74', 'low'],
-  ['There! By the truck!', '75', 'shout'],
-  ['There! Spread out!', '76', 'shout'],
-  ['Where did he go?', '77', 'talk'],
-  ['He was right there.', '78', 'talk'],
-  ['Lost him. Eyes open!', '79', 'talk'],
-  ['Stay where you are!', '80', 'shout'],
-  ['Nobody leaves this truck!', '81', 'shout'],
-  ['Wait. Let him come.', '82', 'low'],
-  ["He's down! He's down!", '83', 'shout'],
-  ['They got the sergeant!', '84', 'shout'],
-  ['Sergeant? Sergeant!', '85', 'talk'],
-  ['Look under the truck.', '86', 'talk'],
-  ['You look under the truck.', '87', 'talk'],
-  ['My boots are wet, and he sits somewhere dry.', '88', 'talk'],
-  ['They said pay comes on Thursday. Which Thursday?', '89', 'talk'],
-  ["I can't feel my fingers.", '90', 'talk'],
-  ['Then use your eyes.', '91', 'talk'],
-  ['Who tells the Commander we found nothing?', '92', 'low'],
-  ['Shine it over there. Not in my face!', '93', 'talk'],
-  ['Gone. Write down: all quiet.', '94', 'talk'],
-  ['It was a dog. Write down: a dog.', '95', 'talk'],
-];
 /** Who says it: somebody, or the place it comes from. Arman, when nobody else is found. */
 export function speaker(m: Run, k: No): Person | V3 | null {
   const g = m.g,
@@ -119,7 +93,7 @@ export const voices = (m: Run): VoiceSet => ({
   base: m.g.assets.base + 'audio/voice/s01/',
   lines: [
     ...Object.entries(SCRIPT).map(([k, l]) => [l.who, l.text, k, l.way] as [string, string, string, VoiceWay]),
-    ...CALLS.map((l) => ['*', ...l] as [string, string, string, VoiceWay]),
+    ...SPOKEN.map((l) => ['*', ...l] as [string, string, string, VoiceWay]),
   ],
   from: (file, who) => {
     const q = file in SCRIPT ? speaker(m, file as No) : null;

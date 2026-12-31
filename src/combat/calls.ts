@@ -1,6 +1,7 @@
 import type { Game, V3 } from '../core/types';
 import { next } from '../core/next';
 import { bark } from '../ui/bark';
+import { SPOKEN } from './calls_spoken';
 import { minds } from './mind';
 import type { Soldier } from './types';
 /** What the enemies shout and when: the only gate for their voices. The mind says what a man does (`combat:shout`), here he gets words for it; `combat:call` hands them to the sound. */
@@ -16,7 +17,7 @@ interface Call {
   /** what another one answers */ back?: [Voice, string];
   /** these words have a recording of their own */ sound?: string;
 }
-/** Where a recording says words (tools/audio/warn.py), the text begins with the same ones. */
+/** Some have been spoken (calls_spoken.ts). The others get the recording of their kind (tools/audio/warn.py); where that one says words, the text begins with the same ones. */
 const CALLS: Record<string, Call[]> = {
   who: [
     { v: 'Y', text: "Who's there?" },
@@ -24,9 +25,9 @@ const CALLS: Record<string, Call[]> = {
     { v: 'S', text: 'Quiet. Listen.', all: true },
   ],
   seen: [
-    { v: 'Y', text: 'Hey! By the [name]!' },
+    { v: 'Y', text: 'There! By the [name]!' },
     { v: 'D', text: "Hey! That's him!" },
-    { v: 'S', text: 'Hey! Spread out!', all: true },
+    { v: 'S', text: 'There! Spread out!', all: true },
     { v: 'Y', text: 'Hey! I see him!' },
   ],
   lost_him: [
@@ -75,8 +76,9 @@ const CALLS: Record<string, Call[]> = {
   ],
   hold: [
     { v: 'S', text: 'Hold up! Stay there!', all: true },
-    { v: 'S', text: 'Hold up! Nobody moves!', all: true },
-    { v: 'D', text: 'Hold up! He comes.', all: true },
+    { v: 'S', text: 'Stay where you are!', all: true },
+    { v: 'S', text: 'Nobody leaves this truck!', all: true, car: true },
+    { v: 'D', text: 'Wait. Let him come.', all: true },
   ],
   back: [
     { v: 'S', text: 'Back! To the [name]!' },
@@ -149,6 +151,7 @@ class Voices {
   private seen = false;
   private due: { t: number; by: Soldier; cry: string; text: string }[] = [];
   constructor(private g: Game) {
+    void g.audio.voices?.add('calls', { base: g.assets.base + 'audio/voice/s01/', lines: SPOKEN.map(([t, file, way]) => ['*', t, file, way]), from: () => null, lazy: true });
     g.on('combat:mood', ({ mood, seen }) => {
       this.seen = seen;
       if (mood === 'calm') this.used.clear();
