@@ -17,7 +17,10 @@ export interface Yard {
   /** the map's own roads in it: not drawn (the yard has its own paving), tarred, or paved with slabs */ roads?: 'gone' | 'tar' | 'paved';
   lawn?: boolean;
   rise?: Rise;
-  /** outlines that bulge outwards everywhere; bare: earth, or something built that lies on it */ lay?: { s: 'tar' | 'slab' | 'bare'; p: number[] }[];
+  /** outlines that bulge outwards everywhere; bare: earth, or something built that lies on it; under: something built hides the ground, which stays as it is round it */ lay?: {
+    s: 'tar' | 'slab' | 'bare' | 'under';
+    p: number[];
+  }[];
   /** lines of kerbstones, x and z, on the ground */ kerbs?: number[][];
   /** outlines of hedges and beds: people walk round them */ shut?: number[][];
   /** x, y, z, kind, scale as World.trees; the map's trees inside go */ trees?: number[];
@@ -122,6 +125,7 @@ export function layOut(d: TileData, L: Yard[] | undefined) {
       });
     for (const { p, s } of y.lay ?? [])
       each(d, p, 1, (q, x, z) => {
+        if (s === 'under') return;
         if (s === 'bare') {
           if (!narrow(p) && depth(p, x, z) > 0) ((A[q * 4] = 0), (E[q * 4] = 0), (E[q * 4 + 1] = E[q * 4 + 2] = 255), P.fill(0, q * 4, q * 4 + 3));
           return;
@@ -221,7 +225,7 @@ export function pavingOf(d: TileData, L: Yard[] | undefined, hide: (x: number, z
   for (const y of L ?? []) {
     for (const p of y.kerbs ?? []) kerb(s, d, p);
     for (const { s: kind, p } of y.lay ?? []) {
-      if (kind === 'bare') continue;
+      if (kind === 'bare' || kind === 'under') continue;
       const B = box(p),
         [ax, az] = y.rise?.at ?? y.p,
         [ux, uz] = y.rise?.way ?? [1, 0],

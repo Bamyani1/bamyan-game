@@ -40,11 +40,11 @@ export const PAINT: ((g: Pen) => void)[] = [
     for (const [m, w] of [[128, 2], [384, 2], [256, 3]] as const) tendril(g, 0xf4f0e6, 0xfbf8f0, w, 100, m, 9, 'x');
   },
   /* blue field of the gate */ (g) => {
-    fill(g, 0x2f6cae);
-    tendril(g, 0x5c9ad0, 0x86b8de, 4, 130, 256, 12, 'x');
-    tendril(g, 0x9fc4e0, 0xd8e6ee, 2, 90, 256, 8, 'x');
+    fill(g, 0x2c5a94);
+    tendril(g, 0x47719f, 0x5a80a6, 4, 130, 256, 12, 'x');
+    tendril(g, 0xa07f74, 0xb08e80, 2, 90, 256, 8, 'x');
     for (const y of [0, 482]) rect(g, 0xe2dccb, 0, y, S, 30);
-    for (const y of [36, 468]) rect(g, 0x1f4d84, 0, y, S, 8);
+    for (const y of [36, 468]) rect(g, 0x234a7c, 0, y, S, 8);
   },
   /* roof sheets */ (g) => {
     const q = dice(9);
@@ -119,16 +119,18 @@ export const PAINT: ((g: Pen) => void)[] = [
     for (const [x, y] of [[256, 0], [118, 4.85], [394, 4.85], [22, 4.15], [490, 4.15]]) line(9, 256, Y(3.45), x, y ? Y(y) : 0);
     for (const x of [6, 506]) line(14, x, S, x, Y(3.4));
   },
-  /* side of the small lantern on the dome */ (g) => {
-    fill(g, 0xa9bccb);
-    for (const x of [0, 480]) rect(g, 0x5e2a2c, x, 0, 32, S);
-    g.fillStyle = '#1d2a34';
-    g.beginPath();
-    g.moveTo(170, 460);
-    g.lineTo(170, 200);
-    g.quadraticCurveTo(175, 120, 256, 80);
-    g.quadraticCurveTo(337, 120, 342, 200);
-    g.lineTo(342, 460);
-    g.fill();
+  /* side of the small lantern on the dome: a pale arched panel with a small window between dark red posts */ (g) => {
+    fill(g, 0x4e2a2a);
+    const arch = (c: string, w: number, top: number, foot: number) => {
+      g.fillStyle = c;
+      g.beginPath();
+      g.moveTo(256 - w, foot);
+      g.lineTo(256 - w, top + w);
+      g.arc(256, top + w, w, Math.PI, 0);
+      g.lineTo(256 + w, foot);
+      g.fill();
+    };
+    arch('#a9bccb', 165, 60, S);
+    arch('#222c33', 48, 150, 290);
   },
 ];
