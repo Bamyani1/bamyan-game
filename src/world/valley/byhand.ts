@@ -11,7 +11,6 @@ export interface ByHand {
   soft?: number;
   /** its ground slopes: metres up for each metre to the east and to the south, `level` is the height at the first corner */ tilt?: [number, number];
   /** a road of the map that ends inside ends at the outline instead: it is paved by hand there */ gate?: boolean;
-  /** trees somebody planted by hand: x, y, z, kind, scale as in World.trees */ plant?: number[];
   /** what grows on its ground instead of the map's fields: a KIND of world/plots.ts, 0 for bare earth; later places win */ grow?: number;
   /** so many metres outside the map's trees go too: its canopy map also saw the crowns of the trees that stand in here */ trees?: number;
   /** vehicles left there: x, z, heading, kind */ cars?: [number, number, number, string][];
@@ -212,10 +211,4 @@ export function clearLight(l: Light, L: ByHand[] | undefined) {
   }
   const T = l.trees;
   for (let e = 0; e < T.length; e += 6) if (bare(L, T[e], T[e + 2])) T[e + 1] = -500;
-  const more = L.flatMap((o) => o.plant ?? []);
-  if (!more.length) return;
-  const n = more.length / 5;
-  l.trees = new Float32Array(T.length + n * 6);
-  l.trees.set(T);
-  for (let q = 0; q < n; q++) l.trees.set([...more.slice(q * 5, q * 5 + 5), (q * 2.4) % 6.283], T.length + q * 6);
 }

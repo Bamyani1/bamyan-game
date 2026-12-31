@@ -8,6 +8,7 @@
  * City axes: x to the east, z to the south. The front looks west. y counts from the foot of the front, AT.y in the city.
  */
 import type { ByHand } from '../../../../world/valley/byhand';
+import type { Yard } from '../../../../world/valley/yard';
 export const AT = { x: 1359.2, y: 38.4, z: 424.7 };
 /** Half its width along the front, its depth, floor over the yard, top of the walls. */
 export const HALF = 13.5,
@@ -107,7 +108,7 @@ export function ground(x: number, z: number, plain = false) {
   return court(x);
 }
 /** Trees on the slope, thick in the satellite picture; which kind they are is a guess. x, y, z, kind, scale. */
-export const TREES = (() => {
+const TREES = (() => {
   const out: number[] = [];
   let n = 7;
   const r = () => (n = (n * 16807) % 2147483647) / 2147483647;
@@ -156,7 +157,7 @@ function inset(d: number) {
 const rect = (x0: number, z0: number, x1: number, z1: number) => [x0, z0, x1, z0, x1, z1, x0, z1];
 /** For byhand.ts: the whole place, what one can't walk through, and the ground of the map brought under the paving, the high parts first. */
 export const SAKHI: ByHand[] = [
-  { id: 'sakhi', p: RING.flatMap((q) => [q.x, q.z]), walk: true, gate: true, plant: TREES },
+  { id: 'sakhi', p: RING.flatMap((q) => [q.x, q.z]), walk: true, gate: true },
   { id: 'sakhi shrine', p: rect(AT.x - 0.3, AT.z - HALF - 0.6, AT.x + DEEP + 0.3, AT.z + HALF + 0.6) },
   { id: 'sakhi hall', p: rect(HALL.x0, HALL.z0, HALL.x1, HALL.z1) },
   ...[...SLOPE].reverse().map(([x, y], i, l) => ({ id: `sakhi slope ${i}`, p: rect(x, 384, l[i - 1]?.[0] ?? 1419.5, 499), walk: true, level: y - 0.6, soft: 1 })),
@@ -169,3 +170,5 @@ export const SAKHI: ByHand[] = [
   { id: 'sakhi yard north', p: [1316.5, 388, 1326.5, 373.5, 1333, 379, 1333, 392], walk: true, level: 32.6, tilt: [0.125, 0], soft: 1 },
   { id: 'sakhi yard', p: [LOW, 440, ...clip(inset(3), (q) => MID - q[0]).flat()], walk: true, level: 33.75, tilt: [0.125, 0], soft: 1 },
 ];
+/** For yards.ts. */
+export const GROUNDS: Yard[] = [{ p: RING.flatMap((q) => [q.x, q.z]), trees: TREES }];
