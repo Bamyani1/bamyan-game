@@ -244,7 +244,7 @@ async function load(i: number, k: number) {
     cx = middleOf(i),
     cz = middleOf(k),
     lime = feet && k >= ROW ? crust(d, feet) : null;
-  clearTile(d, J.byhand, J.wild, J.digs);
+  clearTile(d, J.byhand, J.wild, J.digs, J.dry);
   if (decks) sink(decks, d.h, N, STEP, edgeOf(i) - PAD, edgeOf(k) - PAD);
   layOut(d, J.yards);
   const walk = clearWalk(pieces, (x, z) => within(ours, x + cx, z + cz) || !!J.yards?.some((y) => (y.lay || y.lawn) && inside(y.p, x + cx, z + cz)));

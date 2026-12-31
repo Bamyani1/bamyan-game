@@ -13,6 +13,7 @@ import { AT, COURT, FRONT, HALL, toWorld } from './landmarks/khishti/plan';
 import { SAKHI } from './landmarks/sakhi/plan';
 import { HANDS as ZARNEGAR } from './landmarks/zarnegar/plan';
 import { SHAMSHIRA } from './landmarks/shamshira/plan';
+import { SQUARES as TOWN_SQUARES } from './landmarks/squares/plan';
 import { TIMUR } from './landmarks/timur/plan';
 /** the mosque and its court: even marble */
 const KHISHTI: ByHand = {
@@ -56,4 +57,4 @@ const ABDUL_RAHMAN: ByHand[] = [
   { id: 'rahman', p: RAHMAN.world(RAHMAN.HOUSE) },
   { id: 'rahman fence', p: RAHMAN.world(RAHMAN.FENCE.slice(0, -2)), walk: true, holy: 0 },
 ];
-export const BYHAND: ByHand[] = [...ARG, ...SHAMSHIRA, KHISHTI, HALL_OF_IT, ...ASMAI, ...HISSAR, ...ID_GAH, ...SAKHI, ...ABDUL_RAHMAN, ...TIMUR, ...BABUR, ...ZARNEGAR, ...GATES, ...GHAZI];
+export const BYHAND: ByHand[] = [...ARG, ...SHAMSHIRA, KHISHTI, HALL_OF_IT, ...ASMAI, ...HISSAR, ...ID_GAH, ...SAKHI, ...ABDUL_RAHMAN, ...TIMUR, ...BABUR, ...ZARNEGAR, ...GATES, ...GHAZI, ...TOWN_SQUARES];
