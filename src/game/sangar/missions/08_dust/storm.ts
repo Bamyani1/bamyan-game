@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { elements } from '../../../../combat/elements';
 import type { LoopHandle, V3, Vehicle } from '../../../../core/types';
 import { onRoad } from '../../../kit';
 import { mats, mesh, once, Puffs, puffTex, rod } from '../../../life/things';
@@ -37,8 +38,10 @@ export class Storm {
       m.after(() => v.removeFromParent());
     }
     this.loops = [g.audio.loop('gust', { vol: 0 }), g.audio.loop('dust_hiss', { vol: 0 })];
+    elements(g).gust = () => this.gust * Math.min(1, this.air * 3);
     m.each((dt) => this.update(dt), true);
     m.after(() => {
+      elements(g).gust = null;
       g.sky.dense = 0;
       for (const l of this.loops) l.stop(0.5);
     });

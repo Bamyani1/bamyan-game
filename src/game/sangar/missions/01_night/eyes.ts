@@ -44,14 +44,14 @@ export class Eyes {
   /** nobody sees him in the first seconds, so that a new try starts calmly */ private wait = 4;
   constructor(
     private m: Run,
-    /** light on somebody there, 0..1 */ private light: (p: V3) => number,
+    /** light on him, 0..1 */ private light: () => number,
   ) {}
   private sees(e: Eye) {
     const P = this.m.g.player,
       p = e.at();
     if (!p) return 0;
     a.copy(p).setY(p.y + (e.up ?? 1.6));
-    return (e.sight ??= new Sight(this.m.g)).rate(EVERY, a, { yaw: e.yaw(), reach: e.far, wide: e.half, lit: this.light(P.position) });
+    return (e.sight ??= new Sight(this.m.g)).rate(EVERY, a, { yaw: e.yaw(), reach: e.far, wide: e.half, lit: this.light() });
   }
   /** Something else has found him: the light on the bridge. */
   raise() {

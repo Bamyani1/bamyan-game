@@ -14,7 +14,7 @@ export function bots() {
   const home = (t, post) => { const P = t.g.player.position, l = [...post.h.way].reverse(); if (home.post !== post) { home.post = post; home.i = 0; } const q = l[home.i]; if (!q) return false; const p = { x: q[0], y: P.y, z: q[1] }; if (flat(P, p) < 2.5) home.i++; t.walk(round(post, P, p), 'home' + home.i, true, 0.5); };
   /** Badly hurt, he goes where none of them sees him, and stays down until his breath is back; false when he is well or there is no such place. */
   const cover = (t, men) => {
-    const { g, hold, tap, walk, T } = t, P = g.player, p = P.position; cover.on = P.health < (cover.on ? 85 : 55); if (!cover.on) { cover.t = -9; return false; } if (T() - (cover.t ?? -9) > 2.5) {
+    const { g, hold, tap, walk, T } = t, P = g.player, p = P.position; cover.on = P.health < 60 && !!t.B.run()?.data.care?.count; if (!cover.on) { cover.t = -9; return false; } if (T() - (cover.t ?? -9) > 2.5) {
       cover.t = T(); cover.at = null; const eyes = men.filter((s) => s.alive).map((s) => s.eyes(p.clone())), chest = p.clone(); chest.y += 0.8; for (const r of [0, 2, 4, 6, 9, 12]) { for (let i = 0; i < (r ? 12 : 1) && !cover.at; i++) { const q = { x: p.x + Math.sin(i / 1.91) * r, z: p.z + Math.cos(i / 1.91) * r }; q.y = g.world.floorAt(q.x, q.z, p.y + 1); if (Math.abs(q.y - p.y) < 1.2 && (!r || sees(g, q, 0.8, chest)) && !eyes.some((e) => sees(g, q, 1, e))) cover.at = q; } if (cover.at) break; }
     }
     if (!cover.at) return false; g.input.mouse.right = false; if (flat(p, cover.at) > 0.8) walk(cover.at, 'cover', !P.crouching, 0.6); else { hold(); if (!P.crouching) tap('KeyC', 0.9); } return true;

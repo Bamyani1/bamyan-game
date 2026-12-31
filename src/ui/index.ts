@@ -1406,7 +1406,8 @@ export class Hud implements UiApi {
           f = Math.PI / 2 - m.facing();
         x.beginPath();
         x.moveTo(q.x, q.z);
-        x.arc(q.x, q.z, (m.sight ?? 14) * ((g.player as unknown as { crouching?: boolean }).crouching ? 0.63 : 1), f - 0.64, f + 0.64);
+        const far = typeof m.sight === 'function' ? m.sight() : (m.sight ?? 14) * ((g.player as unknown as { crouching?: boolean }).crouching ? 0.63 : 1);
+        x.arc(q.x, q.z, far, f - 0.64, f + 0.64);
         x.closePath();
         x.fillStyle = 'rgba(200,40,28,.5)';
         x.fill();

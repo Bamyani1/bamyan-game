@@ -13,8 +13,6 @@ export class Escort {
   private on = false;
   private rifle: Rifle;
   private glow: Glow;
-  private calm = 0;
-  private hp = 100;
   constructor(
     private m: Run,
     ways: { x: number; z: number; wait?: number }[][],
@@ -39,7 +37,7 @@ export class Escort {
   /** Over when none of them stands any more. */
   async fight() {
     this.on = true;
-    this.squad.gloom = 0.7;
+    this.squad.gloom = null;
     combat(this.m.g).calm(1.5);
     this.rifle.take();
     this.squad.rally(this.m.g.player.position);
@@ -47,16 +45,11 @@ export class Escort {
     await this.m.wait(1);
   }
   private update(dt: number) {
-    const g = this.m.g,
-      P = g.player;
+    const g = this.m.g;
     if (!dt) return;
     if (!this.on) combat(g).calm(2);
     this.noise.update(dt);
     this.squad.update(dt);
-    if (P.health < this.hp - 0.5) this.calm = 0;
-    else this.calm += dt;
-    if (this.calm > 3 && P.state !== 'dead' && P.health < P.maxHealth) P.heal(13 * dt);
-    this.hp = P.health;
     const l = this.glow;
     l.begin();
     this.squad.draw(l);

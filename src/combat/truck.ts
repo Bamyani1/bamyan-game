@@ -9,6 +9,7 @@ import type { Run } from '../game/run';
 import { mount } from '../game/sangar/props';
 import { THEM } from '../game/sangar/words';
 import { bodies } from './bodies';
+import { elements } from './elements';
 import { meet } from './body';
 import { GUNS } from './guns';
 import { combat, type War } from './index';
@@ -432,7 +433,8 @@ export class GunTruck implements Fighter {
   /** Whom it sees: it stays with one as long as it can, and what it sees its own men know. */
   private look() {
     const g = this.war.g,
-      w = this.war;
+      w = this.war,
+      E = elements(g);
     this.muzzle(c);
     let best: Fighter | null = null,
       s = -1e9;
@@ -440,7 +442,7 @@ export class GunTruck implements Fighter {
       if (g.time < f.safe) continue;
       f.chest(b);
       const l = a.subVectors(b, c).length();
-      if (l > SIGHT * (0.45 + 0.55 * clamp(f.lit, 0, 1)) || g.physics.raycast(c, a.divideScalar(l), l - 0.4, SOLID)) continue;
+      if (l > Math.min(E.far, SIGHT * (0.45 + 0.55 * clamp(f.lit, 0, 1)) * (1 - 0.45 * E.glare(this, f.position))) || g.physics.raycast(c, a.divideScalar(l), l - 0.4, SOLID)) continue;
       const v = -l + (f === this.sees ? 12 : 0) + (f === w.me ? 6 : 0);
       if (v > s) {
         s = v;

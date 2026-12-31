@@ -1,7 +1,8 @@
 import { combat, type Soldier } from '../../combat';
+import { elements } from '../../combat/elements';
 import { minds, type Mind as Head, type Rules, type Stop } from '../../combat/mind';
 import { carry } from '../../combat/mind/senses';
-import { soldier } from '../../combat/soldier';
+import { soldier, type Man as Trooper } from '../../combat/soldier';
 import { PACE } from '../../combat/view/link';
 import { next } from '../../core/next';
 import { G, SOLID } from '../../core/physics';
@@ -16,6 +17,7 @@ export type Mind = 'round' | 'look' | 'fight' | 'hunt';
 type V3 = ReturnType<typeof V>;
 type P2 = { x: number; z: number };
 const SIGHT = 17,
+  LAMP = 0.75,
   HUNT = 17,
   PACK = 'guards',
   /** the ground they know reaches 60 m round the player: from further off they are led nearer */ FAR = 53,
@@ -52,6 +54,7 @@ export class Man {
         { look, health: 100 },
       ) as unknown as Person);
     this.s = soldier(g, n, { side: 'them', gun: 'ak', id: this.id, grenades: 0 }, { squad: PACK, round });
+    /* the lamp on his chest shows him too */ (this.s as Trooper).lamp = LAMP;
     this.faced = p.yaw ?? 0;
     this.mark();
     g.interact.add({
@@ -78,7 +81,7 @@ export class Man {
       pos: () => n.position,
       kind: 'enemy',
       facing: this.q.hot ? undefined : () => n.yaw,
-      sight: SIGHT,
+      sight: () => this.head?.senses.range(combat(g).me, false) ?? SIGHT,
       near: this.q.reach(this),
     } as never);
   }
@@ -133,7 +136,7 @@ export class Man {
     if (!h || !q || this.mind !== 'round' || this.sus > 0.1 || this.rest < T) return false;
     const p = this.pos,
       way = this.going ? flat(p, q) : 0,
-      heard = carry(v, true),
+      heard = carry(v, true) * elements(g).hush(from, p),
       there = q.yaw ?? (way ? Math.atan2(q.x - p.x, q.z - p.z) : this.faced),
       max = h.senses.range(me, false) * (me.crouching ? 1 : 0.7);
     for (let t = 0; t <= T; t += 0.4) {
@@ -268,8 +271,7 @@ export class Man {
 }
 /** All of them together: what one knows, the others know too. */
 export class Squad {
-  /** A searchlight is on him: they see him as by day. */ lit = false;
-  /** 1 with the street lamps on, less in the dark */ gloom = 1;
+  /** The light of this place where no lamp shines, 0..1, if the mission wants another than the sky gives. */ gloom: number | null = null;
   /** Doors they come out of. */ doors: [number, number][] = [];
   men: Man[] = [];
   known = V();
@@ -287,7 +289,7 @@ export class Squad {
   ) {
     const w = combat(m.g);
     this.rule();
-    w.me.light(() => (this.lit ? 1 : this.gloom * (this.hot ? 0.75 : 1)));
+    elements(m.g).ambient = () => (this.gloom === null ? null : this.gloom * (this.hot ? 0.75 : 1));
     noise.onKnock = (r) => {
       if (!noise.cover) minds(m.g).hear(m.g.player.position, r, w.me);
     };
@@ -295,7 +297,7 @@ export class Squad {
   }
   private rule() {
     minds(this.m.g).set(
-      { sight: SIGHT, hunt: HUNT, grenades: false, hot: this.hot, quiet: (p) => (this.noise.covers(p) ? 0 : 1), ...this.rules },
+      { sight: SIGHT, hunt: HUNT, grenades: false, hot: this.hot, quiet: (p) => (this.noise.covers(p) ? 0 : 1), ...this.rules, hit: (this.rules.hit ?? 1) * (this.hot ? 0.88 : 1) },
       this.m.tries,
     );
   }
