@@ -5,7 +5,7 @@ One mind for both sides. It only uses what `Fighter`, `Soldier` and `Combat` in 
 | File | What it does |
 |---|---|
 | `ground.ts` | Map of the ground around the player, 120 m across, grown in slices of 0.9 ms a frame: where one can walk (several floors too), what hides a man up to the hip or the head, what a foe sees from where he is thought to be. Answers three questions: `way`, `places`, `cover` |
-| `senses.ts` | Eyes (cone, light, crouching, 0.3 to 2.5 s until he is sure) and ears (`carry`: crouched 2.6 or 3.2 m, upright 6 / 12 / 21; over the sights as walking). The ring on the screen uses the same `steps` |
+| `senses.ts` | Eyes (cone, light, crouching, 0.3 to 2.5 s until he is sure) and ears (`carry`: crouched 2.6 or 3.2 m, upright 6 / 12 / 21; over the sights as walking). The ring on the screen uses the same `steps`. Light on him, a low sun, dust and wind come from `../elements.ts` through `Stage.air` |
 | `squad.ts` | Up to eight men who share what they know: who goes round, who comes nearer, who goes up to somebody without a gun, who throws, when they fall back, where they search |
 | `fair.ts` | How many aim at one man, and which shots may hit him |
 | `mind.ts` | One man. Everything he does is a generator; one `yield` is one frame |
