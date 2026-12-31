@@ -87,7 +87,10 @@ export const SPANS = WAYS.slice(1).map(([s, w], i): P => [WAYS[i][0] + WAYS[i][1
 /** Middle of the hedges beside it, half as wide. */
 export const HEDGE = [5, 0.45];
 const strip = (o0: number, o1: number, at: number[]) => [...at.flatMap((s) => avenue(s, o0)), ...at.reverse().flatMap((s) => avenue(s, o1))],
-  knees = () => LINE.slice(1, -1).reduce((l, p) => [...l, l[l.length - 1] + Math.hypot(p[0] - LINE[l.length - 1][0], p[1] - LINE[l.length - 1][1])], [0]).concat(LONG),
+  knees = () =>
+    LINE.slice(1, -1)
+      .reduce((l, p) => [...l, l[l.length - 1] + Math.hypot(p[0] - LINE[l.length - 1][0], p[1] - LINE[l.length - 1][1])], [0])
+      .concat(LONG),
   hash = (a: number, b: number) => Math.abs(Math.sin(a * 127.1 + b * 311.7) * 43758.5453) % 1;
 /** Two rows on either side, crown to crown: s, o, height, pine or not. */
 const GROWN = [-13.5, -7.4, 7.4, 13.5].flatMap((o, k) =>
@@ -232,7 +235,13 @@ export const GATE_YARDS: Yard[] = [
     p: strip(-17, 17, [1, ...knees().slice(1)]),
     trees: GROWN.filter((t) => !t[3]).flatMap(([s, o, h], i) => {
       const p = avenue(s, o);
-      /* 5: MULBERRY of world/trees.ts, a broad crown without blossom; 0: poplar */ return [p[0], avenueY(s, o), p[1], i % 4 ? 5 : 0, i % 4 ? h / 5.5 : h / 11];
+      /* 5: MULBERRY of world/trees.ts, a broad crown without blossom; 0: poplar */ return [
+        p[0],
+        avenueY(s, o),
+        p[1],
+        i % 4 ? 5 : 0,
+        i % 4 ? h / 5.5 : h / 11,
+      ];
     }),
   },
   {
