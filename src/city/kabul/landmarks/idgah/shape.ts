@@ -347,8 +347,8 @@ function half(m: Mesh, s: number) {
   for (const z of at)
     for (const x of [-2.9, -8.05]) {
       if (x > NOTCH && z > FRONT) continue;
-      m.turned(x, s * z, m.lod === 2 ? [1.6, top - 0.03, 1, top + 0.36, 0, top + 0.58] : [1.68, top - 0.03, 1.56, top + 0.1, 1.2, top + 0.32, 0.7, top + 0.49, 0.22, top + 0.58, 0.1, top + 0.64], n, STONE, { tint: 0xf4f6f6 });
-      if (m.lod < 2) m.turned(x, s * z, [0.1, top + 0.62, 0.13, top + 0.73, 0.04, top + 0.84, 0.02, top + 1.1, 0, top + 1.1], seg(m, 6, 4, 3), STONE, { tint: 0xd8dcdc });
+      m.turned(x, s * z, m.lod === 2 ? [1.45, top - 0.03, 0.9, top + 0.24, 0, top + 0.38] : [1.52, top - 0.03, 1.42, top + 0.07, 1.08, top + 0.22, 0.62, top + 0.33, 0.2, top + 0.39, 0.1, top + 0.44], n, STONE, { tint: 0xf4f6f6 });
+      if (m.lod < 2) m.turned(x, s * z, [0.1, top + 0.42, 0.12, top + 0.5, 0.04, top + 0.6, 0.02, top + 0.85, 0, top + 0.85], seg(m, 6, 4, 3), STONE, { tint: 0xd8dcdc });
     }
   const back = new Wall(m, BACK, z0, BACK, z1);
   back.rect(0, back.len, -1.8, EAVE - 0.25, 0, PLASTER, PALE);
