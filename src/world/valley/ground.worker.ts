@@ -269,7 +269,21 @@ async function load(i: number, k: number) {
     if (X >= 0 && Z >= 0 && X < 2 * N && Z < 2 * N) d.E[((Z >> 1) * N + (X >> 1)) * 4 + 3] &= ~(1 << ((X & 1) + 2 * (Z & 1)));
   };
   hidden(laid, (x, z) => hide(x + HALF, z + HALF));
-  const flat = roadStrips(laid, own);
+  const wide = walk.length ? topsOf(layWalk(walk.filter((g) => g.kind === TAR).map((g) => ({ ...g, kind: SLAB })), () => 0, 0)) : null,
+    onRoad = (x: number, z: number, not: Way) => {
+      for (const r of main)
+        if (r.lanes && r !== not)
+          for (let e = 0; e + 5 < r.p.length; e += 3) {
+            const dx = r.p[e + 3] - r.p[e],
+              dz = r.p[e + 5] - r.p[e + 2],
+              u = x - r.p[e],
+              v = z - r.p[e + 2],
+              t = Math.max(0, Math.min(1, (u * dx + v * dz) / (dx * dx + dz * dz || 1)));
+            if (Math.hypot(u - dx * t, v - dz * t) < r.w / 2) return true;
+          }
+      return false;
+    };
+  const flat = roadStrips(laid, own, wide ? (x, z, not) => topAt(wide, x, z) !== null || onRoad(x, z, not) : undefined);
   corners(walk.filter((g) => g.kind === TAR), w, flat);
   for (const [key, s] of flat) if (s.ix.length) strips.push(pack(s, key.endsWith('1') ? 'asphalt' : 'dirt'));
   for (const q of joined) {

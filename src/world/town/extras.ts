@@ -672,8 +672,8 @@ const ASPHALT: RGB = [150, 147, 142],
   FILM: RGB = [212, 200, 180];
 /** The earth heaped up at the ends of a bridge that carries a dirt road. */
 const HEAPED: RGB = [255, 236, 204];
-/** Colour of a bridge deck x metres from its middle and z along it: wheel paths, earth gathered along the kerbs and, towards the end of a ramp (end 0 to 1), more and more of it. */
-function worn(m: MB, x: number, z: number, hw: number, end: number) {
+/** Colour of a bridge deck x metres from its middle and z along it: wheel paths, earth gathered along the kerbs and, towards the end of a ramp (end 0 to 1), more and more of it. film: how much earth there is. */
+function worn(m: MB, x: number, z: number, hw: number, end: number, film = 1) {
   const S = (a: number, b: number, v: number) => {
       const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
       return t * t * (3 - 2 * t);
@@ -682,7 +682,7 @@ function worn(m: MB, x: number, z: number, hw: number, end: number) {
     n = noise3(x * 0.7 + 40, z * 0.23, 3.3),
     f = noise3(x * 1.9, z * 0.9 + 60, 8.1),
     track = Math.exp(-(((a - 1) / 0.45) ** 2)) + (hw > 3 ? Math.exp(-(((a - 2.7) / 0.45) ** 2)) : 0);
-  const k = Math.min(0.95, S(0.6, 1, a / hw + (n - 0.5) * 0.5) * 0.8 + (0.12 + 0.3 * n + 0.15 * f) * (1 - 0.6 * track) + end * 0.75),
+  const k = film * Math.min(0.95, S(0.6, 1, a / hw + (n - 0.5) * 0.5) * 0.8 + (0.12 + 0.3 * n + 0.15 * f) * (1 - 0.6 * track) + end * 0.75),
     t = 0.84 + 0.24 * f - 0.14 * track;
   const c = (i: 0 | 1 | 2) => ASPHALT[i] * t * (1 - k) + FILM[i] * (0.88 + 0.2 * n) * k;
   m.mat(L.CONCRETE, [c(0), c(1), c(2)]);
@@ -704,7 +704,7 @@ function bridge(m: MB, o: Misc, T: Town, lod: number) {
       for (let i = 0; i <= nx; i++) {
         const x = -hw + (2 * hw * i) / nx,
           z = -h + (l * j) / nz;
-        worn(m, x, z, hw, o.dirt ? 0.8 : 0);
+        worn(m, x, z, hw, o.dirt ? 0.8 : 0, o.swept ? 0.2 : 1);
         /* cars carry the sand of a dirt road onto it */ const q = pt(m.f, x, 0, z);
         m.v(x, 0, z, 0, 1, 0, q[0] * k, q[2] * k);
       }
@@ -757,7 +757,7 @@ function bridge(m: MB, o: Misc, T: Town, lod: number) {
         nl = Math.hypot(g, 1),
         X = R.p[q] - o.x,
         Z = R.p[q + 1] - o.z;
-      if (!o.dirt) worn(m, X * Math.cos(o.yaw) - Z * Math.sin(o.yaw), X * Math.sin(o.yaw) + Z * Math.cos(o.yaw), s - 0.35, Math.min(1, row / R.nv) ** 1.5);
+      if (!o.dirt) worn(m, X * Math.cos(o.yaw) - Z * Math.sin(o.yaw), X * Math.sin(o.yaw) + Z * Math.cos(o.yaw), s - 0.35, o.swept ? 0 : Math.min(1, row / R.nv) ** 1.5, o.swept ? 0.2 : 1);
       m.v(R.p[q], R.p[q + 2] + up, R.p[q + 1], (-g * dx) / nl, 1 / nl, (-g * dz) / nl, R.p[q] * k, R.p[q + 1] * k);
     }
     for (let c = 0; c <= R.nv; c++)
