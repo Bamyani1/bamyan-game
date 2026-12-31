@@ -6,6 +6,7 @@ import { Vector3, type Material } from 'three';
 import type { Game, MissionInfo, MissionsApi, System, Vehicle } from '../core/types';
 import { Free, type Save } from './free';
 import { blank, mendSave } from './save';
+import { carried, tend } from './sangar/pieces/mend';
 import { wayBack } from '../core/lost';
 import { arrived, here, travel, type CityId, type Mode, type Spot as CitySpot, type Trip } from '../city';
 import { Journey } from './journey';
@@ -395,7 +396,7 @@ class Missions implements MissionsApi {
   /** What a new try from the last checkpoint needs. A wreck too goes on near the place where it happened. */
   private kept(r: Run) {
     const gone = r.data.gone as number | undefined;
-    return { from: gone ? Math.max(1, gone) : r.data.from, seen: r.check > 0 ? r.data.seen : undefined, keep: r.check > 0 ? r.data.keep : undefined };
+    return { from: gone ? Math.max(1, gone) : r.data.from, seen: r.check > 0 ? r.data.seen : undefined, keep: r.check > 0 ? r.data.keep : undefined, cloth: carried(this.g)?.kept };
   }
   /** Out of the game, back to the title, without loading everything again. The save stays as it is. */
   async quit() {
@@ -475,7 +476,10 @@ class Missions implements MissionsApi {
     r.step = from;
     r.tries = again && this.lost.id === m.id && this.lost.step === from ? this.lost.n : 0;
     if (!from && !again) unlearn(m.id);
-    r.saved = (q) => this.keepAt(q);
+    r.saved = (q) => {
+      this.keepAt(q);
+      carried(g)?.pause();
+    };
     Object.assign(r.data, keep);
     this.sounds(m);
     if (m.tale) {
@@ -498,6 +502,7 @@ class Missions implements MissionsApi {
     g.npcs.setAmbient(m.ambient);
     g.vehicles.clearHeat();
     g.vehicles.heatEnabled = m.heat;
+    if (m.tale) tend(r);
     this.busy = false;
     try {
       await r.play(from, async () => {
