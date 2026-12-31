@@ -1,5 +1,5 @@
 /** The terraces of Babur's Gardens: stone walls with slab tops, the beds and slab paths on their edge, stairs, the marble water channel with its pools, the reservoir. */
-import { plane, stair, type Mesh, type P, type Skin } from '../../../brick/mesh';
+import { mix, plane, stair, type Mesh, type P, type Skin } from '../../../brick/mesh';
 import { band, block, floor, type Height } from './kit';
 import { DECK, level, lower, MARBLE, northAt, PATHS, PAVED, POOL, slabs, southAt, TERRACES, upper } from './plan';
 /** what the mesh lies above the ground, so that the two never fight */
@@ -139,8 +139,8 @@ export function lowerPart(m: Mesh, from: number, to: number) {
 export function upperPart(m: Mesh) {
   const at = (s: number, v0: number, v1: number, stairs: [number, number][], more: Cut[] = []) =>
     terrace(m, s, (_, v) => upper(s - 0.01, v), (_, v) => upper(s + 0.01, v), cutsAt(v0, v1, stairs, more), s === 319);
-  at(270, -52, 70.4, [[11.4, 1]], [{ v0: 49, v1: 52.2, kind: 'slab' }]);
-  at(288, -52, 70, [[11.4, 1]]);
+  at(270, -52, 70.4, [[11.4, 1], [50.6, 1.5]]);
+  at(288, -52, 76.8, [[11.4, 1], [72.35, 1.3]]);
   at(319, -20.4, 48, [[11.4, 1.5]], [{ v0: -3.3, v1: -1, kind: 'slab' }]);
   at(345, -56.4, 52.6, [[11.4, 1]]);
   at(358, -57.2, 52.6, [[11.4, 1]]);
@@ -161,7 +161,33 @@ export function upperPart(m: Mesh) {
   /* what the ground dips between the rim and the walls round it */ floor(m, 288 + DECK, s0 - r, -51, v1 + r, (s, v) => upper(s, v) + 0.03, 'earth');
   floor(m, 288 + DECK - 0.2, 326.6, v1 + r, -18.6, (s, v) => (s > 318.9 ? 43.24 : level(s, -18) + 0.04), 'earth');
 }
-/** Every path, square and court. */
+/** Where the ground bends or steps: s, then v. */
+const BENDS = [
+  [-99, -36, -28, 264, 270, 288, 303, 319, 325, 999],
+  [-999, 45.6, 999],
+];
+/** The part of a convex outline between two lines across one axis. */
+const between = (p: P[], k: 0 | 1, lo: number, hi: number) =>
+  [[lo, 1], [hi, -1]].reduce<P[]>(
+    (q, [at, d]) =>
+      q.flatMap((a, i) => {
+        const b = q[(i + 1) % q.length],
+          [x, y] = [(a[k] - at) * d, (b[k] - at) * d],
+          t = x / (x - y),
+          cut: P[] = x * y < 0 ? [[mix(a[0], b[0], t), mix(a[1], b[1], t)]] : [];
+        return x >= 0 ? [a, ...cut] : cut;
+      }),
+    p,
+  );
+/** Every path, square and court, cut where the ground bends so that no grass comes through. */
 export function paving(m: Mesh) {
-  for (const [l, skin] of [[PAVED, 'flag'], [MARBLE, 'marble']] as const) for (const p of l) m.flat(p as P[], (s, v) => level(s, v) + 0.055, skin);
+  const [S, V] = BENDS,
+    into = (x: number, l: number[], i: number) => Math.min(l[i + 1] - 0.01, Math.max(l[i] + 0.01, x));
+  for (const [l, skin] of [[PAVED, 'flag'], [MARBLE, 'marble']] as const)
+    for (const p of l)
+      for (let i = 0; i + 1 < S.length; i++)
+        for (let j = 0; j + 1 < V.length; j++) {
+          const q = between(between(p as P[], 0, S[i], S[i + 1]), 1, V[j], V[j + 1]);
+          if (q.length > 2) m.flat(q, (s, v) => level(into(s, S, i), into(v, V, j)) + 0.055, skin);
+        }
 }

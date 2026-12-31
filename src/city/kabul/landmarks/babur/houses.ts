@@ -334,6 +334,8 @@ export function inn(m: Mesh) {
     m.sheet(T, 0, L, y - 0.4, lid, { skin: 'brick', foot: y, holes: [...holes, ...blind] });
     band(m, T, 0, L, lid - 0.12, lid + 0.05, 0.1, 'coping');
   }
+  /* its two ends, and what lies open between it and the south wing */ for (const E of [plane([-35.1, 10.9], [-33.9, 10.9]), plane([-33.5, -22], [-34.7, -22])]) m.sheet(E, 0, E.len, y - 0.4, lid + 0.05, { skin: 'brick', foot: y });
+  block(m, -35.5, -35.05, 10.2, 10.9, y - 0.4, lid + 0.05, 'brick', 'coping');
   m.flat([[-33.9, 10.9], [-33.5, -22], [-34.7, -22], [-35.1, 10.9]], lid + 0.05, 'pave');
 }
 /** The swimming court: a low house with a shed roof, a pool with a pale rim. */

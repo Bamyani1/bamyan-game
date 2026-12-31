@@ -238,7 +238,7 @@ export const PAVED: Q[][] = [
   quad(-63.5, -47.1, 134, 142),
 ];
 export const MARBLE: Q[][] = [
-  /* marble floors round the mosque and below the tomb */ quad(303.4, 319, -9.6, -8.3),
+  /* marble floors round the mosque and below the tomb */ quad(303.4, 318.6, -9.6, -8.3),
   quad(312.1, 317.4, -8.3, 9.4),
   quad(303.4, 312.1, 4, 9.4),
   quad(325, 333, 11.4, 40),
@@ -253,7 +253,8 @@ export const YARDS: Yard[] = [
     lay: [
       ...bare(
         ...TERRACES.map(([s]) => quad(s - 0.3, s + DECK, northAt(s), southAt(s))),
-        ...[270, 288].map((s) => quad(s - 0.3, s + DECK, -52, 71)),
+        quad(269.7, 270 + DECK, -52, 71),
+        quad(287.7, 288 + DECK, -52, 76.8),
         quad(318.7, 319 + DECK, -20.4, 48),
         quad(323.7, 324 + DECK, -51, -20.4),
         ...[345, 358].map((s) => quad(s - 0.3, s + DECK, -57, 52)),
