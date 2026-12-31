@@ -142,6 +142,7 @@ export function sideOf(from: V3, yaw: number, to: V3): -1 | 0 | 1 {
   return a > SIDE ? -1 : a < -SIDE ? 1 : 0;
 }
 class Voices {
+  private fetched = false;
   private lastT = -99;
   private spoke = new Map<string, number>();
   /** which words were called in this fight, and when */ private used = new Map<string, number>();
@@ -151,7 +152,6 @@ class Voices {
   private seen = false;
   private due: { t: number; by: Soldier; cry: string; text: string }[] = [];
   constructor(private g: Game) {
-    void g.audio.voices?.add('calls', { base: g.assets.base + 'audio/voice/s01/', lines: SPOKEN.map(([t, file, way]) => ['*', t, file, way]), from: () => null, lazy: true });
     g.on('combat:mood', ({ mood, seen }) => {
       this.seen = seen;
       if (mood === 'calm') this.used.clear();
@@ -249,8 +249,21 @@ class Voices {
     g.emit('combat:call', { by, cry, text, hot: HOT.includes(cry), sound });
     return true;
   }
+  /** The spoken calls: the fight is there before the sound is. */
+  private fetch() {
+    const g = this.g;
+    if (this.fetched || !g.audio?.voices) return;
+    this.fetched = true;
+    void g.audio.voices.add('calls', {
+      base: g.assets.base + 'audio/voice/s01/',
+      lines: SPOKEN.map(([t, file, way]) => ['*', t, file, way]),
+      from: () => null,
+      lazy: true,
+    });
+  }
   /** The second man of a talk. */
   private answer() {
+    this.fetch();
     const t = this.g.time;
     if (!this.due.length) return;
     this.due = this.due.filter((d) => {
