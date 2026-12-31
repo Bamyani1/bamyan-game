@@ -5,6 +5,7 @@ import { Brain } from './ai';
 import { Car, type Ctx } from './car';
 import { ParkedRows } from './parked';
 import { SPECS, clamp } from './specs';
+import { curve, life, mixed } from '../city/life';
 const MIX: [VehicleKind, number][] = [
   ['corolla', 0.3],
   ['taxi', 0.22],
@@ -23,11 +24,7 @@ const MIX: [VehicleKind, number][] = [
   ['taxi', 0.06],
   ['zarang', 0.03],
 ];
-const pick = (M = MIX) => {
-  let t = Math.random() * M.reduce((s, m) => s + m[1], 0);
-  for (const [k, w] of M) if ((t -= w) <= 0) return k;
-  return 'corolla' as VehicleKind;
-};
+const pick = (M = MIX) => mixed(M, Math.random());
 /** Share of the full traffic through the day: the bazaar is thick about ten, the night is nearly empty. */
 const DAY: [number, number][] = [
   [0, 0.12],
@@ -44,13 +41,7 @@ const DAY: [number, number][] = [
   [24, 0.12],
 ];
 export const busy = (h: number) => {
-  for (let i = 1; i < DAY.length; i++)
-    if (h <= DAY[i][0]) {
-      const [a, x] = DAY[i - 1],
-        [b, y] = DAY[i];
-      return x + ((y - x) * (h - a)) / (b - a);
-    }
-  return DAY[0][1];
+  return life ? life.cars(h) : curve(DAY, h);
 };
 const v = new THREE.Vector3(),
   f = new THREE.Frustum(),
@@ -257,7 +248,7 @@ export class Traffic {
       let n = x.list.filter((c) => c.traffic).length;
       const bulk = !this.started || n < want * 0.4;
       for (let i = 0; i < (bulk ? want : 1) && n < want; i++) {
-        const k = pick(Math.random() < open ? COUNTRY : MIX),
+        const k = pick(life?.mix(p.x, p.z, g.sky.time) ?? (Math.random() < open ? COUNTRY : MIX)),
           c = this.spawnRoad(
             k === 'truck' && this.missionSpot(p.x, p.z, 430) ? 'corolla' : k,
             this.started ? 85 + open * 65 : 30,

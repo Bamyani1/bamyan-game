@@ -83,7 +83,7 @@ export class Village {
       w = g.world,
       M = this.maskTex;
     this.port = c.port1;
-    this.evening = new Evening(g);
+    this.evening = w.evening = new Evening(g);
     M.minFilter = M.magFilter = THREE.NearestFilter;
     M.needsUpdate = true;
     this.root.name = 'villages';

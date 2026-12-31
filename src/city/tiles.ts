@@ -1,7 +1,7 @@
 /** A city of tiles alone: no hand-made square. */
 import type { City, Place, Street } from './types';
 /** The parts of main.ts that run there; the others stand on Bamyan's town. */
-export const MODULES = ['ground', 'valley', 'nature', 'town', 'player', 'vehicles', 'audio', 'ui', 'missions'];
+export const MODULES = ['ground', 'valley', 'nature', 'town', 'animals', 'player', 'npcs', 'vehicles', 'audio', 'ui', 'missions'];
 type Frame = City['frame'];
 const xz = (f: Frame, lat: number, lon: number): [number, number] => [
   (lon - f.lon) * 111320 * Math.cos((f.lat * Math.PI) / 180) - 2048 + 1024 * f.i,
