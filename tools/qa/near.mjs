@@ -6,7 +6,7 @@ const [, , id, some] = process.argv, dir = process.argv[process.argv.indexOf('--
 const b = await launch(), p = await b.newPage({ viewport: pics ? { width: 1600, height: 900 } : { width: 800, height: 500 } }), errs = [], bad = [];
 await p.routeWebSocket(/.*/, () => {}); p.on('console', (m) => m.type() === 'error' && !/404/.test(m.text()) && errs.push(`${m.text().slice(0, 300)} ${m.location().url}`)); p.on('pageerror', (e) => errs.push(String(e.stack).slice(0, 300)));
 await p.goto(`${process.env.URL_BASE ?? 'http://localhost:5199'}/?qa&mission=${id}&step=0`, { timeout: 60000 }); await p.waitForFunction('window.__ready', null, { timeout: 300000 });
-const steps = await p.evaluate(async (id) => (await import('/src/game/sangar/index.ts')).SANGAR.find((m) => m.id === id).steps.map((s, i) => [i, s.id]), id);
+const steps = await p.evaluate(async (id) => (await import('/src/game/sangar/index.ts')).SANGAR.find((m) => m.id === id).steps.map((s, i) => [i, s.id, !i || !!s.back]).filter((s) => s[2]), id); // only checkpoints: play never begins anywhere else
 /** In the page. `secs`: how long he plays before each loss; `left`: shares of the whole that are still to do, by hand. */
 const lose = async ([id, i, tries]) => {
   const g = __game, M = g.missions, F = document.querySelector('.b-fade'), B = document.querySelector('.b-banner'), frame = () => (window.__pass ? __pass(50) : new Promise((r) => requestAnimationFrame(r))), out = [];
