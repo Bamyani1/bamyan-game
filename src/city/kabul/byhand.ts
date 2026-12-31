@@ -2,4 +2,6 @@
 import type { ByHand } from '../../world/valley/byhand';
 import { ARG } from './landmarks/arg/plan';
 import { ASMAI } from './landmarks/asmai/plan';
-export const BYHAND: ByHand[] = [...ARG, ...ASMAI];
+/** with its stone yard towards the river; the place is in landmarks/shamshira */
+const SHAMSHIRA: ByHand = { id: 'shamshira', p: [3638.6, 891.8, 3661.5, 881.6, 3663.4, 886, 3671.5, 882.4, 3678.2, 897.6, 3647.3, 911.3] };
+export const BYHAND: ByHand[] = [...ARG, SHAMSHIRA, ...ASMAI];

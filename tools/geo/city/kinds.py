@@ -1,8 +1,9 @@
 # Which of the fifteen kinds of house (T01 to T15) an outline is, and how high: by district, size, distance to a wide road and the tags of the open map.
 # The rules and their numbers are the judgement of sangar/kabul/classify.py, not a measurement. cities/<name>_zones.json holds the districts, cities/<name>_heights.csv the houses that somebody looked up, if need be with their kind; a city without districts follows tall() in houses.py.
-import csv, json, zlib
+import csv, json, math, zlib
 from pathlib import Path
 import numpy as np, shapely
+from scipy.spatial import cKDTree
 from shapely import STRtree
 from shapely.geometry import LineString
 from frame import Frame
@@ -40,6 +41,27 @@ def kind(zone: str, area: float, long: float, road: bool, tag: dict, key: str, o
     if road and zone != "DIPLO" and dice(key, "f") < .85: return "T11"
     return out_of(first("rest", REST), zone, area, u)
 
+def seen(name: str, tag: list[dict]) -> None:
+    """what roofs.py read from the open pictures: roof (its colour, five bits each of red, green and blue) and m (metres, where the shadow shows them)"""
+    if not (f := HERE / f"{name}_roofs.npz").exists(): return
+    d = np.load(f); at = {int(i): n for n, i in enumerate(d["id"])}; rgb = d["rgb"].astype(int); dm = d["dm"]
+    for t in tag:
+        if (n := at.get(round(t["s"] * 2**32))) is None: continue
+        r, v, b = np.clip(rgb[n] + 4 >> 3, 0, 31); t["m"] = float(dm[n]) / 10
+        if rgb[n].any(): t["roof"] = int(r << 10 | v << 5 | b)
+
+def fits(k: str, n: int, zone: str, area: float, long: float, road: bool, u: float) -> str:
+    """the kind of a house whose floors were seen or follow its neighbours: the rule may have guessed a business block where a low house stands"""
+    if k in ("T12", "T13", "T15"): return k
+    if n >= 6: return "T08" if road and zone in ("NAW", "BAZAAR") and u < .6 else "T07"
+    if k == "T06": return k if n >= 3 and long >= 30 else "T14" if n < 3 and area > 350 else "T10" if road else "T03" if n > 2 else "T02"
+    if k == "T14": return k if n < 3 or area > 600 else "T10" if road else "T03"
+    if k in ("T07", "T09"): k = "T10" if road else "T03"
+    if k in ("T08", "T10") and n < 3: return "T11" if road or zone == "BAZAAR" else "T02"
+    if k == "T11" and n > 2: return "T10"
+    if k in ("T01", "T04") and n > 2 or k == "T05" and n > 3: k = "T02"
+    return "T03" if k == "T02" and n > 3 else "T02" if k == "T03" and n < 3 else k
+
 def kinds(g: Frame, name: str, P: list, tag: list[dict], roads: list[dict]) -> None:
     """writes into the tags: road (it faces a wide road), and for a city with districts t (kind), n (floors), h (height) and dome (mud rooms under domes)
     "houses" in cities/<name>.json: road and rest as above, floors by district and kind, domes: share of the mud houses by district, "" for all others, sites: the same for circles"""
@@ -54,10 +76,16 @@ def kinds(g: Frame, name: str, P: list, tag: list[dict], roads: list[dict]) -> N
     if (h := HERE / f"{name}_heights.csv").exists():
         with h.open(newline="") as o: known = {r["osm_id"].replace("way/", "w").replace("relation/", "r"): (int(r["floors"]), float(r["height_m"]), r.get("kind")) for r in csv.DictReader(o)}
     own = json.loads((HERE / f"{name}.json").read_text()).get("houses", {}); share = own.get("domes", {}); sites = [(*g.xz(np.array([[c["at"][1], c["at"][0]]]))[0], c["r"], c["share"]) for c in own.get("sites", [])]; met = set()
-    for q, i, z, road in zip(Q, live, zone, at):
-        t = tag[i]; key = t["id"]; r = shapely.minimum_rotated_rectangle(q).exterior.coords; long = max(shapely.Point(r[e]).distance(shapely.Point(r[e + 1])) for e in (0, 1)); k = known.get(key, (0, 0, None))[2] or kind(z, q.area, long, bool(road), t, key, own); floors, each = FLOORS[k]; floors = own.get("floors", {}).get(z, {}).get(k, floors)
-        n = t["n"] or (1 if k == "T01" and q.area < 40 or k == "T02" and q.area < 70 else pick(floors, dice(key, "n"))); t.update(t=k, zone=z)
+    seen(name, tag); mid = shapely.get_coordinates(shapely.centroid(Q)); size = shapely.area(Q); shape = shapely.minimum_rotated_rectangle(Q); long = np.array([max(math.dist(c[e], c[e + 1]) for e in (0, 1)) for c in (shapely.get_coordinates(r) for r in shape)])
+    most = np.where(size < 60, 2, np.where(size < 130, 3, 30)); K = [known.get(tag[i]["id"], (0, 0, None))[2] or kind(z, a, l, bool(r), tag[i], tag[i]["id"], own) for i, z, a, l, r in zip(live, zone, size, long, at)]; block = np.array([k == "T06" for k in K]); each = np.array([2.8 if k == "T06" else FLOORS[k][1] for k in K]); m = np.array([tag[i].get("m", 0.) for i in live])
+    n_ = np.where(m > 0, np.clip(np.rint((m - np.where(block, 0, .9)) / each), 1, np.where(zone == "HILL", np.minimum(most, 3), most)), 0).astype(int); sure = np.flatnonzero(m); like = np.c_[mid, 60 * np.log(size), 60 * at]; near = cKDTree(like[sure]).query(like, k=9)[1] if len(sure) > 9 else None      # like the houses near by and of like size
+    for j, (q, i, z, road, k) in enumerate(zip(Q, live, zone, at, K)):
+        t = tag[i]; key = t["id"]; fixed = key in known or bool(t["n"] or t["h"]) and not (t.get("guess") and n_[j]); floors, each_ = FLOORS[k]; floors = own.get("floors", {}).get(z, {}).get(k, floors)
+        n = t["n"] or (1 if k == "T01" and q.area < 40 or k == "T02" and q.area < 70 else pick(floors, dice(key, "n")))
+        if near is not None and not fixed and (n_[j] or k not in ("T01", "T04", "T05", "T13", "T15")): n = int(n_[j] or min(n_[sure[near[j][int(dice(key, "near") * 9)]]], most[j], 5)); k = fits(k, n, z, q.area, long[j], bool(road), dice(key)); each_ = FLOORS[k][1]
+        if t.get("guess") and not fixed: t["h"] = None
+        t.update(t=k, zone=z, n=n)
         if key in known: met.add(key); n, t["h"], _ = known[key]; t["n"] = n
-        t["h"] = t["h"] or n * each
+        t["h"] = t["h"] or (float(np.clip(m[j] - .6, n * each_ * .92, n * each_ * 1.1)) if n_[j] and not fixed else n * each_)
         if share and k in ("T01", "T05") and key not in known and n < 3 and q.area >= 12: c = q.centroid; t["dome"] = dice(key, "dome") < next((v for x, y, r, v in sites if (c.x - x) ** 2 + (c.y - y) ** 2 < r * r), share.get(z, share.get("", 0)))
-    say("districts", {z: int((zone == z).sum()) for z in sorted(set(zone))}, "at a wide road", int(at.sum()), "heights looked up", len(met), "of", len(known), "domed", sum(bool(t.get("dome")) for t in tag))
+    say("districts", {z: int((zone == z).sum()) for z in sorted(set(zone))}, "at a wide road", int(at.sum()), "heights seen", int((n_ > 0).sum()), "heights looked up", len(met), "of", len(known), "domed", sum(bool(t.get("dome")) for t in tag))

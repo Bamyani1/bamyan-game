@@ -111,6 +111,14 @@ function seam(b: AudioBuffer): [number, number] {
 }
 /** Loops of noise and murmur that never come round: every few seconds another part of the recording takes over. Engines, music and machines keep their own beat. */
 const DRIFT = new Set([
+  'k_traffic',
+  'k_city',
+  'k_night',
+  'k_bazaar',
+  'k_lane',
+  'k_kids',
+  'k_loft',
+  'k_cage',
   'crowd',
   'crowd_kids',
   'wind',
