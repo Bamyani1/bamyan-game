@@ -18,18 +18,18 @@ const slim = (h: number, bands: Paint[], more: Partial<Look> = {}): Look => ({ h
 /** By the last four figures of the node on the open map. */
 const LOOKS: Record<string, Look> = {
   /* the television's own mast, the widest and highest: yellow and white legs, rust red inside */
-  '0400': { h: 62, foot: 5, top: 1.7, straight: 0.8, leg: 0.12, turn: 0.07, bands: ['orange', 'white', 'orange', 'white', 'red', 'white', 'red'], brace: 'white', dishes: [[0.23, 0.12, 0.95], [0.3, 0.9, 0.95], [0.44, 0.62, 1.2], [0.42, 0.2, 0.7], [0.56, 0.75, 0.6]], panels: [4, 0.85], whips: 6, blink: 3.2 },
-  '5045': { h: 41, foot: 4.4, top: 1.5, straight: 0.62, leg: 0.09, turn: 0.1, bands: ['red', 'white', 'red', 'white', 'red'], whips: 4, blink: 2.7 },
-  '0402': { h: 33, foot: 2.9, top: 1.3, straight: 0.7, turn: 0.02, bands: ['white', 'red', 'white', 'red'], dishes: [[0.18, 0.1, 0.6], [0.3, 0.4, 0.75], [0.36, 0.85, 0.6]], whips: 14 },
+  '0400': { h: 62, foot: 5, top: 1.7, straight: 0.8, leg: 0.12, turn: 0.07, bands: ['orange', 'white', 'orange', 'white', 'red', 'white', 'red'], brace: 'white', dishes: [[0.23, 0.12, 0.95], [0.3, 0.9, 0.95], [0.44, 0.62, 1.2], [0.42, 0.2, 0.8], [0.56, 0.75, 0.7], [0.51, 0.15, 1.1], [0.36, 0.42, 0.9], [0.62, 0.45, 0.6], [0.68, 0.2, 0.75]], panels: [4, 0.85], whips: 6, blink: 3.2 },
+  '5045': { h: 41, foot: 4.4, top: 1.5, straight: 0.62, leg: 0.09, turn: 0.1, bands: ['red', 'white', 'red', 'white', 'red'], dishes: [[0.34, 0.2, 1], [0.42, 0.45, 0.8], [0.5, 0.15, 0.95], [0.58, 0.8, 0.6]], whips: 4, blink: 2.7 },
+  '0402': { h: 33, foot: 2.9, top: 1.3, straight: 0.7, turn: 0.02, bands: ['white', 'red', 'white', 'red'], dishes: [[0.18, 0.1, 0.6], [0.3, 0.4, 0.85], [0.36, 0.85, 0.6], [0.5, 0.35, 0.75], [0.62, 0.1, 0.6]], whips: 14 },
   '0401': { h: 34, foot: 2.6, top: 1, straight: 0.6, leg: 0.06, bands: Z, stage: 0.8, panels: [3, 0.7], dishes: [[0.3, 0.45, 0.6]], blink: 3.7 },
   '3181': { h: 31, foot: 1.6, top: 1, leg: 0.05, turn: 0.2, bands: ['white', 'red', 'white', 'red'], whips: 7 },
   '3183': { h: 21, foot: 1.7, top: 1.1, leg: 0.05, bands: Z, dishes: [[0.55, 0.15, 0.6]], whips: 9 },
   '3182': slim(30, ['red', 'white', 'red', 'white', 'red']),
   '2432': { h: 26, foot: 2.2, top: 0.9, straight: 0.7, leg: 0.055, bands: Z, dishes: [[0.72, 0.95, 0.6], [0.8, 0.3, 0.45]], panels: [1, 0.9] },
-  '0404': { h: 40, foot: 3, top: 1.1, straight: 0.8, leg: 0.075, turn: 0.05, bands: RW, panels: [2, 0.85], dishes: [[0.46, 0.8, 0.45], [0.4, 0.78, 0.4], [0.62, 0.1, 0.6]], whips: 9, blink: 3 },
+  '0404': { h: 40, foot: 3, top: 1.1, straight: 0.8, leg: 0.075, turn: 0.05, bands: RW, panels: [2, 0.85], dishes: [[0.46, 0.8, 0.6], [0.4, 0.78, 0.5], [0.62, 0.1, 0.8], [0.34, 0.3, 0.9], [0.54, 0.45, 0.6]], whips: 9, blink: 3 },
   '5232': { h: 27, foot: 1.5, top: 1, leg: 0.05, bands: ['red', 'white', 'red', 'white', 'red'], whips: 8 },
   '2628': { h: 24, foot: 1.6, top: 0.9, leg: 0.05, bands: Z, stage: 0.6, whips: 7 },
-  /* the digital transmitter */ '8838': { h: 45, foot: 3.8, top: 1.3, straight: 0.7, leg: 0.085, turn: 0.12, bands: ['red', 'white', 'red', 'white', 'red', 'white', 'red'], panels: [4, 0.9], dishes: [[0.3, 0.55, 0.9], [0.38, 0.5, 0.6]], blink: 3.4 },
+  /* the digital transmitter */ '8838': { h: 45, foot: 3.8, top: 1.3, straight: 0.7, leg: 0.085, turn: 0.12, bands: ['red', 'white', 'red', 'white', 'red', 'white', 'red'], panels: [4, 0.9], dishes: [[0.3, 0.55, 0.9], [0.38, 0.5, 0.6], [0.46, 0.3, 0.9], [0.54, 0.6, 0.75]], blink: 3.4 },
   '2434': { h: 29, foot: 2.4, top: 1, straight: 0.7, bands: ['red', 'white', 'red', 'white', 'red'], dishes: [[0.6, 0.35, 0.6], [0.7, 0.55, 0.6]], panels: [1, 0.9] },
   '2433': { h: 26, foot: 2.4, top: 1, straight: 0.7, bands: Z, dishes: [[0.7, 0.5, 0.6]], panels: [1, 0.9] },
   '3184': { h: 36, foot: 2.9, top: 1.1, straight: 0.75, bands: RW, dishes: [[0.5, 0.25, 0.7], [0.62, 0.3, 0.6], [0.7, 0.1, 0.45]], panels: [2, 0.8], whips: 4 },
@@ -79,7 +79,13 @@ export const HOUSE: P[] = [
 ];
 export const MASTS: Mast[] = Object.entries(site.masts as Record<string, number[]>).flatMap(([id, [x, z, y]]) => {
   const l = LOOKS[id.slice(-4)];
-  return l ? [{ ...l, x, z, y: id.endsWith('5801') ? ROUND.roof + 0.4 : id.endsWith('5232') ? TERRACE.y + 7.6 : y }] : [];
+  return l ? [{ ...l, dishes: l.dishes?.map(([t, g, r]): [number, number, number] => [t, g, r * 1.35]), x, z, y: id.endsWith('5801') ? ROUND.roof + 0.4 : id.endsWith('5232') ? TERRACE.y + 7.6 : y }] : [];
 });
-/** What stands in the map's own data there makes way; people may walk between the huts. */
-export const ASMAI: ByHand[] = site.zones.map((p, i) => ({ id: `asmai_${i}`, walk: true, p }));
+/** Big dishes on stands on the ground, as beside the huts on a photo of 2007: x, ground, z, radius, compass way in turns. Which ones stand where is a guess. */
+export const STANDS: [number, number, number, number, number][] = [
+  [2698.2, 307.2, 684.5, 1.5, 0.42],
+  [2696.6, 308.0, 679.8, 1.1, 0.38],
+  [2741.3, 303.9, 677.2, 1.3, 0.3],
+];
+/** What stands in the map's own data there makes way; people may walk between the huts, not over their roofs. */
+export const ASMAI: ByHand[] = [...site.zones.map((p, i) => ({ id: `asmai_${i}`, walk: true, p })), ...HUTS.map((h, i) => ({ id: `asmai hut ${i}`, p: h.p })), { id: 'asmai terrace', p: TERRACE.p.flat() }];
