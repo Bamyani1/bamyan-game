@@ -32,18 +32,17 @@ export function forms(s: string): string[] {
   }
   return o.filter((q) => q !== '\u200c');
 }
-const LINE = 68,
-  WIDE = 2048,
-  GAP = 6;
-/** letter height in the picture, and the line it stands on below the upper edge */ export const FA_EM = 44,
-  FA_BASE = 43;
+const WIDE = 2048,
+  GAP = 6,
+  /** height of the picture free for a pair of colours; the shelves of rooms/atlas.ts begin below the last pair */ ROOM = 236;
 /** Where each form stands in the strips of a pair: strip, left edge, width. */
 export const FORMS = new Map<string, [number, number, number]>();
-let row = 0;
-{
-  let x = GAP;
+/** Fills the strips with letters so high; tells how many strips they take. */
+function fill(em: number) {
+  let x = GAP,
+    row = 0;
   for (const [f, w] of Object.entries(WIDTHS as Record<string, number>)) {
-    const p = (w * FA_EM) / 1000;
+    const p = (w * em) / 1000;
     if (x + p + GAP > WIDE) {
       row++;
       x = GAP;
@@ -51,8 +50,15 @@ let row = 0;
     FORMS.set(f, [row, x, p]);
     x += p + GAP;
   }
+  return row + 1;
 }
-/** strips a pair of colours takes */ export const FA_ROWS = row + 1;
+let em = 44;
+const line = () => Math.round((em * 68) / 44);
+while (fill(em) * line() > ROOM) em--;
+/** letter height in the picture, height of a strip, and the line the letters stand on below its upper edge */ export const FA_EM = em,
+  FA_LINE = line(),
+  FA_BASE = Math.round((em * 43) / 44);
+/** strips a pair of colours takes */ export const FA_ROWS = fill(em);
 const SPACE = 0.24 * FA_EM;
 /** The form, without its marks if the picture lacks it so. */
 const find = (f: string) => FORMS.get(f) ?? FORMS.get(f.replace(/[\u064b-\u065f\u0670]/g, ''));
@@ -84,4 +90,4 @@ export function halvesFa(s: string): string[] {
   }
   return best;
 }
-export { LINE as FA_LINE, TIE };
+export { TIE };
