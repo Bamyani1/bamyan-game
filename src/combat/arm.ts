@@ -200,6 +200,13 @@ export class Held {
       .multiplyScalar(0.05 - this.relief)
       .add(this.sight);
   }
+  /** m further from the eye when he aims at the ground: his arms stay as long as they are ahead, else his hands would be in his chest. `y` is how the view points down. */
+  private stretch(y: number) {
+    if (y >= 0) return 0;
+    const m = -0.2 * y - 0.08 * Math.sqrt(1 - y * y),
+      R = this.relief;
+    return m + Math.sqrt(m * m + R * R + 0.16 * R) - R;
+  }
   /** Seconds from low to the shoulder. */ private get time() {
     return (this.gun.aim.time * (this.own ? 1 : 1.4)) / this.quick;
   }
@@ -456,12 +463,13 @@ export class Held {
       /* seen from his own eyes: beside the middle, or the sights on the line of the view */
       side.crossVectors(UP, I.dir).normalize();
       up.crossVectors(I.dir, side);
-      const f = 1 - s;
+      const f = 1 - s,
+        far = this.short ? this.stretch(I.dir.y) : 0;
       ey.p
         .copy(I.p)
         .addScaledVector(side, this.short ? -0.085 : -0.1)
         .addScaledVector(up, (this.short ? -0.135 : -0.165) - run * 0.05 - this.w * 0.05)
-        .addScaledVector(I.dir, this.short ? 0.4 : 0.2);
+        .addScaledVector(I.dir, this.short ? 0.4 + far : 0.2);
       ey.p
         .addScaledVector(side, step * 0.006 * Math.min(1.4, this.pace * 0.4) * f)
         .addScaledVector(up, -Math.abs(step) * 0.007 * Math.min(1.4, this.pace * 0.4) * f);
@@ -482,7 +490,7 @@ export class Held {
       );
       if (s > 0.001) {
         facing(I.dir, 0, qa).multiply(qb.setFromAxisAngle(a.set(1, 0, 0), this.slope));
-        b.copy(I.p).addScaledVector(I.dir, this.relief).sub(c.copy(this.sight).applyQuaternion(qa));
+        b.copy(I.p).addScaledVector(I.dir, this.relief + far).sub(c.copy(this.sight).applyQuaternion(qa));
         ey.p.lerp(b, s);
         ey.q.slerp(qa, s);
         const j = 0.0016 * Math.min(1.5, this.pace * 0.45);

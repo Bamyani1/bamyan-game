@@ -15,6 +15,7 @@ export interface Turns {
   joints: number[];
   /** from the numbers of the part to the body as it was drawn */ room: THREE.Matrix4;
   /** the bones of the upper arms */ arms: number[];
+  /** the shirt hangs down over the trousers */ long?: boolean;
 }
 const pair = (a: number, b: number) => (a < b ? a * 1024 + b : b * 1024 + a);
 
@@ -89,8 +90,8 @@ function smooth(r: Float32Array) {
   return o;
 }
 /** Gives the points of a form their middles; a form cut from a part has its bones and its room. */
-export function pivot(g: THREE.BufferGeometry, { rings, joints, room, arms }: Turns) {
-  const { position: p, skinIndex: si, skinWeight: sw } = g.attributes,
+export function pivot(g: THREE.BufferGeometry, { rings, joints, room, arms, long }: Turns) {
+  const { position: p, skinIndex: si, skinWeight: sw, aBd: kind } = g.attributes,
     o = new Int16Array(p.count * 4),
     back = room.clone().invert(),
     v = new THREE.Vector3(),
@@ -129,6 +130,8 @@ export function pivot(g: THREE.BufferGeometry, { rings, joints, room, arms }: Tu
       /* the armpit is pulled straight when the arm goes up; a full ring would stand out there like a ball */
       const under = Math.min(1, Math.max(0, (y / sum - v.applyMatrix4(room).y) / 0.09));
       o[i * 4 + 3] = Math.round((arm / sum) * under * 0.8 * 32767);
+      /* trousers under the skirt of a shirt stay as slim as they were, or the hips come through it */ if (long && kind.getW(i) > 2.5)
+        o[i * 4 + 3] = Math.round(32767 * Math.min(1, Math.max(0, (v.y - 0.48) / 0.14)));
       v.set(x / sum, y / sum, z / sum).applyMatrix4(back);
     }
     for (let c = 0; c < 3; c++) o[i * 4 + c] = Math.round((v.getComponent(c) / REACH) * 32767);
@@ -140,6 +143,10 @@ export function pivots(bones: BoneDef[], near: MeshDef[], far: MeshDef[], world:
   const rings: Rings = new Map(),
     arms = bones.flatMap((b, i) => (/_UpperArm$/.test(b.name) ? [i] : []));
   for (const m of [...near, ...far]) m.turns = { rings, joints: m.joints, room: world.get(bones[m.joints[0]].name)!.clone().multiply(m.inv[0]), arms };
+  for (const { turns, geo } of [...near, ...far]) {
+    const { position: p, aBd: kind } = geo.attributes;
+    for (let i = 0; kind && !turns!.long && i < p.count; i++) turns!.long = kind.getW(i) < 0.5 && kind.getY(i) < 0.72 && kind.getY(i) > 0.4;
+  }
   for (const m of near) count(rings, m, m.turns!.room, /_(hair|beard|opacity)/.test(([m.mat].flat()[0] as THREE.Material).name) ? 0.001 : 1);
   for (const [k, r] of rings) rings.set(k, smooth(r));
   for (const m of [...near, ...far]) {
