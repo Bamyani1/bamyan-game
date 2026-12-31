@@ -12,6 +12,7 @@ import { GOODS } from '../town/faces';
 import { lampShine, lampSpills } from '../town/lamps';
 import { through } from './through';
 import { sparse } from '../town/yards/hotel';
+import { topAt, type Tops } from './walk';
 import { TILE, edgeOf, middleOf, tileAt, tileKey, type ValleyJson } from './format';
 import { CELLS, WRAP, wrap, type CellOut, type In, type LayoutOut } from './village.types';
 const CS = 64,
@@ -242,7 +243,7 @@ export class Village {
     if (L.flues.length) this.g.world.flues.set(-2 - q, L.flues);
     if (L.fires.length) this.g.world.fires.set(-2 - q, L.fires);
     {
-      const { doors, doorSize, shops, halls, seats } = L,
+      const { doors, doorSize, shops, halls, seats, tables } = L,
         l: Partial<Lists> = {};
       if (doors.length) l.doors = doors;
       if (doorSize) l.doorSize = doorSize;
@@ -251,6 +252,7 @@ export class Village {
         l.shops = shops;
       }
       if (halls) l.halls = halls;
+      if (tables) l.tables = tables;
       if (seats) l.seats = seats;
       this.g.world.live.add(-2 - q, l);
     }
@@ -280,6 +282,14 @@ export class Village {
       });
     }
     for (const R of L.ramps) this.addRamp(t, R);
+    if (L.tops) {
+      const T = L.tops,
+        X = middleOf(L.i),
+        Z = middleOf(L.k),
+        h = TILE / 2 - 0.01;
+      this.addFloor(t, X - h, Z - h, X + h, Z + h, (x, z) => topAt(T, x - X, z - Z));
+      this.pavements(t, T, X, Z);
+    }
   }
   private addFloor(t: Tile, x0: number, z0: number, x1: number, z1: number, f: Floor) {
     for (let k = tileAt(z0); k <= tileAt(z1); k++)
@@ -289,6 +299,36 @@ export class Village {
         if (L) L.push({ t, f });
         else this.floors.set(q, [{ t, f }]);
       }
+  }
+  /** Pavements carry whoever walks and drives: one shape for each cell of 64 m. */
+  private pavements(t: Tile, { v, ix, start }: Tops, X: number, Z: number) {
+    for (let c = 0; c < 256; c++) {
+      const a = start[c << 8],
+        b = start[(c + 1) << 8];
+      if (a === b) continue;
+      this.g.physics.stream(
+        X + ((c & 15) - 7.5) * CS,
+        Z + ((c >> 4) - 7.5) * CS,
+        CS * 0.71,
+        () => {
+          const no = new Map<number, number>(),
+            p: number[] = [],
+            I = ix.slice(a, b).map((q) => {
+              let e = no.get(q);
+              if (e === undefined) {
+                no.set(q, (e = no.size));
+                p.push(v[q * 3], v[q * 3 + 1], v[q * 3 + 2]);
+              }
+              return e;
+            });
+          return RAPIER.ColliderDesc.trimesh(new Float32Array(p), I, RAPIER.TriMeshFlags.FIX_INTERNAL_EDGES)
+            .setTranslation(X, 0, Z)
+            .setFriction(0.9)
+            .setCollisionGroups(groups(G.STATIC, 0xffff));
+        },
+        t,
+      );
+    }
   }
   /** As in town/index.ts: the height is read from the grid of the ramp. */
   private addRamp(t: Tile, R: Ramp) {

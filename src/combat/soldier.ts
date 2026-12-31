@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { beside, holy } from '../city/holy';
 import type { Person } from '../actors/person';
 import type { Rig } from '../actors/rig';
 import { G, SOLID } from '../core/physics';
@@ -781,6 +782,10 @@ export class Man implements Soldier {
 /** Gives this man a gun and a mind, and puts him into the fight. Only grown men; `remove()` undoes it all. */
 export function soldier(g: Game, person: Person, spec: SoldierSpec, /** his squad and his round */ join: Join = {}): Soldier {
   if (/^(boy|girl|woman|elder)/.test(person.model)) throw new Error(`${person.model} is no soldier`);
+  /* no enemy is placed on holy ground: he stands at its edge */ if (spec.side === 'them' && holy(g, person.position)) {
+    const q = beside(g, person.position);
+    person.position.set(q.x, g.world.floorAt(q.x, q.z), q.z);
+  }
   const w = combat(g),
     m = new Man(w, person, spec);
   w.men.add(m);

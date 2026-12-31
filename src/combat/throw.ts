@@ -4,6 +4,7 @@ import type { Rig } from '../actors/rig';
 import { G, SOLID } from '../core/physics';
 import type { V3 } from '../core/types';
 import { Glow, TONES } from '../game/sangar/glow';
+import { holy } from '../city/holy';
 import type { War } from './index';
 /** How a hand grenade is thrown, by soldiers and by Jan Mohsen. */
 const V = () => new THREE.Vector3(),
@@ -126,7 +127,7 @@ export class Thrower {
     this.to.x = P.x + (this.to.x - P.x) * k;
     this.to.z = P.z + (this.to.z - P.z) * k;
     if (!h || k < 1 || man) /* at his feet */ this.to.y = g.world.floorAt(this.to.x, this.to.z, Math.max(P.y, this.to.y) + 1.2);
-    this.good = l > 2;
+    this.good = l > 2 && !holy(g, this.to);
     /* the way it really takes, up to the first thing it meets */ a.subVectors(this.to, P).setY(0).normalize();
     const p = b.copy(P).addScaledVector(a, 0.35);
     p.x += a.z * 0.22;

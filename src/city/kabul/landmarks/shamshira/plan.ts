@@ -48,6 +48,25 @@ export const SHAMSHIRA: ByHand[] = [
     ]),
   },
   {
+    /* its walls, the fence of the yard and the gates: at the steps, and at the foot of the porch's stair */ id: 'shamshira closed',
+    p: out([
+      [-9.4, -8.95],
+      [9.4, -8.95],
+      [9.4, -5.2],
+      [20.1, -5.2],
+      [20.1, -8.5],
+      [21.7, -8.5],
+      [21.7, -5.2],
+      [22.4, -5.2],
+      [22.4, 10.6],
+      [-10.6, 10.6],
+      [-10.6, 8.25],
+      [-9.4, 8.25],
+    ]),
+    walk: true,
+    holy: 0.1,
+  },
+  {
     id: 'shamshira square',
     p: out([
       [WEST, 11],

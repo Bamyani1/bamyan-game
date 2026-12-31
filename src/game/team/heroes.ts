@@ -11,6 +11,7 @@ import { LEADS, OLD } from '../sangar/words';
 import { combat } from '../../combat';
 import { minds } from '../../combat/mind';
 import { Marksman, Radio, type Skill } from './skills';
+import { KNOWS } from '../../ui/pick';
 /** What sets each of the four apart when he leads, and what the page before a mission says about it. */
 export interface Trait {
   /** what he is, in a few words */ role: Pair;
@@ -21,7 +22,7 @@ export interface Trait {
 }
 export const TRAITS: Record<HeroId, Trait> = {
   jan: {
-    role: ['He knows every path', 'هر راه را بلد است'],
+    role: KNOWS,
     can: [['Can run a long way before he gets tired', 'دور می‌دود و زود مانده نمی‌شود']],
     tires: 1,
     machine: 1,
