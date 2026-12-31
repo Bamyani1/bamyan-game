@@ -4,6 +4,7 @@ import { covers } from './rooms/covers';
 import { saraiSolids } from './street/sarai_plan';
 import { teaSeats, type Hall, type Seat } from './rooms/halls';
 import { teaSolids } from './rooms/solids';
+import { topAt, type Laid, type Tops } from '../valley/walk';
 import { cornersOf, plan, rim, roomFor, wooden } from './house';
 import { noise3, pick, rng, type Rnd } from './mb';
 import { rampLength } from '../strips';
@@ -182,6 +183,7 @@ export interface Misc {
   b?: number;
   c?: number;
   /** of a bridge: see WorldJson */ cut?: number[];
+  open?: [[number, number][], [number, number][]];
   /** a bridge that carries a dirt road */ dirt?: boolean;
   /** its number when it goes home at night, see street/goes.ts */ no?: number;
   /** the market a piece of a roofed lane belongs to; a: which piece */ of?: import('./street/sarai_plan').Inside;
@@ -193,6 +195,7 @@ export interface Cell {
   gates: Gate[];
   poles: Pole[];
   misc: Misc[];
+  /** kerbs and pavements of a city of tiles */ walks?: Laid[];
 }
 /** Grid from the deck edge (row 0) down into the road, x z y per point, nu + 1 points per row. Row k = nv is the end, one more row sinks into the ground. */
 export interface Ramp {
@@ -319,6 +322,12 @@ const slant = (p: number[], R: Rect) => {
   for (let k = 0; k < 8; k += 2) a += p[k] * p[(k + 3) % 8] - p[(k + 2) % 8] * p[k + 1];
   return Math.abs(a) / 2 < 3.88 * R.hw * R.hd;
 };
+/** Where the railing of a bridge stands on one side (s: -1 left, 1 right), metres from its middle: from, to. */
+export function railing(len: number, b: Pick<Misc, 'cut' | 'open'>, s: number) {
+  let L: [number, number][] = [[-len / 2 + (b.cut?.[s + 1] ?? 0), len / 2 - (b.cut?.[s + 2] ?? 0)]];
+  for (const [p, q] of b.open?.[s < 0 ? 0 : 1] ?? []) L = L.flatMap(([u, v]): [number, number][] => (q <= u || p >= v ? [[u, v]] : [[u, p], [q, v]]));
+  return L.filter(([u, v]) => v - u > 0.6);
+}
 export class Town {
   segs = new Map<number, number[]>();
   /** main streets of a city of tiles, 30 m wider on both sides than they are */ private mains = new Map<number, number[]>();
@@ -364,7 +373,10 @@ export class Town {
   spot(x: number, z: number, k = 0) {
     return rng(Math.abs(Math.sin(Math.round((x + this.ox) * 1000) * 0.0129898 + Math.round((z + this.oz) * 1000) * 0.078233 + k) * 43758.5453) % 1);
   }
-  height = (x: number, z: number) => {
+  /** its pavements */ tops: Tops | null = null;
+  /** What one stands on: the ground, or the pavement over it. */
+  height = (x: number, z: number) => (this.tops && topAt(this.tops, x, z)) ?? this.ground(x, z);
+  ground = (x: number, z: number) => {
     const m = this.m,
       n = m.res,
       fx = Math.min(n - 1.001, Math.max(0, (x + m.half) / m.cell)),
@@ -2525,7 +2537,7 @@ export class Town {
       nu = Math.ceil(w / 1.2),
       nv = 22;
     const at = (u: number, d: number): [number, number] => [bx + ax * u + fx * (len / 2 + d), bz + az * u + fz * (len / 2 + d)],
-      g = (u: number, d: number) => this.height(...at(u, d));
+      g = (u: number, d: number) => this.ground(...at(u, d));
     const us = Array.from({ length: nu + 1 }, (_, i) => -w / 2 + (w * i) / nu);
     let over = 0;
     for (const u of us) {
@@ -2533,7 +2545,7 @@ export class Town {
     }
     // where the road is higher than the deck, the ramp starts further in, on the deck itself
     const d0 = over > 0.03 ? -Math.min(7, 2 + over * 9) : 0,
-      L = rampLength((x, z) => this.height(x, z), { x: bx, z: bz, y: by, yaw, w, len }, s, !!this.m.tile),
+      L = rampLength((x, z) => this.ground(x, z), { x: bx, z: bz, y: by, yaw, w, len }, s, !!this.m.tile),
       D = (k: number) => (k > nv ? L + 0.35 : d0 + ((L - d0) * k) / nv),
       cols = us.map((u) => {
         const e = g(u, L) + 0.02,
@@ -2575,9 +2587,9 @@ export class Town {
   }
   private bridges() {
     for (const b of this.m.j.bridges) {
-      const m = this.add('bridge', b.x, b.z, b.yaw, 0.5, b.y, b.w, b.len),
-        cut = b.cut ?? [0, 0, 0, 0];
+      const m = this.add('bridge', b.x, b.z, b.yaw, 0.5, b.y, b.w, b.len);
       m.cut = b.cut;
+      m.open = b.open;
       m.dirt = !!this.m.tile && !this.m.j.roads[this.edge(b.x, b.z).id]?.paved;
       const ax = Math.cos(b.yaw),
         az = -Math.sin(b.yaw),
@@ -2586,11 +2598,11 @@ export class Town {
       this.floor(b.x, b.z, ax, az, b.w / 2, b.len / 2, b.y);
       this.box(b.x, b.y - 0.35, b.z, b.w / 2, 0.35, b.len / 2, b.yaw);
       for (const s of [-1, 1]) {
-        const p = cut[s + 1],
-          q = cut[s + 2],
-          o = (p - q) / 2,
-          l = (b.len - p - q) / 2;
-        if (l > 0.3) this.box(b.x + ax * s * (b.w / 2 - 0.15) + fx * o, b.y + 0.5, b.z + az * s * (b.w / 2 - 0.15) + fz * o, 0.14, 0.55, l, b.yaw);
+        for (const [p, q] of railing(b.len, b, s)) {
+          const o = (p + q) / 2,
+            l = (q - p) / 2;
+          this.box(b.x + ax * s * (b.w / 2 - 0.15) + fx * o, b.y + 0.5, b.z + az * s * (b.w / 2 - 0.15) + fz * o, 0.14, 0.55, l, b.yaw);
+        }
       }
       for (const s of [-1, 1]) this.out.ramps.push(this.ramp(b.x, b.z, b.y, b.yaw, b.w, b.len, s));
     }

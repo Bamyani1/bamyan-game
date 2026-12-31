@@ -96,7 +96,7 @@ export const PAVED: number[][] = [
     return strip(at(i), at(i + 1), (POND.way - POND.r) / 2 + 0.25, 0.25);
   }),
 ];
-/** Metres from each corner of the fence to the edge of the street; the map's streets are narrower than the real ones. */
+/** Metres from each corner of the fence to the edge of the street, read off the satellite picture. */
 const REACH = [11, 11, 9.5, 10, 12.2, 13, 12, 11.5, 12.5, 11.8, 12.2, 12.5];
 /** The fence's line moved outwards: by `d` metres, or by `more` past the edge of the street. */
 const along = (d: number | null, more = 0): P2[] =>
@@ -112,7 +112,6 @@ const along = (d: number | null, more = 0): P2[] =>
       by = (d ?? REACH[i] + more) / (x * x + z * z);
     return [p[0] + x * by, p[1] + z * by];
   });
-const between = (a: P2[], b: P2[]) => a.slice(1).map((q, i) => [...a[i], ...b[i], ...b[i + 1], ...q]);
 /** The ground in the city's metres: the map's own heights every 6 m, evened out as world/valley does it. */
 export function ground(x: number, z: number) {
   const { h, w, step } = GROUND,
@@ -158,6 +157,6 @@ export const BENCHES: [number, number, number][] = [
 ];
 export const LAMPS = beside(27, 3, 0.55, 1);
 /** For yards.ts. */
-export const GROUNDS: Yard[] = [{ p: PARK, lawn: true, lay: PAVED.map((p) => ({ s: 'slab', p })), trees: TREES }, /* pavement and the edge of the street outside the fence */ { p: [...along(0.3), ...along(3.65).reverse()].flat(), lay: between(along(0.1), along(3.7)).map((p) => ({ s: 'slab', p })) }, { p: [...along(3.6), ...along(null, 1.4).reverse()].flat(), lay: between(along(3.6), along(null)).map((p) => ({ s: 'tar', p })), trees: [] }];
+export const GROUNDS: Yard[] = [{ p: PARK, lawn: true, lay: PAVED.map((p) => ({ s: 'slab', p })), trees: TREES }, /* no tree of the map on the pavement and in the street outside the fence */ { p: [...along(0.3), ...along(null, 1.4).reverse()].flat(), trees: [] }];
 /** For byhand.ts. */
 export const HANDS: ByHand[] = [...EVEN.map((e, i): ByHand => ({ id: `zarnegar even ${i}`, ...e, walk: true })), { id: 'zarnegar', holy: 0.3, p: WALLS }];

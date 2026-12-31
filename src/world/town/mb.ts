@@ -52,6 +52,7 @@ export const L = {
   STRIPE: 49,
   BUFF: 50,
   /** plaster with its windows, for the far form of tall houses: no picture of its own, material.ts draws the windows. u counts bays, v floors. */ FACADE: 60,
+  /** pavement of square slabs, shows its tint as it is; u and v in metres / 2.4 along the street */ PAVE: 59,
   /** no pictures of their own either: panes of coated glass (one repeat is one pane), and two roofs that show their tint as it is, flat with the grain of concrete or of sheet metal */ GLASS: 61,
   TOP: 62,
   TIN: 63,
@@ -88,6 +89,7 @@ export const TILE: number[] = [
   1.7, 1, 0.9, 1, 1, 1, 1, 1.6, 0.9, 0.9, 1, 1, 1.5, 1.3,
 ];
 TILE[L.TOP] = 3.1;
+TILE[L.PAVE] = 2.4;
 TILE[L.TIN] = 1.1;
 export type RGB = readonly [number, number, number];
 export const hex = (h: number): RGB => [(h >> 16) & 255, (h >> 8) & 255, h & 255];
