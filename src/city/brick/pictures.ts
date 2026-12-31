@@ -1,8 +1,8 @@
 /** Bricks, paving, stones, earth and grass drawn by rule in the colours of the photos of Herat and Kabul and of squared stone. Runs in a worker. */
 export const S = 512,
-  LAYERS = 12;
+  LAYERS = 15;
 /** Metres one repeat covers. */
-export const SIZE = [1.5, 1.5, 1.5, 1.6, 2.4, 1.8, 2.2, 1.2, 1.16, 3.2, 3.2, 3.6];
+export const SIZE = [1.5, 1.5, 1.5, 1.6, 2.4, 1.8, 2.2, 1.2, 1.16, 3.2, 3.2, 3.6, 2.6, 2.8, 0.42];
 const N = S * S,
   hash = (a: number, b: number, c = 0) => {
     let h = Math.imul(a, 374761393) ^ Math.imul(b, 668265263) ^ Math.imul(c, 1274126177);
@@ -97,7 +97,7 @@ export function draw(): Pictures {
         R[i] = o[4];
       }
     mean.push(...m.map((v) => v / N));
-    if (l < 7 || l > 8) even(b);
+    if ((l < 7 || l > 8) && l !== 14) even(b);
     for (let y = 0, i = 0; y < S; y++)
       for (let x = 0; x < S; x++, i++) {
         const X = (k: number) => y * S + ((x + k + S) & (S - 1)),
@@ -369,5 +369,82 @@ export function draw(): Pictures {
       o[4] = 0.97;
     });
   }
+  /** Grey-white marble in large slabs with drifting veins: the mosque and the tomb of Babur's Gardens. */
+  {
+    const V = field(3, 5, 91);
+    layer(12, (i, x, y, o) => {
+      const h = S / 4,
+        r = Math.floor(y / h),
+        q = (x + hash(r, 1, 93) * S) % S,
+        k = Math.floor(q / (S / 3)),
+        d = Math.min(q - (k * S) / 3, ((k + 1) * S) / 3 - q, y - r * h, h - (y - r * h)) * (260 / S),
+        id = hash(r, k, 94),
+        w = Math.abs(Math.sin((V[i] * 9 + W[i] * 1.6 + id * 7 + (x + y) / S) * 3.1)),
+        vein = step(0.22, 0, w) * (0.4 + 0.6 * A[i]),
+        e = step(0.1, 0.5, d);
+      o[0] = 199 + id * 16;
+      o[1] = 199 + id * 14;
+      o[2] = 192 + id * 14;
+      lit(o, 0.88 + 0.16 * V[i] + 0.07 * (B[i] - 0.5) - vein * 0.2 - (1 - e) * 0.26);
+      o[3] = e * 0.12;
+      o[4] = 0.55 + 0.2 * B[i];
+    });
+  }
+  /** Broken field stone laid close, grey, tan and brown: the terraces of Babur's Gardens. */
+  {
+    const nx = 7,
+      ny = 15,
+      at = (gx: number, gy: number) => {
+        const q = (((gy % ny) + ny) % ny) * nx + (((gx % nx) + nx) % nx);
+        return [(gx + (gy & 1) * 0.5 + 0.1 + 0.8 * hash(q, 41)) / nx, (gy + 0.25 + 0.5 * hash(q, 42)) / ny, hash(q, 43), hash(q, 44)];
+      };
+    layer(13, (i, x, y, o) => {
+      const u = x / S + (B[i] - 0.5) * 0.016,
+        v = y / S + (W[i] - 0.5) * 0.016,
+        cx = Math.floor(u * nx),
+        cy = Math.floor(v * ny);
+      let a = 9,
+        b = 9,
+        id = 0,
+        t = 0;
+      for (let j = -1; j < 2; j++)
+        for (let k = -2; k < 2; k++) {
+          const p = at(cx + k, cy + j),
+            d = Math.max(Math.abs(u - p[0]) * nx * 0.9, Math.abs(v - p[1]) * ny) * 0.6 + Math.hypot((u - p[0]) * nx * 0.9, (v - p[1]) * ny) * 0.4;
+          if (d < a) {
+            b = a;
+            a = d;
+            id = p[2];
+            t = p[3];
+          } else if (d < b) b = d;
+        }
+      const e = step(0.03, 0.15, b - a + (C[i] - 0.5) * 0.08),
+        g = 104 + id * 62,
+        warm = t > 0.55 ? (t - 0.55) * 2.2 : 0;
+      o[0] = g * (1 + warm * 0.2);
+      o[1] = g * (0.985 - warm * 0.03);
+      o[2] = g * (0.95 - warm * 0.26);
+      const m = [116, 108, 94];
+      for (let c = 0; c < 3; c++) o[c] = m[c] + (o[c] - m[c]) * e;
+      lit(o, 0.78 + 0.3 * B[i] + 0.22 * (C[i] - 0.4) - (1 - e) * 0.22);
+      o[3] = e * (1.4 + id * 1.6) + B[i] * 1.1 + (C[i] - 0.5) * 0.6;
+      o[4] = 0.95;
+    });
+  }
+  /** A marble screen, its openings painted dark. */
+  layer(14, (_i, x, y, o) => {
+    const n = 6,
+      r = Math.floor((y / S) * n),
+      u = (((x / S) * n + (r & 1) * 0.5) % 1) - 0.5,
+      v = (((y / S) * n) % 1) - 0.5,
+      d = Math.max(Math.abs(u) * 0.87 + Math.abs(v) * 0.5, Math.abs(v)),
+      e = step(0.33, 0.38, d);
+    o[0] = 74 + 122 * e;
+    o[1] = 71 + 124 * e;
+    o[2] = 64 + 124 * e;
+    lit(o, 0.96 + 0.08 * (B[_i] - 0.5));
+    o[3] = e;
+    o[4] = 0.7;
+  });
   return { col, nor, mean };
 }

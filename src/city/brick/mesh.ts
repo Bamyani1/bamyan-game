@@ -7,6 +7,8 @@ export const bow = (t: number) => {
   const q = Math.min(1, Math.abs(t));
   return 0.76 * Math.sqrt(1 - q * q) + 0.24 * (1 - q);
 };
+/** The same drawn in where two lobes meet. */
+export const lobes = (t: number, n: number) => 1 - 0.17 * (1 - Math.abs(Math.sin(n * Math.acos(Math.max(-1, Math.min(1, t))))) ** 0.8);
 /** Cuts an outline (x, z pairs) into triangles. */
 export function ears(p: number[]) {
   const n = p.length / 2,
@@ -52,6 +54,9 @@ export const SKINS = [
   'stone',
   'slab',
   'rubble',
+  'marble',
+  'dry',
+  'lattice',
   'dark',
   'iron',
   'glass',
@@ -64,6 +69,8 @@ export const SKINS = [
   'orange',
   'blue',
   'hedge',
+  'pink',
+  'rose',
   'brown',
 ] as const;
 export type Skin = (typeof SKINS)[number];
@@ -87,6 +94,7 @@ export interface Hole {
   h: number;
   rise?: number;
   deep?: number;
+  /** so many round lobes in its arch */ foil?: number;
   /** what lies behind; null: open right through */ back?: Skin | null;
   /** kept in every level: somebody walks through */ door?: boolean;
 }
@@ -166,7 +174,7 @@ export class Mesh {
       cut = new Set([a0, a1]),
       arcs = [8, 5, 3, 2][L];
     for (const h of holes) {
-      const n = h.rise ? arcs : 1;
+      const n = h.rise ? (h.foil && L < 2 ? h.foil * (L ? 2 : 4) : arcs) : 1;
       for (let i = 0; i <= n; i++) cut.add(h.a - h.w * Math.cos((i / n) * Math.PI));
     }
     const xs = [...cut].sort((a, b) => a - b),
@@ -179,7 +187,7 @@ export class Mesh {
     }
     const nor = (a: number, y: number) => unit(sub(f(a, y, 1), f(a, y, 0))),
       put = (a: number, y: number) => this.v(f(a, y, 0), nor(a, y), a, y, s, ao, y - foot, lid - y),
-      over = (h: Hole, a: number) => h.y + h.h + (h.rise ?? 0) * bow((a - h.a) / h.w);
+      over = (h: Hole, a: number) => h.y + h.h + (h.rise ?? 0) * bow((a - h.a) / h.w) * (h.foil && L < 2 ? lobes((a - h.a) / h.w, h.foil) : 1);
     for (let c = 0; c + 1 < at.length; c++) {
       const a = at[c],
         b = at[c + 1],
@@ -609,7 +617,7 @@ export function dome(m: Mesh, x: number, z: number, y: number, r: number, h: num
   });
 }
 /** A stair from A up to B, w wide; from the third level on (and for feet) a slope. */
-export function stair(m: Mesh, A: P, B: P, w: number, y0: number, y1: number, o: { foot?: number; skin?: Skin } = {}) {
+export function stair(m: Mesh, A: P, B: P, w: number, y0: number, y1: number, o: { foot?: number; skin?: Skin; side?: Skin } = {}) {
   const len = Math.hypot(B[0] - A[0], B[1] - A[1]),
     ux = (B[0] - A[0]) / len,
     uz = (B[1] - A[1]) / len,
@@ -634,7 +642,7 @@ export function stair(m: Mesh, A: P, B: P, w: number, y0: number, y1: number, o:
         ? ([at(0, d, foot), at(len, d, foot), at(len, d, y1), at(0, d, y0)].map((q) => q) as [V, V, V, V])
         : [at(len, d, foot), at(0, d, foot), at(0, d, y0), at(len, d, y1)],
       d > 0 ? [0, foot, len, foot, len, y1, 0, y0] : [len, foot, 0, foot, 0, y0, len, y1],
-      'brick',
+      o.side ?? 'brick',
       0.9,
     );
 }
