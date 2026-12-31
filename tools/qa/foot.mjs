@@ -1,5 +1,5 @@
 // Walks the hero along points and says how far he comes: is a gate open, does a wall hold, is a floor under him.
-// node tools/qa/foot.mjs <outdir> "<query>" name:x,z/x,z/x,z ...   A name that starts with no_ has to be stopped. Exits with 1 when one went otherwise. Env: URL_BASE, READY (ms to load)
+// node tools/qa/foot.mjs <outdir> "<query>" name:x,z/x,z/x,z ...   A name that starts with no_ has to be stopped. Exits with 1 when one went otherwise. Env: URL_BASE, READY (ms to load), BLIND=1 (draws nothing; a cloud machine draws too slowly to walk)
 import fs from 'fs';
 import { launch } from './browser.mjs';
 const [, , dir, query, ...ways] = process.argv;
@@ -12,6 +12,7 @@ try {
   p.on('pageerror', (e) => seen.add('PAGEERROR ' + e.message));
   await p.goto(`${process.env.URL_BASE ?? 'http://localhost:5199'}/?${query}`);
   await p.waitForFunction('window.__ready', null, { timeout: +(process.env.READY ?? 170000) });
+  if (process.env.BLIND) await p.evaluate(() => void (__game.engine.gate.on = false));
   for (const way of ways) {
     const [name, list] = way.split(':'),
       L = list.split('/').map((s) => s.split(',').map(Number)),
