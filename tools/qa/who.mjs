@@ -6,13 +6,13 @@ try {
   const p = await b.newPage({ viewport: { width: 1600, height: 900 } }),
     L = spots.split(';').map((s) => s.split(',').map(Number));
   p.on('pageerror', (e) => console.log('PAGEERROR', e.message));
-  await p.goto(`${process.env.URL_BASE ?? 'http://localhost:5199'}/?qa&city=${city}&t=${hour}&cam=${L[0][2]},40,${L[0][3]},${L[0][0]},33,${L[0][1]}`);
+  await p.goto(`${process.env.URL_BASE ?? 'http://localhost:5199'}/?qa&city=${city}&t=${hour}&cam=${L[0][2]},1.7,${L[0][3]},${L[0][0]},1,${L[0][1]}`);
   await p.waitForFunction('window.__ready', null, { timeout: 400000 });
   for (const [i, l] of L.entries()) {
     const go = () => p.evaluate(([x, z, a, c, h = 1.7]) => {
       const g = window.__game, y = g.world.heightAt(a, c);
       g.player.teleport(a, c, 0, y);
-      [a, y + h, c, x, g.world.heightAt(x, z) + 1, z].forEach((v, k) => (window.__cam[k] = v));
+      [a, h, c, x, 1, z].forEach((v, k) => (window.__cam[k] = v));
       return g.world.there(a, c);
     }, l);
     for (let q = 0; q < 200 && !(await go()); q++) await p.waitForTimeout(300);
