@@ -48,8 +48,11 @@ const places = await play(async () => {
       V = P.constructor;
     for (let i = 0; i < 40 && !g.physics.raycast(new V(x, P.y + 30, z), new V(0, -1, 0), 90); i++) await nap(1);
     await nap(2);
-    /* what stands there came while he waited */ g.player.teleport(x, z, 0);
-    await nap(1);
+    /* the fine ground may come while he waits, and he slides on the coarse one */ for (let i = 0; i < 8; i++) {
+      g.player.teleport(x, z, 0);
+      await nap(1);
+      if (Math.hypot(P.x - x, P.z - z) < 0.3) break;
+    }
   };
   return here.byhand.filter((o) => o.holy !== undefined).map((o) => [o.id, o.p]);
 });
@@ -161,7 +164,11 @@ for (const [name, line] of places) {
           if (foe) n.setHostile(true, { damage: 5 });
           return n;
         },
-        o = [P.position.x, P.position.z],
+        /* beside him, on the side away from there, in the open */ o = [0, 1, 2, 3, 4, 5, 6, 7]
+          .map((i) => [P.position.x + 1.5 * Math.sin(i * 0.785), P.position.z + 1.5 * Math.cos(i * 0.785)])
+          .filter((q) => !holy(...q))
+          .sort((a, b) => Math.hypot(b[0] - mid[0], b[1] - mid[1]) - Math.hypot(a[0] - mid[0], a[1] - mid[1]))
+          .find((q) => !g.physics.raycast(P.position.clone().setY(P.position.y + 1.1), new V(q[0] - P.position.x, 0, q[1] - P.position.z).normalize(), 3)),
         y = (q) => g.world.floorAt(...q),
         HARMS = {
           shot: (n, q) => {
@@ -172,7 +179,7 @@ for (const [name, line] of places) {
           fall: (n, q) => n.fall(q, 3, true),
         };
       for (const k in HARMS)
-        for (const [where, a] of [['out', [o[0] + 1.5, o[1]]], ['in', mid]]) {
+        for (const [where, a] of [['out', o], ['in', mid]]) {
           const armed = k === 'shot' || k === 'blast',
             n = await put(...a, !armed),
             m = armed && soldier(g, n, { side: 'them', gun: 'ak', spare: 90, grenades: 0 });
@@ -209,7 +216,7 @@ for (const [name, line] of places) {
   for (const n of ['khishti_gate', 'sakhi_gate', 'shamshira_front', 'idgah_gate', 'idgah_park', 'rahman_gate', 'rahman_street']) {
     const a = g.world.anchor(n);
     await go(a.x, a.z);
-    r[n] = [+Math.hypot(g.player.position.x - a.x, g.player.position.z - a.z).toFixed(2), holy(a.x, a.z)];
+    r[n] = [+Math.hypot(g.player.position.x - a.x, g.player.position.z - a.z).toFixed(2), holy(a.x, a.z), g.player.state, ...g.npcs.list.filter((n) => Math.hypot(n.position.x - a.x, n.position.z - a.z) < 5).map((n) => n.id + ' ' + n.hostile)];
   }
   return r;
 });

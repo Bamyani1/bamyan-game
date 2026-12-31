@@ -23,8 +23,9 @@ export const inside = (p: number[], x: number, z: number) => {
   return c;
 };
 /** Metres from the outline, 0 inside. */
-export function off(p: number[], x: number, z: number) {
-  if (inside(p, x, z)) return 0;
+export const off = (p: number[], x: number, z: number) => (inside(p, x, z) ? 0 : edge(p, x, z));
+/** Metres from its line, on both sides. */
+export function edge(p: number[], x: number, z: number) {
   let far = 1e9;
   for (let a = 0, b = p.length - 2; a < p.length; b = a, a += 2) {
     const dx = p[a] - p[b],

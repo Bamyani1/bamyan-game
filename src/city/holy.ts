@@ -1,11 +1,12 @@
 /** Holy ground: mosques, shrines, graves. The hero never gets in: their gates and walls are shut, and this makes sure of it. No enemy stands there, and nothing and nobody there comes to harm. A city marks its places with `holy` in its hand-built outlines (world/valley/byhand.ts); Bamyan's come from its map, without the shut walls. */
+import * as THREE from 'three';
 import { G, groups } from '../core/physics';
 import type { Game, System } from '../core/types';
-import { inside, off } from '../world/valley/byhand';
+import { edge, inside, off } from '../world/valley/byhand';
 import { here } from './index';
 interface Ground {
   p: number[];
-  /** so many metres round the outline belong to it */ r: number;
+  /** so many metres round the outline belong to it; below zero: it begins so far inside */ r: number;
   box: [x0: number, z0: number, x1: number, z1: number];
 }
 /** Bamyan: the yard round a mosque, in metres, and the shrines as x, z, radius: Yakhsoz with its grove, the old tomb, the shrine at Band-e Haibat. */
@@ -21,21 +22,28 @@ let made: Ground[] | null = null;
 const grounds = (g: Game) =>
   (made ??= here.core
     ? [...g.world.buildings.filter((b) => b.k === 'mosque').map((b) => ground(b.p, YARD)), ...SHRINES.map(([x, z, r]) => ground([x, z], r))]
-    : closed().map((o) => ground(o.p, 0)));
+    : closed().map((o) => ground(o.p, -Math.max(0, o.holy!))));
 /** Is this spot on holy ground? In Bamyan only while no mission runs: their fights are laid out without it. */
 export function holy(g: Game, p: { x: number; z: number }) {
   if (!here || (here.core && g.missions?.active)) return false;
-  for (const { p: l, r, box } of grounds(g)) if (p.x > box[0] && p.x < box[2] && p.z > box[1] && p.z < box[3] && (r ? off(l, p.x, p.z) < r : inside(l, p.x, p.z))) return true;
+  for (const { p: l, r, box } of grounds(g)) if (p.x > box[0] && p.x < box[2] && p.z > box[1] && p.z < box[3] && (r > 0 ? off(l, p.x, p.z) < r : inside(l, p.x, p.z) && edge(l, p.x, p.z) >= -r)) return true;
   return false;
 }
-/** The nearest spot outside, a few steps from the edge; the spot itself when it is not holy. */
+/** The nearest spot outside under the open sky, a few steps from the edge; the spot itself when it is not holy. */
 export function beside(g: Game, p: { x: number; z: number }) {
   if (!holy(g, p)) return { x: p.x, z: p.z };
+  const open = (x: number, z: number) => {
+    const y = g.world.floorAt(x, z),
+      h = g.physics.raycast(new THREE.Vector3(x, y + 60, z), new THREE.Vector3(0, -1, 0), 70);
+    return !h || Math.abs(h.point.y - y) < 0.5;
+  };
   for (let r = 2; r < 400; r += 2)
     for (let a = 0; a < 24; a++) {
       const s = Math.sin((a * Math.PI) / 12),
-        c = Math.cos((a * Math.PI) / 12);
-      if (![0, 1.5, 3].some((m) => holy(g, { x: p.x + s * (r + m), z: p.z + c * (r + m) }))) return { x: p.x + s * (r + 3), z: p.z + c * (r + 3) };
+        c = Math.cos((a * Math.PI) / 12),
+        at = (m: number): [number, number] => [p.x + s * (r + m), p.z + c * (r + m)];
+      if ([0, 1.5, 3].some((m) => holy(g, { x: at(m)[0], z: at(m)[1] })) || ![2, 3, 4].every((m) => open(...at(m)))) continue;
+      return { x: at(3)[0], z: at(3)[1] };
     }
   return { x: p.x, z: p.z };
 }
