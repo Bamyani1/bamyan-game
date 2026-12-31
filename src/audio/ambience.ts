@@ -763,7 +763,7 @@ export class Ambience {
       eve = hours(H, 17, 20),
       morning = hours(H, 5.8, 9.2, 0.6),
       wet = p.bd < 55 || this.ditch.on,
-      /** beasts, hens and field work: none in Kabul, only birds and a few dogs at night */ farm = here.id !== 'kabul';
+      /** beasts, hens and field work: none in Kabul, only birds and a few dogs at night */ farm = !here.farmless;
     // animals are fetched when they are due; what is close, or comes often, before that
     if (farm && day > 0.3 && field > 0.45) this.want('spade');
     if (p.market > 0.2) this.want('coins', 'dishes', 'hammer', 'snips', 'sheet', 'shutter_roll');

@@ -1,9 +1,11 @@
 import type { Game } from '../core/types';
 import type { Road } from '../world/world';
 import { here, level } from '../city';
+import { squareAt } from '../city/life';
 import { inCore, middleOf, tileAt, tileKey } from '../world/valley/format';
 /** In a city with main streets nobody drives through the quiet lanes (src/city); in Bamyan every road counts. */ const busy = (r: Road) => {
   if (!here.streets) return true;
+  /* two cars that meet there can't pass */ if (r.w < 4.5 && !r.oneway) return false;
   const q = Math.floor(r.p.length / 6) * 3;
   return level(r.p[q], r.p[q + 2]) !== 'quiet';
 };
@@ -125,8 +127,8 @@ export class Roads {
           way = [...(cut.get(n) ?? []), i],
           total = way.reduce((s, j) => s + this.len[j], 0);
         ch = true;
-        if (total > 700 && !inCore(tileAt(nodes[n][0]), tileAt(nodes[n][2]))) {
-          /* the long way up a valley: people live there, and drive home and back */ for (const j of way) this.live[j] = true;
+        if (total > 700 && (here.core || roads[way[0]].cls !== 'service') && !inCore(tileAt(nodes[n][0]), tileAt(nodes[n][2]))) {
+          /* the long way up a valley: people live there, and drive home and back; in a city a service road only leads to a gate, such as that of the television masts */ for (const j of way) this.live[j] = true;
           const t = roads[way[0]],
             lone = (q: number) => this.adj[q].filter((j) => this.live[j]).length === 1;
           ends.add(lone(t.a) ? t.a : t.b).add(n);
@@ -307,19 +309,32 @@ export class Roads {
       l = Math.hypot(x, z) || 1;
     return [x / l, z / l];
   }
-  /** Points of an edge in travel direction: x, z, width, limit, one lane, on a deck. */
-  points(e: Edge, from = 0, to = 1e9): number[][] {
+  /** Metres to the right of the middle where one drives on a main street with measured sides; u: 0 the lane on his left, 1 the one at the kerb. Undefined: no such street. */
+  lane(e: Edge, u: number) {
+    const r = this.g.world.roads[e.i];
+    if (!r.lanes || r.w < 8) return undefined;
+    const [l, k] = r.park ? (e.fwd ? r.park : [r.park[1], r.park[0]]) : [0, 0],
+      m = Math.floor(r.p.length / 6) * 3,
+      /* on a square the edge is for those who stop or wait */ edge = k || r.dk !== undefined || r.w < 13 || !squareAt(r.p[m], r.p[m + 2]) ? k : 3,
+      a = r.oneway ? 0.3 + l - r.w / 2 : 0.2,
+      b = r.w / 2 - edge - 0.3,
+      n = Math.max(1, Math.min(4, Math.floor((b - a) / 3.1)));
+    return a + ((Math.min(n - 1, Math.floor(u * n)) + 0.5) * (b - a)) / n;
+  }
+  /** Points of an edge in travel direction: x, z, width, limit, one lane, on a deck, metres to the right if he keeps to a lane (see `lane`). */
+  points(e: Edge, from = 0, to = 1e9, u = -1): number[][] {
     const r = this.g.world.roads[e.i],
       n = r.p.length / 3,
       o: number[][] = [];
     const lim = LIMIT[r.cls] ?? 6,
-      top = Math.min(OPEN[r.cls] ?? lim, r.paved ? 99 : 14);
+      top = Math.min(OPEN[r.cls] ?? lim, r.paved ? 99 : 14),
+      lane = u < 0 ? undefined : this.lane(e, u);
     for (let q = 0; q < n; q++) {
       const k = e.fwd ? q : n - 1 - q;
       if (k < from || k > to) continue;
       const x = r.p[k * 3],
         z = r.p[k * 3 + 2];
-      o.push([x, z, r.w, top > lim ? lim + (top - lim) * this.open(x, z) : lim, r.oneway || r.w < 5 ? 1 : 0 /* a lane for one car: drive in its middle */, r.dk === undefined ? 0 : 1]);
+      o.push([x, z, r.w, top > lim ? lim + (top - lim) * this.open(x, z) : lim, r.oneway || r.w < 5 ? 1 : 0 /* a lane for one car: drive in its middle */, r.dk === undefined ? 0 : 1, ...(lane === undefined ? [] : [lane])]);
     }
     return o;
   }
@@ -560,7 +575,9 @@ export class Path {
     public loop = false,
     maxOff = 1.9,
   ) {
-    const D = 2.5;
+    const D = 2.5,
+      lanes = pts.some((p) => p[6] !== undefined),
+      side = (p: number[]) => (lanes ? (p[6] ?? (p[4] ? 0 : Math.min(maxOff, p[2] * off))) / off : p[4] ? 0 : p[2]);
     const X: number[] = [],
       Z: number[] = [],
       W: number[] = [],
@@ -572,7 +589,7 @@ export class Path {
       if (!i) {
         X.push(p[0]);
         Z.push(p[1]);
-        W.push(p[2]);
+        W.push(lanes ? side(p) : p[2]);
         L.push(p[3]);
         U.push(p[5] ?? 0);
         continue;
@@ -585,7 +602,7 @@ export class Path {
         const t = d / l;
         X.push(q[0] + (p[0] - q[0]) * t);
         Z.push(q[1] + (p[1] - q[1]) * t);
-        W.push(p[4] ? 0 : p[2]);
+        W.push(side(p));
         L.push(p[3]);
         U.push(p[5] ?? 0);
         d += D;
@@ -596,7 +613,7 @@ export class Path {
     if (X.length < 2 || Math.hypot(X[X.length - 1] - e[0], Z[Z.length - 1] - e[1]) > 0.6) {
       X.push(e[0]);
       Z.push(e[1]);
-      W.push(e[2]);
+      W.push(lanes ? side(e) : e[2]);
       L.push(e[3]);
       U.push(e[5] ?? 0);
     }
@@ -622,7 +639,7 @@ export class Path {
     sm(X, 4);
     sm(Z, 4);
     if (off) {
-      sm(W, 3);
+      sm(W, lanes ? 24 : 3); /* over to the lane of the next street little by little */
       const nx = X.slice(),
         nz = Z.slice();
       for (let i = 0; i < n; i++) {
@@ -631,7 +648,7 @@ export class Path {
         const dx = X[b] - X[a],
           dz = Z[b] - Z[a],
           l = Math.hypot(dx, dz) || 1;
-        const o = Math.min(maxOff, W[i] * off);
+        const o = lanes ? W[i] * off : Math.min(maxOff, W[i] * off);
         nx[i] -= (dz / l) * o;
         nz[i] += (dx / l) * o;
       }
