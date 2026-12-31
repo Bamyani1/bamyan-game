@@ -282,7 +282,7 @@ export function cityUnit(m: MB, u: Unit, T: Town, lod: number) {
       m.box(x - 0.07, by + bh + 0.075, bz + 0.38, x + 0.07, by + bh + 0.09, bz + 0.48, 8);
       m.glow = 0;
     }
-  if (q(u, 211) < 0.16 && !b.gate && !low) {
+  if (q(u, 211) < 0.16 && !b.gate && !b.bare && !low) {
     /* a second board across the pavement */ m.push()
       .move(q(u, 7) < 0.5 ? 0.15 : w - 0.15, by + bh + 0.12, 0.3)
       .ry(1.5708);
