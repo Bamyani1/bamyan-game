@@ -10,7 +10,8 @@ export interface LightTile {
   k: number;
   base: number;
   /** 33 x 33 heights in metres */ h: Float32Array;
-  /** x, z from the middle, half length, half width (1/16 m), turn (1/10000 of a full one), ground above base, height (1/16 m), colour of the roof (five bits each of red, green and blue, 0: not known) */ houses: Int16Array;
+  /** x, z from the middle, half length, half width (1/16 m), turn (1/10000 of a full one), ground above base, height (1/16 m) */ houses: Int16Array;
+  /** colour of each roof: five bits each of red, green and blue, 0: not known */ roofs?: Int16Array;
   /** its trees in Light.trees */ from: number;
   n: number;
 }
@@ -31,12 +32,16 @@ export function readLight(b: Uint8Array, J: ValleyJson): Light {
   for (const t of head.tiles) {
     const base = bases.get(tileKey(t.i, t.k)) ?? 0,
       h = new Float32Array(V * V),
-      houses = new Int16Array(t.houses * 8),
+      houses = new Int16Array(t.houses * 7),
+      roofs = t.roof ? new Int16Array(t.houses) : undefined,
       n = t.trees,
       x0 = edgeOf(t.i),
       z0 = edgeOf(t.k);
     for (let q = 0; q < h.length; q++, o += 2) h[q] = base + v.getUint16(o, true) / 100;
-    for (let q = 0; q < houses.length; q++) if (t.roof || q % 8 < 7) (houses[q] = v.getInt16(o, true)), (o += 2);
+    for (let q = 0; q < t.houses; q++) {
+      for (let e = 0; e < 7; e++, o += 2) houses[q * 7 + e] = v.getInt16(o, true);
+      if (roofs) (roofs[q] = v.getInt16(o, true)), (o += 2);
+    }
     for (let q = 0; q < n; q++) {
       const e = (from + q) * 6;
       trees[e] = x0 + v.getUint16(o + 2 * q, true) / 32;
@@ -47,7 +52,7 @@ export function readLight(b: Uint8Array, J: ValleyJson): Light {
       trees[e + 5] = (b[o + 8 * n + q] / 256) * Math.PI * 2;
     }
     o += 9 * n;
-    tiles.set(tileKey(t.i, t.k), { i: t.i, k: t.k, base, h, houses, from, n });
+    tiles.set(tileKey(t.i, t.k), { i: t.i, k: t.k, base, h, houses, roofs, from, n });
     from += n;
   }
   return { tiles, trees };
@@ -163,7 +168,7 @@ export function lightMeshes(g: Game, L: Light, far: THREE.Material, ground: Set<
   }
   {
     // houses: four walls and a flat roof
-    const N = T.reduce((s, t) => s + t.houses.length / 8, 0),
+    const N = T.reduce((s, t) => s + t.houses.length / 7, 0),
       p = new Float32Array(N * 60),
       nm = new Int8Array(N * 80),
       col = new Uint8Array(N * 80),
@@ -177,7 +182,7 @@ export function lightMeshes(g: Game, L: Light, far: THREE.Material, ground: Set<
       const X = middleOf(t.i),
         Z = middleOf(t.k),
         H = t.houses;
-      for (let e = 0; e < H.length; e += 8, h++) {
+      for (let e = 0; e < H.length; e += 7, h++) {
         const x = H[e] / 16,
           z = H[e + 1] / 16,
           a = H[e + 2] / 16,
@@ -197,7 +202,7 @@ export function lightMeshes(g: Game, L: Light, far: THREE.Material, ground: Set<
         ].map(([u, w]) => [X + x + u * C - w * S, Z + z + u * S + w * C]);
         const r = rnd(h, 3);
         c.setRGB(0.44 + r * 0.1, 0.33 + r * 0.08, 0.235 + r * 0.06, THREE.LinearSRGBColorSpace).multiplyScalar(0.62 + rnd(h, 5) * 0.2);
-        const roof = H[e + 7];
+        const roof = t.roofs?.[e / 7];
         if (roof) top.setRGB((roof >> 10) / 31, ((roof >> 5) & 31) / 31, (roof & 31) / 31, THREE.SRGBColorSpace).multiply(seen);
         else top.copy(c).multiplyScalar(1.12);
         for (let f = 0; f < 5; f++) {
