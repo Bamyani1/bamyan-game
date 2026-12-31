@@ -2,7 +2,7 @@
 import { Wall, type Hole, type Lod, type Mesh, type V } from '../khishti/mesh';
 import { ears } from '../khishti/shape';
 import { ART, mesh } from './art';
-import { AT, EAST, FAR, FLIGHTS, GATE, ground, HALL, LOW, MID, PEN, RING, SLOPE, SOUTH, TERRACE, WAY } from './plan';
+import { AT, clip, EAST, FAR, FLIGHTS, GATE, ground, HALL, LOW, MID, PEN, RING, SLOPE, SOUTH, TERRACE, WAY } from './plan';
 import { box, EDGE, GLAZE, rim } from './shape';
 const { FRIEZE, SCROLL, MARBLE, EARTH, STONE, PANE, PAVE, RUBBLE, BLUE, GREY, MEDAL } = ART;
 const MINT = 0x6fd3ab,
@@ -34,18 +34,6 @@ function sheet(m: Mesh, x0: number, x1: number, z0: Edge, z1: Edge, art: number,
       return at(x, ground(X, Z, true), z);
     };
   for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) m.lie([p(i, k), p(i, k + 1), p(i + 1, k + 1), p(i + 1, k)], art, { tint });
-}
-/** The outline cut off at one side of a line. */
-function clip(p: number[][], keep: (q: number[]) => number) {
-  const out: number[][] = [];
-  p.forEach((a, i) => {
-    const b = p[(i + 1) % p.length],
-      u = keep(a),
-      v = keep(b);
-    if (u >= 0) out.push(a);
-    if (u >= 0 !== v >= 0) out.push([a[0] + ((b[0] - a[0]) * u) / (u - v), a[1] + ((b[1] - a[1]) * u) / (u - v)]);
-  });
-  return out;
 }
 /** Everything one walks on. */
 function floors(m: Mesh) {

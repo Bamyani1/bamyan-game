@@ -7,6 +7,7 @@
  * behind the terraces' walls, the backs of the gate and the buildings.
  * City axes: x to the east, z to the south. The front looks west. y counts from the foot of the front, AT.y in the city.
  */
+import type { ByHand } from '../../../../world/valley/byhand';
 export const AT = { x: 1359.2, y: 38.4, z: 424.7 };
 /** Half its width along the front, its depth, floor over the yard, top of the walls. */
 export const HALF = 13.5,
@@ -121,3 +122,50 @@ export const TREES = (() => {
     }
   return out;
 })();
+/** The outline cut off at one side of a line. */
+export function clip(p: number[][], keep: (q: number[]) => number) {
+  const out: number[][] = [];
+  p.forEach((a, i) => {
+    const b = p[(i + 1) % p.length],
+      u = keep(a),
+      v = keep(b);
+    if (u >= 0) out.push(a);
+    if (u >= 0 !== v >= 0) out.push([a[0] + ((b[0] - a[0]) * u) / (u - v), a[1] + ((b[1] - a[1]) * u) / (u - v)]);
+  });
+  return out;
+}
+/** The outline moved inwards. */
+function inset(d: number) {
+  const n = RING.length,
+    line = (i: number) => {
+      const a = RING[(i + n) % n],
+        b = RING[(i + 1) % n],
+        l = Math.hypot(b.x - a.x, b.z - a.z),
+        u = [(b.x - a.x) / l, (b.z - a.z) / l];
+      return { x: a.x - u[1] * d, z: a.z + u[0] * d, u };
+    };
+  return RING.map((_, i) => {
+    const a = line(i - 1),
+      b = line(i),
+      c = a.u[0] * b.u[1] - a.u[1] * b.u[0];
+    if (Math.abs(c) < 0.05) return [b.x, b.z];
+    const t = ((b.x - a.x) * b.u[1] - (b.z - a.z) * b.u[0]) / c;
+    return [a.x + a.u[0] * t, a.z + a.u[1] * t];
+  });
+}
+const rect = (x0: number, z0: number, x1: number, z1: number) => [x0, z0, x1, z0, x1, z1, x0, z1];
+/** For byhand.ts: the whole place, what one can't walk through, and the ground of the map brought under the paving, the high parts first. */
+export const SAKHI: ByHand[] = [
+  { id: 'sakhi', p: RING.flatMap((q) => [q.x, q.z]), walk: true, gate: true, plant: TREES },
+  { id: 'sakhi shrine', p: rect(AT.x - 0.3, AT.z - HALF - 0.6, AT.x + DEEP + 0.3, AT.z + HALF + 0.6) },
+  { id: 'sakhi hall', p: rect(HALL.x0, HALL.z0, HALL.x1, HALL.z1) },
+  ...[...SLOPE].reverse().map(([x, y], i, l) => ({ id: `sakhi slope ${i}`, p: rect(x, 384, l[i - 1]?.[0] ?? 1419.5, 499), walk: true, level: y - 0.6, soft: 1 })),
+  { id: 'sakhi terrace', p: rect(EAST + 1, TERRACE, 1393, 499), walk: true, level: 39.4, soft: 1 },
+  { id: 'sakhi strip', p: rect(FAR, 383, 1393, TERRACE), walk: true, level: 39.4, soft: 1 },
+  { id: 'sakhi court east', p: rect(1358, 382.5, FAR, TERRACE), walk: true, level: 37.8, soft: 1 },
+  { id: 'sakhi court', p: rect(MID, 382.5, 1358, 487.5), walk: true, level: 36.6, tilt: [0.05, 0], soft: 1 },
+  { id: 'sakhi court south', p: rect(1358, TERRACE, EAST, 487.5), walk: true, level: 37.8, soft: 1 },
+  { id: 'sakhi steps', p: rect(MID, 419, 1342, 430.5), walk: true, level: 34.7, soft: 1 },
+  { id: 'sakhi yard north', p: [1316.5, 388, 1326.5, 373.5, 1333, 379, 1333, 392], walk: true, level: 32.6, tilt: [0.125, 0], soft: 1 },
+  { id: 'sakhi yard', p: [LOW, 440, ...clip(inset(3), (q) => MID - q[0]).flat()], walk: true, level: 33.75, tilt: [0.125, 0], soft: 1 },
+];
