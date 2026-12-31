@@ -1,14 +1,14 @@
-/** The picture behind the boards of a city of today: an alphabet in each pair of colours and in four faces, then a small picture for each kind of business. Rows of it that stay empty are kept for the Dari letters. board.ts reads it. */
+/** The picture behind the boards of a city of today: an alphabet in each pair of colours and in three faces, then a small picture for each kind of business. Below them stand the joined Dari letters. board.ts reads it. */
 import { rng } from '../mb';
 import { wares } from '../signs';
-import { BLANK, EM, FACES, GLYPHS, PAIRS, PIC, PICS, STRIP, WIDE } from './board';
+import { BLANK, EM, FACES, FA_TOP, GLYPHS, PAIRS, PIC, PICS, STRIP, WIDE } from './board';
+import { FA_BASE, FA_EM, FA_LINE, FA_ROWS, FORMS, TIE } from './dari';
 import { KINDS } from './kinds';
 type X = CanvasRenderingContext2D;
 /** Weight, families, and how far it leans. */
 const FONTS: [string, string, number][] = [
   ['bold', 'Arial, Helvetica, "Liberation Sans", sans-serif', 0],
   ['900', 'Impact, "Arial Black", "Arial Narrow", "Liberation Sans Narrow", sans-serif', 0],
-  ['bold', 'Georgia, "Times New Roman", "Liberation Serif", serif', 0],
   ['bold', '"Trebuchet MS", Verdana, "DejaVu Sans", sans-serif', -0.18],
 ];
 export function cityBoards(x: X) {
@@ -54,6 +54,32 @@ export function cityBoards(x: X) {
       wares(x, K.t, 64, r);
     }
     x.restore();
+  });
+  x.restore();
+}
+/** The Dari letters in each pair of colours, in Noto Naskh Arabic. Where a letter joins, its line runs on past the edge, so that no gap shows. */
+export async function dariBoards(x: X) {
+  const f = new FontFace('Board Naskh', `url(${import.meta.env.BASE_URL}assets/fonts/noto-naskh-arabic-arabic-700-normal.woff2)`);
+  document.fonts.add(await f.load());
+  x.save();
+  x.direction = 'rtl';
+  x.textAlign = 'right';
+  x.textBaseline = 'alphabetic';
+  x.font = `${FA_EM}px "Board Naskh", Arial, sans-serif`;
+  const tie = x.measureText(TIE).width;
+  PAIRS.forEach(([bg, fg], p) => {
+    const y = FA_TOP + p * FA_ROWS * FA_LINE;
+    x.fillStyle = bg;
+    x.fillRect(0, y, WIDE, FA_ROWS * FA_LINE);
+    x.fillStyle = fg;
+    for (const [s, [row, a, w]] of FORMS) {
+      x.save();
+      x.beginPath();
+      x.rect(a - 3, y + row * FA_LINE, w + 6, FA_LINE);
+      x.clip();
+      x.fillText(s, a + w + (s.length > 1 && s.startsWith(TIE) ? tie : 0), y + row * FA_LINE + FA_BASE);
+      x.restore();
+    }
   });
   x.restore();
 }
