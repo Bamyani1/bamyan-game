@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Game, Settings } from '../core/types';
+import { here } from '../city';
 /** Everything that grows or lies in one 8 m square: kind, matrix, shade. x, y, z, r: a ball round all of it. */
 export interface Cell {
   k: Int8Array;
@@ -109,6 +110,10 @@ export class Field {
       this.dist.push(d);
     }
   }
+  /** The grass of a mown lawn is a quarter as high as in a field, so its fine shape is lost to the eye that much sooner. Cities only. */
+  private short(m: Float32Array, i: number) {
+    return here.core === 0 && m[i * 16] ** 2 + m[i * 16 + 1] ** 2 + m[i * 16 + 2] ** 2 < 0.12;
+  }
   /** Which shape stands for plant i of a cell, or -1 for none. They change to the cheap one by one, not a whole patch at once. */
   private shape(c: Cell, i: number, d: number, thin: number) {
     const t = c.k[i],
@@ -116,7 +121,8 @@ export class Field {
     if (share < 1 && (i * 0.754878) % 1 >= share) return -1;
     if (low < 0) return t;
     if (this.L.keep < 1 && (i * 0.618034) % 1 >= this.L.keep) return -1;
-    if (d <= (9 + ((i * 37) % 16) * 0.45) * this.L.near) return t;
+    const fine = (9 + ((i * 37) % 16) * 0.45) * this.L.near;
+    if (d <= fine && (d <= fine * 0.4 || !this.short(c.m, i))) return t;
     return (i * 7) % 4 >= thin ? -1 : low;
   }
   private static thin(d: number) {

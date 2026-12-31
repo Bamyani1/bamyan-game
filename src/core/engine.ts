@@ -437,6 +437,7 @@ export class Engine {
       () => this.target,
       (m) => this.adoptMaterial(m),
     );
+    this.gate.lost = (o, f) => this.view.lost(o, f);
     patchLight();
     this.csm.fade = true;
     this.csm.lights.forEach((l, i) => {
