@@ -7,6 +7,7 @@ export interface ByHand {
   /** people may walk in there, as in a court; else they keep out as of a house */ walk?: boolean;
   /** height of its ground in the city's metres, even all over; outside, over `soft` metres (4), it goes back to the ground of the map */ level?: number;
   soft?: number;
+  /** what grows on its ground instead of the map's fields: a KIND of world/plots.ts, 0 for bare earth; later places win */ grow?: number;
   /** so many metres outside the map's trees go too: its canopy map also saw the crowns of the trees that stand in here */ trees?: number;
 }
 export const inside = (p: number[], x: number, z: number) => {
@@ -113,10 +114,34 @@ function even(d: TileData, o: ByHand) {
       if (w > 0) d.h[q] += (y - d.h[q]) * w * w * (3 - 2 * w);
     }
 }
+/** Lawn or bare earth instead of the map's fields. */
+function sow(d: TileData, o: ByHand) {
+  const g = o.grow!,
+    x0 = middleOf(d.i) - TILE / 2 - PAD,
+    z0 = middleOf(d.k) - TILE / 2 - PAD,
+    [X, Z] = [0, 1].map((c) => o.p.filter((_, q) => (q & 1) === c)),
+    from = (l: number[], c: number) => Math.max(0, Math.floor((Math.min(...l) - c) / STEP)),
+    to = (l: number[], c: number) => Math.min(N - 1, Math.ceil((Math.max(...l) - c) / STEP));
+  for (let k = from(Z, z0); k <= to(Z, z0); k++)
+    for (let i = from(X, x0); i <= to(X, x0); i++) {
+      if (!inside(o.p, x0 + i * STEP, z0 + k * STEP)) continue;
+      const e = (k * N + i) * 4;
+      d.A[e] = g ? 255 : 0;
+      d.E[e] = Math.min(4, g) * 40;
+      d.E[e + 1] = g ? 255 : 0;
+      /* weeds keep off built-up ground */ if (!g) d.E[e + 2] = 255;
+      d.P[e] = g << 4;
+      d.P[e + 1] = 0;
+      d.P[e + 2] = 128;
+    }
+}
 /** A tile as it was read. */
 export function clearTile(d: TileData, L: ByHand[] | undefined) {
   if (!L) return;
-  for (const o of L) if (o.level !== undefined) even(d, o);
+  for (const o of L) {
+    if (o.level !== undefined) even(d, o);
+    if (o.grow !== undefined) sow(d, o);
+  }
   const free = (b: TileData['own'][number]) => share(L, b.p) < MOST;
   d.own = d.own.filter(free);
   d.near = d.near.filter(free);
