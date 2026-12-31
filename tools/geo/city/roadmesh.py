@@ -1,11 +1,11 @@
 # The shapes beside and between the tar of main streets, for roadform.py: junction corners, pavements up to the houses, middle strips, islands, squares. All of it is cut along a 4 m grid, so it can follow the ground.
-import math, struct, zlib
+import math, zlib
 from collections import defaultdict
 from multiprocessing import get_context
 from pathlib import Path
 import numpy as np, shapely
 from shapely import STRtree
-from shapely.geometry import LineString, MultiPoint, Point, Polygon, box
+from shapely.geometry import LineString, MultiPoint, MultiPolygon, Point, Polygon, box
 from shapely.ops import unary_union
 
 MAIN = {"primary", "secondary", "tertiary"}; TILE, CELL, GRID = 1024, 64, 4
@@ -17,7 +17,7 @@ KERB = .28
 TAR, SLAB, STONE, EARTH, GREEN, FACE = 0, 1, 2, 3, 4, 9
 flat = dict(cap_style="flat", join_style="mitre", mitre_limit=2.); soft = dict(quad_segs=4)
 
-def polys(g: object) -> list[Polygon]: return [q for q in shapely.get_parts(g) if q.geom_type == "Polygon" and q.area > .02] if not isinstance(g, Polygon) else [g] if g.area > .02 else []
+def polys(g: object) -> list[Polygon]: return [q for p in shapely.get_parts(g) for q in shapely.get_parts(p) if q.geom_type == "Polygon" and q.area > .02] if not isinstance(g, Polygon) else [g] if g.area > .02 else []
 def clean(g: object, r: float = .2) -> object: return shapely.union_all(polys(shapely.make_valid(g).buffer(-r, join_style="mitre").buffer(r * 1.02, join_style="mitre")))
 
 def tar_of(r: dict, p: np.ndarray, grow: float = 0.) -> object:
@@ -94,13 +94,24 @@ class Shapes:
                 ray = shapely.linestrings(np.stack([p + o * sg * h * .6, p + o * sg * (h + 30)], 1)); a, b = self.ht.query(ray, predicate="intersects"); d = np.full(n, 99.); np.minimum.at(d, a, shapely.distance(shapely.points(p + o * sg * h)[a], shapely.intersection(ray[a], self.houses[b]))); near = lambda v, k: np.array([v[max(0, q - k):q + k + 1].min() for q in range(n)])
                 town = near(d, 14) < 28; m = near(d, 3); d = np.where(d <= WALL, d + .5, np.where(m <= WALL, np.minimum(m, deep), deep)); a, b = p + o * sg * (h - .3), p + o * sg * (h + np.maximum(d, .4))[:, None]
                 for q in np.flatnonzero(town[:-1] & town[1:]): out.append(Polygon([a[q], a[q + 1], b[q + 1], b[q]]))
-        q = np.array(out, object); q = shapely.make_valid(q); return q
+        return list(shapely.make_valid(np.array(out, object)))
 
     def walks(self) -> None:
-        C = self.C; zone = unary_union([shapely.union_all(self.beside(), grid_size=.01), unary_union([q.buffer(3.) for q in polys(self.fill)])]).buffer(.05); near = self.houses[np.unique(self.ht.query(zone.buffer(4), predicate="intersects"))]; built = unary_union(near.tolist()); wall = built.buffer(-.4, join_style="mitre")
-        squares = unary_union([q for k, q in C.areas if k == "paved" and q.is_valid]); lots = unary_union([q for k, q in C.areas if k in ("park", "tar") and q.is_valid]); reach = unary_union([zone.buffer(1.2), squares])
-        zone = shapely.intersection(shapely.difference(unary_union([zone, built]).buffer(FILL, quad_segs=2).buffer(-FILL, quad_segs=2), wall), reach); zone = unary_union([zone, shapely.difference(squares, wall)])
-        taken = unary_union([self.floor, self.side, self.middle, *self.island.values(), self.wet]); self.lot = clean(shapely.difference(lots, unary_union([taken, built, zone])), .3); self.walk = clean(shapely.difference(zone, unary_union([taken, self.lot])), .6)
+        """tile by tile, each with a rim, so that the machine can do four at a time"""
+        global S
+        S = self; self.squares = [q for k, q in self.C.areas if k == "paved" and q.is_valid]; self.lots = [q for k, q in self.C.areas if k in ("park", "tar") and q.is_valid]; self.band = self.beside() + [q.buffer(3.) for q in polys(self.fill)]
+        self.taken = shapely.get_parts(unary_union([self.floor, self.side, self.middle, *self.island.values(), self.wet])); half = [box(x, z, x + 512, z + 512) for x in range(-2048, 6144, 512) for z in range(-2048, 4096, 512)]
+        with get_context("fork").Pool() as pool: q = pool.map(walk_in, half, 2)
+        self.lot, self.walk = shapely.union_all([a for a, _ in q], grid_size=.001), shapely.union_all([b for _, b in q], grid_size=.001)
+
+S: Shapes | None = None
+def solid(g: object) -> object: return MultiPolygon(polys(g if g.is_valid else shapely.make_valid(g)))
+def minus(a: object, b: object) -> object: return solid(shapely.difference(solid(a), solid(b), grid_size=.001))     # on a grid of a millimetre, or slivers stop the library
+def walk_in(tile: Polygon) -> tuple[object, object]:
+    rim = tile.buffer(20, join_style="mitre"); part = lambda l: shapely.union_all([solid(shapely.intersection(solid(q), rim)) for q in l if q.intersects(rim)], grid_size=.001); near = part([S.houses[i] for i in S.ht.query(rim)]); wall = near.buffer(-.4, join_style="mitre")
+    zone = part(S.band).buffer(.05); squares = part(S.squares); reach = unary_union([zone.buffer(1.2), squares]); taken = part(S.taken)
+    zone = shapely.intersection(minus(unary_union([zone, near]).buffer(FILL, quad_segs=2).buffer(-FILL, quad_segs=2), wall), reach); zone = unary_union([zone, minus(squares, wall)])
+    lot = clean(minus(part(S.lots), unary_union([taken, near, zone])), .3); return shapely.intersection(lot, tile), shapely.intersection(clean(minus(zone, unary_union([taken, lot])), .6), tile)
 
 def cut(g: object, size: float) -> tuple[np.ndarray, np.ndarray]:
     """the parts of g in the squares of a grid: polygons, and the numbers of their squares"""
@@ -110,31 +121,33 @@ def cut(g: object, size: float) -> tuple[np.ndarray, np.ndarray]:
         shapely.prepare(q); on = shapely.intersects(q, B); a, b, B = a[on], b[on], B[on]; inner = shapely.contains(q, B); got = np.where(inner, B, None); got[~inner] = shapely.intersection(q, B[~inner]); parts, idx = shapely.get_parts(got, return_index=True); ok = (shapely.get_type_id(parts) == 3) & (shapely.area(parts) > .004); out.append(parts[ok]); at.append(np.c_[a, b][idx[ok]])
     return (np.concatenate(out), np.concatenate(at)) if out else (np.array([], object), np.zeros((0, 2), int))
 
-def small(q: Polygon) -> np.ndarray: return shapely.get_parts(shapely.constrained_delaunay_triangles(cut(q, GRID)[0]))
-def triangles(g: object, pool: object) -> np.ndarray: return shapely.get_coordinates(np.concatenate(pool.map(small, list(cut(g, 128)[0]), 8))).reshape(-1, 4, 2)[:, :3]
+def small(q: Polygon) -> np.ndarray: return shapely.get_coordinates(shapely.get_parts(shapely.constrained_delaunay_triangles(cut(q, GRID)[0]))).reshape(-1, 4, 2)[:, :3]
+def triangles(g: object, pool: object) -> np.ndarray: return np.concatenate(pool.map(small, list(cut(g, 128)[0]), 8))
+def by_cell(mid: np.ndarray, c: np.ndarray) -> list:
+    cell = np.floor((mid + 2048) / CELL).astype(int); no = cell[:, 0] * 4096 + cell[:, 1]; e = np.argsort(no, kind="stable"); at = np.flatnonzero(np.diff(no[e], prepend=-1)); return [((int(no[q[0]]) // 4096, int(no[q[0]]) % 4096), c[q]) for q in np.split(e, at[1:])]
 
-def build(C: object) -> bytes:
+def build(C: object) -> dict[tuple[int, int], bytes]:
     S = C.shapes = Shapes(C); raised = {SLAB: S.walk, EARTH: S.mid[EARTH], GREEN: unary_union([S.mid[GREEN], S.island[GREEN]]), STONE: unary_union([S.mid[STONE], S.island[STONE]])}; up = unary_union(list(raised.values())); rim = unary_union([S.floor, S.side]).buffer(KERB, join_style="mitre")
     layers = {TAR: unary_union([S.fill, S.lot]), STONE: unary_union([shapely.intersection(up, rim), raised[STONE]])}; layers |= {k: shapely.difference(raised[k], rim) for k in (SLAB, EARTH, GREEN)}; group: dict = defaultdict(list); count = {}
     pool = get_context("fork").Pool()
     for k, g in layers.items():
         c = triangles(shapely.simplify(g, .04), pool); mid = c.mean(1); u, v = c[:, 1] - c[:, 0], c[:, 2] - c[:, 0]; flip = u[:, 0] * v[:, 1] - u[:, 1] * v[:, 0] > 0; c[flip] = c[flip][:, ::-1]; count[k] = len(c)
-        for key in np.unique(cell := np.floor((mid + 2048) / CELL).astype(int), axis=0): group[tuple(key), k] = c[(cell == key).all(1)]
+        for key, q in by_cell(mid, c): group[key, k] = q
     edge = shapely.boundary(shapely.simplify(up, .04)); built = unary_union(S.houses[np.unique(S.ht.query(edge, predicate="dwithin", distance=.1))].tolist()).buffer(-.2); edge = shapely.difference(edge, built); a, b = [], []
     for l in shapely.get_parts(shapely.line_merge(edge)):
         p = shapely.get_coordinates(shapely.segmentize(l, GRID)); a.append(p[:-1]); b.append(p[1:])
     a, b = np.concatenate(a), np.concatenate(b); d = b - a; l = np.hypot(*d.T); ok = l > .03; a, b, d, l = a[ok], b[ok], d[ok], l[ok]; n = np.c_[-d[:, 1], d[:, 0]] / l[:, None]; shapely.prepare(up); on = shapely.contains(up, shapely.points((a + b) / 2 + n * .06)); a[on], b[on] = b[on].copy(), a[on].copy(); mid = (a + b) / 2; count[FACE] = len(a)
-    for key in np.unique(cell := np.floor((mid + 2048) / CELL).astype(int), axis=0): e = (cell == key).all(1); group[tuple(key), FACE] = np.stack([a[e], b[e]], 1)
+    for key, q in by_cell(mid, np.stack([a, b], 1)): group[key, FACE] = q
     tiles = defaultdict(list); n = TILE // CELL; have = {tuple(t[:2]) for t in C.J["tiles"]}
     for (key, k), c in sorted(group.items(), key=lambda q: (q[0][0][1], q[0][0][0], q[0][1])):
         t = (int(key[0] // n), int(key[1] // n))
         if t not in have: continue
         q = np.clip(np.rint((c.reshape(-1, 2) + 2048 - np.array(t) * TILE + 64) * 32), 0, 65535).astype(np.int64); v, idx = np.unique(q, axis=0, return_inverse=True); per = 2 if k == FACE else 3; f = idx.reshape(-1, per); f = f[(f[:, 0] != f[:, 1]) & (True if per == 2 else (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2]))]
         tiles[t].append((int(key[1] % n) * n + int(key[0] % n), k, v, f))
-    step = lambda a: np.diff(a, prepend=0) & 0xffff; out = [np.array([len(tiles)], "<u4").tobytes()]     # numbers as steps from the one before, low bytes first, then the high ones: packs twice as small
-    for t, G in sorted(tiles.items()):
-        a = np.concatenate([np.array([[c, k, len(v), len(f)] for c, k, v, f in G]).ravel()] + [np.concatenate([step(v[:, 0]), step(v[:, 1]), step(f.ravel())]) for _, _, v, f in G]).astype(np.uint16); out += [struct.pack("<hhII", *t, len(G), len(a)), (a & 255).astype(np.uint8).tobytes(), (a >> 8).astype(np.uint8).tobytes()]
-    print("walks: triangles", count, "m2", {k: round(g.area) for k, g in layers.items()}, "most in a tile", max(sum(len(f) * (2 if k == FACE else 1) for _, k, _, f in G) for G in tiles.values())); return zlib.compress(b"".join(out), 9)
+    step = lambda a: np.diff(a, prepend=0) & 0xffff; out = {}     # numbers as steps from the one before, first all low bytes, then the high ones: packs twice as small
+    for t in sorted(have):
+        G = tiles.get(t, []); a = np.concatenate([[len(G)], *([c, k, len(v), len(f)] for c, k, v, f in G), *(step(r) for _, _, v, f in G for r in (v[:, 0], v[:, 1], f.ravel()))]).astype(np.uint16); out[t] = zlib.compress((a & 255).astype(np.uint8).tobytes() + (a >> 8).astype(np.uint8).tobytes(), 9)
+    print("walks: triangles", count, "m2", {k: round(g.area) for k, g in layers.items()}, "most in a tile", max(sum(len(f) * (2 if k == FACE else 1) for _, k, _, f in G) for G in tiles.values()), "kB", sum(map(len, out.values())) // 1000, "largest", max(map(len, out.values())) // 1000); return out
 
 def points(C: object) -> list[dict]:
     """crossings, bumps and bus stops that the map knows, with their road"""

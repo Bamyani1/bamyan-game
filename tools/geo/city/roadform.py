@@ -1,5 +1,5 @@
 # Gives the main streets of a finished city their measured shape: python -I tools/geo/city/roadform.py kabul public/data [--look <folder>]   (numpy, scipy, shapely)
-# In: valley.json and the tiles, cities/<name>_roads.json (measured), <name>_ways.json.gz (roadmeasure/ways.py), <name>_roads_hand.json. Out: valley.json (w, lanes, park, wa, src, points) and walks.bin: kerbs, pavements,
+# In: valley.json and the tiles, cities/<name>_roads.json (measured), <name>_ways.json.gz (roadmeasure/ways.py), <name>_roads_hand.json. Out: valley.json (w, lanes, park, wa, src, points) and walk_<tile>.bin: kerbs, pavements,
 # middle strips, islands and the tar between the arms of junctions, cut into the squares of a 4 m grid. The roads as they were lie in <name>_graph.json.gz, so it can run again, after new measurements or new houses.
 import argparse, gzip, json, math, struct, sys, zlib
 from collections import Counter, defaultdict
@@ -224,8 +224,8 @@ class City:
 
 def main() -> None:
     a = argparse.ArgumentParser(); a.add_argument("name"); a.add_argument("data", type=Path); a.add_argument("--look", type=Path); a = a.parse_args(); C = City(a.name, a.data / a.name); C.htree = STRtree(C.T.houses)
-    C.join(); C.smooth(); C.house_room(); C.move(); C.split(); C.bridges(); C.write(); mesh = roadmesh.build(C); (C.D / "walks.bin").write_bytes(mesh)
-    C.J["points"] = roadmesh.points(C); b = json.dumps(C.J, ensure_ascii=False, separators=(",", ":")).encode(); (C.D / "valley.json").write_bytes(b); print("valley.json", round(len(b) / 1e6, 2), "MB, walks.bin", round(len(mesh) / 1e6, 2), "MB")
+    C.join(); C.smooth(); C.house_room(); C.move(); C.split(); C.bridges(); C.write(); mesh = roadmesh.build(C); [(C.D / f"walk_{i}_{k}.bin").write_bytes(b) for (i, k), b in mesh.items()]
+    C.J["points"] = roadmesh.points(C); b = json.dumps(C.J, ensure_ascii=False, separators=(",", ":")).encode(); (C.D / "valley.json").write_bytes(b); print("valley.json", round(len(b) / 1e6, 2), "MB")
     if a.look: roadmesh.look(C, a.look)
 
 if __name__ == "__main__": main()
