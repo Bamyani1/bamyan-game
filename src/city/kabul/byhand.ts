@@ -13,6 +13,7 @@ import { AT, COURT, FRONT, HALL, toWorld } from './landmarks/khishti/plan';
 import { SAKHI } from './landmarks/sakhi/plan';
 import { HANDS as ZARNEGAR } from './landmarks/zarnegar/plan';
 import { SHAMSHIRA } from './landmarks/shamshira/plan';
+import { SQUARES as TOWN_SQUARES } from './landmarks/squares/plan';
 import { TIMUR } from './landmarks/timur/plan';
 /** the mosque and its court: even marble */
 const KHISHTI: ByHand = {
@@ -68,7 +69,8 @@ const CLEARED: ByHand = {
   id: 'governorate clearing',
   p: [3280, -46, 3350, -1, 3425, 47, 3416, 62, 3392, 110, 3384, 128, 3388, 142, 3366, 140, 3352, 122, 3338, 106, 3316, 92, 3299, 78, 3289, 60, 3285, 36, 3283, 12, 3280, -14],
   walk: true,
-  razed: true,
+  over: true,
+  lay: 'free',
   grow: 0,
 };
-export const BYHAND: ByHand[] = [CLEARED, ...ARG, ...SHAMSHIRA, KHISHTI, HALL_OF_IT, ...ASMAI, ...HISSAR, ...ID_GAH, ...SAKHI, ...ABDUL_RAHMAN, ...TIMUR, ...BABUR, ...ZARNEGAR, ...GATES, ...GHAZI];
+export const BYHAND: ByHand[] = [CLEARED, ...ARG, ...SHAMSHIRA, KHISHTI, HALL_OF_IT, ...ASMAI, ...HISSAR, ...ID_GAH, ...SAKHI, ...ABDUL_RAHMAN, ...TIMUR, ...BABUR, ...ZARNEGAR, ...GATES, ...GHAZI, ...TOWN_SQUARES];
