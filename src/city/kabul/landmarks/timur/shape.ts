@@ -16,7 +16,7 @@ const front = (A: P, B: P, up = FLOOR): Face & { half: number } => {
 /** A block on a front, from d0 out to d1. */
 function slab(m: Mesh, F: Face, x0: number, x1: number, y0: number, y1: number, d0: number, d1: number, s: Skin, ends = true) {
   /* the coping is bricks on end */
-  if (s === 'coping') m.quad([F(x0, y0, d1), F(x1, y0, d1), F(x1, y1, d1), F(x0, y1, d1)], [y0, x0, y0, x1, y1, x1, y1, x0], (s = 'dun'));
+  if (s === 'coping') m.quad([F(x0, y0, d1), F(x1, y0, d1), F(x1, y1, d1), F(x0, y1, d1)], [y0, x0, y0, x1, y1, x1, y1, x0], (s = 'rose'));
   else m.sheet((a, y, d) => F(a, y, d + d1), x0, x1, y0, y1, { skin: s, foot: y0 < 0.5 ? 0 : -9 });
   if (m.lod > 2 || (m.lod > 1 && d1 - d0 < 0.12)) return;
   const t = d1 - d0;
@@ -293,7 +293,7 @@ function top(m: Mesh) {
     }
     m.sheet(G, -G.half, G.half, 11.7, 13.12, { skin: 'dun', foot: -9, lid: 14.2 });
     m.quad([F(-H, 11.6, 0), F(H, 11.6, 0), G(G.half, 11.72, 0), G(-G.half, 11.72, 0)], [0, 0, 1, 0, 1, 0.4, 0, 0.4], 'dun', 0.6);
-    slab(m, K, -K.half, K.half, 13.1, 13.3, 0, 0, 'coping', false);
+    slab(m, K, -K.half, K.half, 13.08, 13.3, -0.1, 0.03, 'coping', false);
   }
   m.flat(lip, f + 13.3, 'pave', 0.9);
   const R = 8.2,
