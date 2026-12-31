@@ -1,10 +1,11 @@
 /** Places somebody builds by hand in a city of tiles (city/<id>/byhand.ts): inside their outlines the map's own houses, walls, trees, poles and lamps are left out, near and far. Pure: workers use it too. */
-import { middleOf, N, PAD, STEP, TILE, type TileData, type ValleyJson } from './format';
+import { edgeOf, middleOf, N, PAD, STEP, TILE, type TileData, type ValleyJson } from './format';
 import type { Light } from './light';
 export interface ByHand {
   id: string;
   /** outline as x, z pairs in the city's metres */ p: number[];
   /** people may walk in there, as in a court; else they keep out as of a house */ walk?: boolean;
+  /** nothing is cleared but the fields that the map draws on this ground by mistake */ wild?: boolean;
   /** height of its ground in the city's metres, even all over; outside, over `soft` metres (4), it goes back to the ground of the map */ level?: number;
   soft?: number;
   /** what grows on its ground instead of the map's fields: a KIND of world/plots.ts, 0 for bare earth; later places win */ grow?: number;
@@ -114,33 +115,36 @@ function even(d: TileData, o: ByHand) {
       if (w > 0) d.h[q] += (y - d.h[q]) * w * w * (3 - 2 * w);
     }
 }
-/** Lawn or bare earth instead of the map's fields. */
-function sow(d: TileData, o: ByHand) {
-  const g = o.grow!,
-    x0 = middleOf(d.i) - TILE / 2 - PAD,
-    z0 = middleOf(d.k) - TILE / 2 - PAD,
-    [X, Z] = [0, 1].map((c) => o.p.filter((_, q) => (q & 1) === c)),
-    from = (l: number[], c: number) => Math.max(0, Math.floor((Math.min(...l) - c) / STEP)),
-    to = (l: number[], c: number) => Math.min(N - 1, Math.ceil((Math.max(...l) - c) / STEP));
-  for (let k = from(Z, z0); k <= to(Z, z0); k++)
-    for (let i = from(X, x0); i <= to(X, x0); i++) {
-      if (!inside(o.p, x0 + i * STEP, z0 + k * STEP)) continue;
-      const e = (k * N + i) * 4;
-      d.A[e] = g ? 255 : 0;
-      d.E[e] = Math.min(4, g) * 40;
-      d.E[e + 1] = g ? 255 : 0;
-      /* weeds keep off built-up ground */ if (!g) d.E[e + 2] = 255;
-      d.P[e] = g << 4;
-      d.P[e + 1] = 0;
-      d.P[e + 2] = 128;
+/** Lawn (a KIND of plots.ts) or bare earth (0) instead of the map's fields; weeds keep off ground that counts as `built`. */
+function sow(d: TileData, p: number[], kind: number, built: boolean) {
+  const x0 = edgeOf(d.i) - PAD,
+    z0 = edgeOf(d.k) - PAD,
+    span = (o: number, c: number) => {
+      const v = p.filter((_, q) => (q & 1) === c);
+      return [Math.max(0, Math.ceil((Math.min(...v) - o) / STEP)), Math.min(N - 1, Math.floor((Math.max(...v) - o) / STEP))];
+    },
+    [a0, a1] = span(x0, 0),
+    [b0, b1] = span(z0, 1);
+  for (let b = b0; b <= b1; b++)
+    for (let a = a0; a <= a1; a++) {
+      if (!inside(p, x0 + a * STEP, z0 + b * STEP)) continue;
+      const q = (b * N + a) * 4;
+      d.A[q] = kind ? 255 : 0;
+      d.E[q] = Math.min(4, kind) * 40;
+      d.E[q + 1] = 255;
+      if (built) d.E[q + 2] = 255;
+      d.P[q] = kind << 4;
+      d.P[q + 1] = 0;
+      d.P[q + 2] = kind && 128;
     }
 }
 /** A tile as it was read. */
-export function clearTile(d: TileData, L: ByHand[] | undefined) {
+export function clearTile(d: TileData, L: ByHand[] | undefined, wild?: ByHand[]) {
+  for (const { p } of wild ?? []) sow(d, p, 0, false);
   if (!L) return;
   for (const o of L) {
     if (o.level !== undefined) even(d, o);
-    if (o.grow !== undefined) sow(d, o);
+    if (o.grow !== undefined) sow(d, o.p, o.grow, !o.grow);
   }
   const free = (b: TileData['own'][number]) => share(L, b.p) < MOST;
   d.own = d.own.filter(free);

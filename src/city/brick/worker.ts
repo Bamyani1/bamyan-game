@@ -3,10 +3,11 @@ import { draw } from './pictures';
 import type { Built, Lod } from './mesh';
 import { divide, type Parts } from '../../core/parts';
 export type Cut = Built & { parts: Parts };
-export type SightId = 'arg' | 'asmai';
+export type SightId = 'arg' | 'asmai' | 'hissar';
 const SIGHTS: Record<SightId, () => Promise<{ build(b: never, l: Lod): Built }>> = {
   arg: () => import('../kabul/landmarks/arg/shape'),
   asmai: () => import('../kabul/landmarks/asmai/shape'),
+  hissar: () => import('../kabul/landmarks/hissar/shape'),
 };
 export type Ask = { id: number; job: 'pictures' } | { id: number; job: 'build'; sight: SightId; block: string; lod: Lod };
 /** Metres of a square; only squares in view and at the right distance are drawn. */
