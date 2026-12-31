@@ -3,7 +3,7 @@ import type { Nav } from '../../../../actors/nav';
 import type { Person } from '../../../../actors/person';
 import { combat } from '../../../../combat';
 import { minds } from '../../../../combat/mind';
-import { soldier } from '../../../../combat/soldier';
+import { arm, foe, KINDS, type Kind } from '../../../../combat/foe';
 import { GunTruck } from '../../../../combat/truck';
 import type { Soldier } from '../../../../combat/types';
 import type { Run } from '../../../run';
@@ -49,12 +49,17 @@ const NEAR: P2[] = [
   [-603, 364],
   [-579, 356],
 ];
-/** From the road over the open ground, between the houses. */
+/** Who of them is no plain guard, by his place in the list, and where he stays: the gap between the yurts; the corner of the house by the road, 37 m from the sandbags; the far corner of the big house, with all the open ground before him. */
+const OTHERS = new Map<P2[], Record<number, [Kind, P2]>>([
+  [EAST, { 3: ['sharp', [-552, 308]] }],
+  [SOUTH, { 2: ['sharp', [-580, 349.5]], 4: ['gunner', [-625, 335]] }],
+]);
+/** From the road over the open ground, to where it has the sandbags in sight; the corner of a wall stands at [-597, 363]. */
 const DRIVE: P2[] = [
   [-637, 404],
   [-607, 385],
-  [-598, 366],
-  [-594, 347],
+  [-601, 371],
+  [-599.5, 363],
 ];
 export class Hold {
   men: Soldier[] = [];
@@ -180,18 +185,22 @@ export class Hold {
         late = Math.floor(i / from.length),
         p = on(g, [x + late * 1.6, z + late * 1.3], Math.atan2(H.gun[0] - x, H.gun[1] - z)),
         k = this.n++,
-        n2 = m.person(`wave${k}`, k % 2 ? 'looter_b' : 'looter_a', THEM.one, p, { look: 50 + (k % 6), health: 80 }) as unknown as Person,
-        s = soldier(g, n2, {
-          side: 'them',
-          gun: k % 3 === 2 ? 'enfield' : 'ak',
-          skill,
-          press: 0.75,
-          post: { x: H.gun[0] + 4, z: H.gun[1] + 4, r: 26 },
-          grenades: k % 4 === 1 ? 1 : 0,
-        });
+        id = `wave${k}`,
+        [kind, own] = OTHERS.get(from)?.[i] ?? [],
+        s =
+          kind && own
+            ? foe(m, kind, k, p, { id, name: THEM.one, post: { x: own[0], z: own[1], r: 5 } })
+            : arm(g, m.person(id, k % 2 ? 'looter_b' : 'looter_a', THEM.one, p, { look: 50 + (k % 6), health: 80 }) as unknown as Person, 'guard', {
+                gun: k % 3 === 2 ? 'enfield' : 'ak',
+                health: 80,
+                skill,
+                press: 0.75,
+                post: { x: H.gun[0] + 4, z: H.gun[1] + 4, r: 26 },
+                grenades: k % 4 === 1 ? 1 : 0,
+              });
       this.men.push(s);
       lamp(s, 0.35);
-      if (from === SOUTH) this.lead(s, NEAR[i % NEAR.length]);
+      if (from === SOUTH) this.lead(s, own ?? NEAR[i % NEAR.length]);
       g.ui.mark({ id: s.person.id, pos: () => s.position, kind: 'enemy', near: 60 });
       s.onDown = null;
     }
@@ -279,7 +288,7 @@ export class Hold {
         dz = s.position.z - e.z,
         l = Math.hypot(dx, dz),
         inside = this.inside(s.position);
-      s.skill = inside ? 0.12 : 0.42;
+      s.skill = inside ? 0.12 : Math.min(0.42, KINDS[s.kind ?? 'guard'].skill);
       if (inside && l < d0) {
         best = s;
         d0 = l;

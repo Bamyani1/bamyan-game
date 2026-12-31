@@ -3,7 +3,7 @@ import type { Sarai } from '../../../city/types';
 import { Town, inPoly, type House, type Unit } from '../layout';
 import { rng } from '../mb';
 import { KINDS } from './kinds';
-import { LOOKS } from './sarai_goods';
+import { dariFor, LOOKS, type Look } from './sarai_goods';
 type R = [number, number, number, number];
 interface Frame {
   x: number;
@@ -48,6 +48,8 @@ function sides(f: Frame, [u0, d0, u1, d1]: R) {
     { along: 0, a: u0, b: u1, long: u1 - u0 > d1 - d0, face: (s: number, w: number) => fr(s, d1, f.ax, f.az, w), back: (s: number, w: number, k: number): R => [s, d1, s + w, d1 + k] },
   ];
 }
+/** The board of a stall: its trade in Dari and English where the Dari word is known. */
+const named = (k: Look, name: string) => ({ kind: k.kind, name, line: '', dari: dariFor(k, name), real: false, step: 0.1 });
 /** Lays out the market of a house if it has one. X, Z: the middle of the tile. */
 export function saraiOf(T: Town, H: House, L: Sarai[], X: number, Z: number): Inside | null {
   const s = L.find((q) => inPoly(...((v) => [v[0] - X, v[1] - Z])(at(q, q.lanes[0][0] + 1, q.lanes[0][1] + 8)) as [number, number], H.p));
@@ -105,7 +107,7 @@ export function saraiOf(T: Town, H: House, L: Sarai[], X: number, Z: number): In
           near: true,
           upSign: -1,
           of: H,
-          biz: { kind: k.kind, name: k.say[Math.floor(r() * k.say.length)], line: '', real: false, step: 0.1 },
+          biz: named(k, k.say[Math.floor(r() * k.say.length)]),
           inside: { I, goods: g },
         };
         I.stalls.push(u);

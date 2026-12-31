@@ -159,6 +159,7 @@ export class Held {
   private magAway = [0, 0];
   private butt: THREE.Vector3;
   private sight: THREE.Vector3;
+  /** the front of its scope */ private lens: THREE.Vector3;
   private slope: number;
   private relief: number;
   /** the butt over the middle of the chest: so high that the sights come up to his eye, m */ private high = 0.125;
@@ -192,6 +193,8 @@ export class Held {
       front = F ? new THREE.Vector3(...F.tip) : at('front', 0, 0.12, 0.5);
     if (!glass && !F) sight.y += this.ways.lift ?? 0.003;
     this.sight = glass?.clone() ?? sight;
+    this.lens = this.sight.clone();
+    this.lens.z += 0.32;
     this.slope = glass ? 0 : Math.atan2(front.y - sight.y, front.z - sight.z);
     this.relief = glass ? 0.08 : F ? F.eye : this.short ? 0.46 : clamp(sight.z - (this.butt.z + 0.17), 0.15, 0.46);
     if (!own) this.high = clamp(HIGH - sight.y + this.butt.y, 0.11, 0.175);
@@ -864,9 +867,9 @@ export class Held {
     r.twist = by - (free ? 0.12 : 0.3) * this.k;
   }
   /** A place on it in the world, after the body was moved. */
-  mark(n: 'muzzle' | 'eject', out: THREE.Vector3) {
+  mark(n: 'muzzle' | 'eject' | 'glass', out: THREE.Vector3) {
     this.o.updateWorldMatrix(true, false);
-    return out.copy(n === 'muzzle' ? this.mouth : this.eject).applyMatrix4(this.o.matrixWorld);
+    return out.copy(n === 'muzzle' ? this.mouth : n === 'eject' ? this.eject : this.lens).applyMatrix4(this.o.matrixWorld);
   }
   /** Some steps away the plain one does. */ far(on: boolean) {
     plain(this.m, on);

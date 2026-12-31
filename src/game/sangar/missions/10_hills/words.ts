@@ -213,6 +213,12 @@ export const HOLD = {
   over: [PAL, "They're running! They've left the firing pins behind!", 'می‌گریزند! سوزن‌ها را می‌مانند و می‌گریزند!'],
 } satisfies Record<string, Said>;
 
+/** The first time one of them shoots, or his glass glints. */
+export const FIRST = {
+  gunner: [PAL, 'Machine gunner! Go round him! He turns slowly, and a new belt takes him long.'],
+  sharp: [PAL, 'Sharpshooter! When his glass glints, move! Up close he is slow.'],
+} satisfies Record<string, Said>;
+
 export const DAWN = {
   qader: [SPEAKER, 'People of Bamyan! I warned you. Look at your cliff for the last time.', 'مردم بامیان! گفته بودم. صخره‌تان را بار آخر ببینید.'],
   fire: [SPEAKER, 'The explosives, the guns, everything: now!', 'هر سه توپ: فیر!'],
@@ -332,6 +338,9 @@ export const TIP = {
     'Do not stand in the open. Send your friends to one side and go round the other.',
     'در جای باز ایستاد نشو. رفیق‌هایت را به یک طرف روان کن و خودت از طرف دیگر دور بزن.',
   ],
+  gunner: ['Do not cross the open ground before the machine gun. Go round behind the houses to his side: he turns slowly.'],
+  sharp: ['When the glass glints, move to other sandbags, and shoot between his shots. Turn the searchlight into his eyes.'],
+  both: ['Move when the glass glints. Shoot the machine gunner while he changes his belt, or go round him below the edge of the hill.'],
   hold: ['Crouch behind the sandbags. You recover when nobody hits you for a few seconds.', 'پشت بوجی‌ها خم شو. اگر چند ثانیه مرمی نخوری، جور می‌شوی.'],
 } satisfies Record<string, Pair>;
 export const TEACH = {

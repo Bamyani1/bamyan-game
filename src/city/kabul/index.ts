@@ -3,6 +3,7 @@ import { levelOf, tileCity } from '../tiles';
 import { BYHAND, GLAZED, PALE } from './byhand';
 import { BAZAARS, SARAIS } from './sarais';
 import { YARDS } from './yards';
+import { RIVER } from './landmarks/river/plan';
 import L from './level.json';
 import shops from './shops.json';
 import signs from './streets.json';
@@ -16,7 +17,7 @@ export default tileCity({
   size: [8, 6],
   commerce: shops as unknown as Commerce,
   signs,
-  /* where the minivan from Bamyan lets people out, before Kote Sangi (world/amir/stops.ts) */ start: { x: -1477, z: 1090, yaw: 0.95 },
+  /* where the minivan from Bamyan lets people out, before Kote Sangi (world/amir/stops.ts) */ start: { x: -1483, z: 1109, yaw: 0.95 },
   season: 'spring',
   /* so that the east side of Ghazi Stadium and the road along it can be reached */ margin: 240,
   lamps: true,
@@ -27,6 +28,7 @@ export default tileCity({
   sarais: SARAIS,
   bazaars: BAZAARS,
   yards: YARDS,
+  banks: RIVER,
   rivers: [[1937, 6144, 'Kabul River', '', 12, 50]],
   ...levelOf(frame, L),
 });

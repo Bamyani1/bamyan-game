@@ -471,8 +471,8 @@
  "atlases": [
   {
    "name": "poplar",
-   "colour": "atlases/far_poplar_colour.webp",
-   "normalDepth": "atlases/far_poplar_normal_depth.webp",
+   "colour": "atlases/far_poplar_colour.avif",
+   "normalDepth": "atlases/far_poplar_normal_depth.avif",
    "size": [
     2048,
     2048
@@ -581,8 +581,8 @@
   },
   {
    "name": "round",
-   "colour": "atlases/far_round_colour.webp",
-   "normalDepth": "atlases/far_round_normal_depth.webp",
+   "colour": "atlases/far_round_colour.avif",
+   "normalDepth": "atlases/far_round_normal_depth.avif",
    "size": [
     2048,
     2048
@@ -691,8 +691,8 @@
   },
   {
    "name": "group",
-   "colour": "atlases/far_group_colour.webp",
-   "normalDepth": "atlases/far_group_normal_depth.webp",
+   "colour": "atlases/far_group_colour.avif",
+   "normalDepth": "atlases/far_group_normal_depth.avif",
    "size": [
     2048,
     1024

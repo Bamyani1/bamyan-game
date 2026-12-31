@@ -44,7 +44,7 @@ export const LINES: Record<string, L[]> = {
 };
 /** When a text was last heard in the street, in ms, whoever said it. */
 export const heard = new Map<string, number>();
-const AGAIN = 110e3;
+const AGAIN = 9e5;
 /** A line for a role; one that was not heard lately, else the one heard longest ago. */
 export function pickLine(role: string): L {
   const child = role === 'boy' || role === 'girl',

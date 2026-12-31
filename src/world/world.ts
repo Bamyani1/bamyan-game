@@ -2,6 +2,7 @@ import { rows, slabs, taller } from './avenue';
 import type { Surface, V3 } from '../core/types';
 import type { Harvest } from './sheaves';
 import { inflate, type ValleyJson } from './valley/format';
+import { narrow } from './valley/banks';
 import { clearLight, clearList, digOf } from './valley/byhand';
 import { laid, planted, tarred } from './valley/yard';
 import { clearTrees, lightHeight, readLight, type Light } from './valley/light';
@@ -64,7 +65,7 @@ export interface WorldJson {
     small: { s: number; x: number; z: number };
   };
   gholghola: number[];
-  rivers: { w: number; p: number[]; y: number[]; /** an irrigation channel: calm, between grassy banks */ jui?: 1 }[];
+  rivers: { w: number; p: number[]; y: number[]; /** an irrigation channel: calm, between grassy banks */ jui?: 1; /** its bed is dug by hand and its water is another piece: valley/banks.ts */ dry?: 1 }[];
   /** small channels between the plots, x, z, x, z in the direction of the water: worked out from the mapped streams and the fall of the ground (tools/geo/channels5.py), not mapped */ channels?: number[][];
   bridges: {
     x: number;
@@ -91,6 +92,15 @@ const pixels = async (u: string) => {
     x = c.getContext('2d', { willReadFrequently: true })!;
   x.drawImage(b, 0, 0);
   return x.getImageData(0, 0, b.width, b.height);
+};
+/** Three numbers a dot that have nothing to do with each other: as one grey picture each they are a quarter smaller. */
+const apart = async (n: string) => {
+  const [r, g, b] = await Promise.all([0, 1, 2].map((i) => pixels(`${n}_${i}.webp`)));
+  for (let i = 0; i < r.data.length; i += 4) {
+    r.data[i + 1] = g.data[i];
+    r.data[i + 2] = b.data[i];
+  }
+  return r;
 };
 /** Size and height range of far_height.bin as tools/geo/height3.py writes it. */
 const FAR = { res: 2049, half: 40960, min: -1100, max: 2600 };
@@ -302,7 +312,7 @@ export class World {
       load('height.bin').then((r) => r.arrayBuffer()),
       load('far_height.bin').then((r) => r.arrayBuffer()),
       pixels('splat_a.webp'),
-      pixels('splat_b.webp'),
+      apart('splat_b'),
       load('trees.bin').then((r) => r.arrayBuffer()),
       load('amir/amir.json')
         .then((r) => r.json())
@@ -407,6 +417,8 @@ export class World {
       ];
     }
     v.yards = c.yards;
+    v.banks = c.banks;
+    narrow(v);
     clearList(v);
     tarred(v);
     this.light = readLight(q, v);
