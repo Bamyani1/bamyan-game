@@ -18,6 +18,7 @@ import { Small } from './small';
 import { tileKey } from '../valley/format';
 import { plots, type Plot } from '../valley/plots';
 import { Wild } from './wild';
+import { here } from '../../city';
 type P2 = { x: number; z: number };
 const TAU = Math.PI * 2,
   turn = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)),
@@ -861,6 +862,10 @@ class Zoo {
       if (Math.random() < 0.25) g.audio.play('bird_sparrow', { pos: new THREE.Vector3(x, y, z), vol: 0.4 });
     });
     this.fowl.update(dt, P, hr, this.isBusy);
+    if (here.farmless) {
+      this.dust.update(dt);
+      return;
+    }
     if ((this.scan -= dt) < 0) {
       this.scan = 0.5;
       this.fillYards(P);

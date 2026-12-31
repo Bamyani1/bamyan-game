@@ -46,7 +46,7 @@ def k_gen():
     x = span('gen_genset', 2, 28.5, 110); bed('k_gen', 24, -25, [(x + 1.6 * flt(x, 'high', 1100), 0)], xf=4, spot=True)
 def k_gen_big(): bed('k_gen_big', 20, -26, [(span('gen_big', 3, 24.5, 35), 0)], xf=4, spot=True)
 def k_loft(): bed('k_loft', 24, -27, [(even(span('loft', 74, 28.5, 170), .3, .4), 0)], xf=4, spot=True)
-def k_cage(): bed('k_cage', 26, -26, [(even(span('finches', 23, 30.5, 700), .3, .4), 0), (even(span('canary', 3, 30.5, 900), .3, .3), -3)], xf=4, spot=True)
+def k_cage(): bed('k_cage', 60, -26, [(even(span('finches', 23, 65, 700), .3, .4), 0), (even(span('canary', 3, 65, 900), .3, .3), -4)], xf=4, spot=True)
 def k_anvil():
     """Smiths at a bare anvil that rings: heavy blows with light ones between them, no two rows alike; the weight comes from a hammer on iron."""
     A = [blow('anvil_a', t, 1.1, 250, 16000, tail=.7) for t in (.21, 2.38, 4.16, 5.73, 10.49, 12.15, 13.76, 15.43, 16.99, 18.67)]; W = [blow('nail_a', t, .35, 90, 2600, tail=.15) for t in (.28, .98, 1.58, 2.15, 2.7, 3.25)]; A = [stack((0, .6 * a / np.abs(a).max()), (0, 1.1 * W[i % 6] / np.abs(W[i % 6]).max())) for i, a in enumerate(A)]; R = np.random.default_rng(7); T = []
@@ -58,7 +58,7 @@ def k_anvil():
 def k_forge():
     """A coal fire that roars whenever the bellows breathe into it."""
     fire = joined('coals', [(.3, 11.5), (.6, 11.7), (.4, 11.6)], 350, 9000)[:n(28)]; air = np.concatenate([span('bellows', 1, 26, 140, 6000), np.zeros((n(2), 2))]); g = np.abs(air).mean(1); k = n(.25); g = np.convolve(g, np.ones(k) / k, 'same'); g = .35 + .65 * np.clip(g / np.percentile(g, 92), 0, 1.2)
-    m = min(len(fire), len(air)); bed('k_forge', 20, -25, [(fire[:m] * g[:m, None], -8), (air[:m], 0), (even(span('stove_open', 60, 28, 200), .03, .5)[:m], 0)], xf=4, spot=True)
+    m = min(len(fire), len(air)); bed('k_forge', 20, -25, [(fire[:m] * g[:m, None], -12), (air[:m], 0), (even(span('stove_open', 60, 28, 200), .03, .3)[:m], 9)], xf=4, spot=True)
 def k_file():
     """A rasp on iron, some strokes at a time."""
     put('k_file', [fade(band(load(get('filing'), 1, t, t + d), 300, 14000), .03, .3) for t, d in ((2, 2.1), (6.4, 1.6), (11, 2.6), (16.2, 1.8), (21.5, 2.3), (30.8, 2))], -18, [], ceil=-3, kbps=72)

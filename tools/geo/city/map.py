@@ -1,5 +1,5 @@
 # The picture of a city's land for the map screen: map.webp, 4 m for each dot, exactly over its tiles (the box of src/city/tiles.ts). Same colours as Bamyan's survey map.
-#   python tools/geo/city/map.py public/data/mazar
+#   python tools/geo/city/map.py public/data/mazar      a city that is `farmless` in its record: python tools/geo/city/map.py public/data/kabul --farmless
 import json, sys
 from multiprocessing import Pool
 from pathlib import Path
@@ -8,7 +8,7 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from valley_map import tile
 
-def small(f: Path) -> np.ndarray: return tile(f).reshape(256, 2, 256, 2, 3).mean((1, 3))
+def small(f: Path) -> np.ndarray: return tile(f, "--farmless" not in sys.argv).reshape(256, 2, 256, 2, 3).mean((1, 3))
 
 def main() -> None:
     root = Path(sys.argv[1]); T = [t[:2] for t in json.loads((root / "valley.json").read_text())["tiles"]]; i0, k0 = min(i for i, _ in T), min(k for _, k in T); out = np.full(((max(k for _, k in T) - k0 + 1) * 256, (max(i for i, _ in T) - i0 + 1) * 256, 3), (226, 209, 178), np.uint8)
