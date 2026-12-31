@@ -86,7 +86,7 @@ class City:
         ids = [i for i in self.ways if i in self.S]; L = [LineString(self.ways[i][2]) for i in ids]; tree = STRtree(L); self.M, off = [], 0; self.way = []
         for r, p in zip(self.R, self.P):
             line = LineString(p); best = None; at = shapely.points(p[[len(p) // 4, len(p) // 2, 3 * len(p) // 4]])
-            for j in tree.query(line.buffer(4)):
+            for j in tree.query(line.buffer(4)) if "new" not in r else []:
                 d = float(shapely.distance(at, L[j]).max())
                 if d < 3 and (best is None or d < best[0] - .05): best = (d, j)
             if best is None: self.M.append(None); self.way.append(None); off += r["cls"] in MAIN; continue
@@ -166,6 +166,8 @@ class City:
             fit = 2 * np.minimum(o - lo, hi - o); cut["points"] += len(w); cut["too narrow between houses"] += int((fit < w - .3).sum()); f["fit"] = np.maximum(fit, 5.)
         for i, q in self.pair.items():                # what moving could not give the strip, both edges give
             f = self.form[i]; lack = np.array([self.lack(i, k, q[k]) if k in q else 0. for k in range(len(f["w"]))]); lack = np.array([lack[max(0, k - 4):k + 5].max() for k in range(len(lack))]); f["fit"] = np.minimum(f["fit"], np.maximum(f["w"] - lack, 5.)); cut["narrowed for the strip"] += int((lack > .2).sum())
+        for i in main:                                # what newroads.py laid is right as it is
+            if "new" in self.R[i]: f = self.form[i]; f["w"][:] = f["fit"][:] = self.R[i]["w"]; f["o"][:] = 0
         print(dict(cut))
     def lack(self, i: int, k: int, hit: tuple) -> float:
         """metres missing to the strip between two carriageways; the other one lies on the same side of its own way"""
@@ -299,7 +301,7 @@ class City:
         at = {}
         for i, r in enumerate(self.R): at.setdefault(r["a"], []).append((i, 0)); at.setdefault(r["b"], []).append((i, 1))
         for i, r in enumerate(self.R):                # a wider or narrower piece takes 10 m to get there
-            r.pop("wa", None); prev = [j for j, e in at[r["a"]] if j != i and self.R[j]["cls"] in MAIN and e == 1]
+            r.pop("wa", None); r.pop("new", None); prev = [j for j, e in at[r["a"]] if j != i and self.R[j]["cls"] in MAIN and e == 1]
             if i in self.form and len(at[r["a"]]) == 2 and len(prev) == 1 and abs(self.R[prev[0]]["w"] - r["w"]) > .05: r["wa"] = self.R[prev[0]]["w"]
         J["roads"], J["nodes"], J["bridges"] = self.R, self.N, self.B; J["form"] = 1
 

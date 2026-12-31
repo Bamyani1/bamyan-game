@@ -8,6 +8,26 @@
   "top": {"h": 7.2, "over": 200, "foot": 40},
   "open": [[-1269, 1190], [-1283, 1288]]
 },{
+  "en": "Governorate flyover",
+  "src": "Municipality of Kabul, km.gov.af/?p=24149 and 27742: 235 m long, 18 m wide, 6.8 m high, two lanes each way, slab of 116 m, round ramp of 33 m radius and 150 m, open since November 2026. Its line, ramp and side road are read from two of the municipality's photos (both cameras worked out from known houses, good to about 3 m). A guess: the two ends, columns, thickness, how the height runs.",
+  "kind": "fly",
+  "look": "plain",
+  "line": [[3504.6, -114.1], [3392, 56], [3386, 66.5], [3382.3, 78], [3380.7, 90], [3379.8, 101], [3378.3, 112], [3376.6, 121]],
+  "half": 9, "tar": 7.4, "middle": 0.4,
+  "slab": 1.2, "rail": 0.8, "clear": 5.0,
+  "top": {"h": 6.8, "over": 90, "foot": [25, 10], "at": [3412, 25]},
+  "open": [[3456, -40.7], [3392, 56]],
+  "cols": [-4.8, 4.8], "away": 0.2
+},{
+  "en": "Governorate flyover, round ramp",
+  "src": "The same photos and pages: it takes the lanes from Sadarat round to Salang Watt. A guess: which way it is driven (from its bend and right-hand traffic), 8.4 m of tar.",
+  "kind": "fly",
+  "look": "plain",
+  "from": 1,
+  "line": [[3396.9, 41.2], [3388.6, 53.7], [3378.5, 63.5], [3366, 70.5], [3352, 75.5], [3338.5, 77.5], [3327.5, 74.7], [3319, 66.5], [3314, 53], [3315, 36.5], [3325, 20], [3346.5, 3.5]],
+  "half": 5.2, "tar": 4.2, "middle": 0,
+  "slab": 1.2, "rail": 0.8
+},{
   "en": "Footbridge",
   "src": "Seen on the open 1 m pictures of October and December 2022 (Satellogic EarthView, CC BY 4.0): place, length, about 2.5 to 3 m wide, height from the shadow and the lean between two pictures (good to about 1 m). Ends and stairs from OpenStreetMap (ODbL). A guess: posts, railing, thickness of the span, how the stairs look.",
   "kind": "foot",
@@ -41,4 +61,15 @@
   "h": 6.6,
   "stairs": [{"end": 0, "to": [[-538.9, 994.3]]}, {"end": 1, "to": [[-562.4, 996]]}]
 }],
+"roads": [
+  {"about": "Governorate flyover, its feet and the side road to Joy Shir (216 m, 7 m wide): the pages and photos named there; how the lanes meet at both feet is a guess", "add": [[3501.5, -163], [3503.8, -148], [3504.8, -134], [3501.1, -116.4]], "w": 7.4, "lanes": 2, "oneway": true},
+  {"move": [[3490, -131], [3521.7, -120.4]], "p": [[3504.8, -134], [3509, -126.5], [3521.7, -120.4]], "w": 8, "lanes": 2},
+  {"add": [[3508.1, -111.8], [3513.5, -118.5], [3521.7, -120.4]], "w": 7.4, "lanes": 2, "oneway": true},
+  {"add": [[3372.6, 120.2], [3374, 131], [3384.8, 137.9]], "w": 7.4, "lanes": 2, "oneway": true},
+  {"add": [[3384.8, 137.9], [3380.5, 131.5], [3380.6, 121.8]], "w": 7.4, "lanes": 2, "oneway": true},
+  {"add": [[3346.5, 3.5], [3353, -1.5], [3366.1, 2.3]], "w": 7.4, "lanes": 2, "oneway": true},
+  {"add": [[3284.8, -49.2], [3285.5, -34], [3288.5, -14], [3291.5, 12], [3293.5, 35], [3296, 57], [3305, 75], [3322, 88.5], [3343, 102], [3356, 117], [3367, 132.5], [3384.8, 137.9]], "w": 7, "lanes": 2},
+  {"about": "the old lane ends at the side road now", "move": [[3288.9, 129], [3344.8, -11.3]], "p": [[3288.9, 129], [3289.9, 119], [3290, 109], [3289.1, 94], [3290.7, 79], [3298.2, 61.4]]},
+  {"about": "the street beside the flyover lies further out than in 2022 (photos)", "move": [[3426.3, 21.1], [3506.8, -104.4]], "p": [[3426.3, 21.1], [3437.2, 14], [3448.3, -2.7], [3512.3, -99.5]], "w": 6.5, "lanes": 2}
+],
 "ground": [{"about": "the map's heights are from a satellite that took the flyover for a hill, up to 3 m high", "p": [[-1185, 1112], [-1200, 1230], [-1215, 1372], [-1375, 1372], [-1350, 1230], [-1338, 1112]]}]}

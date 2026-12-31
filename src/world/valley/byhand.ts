@@ -19,7 +19,7 @@ export interface ByHand {
   soft?: number;
   /** its ground slopes: metres up for each metre to the east and to the south, `level` is the height at the first corner */ tilt?: [number, number];
   /** a road of the map that ends inside ends at the outline instead: it is paved by hand there */ gate?: boolean;
-  /** an island in a road, or a square of tar: laid by the road tools (tools/geo/city/roadmesh.py), only the map's houses and trees go here; free: nothing is laid */ lay?: 'green' | 'stone' | 'tar' | 'free';
+  /** an island in a road, or a square of tar: laid by the road tools (tools/geo/city/roadmesh.py), only the map's houses and trees go here; free: nothing is laid, as where houses were pulled down */ lay?: 'green' | 'stone' | 'tar' | 'free';
   /** what grows on its ground instead of the map's fields: a KIND of world/plots.ts, 0 for bare earth; later places win */ grow?: number;
   /** so many metres outside the map's trees go too: its canopy map also saw the crowns of the trees that stand in here */ trees?: number;
   /** a wall of the open map that its list of walls lacks, x and z pairs; it ends at roads and outlines */ wall?: number[];
