@@ -126,6 +126,7 @@ export interface Hole {
   /** so many round lobes in its arch */ foil?: number;
   /** what lies behind; null: open right through */ back?: Skin | null;
   /** kept in every level: somebody walks through */ door?: boolean;
+  /** how light its back is: 0.5, more for a blind arch a hand deep */ shade?: number;
 }
 export interface Sheet {
   skin?: Skin;
@@ -259,7 +260,7 @@ export class Mesh {
             [f(a, h.y, e), f(b, h.y, e), f(b, hb, e), f(a, ha, e)],
             [...u(a, h.y), ...u(b, h.y), ...u(b, hb), ...u(a, ha)],
             dark,
-            side ? 0.5 : 0.8,
+            h.shade ?? (side ? 0.5 : 0.8),
           );
         }
       }

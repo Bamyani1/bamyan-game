@@ -50,8 +50,9 @@ const arch = (a: number, y: number, w: number, h: number, rise: number, deep: nu
   back,
   door,
   tip: TIP,
+  shade: deep < 0.15 && (back === 'rose' || back === 'dun') ? 0.93 : undefined,
 });
-const panel = (a: number, y: number, w: number, h: number): Hole => ({ a, y, w, h, deep: 0.08, back: 'rose' });
+const panel = (a: number, y: number, w: number, h: number): Hole => ({ a, y, w, h, deep: 0.08, back: 'rose', shade: 0.93 });
 /** Parapet with sunk panels, a soldier course on top, its inner side down to the roof. */
 function parapet(m: Mesh, F: Face, x0: number, x1: number, top: number, holes: Hole[], step = false) {
   const L = m.lod,
@@ -164,8 +165,8 @@ function main(m: Mesh, F: Face & { half: number }) {
 function narrow(m: Mesh, F: Face & { half: number }) {
   const H = F.half,
     L = m.lod,
-    low = arch(0, 0, 2.1, 2.1, 1.4, 2.5, L > 2 ? 'dark' : null, true),
-    up = arch(0, 4, 2.1, 1.65, 1.25, 2.9, L > 2 ? 'dark' : null, true),
+    low = arch(0, 0, 2.1, 2.1, 1.4, 2.5, L > 2 ? 'dun' : null, true),
+    up = arch(0, 4, 2.1, 1.65, 1.25, 2.9, L > 2 ? 'dun' : null, true),
     B: Face = (a, y, d) => F(a, y, d - IN);
   m.sheet(B, -H, H, 0, 7.52, { skin: 'rose', holes: [low, up, ...bay(-4.42, 0.82), ...bay(4.42, 0.82)] });
   pillars(m, F, [
@@ -235,19 +236,19 @@ function shaft(m: Mesh, c: P) {
   lathe(m, c, f, L > 1 ? cap.filter((_, i) => i !== 2 && i !== 3 && i !== 5) : cap, 'rose', seg);
   if (L < 2) lathe(m, c, f, [[0.03, 9.88], [0.08, 9.96], [0.06, 10.03], [0, 10.12]], 'cream', 6); // prettier-ignore
 }
-/** Sheet iron on 54 rows of battens. */
+/** Sheet iron on 54 rows of battens. Its outline is that of a photo of 2009 taken level with its foot; 7.4 m high lies between that photo (7.7), the one of 2023 (7.15) and the older section (6.8). */
 const DOME: [number, number][] = [
   [8.6, 17],
-  [8.5, 17.35],
-  [8.27, 17.9],
-  [7.72, 18.75],
-  [6.95, 19.65],
-  [5.95, 20.6],
-  [4.85, 21.5],
-  [3.6, 22.4],
-  [2.3, 23.12],
-  [1.1, 23.6],
-  [0.45, 23.8],
+  [8.52, 17.66],
+  [8.27, 18.46],
+  [7.82, 19.3],
+  [7.1, 20.1],
+  [6.12, 21.09],
+  [5, 22.08],
+  [3.7, 22.9],
+  [2.35, 23.61],
+  [1.1, 24.13],
+  [0.45, 24.32],
 ];
 function top(m: Mesh) {
   const L = m.lod,
@@ -315,19 +316,24 @@ function top(m: Mesh) {
       const [a, b, c, d] = [rows[i][k], rows[i][k + 1], rows[i + 1][k + 1], rows[i + 1][k]];
       m.i.push(a, b, c, a, c, d);
     }
-  if (L < 2)
+  if (L < 3)
     for (let k = 0; k < 54; k++)
       for (let i = 0; i + 1 < D.length; i++) {
         const u = (k * seg) / 54,
-          w = (r: number) => ((0.045 / Math.max(0.6, r)) * seg) / (Math.PI * 2),
+          h = L > 1 ? 0.03 : 0.08,
+          w = (r: number) => ((Math.min(0.065, r * 0.05) / r) * seg) / (Math.PI * 2),
           [p, q] = [w(D[i][0]), w(D[i + 1][0])];
-        m.quad([at(u - p, i, 0.055), at(u + p, i, 0.055), at(u + q, i + 1, 0.055), at(u - q, i + 1, 0.055)], [0, 0, 1, 0, 1, 1, 0, 1], 'zinc');
-        if (L) continue;
-        m.quad([at(u + p, i, 0.055), at(u + p, i), at(u + q, i + 1), at(u + q, i + 1, 0.055)], [0, 0, 1, 0, 1, 1, 0, 1], 'zinc', 0.5);
-        m.quad([at(u - p, i), at(u - p, i, 0.055), at(u - q, i + 1, 0.055), at(u - q, i + 1)], [0, 0, 1, 0, 1, 1, 0, 1], 'zinc', 0.5);
+        m.quad([at(u - p, i, h), at(u + p, i, h), at(u + q, i + 1, h), at(u - q, i + 1, h)], [0, 0, 1, 0, 1, 1, 0, 1], 'zinc', 0.62);
+        if (L > 1) continue;
+        m.quad([at(u + p, i, h), at(u + p, i), at(u + q, i + 1), at(u + q, i + 1, h)], [0, 0, 1, 0, 1, 1, 0, 1], 'zinc', 0.35);
+        m.quad([at(u - p, i), at(u - p, i, h), at(u - q, i + 1, h), at(u - q, i + 1)], [0, 0, 1, 0, 1, 1, 0, 1], 'zinc', 0.35);
+        /* where two sheets meet */ if (L || !i || i > 8) continue;
+        const e = seg / 54,
+          low = (v: number, o: number): V => at(v, i, o).map((c, n) => c + (n === 1 ? -0.03 : 0)) as V;
+        m.quad([low(u, 0.012), low(u + e, 0.012), at(u + e, i, 0.012), at(u, i, 0.012)], [0, 0, 1, 0, 1, 0.1, 0, 0.1], 'zinc', 0.5);
       }
   if (L < 3) {
-    lathe(m, MID, f, [[0.62, 23.72], [0.5, 23.9], [0.14, 24.12], [0.09, 24.45], [0.2, 24.5], [0.34, 24.7], [0.34, 24.82], [0.18, 25], [0.06, 25.1], [0.05, 25.35], [0, 25.5]], 'tin', L ? 7 : 14); // prettier-ignore
+    lathe(m, MID, f, [[0.62, 24.24], [0.5, 24.42], [0.14, 24.64], [0.09, 24.97], [0.2, 25.02], [0.34, 25.22], [0.34, 25.34], [0.18, 25.52], [0.06, 25.62], [0.05, 25.87], [0, 26.02]], 'tin', L ? 7 : 14); // prettier-ignore
   }
   /* little houses over the stairs to the roof, one of them a slope */
   if (L > 2) return;
