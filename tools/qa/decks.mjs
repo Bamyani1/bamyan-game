@@ -35,6 +35,7 @@ try {
     if (d.k === 'foot' || opt('--deck', `${d.i}`) !== `${d.i}`) continue;
     /* a ramp that leaves another deck: one way, nothing below it */ const ramp = d.open[0] === d.open[1], m = ramp ? d.n / 2 : (d.open[0] + d.open[1]) / 2, lane = d.middle ? d.middle + d.tar / 2 : 0, pave = d.half - 0.9;
     if (only.includes('walk')) {
+      /* a car that waits in his way is no fault of the flyover */ await p.evaluate(() => { const V = __game.vehicles; V.setTraffic(0); for (const q of [...V.ctx.list]) q.remove(); });
       const walk = (n, a, c, up, secs = 22) => p.evaluate(([i, a, c, up, secs]) => { const T = __T, d = __game.world.decks.list[i]; return T.walk(T.at(d, ...a), T.at(d, ...c), up, secs); }, [d.i, a, c, up, secs]).then((r) => ok(`${d.en}: ${n}`, r.left < 1.2 && r.off[0] > -0.15 && r.off[1] < 0.35, r));
       if (ramp) { for (let s = 5; s < d.n; s += 4) await walk(`on foot down the ramp from ${s}`, [s, 0], [Math.min(d.n, s + 4), 0], true); await walk('along its pavement', [d.n - 8, pave], [d.n - 3, pave], true); } else {
       await walk('on foot from the street onto the ramp', [0, -lane], [7, -lane], true);
