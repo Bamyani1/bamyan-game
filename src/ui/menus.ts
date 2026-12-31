@@ -1661,7 +1661,7 @@ export class Menus {
       }
       for (const [k, [a, b, r]] of art.names(v, 70 * D)) {
         const s = here.core ? STREETS[k] : [k, ''];
-        if (!s || z < 0.45) continue;
+        if (!s || z < (here.core ? 0.45 : 0.25)) continue;
         const q = X(a),
           w = Y(b),
           fs = 0.84 * R,
