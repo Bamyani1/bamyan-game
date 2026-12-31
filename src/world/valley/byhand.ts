@@ -8,6 +8,7 @@ export interface ByHand {
   /** height of its ground in the city's metres, even all over; outside, over `soft` metres (4), it goes back to the ground of the map */ level?: number;
   soft?: number;
   /** so many metres outside the map's trees go too: its canopy map also saw the crowns of the trees that stand in here */ trees?: number;
+  /** vehicles left there: x, z, heading, kind */ cars?: [number, number, number, string][];
 }
 export const inside = (p: number[], x: number, z: number) => {
   let c = false;
