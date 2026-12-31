@@ -10,18 +10,11 @@ import { rugs } from '../world/nature';
 import { Hands, V } from '../game/life/hands';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Pair } from '../core/read';
+import { here } from '../city';
+import { curve } from '../city/life';
 
 const R = Math.random,
   pick = <T>(a: T[]) => a[Math.floor(R() * a.length)];
-const curve = (c: [number, number][], h: number) => {
-  for (let i = 1; i < c.length; i++)
-    if (h <= c[i][0]) {
-      const [a, x] = c[i - 1],
-        [b, y] = c[i];
-      return x + ((y - x) * (h - a)) / (b - a);
-    }
-  return c[0][1];
-};
 /** How busy the street is by the hour, in the bazaar and outside it. */
 const TOWN: [number, number][] = [
   [0, 0.05],
@@ -480,7 +473,7 @@ export class Day {
       inward = Math.atan2(dz * Math.sign(off), -dx * Math.sign(off)),
       roll = R(),
       n = (f: (s: Soul) => boolean) => A.souls.filter(f).length;
-    const school = this.amb.folk.week.school && ((h > 6.6 && h < 8.3) || (h > 11.7 && h < 13.1));
+    const school = here.core && this.amb.folk.week.school && ((h > 6.6 && h < 8.3) || (h > 11.7 && h < 13.1));
     if (school && h < 8.1 && roll > 0.6 && this.leaves(x, z)) return true;
     if (school && roll < 0.42 && n((s) => !!s.goal) < 7) {
       const girls = R() < 0.4,
@@ -544,7 +537,7 @@ export class Day {
       }
     }
     // noon: a cloth on the ground, bread and tea
-    if (town && h > 11.8 && h < 13.4 && roll < 0.5 && M.room) {
+    if (town && here.core && h > 11.8 && h < 13.4 && roll < 0.5 && M.room) {
       const X = x - Math.sin(inward) * 0.9,
         Z = z - Math.cos(inward) * 0.9;
       if (
@@ -596,7 +589,7 @@ export class Day {
       h = this.hour,
       come = h > 6.7 && h < 7.95,
       go = h > 11.9 && h < 12.7;
-    if (!A.folk.week.school || (!come && !go)) return;
+    if (!here.core || !A.folk.week.school || (!come && !go)) return;
     if ((this.rung -= 0.4) > 0 && !A.fresh) return;
     this.rung = 1 + R() * 2.5;
     const q = SCHOOLS.find((c) => Math.hypot(c.x - P.x, c.z - P.z) < 95);
@@ -794,7 +787,7 @@ export class Day {
         this.heard = 40 + R() * 30;
         this.said = 9;
         const m = this.amb.souls.find((q) => q.p === s.mate),
-          [a, b] = pick(this.mood?.talk ?? OVERHEARD);
+          [a, b] = pick(this.mood?.talk ?? (here.id === 'kabul' ? OVERHEARD.filter((q) => !/Kabul|clover/.test(q.flat().join())) : OVERHEARD));
         s.p.said = this.name(s.p, s);
         s.mate!.said = this.name(s.mate!, m);
         void g.ui.say(s.p.said, a, undefined, 2.4);
@@ -826,7 +819,7 @@ export class Day {
   private families(p: THREE.Vector3) {
     const h = this.hour,
       i =
-        this.amb.folk.week.order?.parks !== false && h > (this.amb.folk.week.friday ? 10.5 : 16.2) && h < 19.7
+        here.core && this.amb.folk.week.order?.parks !== false && h > (this.amb.folk.week.friday ? 10.5 : 16.2) && h < 19.7
           ? PARKS.findIndex((q) => Math.hypot(q[0] - p.x, q[1] - p.z) < 100)
           : -1;
     if (this.fam) {

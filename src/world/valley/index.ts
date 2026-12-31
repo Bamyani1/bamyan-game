@@ -86,9 +86,11 @@ export function create(g: Game): System {
   }
   /** Trunks that nobody can walk through; low growth (kind 3) gives way. */
   const trunks = (s: Spot) => {
-    const T = s.tile!.d.trees;
+    const T = s.tile!.d.trees,
+      L = w.core ? null : w.light!,
+      from = L?.tiles.get(s.key)?.from ?? 0;
     for (let q = 0; q < T.length; q += 6) {
-      if (T[q + 3] === 3) continue;
+      if (T[q + 3] === 3 || (L && L.trees[from * 6 + q + 1] < -400 /* it is not drawn, see clearTrees; both lists have the same order */)) continue;
       const x = T[q],
         y = T[q + 1],
         z = T[q + 2],

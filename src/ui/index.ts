@@ -1505,7 +1505,10 @@ export class Hud implements UiApi {
     this.placeAge += dt;
     if (this.placeT <= 0) {
       this.placeT = 0.8;
-      const q = here(p.x, p.z, (a, b) => g.world.nearestRoad(a, b, 9)?.road.name ?? '');
+      const q = here(p.x, p.z, (a, b) => {
+        const r = g.world.nearestRoad(a, b, 9)?.road;
+        return r?.en ?? r?.name ?? '';
+      });
       const L = lifeOf(g),
         by = L?.on ? L.list.find((a) => a.icon !== 'camera' && Math.hypot(a.x - p.x, a.z - p.z) < 6) : null;
       /* at a counter its own name, not that of the shop next door */ if (by && !(by.icon === 'seat' && q.place)) {
