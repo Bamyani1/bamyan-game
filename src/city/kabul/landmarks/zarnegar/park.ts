@@ -1,8 +1,8 @@
 /** What stands in Zarnegar park besides the mausoleum: fence and gates, the basin, benches, lamps, beds of flowers. Corners are given in the city's metres and drawn from AT. */
 import { Mesh, Wall, type Lod, type Look } from '../khishti/mesh';
 import { ART, METRES } from './art';
-import { AT, BENCHES, FENCE, GATES, ground, LAMPS, POND, toWorld, type P2 } from './plan';
-const { SLABS, LEAF, BLOOM, STONE, WATER } = ART,
+import { APRON, AT, BENCHES, court, FENCE, GATES, ground, HALL, LAMPS, POND, toWorld, type P2 } from './plan';
+const { SLABS, LEAF, BLOOM, STONE, WATER, PAVERS } = ART,
   POST = { tint: 0xcfc8b8 },
   IRON = { tint: 0x3f5a4a },
   WOOD = { tint: 0x8a6240 },
@@ -113,6 +113,39 @@ export function basin(lod: Lod) {
     }
   return m;
 }
+/** Small worn paving round the mausoleum; along its edge stones are missing and earth lies over it. */
+export function pavers(lod: Lod) {
+  const m = new Mesh(lod, METRES),
+    e = [0.5, 1, 2][lod],
+    k = METRES[PAVERS],
+    rnd = (a: number, b: number) => Math.abs(Math.sin(a * 12.9898 + b * 78.233) * 43758.5453) % 1,
+    soft = (a: number, b: number) => 0.5 + 0.5 * Math.sin(a * 0.9 + 1.3 * Math.sin(b * 0.6)) * Math.sin(b * 0.8 + 1.1 * Math.sin(a * 0.5)),
+    seen = new Map<string, number>(),
+    corner = (i: number, j: number) => {
+      const key = i + ' ' + j,
+        old = seen.get(key);
+      if (old !== undefined) return old;
+      const [u, v] = [i * e, j * e],
+        [x, z] = toWorld(u, v),
+        /* paler where people walk, brown with dust at the edge and in soft spots */ dust = Math.min(1, Math.max(0, 1 - court(x, z) / 3) * 0.75 + 0.5 * soft(u * 0.6, v * 0.6)),
+        mix = (a: number, b: number) => Math.round(a + (b - a) * dust),
+        n = m.v([x - AT.x, ground(x, z) - AT.y + PAVING, z - AT.z], [0, 1, 0], u / k, v / k, PAVERS, { tint: (mix(238, 206) << 16) | (mix(234, 190) << 8) | mix(224, 162) });
+      seen.set(key, n);
+      return n;
+    },
+    A = Math.ceil((APRON.x + 14) / e);
+  for (let i = -A; i < A; i++)
+    for (let j = -A; j < A; j++) {
+      const [u, v] = [(i + 0.5) * e, (j + 0.5) * e];
+      if (Math.abs(u) < HALL.x - e && Math.abs(v) < HALL.z - e) continue;
+      const d = court(...toWorld(u, v));
+      if (d < 0 || (lod < 2 && d < 1.7 && rnd(i, j) * 0.55 + soft(u * 2.3, v * 2.3) * 0.6 > 0.3 + d * 0.5)) continue;
+      const [a, b, c, f] = [corner(i, j), corner(i, j + 1), corner(i + 1, j + 1), corner(i + 1, j)];
+      m.tri(a, b, c);
+      m.tri(a, c, f);
+    }
+  return m;
+}
 export function things(lod: Lod) {
   const m = new Mesh(lod, METRES);
   BENCHES.forEach(([x, z, a]) => {
@@ -139,6 +172,8 @@ export function things(lod: Lod) {
   }
   return m;
 }
+/** The small paving lies so high over the ground. */
+export const PAVING = 0.045;
 /** To bump into, not drawn: fence, rim of the basin, benches. */
 export function solid() {
   const m = new Mesh(2, METRES);

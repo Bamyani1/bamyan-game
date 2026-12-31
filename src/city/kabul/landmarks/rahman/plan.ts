@@ -56,6 +56,8 @@ export const FENCE = [-10.6, -27.5, -10.6, 19, -1.5, 29.5, 13, 38.5, 28, 46, 60,
   PARK_GATE = 7;
 /** The outline of the house itself, stair included. */
 export const HOUSE = ring([[0, -7.2], [2.8, -7.2], [2.8, -15.8], [6.6, -15.8], [6.6, -18.2], [30.4, -18.2], [30.4, -24.8], [45.5, -24.8], [45.5, -20.8], [73.5, -20.8], [73.5, -7.6], [81.6, -7.6]]);
+/** Pavement up to the fence at the corner by the crossing, where the street's own ends short of it. */
+export const CORNER = [-9.5, -32.5, 26, -32.5, 26, -27.8, -9.5, -27.8];
 /** All of its ground. */
 export const GROUND = [-11, -28, 86, -28, 88, -7, 121.5, -7, 121.5, 7, 90, 7, 88, 36, 60, 46.5, 27.8, 46.5, 12.6, 39, -2, 30, -11, 19.4];
 /** One half of an outline, north of the middle line, and its mirror image. */

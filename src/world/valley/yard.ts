@@ -15,7 +15,7 @@ export interface Rise {
 export interface Yard {
   /** outline as x, z pairs in the city's metres */ p: number[];
   /** the map's own roads in it: not drawn (the yard has its own paving), or paved with slabs */ roads?: 'gone' | 'paved';
-  lawn?: boolean;
+  /** worn: thin and trodden in places */ lawn?: boolean | 'worn';
   rise?: Rise;
   /** outlines that bulge outwards everywhere; bare: earth, or something built that lies on it */ lay?: { s: 'tar' | 'slab' | 'bare'; p: number[] }[];
   /** outlines of hedges and beds: people walk round them */ shut?: number[][];
@@ -89,6 +89,11 @@ export function tarred(v: ValleyJson) {
     }
   }
 }
+/** Where a worn lawn is thin, 0 to 1: soft spots of 5 to 20 m. */
+function thin(x: number, z: number) {
+  const v = Math.sin(x * 0.31 + 2.1 * Math.sin(z * 0.17)) * Math.sin(z * 0.37 + 1.7 * Math.sin(x * 0.13)) + 0.5 * Math.sin(x * 0.83 + z * 0.41) * Math.sin(z * 0.91 - x * 0.29);
+  return Math.min(1, Math.max(0, v * 0.9 + 0.15));
+}
 const SOFT = 4;
 /** A tile as it was read, after clearTile. */
 export function layOut(d: TileData, L: Yard[] | undefined) {
@@ -108,7 +113,7 @@ export function layOut(d: TileData, L: Yard[] | undefined) {
       each(d, y.p, 0, (q, x, z) => {
         if (!inside(y.p, x, z)) return;
         const o = q * 4;
-        A[o] = 255;
+        A[o] = y.lawn === 'worn' ? 255 - 150 * thin(x, z) : 255;
         A[o + 1] = A[o + 2] = 0;
         E[o] = 40 * KIND.clover;
         E[o + 1] = 255;
