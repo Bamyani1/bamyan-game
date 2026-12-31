@@ -46,7 +46,7 @@ JSON: `{ i, k, base, trees: n, webp: length, own: Building[], near: Building[] }
 
 ### `light.bin`
 
-The whole valley in one small file, shown wherever a tile is not loaded. zlib of `u32` JSON length, the JSON `{ tiles: [{ i, k, houses: n, trees: m }] }`, then for each tile: 33 x 33 heights `u16` (32 m apart, centimetres above `base`), houses `n` x 7 `i16` (x, z in 1/16 m from the middle of the tile, half length and half width in 1/16 m, turn in 1/10000 turn, ground and height in 1/16 m, ground above `base`), and all trees of the tile in the order of its own file, as planes: x `u16`, z `u16` (1/32 m from x0, z0), y `i16` (1/16 m above `base`), kind, scale, rotation `u8` as there. The far trees are always drawn from this file, so nothing changes when a tile is loaded.
+The whole valley in one small file, shown wherever a tile is not loaded. zlib of `u32` JSON length, the JSON `{ tiles: [{ i, k, houses: n, trees: m }] }`, then for each tile: 33 x 33 heights `u16` (32 m apart, centimetres above `base`), houses `n` x 7 `i16` (x, z in 1/16 m from the middle of the tile, half length and half width in 1/16 m, turn in 1/10000 turn, ground and height in 1/16 m, ground above `base`; where the head of the tile says `"roof": 1`, an eighth number holds the colour of the roof, 5 bits each of red, green and blue), and all trees of the tile in the order of its own file, as planes: x `u16`, z `u16` (1/32 m from x0, z0), y `i16` (1/16 m above `base`), kind, scale, rotation `u8` as there. The far trees are always drawn from this file, so nothing changes when a tile is loaded.
 
 ## In the game
 

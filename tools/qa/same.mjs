@@ -105,7 +105,7 @@ function mapData() {
   for (const b of w.bridges) add('map: bridges', where(b.x, b.z), b);
   for (const q of [...(w.j.walls ?? []), ...(w.valley?.walls ?? [])]) add('map: walls', where(q.p[0], q.p[1]), q);
   for (const b of [...w.buildings, ...w.ruins]) add('map: house outlines', where(b.p[0], b.p[1]), b);
-  for (const t of w.light?.tiles.values() ?? []) raw(sum('map: far-off house boxes', tile(t.i, t.k), t.houses.length / 7), t.houses);
+  for (const t of w.light?.tiles.values() ?? []) raw(sum('map: far-off house boxes', tile(t.i, t.k), t.houses.length / 8), t.houses.filter((_, i) => i % 8 !== 7));
   const m = (w.res - 1) / 8; for (let k = 0; k < 8; k++) for (let i = 0; i < 8; i++) ground(square(i * 512 - w.half, k * 512 - w.half), w.h, w.res, i * m, k * m, m + 1);
 }
 /** The road surface as it is painted on the ground of the town (green of splat_a.png). */
