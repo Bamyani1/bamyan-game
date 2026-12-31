@@ -86,7 +86,7 @@ function beds() {
     off = (v: number) => PATHS.every(([p, w]) => Math.abs(v - p) > w + 0.7);
   TERRACES.forEach(([s], i) => {
     const [a, b] = [northAt(s) + 1.5, southAt(s) - 1.5],
-      axis = (v: number) => off(v) && Math.abs(v) > 1.6,
+      axis = (v: number) => off(v) && Math.abs(v) > 15,
       hall = (v: number) => off(v) && (v < -21 || v > 19);
     if (i === 13) {
       row(s + 1.2, a, b, 1.35, lower, 0.35, 1, hall);

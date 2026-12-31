@@ -396,8 +396,8 @@ export class World {
     this.far = un(f, far.min, far.max);
     this.farSeen = new Uint16Array(f);
     v.digs = c.sarais?.map(digOf);
-    v.byhand = c.byhand?.filter((o) => !o.wild);
-    v.wild = c.byhand?.filter((o) => o.wild);
+    v.byhand = c.byhand?.filter((o) => o.wild === undefined);
+    v.wild = c.byhand?.filter((o) => o.wild !== undefined);
     v.farmless = c.farmless;
     if (v.decks) {
       const D = (this.decks = new Decks(v.decks));
