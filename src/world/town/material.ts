@@ -119,7 +119,7 @@ export function townMaterial(t: TownTex, lv: number) {
         if(nK>0.&&1.-nK<=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))) discard; }
       if(fc>0.){ /* far windows: no two panes alike. Each hangs a little askew and throws back its own piece of the sky, some are dark, a blind or a curtain is down behind others; all one grey only where a window is smaller than a point */ vec4 gk=textureLod(tCol,vec3(.5,.5,${L.WINALU}.),9.); float wv=smoothstep(.9,.3,max(fw.x,fw.y)), w1=th(floor(vU)+floor(vD.w+.5)*3.1), w2=th(floor(vU)*1.7+floor(vD.w+.5)+5.), bl=step(.76,w2)*wv*smoothstep(.31+.35*w1,.35+.35*w1,fract(vU.y)); tcol=mix(tcol,mix(gk.rgb*mix(.5,.25+.5*w1,wv),vec3(.5,.46,.38)*(.55+.6*w1),bl),fc); tn=mix(tn,mix(textureLod(tNor,vec3(.5,.5,${L.WINALU}.),9.),vec4(.5+(w1-.5)*.07,.5+(w2-.5)*.07,mix(.1,.7,bl),1.),wv),fc); fm=.7*fc*wv*(1.-bl)*step(.25,w1); }
       { /* the wear of a city (core/wear.ts): none on goods and lamps, half on cloth, a film on glass */ bool gd=tL==${L.EMIT}.||tL==${L.CARPET}.||(tL>15.5&&tL<25.5)||tL==${L.MEAT}.||(tL>32.5&&tL<35.5)||(tL>43.5&&tL<49.5), gl=tL==${L.GLASS}.||tL==${L.WINWOOD}.||tL==${L.WINALU}.||tL==${L.WINCASE}.||tL==${L.WINPLAST}.||tL==${L.SOLAR}.;
-        gWearK=vec4(vD.y<250.5?vD.y/40.:-1.,vD.z<250.5?vD.z/40.:-1.,gd?0.:tL==${L.CLOTH}.?.5:1.,gl?1.:0.); gLitter=pav?1.:plate&&tL==${L.CONCRETE}.?.7:0.; /* pavements and kerbs */ }
+        gWearK=vec4(vD.y<250.5?vD.y/40.:-1.,vD.z<250.5?vD.z/40.:-1.,gd?0.:tL==${L.CLOTH}.?.5:1.,gl?1.:0.); gLitter=pav?.6:plate&&tL==${L.CONCRETE}.?.5:0.; /* pavements and kerbs */ }
       diffuseColor.rgb*=tcol;`,
       )
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(tn.z,.06,1.);')

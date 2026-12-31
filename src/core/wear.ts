@@ -44,15 +44,19 @@ export const WEAR = /* glsl */ `
    wDu *= wK * (1.0 - 0.6 * wGlass);
    wC = mix(wC, wDust * (0.8 + 0.36 * wA.r), wDu);
    if (gLitter > 0.0 && wLies && wN.y > 0.0 && vViewPosition.z < 45.0) { /* scraps of paper and plastic, gathered where the dirt is; never on a roof */
-     vec2 wP = gWp.xz * 2.6, wI = floor(wP);
-     float wR = fract(sin(dot(wI, vec2(127.1, 311.7))) * 43758.5453), wE = fract(wR * 61.7), wO = fract(wR * 517.3), wPx = (abs(wX.x) + abs(wX.z) + abs(wY.x) + abs(wY.z)) * 2.6;
-     if (wR < 0.085 * uGWear.x * gLitter * smoothstep(0.42, 0.7, wS) * (0.5 + wA.r)) {
-       float wAn = wE * 6.283;
-       vec2 wF = wP - wI - 0.5 - (vec2(wO, fract(wO * 7.3)) - 0.5) * 0.4;
-       wF = vec2(wF.x * cos(wAn) + wF.y * sin(wAn), wF.y * cos(wAn) - wF.x * sin(wAn));
-       float wIn = (1.0 - smoothstep(-wPx, 0.5 * wPx + 0.01, max(abs(wF.x) - 0.07 - 0.2 * wO, abs(wF.y) - 0.05 - 0.12 * wE) + 0.05 * (wA.r - 0.5))) * (1.0 - smoothstep(25.0, 45.0, vViewPosition.z));
-       if (wIn > 0.0 && (gGround.x <= 0.0 || gWp.y - texture2D(tGroundH, gWp.xz / gGround.x + 0.5).r < 1.5))
-         wC = mix(wC, (wE < 0.45 ? vec3(0.62, 0.6, 0.55) : wE < 0.63 ? vec3(0.3, 0.42, 0.6) : wE < 0.78 ? vec3(0.03, 0.03, 0.035) : wE < 0.9 ? vec3(0.5, 0.36, 0.2) : vec3(0.55, 0.2, 0.22)) * (0.75 + 0.4 * wO), 0.92 * wIn);
+     vec2 wP = gWp.xz * 1.6, wI = floor(wP);
+     float wR = fract(sin(dot(wI, vec2(127.1, 311.7))) * 43758.5453), wE = fract(wR * 61.7), wO = fract(wR * 517.3), wPx = sqrt(length(wX.xz) * length(wY.xz)) * 1.6; /* a point's size on the floor; the mean, since seen flat it is long one way only */
+     if (wR < 0.4 * uGWear.x * gLitter * (0.06 + 0.94 * smoothstep(0.42, 0.62, wS)) * (0.5 + wA.r)) {
+       float wAn = wE * 6.283, wZ = 0.05 + 0.26 * wO * wO; /* most are small, a few as large as a bag */
+       vec2 wF = wP - wI - 0.5 - (vec2(fract(wO * 13.7), fract(wO * 7.3)) - 0.5) * (0.8 - 2.3 * wZ);
+       wF = vec2(wF.x * cos(wAn) + wF.y * sin(wAn), (wF.y * cos(wAn) - wF.x * sin(wAn)) / (0.62 + 0.3 * wE));
+       float wTh = atan(wF.y, wF.x), wRd = wE < 0.2 ? max(abs(wF.x), abs(wF.y)) / wZ /* a sheet */ : length(wF) / (wZ * (1.0 + 0.22 * sin(wTh * 3.0 + wE * 40.0) + 0.13 * sin(wTh * 7.0 + wO * 90.0))) /* crumpled */;
+       float wAa = clamp(wPx / wZ, 0.02, 1.0), wFar = 1.0 - smoothstep(25.0, 45.0, vViewPosition.z), wIn = (1.0 - smoothstep(1.0 - wAa, 1.0 + wAa, wRd)) * wFar;
+       if (wRd < 1.5 + wAa && (gGround.x <= 0.0 || gWp.y - texture2D(tGroundH, gWp.xz / gGround.x + 0.5).r < 1.5)) {
+         wC *= 1.0 - 0.3 * wFar * (1.0 - smoothstep(1.0, 1.4, wRd)) * (1.0 - wIn); /* it lies on the ground: a rim of shade */
+         vec3 wL = wE < 0.38 ? vec3(0.56, 0.54, 0.5) : wE < 0.6 ? vec3(0.3, 0.4, 0.55) : wE < 0.78 ? vec3(0.035, 0.035, 0.04) : wE < 0.92 ? vec3(0.45, 0.33, 0.19) : vec3(0.5, 0.18, 0.2);
+         wC = mix(wC, mix(wL, uGWear.yzw, 0.3) * (0.8 + 0.3 * wO) * (0.85 + 0.25 * sin(wTh * 2.0 + wO * 30.0) * smoothstep(0.1, 0.7, wRd)), 0.94 * wIn);
+       }
      }
    }
    material.diffuseColor = wC; material.diffuseContribution = wC * (1.0 - material.metalness);
