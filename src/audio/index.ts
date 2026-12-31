@@ -76,6 +76,7 @@ export function create(g: Game): System {
       m.play(name, o);
     },
     loop: (name, o) => (name === 'horn' && o?.pos ? veh.hold(o.pos, o.vol ?? 1) : m.loop(name, o)),
+    lone: () => (amb.city?.hill ?? 0) > 0.5,
     ready: (l) => m.hold(l),
     clock: () => m.ctx.currentTime,
     voice: (name, o) => (on ? m.voice(name, o) : null),

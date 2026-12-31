@@ -125,12 +125,12 @@ export class Chatter {
     if (this.m.ctx.state !== 'running') return;
     const P = this.g.player.position,
       city = this.amb.city,
-      /* in a big city nobody talks into his ear */ off = city ? 5 + 4 * city.thick : 0,
+      /* in a big city nobody talks into his ear */ off = city ? (city.hill > 0.5 ? 25 : 7 + 3 * city.thick - 4 * city.roof) : 0,
       people = this.street!.souls.filter((s) => this.fit(s) && s.p.position.distanceTo(P) > off && s.p.position.distanceTo(P) < CALL && !this.street!.talks.mine(s));
     if (this.gap <= 0) {
       const n = people.length,
         most = this.occupied || (city && city.few > 0.4) ? 1 : n < 5 ? 1 : n < 14 || city ? 2 : 3;
-      if (n && this.scenes.filter((s) => !s.in && !s.far).length < most && this.find(people)) this.gap = (this.occupied ? 9 : n < 5 ? 5 : 2.8) * (city ? 1.7 + 4.5 * city.few : 1) * (0.5 + R());
+      if (n && this.scenes.filter((s) => !s.in && !s.far).length < most && this.find(people)) this.gap = (this.occupied ? 9 : n < 5 ? 5 : 2.8) * (city ? 1.7 + 4.5 * city.few - 0.8 * city.roof : 1) * (0.5 + R());
       else this.gap = 0.6;
     }
     if (this.home <= 0) this.home = (R() < 0.5 && this.houses(people.length)) || this.across(people.length) ? (8 + R() * 12) * (city ? 2.5 : 1) : 2.5;
@@ -168,16 +168,19 @@ export class Chatter {
         return this.begin(sets, [{ p: a.p, s: a }, { p: b.p, s: b }]);
       });
     const shops = open.filter((s) => s.job === 'shop');
-    if (shops.length && !this.occupied && !quiet)
-      ways.push(() => {
+    if (shops.length && !this.occupied && !quiet) {
+      const call = () => {
         const s = pick(shops),
           f = this.street!.folk.front(s),
           t = f?.u.trade ?? s.stall?.trade ?? '';
         return this.begin(
-          CALLS.filter((c) => !c.trade || c.trade.test(t)),
+          CALLS.filter((c) => (!c.trade || c.trade.test(t)) && !(c.trade && (this.amb.city?.birds ?? 0) > 0)),
           [{ p: s.p, s }],
         );
-      });
+      };
+      /* under a roof the keepers are what one hears first */ if ((this.amb.city?.roof ?? 0) > 0.5 && R() < 0.7 && call()) return true;
+      ways.push(call);
+    }
     const kids = open.filter((s) => d(s) < CALL && (s.p.model === 'boy' || s.p.girl));
     if (kids.length && !this.occupied)
       ways.push(() => {
@@ -265,7 +268,9 @@ export class Chatter {
           b.say.every((t, i) => this.file(t, this.kind(who[i % who.length]))),
       );
     if (!fits.length) return false;
-    const bit = pick(fits);
+    /* in a city that he crosses in minutes, first what he has not heard for long */ const t0 = performance.now() - 9e5,
+      rare = this.amb.city ? fits.filter((b) => b.say.every((t) => (heard.get(t) ?? -1e9) < t0)) : [],
+      bit = pick(rare.length ? rare : fits);
     for (const t of bit.say) this.after.set(t, now + (this.amb.city ? AGAIN : (bit.again ?? AGAIN)));
     for (const w of who) if (isMan(w)) this.rest.set(w.p.id, now + REST);
     if (this.rest.size > 200) this.rest.clear();
@@ -352,7 +357,7 @@ export class Chatter {
     src.playbackRate.value = rate;
     air.type = 'lowpass';
     air.Q.value = 0.4;
-    send.gain.value = city ? 1.2 : 0.5;
+    send.gain.value = city ? 2 : 0.5;
     src.connect(air).connect(gain).connect(pan).connect(m.crowd);
     pan.connect(send).connect(s.far ? m.farIn : m.reverbIn);
     m.place(pan, at.x, at.y, at.z);
@@ -365,7 +370,7 @@ export class Chatter {
       data: b.getChannelData(0),
       rate,
       from: c.currentTime,
-      vol: (loud ? 1.25 : s.in ? 1.1 : 0.9) * (this.occupied ? 0.55 : city ? 0.32 - 0.1 * city.few : 1),
+      vol: (loud ? 1.25 : s.in ? 1.1 : 0.9) * (this.occupied ? 0.55 : city ? (loud && city.roof > 0.5 ? 0.85 : 0.3 - 0.1 * city.few) : 1),
       secs: b.duration / rate,
       on: true,
     };
@@ -384,7 +389,7 @@ export class Chatter {
     const m = this.m,
       d = m.dist(at.x, at.y, at.z),
       wall = s.in || (!s.far && d > m.close && (m.occluded?.(at.x, at.y, at.z) ?? false)),
-      f = s.in ? 900 : wall ? 3000 : Math.max(2500, (this.amb.city ? 6500 : 16000) * Math.exp(-Math.max(0, d - 6) / 60)),
+      f = s.in ? 900 : wall ? 3000 : Math.max(2500, (this.amb.city ? 5200 : 16000) * Math.exp(-Math.max(0, d - 6) / 60)),
       v = n.vol * (wall && !s.in ? 0.75 : 1) * (this.told ? 0.45 : 1),
       t = m.ctx.currentTime;
     n.air.frequency.setTargetAtTime(f, t, first ? 0.001 : 0.2);

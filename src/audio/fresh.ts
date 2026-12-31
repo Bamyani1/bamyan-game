@@ -87,7 +87,7 @@ export class Fresh {
       key = n?.id ?? (n ? 'n' + this.g.npcs.list.indexOf(n) : `${Math.round(p.x)},${Math.round(p.z)}`);
     const now = this.g.time,
       din = foe ? null : this.din?.();
-    if (din && d > 4.5 + 7 * din.thick) return;
+    if (din && d > 4.5 + 3 * din.thick) return;
     if (!foe) {
       let nearer = 0;
       for (const [k, q] of this.men) if (k !== key && !q.foe && now - q.t < 1.5 && Math.hypot(q.x - m.lx, q.z - m.lz) < d) nearer++;
