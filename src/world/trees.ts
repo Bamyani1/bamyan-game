@@ -40,6 +40,8 @@ interface Group {
   dense: number;
 }
 
+/** A kind of tree beside the map's four, for hand-laid gardens: a broad dark crown without blossom. */
+export const MULBERRY = 5;
 const AZ = 12; // pictures around the tree
 const EL = [0, 18, 45].map((d) => (d * Math.PI) / 180); // camera heights the pictures were taken from
 const MAXV = 18;
@@ -950,7 +952,9 @@ export async function createTrees(g: Game) {
               : 'thicket'
             : T[e + 3] === 3
               ? 'thicket'
-              : 'apricot';
+              : T[e + 3] === MULBERRY
+                ? 'willow'
+                : 'apricot';
     V[i] = pick[k][Math.floor(rnd(i, 11) * 2.999)];
     o.position.set(x, y - 0.06, z);
     o.rotation.set((rnd(i, 1) - 0.5) * 0.05, T[e + 5], (rnd(i, 2) - 0.5) * 0.05);
@@ -968,7 +972,7 @@ export async function createTrees(g: Game) {
     c.setRGB(v * (0.97 + 0.55 * warm), v * (1 + 0.28 * warm), v * (0.95 - 0.1 * warm));
     if (T[e + 3] === 3 && atLakes(z)) c.multiply(willow); /* the willows on the dams are yellow-green */
     if (fr === 1) c.multiply(new THREE.Color(0.9, 1.04, 0.95));
-    else if (fr === 2) c.multiply(new THREE.Color(0.66, 0.84, 0.62));
+    else if (fr === 2 || T[e + 3] === MULBERRY) c.multiply(new THREE.Color(0.66, 0.84, 0.62));
     c.toArray(C, i * 3);
     const key = cellOf(Math.floor(x / CELL), Math.floor(z / CELL)),
       have = cells.get(key);
