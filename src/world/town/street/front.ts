@@ -15,6 +15,7 @@ import { shopSeed } from '../lamps';
 import { hoursOf } from '../hours';
 import { METALS } from '../yards/palette';
 import { board, goods, letters, openOf, pairOf, plain, topOf } from './board';
+import { dressed, lookOf } from './facade';
 import { KINDS } from './kinds';
 const ALU: RGB[] = [
     [196, 198, 196],
@@ -184,7 +185,8 @@ export function cityUnit(m: MB, u: Unit, T: Town, lod: number) {
     bh = topOf(u) - by,
     lamps = !low && !b.gate && q(u, 23) > (K2.f === 'g' ? 0.75 : 0.35) && q(u, 87) < 0.6,
     lit = lamps ? 60 : q(u, 23) < (b.gate ? 1 : K2.f === 'g' ? 0.75 : 0.35) ? 150 + q(u, 29) * 70 : 0,
-    bz = b.gate ? 0.27 : 0.33;
+    /* a low roof with an edge of sheet or stone: the board stands before it */ edge = low && u.of && dressed(u.of) ? lookOf(u.of).rim : '',
+    bz = edge === 'sheet' ? 0.9 : edge === 'cornice' ? 0.46 : b.gate ? 0.27 : 0.33;
   m.frame(u.x, u.fy, u.z, u.ax, u.az);
   m.seed = shopSeed(hoursOf(u)[1], u.s);
   if (lod === 2) {
