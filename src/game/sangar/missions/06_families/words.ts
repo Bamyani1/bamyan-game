@@ -248,6 +248,7 @@ export const LOST = {
     'Do not run in the open street. Crouch behind a stone wall, shoot, and crouch again.',
     'در سرک باز ندو. پشت دیوار سنگی خم شو، فیر کن و باز خم شو.',
   ] as Pair,
+  runners: ['Runners come round your wall, one from each side. Watch your sides: they are light, and in the open while they run.'] as Pair,
   gun: [
     'Behind a stone wall its bullets cannot reach you. Stand up only when the gun is silent.',
     'پشت دیوار سنگی مرمی‌اش به تو نمی‌رسد. تنها وقتی بالا شو که ماشیندار خاموش است.',
