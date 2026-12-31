@@ -10,6 +10,7 @@ import { bodies } from './bodies';
 import { meet } from './body';
 import { GUNS } from './guns';
 import { combat, type War } from './index';
+import { ways, type Kind } from './kinds';
 import { level } from './levels';
 import { minds, type Join } from './mind';
 import { gunModel } from './models';
@@ -40,6 +41,8 @@ type P2 = { x: number; z: number };
 export class Man implements Soldier {
   readonly id: string;
   side: Side;
+  readonly kind?: Kind;
+  glint = 0;
   readonly gun: Gun;
   rounds: number;
   spare: number;
@@ -113,6 +116,7 @@ export class Man implements Soldier {
       g = war.g;
     this.id = s.id ?? n.id;
     this.side = s.side;
+    this.kind = s.kind;
     this.gun = GUNS[s.gun];
     this.rounds = this.gun.mag;
     this.spare = s.spare ?? this.gun.spare;
@@ -357,7 +361,9 @@ export class Man implements Soldier {
     this.spot = null;
     this.stop = o.stop ?? 0.25;
     this.facing = o.facing?.clone() ?? null;
-    this.pace = this.crouch ? LOW : (this.facing ? SIDE : o.run ? (next.can && !next.on ? RUN : PACE.foe) : WALK) * (this.gun.weight > 7 ? 0.84 : 1);
+    this.pace = this.crouch
+      ? LOW
+      : (this.facing ? SIDE : o.run ? (next.can && !next.on ? RUN : PACE.foe) * (ways(this).pace ?? 1) : WALK) * (this.gun.weight > 7 ? 0.84 : 1);
     return new Promise<boolean>((f) => {
       this.done = f;
       if (!way.length) this.end(true);
@@ -716,6 +722,7 @@ export class Man implements Soldier {
       this.put = true;
     }
     if (this.toss) swing(r, this.toss.t / THROW, this.egg);
+    if (this.glint && h.up && this.up) this.war.fx.glint(h.mark('glass', a), b.subVectors(this.up, a).normalize(), this.glint);
     if (this.grip) {
       const k = soft(clamp(1 - this.regain / 0.4, 0, 1));
       r.inHand(M, 'R_Hand', this.grip);

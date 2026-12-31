@@ -1,6 +1,7 @@
 import { next } from '../../core/next';
 import type { V3 } from '../../core/types';
 import type { Fighter, Soldier } from '../types';
+import { ways } from '../kinds';
 import { PACE, link } from '../view/link';
 import { V, flat, type Stage } from './stage';
 import { clamp, turn } from './ground';
@@ -77,11 +78,17 @@ export class Senses {
     const off = Math.abs(turn(Math.atan2(f.position.x - s.position.x, f.position.z - s.position.z) - s.yaw));
     if (off > (awake ? 1.75 : 1.3) && l > 1.6) return;
     if (!awake && off > 0.65 && l > max * 0.55) return;
+    if (this.beside(off) && off > 1 && l > 1.6) return;
     s.eyes(eye);
     if (this.free(f.chest(to))) {
       t.sees = true;
       t.peep = false;
     } else if (this.free(f.eyes(to))) t.sees = t.peep = true;
+  }
+  /** Through his scope he sees little of what is not before it. */
+  private beside(off: number) {
+    const G = ways(this.s).glass;
+    return !!G && !!this.s.glint && off > G.cone;
   }
   private free(p: V3) {
     return !this.w.wall(eye, p);
@@ -96,6 +103,7 @@ export class Senses {
         v = Math.hypot(f.velocity.x, f.velocity.z);
       let secs = l < 4 ? 0.3 : 0.35 + 2.1 * u * u + 0.5 * u;
       if (off > 0.65) secs *= 1.9;
+      if (this.beside(off)) secs *= ways(this.s).glass!.late;
       if (t.peep) secs *= 1.8;
       if (v < 0.3) secs *= 1.35;
       else if (v > 3) secs *= 0.7;

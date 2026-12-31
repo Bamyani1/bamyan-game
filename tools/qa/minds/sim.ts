@@ -6,6 +6,7 @@ import { Minds, type Join } from '../../../src/combat/mind';
 import type { Mind } from '../../../src/combat/mind/mind';
 import type { Rules } from '../../../src/combat/mind/stage';
 import { GUNS } from '../../../src/combat/guns';
+import { KINDS, ways, type Kind } from '../../../src/combat/kinds';
 import type { Blow, Combat, Cry, Fighter, Fighters, Gun, Hit, Landed, Lob, Shot, Side, Soldier, Struck } from '../../../src/combat/types';
 import type { Place } from './place';
 
@@ -25,7 +26,7 @@ export class Body implements Fighter {
   meet(o: V3, d: V3, max: number): Hit | null {
     const p = this.position, l = Math.hypot(d.x, d.z) || 1e-6, u = d.x / l, w = d.z / l, x = p.x - o.x, z = p.z - o.z, t = x * u + z * w, gap = Math.abs(x * w - z * u); if (gap > 0.25 || t < 0) return null; const dist = t / l, y = o.y + d.y * dist - p.y; if (dist > max || y < 0 || y > this.tall) return null; const h = y / this.tall; return { dist, zone: h > 0.87 ? 'head' : h > 0.62 ? 'chest' : h > 0.48 ? 'belly' : 'leg', bone: 'Spine1' };
   }
-  take(b: Blow): Struck { if (!this.alive || this.sim.t < this.safe) return null; this.health = this.sim.minds.fair.left(this, this.health, b.damage * (this.side === 'us' ? this.sim.minds.rules.harm : 1 / LEVELS[this.sim.o.level ?? 'normal'].tough), b.by); this.onHurt(b); if (!this.alive && b.by) this.sim.kills.set(b.by.id, (this.sim.kills.get(b.by.id) ?? 0) + 1); return this.alive ? 'hurt' : 'down'; }
+  take(b: Blow): Struck { if (!this.alive || this.sim.t < this.safe) return null; this.health = this.sim.minds.fair.left(this, this.health, this === this.sim.me ? this.sim.minds.fair.takes(b) : b.damage * (this.side === 'us' ? this.sim.minds.rules.harm : 1 / LEVELS[this.sim.o.level ?? 'normal'].tough), b.by); this.onHurt(b); if (!this.alive && b.by) this.sim.kills.set(b.by.id, (this.sim.kills.get(b.by.id) ?? 0) + 1); return this.alive ? 'hurt' : 'down'; }
   move(dt: number) {
     const p = this.position, s = this.sim, n = this.way[0]; this.velocity.set(0, 0, 0); if (n && this.alive) {
       const l = flat(p, n); if (l < 0.22) this.way.shift(); else { const v = Math.min(this.pace, l / dt), u = (n.x - p.x) / l, w = (n.z - p.z) / l; let mx = u * v, mz = w * v; const ok = (x: number, z: number) => s.place.fits(x, p.y, z);
@@ -35,10 +36,10 @@ export class Body implements Fighter {
   }
 }
 export class Grunt extends Body implements Soldier {
-  person = null as never; gun: Gun; rounds: number; spare: number; busy = false; resting = false; post: Soldier['post'] = null; fire: 'free' | 'hold' = 'free'; skill = 0.5; press = 0.5; onDown = null; onCry: Soldier['onCry'] = null; grenades = 1; private up: V3 | null = null; private upT = 0; private cool = 0; private loadT = 0; private side0 = 0; private done: ((ok: boolean) => void) | null = null; shots = 0; hits = 0; metres = 0; cries: Cry[] = []; openT = 0;
+  person = null as never; kind?: Kind; glint = 0; gun: Gun; rounds: number; spare: number; busy = false; resting = false; post: Soldier['post'] = null; fire: 'free' | 'hold' = 'free'; skill = 0.5; press = 0.5; onDown = null; onCry: Soldier['onCry'] = null; grenades = 1; private up: V3 | null = null; private upT = 0; private cool = 0; private loadT = 0; private side0 = 0; private done: ((ok: boolean) => void) | null = null; shots = 0; hits = 0; metres = 0; cries: Cry[] = []; openT = 0;
   constructor(sim: Sim, side: Side, x: number, z: number, id: string, gun: Gun) { super(sim, side, x, z, id); this.gun = gun; this.rounds = gun.mag; this.spare = gun.spare; }
   rest(on: boolean) { this.resting = on; } rise(h: number) { this.health = h; } remove() {}
-  go(way: { x: number; z: number }[], o: { run?: boolean; facing?: V3 | null } = {}) { this.done?.(false); this.way = way.map((q) => ({ ...q })); this.pace = this.crouching ? 1.3 : o.run ? 4.6 : 1.6; this.face = o.facing ?? null; return new Promise<boolean>((f) => (this.done = f)); }
+  go(way: { x: number; z: number }[], o: { run?: boolean; facing?: V3 | null } = {}) { this.done?.(false); this.way = way.map((q) => ({ ...q })); this.pace = this.crouching ? 1.3 : o.run ? 4.6 * (ways(this).pace ?? 1) * (this.kind && this.gun.weight > 7 ? 0.84 : 1) : 1.6; this.face = o.facing ?? null; return new Promise<boolean>((f) => (this.done = f)); }
   halt() { this.way = []; this.done?.(false); this.done = null; } get moving() { return this.way.length > 0; } low(on: boolean) { this.crouching = on; } lean(s: -1 | 0 | 1) { this.side0 = s; }
   eyes(o: V3) { super.eyes(o); if (this.side0) { o.x -= Math.cos(this.yaw) * this.side0 * 0.4; o.z += Math.sin(this.yaw) * this.side0 * 0.4; } return o; }
   look(p: V3 | null) { if (!this.moving) this.face = p?.clone() ?? null; } aim(p: V3 | null) { if (p && !this.up) this.upT = 0; this.up = p ? p.clone() : null; if (p) this.face = p.clone(); } get steady() { return this.up ? Math.min(1, this.upT / 0.45) : 0; }
@@ -55,7 +56,7 @@ export class Grunt extends Body implements Soldier {
 export type Play = 'still' | 'run' | 'cover' | 'hide' | 'slip';
 /** The road before the post in Latif's Roof: his six guards on their rounds (night.ts), and a man without a gun in the corner of a shop. `hide`: he stays there, badly hidden; `slip`: he is seen and gets away behind the houses. */
 const ROOF = { me: [61, -208], near: [77, -214], rounds: [[[109, -208, 12], [104, -213.5, 2]], [[185, -224], [140, -219, 4]], [[122, -251], [180, -255, 5]], [[246, -233.5], [277, -236.5, 4]], [[251, -235.3]], [[240, -181], [212, -186, 5]]].map((r) => r.map(([x, z, wait]) => ({ x, z, wait }))), rules: { sight: 17, hunt: 17, grenades: false } };
-export interface Setup { seed: number; play: Play; men?: number; friends?: number; far?: number; secs?: number; rules?: Partial<Rules>; tries?: number; level?: Level; guns?: string[]; log?: boolean; /** they do not know yet that he is there */ calm?: boolean }
+export interface Setup { seed: number; play: Play; men?: number; friends?: number; far?: number; secs?: number; rules?: Partial<Rules>; tries?: number; level?: Level; guns?: string[]; log?: boolean; /** they do not know yet that he is there */ calm?: boolean; /** all of them are called guards, which must change nothing */ named?: boolean }
 export interface Report { place: string; seed: number; play: Play; /** seconds until he died, null if he lived */ died: number | null; /** how many of them he could see on average while he looked out */ shown: number; /** seconds until the last enemy was down */ won: number | null; left: number; flanked: number; stuck: number; most: number; first: number | null; hits: number; shots: number; offscreen: number; tossed: number; cries: Record<string, number>; ms: number; worst: number; gone: number; rushed: number; friends: number; /** his own shots and hits, bursts that reached him */ mine: number; mineHit: number; burnt: number; /** men he brought down, and his friends; friends' shots through his place */ kills: number; pals: number; /** friends' shots and hits */ palShots: number; palHits: number; inLine: number; fast: number; early: number; /** metres a friend was from him at most */ away: number; /** hide and slip: when it was over (he is down, or they gave up), and the longest time in which nobody hit him, came nearer or went round */ over: number | null; idle: number }
 
 export class Sim implements Combat {
@@ -79,7 +80,7 @@ export class Sim implements Combat {
   } ownHit = 0; inLine = 0; kills = new Map<string, number>(); blind = 0; burnt = 0; mine = 0; mineHit = 0;
   lob(l: Lob) { this.tossed++; const p = l.from.clone(); this.flying.push({ p, at: p, age: 0, left: l.fuse ?? 0, vel: l.vel.clone(), t: 0, fuse: l.fuse, radius: l.radius, damage: l.damage, by: l.by }); } tossed = 0;
   blast(at: V3, r: number, dmg: number, by: Fighter | null) { for (const f of [...this.list]) { const l = f.position.distanceTo(at); if (f.alive && l < r && !this.ground.wall(at.x, at.y + 0.3, at.z, f.position.x, f.position.y + 0.8, f.position.z)) f.take({ at, dir: V(0, 1, 0), zone: 'chest', bone: 'Spine1', damage: dmg * (1 - (l / r) ** 1.5), power: 3, by }); } for (const f of this.ears) f(at, 260, by); }
-  grunt(side: Side, x: number, z: number, gun: keyof typeof GUNS, id: string, join: Join = {}) { const s = new Grunt(this, side, x, z, id, GUNS[gun]); this.list.push(s); this.all.push(s); this.minds.add(s, join); return s; }
+  grunt(side: Side, x: number, z: number, gun: keyof typeof GUNS, id: string, join: Join = {}, /** the whole row of kinds.ts; `plain`: only its name */ kind?: Kind | 'plain') { const s = new Grunt(this, side, x, z, id, GUNS[gun]); if (kind === 'plain') s.kind = 'guard'; else if (kind) { const { health, skill, press, grenades } = KINDS[kind]; Object.assign(s, { kind, health, skill, press, grenades }); } this.list.push(s); this.all.push(s); this.minds.add(s, join); return s; }
   /** One shot of the player at this one, as well as somebody shoots who has played before. */
   fire(target: Body, third: boolean) {
     const me = this.me, from = me.eyes(V()), at = target.chest(V()), d = flat(me.position, target.position), p = (target.velocity.lengthSq() > 2 ? 0.5 : 1) * Math.max(0.08, 0.66 - d * 0.013) * (third ? 0.7 : 1), off = this.rnd() < p ? 0 : 0.4 + this.rnd() * 0.6; if (target.crouching) at.y = target.position.y + target.tall - 0.2;
@@ -138,7 +139,7 @@ export function fight(place: Sim['place'], o: Setup): Report {
   for (let i = 0; i < 400; i++) { const x = c.x + (s.rnd() - 0.5) * 60, z = c.z + (s.rnd() - 0.5) * 60; if (place.free(x, z)) { seedAt(x, z); break; } } s.ground.follow(me.position.x, me.position.z, () => [me.position]); for (let i = 0; i < 2000 && !s.ground.ready; i++) s.ground.step(2);
   if (s.ground.size < 3000) return fight(place, { ...o, seed: o.seed + 10007 });
   const a = s.spot(me.position, far * 0.8, far * 1.2); if (!a) return fight(place, { ...o, seed: o.seed + 10007 }); const guns = (o.guns ?? ['ak', 'ak', 'ak', 'pkm', 'ak', 'svd']) as (keyof typeof GUNS)[]; s.look.set(a.x - me.position.x, 0, a.z - me.position.z).normalize();
-  const men: Grunt[] = []; for (let i = 0; i < n; i++) { const q = s.spot(V(a.x, 0, a.z), 0, 9, (p) => men.every((m) => flat(m.position, p) > 1.2) && flat(p, me.position) > 14) ?? a; const m = s.grunt('them', q.x, q.z, guns[i % guns.length], `foe${i + 1}`); m.yaw = Math.atan2(me.position.x - q.x, me.position.z - q.z); men.push(m); }
+  const men: Grunt[] = []; for (let i = 0; i < n; i++) { const q = s.spot(V(a.x, 0, a.z), 0, 9, (p) => men.every((m) => flat(m.position, p) > 1.2) && flat(p, me.position) > 14) ?? a; const m = s.grunt('them', q.x, q.z, guns[i % guns.length], `foe${i + 1}`, {}, o.named ? 'plain' : undefined); m.yaw = Math.atan2(me.position.x - q.x, me.position.z - q.z); men.push(m); }
   const pals: Grunt[] = []; for (let i = 0; i < (o.friends ?? 0); i++) { const q = s.spot(me.position, 1.5, 6) ?? me.position; const m = s.grunt('us', q.x, q.z, 'ak', `pal${i + 1}`); m.skill = 0.55; m.press = 0.2; pals.push(m); }
   const play = hands(s, o.play), T = o.secs ?? 90, r = blank(place, o), was = new Map<Grunt, { p: V3; t: number }>(), stuck = new Set<Grunt>(), round = new Set<Grunt>(), rushed = new Set<Grunt>(); const t0 = performance.now(), lead = new Map<Grunt, Job<{ way: { x: number; z: number }[] }>>(); let looked = 0;
   while (s.t < T) {

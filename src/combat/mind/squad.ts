@@ -241,7 +241,10 @@ export class Squad {
     if (!l.length) return;
     const count = (r: Role) => l.filter((m) => m.role === r).length,
       still = now - k.still,
-      firm = now > this.shaken;
+      firm = now > this.shaken,
+      goes = (m: Mind) => m.ways.goes !== 'never' && (m.ways.goes !== 'last' || n === 1),
+      first = (m: Mind) => m.ways.goes === 'first',
+      ahead = (p: Mind, q: Mind) => +first(q) - +first(p);
     if (this.side !== 'them') return;
     if (n <= this.most / 2 && this.most > 3 && !this.helped) {
       this.helped = true;
@@ -251,7 +254,7 @@ export class Squad {
       this.retreated = true;
       this.pushT = now + 12;
       l[0].say('back');
-      for (const m of l) m.take('back');
+      for (const m of l) if (m.ways.goes !== 'never') m.take('back');
       return;
     }
     /* the last ones do not hide for ever: after a while they come again, one by one */ if (!firm || (this.retreated && now < this.pushT)) return;
@@ -266,7 +269,9 @@ export class Squad {
         Math.min(still, now - Math.max(this.since, this.shotT, this.pressT)),
       long = this.shotT > this.since ? 20 : 9;
     if (!count('press') && (dull > long + 9 || (dull > long && now - w.fair.hitT(k.foe) > long))) {
-      const m = l.filter((q) => q.role === 'hold' && q.nerve > 0.5 && now > q.stayT).sort((p, q) => flat(p.s.position, k.at) - flat(q.s.position, k.at))[0];
+      const m = l
+        .filter((q) => q.role === 'hold' && q.nerve > 0.5 && now > q.stayT && goes(q))
+        .sort((p, q) => ahead(p, q) || flat(p.s.position, k.at) - flat(q.s.position, k.at))[0];
       if (m) {
         this.pressT = now;
         m.take('press');
@@ -282,21 +287,29 @@ export class Squad {
       }
     }
     const from = this.bearing(k),
+      quick = free.some(first),
       round = l.filter((m) => m.role === 'flank' || m.off(k, from) > 0.95).length;
-    if (w.rules.flank && n >= 3 && round < (n >= 6 ? 2 : 1) && still > 4 && now - this.since > 5 && now > this.flankT) {
+    /* with a runner it comes sooner, and he goes alone too */ if (
+      w.rules.flank &&
+      (n >= 3 || quick) &&
+      round < (n >= 6 ? 2 : 1) &&
+      still > (quick ? 2.5 : 4) &&
+      now - this.since > (quick ? 3 : 5) &&
+      now > this.flankT
+    ) {
       /* the outermost one, for he has the shortest way */ const m = free
-        .filter((q) => q.s.press > 0.15 && q !== this.leader && q.off(k, from) < 0.95)
-        .sort((p, q) => q.off(k, from) - p.off(k, from))[0];
+        .filter((q) => q.s.press > 0.15 && (first(q) || (n >= 3 && q !== this.leader)) && q.off(k, from) < 0.95 && goes(q))
+        .sort((p, q) => ahead(p, q) || q.off(k, from) - p.off(k, from))[0];
       if (m) {
-        this.flankT = now + 11;
+        this.flankT = now + (first(m) ? 8 : 11);
         m.take('flank');
         return;
       }
     }
-    if (now > this.pushT && !count('near') && (this.retreated || (n >= 2 && w.fair.aiming(k.foe) > 0))) {
+    if (now > this.pushT && !count('near') && (this.retreated || quick || (n >= 2 && w.fair.aiming(k.foe) > 0))) {
       const m = free
-        .filter((q) => q.s.press > 0.25 && flat(q.s.position, k.at) > q.best + (this.retreated ? 0 : 7))
-        .sort((p, q) => flat(q.s.position, k.at) - flat(p.s.position, k.at))[0];
+        .filter((q) => q.s.press > 0.25 && goes(q) && (n >= 2 || this.retreated || first(q)) && flat(q.s.position, k.at) > q.best + (this.retreated ? 0 : first(q) ? 3 : 7))
+        .sort((p, q) => ahead(p, q) || flat(q.s.position, k.at) - flat(p.s.position, k.at))[0];
       if (m) {
         this.pushT = now + 4 + w.random() * 4;
         m.take('near');

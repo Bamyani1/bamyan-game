@@ -1,6 +1,8 @@
 import type { Fighter, Sign, Soldier, Stage } from './stage';
-import { V, flat } from './stage';
+import { RULES, V, flat } from './stage';
 import { clamp } from './ground';
+import { MOST, ways } from '../kinds';
+import type { Blow } from '../types';
 
 /** Chance of a hit by distance, after Uncharted 2: sure at arm's length, one in three at 20 m, nearly none at 60. */
 const FAR: [number, number][] = [
@@ -136,6 +138,11 @@ export class Fair {
     this.ended++;
     return health;
   }
+  /** What a blow of theirs takes from the player. */ takes(b: Blow) {
+    const { harm } = this.w.rules,
+      w = ways(b.by as Soldier | null).wound;
+    return w ? Math.min(MOST, (w * harm) / RULES.harm) : b.damage * harm;
+  }
   /** In the player's picture? */
   shown(s: Soldier) {
     const c = this.w.camera();
@@ -148,8 +155,8 @@ export class Fair {
   private covered(s: Soldier, f: Fighter) {
     return this.w.wall(s.eyes(a), b.copy(f.position).setY(f.position.y + 0.45));
   }
-  /** The next shot of this man: 0 lets it fly true, otherwise so many metres beside him. */
-  shot(s: Soldier, f: Fighter) {
+  /** The next shot of this man: 0 lets it fly true, otherwise so many metres beside him. `sure`: his own chance, instead of the one by distance. */
+  shot(s: Soldier, f: Fighter, sure?: number) {
     const w = this.w,
       b = this.state(f),
       now = w.time(),
@@ -176,7 +183,7 @@ export class Fair {
     if (me && this.warned < 0) this.warned = 0;
     if ((me && this.warns) || b.shots <= 1 || now - b.hitT < (me ? w.rules.gap : 4.5) * (f.crouching ? 1.4 : 1) * (shown ? 1 : 1.8)) return beside();
     const p =
-      byDistance(d) *
+      (sure ?? byDistance(d)) *
       clamp((b.open - 0.35) / 3.2, 0, 1) *
       (v > 4.4 ? 0.5 : v > 2.2 ? 0.65 : v > 0.5 ? 0.85 : 1) *
       (f.crouching ? (me ? w.rules.low : 0.75) : 1) *
