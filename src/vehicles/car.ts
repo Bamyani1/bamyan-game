@@ -364,7 +364,7 @@ export class Car implements Vehicle {
   }
   /** Has another car, or one that is about to appear, in its own body. */
   inside(q: Solid, air = 0) {
-    return q.position.distanceToSquared(this.position) < 400 && Math.max(...this.gap(q)) < air;
+    return q.position.distanceToSquared(this.position) < 400 && Math.abs(q.position.y - this.position.y) < 2.6 && Math.max(...this.gap(q)) < air;
   }
   setKin(on: boolean, v = 0) {
     if (on === this.kin) return;
@@ -586,7 +586,7 @@ export class Car implements Vehicle {
     }
     if (this.n % (this.driver === 'player' ? 5 : 17) === 0) {
       const dk = this.x.roads.deck(t.x, t.z);
-      this.surface = dk !== null && t.y > dk - 0.6 ? 'wood' : this.x.g.world.surfaceAt(t.x, t.z);
+      this.surface = dk !== null && t.y > dk - 0.6 ? 'wood' : this.x.g.world.surfaceAt(t.x, t.z, t.y);
       const hh = this.x.g.world.heightAt(t.x, t.z);
       if (t.y < hh - 0.7 && dk === null) {
         this.place(t.x, t.z, this.yaw, undefined, 0.3);
@@ -746,7 +746,7 @@ export class Car implements Vehicle {
         hx = Math.cos(this.yaw),
         hz = -Math.sin(this.yaw),
         p = B.translation(),
-        sl = clamp((W.heightAt(p.x + hx, p.z + hz) - W.heightAt(p.x - hx, p.z - hz)) / 2, -0.6, 0.6),
+        sl = W.onDeck(p.x, p.z, p.y) ? 0 : clamp((W.heightAt(p.x + hx, p.z + hz) - W.heightAt(p.x - hx, p.z - hz)) / 2, -0.6, 0.6),
         rl = this.left.y - sl;
       if (Math.abs(rl) > 0.21) {
         const w = B.angvel(),
@@ -1086,15 +1086,17 @@ export class Car implements Vehicle {
     const t = this.body.translation();
     let x = t.x,
       z = t.z,
-      yaw = this.yaw;
+      yaw = this.yaw,
+      top: number | undefined;
     if (road) {
-      const n = this.x.g.world.nearestRoad(x, z, 40, 3);
+      const up = !!this.x.g.world.onDeck(x, z, t.y),
+        n = this.x.g.world.nearestRoad(x, z, 40, 3, t.y);
       if (n) {
         let p = n.road.p,
           k = Math.min(n.k, p.length - 6),
           b = 70;
         /* nearest stretch of any road with no car on it */ for (const r of this.x.g.world.roads)
-          if (r.w >= 3)
+          if (r.w >= 3 && (r.dk !== undefined) === up)
             for (let j = 0; j <= r.p.length - 6; j += 3) {
               const d = Math.hypot(r.p[j] - t.x, r.p[j + 2] - t.z);
               if (d < b && !this.x.list.some((c) => c !== this && Math.hypot(c.position.x - r.p[j], c.position.z - r.p[j + 2]) < 6)) {
@@ -1105,11 +1107,12 @@ export class Car implements Vehicle {
             }
         x = p[k];
         z = p[k + 2];
+        if (up) top = p[k + 1];
         const y = Math.atan2(p[k + 3] - x, p[k + 5] - z);
         yaw = Math.cos(y - yaw) >= 0 ? y : y + Math.PI;
       }
     }
-    const y = road ? undefined : t.y - 0.4;
+    const y = road ? top : t.y - 0.4;
     this.place(x, z, yaw, y, 0.35);
     this.flip = 0;
   }

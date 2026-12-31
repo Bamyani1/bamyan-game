@@ -13,7 +13,7 @@ export interface Shared {
   nor: THREE.DataArrayTexture;
   mean: { value: THREE.Vector3[] };
 }
-/** dark, iron, glass, white, red and grey sheet roofs, cream paint, bare rock, plain cement, orange and bright blue paint, clipped hedge, pink plaster, faded red sheet roof, pinkish tan plaster, new sheet iron, varnished wood, ochre plaster, teal paint, bronze, still water; of a sports ground: buff render, dark red and faded red paint, red, pale and grey plastic seats, pale roof sheets, poured concrete, artificial turf, track, court, wire mesh: colour in linear light, roughness */
+/** dark, iron, glass, white, red and grey sheet roofs, cream paint, bare rock, plain cement, orange and bright blue paint, clipped hedge, pink plaster, faded red sheet roof, pinkish tan plaster, new sheet iron, varnished wood, ochre plaster, teal paint, bronze, still water, mown lawn, grey stone blocks, pale floor slabs; of a sports ground: buff render, dark red and faded red paint, red, pale and grey plastic seats, pale roof sheets, poured concrete, artificial turf, track, court, wire mesh: colour in linear light, roughness */
 const PLAIN = [
   [0.012, 0.011, 0.01, 0.95],
   [0.56, 0.5, 0.38, 0.45],
@@ -36,6 +36,9 @@ const PLAIN = [
   [0.05, 0.25, 0.18, 0.5],
   [0.085, 0.07, 0.04, 0.38],
   [0.05, 0.16, 0.17, 0.08],
+  [0.15, 0.155, 0.036, 0.95],
+  [0.27, 0.3, 0.335, 0.7],
+  [0.47, 0.455, 0.42, 0.65],
   [0.47, 0.385, 0.275, 0.93],
   [0.135, 0.04, 0.036, 0.75],
   [0.33, 0.185, 0.15, 0.88],
@@ -49,11 +52,12 @@ const PLAIN = [
   [0.03, 0.11, 0.07, 0.7],
   [0.1, 0.16, 0.12, 0.6],
 ];
-const ROCK = LAYERS + 7,
+/** in less than 0.62 of the light it is pale limestone */ const ROCK = LAYERS + 7,
   HEDGE = LAYERS + 11,
   /** the skins of a sports ground (sport.ts) are the last twelve */ SPORT = LAYERS + PLAIN.length - 12,
   /** the bricks of layer 1 in other tints: less yellow, rosy, greyish; they have no colour of their own */ BROWN = LAYERS + PLAIN.length,
   GLASS = LAYERS + 2,
+  /** the two before those: stone cut to size, joints and wear by rule */ CUT = SPORT - 2,
   RED = LAYERS + 4,
   BLUSH = LAYERS + 13;
 export function shared(p: Pictures): Shared {
@@ -74,6 +78,9 @@ export function shared(p: Pictures): Shared {
     mean: { value: Array.from({ length: LAYERS }, (_, i) => new THREE.Vector3(...p.mean.slice(i * 3, i * 3 + 3))) },
   };
 }
+/** Blocks of 1.15 m, or slabs of 0.9 by 0.6 m in bond, no two alike; dust and dark damp in patches. */
+const STONES = /* glsl */ `vec2 z=bId==${CUT}?vec2(1.15):vec2(.9,.6), c=vBu/z; if(bId!=${CUT}) c.x+=.5*mod(floor(c.y),2.); vec2 f=fract(c), e=min(f,1.-f)*z, w=max(fwidth(vBu),vec2(1e-4)), l=(1.-smoothstep(vec2(.006),vec2(.006)+w*1.2,e))*clamp(vec2(.02)/w,0.,1.);
+  float a=bns(bp.xz*.31), b=bns(bp.xz*1.7+9.), h=bns(bp.xz*vec2(9.,7.)); bc*=.78+.3*bns(floor(c)*5.37+.4)+.16*(b-.5)+.12*(h-.5); bc=mix(bc,vec3(.25,.21,.155),smoothstep(.45,.8,a*.5+b*.5)*.5); bc*=1.-.25*smoothstep(.6,.85,bns(bp.xz*.9+31.)); bc*=1.-.55*max(l.x,l.y);`;
 const PAINT = /* glsl */ `float cd=length(vViewPosition); { float zn=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); if(cd<zLo*(.88+.12*zn)||cd>=zHi*(.88+.12*zn)) discard; }
   bId=int(vK.x*255.+.5); int hue=bId-${BROWN}; if(hue>=0) bId=1; vec3 bp=vBp, bc; bn=vec4(.5,.5,.9,1.); bGx=dFdx(vBu); bGy=dFdy(vBu);
   if(bId<${LAYERS}){ float sz=bSize[bId]*(hue>0?.74:1.); vec2 u=vec2(vBu.x,-vBu.y)/sz; vec2 gx=bGx/sz,gy=bGy/sz; gx.y=-gx.y; gy.y=-gy.y; float blur=smoothstep(.12,.45,max(length(gx),length(gy)));
@@ -87,8 +94,9 @@ const PAINT = /* glsl */ `float cd=length(vViewPosition); { float zn=fract(52.98
       bc=mix(bc,vec3(dot(bc,vec3(.3,.6,.1))),.22)*(.54+.4*q+.36*r); bc=mix(bc,bc*vec3(1.1,1.,.87),smoothstep(.45,.75,m3)*.7); bc*=.93+.14*c; bc*=1.-.38*smoothstep(.55,.85,t)*smoothstep(7.,.3,vW.y); bc=mix(bc,bc*vec3(.76,.71,.65),smoothstep(2.2,-.4,vW.x-m2*1.6)*.8); }
     else if(bId==5){ float far=bns(bp.xz*.07); bc*=mix(vec3(1.12,.98,.92),vec3(.74,.96,.72),smoothstep(.35,.65,m3*.45+far*.55)); bc*=.8+.4*m2; }
     else if(bId==12||bId==14){ bc*=.88+.16*m3+.08*m2; float run=smoothstep(.55,.9,bns(vec2(along*2.7,bp.y*.11+vK.z*9.)))*smoothstep(1.6,.05,vW.y); bc*=1.-.24*run; }
+    else if(bId==15){ /* trodden stone: dust in patches, dark wet stains, earth in the hollows */ float a=bns(bp.xz*.21), b=bns(bp.xz*.83+7.), c=bns(bp.xz*3.7); bc*=.48+.38*a+.26*b+.12*c; bc=mix(bc,vec3(.2,.16,.112)*(.7+.6*c),smoothstep(.42,.72,b*.6+c*.4)*.65); bc*=1.-.42*smoothstep(.58,.8,bns(bp.xz*1.3+31.)); }
     else if(bId<9){ bc*=.82+.36*m3; bc*=.9+.2*m2; } else bc*=.9+.2*m2; }
-  else { bc=bPlain[bId-${LAYERS}].rgb; if(bId==${GLASS}){ vec2 g=abs(fract(vBu*vec2(4.,6.))-.5); float f=max(g.x,g.y), w=fwidth(vBu.x)*4.; bc=mix(bc,vec3(.09,.045,.022),smoothstep(.4-w,.42+w,f)); bn.z=mix(.12,.7,step(.41,f)); } if(bId==${ROCK}) bc*=(.7+.6*bns(vBu*.9+vK.z))*(.8+.4*bns(vBu*vec2(3.1,4.3)))*(.9+.2*bns(vBu*11.)); else if(bId==${HEDGE}) bc*=.45+1.5*bns(vBu*vec2(7.,8.)+vK.z*9.)*(.35+bns(vBu*21.)); else if(bId>=${SPORT}){ ${sport(SPORT)} } else if(bId>=${RED}){ bc*=.8+.4*bns(vBu*vec2(1.7,.35)+vK.z); if(bId<${RED + 2}||bId==${BLUSH}){ /* seams of the sheets */ float g=abs(fract(vBu.x/.62)-.5), w=fwidth(vBu.x)/.62; bc*=1.-.45*smoothstep(.44-w,.47+w,g)*clamp(.12/max(w,.01),0.,1.); } } }
+  else { bc=bPlain[bId-${LAYERS}].rgb; if(bId==${GLASS}){ vec2 g=abs(fract(vBu*vec2(4.,6.))-.5); float f=max(g.x,g.y), w=fwidth(vBu.x)*4.; bc=mix(bc,vec3(.09,.045,.022),smoothstep(.4-w,.42+w,f)); bn.z=mix(.12,.7,step(.41,f)); } if(bId==${ROCK}) bc*=(vK.y<.62?vec3(1.5,1.63,1.9):vec3(1.))*(.7+.6*bns(vBu*.9+vK.z))*(.8+.4*bns(vBu*vec2(3.1,4.3)))*(.9+.2*bns(vBu*11.)); else if(bId==${HEDGE}) bc*=.45+1.5*bns(vBu*vec2(7.,8.)+vK.z*9.)*(.35+bns(vBu*21.)); else if(bId>=${SPORT}){ ${sport(SPORT)} } else if(bId>=${CUT}){ ${STONES} } else if(bId==${CUT - 1}) bc*=.55+.5*bns(vBu*vec2(43.,37.))+.25*bns(vBu*9.)+.2*bns(bp.xz*.4); else if(bId>=${RED}){ bc*=.8+.4*bns(vBu*vec2(1.7,.35)+vK.z); if(bId<${RED + 2}||bId==${BLUSH}){ /* seams of the sheets */ float g=abs(fract(vBu.x/.62)-.5), w=fwidth(vBu.x)/.62; bc*=1.-.45*smoothstep(.44-w,.47+w,g)*clamp(.12/max(w,.01),0.,1.); } } }
   diffuseColor.rgb=bc;`;
 export function brickMaterial(s: Shared, r: Range): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });

@@ -37,7 +37,7 @@ export function lampShine(l: Float32Array, p: V3, from: V3, reach: number, than 
 export function lampSpills(
   shops: Float32Array,
   street: Float32Array,
-  height: (x: number, z: number) => number,
+  /** y: the lamp that shines there, for one on a flyover */ height: (x: number, z: number, y: number) => number,
   /** strength and reach in metres of a street lamp */ lit = 0.36,
   R = 9,
 ) {
@@ -49,7 +49,7 @@ export function lampSpills(
     UP = 0.05;
   const N = 6;
   for (let i = 0; i < shops.length; i += 7) {
-    const [x, , z, ax, az, w, s] = shops.subarray(i, i + 7),
+    const [x, ly, z, ax, az, w, s] = shops.subarray(i, i + 7),
       o = p.length / 3;
     col.setHex(cool(s) ? TUBE : BULB);
     const off = closes(s);
@@ -62,7 +62,7 @@ export function lampSpills(
           X = x + ax * a - az * b,
           Z = z + az * a + ax * b,
           g = (1 - v) ** 1.5 * (1 - u * u) ** 0.8;
-        p.push(X, height(X, Z) + UP, Z);
+        p.push(X, height(X, Z, ly) + UP, Z);
         c.push(col.r * g, col.g * g, col.b * g);
         h.push(off);
       }
@@ -86,7 +86,7 @@ export function lampSpills(
           X = x + Math.cos(t) * r,
           Z = z + Math.sin(t) * r,
           g = lit * (1 - k / 5) ** 1.5;
-        p.push(X, height(X, Z) + UP, Z);
+        p.push(X, height(X, Z, street[i + 1]) + UP, Z);
         c.push(col.r * g, col.g * g, col.b * g);
         h.push(99);
       }

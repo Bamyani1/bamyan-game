@@ -598,7 +598,7 @@ export function create(g: Game): System {
     },
     route: (a, b) =>
       x.roads
-        ? x.roads.route(a.x, a.z, b.x, b.z)
+        ? (x.roads.route(a.x, a.z, b.x, b.z, a.y, b.y) as [number, number][])
         : [
             [a.x, a.z],
             [b.x, b.z],

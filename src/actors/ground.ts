@@ -10,6 +10,7 @@ export function surface(g: Game, p: THREE.Vector3): Surface {
   const w = g.world,
     { x, y, z } = p,
     high = y - w.heightAt(x, z);
+  if (w.onDeck(x, z, y)) return w.surfaceAt(x, z, y);
   if (next.on) {
     const c = g.physics.raycast(p.clone().setY(y + 0.3), DOWN, 0.7)?.collider,
       m = c && MADE.get(c.handle);
