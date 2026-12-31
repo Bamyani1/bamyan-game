@@ -39,11 +39,14 @@ export function rampLength(
   for (let i = 0; i <= n; i++) drop = Math.max(drop, Math.abs(under(i, 6)));
   return Math.min(9, Math.max(5, drop * 12));
 }
+/** Metres in which a road takes its new width, see Road.wa. */
+export const TAPER = 10;
 /** A road as rows of seven points across it, `off` metres from its middle, at height Y + up. */
 export interface Laid {
   r: Road & { from?: number };
   P: [number, number][];
   off: number[];
+  /** how wide each row is, 1 = as `off` says */ wide: number[];
   side: number[][];
   Y: number[][];
   up: number[][];
@@ -101,6 +104,15 @@ export function layRoads(w: Ground, roads: (Road & { from?: number })[], bridges
       }
       P.splice(i, 0, ...add);
     }
+    const wide = P.map(() => 1);
+    if (r.wa && (r.from ?? 0) < TAPER) {
+      let L = r.from ?? 0;
+      for (let i = 0; i < P.length && L < TAPER; i++) {
+        const b = P[i + 1];
+        wide[i] = 1 + (r.wa / r.w - 1) * (1 - L / TAPER);
+        if (b) L += Math.hypot(b[0] - P[i][0], b[1] - P[i][1]);
+      }
+    }
     // Paved pieces overlap where they meet, so no gap shows, also at an angle.
     if (r.paved && P.length > 1) {
       const past = (a: [number, number], b: [number, number]): [number, number] => {
@@ -109,6 +121,8 @@ export function layRoads(w: Ground, roads: (Road & { from?: number })[], bridges
       };
       P.unshift(past(P[0], P[1]));
       P.push(past(P[P.length - 1], P[P.length - 2]));
+      wide.unshift(wide[0]);
+      wide.push(1);
     }
     const off = [-hw - 0.9, -hw + 0.15, -hw * 0.45, 0, hw * 0.45, hw - 0.15, hw + 0.9];
     // Raise the road over bumps that lie between its points, by at most 30 cm.
@@ -118,7 +132,7 @@ export function layRoads(w: Ground, roads: (Road & { from?: number })[], bridges
         l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
       return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l];
     });
-    const at = (i: number, d: number) => [P[i][0] + side[i][0] * d, P[i][1] + side[i][1] * d];
+    const at = (i: number, d: number) => [P[i][0] + side[i][0] * d * wide[i], P[i][1] + side[i][1] * d * wide[i]];
     const Y = P.map((_, i) =>
         off.map((d) => {
           const q = at(i, d);
@@ -150,6 +164,7 @@ export function layRoads(w: Ground, roads: (Road & { from?: number })[], bridges
       r,
       P,
       off,
+      wide,
       side,
       Y,
       up,
@@ -163,7 +178,7 @@ export function layRoads(w: Ground, roads: (Road & { from?: number })[], bridges
 /** One strip for each 256 m square and kind of surface; the key ends with 1 for asphalt. from: metres of this road that lie before its first point. */
 export function roadStrips(all: Laid[], own?: Own) {
   const cells = new Map<string, Strip>();
-  for (const { r, P, off, side, Y, up, a } of all) {
+  for (const { r, P, off, wide, side, Y, up, a } of all) {
     const hw = r.w / 2;
     let L = r.from ?? 0,
       key = '',
@@ -175,10 +190,11 @@ export function roadStrips(all: Laid[], own?: Own) {
       const ring = (q: Strip) => {
         const o = q.p.length / 3;
         off.forEach((d, k) => {
-          const x = P[i][0] + nx * d,
-            z = P[i][1] + nz * d;
+          const e = d * wide[i],
+            x = P[i][0] + nx * e,
+            z = P[i][1] + nz * e;
           q.p.push(x, Y[i][k] + up[i][k] + (r.paved ? 0.01 : 0.006), z);
-          q.uv.push(d, L);
+          q.uv.push(e, L);
           q.a.push((k === 0 || k === 6 ? 0 : 1) * a[i], Math.abs(d) / hw + (r.s === 'concrete' ? 4 : r.s === 'new' ? 8 : 0) /* the road shader lays slabs there, or fresh tar with white lines */);
         });
         return o;
@@ -208,7 +224,7 @@ export function roadStrips(all: Laid[], own?: Own) {
 }
 /** Calls `put` for each square metre that lies whole under the solid part of a road, with its lower corner. The ground there is never seen, so its shader stops at once. */
 export function hidden(all: Laid[], put: (x: number, z: number) => void) {
-  for (const { r, P, side, a } of all)
+  for (const { r, P, wide, side, a } of all)
     for (let i = 0; i + 1 < P.length; i++) {
       if (a[i] < 1 || a[i + 1] < 1) continue;
       const [ax, az] = P[i],
@@ -220,7 +236,7 @@ export function hidden(all: Laid[], put: (x: number, z: number) => void) {
         uz = dz / l;
       // half a square and a little more stays free at the edges and where the road ends; in a bend the road is narrower
       const bend = Math.min(Math.abs(side[i][1] * ux - side[i][0] * uz), Math.abs(side[i + 1][1] * ux - side[i + 1][0] * uz)),
-        hw = (r.w / 2 - 0.15) * bend - 0.85,
+        hw = (r.w / 2 - 0.15) * Math.min(wide[i], wide[i + 1]) * bend - 0.85,
         t0 = (a[i - 1] ?? 0) < 1 ? 0.85 : 0,
         t1 = l - ((a[i + 2] ?? 0) < 1 ? 0.85 : 0);
       if (hw <= 0) continue;

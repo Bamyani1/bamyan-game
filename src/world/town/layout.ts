@@ -3,6 +3,7 @@ import { backSolids } from './rooms/back';
 import { covers } from './rooms/covers';
 import { teaSeats, type Hall, type Seat } from './rooms/halls';
 import { teaSolids } from './rooms/solids';
+import { topAt, type Laid, type Tops } from '../valley/walk';
 import { cornersOf, plan, rim, roomFor, wooden } from './house';
 import { noise3, pick, rng, type Rnd } from './mb';
 import { rampLength } from '../strips';
@@ -188,6 +189,7 @@ export interface Cell {
   gates: Gate[];
   poles: Pole[];
   misc: Misc[];
+  /** kerbs and pavements of a city of tiles */ walks?: Laid[];
 }
 /** Grid from the deck edge (row 0) down into the road, x z y per point, nu + 1 points per row. Row k = nv is the end, one more row sinks into the ground. */
 export interface Ramp {
@@ -359,7 +361,10 @@ export class Town {
   spot(x: number, z: number, k = 0) {
     return rng(Math.abs(Math.sin(Math.round((x + this.ox) * 1000) * 0.0129898 + Math.round((z + this.oz) * 1000) * 0.078233 + k) * 43758.5453) % 1);
   }
-  height = (x: number, z: number) => {
+  /** its pavements */ tops: Tops | null = null;
+  /** What one stands on: the ground, or the pavement over it. */
+  height = (x: number, z: number) => (this.tops && topAt(this.tops, x, z)) ?? this.ground(x, z);
+  ground = (x: number, z: number) => {
     const m = this.m,
       n = m.res,
       fx = Math.min(n - 1.001, Math.max(0, (x + m.half) / m.cell)),
@@ -2517,7 +2522,7 @@ export class Town {
       nu = Math.ceil(w / 1.2),
       nv = 22;
     const at = (u: number, d: number): [number, number] => [bx + ax * u + fx * (len / 2 + d), bz + az * u + fz * (len / 2 + d)],
-      g = (u: number, d: number) => this.height(...at(u, d));
+      g = (u: number, d: number) => this.ground(...at(u, d));
     const us = Array.from({ length: nu + 1 }, (_, i) => -w / 2 + (w * i) / nu);
     let over = 0;
     for (const u of us) {
@@ -2525,7 +2530,7 @@ export class Town {
     }
     // where the road is higher than the deck, the ramp starts further in, on the deck itself
     const d0 = over > 0.03 ? -Math.min(7, 2 + over * 9) : 0,
-      L = rampLength((x, z) => this.height(x, z), { x: bx, z: bz, y: by, yaw, w, len }, s, !!this.m.tile),
+      L = rampLength((x, z) => this.ground(x, z), { x: bx, z: bz, y: by, yaw, w, len }, s, !!this.m.tile),
       D = (k: number) => (k > nv ? L + 0.35 : d0 + ((L - d0) * k) / nv),
       cols = us.map((u) => {
         const e = g(u, L) + 0.02,

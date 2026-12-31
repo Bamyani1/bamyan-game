@@ -140,12 +140,8 @@ export function clearTile(d: TileData, L: ByHand[] | undefined, wild?: ByHand[])
   const free = (b: TileData['own'][number]) => share(L, b.p) < MOST;
   d.own = d.own.filter(free);
   d.near = d.near.filter(free);
-  const T = d.trees,
-    keep: number[] = [];
-  for (let e = 0; e < T.length; e += 6) if (!bare(L, T[e], T[e + 2])) keep.push(e);
-  if (keep.length * 6 === T.length) return;
-  d.trees = new Float32Array(keep.length * 6);
-  keep.forEach((e, q) => d.trees.set(T.subarray(e, e + 6), q * 6));
+  /* they stay in the list, which has the order of the light layer's */ const T = d.trees;
+  for (let e = 0; e < T.length; e += 6) if (bare(L, T[e], T[e + 2])) T[e + 1] = -500;
 }
 /** The light layer: its boxes far away, and its trees, which go down like those of clearTrees. */
 export function clearLight(l: Light, L: ByHand[] | undefined) {

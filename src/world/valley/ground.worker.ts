@@ -1,11 +1,12 @@
 /** Loads one tile of the valleys, unpacks it and works out everything the main thread only has to hand to the graphics card. */
-import { hidden, joinRivers, layRoads, pack, pave, riverStrip, roadStrips, type StripGeo } from '../strips';
+import { Strip, hidden, joinRivers, layRoads, pack, pave, riverStrip, roadStrips, type StripGeo } from '../strips';
 import { sheaves, type Harvest } from '../sheaves';
 import { World, type Road } from '../world';
 import { folder, ROW } from '../amir/data';
 import { crust } from '../amir/flats';
 import { survey } from '../../ui/survey';
-import { clearTile } from './byhand';
+import { clearTile, within } from './byhand';
+import { clearWalk, layWalk, readWalk, SLAB, TAR, topAt, topsOf } from './walk';
 import { bare, edgeOf, HALF, inflate, middleOf, N, PAD, STEP, TILE, unpack, type TileData, type ValleyJson } from './format';
 import { get } from '../../core/get';
 /** normal: normals and hollows; mac: colour from above; draw: heights as they are drawn, a little lower under the roads; wood: how thick the trees stand, every 4 m; low: half floats every 4 m for the light code; map: the tile as on the survey map; harvest: its sheaves and straw stacks. */
@@ -188,21 +189,40 @@ function straw(d: TileData, w: World): Harvest {
     },
   });
 }
+/** Tar beside the strips, in the corners of the junctions: goes with the asphalt of its square of 256 m. */
+function corners(L: ReturnType<typeof readWalk>, w: World, strips: Map<string, Strip>) {
+  for (const { cell, v, f } of layWalk(L, (x, z) => w.heightAt(x, z), 0.012)) {
+    const key = `${((cell & 15) >> 2) - 2},${(cell >> 6) - 2},1`,
+      s = strips.get(key) ?? new Strip(),
+      o = s.p.length / 3;
+    strips.set(key, s);
+    for (let q = 0; q < v.length; q += 3) {
+      s.p.push(v[q], v[q + 1], v[q + 2]);
+      /* far from any middle line and any edge */ s.uv.push(v[q] + 700, v[q + 2]);
+      s.a.push(1, 0.05);
+    }
+    for (const q of f) s.ix.push(o + q);
+  }
+}
 async function load(i: number, k: number) {
-  const r = await get(`${base}data/${city ?? folder(k)}/${i}_${k}.bin`);
+  const walks = J.form ? get(`${base}data/${city}/walk_${i}_${k}.bin`) : null,
+    r = await get(`${base}data/${city ?? folder(k)}/${i}_${k}.bin`);
   if (!r.ok || !r.body) throw new Error(String(r.status));
   const raw = await inflate(r),
+    way = await walks,
+    pieces = way?.ok ? readWalk(await inflate(way)) : [],
     t0 = performance.now(),
     d = unpack(raw),
     cx = middleOf(i),
     cz = middleOf(k),
     lime = feet && k >= ROW ? crust(d, feet) : null;
   clearTile(d, J.byhand, J.wild);
+  const walk = J.byhand ? clearWalk(pieces, (x, z) => within(J.byhand, x + cx, z + cz)) : pieces;
   if (port) {
     const h = d.h.slice(),
       field = new Uint8Array(S);
     for (let q = 0; q < S; q++) field[q] = d.A[q * 4];
-    port.postMessage({ t: 'tile', i, k, h, field, own: d.own, near: d.near }, [h.buffer, field.buffer]);
+    port.postMessage({ t: 'tile', i, k, h, field, own: d.own, near: d.near, walk: walk.filter((g) => g.kind !== TAR) }, [h.buffer, field.buffer]);
   }
   const w = new World();
   w.res = N;
@@ -222,7 +242,9 @@ async function load(i: number, k: number) {
       Z = z + HALF;
     if (X >= 0 && Z >= 0 && X < 2 * N && Z < 2 * N) d.E[((Z >> 1) * N + (X >> 1)) * 4 + 3] &= ~(1 << ((X & 1) + 2 * (Z & 1)));
   });
-  for (const [key, s] of roadStrips(laid, own)) if (s.ix.length) strips.push(pack(s, key.endsWith('1') ? 'asphalt' : 'dirt'));
+  const flat = roadStrips(laid, own);
+  corners(walk.filter((g) => g.kind === TAR), w, flat);
+  for (const [key, s] of flat) if (s.ix.length) strips.push(pack(s, key.endsWith('1') ? 'asphalt' : 'dirt'));
   for (const q of joined) {
     let near = false;
     for (let a = 0; a < q.p.length && !near; a += 2) near = Math.abs(q.p[a] - cx) < HALF && Math.abs(q.p[a + 1] - cz) < HALF;
@@ -237,12 +259,16 @@ async function load(i: number, k: number) {
       const n = w.nearestRoad((q % N) * STEP - HALF, ((q / N) | 0) * STEP - HALF, 8, 3);
       if (n && n.dist < n.road.w / 2 - 0.2) draw[q] -= 0.06;
     }
+  if (walk.length) {
+    const T = topsOf(layWalk(walk.map((g) => (g.kind === TAR ? { ...g, kind: SLAB } : g)), () => 0, 0));
+    for (let q = 0; q < S; q++) if (topAt(T, (q % N) * STEP - HALF, ((q / N) | 0) * STEP - HALF) !== null) draw[q] = Math.min(draw[q], d.h[q] - 0.08);
+  }
   const wood = new Uint8Array(WOOD * WOOD),
     T = d.trees,
     x0 = edgeOf(i) - PAD,
     z0 = edgeOf(k) - PAD;
   for (let q = 0; q < T.length; q += 6) {
-    if (T[q + 3] === 3) continue;
+    if (T[q + 3] === 3 || T[q + 1] < -400) continue;
     const a = Math.floor((T[q] - x0) / 4),
       b = Math.floor((T[q + 2] - z0) / 4);
     for (let e = -1; e <= 1; e++)

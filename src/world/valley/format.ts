@@ -19,6 +19,7 @@ export const edgeOf = (i: number) => T0 + TILE * i,
   middleOf = (i: number) => T0 + TILE * i + TILE / 2;
 export const inCore = (i: number, k: number) => i >= 0 && k >= 0 && i < CORE && k < CORE;
 export interface ValleyJson extends Pick<WorldJson, 'nodes' | 'roads' | 'rivers' | 'bridges'> {
+  /** its main streets have kerbs and pavements: files walk_<i>_<k>.bin, see walk.ts */ form?: number;
   /** i, k, metres under all heights, lowest and highest metre */ tiles: [number, number, number, number, number][];
   points: NonNullable<WorldJson['points']>;
   walls: NonNullable<WorldJson['walls']>;

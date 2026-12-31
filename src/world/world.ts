@@ -28,6 +28,9 @@ export interface Road {
   a: number;
   b: number;
   /** x,y,z triples every ~5 m */ p: number[];
+  /** width at its first point, from there to `w` within TAPER metres (world/strips.ts) */ wa?: number;
+  /** rows of parked cars on the left and on the right, metres inside `w` */ park?: [number, number];
+  /** lanes for traffic, without those rows */ lanes?: number;
 }
 export interface Building {
   /** mud | shop | modern | civic | mosque | construction */ k: string;
