@@ -300,6 +300,7 @@ export async function shootout(m: Run, bed: Bed, road: Road, van: Van, foes: Gun
   const left = () => list.reduce((n, f) => n + (f.out ? 0 : f.need), 0),
     show = () => m.goal(...GOAL.shoot(left()), { left, way: false, nudge: NUDGE.shoot });
   show();
+  m.near('hits', left, ['Both stopped']);
   m.chat([RIDE.why, RIDE.low]);
   m.teach('road-shoot', TEACH.shoot, { done: () => bed.rifle.shots > 0 });
   m.teach('road-sacks', TEACH.sacks, { when: () => list.some((f) => f.t.warn > 0), done: () => P.crouching });

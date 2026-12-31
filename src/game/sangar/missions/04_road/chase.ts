@@ -134,6 +134,7 @@ export async function fight(m: Run, car: Vehicle, road: Road, van: Van, end: num
   const left = () => hunts.reduce((a, h) => a + (h.out ? 0 : h.tyres), 0),
     show = () => m.goal(...GOAL.pickups(left()), { left, way: false, nudge: NUDGE.nails });
   show();
+  m.near('hits', left, ['Both stopped']);
   m.warn(CHASE.nails);
   m.chat([RIDE.calm]);
   m.teach('road-nails', TEACH.nails, { when: () => cool <= 0 && hunts.some((h) => !h.out && behind(h.v) > 0 && behind(h.v) < 17), done: () => last > 0 });

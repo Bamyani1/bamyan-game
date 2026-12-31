@@ -1,6 +1,7 @@
 /** Where the minivans of the bus station go: real places too far for a walk. km: along the roads of the map from the station; to Band-e Amir and Shahr-e Zuhak as people there tell it. */
+import type { CityId } from '../../city/types';
 import type { World } from '../world';
-import { lakeStop, near, REDCITY, redStop, type Stop } from './stops';
+import { kabulOut, lakeStop, near, REDCITY, redStop, type Stop } from './stops';
 export interface Ride {
   /** also the name of the gate where the ride home begins */ id: string;
   en: string;
@@ -11,6 +12,7 @@ export interface Ride {
   /** on the dark screen */ card: string;
   /** in the list, and on the first arrival */ tip: string;
   stop(w: World): Stop;
+  /** another city: the page loads again there (game/journey) */ city?: CityId;
 }
 /** 75 km, much of it gravel, at about 50 km/h. */
 export const AMIR: Ride = {
@@ -35,6 +37,19 @@ export const RED: Ride = {
   tip: 'The red fortress on its hill, down the river.',
   stop: redStop,
 };
+/** The road that begins at Kote Sangi and goes by Maidan Shar, the Unai and the Hajigak pass (en.wikipedia.org/wiki/Hajigak_Pass); about 200 km (travel2unlimited.com), nine hours in a minivan (en.wikivoyage.org/wiki/Bamiyan). Its stop lies in Kabul. */
+export const KABUL: Ride = {
+  id: 'kabul',
+  city: 'kabul',
+  en: 'Kabul',
+  fa: 'کابل',
+  km: 200,
+  kmFa: '۲۰۰',
+  hours: 9,
+  card: '200 km over the Hajigak and the Unai pass',
+  tip: 'The capital, nine hours away over two high passes. You get out at Kote Sangi, in the west of the city.',
+  stop: kabulOut,
+};
 /** The list at the station. The hidden track is not told here. The version for testers has no station. */
 export const RIDES: Ride[] = !REDCITY
   ? []
@@ -54,6 +69,7 @@ export const RIDES: Ride[] = !REDCITY
         }),
       },
       AMIR,
+      KABUL,
       RED,
       {
         id: 'foladi',
@@ -112,7 +128,7 @@ export const RIDES: Ride[] = !REDCITY
       },
     ];
 /** Those with a ride back that starts and ends in the land of the town. */
-export const NEARBY = RIDES.filter((r) => r !== AMIR);
+export const NEARBY = RIDES.filter((r) => r !== AMIR && !r.city);
 /** What the ride home is called: inside the town only the station is a place to go to. */
 export const home = (r: Ride): [string, string] => (r.km > 3 ? ['Bamyan', 'بامیان'] : ['Bus station', 'ترمینل']);
 const THE: Record<string, string> = {

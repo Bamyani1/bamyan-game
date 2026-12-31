@@ -225,6 +225,7 @@ export const fight: Step = {
     nearing(m, n, w);
     await settled(m);
     w.begin(calm);
+    m.near('men', () => w.left, undefined, w.total);
     calls(m, n, w);
     let lamp = 0,
       has = armed(),
@@ -321,6 +322,7 @@ export const truck: Step = {
     const t = n.truck!,
       v = t.car as typeof t.car & { fwd: { x: number; z: number }; x: { fx: { puff(...a: unknown[]): void } } };
     armour(t);
+    m.near('truck', () => (t.fate ? 0 : t.car.health), undefined, t.car.maxHealth);
     const { once } = said(m);
     void m
       .until(() => !!t.fate || t.mode === 'hold' || flat(v.position, P.position) < 75)

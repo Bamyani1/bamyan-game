@@ -10,6 +10,7 @@ import { SOLID } from '../core/physics';
 import { mood, type Mood } from '../actors/moods';
 import { combat } from '../combat';
 import { minds } from '../combat/mind';
+import { along, Nearness, type Unit } from './near';
 import type { Soldier } from '../combat/types';
 /** Thrown into a step when its mission fails, restarts or is replaced. */
 export class Stop extends Error {}
@@ -101,6 +102,7 @@ export class Run {
   /** what to do better next time, for a loss that gives no advice of its own */ tip: Pair | null = null;
   /** the screen is still black: a loss now is only noted down, see Missions.light */ dark = false;
   missed: [why: Pair, tip?: Pair] | null = null;
+  /** how near he is to the end of this part, for the card after a loss */ nearness = new Nearness();
   /** what the card at the end of a mission of Sangar counts */ facts: Fact[] = [];
   constructor(
     public g: Game,
@@ -137,8 +139,24 @@ export class Run {
     this.after(off);
     return off;
   };
+  /** What decides this part of the step, and how much of it is still to do: men, metres, hits. It stands on the bar of the card when he loses. Only true numbers; `of` is all of it, `end` what the end of the bar is called. A place he goes to with `reach` or `use` does it by itself. */
+  near(unit: Unit, left: () => number, end?: Pair, of?: number | (() => number)) {
+    this.nearness.begin(this.mission.steps[this.step].id, unit, left, { end, of });
+  }
+  /** The same for the way to a place. */
+  nearTo(w: Where, end?: Pair) {
+    this.near('away', () => this.gap(w), end);
+  }
+  /** The same along a way whose points are known. */
+  nearBy(way: [number, number][], end?: Pair) {
+    this.near('metres', () => along(way, this.g.player.position), end);
+  }
+  private toward(w: Where, end?: Pair) {
+    this.nearness.begin(this.mission.steps[this.step].id, 'away', () => this.gap(w), { end, own: true });
+  }
   tick(dt: number) {
     this.guide.update(dt);
+    this.nearness.tick();
     if (this.due && (this.due -= dt) <= 0) this.did();
     for (const h of [...this.hooks, ...this.stepHooks]) if (!this.over) h(dt);
     for (const w of [...this.waits])
@@ -168,6 +186,7 @@ export class Run {
     this.aside = false;
     this.stepHooks.clear();
     this.stepBag.splice(0).forEach(safe);
+    if (!this.over) this.nearness.end();
   }
   /** Removes everything the mission made. Kept vehicles stay in the world. */
   clean(all = true) {
@@ -190,6 +209,7 @@ export class Run {
       this.step = i;
       if (s[i].back) {
         this.check = i;
+        this.nearness.clear();
         if (i > from) this.tries = 0;
         this.saved(this);
       }
@@ -417,6 +437,7 @@ export class Run {
     let was = true;
     const r = (o.r ?? 2.5) + 2 * (this.mission.wide ?? 0);
     this.goal(text, detail, o);
+    this.toward(w, o.label);
     const show = () =>
       this.mark(
         'goal',
@@ -448,6 +469,7 @@ export class Run {
       );
     });
     g.ui.unmark('goal');
+    this.nearness.end(true);
     this.did();
   }
   private gap(w: Where) {
@@ -503,6 +525,7 @@ export class Run {
   ) {
     const g = this.g;
     this.goal(text, detail, o);
+    this.toward(w, o.name);
     this.mark('goal', w, 'objective', o.name);
     let hit = false,
       going = false,
@@ -536,6 +559,7 @@ export class Run {
     await this.until(() => hit);
     off();
     g.ui.unmark('goal');
+    this.nearness.end(true);
     this.did();
   }
   async ride(text: Pair, detail: Pair | undefined, v: Vehicle, label?: Pair, o: Help = {}) {

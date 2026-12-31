@@ -8,7 +8,8 @@ import { PARKING } from '../world/town/places/list';
 import { life, mixed } from '../city/life';
 import { middleOf, tileKey } from '../world/valley/format';
 import { NEARBY } from '../world/amir/rides';
-import { busStop, lakeStop, REDCITY, townStop, westStop } from '../world/amir/stops';
+import { here } from '../city';
+import { busStop, kabulOut, lakeStop, REDCITY, townStop, westStop } from '../world/amir/stops';
 /** Rows of parked vehicles. Far ones are cheap copies; each becomes a real, drivable car shortly before the player reaches it. */
 interface Spot {
   x: number;
@@ -101,6 +102,12 @@ export class ParkedRows {
     this.offPoles();
     this.build();
     x.g.on('valley:enter', ({ i, k }) => this.village(i, k));
+    /* a city of tiles has its first ones before there are vehicles */ if (!here.core)
+      for (const t of x.g.world.light?.tiles.keys() ?? []) {
+        const i = (t % 256) - 64,
+          k = Math.floor(t / 256) - 64;
+        if (x.g.world.known(middleOf(i), middleOf(k))) this.village(i, k);
+      }
     x.g.on('valley:leave', ({ i, k }) => this.leave(tileKey(i, k)));
   }
   /** A tile of the valleys appeared: beside a few of its houses a car or a motorbike waits at the edge of the road. */
@@ -110,8 +117,8 @@ export class ParkedRows {
       H = W.light?.tiles.get(key)?.houses,
       X = middleOf(i),
       Z = middleOf(k);
-    if (W.amir)
-      for (const { van: v } of [lakeStop(W), westStop(W), ...NEARBY.map((r) => r.stop(W))])
+    if (W.amir || here.id === 'kabul')
+      for (const { van: v } of W.amir ? [lakeStop(W), westStop(W), ...NEARBY.map((r) => r.stop(W))] : [kabulOut(W)])
         if (Math.abs(v.x - X) < 512 && Math.abs(v.z - Z) < 512) {
           const s = this.waiting(v);
           if (s) s.tile = key;
