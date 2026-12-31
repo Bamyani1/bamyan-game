@@ -164,7 +164,8 @@ export class Sign {
     if ((this.t -= dt) > 0) return;
     this.t = 0.06;
     const pad = g.input.usingPad,
-      k = `${w.gun.id}|${w.rounds}|${w.spare}|${G.loading > 0}|${!!w.sure}|${G.snap.wins}|${G.frag.count}|${pad}|${g.settings.dari}`;
+      hint = G.snap.state === 'open' && G.snap.wins < SNAP.learn,
+      k = `${w.gun.id}|${w.rounds}|${w.spare}|${G.loading > 0}|${!!w.sure}|${hint}|${G.frag.count}|${pad}|${g.settings.dari}`;
     if (k === this.last) return;
     this.last = k;
     this.corner([15, 9]);
@@ -175,7 +176,7 @@ export class Sign {
     this.spare.textContent = String(w.spare);
     this.eggs.textContent = G.frag.count ? '●'.repeat(Math.min(6, G.frag.count)) : '';
     this.say.textContent = '';
-    const tell = G.loading > 0 ? (G.snap.wins < SNAP.learn ? MARK : null) : w.rounds > w.gun.mag * 0.25 ? null : w.spare ? LOAD : w.rounds ? null : NONE;
+    const tell = G.loading > 0 ? (hint ? MARK : null) : w.rounds > w.gun.mag * 0.25 ? null : w.spare ? LOAD : w.rounds ? null : NONE;
     if (tell) this.both(this.say, tell, pad);
   }
   private both(e: Element, t: Pair, pad?: boolean) {
