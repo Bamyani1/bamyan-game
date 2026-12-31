@@ -81,7 +81,7 @@ for (const [name, line] of places) {
       /* two spots with free ground, 9 m apart, one on each side of the edge */
       const free = (x, z) => {
         const y = g.world.floorAt(x, z);
-        return ![0, 1, 2, 3].some((k) => g.physics.raycast(new V(x, y + 1, z), new V(Math.sin(k * 1.571), 0, Math.cos(k * 1.571)), 1.2)) && !g.physics.raycast(new V(x, y + 1, z), new V(0, 1, 0), 3) && Math.abs(g.physics.groundY(x, z, y + 1) - y) < 0.3;
+        return ![0, 1, 2, 3].some((k) => g.physics.raycast(new V(x, y + 1, z), new V(Math.sin(k * 1.571), 0, Math.cos(k * 1.571)), 1.2)) && !g.physics.raycast(new V(x, y + 1, z), new V(0, 1, 0), 3) && Math.abs(g.physics.groundY(x, y + 1, z) - y) < 0.3;
       };
       let spot = null;
       for (let q = 0; q < line.length && !spot; q += 2)
