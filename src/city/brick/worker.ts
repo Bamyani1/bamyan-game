@@ -29,7 +29,8 @@ function squares(d: Built): Cut {
       x += d.pos[v] / 3;
       z += d.pos[v + 2] / 3;
     }
-    key[t] = Math.floor((z - d.box[2]) / CELL) * w + Math.floor((x - d.box[0]) / CELL);
+    /* a face right on the edge of the box comes out a hair before it */ key[t] =
+      Math.max(0, Math.floor((z - d.box[2]) / CELL)) * w + Math.max(0, Math.floor((x - d.box[0]) / CELL));
   }
   const r = divide(d.pos, d.idx, [d.idx.length], key, w * h);
   return { ...d, idx: r.i, parts: r.parts };
