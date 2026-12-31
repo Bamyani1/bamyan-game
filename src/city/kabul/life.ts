@@ -58,6 +58,7 @@ const life: Life = {
     ] satisfies Mix;
   },
   cars: (h) => curve(CARS, h),
+  most: 25,
   parked: [
     ['corolla', 0.56],
     ['motorbike', 0.2],
