@@ -2,7 +2,7 @@
 const PAGE = typeof document !== 'undefined',
   line = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('salsal-load');
 /** bytes that have arrived, files that are complete, what the game asked for in that order (`far`: asked by a helper, which fetches for itself), files on their way, and one that is asked for again because its line broke */
-export const got = { bytes: 0, files: [] as string[], asked: [] as string[], far: [] as string[], open: 0, again: '', /** asked for and already fetched ahead, or on its way */ early: 0 };
+export const got = { bytes: 0, files: [] as string[], asked: [] as string[], far: [] as string[], open: 0, again: '', /** asked for and already fetched ahead, or on its way */ early: 0, /** bytes that came from what an earlier visit kept */ kept: 0 };
 if (PAGE) (window as unknown as { __got: typeof got }).__got = got; /* for tools/qa/download.mjs */
 type Word = { n: number; file?: string; open?: number; again?: string; ask?: string };
 const count = (n: number, file?: string, open = 0, again?: string, ask?: string, far = false) => {
@@ -101,18 +101,86 @@ interface Raw {
   status: number;
   type: string;
 }
+/** What an earlier visit kept. The browser's own cache is shared by every site and small (Chrome on Windows: 320 MB), so after some days of other pages the game would come down the line again. The store of this site (Cache Storage) is emptied only when the disk runs full.
+ *  The build puts a mark on each file of its list (tools/pack: the first ten letters of the SHA-256 of the packed file). A file is kept under its name and mark, whatever folder the game is served from, and only after its content was found to fit the mark: so another version of the game fetches only what changed, and never reads a file of the wrong version. Nothing in `npm run dev` (no marks), in a helper, or with `?keep=0`. */
+interface Store {
+  c: Cache;
+  mark: Record<string, string>;
+  root: string;
+}
+let store: Promise<Store | null> | undefined;
+const keeps = (): Promise<Store | null> =>
+  (store ??= (async (): Promise<Store | null> => {
+    try {
+      const l = JSON.parse(document.getElementById('first')?.textContent ?? 'null') as Record<string, { stand: Record<string, string>; play: Record<string, string> }> | null;
+      if (!l || /[?&]keep=0(&|$)/.test(location.search)) return null;
+      const e = await navigator.storage.estimate();
+      /* a private window keeps in memory, and little */ if ((e.quota ?? 0) - (e.usage ?? 0) < ROOM) return null;
+      return { c: await caches.open('bamyan-files'), mark: Object.assign({}, ...Object.values(l).flatMap((c) => [c.stand, c.play])), root: new URL('.', document.baseURI).href };
+    } catch {
+      return null; /* no store here: every file comes down the line, as it always did */
+    }
+  })());
+/** bytes that must be free before anything is kept */ const ROOM = 2e9;
+const key = (name: string, mark: string) => `${location.origin}/kept/${name}?${mark}`;
+/** The name and mark of a file that may be kept, and what was kept of it. */
+async function known(url: string) {
+  const s = PAGE ? await keeps() : null,
+    name = s && url.startsWith(s.root) ? url.slice(s.root.length) : '',
+    mark = s?.mark[name];
+  if (!s || !mark) return null;
+  let old: Raw | null = null;
+  try {
+    const r = await s.c.match(key(name, mark));
+    if (r) old = { b: new Uint8Array(await r.arrayBuffer()), status: 200, type: r.headers.get('content-type') ?? '' };
+  } catch {
+    /* unreadable: from the line */
+  }
+  return { s, name, mark, old };
+}
+async function keep(s: Store, name: string, mark: string, r: Raw) {
+  try {
+    /* both take their copy now: whoever asked for the file may change its bytes or hand them to a helper */ const copy = new Response(r.b, { headers: { 'content-type': r.type } }),
+      h = new Uint8Array(await crypto.subtle.digest('SHA-256', r.b));
+    let hex = '';
+    for (let i = 0; i < 5; i++) hex += h[i].toString(16).padStart(2, '0');
+    /* a file of another version answered */ if (hex !== mark) return;
+    await s.c.put(key(name, mark), copy);
+  } catch {
+    /* full, or not allowed: nothing is lost but the next visit's time */
+  }
+}
+/** Lets go of what this version no longer asks for: files that changed, and files that left the list. */
+export async function tidy() {
+  const s = PAGE ? await keeps() : null;
+  if (!s) return;
+  try {
+    const live = new Set(Object.entries(s.mark).map(([n, m]) => new URL(key(n, m)).href));
+    for (const q of await s.c.keys()) if (!live.has(q.url)) await s.c.delete(q);
+  } catch {
+    /* next time */
+  }
+}
 /** ms before a file is asked for again */ const WAIT = [600, 1800, 5400, 8000, 8000];
 /** The whole file. A line that breaks, or a server that has no time, is tried again for half a minute; the loading screen says so (`got.again`). After that the error has `net` set. An answer that is no file comes back as it is. */
 async function raw(name: string): Promise<Raw | Response> {
   count(0, undefined, 1);
   try {
+    const k = await known(PAGE ? full(name) : name);
+    if (k?.old) {
+      count(k.old.b.length, name);
+      got.kept += k.old.b.length;
+      return k.old;
+    }
     for (let n = 0; ; n++) {
       try {
         const r = await fetch(name);
         if (r.ok && r.body) {
-          const b = await read(r);
+          const b = await read(r),
+            whole = { b, status: r.status, type: r.headers.get('content-type') ?? '' };
           count(0, name, 0, n ? '' : undefined);
-          return { b, status: r.status, type: r.headers.get('content-type') ?? '' };
+          if (k && r.status === 200) void keep(k.s, k.name, k.mark, whole);
+          return whole;
         }
         if ((r.status < 500 && r.status !== 429) || n >= WAIT.length) {
           if (n) count(0, undefined, 0, '');

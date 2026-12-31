@@ -81,12 +81,15 @@ function first(dist, shared) {
     code = fs.readdirSync(path.join(dist, 'assets')).filter((n) => /\.(js|wasm)$/.test(n)),
     /* a model, then its pictures in assets/shared */ whole = (names) => names.flatMap((n) => [n, ...(shared.get(n) ?? [])]),
     all = {},
-    list = {};
+    list = {},
+    marks = new Map(),
+    /* the mark of a file's content: what the page keeps from visit to visit goes by it (src/core/get.ts) */ mark = (n) => marks.get(n) ?? (marks.set(n, crypto.createHash('sha256').update(fs.readFileSync(path.join(dist, n))).digest('hex').slice(0, 10)), marks.get(n)),
+    marked = (names) => Object.fromEntries(names.map((n) => [n, mark(n)]));
   for (const [c, o] of Object.entries(l)) {
     const seen = new Set(),
       once = (names) => names.filter((n) => !seen.has(n) && seen.add(n) && size(n));
     all[c] = [...new Set(whole([...o.stand, ...o.far])), ...code.filter((n) => o.code.includes(stem(n))).map((n) => 'assets/' + n)].reduce((n, f) => n + size(f), 0);
-    list[c] = { stand: once(whole(o.stand)), play: once(whole(o.play)) };
+    list[c] = { stand: marked(once(whole(o.stand))), play: marked(once(whole(o.play))) };
   }
   const page = path.join(dist, 'index.html'),
     json = JSON.stringify(list).replaceAll('<', '\\u003c');

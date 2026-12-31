@@ -1,5 +1,5 @@
 /** First thing the browser runs: small, so that the menu or the loading screen is there while the game itself is still on its way. */
-import { ahead } from './core/get';
+import { ahead, tidy } from './core/get';
 import { drained, stands } from './core/later';
 import { front, lastRow, lastTown, menuFirst } from './ui/front';
 import { handheld, loom, old, stuck } from './ui/loom';
@@ -21,21 +21,24 @@ const has = (q: string) => matchMedia(q).matches,
     loom(menu);
     if (menu) front(city);
     /* a page that shows only a part of the game would fetch the rest for nothing */ if (!q.has('only') && !q.has('off') && q.get('ahead') !== '0') early(city);
-    void drained.then(() => ((window as unknown as { __drained: boolean }).__drained = true));
+    void drained.then(() => {
+      (window as unknown as { __drained: boolean }).__drained = true;
+      void tidy();
+    });
     import('./main').catch((e) => stuck(e));
   };
 /** The line works from the first moment: what this city is going to ask for, in the order of the game, is written into the page by the build (tools/pack/first.json). After the title, what the first minutes bring. */
 function early(city: string) {
-  let l: { stand: string[]; play: string[] } | undefined;
+  let l: { stand: Record<string, string>; play: Record<string, string> } | undefined;
   try {
     l = JSON.parse(document.getElementById('first')?.textContent ?? '{}')[city];
   } catch {
     /* no list: every part fetches for itself, as with npm run dev */
   }
   if (!l) return;
-  ahead(l.stand);
+  /* each name with the mark of its content, for what core/get.ts keeps */ ahead(Object.keys(l.stand));
   void stands.then(() => {
-    ahead(l.play, 2, 32);
+    ahead(Object.keys(l.play), 2, 32);
     void drained.then(() => ahead([]));
   });
 }
