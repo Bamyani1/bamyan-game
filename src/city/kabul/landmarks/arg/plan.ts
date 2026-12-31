@@ -91,6 +91,17 @@ export const ARG: ByHand[] = [
       [6.4, 6.2],
     ]),
   },
+  /* the open map has one more house here; the pictures of 2013 and 2022 show grass */
+  {
+    id: 'arg_outer_lawn',
+    walk: true,
+    p: poly(OUTER, [
+      [36.4, -11],
+      [43.5, -11],
+      [43.5, 14.5],
+      [36.4, 14.5],
+    ]),
+  },
   {
     id: 'arg_outer_south',
     p: poly(OUTER, [
