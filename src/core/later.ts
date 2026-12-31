@@ -33,5 +33,14 @@ export function later<T>(f: () => Promise<T>, soon = false) {
     void run();
   });
 }
+/** The title stands and waits for a choice. Tests (`qa`, `cam`, `only`) and arrivals from a trip begin by themselves: they get everything before the start. */
+export function chosen(q: URLSearchParams) {
+  if (q.has('qa') || q.has('cam') || q.has('only')) return false;
+  try {
+    return !sessionStorage.getItem('bamyan.trip');
+  } catch {
+    return false;
+  }
+}
 /** The guns and the arms that hold them. Free play lets them come after the title (combat/view/play.ts); a start with guns waits until they are `here` (Menus.begin), and whoever hands him a gun asks `need()` first. Without combat there is nothing to wait for. */
 export const guns = { here: true, need: (): Promise<unknown> => Promise.resolve() };

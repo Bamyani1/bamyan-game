@@ -17,6 +17,7 @@ interface Spot {
   yaw: number;
   kind: VehicleKind;
   look: Look;
+  /** the body its place was measured for: where that is not loaded yet, a common one stands there and stays */ room: Look;
   color: THREE.Color;
   hex: number;
   dust: number;
@@ -498,7 +499,7 @@ export class ParkedRows {
     if (!sure) for (const [n, a] of W.anchors) if (Math.hypot(a.x - x, a.z - z) < (ROOM[n] ?? 5.5) + hl * 0.4) return null;
     const box = (k: Spot) => {
       if (k.ok === 2) return false;
-      const T = SPECS[k.look],
+      const T = SPECS[k.room],
         dx = k.x - x,
         dz = k.z - z,
         d = k.yaw - yaw,
@@ -536,13 +537,16 @@ export class ParkedRows {
       p = new THREE.Vector3(),
       one = new THREE.Vector3(1, 1, 1),
       grid = this.grid,
-      hex = S.colors[(rnd() * S.colors.length) | 0],
+      worn = this.x.models.worn(look, kind),
+      T = SPECS[worn],
+      hex = T.colors[(rnd() * T.colors.length) | 0],
       e: Spot = {
         x,
         z,
         yaw,
         kind,
-        look,
+        look: worn,
+        room: look,
         hex,
         color: new THREE.Color(hex),
         dust: 0.25 + rnd() * 0.3,
@@ -554,7 +558,7 @@ export class ParkedRows {
         tries: 0,
         sure,
       };
-    Car.rest(this.x, S, x, z, yaw, p, q);
+    Car.rest(this.x, T, x, z, yaw, p, q);
     e.m.compose(p, q, one);
     if (bad) e.gone = true;
     else this.spots.push(e);
@@ -660,6 +664,11 @@ export class ParkedRows {
       const m = own(M.loads.mat);
       this.loads = M.loads.all.map((l) => list(l.g, m, 24));
     }
+  }
+  /** A body that came after the title: with the next tile it may stand here, so its rows are made now. */
+  prepare(l: Look) {
+    const f = SPECS[l].file;
+    if (!this.lists.has(f)) this.late(f);
   }
   /** Same test as for a real car: does a wall, stall or prop stand here? */
   private blocked(s: Spot) {

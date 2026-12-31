@@ -521,10 +521,20 @@ export class Seller extends Lot {
   private place(i: number) {
     return this.w((i - (MODELS.length - 1) / 2) * -Seller.GAP, 0, 5.6);
   }
-  build(_root: THREE.Group) {
+  build(root: THREE.Group) {
     this.dated = this.today;
-    const V = this.g.vehicles;
     this.person('man_c', this.who, 1.5, 1.2, Math.PI + 0.9);
+    const wait = this.g.vehicles.need(MODELS.map((m) => m.look));
+    if (!wait) return this.fill();
+    return wait.then(() => {
+      if (this.root === root) this.fill();
+    });
+  }
+  /** No trade before the row stands. */ can() {
+    return super.can() && !!this.stock.length;
+  }
+  private fill() {
+    const V = this.g.vehicles;
     this.stock = MODELS.map((m, i) => {
       const p = this.place(i),
         c = (i + this.dated) % m.colors.length;

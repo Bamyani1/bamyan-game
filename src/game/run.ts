@@ -40,6 +40,7 @@ export interface Mission extends Partial<TaleInfo> {
   ambient: number;
   heat: boolean;
   /** false: no children in the street, for every mission with a fight */ kids?: boolean;
+  /** looks of vehicles that it puts there by name (vehicles/specs.ts, AFTER): they are loaded before it begins */ cars?: readonly string[];
   /** season and weather; summer and calm without it */ sky?: Parameters<Game['sky']['scene']>[0];
   next?: string;
   pay?: number;

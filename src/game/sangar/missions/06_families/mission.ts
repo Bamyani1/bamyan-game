@@ -406,6 +406,7 @@ const FAMILIES: TaleMission = {
   ambient: 0,
   heat: false,
   kids: false,
+  cars: ['jingle'],
   sky: { season: 'autumn', weather: 'clear' },
   pay: 0,
   tale: 'sangar',
