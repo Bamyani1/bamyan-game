@@ -26,8 +26,18 @@ const log = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1).padStart
   tap = (id) => ev((id) => document.querySelector(`[data-id=${id}]`)?.click(), id),
   shot = async (n) => {
     if (!out) return;
-    if (process.env.BLIND) await ev(() => window.__look?.()).catch(() => {});
-    await p.screenshot({ path: `${out}/${String(++pics).padStart(2, '0')}-${n}.png` }).catch(() => {});
+    /* without a graphics chip a picture has to be asked for, and before the game draws nobody answers */ if (process.env.BLIND) await Promise.race([ev(() => (window.__ready ? window.__look?.() : null)).catch(() => {}), new Promise((f) => setTimeout(f, 5000))]);
+    await p.screenshot({ path: `${out}/${String(++pics).padStart(2, '0')}-${n}.png`, timeout: 10000 }).catch(() => {});
+  },
+  /** The game itself waits at the door until the early menu has been tried: so nothing here depends on how fast this computer loads, and the menu is proven to work with no line of the game in the page. */ MAIN = /\/(src\/main\.ts|assets\/main-[\w-]+\.js)(\?|$)/,
+  door = async () => {
+    let letIn = () => {};
+    const held = new Promise((f) => (letIn = f));
+    await p.route(MAIN, async (r) => {
+      await held;
+      await r.continue().catch(() => {});
+    });
+    return letIn;
   },
   /** the page from its first byte: nothing waits for the game here */ open = (q = '') => p.goto(`${BASE}/${q}`, { waitUntil: 'commit', timeout: 60000 }),
   ready = () => until(() => !!window.__ready, null, 420),
@@ -40,9 +50,9 @@ const log = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1).padStart
     }, id),
   state = () =>
     ev(() => {
-      const g = window.__game,
+      /* before the game stands its parts are only stand-ins */ const g = window.__ready ? window.__game : null,
         key = (k) => localStorage.getItem(Object.keys(localStorage).find((n) => n.endsWith(k)) ?? k);
-      return { city: new URLSearchParams(location.search).get('city') ?? 'bamyan', front: !!document.getElementById('front'), hold: !!document.getElementById('hold'), started: !!g?.started, me: g?.missions?.me, active: g?.missions?.active ?? null, kept: key('bamyan.city'), last: key('bamyan.last') };
+      return { city: new URLSearchParams(location.search).get('city') ?? 'bamyan', front: !!document.getElementById('front'), hold: !!document.getElementById('hold'), started: g?.started === true, me: g ? String(g.missions.me) : null, active: g?.missions.active ? String(g.missions.active) : null, kept: key('bamyan.city'), last: key('bamyan.last') };
     }),
   /** the world stands: a start that waited begins by itself, or with its own button */ begins = async () => {
     await ready();
@@ -55,14 +65,16 @@ const log = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1).padStart
 p.on('pageerror', (e) => ok('no error in the page', false, e.message));
 try {
   if (what === 'new') {
+    const letIn = await door();
     await open();
     ok('the menu is there', await has('#front [data-id=play]', 30));
-    ok('before the game is', await ev(() => !window.__ready && !window.__game?.started));
+    ok('before any of the game is', await ev(() => !window.__ready && !window.__game));
     const early = await lines(),
       at = await box('play');
     await shot('early');
     await tap('play');
-    ok('Play waits for the world, with a way back', (await has('#hold [data-id=back]', 5)) && !(await state()).started);
+    ok('Play waits for the world, with a way back', (await has('#hold [data-id=back]', 20)) && !(await state()).started);
+    letIn();
     ok('the game takes the menu over', await until(() => !document.getElementById('front') && !!document.querySelector('.b-items [data-id=play]'), null, 240));
     const late = await lines(),
       now = await box('play');
@@ -76,33 +88,35 @@ try {
     await shot('plays');
   }
   if (what === 'free') {
+    const letIn = await door();
     await open();
     await has('#front [data-id=free]', 30);
     await tap('free');
-    ok('Free play asks the city', (await has('[data-id=city-bamyan]', 5)) && (await has('[data-id=city-kabul]', 1)));
+    ok('Free play asks the city', (await has('[data-id=city-bamyan]', 20)) && (await has('[data-id=city-kabul]', 5)));
     await shot('cities');
     await tap('back');
-    ok('Back: the lines again', await has('.b-items [data-id=free]', 5));
+    ok('Back: the lines again', await has('.b-items [data-id=free]', 20));
     await tap('free');
-    await has('[data-id=city-bamyan]', 5);
+    await has('[data-id=city-bamyan]', 20);
     await tap('city-bamyan');
-    ok('then whom', (await has('[data-id=lead-jan]', 5)) && (await has('[data-id=lead-roya]', 1)));
+    ok('then whom', (await has('[data-id=lead-jan]', 20)) && (await has('[data-id=lead-roya]', 5)));
     await shot('who');
     await tap('back');
-    ok('Back: the cities again', await has('[data-id=city-kabul]', 5));
+    ok('Back: the cities again', await has('[data-id=city-kabul]', 20));
     await tap('city-bamyan');
-    await has('[data-id=lead-roya]', 5);
+    await has('[data-id=lead-roya]', 20);
     await tap('lead-roya');
-    ok('Laila waits for the world', await has('#hold [data-id=back]', 240));
-    await ev(() => document.querySelector('#hold [data-id=back]').click());
-    ok('Back: no start is waiting', await until(() => !document.getElementById('hold') && !!document.querySelector('.b-items [data-id=free]'), null, 5));
+    ok('Laila waits for the world', await has('#hold [data-id=back]', 20));
+    await tap('back');
+    ok('Back: no start is waiting', await until(() => !document.getElementById('hold') && !!document.querySelector('.b-items [data-id=free]'), null, 20));
+    letIn();
     await ready();
     await nap(3);
     ok('and none begins when the world stands', !(await state()).started);
     await tap('free');
-    await has('[data-id=city-bamyan]', 10);
+    await has('[data-id=city-bamyan]', 30);
     await tap('city-bamyan');
-    await has('[data-id=lead-roya]', 10);
+    await has('[data-id=lead-roya]', 30);
     await tap('lead-roya');
     ok('chosen again, it begins at once', await until(() => window.__game.started && !document.getElementById('hold'), null, 90));
     await nap(2);
@@ -139,7 +153,7 @@ try {
     s = await state();
     ok('the next visit opens Kabul', s.city === 'kabul', JSON.stringify(s));
     await tap('free');
-    await has('[data-id=city-bamyan]', 10);
+    await has('[data-id=city-bamyan]', 30);
     await Promise.all([p.waitForNavigation({ waitUntil: 'commit', timeout: 60000 }).catch(() => {}), tap('city-bamyan')]);
     ok('another city is another page, and it asks whom while it loads', (await has('#front [data-id=lead-jan]', 30)) && (await state()).city === 'bamyan');
     await shot('who');
