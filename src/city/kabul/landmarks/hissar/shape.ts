@@ -1,6 +1,6 @@
 /** Bala Hissar in field stone and mud: walls that follow the hill, worn from the top, and round towers. No flag, no guard. Pure: runs in the worker. */
 import { Mesh, mix, type Built, type Lod, type P, type Skin, type V } from '../../../brick/mesh';
-import { corners, DRUMS, LINES, THICK, WALK, type Block, type Drum, type Line } from './plan';
+import { corners, DRUMS, LINES, ROCKS, THICK, WALK, type Block, type Drum, type Line } from './plan';
 export const BLOCKS = ['west', 'south', 'low', 'north', 'east'] as const;
 export const MID: P = [5430, 2040];
 /** The parapet is so thick, and all foundations go so far below the ground outside, which is coarser far away. */
@@ -167,7 +167,7 @@ function wall(m: Mesh, l: Line, seed: number) {
       s0,
       s1,
       (a) => of(a, 3),
-      () => (l.step ? level : of((s0 + s1) / 2, 2)),
+      (a) => Math.min(l.step ? level : 1e9, of(a, 2)) - l.worn * 4,
     );
   }
 }
@@ -226,9 +226,34 @@ function drum(m: Mesh, t: Drum, seed: number) {
   for (const f of [0.4, 0.55, 0.7])
     skin(m, n, 1, (i, j) => out(ang(i), mix(t.g, t.top, f) + j * 0.1, 0.09), (i, j) => [ang(i) * r, j * 0.1], 'dark', 0.8);
 }
+/** A boulder: a ball pushed out of shape, flat faces, half in the ground. */
+function boulder(m: Mesh, x: number, z: number, y: number, size: number, seed: number) {
+  const nu = [13, 8, 5, 4][m.lod],
+    nv = [7, 5, 3, 2][m.lod],
+    turn = hash(seed) * 6.28,
+    [a, b, c] = [0.75 + 0.5 * hash(seed + 1), 0.5 + 0.35 * hash(seed + 2), 0.55 + 0.35 * hash(seed + 3)],
+    at = (i: number, j: number): V => {
+      const g = ((i % nu) / nu) * Math.PI * 2,
+        e = (j / nv) * Math.PI - Math.PI / 2,
+        /* cut flat on a few sides */ k = Math.min(1, 0.62 + 0.55 * wave(j % nv ? (i % nu) * 0.7 + j * 1.3 : j, seed)) * size,
+        u = Math.cos(e) * Math.sin(g) * a * k,
+        w = Math.cos(e) * Math.cos(g) * c * k;
+      return [x + u * Math.cos(turn) + w * Math.sin(turn), y + Math.sin(e) * b * k, z - u * Math.sin(turn) + w * Math.cos(turn)];
+    };
+  m.seed += 17;
+  for (let i = 0; i < nu; i++)
+    for (let j = 1; j < nv; j++) {
+      const q: [V, V, V, V] = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)];
+      m.quad(q, q.flatMap((v) => [v[0] + v[1] * 0.6, v[2] + v[1] * 0.6]), 'rock', 0.95);
+    }
+}
 export function build(b: Block, lod: Lod): Built {
   const m = new Mesh(lod, MID);
   LINES.forEach((l, i) => l.id === b && wall(m, l, i * 11 + 3));
   DRUMS.forEach((t, i) => t.id === b && drum(m, t, i * 13 + 200));
+  for (let i = 0; i < ROCKS.length; i += 4) {
+    const [x, z, y, size] = ROCKS.slice(i, i + 4);
+    if ((x < 5290 ? 'west' : 'south') === b && (lod < 3 || size > 1.2)) boulder(m, x, z, y, size, i);
+  }
   return m.data();
 }
