@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Engine } from '../core/engine';
 import type { SeasonName, Surface, Weather, WeatherKind } from '../core/types';
 import { WeatherClock } from '../core/post/weather';
+import { here } from '../city';
 import { Calendar, PHASE, lookAt, seasonOf, type Look } from './season';
 import { loadStars, STARS, starry } from './stars';
 import { manyPicture, RP, scatter, SCATTER, trans } from './scatter';
@@ -457,14 +458,15 @@ export class Sky implements Weather {
       this.apply(true);
     }
   }
-  /** Which season it has to be now. Missions play in summer unless they say otherwise. */
+  /** Which season it has to be now. Missions play in that of their city, in Bamyan in summer, unless they say otherwise. */
   private want(): SeasonName | null {
-    const f = this.force;
+    const f = this.force,
+      own = here?.season;
     if (f) return f;
-    if (this.set_) return this.set_.season ?? 'summer';
-    if (!this.free) return 'summer';
+    if (this.set_) return this.set_.season ?? own ?? 'summer';
+    if (!this.free) return own ?? 'summer';
     const s = this.e.settings.season;
-    return s && s !== 'auto' ? s : null;
+    return s && s !== 'auto' ? s : (own ?? null);
   }
   /** no mission is running */ free = true;
   /** 0 when the power is cut: no lamp in the valley shines */ power = 1;

@@ -1,7 +1,7 @@
 /** A city of tiles alone: no hand-made square. */
 import type { City, Place, Street } from './types';
 /** The parts of main.ts that run there; the others stand on Bamyan's town. */
-export const MODULES = ['ground', 'valley', 'town', 'player', 'vehicles', 'audio', 'ui', 'missions'];
+export const MODULES = ['ground', 'valley', 'nature', 'town', 'player', 'vehicles', 'audio', 'ui', 'missions'];
 type Frame = City['frame'];
 const xz = (f: Frame, lat: number, lon: number): [number, number] => [
   (lon - f.lon) * 111320 * Math.cos((f.lat * Math.PI) / 180) - 2048 + 1024 * f.i,
@@ -35,7 +35,7 @@ export function levelOf(
 /** The record of a city whose tiles begin at (i, k) and are n by m. */
 export function tileCity(
   c: Pick<City, 'id' | 'name' | 'frame' | 'base' | 'start'> & { size: [number, number]; folder?: string } & Pick<City, 'streets' | 'places'> &
-    Partial<Pick<City, 'edges' | 'shops' | 'buff'>>,
+    Partial<Pick<City, 'edges' | 'shops' | 'buff' | 'season' | 'rivers'>>,
 ): City {
   const f = c.frame,
     x0 = -2048 + 1024 * f.i,
@@ -52,6 +52,8 @@ export function tileCity(
     edges: c.edges ?? [],
     shops: c.shops,
     buff: c.buff,
+    season: c.season,
+    rivers: c.rivers,
     core: 0,
     data: d + '/',
     tiles: d,

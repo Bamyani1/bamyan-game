@@ -1660,7 +1660,7 @@ export class Menus {
         x.wordSpacing = '0px';
       }
       for (const [k, [a, b, r]] of art.names(v, 70 * D)) {
-        const s = STREETS[k];
+        const s = here.core ? STREETS[k] : [k, ''];
         if (!s || z < 0.45) continue;
         const q = X(a),
           w = Y(b),
@@ -1675,11 +1675,13 @@ export class Menus {
         boxes.push(bx);
         lay(t, q, w, r, x.font, '#5a3a18', 'rgba(255,248,232,.95)', 4);
       }
-      /* below Shahr-e Zuhak the river is the Surkhab (OpenStreetMap 337590889) */ for (const [x0, x1, en, fa] of [
-        [-1e5, 13900, 'Bamyan river', 'دریای بامیان'],
-        [14200, 1e5, 'Surkhab river', 'رود سرخ‌آب'],
-      ] as [number, number, string, string][]) {
-        const q = art.onRiver(x0, x1, v);
+      /* below Shahr-e Zuhak the river is the Surkhab (OpenStreetMap 337590889) */ for (const [x0, x1, en, fa, ...w] of here.core
+        ? ([
+            [-1e5, 13900, 'Bamyan river', 'دریای بامیان'],
+            [14200, 1e5, 'Surkhab river', 'رود سرخ‌آب'],
+          ] as [number, number, string, string][])
+        : (here.rivers ?? [])) {
+        const q = art.onRiver(x0, x1, v, ...w);
         if (!q || z < 0.28) continue;
         const a = X(q[0]),
           b = Y(q[1]),

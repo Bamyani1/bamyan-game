@@ -9,6 +9,7 @@ import { DROP0, DROP1, REACH, SPAN, townTex } from '../town';
 import { nightPoints, toGeometry, townDepth, townMaterial, wireMaterial, wireMesh } from '../town/material';
 import type { Ramp } from '../town/layout';
 import { GOODS } from '../town/faces';
+import { lampSpills } from '../town/lamps';
 import { through } from './through';
 import { TILE, edgeOf, middleOf, tileAt, tileKey, type ValleyJson } from './format';
 import { CELLS, WRAP, wrap, type CellOut, type In, type LayoutOut } from './village.types';
@@ -39,6 +40,7 @@ interface Tile {
   /** any near or middle mesh here or on its way */ live: boolean;
   wires: THREE.Mesh | null;
   lights: THREE.Points | null;
+  /** light on the ground under its street lamps */ spill: THREE.Mesh | null;
   /** where the numbers of its shops begin (evening.ts) */ base?: number;
 }
 const first = (a: Slot, b: Slot) => a.p - b.p;
@@ -55,6 +57,7 @@ export class Village {
   private deps: THREE.MeshDepthMaterial[] = [];
   private wireMat = wireMaterial();
   private lightMat: THREE.PointsMaterial | null = null;
+  private spillMat: THREE.MeshBasicMaterial | null = null;
   private evening: Evening;
   private pending = new Map<number, Slot>();
   private inbox: { s: Slot; d: CellOut }[] = [];
@@ -129,7 +132,7 @@ export class Village {
   enter(i: number, k: number) {
     const q = tileKey(i, k);
     if (this.tiles.has(q)) return;
-    this.tiles.set(q, { i, k, L: null, slots: [[], [], []], solid: 0, live: false, wires: null, lights: null });
+    this.tiles.set(q, { i, k, L: null, slots: [[], [], []], solid: 0, live: false, wires: null, lights: null, spill: null });
     this.acc = 1;
   }
   leave(i: number, k: number) {
@@ -149,7 +152,7 @@ export class Village {
       if (r.length) this.floors.set(key, r);
       else this.floors.delete(key);
     }
-    for (const o of [t.wires, t.lights])
+    for (const o of [t.wires, t.lights, t.spill])
       if (o) {
         this.root.remove(o);
         o.geometry.dispose();
@@ -203,7 +206,10 @@ export class Village {
     const px = this.wireMat.userData.px as { value: number } | undefined;
     if (px) px.value = (2 * Math.tan((this.g.camera.fov * Math.PI) / 360)) / Math.max(1, e.renderer.domElement.height);
     const night = e.uniforms.gNight.value > 0.05;
-    for (const q of this.tiles.values()) if (q.lights) q.lights.visible = night;
+    for (const q of this.tiles.values()) {
+      if (q.lights) q.lights.visible = night;
+      if (q.spill) q.spill.visible = night && q.spill.geometry.boundingSphere!.distanceToPoint(this.g.camera.position) < 420;
+    }
     return performance.now() - t0;
   }
   private plan(L: LayoutOut) {
@@ -369,6 +375,17 @@ export class Village {
       o.frustumCulled = true;
       this.root.add(o);
       t.lights = o;
+    }
+    if (L.street.length) {
+      const w = this.g.world,
+        o = lampSpills(new Float32Array(0), L.street, (x, z) => w.heightAt(x, z));
+      if (this.spillMat) {
+        (o.material as THREE.Material).dispose();
+        o.material = this.spillMat;
+      } else this.g.engine.adoptMaterial((this.spillMat = o.material));
+      o.visible = false;
+      this.root.add(o);
+      t.spill = o;
     }
     return true;
   }
