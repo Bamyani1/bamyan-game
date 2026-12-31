@@ -47,6 +47,7 @@ interface Source {
   vol: number;
   ref: number;
   reach: number;
+  /** its own pitch */ rate?: number;
   on(H: number): boolean;
   h: LoopHandle | null;
 }
@@ -159,7 +160,7 @@ export class CitySound {
               if (gone < 13 || Math.hypot(x - p.forges[i], z - p.forges[i + 1]) > 75) continue;
               gone = 0;
               side = -side;
-              if (this.forges.length % 2 === 0) add('k_forge', x - (dz / l) * off * side, z + (dx / l) * off * side, 0.7, 1.4, 4.5, 40, (H) => H > 8 && H < 17.5);
+              if (this.forges.length % 2 === 0) add('k_forge', x - (dz / l) * off * side, z + (dx / l) * off * side, 0.7, 2.6, 5, 40, (H) => H > 8 && H < 17.5);
               this.forges.push(new THREE.Vector3(x - (dz / l) * off * side, w.heightAt(x, z) + 0.8, z + (dx / l) * off * side));
             }
           }
@@ -201,7 +202,7 @@ export class CitySound {
     const d = Math.hypot(q.x - x, q.z - z),
       on = there && q.on(H);
     if (on && !q.h && d < q.reach && this.m.live < CAP - 6)
-      q.h = this.m.loop(q.name, { pos: new THREE.Vector3(q.x, this.g.world.heightAt(q.x, q.z) + q.y, q.z), vol: q.vol, ref: q.ref });
+      q.h = this.m.loop(q.name, { pos: new THREE.Vector3(q.x, this.g.world.heightAt(q.x, q.z) + q.y, q.z), vol: q.vol, ref: q.ref, rate: q.rate });
     else if (q.h && (!on || d > q.reach * 1.25)) {
       q.h.stop(1.2);
       q.h = null;
@@ -226,10 +227,12 @@ export class CitySound {
     for (const s of near) {
       const k = `${Math.round(s.x)},${Math.round(s.z)}`;
       keep.add(k);
-      if (!this.small.has(k)) this.small.set(k, { name: 'k_gen', x: s.x, y: 0.5, z: s.z, vol: 2.4, ref: 14, reach: 45, on: (H) => H > 7.5 && H < 21.5 && cut(s.x, s.z, H), h: null });
+      if (!this.small.has(k)) this.small.set(k, { name: 'k_gen', x: s.x, y: 0.5, z: s.z, vol: 0.8 + 1.1 * hash(s.z, s.x), ref: 14, reach: 45, rate: 0.9 + 0.22 * hash(s.x + 1, s.z), on: (H) => H > 7.5 && H < 21.5 && cut(s.x, s.z, H), h: null });
     }
     for (const [k, q] of this.small) {
       this.tend(q, x, z, n.H, keep.has(k));
+      /* the load on it changes */ const w = 0.5 + 0.5 * Math.sin(this.g.time * 0.23 + 40 * q.vol);
+      q.h?.set({ vol: q.vol * (0.72 + 0.28 * w), rate: (q.rate ?? 1) * (1.012 - 0.03 * w) });
       if (!keep.has(k)) this.small.delete(k);
     }
     for (const q of this.fixed) this.tend(q, x, z, n.H);
@@ -288,11 +291,11 @@ export class CitySound {
     const B = this.place.birds;
     this.birds = B ? 1 - step(0.6 * B[2], B[2], Math.hypot(B[0] - x, B[1] - z)) : 0;
     this.few = clamp(Math.max(n.high, homes) * (1 - market) * (1 - 0.8 * street));
-    this.set('k_traffic', 1.35 * street * (1 - 0.6 * jam) * (cut(x, z, H) ? 0.3 : 1) * out, e);
+    this.set('k_traffic', 1.35 * street * (1 - 0.35 * market) * (1 - 0.6 * jam) * (cut(x, z, H) ? 0.3 : 1) * out, e);
     this.set('k_jam', 1.5 * jam * out, e);
     this.set('k_city', 0.65 * hum * step(0.15, 0.6, cars) * (1 - 0.65 * street) * out, e);
     this.set('k_night', 0.8 * hum * (1 - step(0.15, 0.6, cars)) * out, e);
-    this.set('k_bazaar', 1.35 * market * (1 - 0.85 * roofed) * (1 - 0.6 * this.birds) * out, e);
+    this.set('k_bazaar', 1.7 * market * (1 - 0.6 * jam) * (1 - 0.85 * roofed) * (1 - 0.6 * this.birds) * out, e);
     this.set('k_lane', 0.85 * market * roofed * (1 - 0.6 * this.birds) * out, e);
     const kids = n.quiet ? 0 : homes * hours(H, 14, 18.4) * n.easy;
     this.set('k_kids', 1.7 * kids * (1 - 0.7 * street) * (1 - n.high) * out, e);
@@ -313,7 +316,7 @@ export class CitySound {
           q = rnd();
         /* not twice running from one spot */ if (Math.hypot(X - x, Z - z) > 20 && s !== this.horned) {
           this.horned = s;
-          m.shot(q < 0.66 ? 'k_horn' : q < 0.8 ? 'horn_moto' : q < 0.9 ? 'horn_car' : 'horn_truck', (q < 0.66 ? 0.6 + 0.4 * rnd() : 0.4) * out, 0.8 + 0.36 * rnd(), true, X, p[i + 1] + 1, Z);
+          m.shot(q < 0.92 ? 'k_horn' : 'k_horn_bus', (0.6 + 0.4 * rnd()) * out, 0.8 + 0.36 * rnd(), true, X, p[i + 1] + 1, Z);
         }
       }
     } else if (street <= 0.1 && cars > 0.3 && this.due('horn', e, 14)) A.far('k_horn', 90, 260, 0.8 * out, 1);
@@ -333,7 +336,7 @@ export class CitySound {
         q = l[Math.floor(rnd() * l.length)];
       if (q) m.shot('k_file', 1.3 * out, 0.9 + 0.2 * rnd(), true, q.x, q.y, q.z);
     }
-    if (cars < 0.3 && n.easy > 0.4 && this.due('dogs', e, 9)) A.far('dog', 30, 90, 1.2 * out, 6);
+    if (cars < 0.3 && n.easy > 0.4 && this.due('dogs', e, 9)) A.far('dog', 25, 70, 2.2 * out, 6);
 
     const opening = hours(H, 7, 8.8, 0.3) + hours(H, 18, 20, 0.3);
     if (this.town > 0.4 && opening > 0.3 && this.due('shutter', e, 6)) {

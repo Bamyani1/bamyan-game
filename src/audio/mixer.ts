@@ -715,6 +715,17 @@ export class Mixer {
     this.k.valley.to((this.shutIn ? 0.12 : 0.5) * (1 - shut) * (1 - 0.7 * niche) * (1 - 0.6 * this.soft), 0.5);
     this.k.tone.to(Math.min(this.shutIn ? 1200 : OPEN, 18000 * Math.pow(0.05, shut)), this.shutIn ? 0.13 : 0.35);
   }
+  private yardIn: GainNode | null = null;
+  /** What comes back of a voice between the houses of a big city, as loud from afar as from near by. */
+  get yard() {
+    if (this.yardIn) return this.yardIn;
+    const v = this.ctx.createConvolver();
+    v.buffer = this.ir(1.1, 0.75, 2600, 0.035, [0.05, 0.085, 0.13, 0.19]);
+    v.connect(this.crowd);
+    this.yardIn = this.ctx.createGain();
+    this.yardIn.connect(v);
+    return this.yardIn;
+  }
   where = { room: 0, shut: 0, street: 0 };
   /** Made up at first, then as recorded in real places: tools/audio/echo.py. */ private rings!: Record<
     'cave' | 'niche' | 'room' | 'street' | 'valley',

@@ -42,19 +42,33 @@ export const LINES: Record<string, L[]> = {
     ['Where are you going?', 'کجا می‌روی؟'],
   ],
 };
-/** When a text was last heard in the street, in ms, whoever said it. */
+const STORE = 'bamyan.heard';
+/** When a text was last heard in the street, in ms, whoever said it; kept over a reload. */
 export const heard = new Map<string, number>();
+try {
+  for (const [t, at] of JSON.parse(localStorage.getItem(STORE) ?? '[]') as [string, number][]) heard.set(t, at);
+} catch {
+  /* nothing kept */
+}
+export function hear(text: string) {
+  heard.set(text, Date.now());
+  try {
+    localStorage.setItem(STORE, JSON.stringify([...heard].slice(-200)));
+  } catch {
+    /* only for this visit */
+  }
+}
 const AGAIN = 9e5;
 /** A line for a role; one that was not heard lately, else the one heard longest ago. */
 export function pickLine(role: string): L {
   const child = role === 'boy' || role === 'girl',
     own = LINES[child ? 'boy' : role] ?? [],
     pool = role === 'any' || !own.length || (Math.random() < 0.25 && !child) ? LINES.any : own,
-    now = performance.now(),
+    now = Date.now(),
     ago = (l: L) => now - (heard.get(l[0]) ?? -AGAIN),
     fresh = pool.filter((l) => ago(l) >= AGAIN),
     l = fresh.length ? fresh[Math.floor(Math.random() * fresh.length)] : pool.reduce((a, b) => (ago(b) > ago(a) ? b : a));
-  heard.set(l[0], now);
+  hear(l[0]);
   return l;
 }
 export const WHO: Record<string, string> = { any: 'Passer-by', shop: 'Shopkeeper', farm: 'Farmer', boy: 'Boy', girl: 'Girl', woman: 'Woman', herd: 'Shepherd' };
