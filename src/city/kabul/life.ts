@@ -1,6 +1,8 @@
 /** Street life of Kabul. Vehicles: shares and hours counted for JICA's survey of Kabul's traffic (openjicareport.jica.go.jp/pdf/12373098.pdf). People: nobody has counted them, so these numbers are estimates by the kind of quarter. */
 import { level } from '../index';
 import { curve, type Life, type Mix } from '../life';
+import { ASMAI } from './landmarks/asmai/plan';
+import { off } from '../../world/valley/byhand';
 import Z from './zones.json';
 type Hours = [number, number][];
 export const TRADE: Hours = [[0, 0.02], [4.5, 0.04], [6, 0.25], [7.5, 0.6], [9, 0.95], [11, 1], [13, 0.85], [16, 1], [17.5, 0.9], [19, 0.45], [20.5, 0.18], [22, 0.05], [24, 0.02]];
@@ -33,10 +35,12 @@ const around = (x: number, z: number, f: (k: (typeof KIND)[string]) => number) =
 };
 const CARS: Hours = [[0, 0.1], [4, 0.1], [5.5, 0.35], [6.5, 0.8], [7.5, 1.2], [8.5, 1.15], [10.5, 1.1], [12.5, 0.85], [13.5, 0.82], [14.5, 0.9], [16.5, 1.08], [17.5, 1.06], [18.5, 0.95], [19.5, 0.8], [20.5, 0.6], [21.5, 0.35], [23, 0.15], [24, 0.1]];
 const STREET = { full: [16, 0.6], road: [7, 0.32], quiet: [0, 0] } as const;
+const STATIONS = ASMAI.filter((o) => o.walk);
 const life: Life = {
   people(x, z, h, crowd, friday) {
     const [more] = STREET[level(x, z)];
     return (
+      /* hardly anybody is up at the transmitters on the photos */ (STATIONS.some((o) => off(o.p, x, z) < 60) ? 0.3 : 1) *
       around(x, z, ([n, , c]) => n * curve(c, h) * (c === TRADE ? crowd : c === OFFICE && friday ? 0.3 : 1)) + more * curve(TRADE, h) * (0.4 + 0.6 * crowd)
     );
   },

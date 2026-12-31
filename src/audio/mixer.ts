@@ -112,6 +112,7 @@ function seam(b: AudioBuffer): [number, number] {
 /** Loops of noise and murmur that never come round: every few seconds another part of the recording takes over. Engines, music and machines keep their own beat. */
 const DRIFT = new Set([
   'k_traffic',
+  'k_jam',
   'k_city',
   'k_night',
   'k_bazaar',
@@ -238,6 +239,7 @@ export class Mixer {
     music: Knob;
     action: Knob;
     sfx: Knob;
+    open: Knob;
     speech: Knob;
     crowd: Knob;
     amb: Knob;
@@ -308,7 +310,7 @@ export class Mixer {
     this.ambTone.Q.value = 0.3;
     const hush = G(this.world);
     this.ambTone.connect(hush);
-    this.bus = { sfx: G(this.world), amb: G(this.ambTone), music: G(this.world), action: G(this.world), ui: G(this.out) };
+    this.bus = { sfx: G(this.world), amb: G(this.ambTone), music: G(this.world), action: G(this.world), ui: G(this.out), open: G(this.world) };
     /* Voices stand above everything else. The deep part, which small loudspeakers swallow, gives way to the part words are understood by; soft words are lifted, and what sticks out of a shout is pressed down here and doesn't crackle further on. */ const band =
         (type: BiquadFilterType, f: number, dB = 0, q = 0.7) => {
           const n = c.createBiquadFilter();
@@ -357,6 +359,7 @@ export class Mixer {
     cave.connect(cg);
     niche.connect(ng);
     this.bus.sfx.connect(this.reverbIn);
+    /* a shout under the open sky: hardly any of it comes back */ this.bus.open.connect(G(this.reverbIn, 0.25));
     // The open valley: slopes on both sides give a far call a soft, late tail. Placed sounds send more of themselves here the farther off they are.
     const vy = c.createConvolver();
     vy.buffer = this.ir(2.6, 2.1, 1500, 0.045, [0.17, 0.31, 0.52]);
@@ -373,6 +376,7 @@ export class Mixer {
       music: K(this.bus.music, 0.6),
       action: K(this.bus.action, 0.6),
       sfx: K(this.bus.sfx, 0.9),
+      open: K(this.bus.open, 0.9),
       speech: K(this.speech, 0.9),
       crowd: K(this.crowd, 0.9),
       amb: K(this.bus.amb, 0.9),
@@ -667,7 +671,7 @@ export class Mixer {
     this.k.master.to(q(v.master) * 2.1, 0.05);
     this.k.music.to(this.aside ? 0 : q(v.music) * 1.7 * (this.talks ? 0.28 : this.ducked ? 0.74 : 1), 0.3);
     this.k.action.to(this.aside ? 0 : q(v.action) * 1.35 * (this.talks ? 0.3 : 1), 0.3);
-    this.k.sfx.to(q(v.sfx) * (this.talks ? 0.75 : 1), 0.18);
+    for (const k of [this.k.sfx, this.k.open]) k.to(q(v.sfx) * (this.talks ? 0.75 : 1), 0.18);
     this.k.speech.to(q(v.voice) * 1.82, 0.05);
     this.k.crowd.to(q(v.voice) * 3.4 * (this.talks ? 0.7 : 1), 0.18);
     this.k.amb.to(q(v.sfx) * (this.shutIn ? 0.25 : 1) * (this.talks ? 0.36 : 1), 0.2);
@@ -676,6 +680,7 @@ export class Mixer {
   /** Which way a sound takes: what lies beyond the glass goes through it. */
   private way(S: Sound | undefined, placed: boolean, x = 0, y = 0, z = 0) {
     const b = S?.bus ?? 'sfx';
+    if (b === 'open' && this.shutIn) return this.outside;
     return b === 'sfx' && placed && !(this.shutIn && this.his?.(x, y, z)) ? this.outside : this.bus[b];
   }
   private shutIn = false;
@@ -796,15 +801,15 @@ export class Mixer {
     this.fades(this.ctx.currentTime).guns++;
   }
   private warned = 0;
-  /** In a dense fight the bullets that land step back, up to 8 dB, and a call comes forward, up to 4.5 dB: guns and voices are never drowned. A warning takes 5 dB, and while it lasts the hits and the echo of the guns make room. */
+  /** In a dense fight the bullets that land step back, up to 8 dB, and a call comes forward, up to 4.5 dB: guns and voices are never drowned. A warning takes 3.5 dB and no more, or near and far would be equally loud at the top of the mix; instead the guns of others, their echo and the hits make room for it. */
   private front(name: string, now: number) {
     const d = this.fades(now),
       lands = /^bullet_(?!by)/.test(name),
       warn = name.startsWith('warn_'),
-      room = !warn && now < this.warned && (lands || /_(tail|far)$/.test(name)) ? 0.6 : 1,
-      k = lands ? 0.8 / (1 + 0.12 * d.lands) : warn ? 1 + Math.min(0.85, 0.09 * (d.guns + d.lands)) : name.startsWith('call') ? 1 + Math.min(0.7, 0.05 * (d.guns + d.lands)) : 1;
+      room = warn || now > this.warned ? 1 : lands || /_(tail|far)$/.test(name) ? 0.55 : /^(gun_|foe_ak)/.test(name) ? 0.7 : 1,
+      k = lands ? 0.8 / (1 + 0.12 * d.lands) : warn ? 1 + Math.min(0.5, 0.06 * (d.guns + d.lands)) : name.startsWith('call') ? 1 + Math.min(0.7, 0.05 * (d.guns + d.lands)) : 1;
     if (this.echoing) return k * room;
-    if (warn) this.warned = now + 1.2;
+    if (warn) this.warned = now + 1;
     if (lands) d.lands++;
     else if (/^(gun_|foe_ak)/.test(name) && !/_(tail|far)$/.test(name)) d.guns++;
     return k * room;
@@ -914,7 +919,7 @@ export class Mixer {
     const level = vol * (S?.vol ?? 1) * (wall ? 0.6 : 1) * this.front(name, now);
     if (h.far)
       h.far.gain.setValueAtTime(
-        this.echoing ? 0 : Math.max(tail(d0, r), S?.bus === 'amb' ? 0.6 * this.ring * Math.min(1, r / Math.max(r, d0)) : 0) * this.busVol(S?.bus),
+        this.echoing ? 0 : Math.max(tail(d0, r) * (S?.bus === 'open' ? 0.3 : 1), S?.bus === 'amb' ? 0.6 * this.ring * Math.min(1, r / Math.max(r, d0)) : 0) * this.busVol(S?.bus),
         t,
       );
     h.gain.gain.setValueAtTime(level, t);

@@ -273,7 +273,12 @@ export function taken() {
   return r;
 }
 let up = false,
-  held: { e: HTMLElement; p: Promise<boolean>; done: (ok: boolean) => void; at: number; key: (e: KeyboardEvent) => void; late: number } | null = null;
+  held: { e: HTMLElement; p: Promise<boolean>; done: (ok: boolean) => void; at: number; key: (e: KeyboardEvent) => void; late: number; more?: More } | null = null;
+/** Something else a start waits for besides the world: the guns of a mission (core/later.ts). */
+interface More {
+  here: boolean;
+  need(): Promise<unknown>;
+}
 /** A start is being held back until the world stands. */
 export const holding = () => !!held;
 const end = (ok: boolean) => {
@@ -290,7 +295,7 @@ const end = (ok: boolean) => {
 /** The world stands. Soon after his click the game simply begins; later he may have looked away, and the browser has taken the mouse back: then one key begins it. */
 function ripe() {
   const h = held;
-  if (!h) return;
+  if (!h || !up || (h.more && !h.more.here)) return;
   if (performance.now() - h.at < SOON) return end(true);
   h.e.querySelector('p')!.textContent = 'Everything is here.';
   const b = h.e.querySelector<HTMLElement>('[data-id=back]')!,
@@ -304,11 +309,12 @@ void stands.then(() => {
   up = true;
   ripe();
 });
-/** Keeps a start back until the world stands, and says so on the rug. `what` begins, `line` says more. False: he went back to the menu. */
-export function hold(what: string, line = ''): Promise<boolean> {
+/** Keeps a start back until the world stands, and `more` is here, and says so on the rug. `what` begins, `line` says more. False: he went back to the menu. */
+export function hold(what: string, line = '', more?: More): Promise<boolean> {
   if (held) return held.p;
   const ui = document.getElementById('ui');
-  if (up || !ui) return Promise.resolve(true);
+  if ((up && (!more || more.here)) || !ui) return Promise.resolve(true);
+  if (more && !more.here) void more.need().then(ripe, ripe);
   const e = el('div', 'b-menu', ui),
     size = measure(true),
     box = el('div', 'b-rug', e);
@@ -342,6 +348,6 @@ export function hold(what: string, line = ''): Promise<boolean> {
     k.stopImmediatePropagation();
   };
   addEventListener('keydown', key, true);
-  held = { e, at: performance.now(), key, late, done: (ok) => done(ok), p: new Promise<boolean>((f) => (done = f)) };
+  held = { e, at: performance.now(), key, late, more, done: (ok) => done(ok), p: new Promise<boolean>((f) => (done = f)) };
   return held.p;
 }

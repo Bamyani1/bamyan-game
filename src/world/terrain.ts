@@ -34,6 +34,7 @@ export interface GullyJob {
   /** widest spacing in metres */ cell: number;
   layers: number;
   blur: number;
+  /** 0: runnels as on Bamyan's earth; 1: broken rock. Heights of 30 m make a city's hills so even that the runnels combed them into parallel stripes: here they are short, wander, are missing in places and lie between knobs of rock */ wild?: number;
   /** place on the map of its corner, so that neighbours go on in one pattern */ at?: [number, number];
   out: THREE.WebGLRenderTarget;
 }
@@ -49,6 +50,7 @@ export class Gullies {
     D: { value: 1 },
     blur: { value: 0 },
     deep: { value: 1 },
+    wild: { value: 0 },
     at: { value: new THREE.Vector2() },
   };
   private none = new THREE.DataTexture(new Uint8Array(1), 1, 1, THREE.RedFormat);
@@ -63,7 +65,7 @@ export class Gullies {
   private n = 0;
   constructor(private r: THREE.WebGLRenderer) {
     const head =
-      'varying vec2 v; uniform sampler2D tN,tW,tH; uniform float gap,amp,layer,SZ,D,blur,deep; uniform vec2 at; vec2 bend(vec2 q){ vec2 e=vec2(D/SZ,0.); return vec2(texture2D(tH,q+e.xy).r-texture2D(tH,q-e.xy).r,texture2D(tH,q+e.yx).r-texture2D(tH,q-e.yx).r)/(2.*D); }';
+      'varying vec2 v; uniform sampler2D tN,tW,tH; uniform float gap,amp,layer,SZ,D,blur,deep,wild; uniform vec2 at; vec2 bend(vec2 q){ vec2 e=vec2(D/SZ,0.); return vec2(texture2D(tH,q+e.xy).r-texture2D(tH,q-e.xy).r,texture2D(tH,q+e.yx).r-texture2D(tH,q-e.yx).r)/(2.*D); }';
     const pass = (body: string) =>
       new THREE.ShaderMaterial({
         depthTest: false,
@@ -76,9 +78,9 @@ export class Gullies {
     this.carve = pass(/* glsl */ `
     float spot(vec2 c){ uvec2 q=uvec2(ivec2(c)+32768); uint n=q.x*1664525u+q.y*22695477u+uint(layer)*977u; n^=n>>15; n*=2246822519u; n^=n>>13; return float(n&65535u)/65535.; }
     float patches(vec2 m){ vec2 c=floor(m), f=smoothstep(0.,1.,m-c); return mix(mix(spot(c),spot(c+vec2(1.,0.)),f.x),mix(spot(c+vec2(0.,1.)),spot(c+vec2(1.,1.)),f.x),f.y); }
-    vec2 fall(vec2 m){ vec2 q=m/SZ; vec2 n=textureLod(tN,q,blur+1.).xz*2.-1.; return n-bend(q)*1.6; }
-    void main(){ vec2 P=v*SZ; float sum=0., wt=0.; for(int way=-1;way<=1;way+=2){ vec2 m=P; for(int k=0;k<9;k++){ if(k>0||way>0){ float w=1.-float(k)/9.5; sum+=patches((m+at)/(gap*.5))*w; wt+=w; } vec2 d=fall(m); float l=length(d); if(l<.004) break; m+=float(way)*d/l*gap*.42; } }
-      float t=(sum/wt-.5)*2.6; float h=1.-exp(-3.2*abs(t+.12)); /* sharp runnels between rounded backs */ h=mix(.62,h,smoothstep(.012,.09,length(textureLod(tN,v,blur).xz*2.-1.))); gl_FragColor=vec4(texture2D(tH,v).r+(h-.62)*amp,0.,0.,1.); }`);
+    vec2 fall(vec2 m){ vec2 q=m/SZ; vec2 n=textureLod(tN,q,blur+1.).xz*2.-1.; n-=bend(q)*1.6; if(wild>0.){ float a=(patches((m+at)/(gap*1.7)+7.3)-.5)*4.2*wild; n=vec2(n.x*cos(a)-n.y*sin(a),n.x*sin(a)+n.y*cos(a)); } return n; }
+    void main(){ vec2 P=v*SZ; float sum=0., wt=0.; for(int way=-1;way<=1;way+=2){ vec2 m=P; for(int k=0;k<9;k++){ if(k>0||way>0){ float w=1.-float(k)/9.5; sum+=patches((m+at)/(gap*.5))*w; wt+=w; } vec2 d=fall(m); float l=length(d); if(l<.004) break; m+=float(way)*d/l*gap*mix(.42,.2,wild); } }
+      float t=(sum/wt-.5)*2.6; float h=1.-exp(-3.2*abs(t+.12)); /* sharp runnels between rounded backs */ if(wild>0.){ vec2 m=(P+at)/gap; m+=(vec2(patches(m*.6+3.1),patches(m*.6+11.7))-.5)*1.9; float k=1.-abs(patches(m*1.3)*2.-1.), some=smoothstep(.35,.7,patches((P+at)/61.+layer*5.)); h=mix(.62,mix(h,1.08-k*k*1.05,.62),mix(.25,1.,some)); } h=mix(.62,h,smoothstep(.012,.09,length(textureLod(tN,v,blur).xz*2.-1.))); gl_FragColor=vec4(texture2D(tH,v).r+(h-.62)*amp,0.,0.,1.); }`);
     this.pack = pass(
       'void main(){ vec2 s=bend(v); float h=texture2D(tH,v).r/deep; gl_FragColor=vec4(clamp(-s*.34+.5,0.,1.),clamp(h*.42+.6,0.,1.),texture2D(tW,v).r); }',
     );
@@ -122,6 +124,7 @@ export class Gullies {
     u.SZ.value = j.size;
     u.D.value = j.size / px;
     u.blur.value = j.blur;
+    u.wild.value = j.wild ?? 0;
     u.deep.value = j.cell * 0.22;
     u.at.value.set(...(j.at ?? [0, 0]));
   }
@@ -688,10 +691,15 @@ export class Terrain {
         .replace(
           '#include <map_fragment>',
           `vWp=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz; if(uFar.w>.9) fpx=length(vViewPosition)*length(dFdy(normalize(vViewPosition))); vec2 fu=(vWp.xz-uFar.xy)/uFar.z; vec3 fcm=texture2D(tFC,fu).rgb; vec3 mk=vec3(.5,0.,0.); if(uFar.w>.9){ vec4 bx=vWp.z<0.?vec4(${RANGE[0]}):vec4(${RANGE[1]}); vec2 q=(vWp.xz-bx.xy)/bx.zw, e=min(q,1.-q); mk.b=smoothstep(0.,.05,min(e.x,e.y)); if(mk.b>0.){ vec2 k=vec2(1.5,.75)/bx.zw; mk.rg=textureGrad(tFD,vec2(q.x,q.y*.5+(vWp.z<0.?0.:.5)),dFdx(vWp.xz)*k,dFdy(vWp.xz)*k).rg; } } float soft=.6*smoothstep(16.,40.,fpx); /* lines as thin as a pixel would flash while the view turns */ /* the level ends at 2.5: on the rim of a ridge a pixel spans kilometres, there the widest level gave light dots */ vec2 fdx=dFdx(fu), fdy=dFdy(fu); float lv=.5*log2(max(dot(fdx,fdx),dot(fdy,fdy))+1e-12)+11.; vec4 tn=textureLod(tFN,fu,clamp(lv+3.*soft,3.*soft,2.5)); vec3 fn=normalize(tn.xyz*2.-1.); float a0=fb(vWp.xz*.012,83.), b0=fb(vWp.xz*.045+vWp.y*.03,22.); vec3 fcx=fcm*vec3(.68,.63,.61)*(.72+.56*a0)*(.8+.4*b0); vec2 gr=vec2(0.); float gk=1.-smoothstep(16.,30.,fpx); if(gk>0.) gr=gk*vec2(fb(vWp.xz*.011+vec2(.4,0.),91.)-a0,fb(vWp.xz*.011+vec2(0.,.4),91.)-a0); fn=normalize(fn+vec3(-gr.x,0.,-gr.y)*1.6*(1.-fn.y+.15)); vec4 gu=vec4(.5,.5,.5,0.); float gl=1.-smoothstep(26.,60.,fpx); if(gl>0.) gu=mix(gu,texture2D(tFG,fu),gl); float hill=smoothstep(.0015,.03,1.-fn.y); fn=normalize(fn-vec3(gu.x-.5,0.,gu.y-.5)*4.2*(1.-soft)*hill); fcx*=mix(1.,.62+.76*gu.z,hill); { float y=vWp.y+(a0-.5)*70.+gu.z*16.; float b1=n3(vec2(y*.013,2.)), b2=n3(vec2(y*.06,7.)); vec3 bt=b1<.45?mix(vec3(1.15,.92,.82),vec3(1.13,1.,.82),smoothstep(.2,.45,b1)):mix(vec3(1.13,1.,.82),vec3(1.,1.05,1.07),smoothstep(.45,.75,b1)); fcx*=mix(vec3(1.),bt*(.86+.28*b2),hill*.85*uFar.w); }
+          float grn=1.; if(uFar.w>.5&&uFar.w<.9){ /* the plain round a city: as light as the city's own ground (the picture is half as light), its real contrasts drawn out of the haze, plots where it is green, roofs where it is grey. Without this it lay there like a sea */
+            float px=length(vViewPosition)*length(dFdy(normalize(vViewPosition))), lo=1.-smoothstep(250.,800.,vWp.y), fl=1.-smoothstep(.004,.03,1.-tn.y); vec3 wd=textureLod(tFC,fu,5.).rgb; fcx*=mix(1.,2.*clamp(dot(fcm,vec3(1.))/max(dot(wd,vec3(1.)),.02),.5,1.7),lo);
+            grn=smoothstep(.93,1.05,fcm.g/max(fcm.r,.01)); float gry=smoothstep(.55,.65,fcm.b/max(fcm.r,.01))*(1.-grn)*fl*lo, an=n3(vWp.xz*.0007+5.)*3.; vec2 q=vWp.xz+(vec2(a0,b0)-.5)*70.; q=vec2(q.x*cos(an)+q.y*sin(an),q.y*cos(an)-q.x*sin(an));
+            float w1=(1.-smoothstep(25.,90.,px))*fl*lo, h1=n3(floor(q/vec2(110.,64.))*1.73+.41), w2=1.-smoothstep(9.,30.,px), h2=n3(floor(q/vec2(19.,15.))*1.37+.23); fcx=mix(fcx,fcx*mix(vec3(.95,.86,.7),vec3(.62,1.02,.4),smoothstep(.3,.5,h1)),grn*mix(.7,1.,w1)*lo*gSeason.z); fcx*=1.+(h1-.5)*.75*w1*(1.-gry);
+            fcx*=mix(vec3(1.),vec3(1.1,1.08,1.1)*mix(1.,.5+1.05*h2,w2),gry); grn=mix(1.,.12+.5*grn,lo); }
           if(uFar.w>.9){ /* the ranges round Bamyan: dark crags between light scree, with the rock seen from above drawn out of its haze */ float up=smoothstep(330.,900.,vWp.y+(a0-.5)*200.), ct=1., sd=1.; { /* crags too small for the measured heights: light and shade of the satellite picture */ sd=mix(1.,pow(max(mk.r*1.992,.05),2.),mk.b); ct=clamp(mix(1.,sd,.6),.5,1.7); } float st=2.-2.*tn.y;
             float rk=up*smoothstep(.05,.17,st+(.62-gu.z)*.22+(b0-.5)*.07+(1.-ct)*.12+max(0.,abs(sd-1.)-.12)*.35); fcx*=mix(1.,pow(ct,1.4)*.86,up*hill); fcx*=mix(1.,sd,hill*smoothstep(150.,500.,vWp.y)); fcx*=mix(vec3(1.),vec3(.88,.81,.72),up); fcx=mix(fcx,mix(vec3(.14,.1,.072),vec3(.235,.178,.13),b0*.6+gu.z*.4)*(.4+.7*ct)*(.6+.6*gu.z)*sd,rk*.8); rk*=1.-soft; fn=normalize(vec3(fn.x*(1.+rk*.9),fn.y,fn.z*(1.+rk*.9))); }
           float cap=uFar.w<.5?texture2D(tFN,fu).a:0., deb=0.; if(uFar.w<.5){ /* the lakes: a red-brown wall under the rim of nearly every ridge, debris below it */ cap=smoothstep(.3,.62,cap+(a0-.5)*.5); vec2 dn2=textureLod(tFN,fu,0.).xz*2.-1.; dn2/=length(dn2)+1e-3; float cr=n3(vWp.xz*.034+a0*2.)*.65+n3(vWp.xz*.011+9.)*.35 /* upright clefts */, tg=0.; for(int q=0;q<5;q++) tg+=n3((vWp.xz-dn2*float(q)*60.)*.0085+3.); tg=tg/5.+.3*(b0-.5);
-            vec3 wall_=mix(vec3(.19,.115,.075),vec3(.30,.205,.145),cr)*(.72+.42*cr+.14*n3(vec2(vWp.y*.05+a0*5.+b0*2.,3.))); deb=hill*smoothstep(.02,.07,1.-fn.y)*(1.-cap); vec3 loose=mix(vec3(.185,.178,.135),vec3(.165,.108,.072),smoothstep(.53,.66,tg)*.75)*(.8+.4*b0); fcx=mix(fcx,loose,deb*.88); fcx=mix(fcx,wall_,cap*.85); fn=normalize(vec3(fn.x*(1.+2.6*cap),fn.y,fn.z*(1.+2.6*cap))+vec3(-dn2.y,0.,dn2.x)*(cr-.5)*2.4*cap); } vec3 raw=fcm; float sn=mix(smoothstep(.42,.6,min(raw.r,raw.b)),smoothstep(.34,.52,mk.g+(b0-.5)*.16),mk.b); /* the snow that lay in the middle of June 2020 */ fcx=mix(fcx,mix(vec3(max(fcx.r,fcx.g*1.14),fcx.g,min(fcx.b,fcx.g*.68)),vec3(max(fcx.r,fcx.g*1.26),fcx.g*.96,min(fcx.b,fcx.g*.7)),gSeason.y),max(gSeason.x*.8,gSeason.y)); fcx=mix(fcx,dot(fcx,vec3(.4,.4,.2))*vec3(.86,1.17,.5),gSeason.z*.6*smoothstep(.6,.88,fn.y)*(1.-cap)*(1.-smoothstep(350.,900.,vWp.y))*(.5+.5*a0)); fcx=mix(vec3(dot(fcx,vec3(.4,.4,.2))),fcx,.7)*vec3(.985,1.035,.94); diffuseColor.rgb*=mix(fcx,vec3(.86,.9,.96),sn); gSnowK=vec4(normalize(fn+vec3(0.,.25,0.)),1.); /* far slopes hold snow on ledges too small to see */`,
+            vec3 wall_=mix(vec3(.19,.115,.075),vec3(.30,.205,.145),cr)*(.72+.42*cr+.14*n3(vec2(vWp.y*.05+a0*5.+b0*2.,3.))); deb=hill*smoothstep(.02,.07,1.-fn.y)*(1.-cap); vec3 loose=mix(vec3(.185,.178,.135),vec3(.165,.108,.072),smoothstep(.53,.66,tg)*.75)*(.8+.4*b0); fcx=mix(fcx,loose,deb*.88); fcx=mix(fcx,wall_,cap*.85); fn=normalize(vec3(fn.x*(1.+2.6*cap),fn.y,fn.z*(1.+2.6*cap))+vec3(-dn2.y,0.,dn2.x)*(cr-.5)*2.4*cap); } vec3 raw=fcm; float sn=mix(smoothstep(.42,.6,min(raw.r,raw.b)),smoothstep(.34,.52,mk.g+(b0-.5)*.16),mk.b); /* the snow that lay in the middle of June 2020 */ fcx=mix(fcx,mix(vec3(max(fcx.r,fcx.g*1.14),fcx.g,min(fcx.b,fcx.g*.68)),vec3(max(fcx.r,fcx.g*1.26),fcx.g*.96,min(fcx.b,fcx.g*.7)),gSeason.y),max(gSeason.x*.8,gSeason.y)); fcx=mix(fcx,dot(fcx,vec3(.4,.4,.2))*vec3(.86,1.17,.5),gSeason.z*.6*grn*smoothstep(.6,.88,fn.y)*(1.-cap)*(1.-smoothstep(350.,900.,vWp.y))*(.5+.5*a0)); fcx=mix(vec3(dot(fcx,vec3(.4,.4,.2))),fcx,.7)*vec3(.985,1.035,.94); diffuseColor.rgb*=mix(fcx,vec3(.86,.9,.96),sn); gSnowK=vec4(normalize(fn+vec3(0.,.25,0.)),1.); /* far slopes hold snow on ledges too small to see */`,
         )
         /* rough rock far away mirrors nothing: the light from all sides stands in for a second look at the sky */ .replace(
           '#include <lights_fragment_maps>',
