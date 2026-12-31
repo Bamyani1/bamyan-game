@@ -199,7 +199,7 @@ async function load(i: number, k: number) {
     cx = middleOf(i),
     cz = middleOf(k),
     lime = feet && k >= ROW ? crust(d, feet) : null;
-  clearTile(d, J.byhand, J.wild);
+  clearTile(d, J.byhand, J.wild, J.digs);
   layOut(d, J.yards);
   if (port) {
     const h = d.h.slice(),
