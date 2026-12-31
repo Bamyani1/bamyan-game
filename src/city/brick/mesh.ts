@@ -2,10 +2,10 @@
  *  Every face is a sheet: (a, y, d) gives its place, a along it to the right as seen from outside, y up, d out of it. */
 /** 0 finest to 3 far away */
 export type Lod = 0 | 1 | 2 | 3;
-/** Height of a pointed Persian arch over its spring, 0 to 1, for t from -1 to 1. */
-export const bow = (t: number) => {
+/** Height of a pointed Persian arch over its spring, 0 to 1, for t from -1 to 1. tip: how straight its shoulders run. */
+export const bow = (t: number, tip = 0.24) => {
   const q = Math.min(1, Math.abs(t));
-  return 0.76 * Math.sqrt(1 - q * q) + 0.24 * (1 - q);
+  return (1 - tip) * Math.sqrt(1 - q * q) + tip * (1 - q);
 };
 /** Cuts an outline (x, z pairs) into triangles. */
 export function ears(p: number[]) {
@@ -64,7 +64,10 @@ export const SKINS = [
   'orange',
   'blue',
   'hedge',
+  'zinc',
   'brown',
+  'rose',
+  'dun',
 ] as const;
 export type Skin = (typeof SKINS)[number];
 export type P = [number, number];
@@ -86,6 +89,7 @@ export interface Hole {
   w: number;
   h: number;
   rise?: number;
+  /** see bow() */ tip?: number;
   deep?: number;
   /** what lies behind; null: open right through */ back?: Skin | null;
   /** kept in every level: somebody walks through */ door?: boolean;
@@ -179,7 +183,7 @@ export class Mesh {
     }
     const nor = (a: number, y: number) => unit(sub(f(a, y, 1), f(a, y, 0))),
       put = (a: number, y: number) => this.v(f(a, y, 0), nor(a, y), a, y, s, ao, y - foot, lid - y),
-      over = (h: Hole, a: number) => h.y + h.h + (h.rise ?? 0) * bow((a - h.a) / h.w);
+      over = (h: Hole, a: number) => h.y + h.h + (h.rise ?? 0) * bow((a - h.a) / h.w, h.tip);
     for (let c = 0; c + 1 < at.length; c++) {
       const a = at[c],
         b = at[c + 1],
