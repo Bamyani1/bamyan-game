@@ -12,6 +12,7 @@ import { ALOUD, AT_HOME, CALLS, CRIES, KIDS, LANES, TALK, WORK, type Bit } from 
 const NEAR = 24,
   /** a call carries farther */ CALL = 34,
   /** s until the same words may be heard again */ AGAIN = 110,
+  /** the same call of keepers in a thick bazaar, out of another mouth */ ANEW = 42,
   /** and until the same man speaks again */ REST = 14,
   KEPT = 24,
   /** what people of the valley talk about, not those of a big city */ VALLEY = /Kabul|donkey|clover|goat|over the pass|river|sheep|cow|wheat|field|village/i,
@@ -176,7 +177,7 @@ export class Chatter {
           sets = M ? [...M.talk.map((t) => ({ say: [t[0][0], t[1][0]] })), ...(this.occupied ? [] : TALK)] : TALK;
         return this.begin(sets, [{ p: a.p, s: a }, { p: b.p, s: b }]);
       });
-    if (!this.occupied && !quiet && open.some((s) => s.job === 'shop')) ways.push(() => this.call(open, CALLS));
+    if (!this.occupied && !quiet && (this.amb.city?.thick ?? 0) <= 0.6 && open.some((s) => s.job === 'shop')) ways.push(() => this.call(open, CALLS));
     const kids = open.filter((s) => d(s) < CALL && (s.p.model === 'boy' || s.p.girl));
     if (kids.length && !this.occupied)
       ways.push(() => {
@@ -282,7 +283,7 @@ export class Chatter {
       rare = fits.filter((b) => last(b) < t0),
       bit = !this.amb.city ? pick(fits) : rare.length ? pick(rare) : fits.reduce((a, b) => (last(b) < last(a) ? b : a));
     for (const t of bit.say) {
-      this.after.set(t, now + (this.amb.city ? AGAIN : (bit.again ?? AGAIN)));
+      this.after.set(t, now + (l === CRIES ? ANEW : this.amb.city ? AGAIN : (bit.again ?? AGAIN)));
       hear(t);
     }
     for (const w of who) if (isMan(w)) this.rest.set(w.p.id, now + REST);

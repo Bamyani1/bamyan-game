@@ -61,7 +61,6 @@ export const CALLS: Bit[] = [
 export const CRIES: Bit[] = [
   ...CALLS,
   { say: ['Hot bread!'], loud: true, trade: /bread|bak|kebab|bolani/ },
-  { say: ['My friend! Come, come.'], loud: true },
   { say: ['Welcome. Come in.'], loud: true },
 ];
 export const KIDS: Bit[] = [
