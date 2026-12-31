@@ -29,7 +29,7 @@ export function off(p: number[], x: number, z: number) {
   return far;
 }
 const bare = (L: ByHand[], x: number, z: number) => L.some((o) => (o.trees ? off(o.p, x, z) <= o.trees : inside(o.p, x, z)));
-export const within = (L: ByHand[] | undefined, x: number, z: number) => !!L?.some((o) => inside(o.p, x, z));
+export const within = (L: { p: number[] }[] | undefined, x: number, z: number) => !!L?.some((o) => inside(o.p, x, z));
 /** How much of a footprint (x, z pairs) lies in the outlines, 0 to 1, felt at 7 by 7 points of it. */
 function share(L: ByHand[], p: number[]) {
   let x0 = 1e9,

@@ -1036,7 +1036,7 @@ export function create(g: Game): System {
     };
     // Paths, yards and built places that reach this cell: no crops there. The story's potato field keeps its plants round the sacks.
     const kept = W.clear.filter((c) => Math.hypot(c[0] - x0 - 4, c[1] - z0 - 4) < c[2] + 8 && Math.hypot(c[0] - 612, c[1] - 518) > 7),
-      yards = W.valley?.yards,
+      paving = W.valley?.yards,
       over = W.bridges.filter((b) => Math.hypot(b.x - x0 - 4, b.z - z0 - 4) < b.len / 2 + 17);
     const trod = (x: number, z: number) =>
       kept.some(
@@ -1053,7 +1053,7 @@ export function create(g: Game): System {
         for (let b = 0; b < CELL; b += st) {
           const x = x0 + a + (rnd(x0 + a, z0 + b) - 0.5) * st,
             z = z0 + b + (rnd(x0 + a, z0 + b, 1) - 0.5) * st;
-          if (over.some((q) => onBridge(q, x, z, 0.4)) || (yards && laid(yards, x, z, 0.1))) continue;
+          if (over.some((q) => onBridge(q, x, z, 0.4)) || (paving && laid(paving, x, z, 0.1))) continue;
           let f = W.fieldAt(x, z);
           const wet = W.wetAt(x, z),
             r = rnd(x, z, 2);

@@ -59,15 +59,12 @@ export const SKINS = [
   'red',
   'tin',
   'cream',
-<<<<<<< HEAD
-  'hedge',
-=======
   'rock',
   'cement',
   'orange',
   'blue',
+  'hedge',
   'brown',
->>>>>>> origin/next
 ] as const;
 export type Skin = (typeof SKINS)[number];
 export type P = [number, number];
