@@ -6,6 +6,7 @@ Reads kabul_business_fix.csv (decisions by hand, id = first 13 characters), kabu
 names it and where its spot comes from; dari only as the source writes it) and kabul_trades.json (areas); writes kabul_business.csv:
 kind, the game trade that can draw it (draw, empty: needs a new front), size, board (the English name on it, empty: the trade word),
 dari (the same for its Dari line, letter for letter from the source, empty if it has none; set "dari" in the fix file only takes one away),
+show (name: a big place, its board carries its name; trade: a small shop, its board says only what it sells; see BIG),
 name_local (all Arabic letters the source has), name_from, game x/z, lat/lon, nearest named road, area of kabul_trades.json, why a name was blanked.
 A list with data of OpenStreetMap is itself under the ODbL."""
 import collections, csv, difflib, json, math, re, sys
@@ -123,6 +124,22 @@ NOT_BUSINESS = r"ministry|directorate|government|parliament|municipality|embassy
 # Foreign aid bodies and their hospitals that names_rules.md hides.
 HIDDEN = r"french medical|institute for mothers|emergency hospital|امرجنسی|فرانسوی|world bank|red cross|american university|\bCURE\b|mine museum"
 RULED_OUT = r"\bwine\b|\bbeer\b|liquor|casino|betting|lottery|brewery|vodka|whisk|شراب|قمار"
+# Bamyani, 31 Dec 2026: "Real names only for big places". Always big, big if the name says so, and never.
+BIG = {"hotel", "mall", "market", "bank", "atm", "hospital", "weddinghall", "university", "fuel"}
+BIG_IF = {"exchange": r"market|sarai", "school": r"high school|lycee|public school", "restaurant": r"palace|continental", "fastfood": "$^", "cafe": "$^"}
+SMALL = r"clinic|private"
+
+
+def shows(r, known):
+    """A place to eat is well known if both maps have it, if Overture is all but sure of it, or if the research of 31 Dec found it too ("known" in the fix file)."""
+    if r["kind"] in BIG:
+        big = not re.search(SMALL, r["board"], re.I)
+    else:
+        big = bool(re.search(BIG_IF.get(r["kind"], "$^"), r["board"], re.I)) and not re.search(SMALL, r["board"], re.I)
+        big |= r["kind"] in ("restaurant", "fastfood", "cafe") and (known or bool(r.get("both")) or (r["confidence"] or 0) >= .9)
+    return "" if not r["board"] else "name" if big else "trade"
+
+
 AR = re.compile(r"[\u0600-\u06ff\ufb50-\ufdff\ufe70-\ufeff]")
 UPSTAIRS = re.compile(r"(first|second|third|fourth|fifth|[1-9](st|nd|rd|th)) floor|floor [1-9]|منزل (اول|دوم|سوم|دوهم|چهارم|پنجم)|طبقه|پوړ", re.I)
 
@@ -365,18 +382,21 @@ def main(data: Path, out: Path):
                     r["area"], best = a["id"], c[2]
         r["size"] = "upstairs" if UPSTAIRS.search(r["address"] + " " + r["name"]) and SIZE.get(r["kind"]) != "building" else SIZE.get(r["kind"], "shop")
 
+        r["show"] = shows(r, "known" in fixes.get(r["id"][:13], {}))
+
     out_rows.sort(key=lambda r: (int((r["x"] + 2048) // 1024), int((r["z"] + 2048) // 1024), r["x"], r["z"]))
-    cols = ["id", "source", "kind", "draw", "size", "board", "dari", "name_local", "name_from", "x", "z", "lat", "lon", "street", "area", "confidence", "updated", "why"]
+    cols = ["id", "source", "kind", "draw", "size", "show", "board", "dari", "name_local", "name_from", "x", "z", "lat", "lon", "street", "area", "confidence", "updated", "why"]
     with out.open("w", encoding="utf-8", newline="") as fh:
         w = csv.writer(fh, lineterminator="\n")
         w.writerow(cols)
         for r in out_rows:
-            w.writerow([r["id"][:13] if r["source"] == "Overture" else r["id"], "OSM+Overture" if r.get("both") else r["source"], r["kind"], DRAW.get(r["kind"], ""), r["size"], r["board"], r["dari"], r["local"],
+            w.writerow([r["id"][:13] if r["source"] == "Overture" else r["id"], "OSM+Overture" if r.get("both") else r["source"], r["kind"], DRAW.get(r["kind"], ""), r["size"], r["show"], r["board"], r["dari"], r["local"],
                         "" if not r["board"] else ("hand" if "board" in fixes.get(r["id"][:13], {}) else "source"),
                         round(r["x"], 1), round(r["z"], 1), round(r["lat"], 6), round(r["lon"], 6), r["street"], r["area"], r["confidence"], r["updated"], r["why"]])
     print("OSM rows", n_osm, "all candidate rows", len(rows), "written", len(out_rows))
     print("left out:", dict(drop))
     print("kinds:", collections.Counter(r["kind"] for r in out_rows).most_common())
+    print("boards:", collections.Counter(r["show"] or "no name known" for r in out_rows))
     print("no board name:", sum(not r["board"] for r in out_rows), "with Arabic-script only:", sum(not r["board"] and bool(r["local"]) for r in out_rows))
     if "--review" in sys.argv:
         with open(sys.argv[sys.argv.index("--review") + 1], "w", encoding="utf-8") as fh:

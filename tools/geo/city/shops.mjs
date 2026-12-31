@@ -1,6 +1,6 @@
 // Finds the wall of every business of a city and writes src/city/<city>/shops.json, which the game reads (src/world/town/street/commerce.ts).
 //   node tools/geo/city/shops.mjs [kabul]     after a change of <city>_business.csv, <city>_trades.json, the houses or the roads; half a minute on 4 cores
-// In: tools/geo/cities/<city>_business.csv (business.py) and <city>_trades.json. The map gives a spot within some 20 m, so each business goes to the nearest front that faces a road: shops to the rows of shops, schools and hospitals to big houses, "upstairs" to houses with floors above. A column "dari" in the csv, once somebody fills it, is passed on.
+// In: tools/geo/cities/<city>_business.csv (business.py) and <city>_trades.json. The map gives a spot within some 20 m, so each business goes to the nearest front that faces a road: shops to the rows of shops, schools and hospitals to big houses, "upstairs" to houses with floors above. Only a big place takes its name along (column "show"); a small shop is a trade at a spot.
 import fs from 'fs'; import path from 'path'; import os from 'os'; import { fork } from 'child_process'; import { open, ROOT } from './lay.mjs';
 const id = process.argv[2] ?? 'kabul', OUT = path.join(ROOT, `src/city/${id}/shops.json`), JOBS = Math.min(4, os.availableParallelism()), SIZES = ['shop', 'wide', 'up', 'house', 'market', 'mall'];
 if (process.env.PART) await part(+process.env.PART); else await main();
@@ -49,7 +49,7 @@ async function main() {
     if (!best) { lost.push(r); continue; }
     const { w, spot, bay, as } = best, X = w.x + w.ax * spot - w.az * 0.3, Z = w.z + w.az * spot + w.ax * 0.3; how[as] = (how[as] ?? 0) + 1;
     if (bay >= 0) { w.used[bay] = true; if (s === 1 || s > 3) { const j = !w.used[bay + 1] && bay + 1 < w.bays.length ? bay + 1 : bay - 1; if (j >= 0) w.used[j] = true; } } if (as === 'upstairs') w.up.push(spot); if (as === 'house' || as === 'house of its own') for (const v of walls) if (v.id === w.id) v.on.push(spot);
-    moved.push(Math.hypot(X - x, Z - z)); at.push([+X.toFixed(2), +Z.toFixed(2), kind(r.kind), best.s ?? s, r.board, ...(r.dari ? [r.dari] : [])]);
+    moved.push(Math.hypot(X - x, Z - z)); at.push([+X.toFixed(2), +Z.toFixed(2), kind(r.kind), best.s ?? s, r.show === 'name' ? r.board : '', ...(r.dari && r.show !== 'trade' ? [r.dari] : [])]);
   }
   const mix = (m) => Object.entries(m).flatMap(([k, p]) => [kind(k), p]), xz = (lat, lon) => [(lon - frame.lon) * 111320 * Math.cos((frame.lat * Math.PI) / 180) - 2048 + 1024 * (frame.i ?? 0), (frame.lat - lat) * 110940 - 2048 + 1024 * (frame.k ?? 0)].map((v) => +v.toFixed(1)), out = { kinds, at, mix: [mix(trades.default)], rings: [], roads: {} };
   const have = new Set(walls.map((w) => w.road)); for (const a of trades.areas) { const n = out.mix.push(mix(a.mix)) - 1; for (const [lat, lon, r] of a.circles ?? []) out.rings.push([...xz(lat, lon), r, n]); for (const q of a.roads ?? []) { const f = [...have].find((h) => words(h) === words(q)) ?? (/^maiwand/i.test(q) ? [...have].find((h) => /maiwand/i.test(h)) : null); if (f) out.roads[f] = n; else console.log('no front on the road', q); } }
