@@ -6,6 +6,7 @@ import type { Game } from '../core/types';
 import { get } from '../core/get';
 import type { Ambience } from './ambience';
 import type { Mixer } from './mixer';
+import { heard } from '../actors/lines';
 import { ALOUD, AT_HOME, CALLS, KIDS, LANES, TALK, WORK, type Bit } from './chatter_lines';
 /** What people of the street say among themselves in free play, heard from where they stand and never written on the screen. Several speak at once; the story, a greeting and a fight come first. */
 const NEAR = 24,
@@ -13,7 +14,8 @@ const NEAR = 24,
   /** s until the same words may be heard again */ AGAIN = 110,
   /** and until the same man speaks again */ REST = 14,
   KEPT = 24,
-  /** what people of the valley talk about, not those of a big city */ VALLEY = /Kabul|donkey|clover|goat|over the pass|river|sheep|cow|wheat|field|village/i;
+  /** what people of the valley talk about, not those of a big city */ VALLEY = /Kabul|donkey|clover|goat|over the pass|river|sheep|cow|wheat|field|village/i,
+  /** passers-by greet him with this one: the city keeps it for them */ HIS = 'Peace be upon you.';
 interface Playing {
   src: AudioBufferSourceNode;
   gain: GainNode;
@@ -61,7 +63,7 @@ export class Chatter {
     private g: Game,
     private m: Mixer,
     private amb: Ambience,
-    private story: { busy(aside?: boolean): boolean },
+    private story: { busy(aside?: boolean): boolean; log: { t: number; text: string }[] },
   ) {}
   async open() {
     this.base = `${this.g.assets.base}audio/voice/free/`;
@@ -253,10 +255,11 @@ export class Chatter {
   private begin(l: Bit[], who: Who[], from: '' | 'in' | 'far' = '') {
     const k = this.g.sky.look,
       now = this.g.time,
+      said = new Set(this.story.log.filter((q) => now - q.t < AGAIN).map((q) => q.text)),
       fits = l.filter(
         (b) =>
           b.say.length <= (who.length > 1 ? 9 : 1) &&
-          !(this.amb.city && VALLEY.test(b.say.join())) &&
+          !(this.amb.city && (VALLEY.test(b.say.join()) || b.say.some((t) => t === HIS || said.has(t)))) &&
           b.say.every((t) => (this.after.get(t) ?? 0) < now) &&
           (!b.when || b.when({ h: this.g.sky.time, rain: this.g.sky.rain, snow: this.g.sky.lie, cold: k.cold, week: this.street!.folk.week })) &&
           b.say.every((t, i) => this.file(t, this.kind(who[i % who.length]))),
@@ -374,6 +377,7 @@ export class Chatter {
     src.start();
     s.now = n;
     if (this.log.length > 400) this.log.splice(0, 200);
+    heard.set(text, performance.now());
     this.log.push({ t: this.g.time, text, file, d: Math.round(m.dist(at.x, at.y, at.z)), in: s.in });
   }
   private air(s: Scene, n: Playing, at: THREE.Vector3, first = false) {

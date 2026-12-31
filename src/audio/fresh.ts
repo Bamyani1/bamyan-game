@@ -31,7 +31,7 @@ const carry = (d: number, near: number, k = 0.5) => near * Math.pow(10 / Math.ma
 
 /** The men round him are heard, his own steps say how he moves, and nothing plays that nobody made. */
 export class Fresh {
-  private men = new Map<string, { x: number; z: number; t: number; foe: boolean }>();
+  private men = new Map<string, { x: number; z: number; t: number; foe: boolean; n: number }>();
   private left = false;
   private landed = -9;
   /** when he was last heard panting */ panted = -9;
@@ -85,13 +85,15 @@ export class Fresh {
       key = n?.id ?? (n ? 'n' + this.g.npcs.list.indexOf(n) : `${Math.round(p.x)},${Math.round(p.z)}`);
     const now = this.g.time,
       din = foe ? null : this.din?.();
-    if (din && d > 9 + 4 * din.thick) return;
+    if (din && d > 4.5 + 7 * din.thick) return;
     if (!foe) {
       let nearer = 0;
       for (const [k, q] of this.men) if (k !== key && !q.foe && now - q.t < 1.5 && Math.hypot(q.x - m.lx, q.z - m.lz) < d) nearer++;
       if (nearer >= (din ? 1 : WALKERS)) return;
     }
-    this.men.set(key, { x: p.x, z: p.z, t: now, foe });
+    const n0 = this.men.get(key)?.n ?? 0;
+    this.men.set(key, { x: p.x, z: p.z, t: now, foe, n: n0 + 1 });
+    /* whoever stays about him is no longer listened to */ if (din && n0 > 7 + 10 * din.thick) return;
     const wet = ground === 'water',
       name = wet
         ? e.run
