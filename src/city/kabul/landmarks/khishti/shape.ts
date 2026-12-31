@@ -3,7 +3,6 @@ import { ART, Mesh, Wall, type Hole, type Lod, type V } from './mesh';
 import { ARCADE, COURT, DOME, DOOR, EAVE, FRONT, GATE, HALL, LOFT, MINARET } from './plan';
 const { ASHLAR, CHECK, SCROLL, GREEN, VINE, ROSE, PAVE, SEAM, STONE, WINDOW, PANE, NICHE } = ART;
 const CREAM = 0xe9dfca,
-  SHADE = 0x2a2724,
   ROOF = 0xd9d3c4,
   TURQUOISE = 0x4fa9b0;
 const door = (c: number): Hole => ({ c, w: 1.1, y: 0.16, spring: 1.75, top: 2.7 }),
@@ -241,7 +240,7 @@ function minaret(m: Mesh) {
     f.slab(0.05, L - 0.05, a + 0.85, a + 0.92, -0.1, -0.04, STONE, { tint: 0x55544f });
   }
   m.turned(x, z, [R + 0.12, s - 0.02, R + 0.32, s + 0.1, R + 0.32, s + 0.28, 1.5, s + 0.34], 8, STONE, { ...stone, ...oct });
-  m.turned(x, z, [0, s - 0.03, R, s - 0.03].reverse(), 8, STONE, { ...stone, ...oct, ao: 0.5 });
+  m.turned(x, z, [0, s - 0.03, R, s - 0.03], 8, STONE, { ...stone, ...oct, ao: 0.5 });
   m.turned(x, z, [1.52, s + 0.3, 1.46, top - 0.1, 1.56, top], seg, ASHLAR, { round: 4 });
   const g: number[] = [1.2, top],
     n = [10, 7, 4][m.lod];
@@ -369,5 +368,4 @@ function doorway(w: Wall, c: number) {
     f([q(i, r, -0.8), q(i + 1, r, -0.8), q(i + 1, r, 0.15), q(i, r, 0.15)]);
   }
   for (let i = 0; i < 4; i++) w.slab(c - h + 0.1, c + h - 0.1, -1.6, -0.16 * i, -0.5, 0.1 + 0.36 * (i + 1), STONE, { tint: 0xbdb3a0 });
-  void SHADE;
 }

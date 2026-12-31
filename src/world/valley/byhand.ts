@@ -1,10 +1,12 @@
 /** Places somebody builds by hand in a city of tiles (city/<id>/byhand.ts): inside their outlines the map's own houses, walls, trees, poles and lamps are left out, near and far. Pure: workers use it too. */
-import { middleOf, type TileData, type ValleyJson } from './format';
+import { middleOf, N, PAD, STEP, TILE, type TileData, type ValleyJson } from './format';
 import type { Light } from './light';
 export interface ByHand {
   id: string;
   /** outline as x, z pairs in the city's metres */ p: number[];
   /** people may walk in there, as in a court; else they keep out as of a house */ walk?: boolean;
+  /** height of its ground in the city's metres, even all over; outside, over `soft` metres (4), it goes back to the ground of the map */ level?: number;
+  soft?: number;
 }
 export const inside = (p: number[], x: number, z: number) => {
   let c = false;
@@ -79,9 +81,38 @@ export function clearList(v: ValleyJson) {
     return cut ? out : [w];
   });
 }
+/** Even ground: the height map holds the old roofs. */
+function even(d: TileData, o: ByHand) {
+  const y = o.level!,
+    soft = o.soft ?? 4,
+    x0 = middleOf(d.i) - TILE / 2 - PAD,
+    z0 = middleOf(d.k) - TILE / 2 - PAD,
+    X = o.p.filter((_, q) => !(q & 1)),
+    Z = o.p.filter((_, q) => q & 1),
+    cut = (v: number) => Math.min(N - 1, Math.max(0, v));
+  for (let k = cut(Math.floor((Math.min(...Z) - soft - 3 - z0) / STEP)); k <= cut(Math.ceil((Math.max(...Z) + soft + 3 - z0) / STEP)); k++)
+    for (let i = cut(Math.floor((Math.min(...X) - soft - 3 - x0) / STEP)); i <= cut(Math.ceil((Math.max(...X) + soft + 3 - x0) / STEP)); i++) {
+      const x = x0 + i * STEP,
+        z = z0 + k * STEP;
+      let far = 0;
+      if (!inside(o.p, x, z)) {
+        far = 1e9;
+        for (let a = 0, b = o.p.length - 2; a < o.p.length; b = a, a += 2) {
+          const dx = o.p[a] - o.p[b],
+            dz = o.p[a + 1] - o.p[b + 1],
+            t = Math.min(1, Math.max(0, ((x - o.p[b]) * dx + (z - o.p[b + 1]) * dz) / (dx * dx + dz * dz || 1)));
+          far = Math.min(far, Math.hypot(x - o.p[b] - dx * t, z - o.p[b + 1] - dz * t));
+        }
+      }
+      /* the first samples outside are even too, so that no slope begins inside */ const w = 1 - Math.min(1, Math.max(0, (far - 1.5 * STEP) / soft)),
+        q = k * N + i;
+      if (w > 0) d.h[q] += (y - d.h[q]) * w * w * (3 - 2 * w);
+    }
+}
 /** A tile as it was read. */
 export function clearTile(d: TileData, L: ByHand[] | undefined) {
   if (!L) return;
+  for (const o of L) if (o.level !== undefined) even(d, o);
   const free = (b: TileData['own'][number]) => share(L, b.p) < MOST;
   d.own = d.own.filter(free);
   d.near = d.near.filter(free);

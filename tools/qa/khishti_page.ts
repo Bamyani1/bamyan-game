@@ -5,6 +5,7 @@ import { noisePicture } from '../../src/core/noise';
 import { paint } from '../../src/city/kabul/landmarks/khishti/art';
 import { look } from '../../src/city/kabul/landmarks/khishti/look';
 import type { Lod } from '../../src/city/kabul/landmarks/khishti/mesh';
+import { pineMaterial, pineShape } from '../../src/city/pine';
 import { court, mosque } from '../../src/city/kabul/landmarks/khishti/shape';
 const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }),
   S = new THREE.Scene(),
@@ -84,4 +85,14 @@ function group(l: Lod) {
   R.render(S, cam);
   return R.domElement.toDataURL('image/png');
 };
+{
+  const m = pineMaterial();
+  for (let i = 0; i < 6; i++) {
+    const t = new THREE.Mesh(pineShape((i % 3) + 1, i < 3), m);
+    t.position.set(110, -0.7, 0 + i * 9);
+    t.castShadow = t.receiveShadow = true;
+    S.add(t);
+    if (i % 3 === 0) console.info('pine', t.geometry.index!.count / 3);
+  }
+}
 document.title = 'ready';
