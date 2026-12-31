@@ -151,7 +151,7 @@ export class Direct {
     const g = this.g,
       w = this.war;
     if (!w) return;
-    const s = g.world.surfaceAt(at.x, at.z),
+    const s = g.world.surfaceAt(at.x, at.z, at.y),
       k = power * (s === 'dirt' || s === 'gravel' ? 1 : s === 'grass' ? 0.6 : s === 'water' || s === 'wood' ? 0 : 0.4) * (g.world.roomSound?.kind ? 0.5 : 1);
     if (k < 0.2) return;
     if (g.sky.lie > 0.45 && !g.world.roomSound?.kind) {
