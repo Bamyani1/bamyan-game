@@ -14,7 +14,7 @@ import { Lights, type Light, type Site } from './lights';
 import { flat, Noise, V } from './noise';
 import { Orders, type Order } from './orders';
 import { hardy } from './pieces/hardy';
-import { CARE, Mend } from './pieces/mend';
+import { care, type Mend } from './pieces/mend';
 import { barrier, generator, sandbags } from './props';
 import { Rifle } from './rifle';
 import { BANG, Bottle, stopFor } from './trap';
@@ -187,7 +187,8 @@ export class Night {
     g.scene.add(this.glow.mesh);
     g.engine.adopt(this.glow.mesh);
     this.hud = new Hud(g);
-    this.mend = new Mend(m, { ...CARE, start: Math.max(keep.cloth ?? 0, +!!keep.had) });
+    this.mend = care(m);
+    this.mend.least(Math.max(keep.cloth ?? 0, +!!keep.had));
     this.rifle = new Rifle(g, () => this.shot(g.player.position));
     this.orders = new Orders(m, this.squad, this.lights, () => this.roof);
     this.time = keep.t ?? 0;

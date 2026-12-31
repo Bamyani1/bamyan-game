@@ -77,8 +77,6 @@ export class Ambush {
   onFree: (i: number) => void = () => {};
   onRun: () => void = () => {};
   private ready = false;
-  private hp = 100;
-  private rested = 0;
   private hot0 = false;
   private off: { n: Person; t: number }[] = [];
   private posts: { x: number; z: number; r: number }[];
@@ -196,10 +194,6 @@ export class Ambush {
     const hot = this.groups.some((s) => s.angry);
     if (hot && !this.hot0) g.audio.music('chase');
     this.hot0 = hot;
-    if (P.health < this.hp - 0.5) this.rested = 0;
-    else this.rested += dt;
-    if (this.rested > 3.6 && P.state !== 'dead' && P.health < P.maxHealth) P.heal(11 * dt);
-    this.hp = P.health;
   }
   /** The last man of a group does not fight on alone. */
   private watch(s: Group, i: number, dt: number) {
