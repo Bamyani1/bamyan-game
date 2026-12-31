@@ -1,4 +1,4 @@
-/** The mosque of Shah-do Shamshira by the river Kabul. A house of prayer: nobody fights here, nothing on it breaks, and its doors stay shut. */
+/** The mosque of Shah-do Shamshira by the river Kabul. A house of prayer: nobody fights here, nothing on it breaks, and its doors and gates stay shut. */
 import * as THREE from 'three';
 import type { Game, System } from '../../../../core/types';
 import { pigeons, type Flock, type V3 } from '../../../pigeons';
@@ -160,7 +160,13 @@ export function create(g: Game): System {
       solid(Y.u0, Y.u1, D - 0.5, Y.v1, Y.foot, 0);
       solid(L - 0.5, Y.u1, Y.v0, D, Y.foot, 0);
       solid(Y.u0, Y.u1, Y.v1 - 0.36, Y.v1, 0, 1.95);
-      solid(Y.u1 - 0.36, Y.u1, Y.v1 - 9.2, Y.v1, 0, 1.95);
+      solid(Y.u1 - 0.36, Y.u1, Y.v0, Y.v1, 0, 1.95);
+      solid(Y.u0, Y.u0 + 0.36, D - 0.5, Y.v1, 0, 1.95);
+      solid(L, T.u0, Y.v0, Y.v0 + 0.36, 0, 1.95);
+      solid(T.u1, Y.u1, Y.v0, Y.v0 + 0.36, 0, 1.95);
+      const foot = -T.v - T.n * T.deep;
+      solid(T.u0, T.u1, foot + 0.1, foot + 0.2, -1, high - T.n * T.high + 2);
+      for (let j = 0; j < 5; j++) solid(T.u0 + 0.08, T.u0 + 0.16, -T.v - (j + 1) * 0.9, -T.v - j * 0.9, high - 1.8 - j * 0.54, high + 1 - (j + 0.5) * 0.54);
       g.world.floors.push((x, z, y) => {
         if (Math.abs(x - AT.x) > 30 || Math.abs(z - AT.z) > 30) return null;
         const h = floor(...toOwn(x, z));
@@ -168,7 +174,6 @@ export function create(g: Game): System {
       });
       const spot = (name: string, u: number, w: number, yaw: number) => g.world.setAnchor(name, ...toWorld(u, w), yaw + AT.turn, AT.y + (floor(u, w) ?? 0));
       spot('shamshira_front', 17, -9.6, Math.PI);
-      spot('shamshira_yard', 12, 8, Math.PI);
     },
     update() {
       flock?.update();
