@@ -3,6 +3,7 @@ import { KIND } from '../../world/plots';
 import type { ByHand } from '../../world/valley/byhand';
 import { ARG } from './landmarks/arg/plan';
 import * as IDGAH from './landmarks/idgah/plan';
+import { GATES } from './landmarks/gates/plan';
 import { HISSAR } from './landmarks/hissar/plan';
 import { ASMAI } from './landmarks/asmai/plan';
 import * as RAHMAN from './landmarks/rahman/plan';
@@ -50,4 +51,4 @@ const ABDUL_RAHMAN: ByHand[] = [
   ...[...RAHMAN.PAVED.map((q) => RAHMAN.box(...q)), ...RAHMAN.LANES.map((l) => RAHMAN.world(RAHMAN.lane(l).flat()))].map((p, i) => ({ id: `rahman bare ${i}`, p, walk: true, grow: 0 })),
   { id: 'rahman', p: RAHMAN.world(RAHMAN.HOUSE) },
 ];
-export const BYHAND: ByHand[] = [...ARG, ...SHAMSHIRA, KHISHTI, HALL_OF_IT, ...ASMAI, ...HISSAR, ...ID_GAH, ...SAKHI, ...ABDUL_RAHMAN, ...TIMUR];
+export const BYHAND: ByHand[] = [...ARG, ...SHAMSHIRA, KHISHTI, HALL_OF_IT, ...ASMAI, ...HISSAR, ...ID_GAH, ...SAKHI, ...ABDUL_RAHMAN, ...TIMUR, ...GATES];
