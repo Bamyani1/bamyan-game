@@ -46,6 +46,7 @@ interface Over {
   upper: boolean;
   hold: boolean;
   /** s it takes over in, whole, with the speed every joint has; 0: it is mixed in */ soft: number;
+  /** it is there or gone at once, and `Ease` hands over */ now: boolean;
   end: number;
   /** the whole of it so far ahead of him, metres */ z: number;
   done: (() => void) | null;
@@ -189,12 +190,16 @@ export class Rig {
   readonly lq: Float32Array;
   private pose: Float32Array;
   /** where he is in his guard, s */ guardT = 0;
-  private hipP = [0, 0, 0];
+  private hipP = [0, 0, 0, 0];
+  /** what a handover adds to the turn of his recorded steps */ private turns = 0;
   private ease: Ease | null = null;
-  /** The feet of somebody who fights: fight/feet.ts. */ footing: { on: boolean; step(r: Rig, dt: number): boolean; saw(r: Rig): void } | null = null;
+  /** The feet of somebody who fights: fight/feet.ts. */ footing: { on: boolean; step(r: Rig, dt: number): boolean; over(r: Rig, dt: number): void; saw(r: Rig): void } | null = null;
   /** He fights: one movement hands over to the next without a halt or a jump (`soft` in PlayOpts). */
   fights(on: boolean) {
     this.ease = on ? (this.ease ?? new Ease(this.lib.names.length)) : null;
+  }
+  get fighting() {
+    return !!this.ease;
   }
   /** Another movement begins here in the clips, whoever changed it. */
   softly(dur: number) {
@@ -258,6 +263,7 @@ export class Rig {
   ];
   /** model-space hand targets, weight 0..1 */ handT = [new THREE.Vector3(), new THREE.Vector3()];
   handW = [0, 0];
+  /** m the wrist is led away from where the pose has it: fight/boxer.ts */ handO = [new THREE.Vector3(), new THREE.Vector3()];
   /** model-space ankle targets with the sole level, for pedals and footrests */ footT = [new THREE.Vector3(), new THREE.Vector3()];
   footW = [0, 0];
   /** the sole pitched on the ankle, radians: up at the toes to stand against a wall, below 0 to push off them */ footTilt = [0, 0];
@@ -288,6 +294,7 @@ export class Rig {
   /** mouth shapes of the words he speaks, handed in anew each frame */ words: Mien | null = null;
   onStep: ((left: boolean) => void) | null = null;
   freeze = 0;
+  private halts = false;
   /** blows taken and given */ jolt = new Jolt();
   /** ready to fight, 0..1: one foot forward, knees soft */ fight = 0;
   /** the hips this far down while the feet stay, metres */ squat = 0;
@@ -884,8 +891,8 @@ export class Rig {
         x.done?.();
         x.done = null;
       }
-    const soft = o.soft && this.ease?.knows ? o.soft : 0;
-    if (soft) this.ease!.start(soft);
+    const soft = o.soft ?? 0,
+      now = this.hands(soft);
     return new Promise((res) => {
       this.over.push({
         c,
@@ -893,8 +900,9 @@ export class Rig {
         w: 0,
         out: false,
         soft,
-        fin: soft ? 1e-3 : (o.fade ?? 0.16),
-        fout: soft ? 1e-3 : (o.fadeOut ?? 0.22),
+        now,
+        fin: o.fade ?? 0.16,
+        fout: o.fadeOut ?? 0.22,
         loop,
         rate: o.speed ?? 1,
         upper,
@@ -906,12 +914,18 @@ export class Rig {
       if (loop) res();
     });
   }
+  /** True: his body goes over to another movement by itself. */
+  private hands(dur: number) {
+    if (!dur || !this.ease?.knows) return false;
+    this.ease.start(dur);
+    return true;
+  }
   stop(upper?: boolean, fade?: number) {
     for (const x of this.over)
       if (upper === undefined || x.upper === upper) {
-        if (x.soft && !x.out) this.ease?.start(fade ?? x.soft);
+        if (!x.out) x.now = this.hands(x.soft && (fade ?? x.soft));
         x.out = true;
-        if (fade && !x.soft) x.fout = fade;
+        if (fade) x.fout = fade;
         x.done?.();
         x.done = null;
       }
@@ -948,9 +962,9 @@ export class Rig {
   let(name: string, fade: number) {
     for (const x of this.over)
       if (x.c.name === name && !x.out) {
-        if (x.soft) this.ease?.start(fade);
+        x.now = this.hands(x.soft && fade);
         x.out = true;
-        if (!x.soft) x.fout = fade;
+        x.fout = fade;
         x.done?.();
         x.done = null;
       }
@@ -1075,13 +1089,13 @@ export class Rig {
   /** Bare pose of one clip, used for measuring. */
   /** Looks at other poses, and leaves him in his own. */
   tries<T>(look: () => T, /** without the turn and the lean he has at this moment */ bare = false): T {
-    const { roll, pitch, bend, legYaw, aside, own, calm } = this;
-    if (bare) this.roll = this.pitch = this.bend = this.legYaw = this.aside = this.own = this.calm = 0;
+    const { roll, pitch, bend, legYaw, aside, own, calm, turns } = this;
+    if (bare) this.roll = this.pitch = this.bend = this.legYaw = this.aside = this.own = this.calm = this.turns = 0;
     const all = [this.pose, this.mp, this.mq, this.lq],
       was = all.map((x) => x.slice()),
       seen = look();
     all.forEach((x, i) => x.set(was[i]));
-    if (bare) Object.assign(this, { roll, pitch, bend, legYaw, aside, own, calm });
+    if (bare) Object.assign(this, { roll, pitch, bend, legYaw, aside, own, calm, turns });
     return seen;
   }
   poseAt(c: Clip, t: number) {
@@ -1095,7 +1109,9 @@ export class Rig {
     if (this.late > 0) this.arrive(dt);
     this.lease?.look(dt);
     this.jolt.step(dt);
-    if (this.freeze > 0) {
+    /* the picture in which it lands is still done, or the fist would stand short of the face */ if (this.freeze <= 0) this.halts = false;
+    else if (!this.halts) this.halts = true;
+    else {
       this.freeze -= dt;
       dt *= 0.04;
     }
@@ -1226,7 +1242,7 @@ export class Rig {
           if (x.t >= x.end) x.t = x.end;
           if (!x.hold) {
             x.out = true;
-            if (x.soft) this.ease?.start(Math.max(0.2, x.soft));
+            x.now = this.hands(x.soft && Math.max(0.2, x.soft));
             /* a short clip may end before it had full weight: what it took the place of ends with it, or he would sit in it for good */ for (
               let j = 0;
               j < i;
@@ -1245,7 +1261,8 @@ export class Rig {
           }
         }
         if (x.hold && x.t > x.end) x.t = x.end;
-        x.w = x.out ? x.w - dt / Math.max(0.01, x.fout) : Math.min(1, x.w + dt / Math.max(0.01, x.fin));
+        if (x.now) x.w = x.out ? 0 : 1;
+        else x.w = x.out ? x.w - dt / Math.max(0.01, x.fout) : Math.min(1, x.w + dt / Math.max(0.01, x.fin));
         if (x.w <= 0 && x.out) {
           this.over.splice(i--, 1);
           continue;
@@ -1277,13 +1294,27 @@ export class Rig {
       this.fresh = true;
     }
     if (this.ease) {
-      const p = this.hipP;
-      p[0] = this.px;
+      /* also how far his steps are from the place where the game has him: a clip knows nothing of that */ let o = 0;
+      if (T) {
+        o = (1 - cw) * sw;
+        for (const x of this.over) if (!x.upper) o *= 1 - smooth(x.w);
+        this.own = o;
+      }
+      const p = this.hipP,
+        k = o * this.tall,
+        x = T ? T.ox * k : 0,
+        z = T ? T.oz * k : 0,
+        a = T ? T.turn * o : 0;
+      p[0] = this.px + x;
       p[1] = this.py;
-      p[2] = this.pz;
+      p[2] = this.pz + z;
+      p[3] = a;
       this.ease.step(this.pose, p, dt);
-      [this.px, this.py, this.pz] = p;
-    }
+      this.px = p[0] - x;
+      this.py = p[1];
+      this.pz = p[2] - z;
+      this.turns = p[3] - a;
+    } else this.turns = 0;
     this.moved();
     this.fk();
     if (T && this.own > 0.01 && !this.real) this.headUp(this.own * smooth((v - 0.8) / 1.6));
@@ -1294,6 +1325,7 @@ export class Rig {
     else if (T && sw > 0.5) this.tread(T, dt);
     else if (this.heading !== null) this.plant(dt, v);
     else this.was = null;
+    this.footing?.over(this, dt);
     const fours = !!T?.fours && sw > 0.5;
     if (!fours && (this.stance > 0 || this.set > 0.001)) this.stand(dt, v);
     if (this.onStep) this.footfall(dt, fours || leap || this.loose || !!this.limp || this.over.some((x) => !x.upper && x.w > 0.6));
@@ -1318,6 +1350,8 @@ export class Rig {
     if (this.laps > 0.01) this.onThighs();
     if (this.handW[0] > 0.01) this.limb('L', this.handT[0], this.handW[0]);
     if (this.handW[1] > 0.01) this.limb('R', this.handT[1], this.handW[1]);
+    for (let i = 0; i < 2; i++)
+      if (this.handO[i].lengthSq() > 1e-6) this.limb(i ? 'R' : 'L', va.fromArray(this.mp, this.key[i ? 'R_Hand' : 'L_Hand'] * 3).add(this.handO[i]), 1);
     if (T && !coarse && this.own > 0.01) this.loosely(v);
     if (this.atEase) this.rests(dt, v);
     this.bearing(dt, T);
@@ -1520,7 +1554,7 @@ export class Rig {
       .multiply(qa.setFromAxisAngle(UP, this.legYaw + this.aside));
     const T = this.steps,
       own = this.own;
-    if (T && own > 0) qc.multiply(qa.setFromAxisAngle(UP, T.turn * own));
+    if (T && (own > 0 || this.turns)) qc.multiply(qa.setFromAxisAngle(UP, T.turn * own + this.turns));
     const bp = vb.copy(this.bp).applyQuaternion(qc),
       bq = qc.multiply(this.bq),
       s = this.bs;

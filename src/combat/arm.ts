@@ -569,8 +569,9 @@ export class Held {
     r.aimPitch = clamp(-Math.asin(clamp(d.y, -1, 1)) * 0.32, -0.3, 0.3) * u;
   }
   /** Off his back or onto it, x 0..1: past his right shoulder, muzzle up, then down before him. */
-  private round(r: Rig, x: number) {
+  private round(r: Rig, t: number) {
     const { at, chest: C, tmp } = this,
+      /* a hand sets off and arrives softly */ x = soft(t),
       /* it turns later than it moves, or the barrel goes through his head */ y = x ** 1.6;
     this.worn!(r, tmp);
     tmp.matrix.decompose(tmp.position, tmp.quaternion, tmp.scale);

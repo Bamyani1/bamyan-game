@@ -100,7 +100,7 @@ class Limb {
       far = Math.max(far, a.distanceTo(was[n]) * S);
       was[n].copy(a);
     }
-    const jump = !fresh && far > 0.14 + 5 * dt;
+    const jump = !fresh && far > 0.14 + (r.fighting ? /* a fist */ 14 : 5) * dt;
     if (jump) this.t = LEAD;
     else this.t = Math.max(0, this.t - dt);
     const w = this.late;

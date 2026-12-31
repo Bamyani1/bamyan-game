@@ -524,7 +524,8 @@ export class Boats {
     this.wait = null;
     w?.r();
   }
-  private pose(r: Rig, _dt: number) {
+  /** how far he bends over to the lever: as far as his arm is too short for it */ private lean = 0;
+  private pose(r: Rig, dt: number) {
     const A = this.step,
       u = A ? A.u : 1,
       B = (x: number, y: number, z: number) => _v.set(x, y, z).applyMatrix4(_m);
@@ -581,7 +582,8 @@ export class Boats {
       R.dir = 1;
       R.grip = 0.85;
     }
-    r.bend = Math.max(0.14 * ss(u, 0.8, 0.98), 0.4 * lean * (1 - ss(u, 0.5, 0.8)));
+    this.lean = lever ? Math.min(0.24, this.lean + Math.max(0, R.miss - 0.004) * 9 * dt) : this.lean * Math.exp(-5 * dt);
+    r.bend = Math.max(0.14 * ss(u, 0.8, 0.98) + this.lean, 0.4 * lean * (1 - ss(u, 0.5, 0.8)));
     if (A) r.crouch = 0;
   }
   /** A direction in the boat, as he sees it. */

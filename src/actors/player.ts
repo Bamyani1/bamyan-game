@@ -864,7 +864,7 @@ export class Hero implements PlayerApi {
       const far = kick ? 0.3 : 0.12;
       if (!target) this.atk.to = { x: this.p.x + Math.sin(this.yaw) * far, z: this.p.z + Math.cos(this.yaw) * far };
       this.lastBlow = own.clip;
-      this.box!.strike(own, from, rate, this.s > 3.2 && !kick, Math.min(0.15, time));
+      this.box!.strike(own, from, rate, this.s > 3.2 && !kick && !target, Math.min(0.15, time));
       if (gap > 0.06) this.box!.lunge(this.yaw, time);
     } else r.play(clip, { speed: rate, from, fade: 0.06, fadeOut: 0.2, upper: this.s > 3.2 && !kick });
     if (!B) {
@@ -884,7 +884,10 @@ export class Hero implements PlayerApi {
       left = a.hit - a.t;
     r.jolt.quick = 26;
     /* the recorded boxer turns his shoulders himself */ r.jolt.coil = a.own ? 0 : a.side * (a.done ? 0 : left > a.hit * 0.5 ? (a.heavy ? 0.42 : 0.24) : -0.14);
-    if (a.own && !a.done) this.goIn(a, left, dt);
+    if (a.own && !a.done) {
+      this.goIn(a, left, dt);
+      this.box!.pace(a.own, left, dt);
+    }
     else if (t && !t.floored && !a.done) {
       const dx = t.position.x - this.p.x,
         dz = t.position.z - this.p.z,
@@ -906,7 +909,7 @@ export class Hero implements PlayerApi {
       a.swung = true;
       this.g.emit('player:swing', { pos: this.position.clone().setY(this.position.y + 1.3) });
     }
-    if (!a.done && left <= 0) {
+    if (!a.done && left <= 1e-4) {
       a.done = true;
       r.tempo(a.clip, a.own ? 1.15 : 1.35);
       let h: FighterNpc | null = null,
@@ -979,11 +982,16 @@ export class Hero implements PlayerApi {
     r.handW[0] = r.handW[1] = 0;
     if (!a?.side || !a.target?.rig || (a.done && !a.spot)) return;
     const i = a.side > 0 ? 0 : 1,
-      w = a.done ? 1 - (a.t - a.hit) / (a.own ? 0.2 : 0.13) : 1 - (a.hit - a.t) / (a.own ? 0.11 : 0.07);
+      w = a.done ? 1 - (a.t - a.hit) / (a.own ? 0.22 : 0.13) : 1 - (a.hit - a.t) / (a.own ? 0.14 : 0.07);
     if (w <= 0) return;
     const o = r.handT[i];
     if (a.spot) o.copy(a.spot);
     else this.aim(a.target, o);
+    if (a.own) {
+      const p = a.target.position,
+        far = Math.hypot(p.x - this.p.x, p.z - this.p.z) - a.off;
+      return this.box!.meet(a.own, o, w, a.done ? 0 : Math.max(-0.15, far) * Math.min(1, (a.hit - a.t) / 0.05));
+    }
     const k = o.distanceTo(r.bone(i ? 'R_Hand' : 'L_Hand', _w));
     this.root.worldToLocal(o);
     r.handW[i] = ease(Math.min(1, w)) * Math.max(0, Math.min(1, 2 - k / 0.4));

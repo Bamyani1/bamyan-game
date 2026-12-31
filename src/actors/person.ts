@@ -1815,6 +1815,7 @@ export class Person implements FighterNpc {
           bh = wrap(Math.atan2(-dx, -dz) - Math.atan2(cam.x - p.x, cam.z - p.z)),
           hides = Math.abs(bh) < 1.05;
         if (hides) this.orbit = Math.sign(bh) || 1; // do not stand between the camera and the hero
+        this.own = null;
         const R = 2.5 + this.seed * 0.7;
         const a = Math.atan2(-dx, -dz) + this.orbit * (hides ? 0.8 : 0.5),
           rr = d + (R - d) * 0.6;
@@ -1832,7 +1833,8 @@ export class Person implements FighterNpc {
       case 'close':
         this.wantYaw = to;
         this.strafe = true;
-        if (d > reach - 0.32) {
+        this.own ??= this.box?.can ? slow(this.clip) : null;
+        if (d > Math.max(reach - 0.32, (this.own?.off ?? 0) + 0.2)) {
           go(p.x, p.z, 3.4);
           if (this.mt > 1.8) {
             this.freeTurn();
@@ -1845,7 +1847,6 @@ export class Person implements FighterNpc {
           this.snap = false;
           const r = this.rig;
           this.hitAt = this.heavy ? 0.62 : 0.44;
-          this.own = this.box?.can ? slow(this.clip) : null;
           if (r) {
             this.guard(false);
             if (this.own) this.box!.strike(this.own, 0, this.own.hit / this.hitAt, false, 0.16);
@@ -1861,7 +1862,12 @@ export class Person implements FighterNpc {
           r = this.rig,
           side = this.clip === 'punch_l' ? 1 : this.clip === 'punch_r' ? -1 : 0;
         this.wantYaw = left > 0.12 ? to : this.yaw;
+        if (o && left > -dt) this.box!.pace(o, left, dt);
         if (d > off + 0.04 && left > 0) go(p.x, p.z, Math.min(3.6, ((d - off) / Math.max(0.06, left)) * 1.5));
+        else if (o && d < off - 0.08 && left > 0.1) {
+          /* too near for it: he makes room */ this.strafe = true;
+          go(this.position.x - dx, this.position.z - dz, Math.min(1.4, ((off - d) / left) * 1.5));
+        }
         if (r) {
           r.jolt.quick = left > SNAP ? 9 : 34;
           r.jolt.coil = o ? 0 : side * (left > SNAP ? (this.heavy ? 0.6 : 0.5) : -0.12);
@@ -1871,7 +1877,7 @@ export class Person implements FighterNpc {
             this.c.g.emit('npc:swing', { pos: this.position.clone().setY(this.position.y + 1.3) });
           }
         }
-        if (left <= 0) {
+        if (left <= 1e-4) {
           this.mode = 'recover';
           this.mt = 0;
           this.spot = null;
@@ -1936,7 +1942,7 @@ export class Person implements FighterNpc {
     const side = this.clip === 'punch_l' ? 1 : this.clip === 'punch_r' ? -1 : 0,
       wind = this.mode === 'windup';
     if (!this.hostile || !side || this.stun > 0 || this.downT > 0 || !(wind || (this.mode === 'recover' && this.spot))) return;
-    const w = wind ? 1 - (this.hitAt - this.mt) / (this.own ? 0.11 : 0.07) : 1 - this.mt / (this.own ? 0.2 : 0.14);
+    const w = wind ? 1 - (this.hitAt - this.mt) / (this.own ? 0.14 : 0.07) : 1 - this.mt / (this.own ? 0.22 : 0.14);
     if (w <= 0) return;
     const i = side > 0 ? 0 : 1,
       o = r.handT[i],
@@ -1949,6 +1955,11 @@ export class Person implements FighterNpc {
         l = Math.hypot(dx, dz) || 1;
       chin(mine, dx / l, dz / l, o);
     } else return;
+    if (this.own) {
+      const left = this.hitAt - this.mt,
+        far = Math.hypot(P.x - this.position.x, P.z - this.position.z) - this.own.off;
+      return this.box!.meet(this.own, o, w, wind ? Math.max(0, far) * Math.min(1, left / 0.05) : 0);
+    }
     const k = o.distanceTo(r.bone(i ? 'R_Hand' : 'L_Hand', _w)),
       u = Math.min(1, w);
     this.root.updateMatrixWorld();
@@ -2208,8 +2219,9 @@ export class Person implements FighterNpc {
     if (near && moving && !ghost && (this.n % 5 === 0 || this.wallD < 0.8)) {
       const a = Math.atan2(wx, wz) + this.detour,
         L = 1.1 + this.ts * 0.35;
-      const h = this.ray(a, L);
-      if (h) {
+      const h = this.ray(a, L),
+        P = this.c.g.player.position;
+      /* who comes to strike walks up to the hero, not round him */ if (h && !((this.mode === 'close' || this.mode === 'windup') && h.dist > Math.hypot(P.x - p.x, P.z - p.z) - 0.6)) {
         this.wallD = h.dist;
         this.wallN.copy(h.normal);
         let best = 0,

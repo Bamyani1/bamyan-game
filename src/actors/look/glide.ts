@@ -141,7 +141,7 @@ export class Ease {
   private c: Float32Array;
   private off: Float32Array;
   private v: Float32Array;
-  private hip = [0, 1, 2, 3, 4].map(() => [0, 0, 0]);
+  private hip = [0, 1, 2, 3, 4].map(() => [0, 0, 0, 0]);
   /** pictures seen so far */ private seen = 0;
   private t = 9;
   private dur = 0.2;
@@ -160,7 +160,7 @@ export class Ease {
     /* two at once, a guard that ends and a blow that begins: the quicker one counts */ this.dur = this.fresh === 2 ? Math.min(this.dur, dur) : dur;
     this.fresh = 2;
   }
-  /** `q`: the joints, `p`: the hips, as the clips have them now; both are changed. */
+  /** `q`: the joints, `p`: the hips and their turn, as the clips have them now; both are changed. */
   step(q: Float32Array, p: number[], dt: number) {
     if (dt <= 0) return;
     const { a, b, c, off, v, n } = this,
@@ -172,18 +172,18 @@ export class Ease {
         turned(a, q, i, off, 1, 9);
         for (let k = i * 3; k < i * 3 + 3; k++) off[k] += v[k] * dt;
       }
-      for (let k = 0; k < 3; k++) {
+      for (let k = 0; k < 4; k++) {
         hv[k] = Math.max(-4, Math.min(4, (ha[k] - hb[k]) / this.lap));
         ho[k] = ha[k] + hv[k] * dt - p[k];
       }
       c.set(q);
-      for (let k = 0; k < 3; k++) hc[k] = p[k];
+      for (let k = 0; k < 4; k++) hc[k] = p[k];
       this.fresh = 1;
     } else if (this.t < this.dur) {
       this.t += dt;
       if (this.fresh) {
         /* only now is it known how fast the new movement is itself */ for (let i = 0; i < n; i++) turned(q, c, i, v, -1 / dt, 24, true);
-        for (let k = 0; k < 3; k++) hv[k] -= Math.max(-4, Math.min(4, (p[k] - hc[k]) / dt));
+        for (let k = 0; k < 4; k++) hv[k] -= Math.max(-4, Math.min(4, (p[k] - hc[k]) / dt));
         this.fresh = 0;
       }
     }
@@ -210,12 +210,12 @@ export class Ease {
         q[o + 2] = w * g + Z * h + X * f - Y * e;
         q[o + 3] = w * h - X * e - Y * f - Z * g;
       }
-      for (let i = 0; i < 3; i++) p[i] += ho[i] * k + hv[i] * r;
+      for (let i = 0; i < 4; i++) p[i] += ho[i] * k + hv[i] * r;
     }
     this.a = b;
     this.b = a;
     b.set(q);
-    for (let k = 0; k < 3; k++) {
+    for (let k = 0; k < 4; k++) {
       hb[k] = ha[k];
       ha[k] = p[k];
     }
