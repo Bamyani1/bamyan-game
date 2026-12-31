@@ -213,7 +213,7 @@ for (const [name, line] of places) {
 /* what everybody may enter stays open */ const open = await play(async () => {
   const g = window.__game,
     r = {};
-  for (const n of ['khishti_gate', 'sakhi_gate', 'shamshira_front', 'idgah_gate', 'idgah_park', 'rahman_gate', 'rahman_street']) {
+  for (const n of ['khishti_gate', 'sakhi_gate', 'shamshira_front', 'idgah_gate', 'idgah_park', 'rahman_gate', 'rahman_street', 'timur_garden', 'timur_steps']) {
     const a = g.world.anchor(n);
     await go(a.x, a.z);
     r[n] = [+Math.hypot(g.player.position.x - a.x, g.player.position.z - a.z).toFixed(2), holy(a.x, a.z), g.player.state, ...g.npcs.list.filter((n) => Math.hypot(n.position.x - a.x, n.position.z - a.z) < 5).map((n) => n.id + ' ' + n.hostile)];

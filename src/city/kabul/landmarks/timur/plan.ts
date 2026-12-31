@@ -65,7 +65,7 @@ const strip = (a: P, b: P, w: number, w1 = -w) => [go(a, b, 0, w), go(b, a, 0, -
 /** What the map's own houses, walls and people have to leave free. */
 export const TIMUR: ByHand[] = [
   { id: 'timur park', walk: true, p: [go(west, north, -1, STREET), go(north, west, YARD, -STREET), go(north, west, YARD), north, school, bend, east, east2, gate, gate2, south, west].flat() },
-  { id: 'timur', p: octagon(WALL.h + 0.5, WALL.m + 0.2).flatMap(([x, z]) => toWorld(x, z)) },
+  { id: 'timur', holy: 0.5, p: octagon(WALL.h + 0.5, WALL.m + 0.2).flatMap(([x, z]) => toWorld(x, z)) },
   ...(
     [
       [west, go(west, north, GATE - 2), ARCADE],
