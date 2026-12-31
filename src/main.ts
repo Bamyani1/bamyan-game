@@ -6,6 +6,7 @@ import { words } from './game/words';
 import { Assets } from './core/assets';
 import { next } from './core/next';
 import { stood } from './core/later';
+import { breath } from './core/steps';
 import { warm } from './core/warm';
 import { watch } from './core/lost';
 import { wear } from './core/wear';
@@ -206,7 +207,9 @@ async function boot() {
     }),
   ]);
   step(0.2, 'Raising the mountains');
+  /* the menu is up: the page gets a turn between the pieces */ await breath();
   g.sky = new Sky(engine);
+  await breath();
   if (bareCity) {
     g.sky.lat = (city.frame.lat * Math.PI) / 180;
     g.sky.noon = 12.08 + (67.829 - city.frame.lon) / 15;
@@ -218,7 +221,9 @@ async function boot() {
     g.sky.set(+q.get('t')!);
     g.sky.frozen = true;
   }
+  await breath();
   const terrain = (g.terrain = new Terrain(g, g.beside, pics));
+  await breath();
   let story = '';
   try {
     story = localStorage.getItem('bamyan.last') ?? '';
@@ -245,12 +250,14 @@ async function boot() {
   };
   const made: System[] = [];
   for (const x of await Promise.all(mods))
-    if (x)
+    if (x) {
+      await breath();
       try {
         made.push(x.m.create(g));
       } catch (e) {
         console.error(`[module ${x.n}] failed to create`, e);
       }
+    }
   const parts: Pick<System, 'name' | 'init'>[] = [{ name: 'terrain', init: () => terrain.init() }, ...made].sort(
       (a, b) => +FIRST.includes(b.name) - +FIRST.includes(a.name),
     ),

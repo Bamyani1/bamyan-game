@@ -4,6 +4,7 @@ import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferG
 import { RAPIER, G, groups } from '../core/physics';
 import { swept } from './avenue';
 import { createTrees, undergrowth } from './trees';
+import { breath } from '../core/steps';
 import { KIND, plots } from './plots';
 import { laid as pavedAt } from './valley/yard';
 import { ditchCells, ditchKey } from './ground';
@@ -1431,9 +1432,10 @@ export function create(g: Game): System {
           id.bush.push(add(r[0], r[1], R, 900, true));
         }
       await w().stands; // no tree on the way up to the old fort
-      const wet = new Set<string>();
+      /* the menu is up meanwhile: `breath()` lets the page draw and answer between the pieces */ const wet = new Set<string>();
       for (const r of w().j.rivers)
-        for (let k = 0; k + 3 < r.p.length; k += 2)
+        for (let k = 0; k + 3 < r.p.length; k += 2) {
+          if (!(k & 15)) await breath();
           for (let q = 0; q < 6; q++) {
             const x = r.p[k] + ((r.p[k + 2] - r.p[k]) * q) / 6,
               z = r.p[k + 1] + ((r.p[k + 3] - r.p[k + 1]) * q) / 6,
@@ -1441,6 +1443,7 @@ export function create(g: Game): System {
             for (let a = -e; a <= e; a += 0.9)
               for (let b = -e; b <= e; b += 0.9) if (Math.hypot(a, b) <= e) wet.add(`${Math.round(x + a)},${Math.round(z + b)}`);
           }
+        }
       const inRiver = (x: number, z: number) => wet.has(`${Math.round(x)},${Math.round(z)}`);
       const stands = (x: number, z: number, side: number) => {
         const rd = w().nearestRoad(x, z, 9, 4);
@@ -1448,6 +1451,7 @@ export function create(g: Game): System {
       };
       const t = w().trees;
       for (let i = 0; i < t.length; i += 6) {
+        if (!(i % 768)) await breath();
         const x = t[i],
           z = t[i + 2],
           y = (t[i + 1] = w().heightAt(x, z));
@@ -1461,6 +1465,7 @@ export function create(g: Game): System {
             .setCollisionGroups(groups(G.STATIC, 0xffff)),
         );
       }
+      await breath();
       {
         const t = w().trees,
           bareAt = swept(w().j.roads),
@@ -1485,7 +1490,9 @@ export function create(g: Game): System {
         w().trees = all;
         if (g.q.has('qa')) console.info(`undergrowth ${low.length / 6}`);
       }
+      await breath();
       trees = await createTrees(g);
+      await breath();
       const placeHarvest = harvest(g, root, stands, fieldMat(STRAW, 0, { roughness: 1 }));
       g.scene.add(root);
       g.engine.before.push(() => {

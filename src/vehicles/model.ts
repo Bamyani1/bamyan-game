@@ -6,7 +6,7 @@ import { KINDS, SURFACE } from './surface';
 import type { Game, VehicleKind } from '../core/types';
 import { Ids } from '../core/bare';
 import { picture } from '../core/picture';
-import { atOnce, inSteps, pause, type Steps } from '../core/steps';
+import { atOnce, inSteps, inTurns, pause, type Steps } from '../core/steps';
 import { blank, level } from '../core/plain';
 import { stands } from '../core/later';
 import { ajar, cutDoors, DOORS, hinge, REAR, TURN_NORMAL, TURN_PLACE } from './doors';
@@ -231,7 +231,7 @@ export class Models {
   private async fetch(f: string) {
     const spec = Object.values(SPECS).find((s) => s.file === f)!;
     const m = await this.g.assets.model(`vehicles/${f}.glb`),
-      make = (o: THREE.Object3D) => (this.g.started || this.up ? inSteps(this.build(o, spec), () => (this.asked.has(f) ? 0.45 : 0.25)) : atOnce(this.build(o, spec)));
+      make = (o: THREE.Object3D) => (this.g.started || this.up ? inSteps(this.build(o, spec), () => (this.asked.has(f) ? 0.45 : 0.25)) : inTurns(this.build(o, spec)));
     const mine = this.line.then(async () => {
       try {
         this.map.set(f, await make(m ? m.scene : standIn(spec)));

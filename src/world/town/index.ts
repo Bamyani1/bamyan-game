@@ -17,6 +17,7 @@ import type { Hall, Seat } from './rooms/halls';
 import { Leaves } from './leaves';
 import { get } from '../../core/get';
 import { both } from '../../core/blob';
+import { breath, inTurns } from '../../core/steps';
 export const SPAN = [1, 4, 16],
   DROP0 = 170,
   DROP1 = 900;
@@ -412,13 +413,17 @@ export function create(g: Game): System {
       const mt = new THREE.DataTexture(mask, NC, NC, THREE.RedFormat);
       mt.minFilter = mt.magFilter = THREE.NearestFilter;
       mt.needsUpdate = true;
-      T = { col: arrayTex(tx.col, tx.S, tx.NL, true), nor: arrayTex(tx.nor, tx.S, tx.NL, false), sign: signAtlas(), mask: mt };
+      /* the menu is up while the town is built: `breath()` lets the page draw and answer between the pieces */ await breath();
+      T = { col: arrayTex(tx.col, tx.S, tx.NL, true), nor: arrayTex(tx.nor, tx.S, tx.NL, false), sign: await inTurns(signAtlas()), mask: mt };
       give(T);
+      await breath();
       mats = [0, 1, 2].map((l) => townMaterial(T, l));
       deps = [0, 1, 2].map((l) => townDepth(T, l, g.engine.uniforms.gSeason));
       mats.forEach((m) => g.engine.adoptMaterial(m));
+      await breath();
       leaves = new Leaves(g, root, lay.leaves, mats[0], deps[0]);
       w.leaves = leaves;
+      await breath();
       soft = new Set(lay.soft);
       {
         const at = new Set<string>();
@@ -443,6 +448,7 @@ export function create(g: Game): System {
           f?.(d);
         }
       };
+      await breath();
       for (let l = 0; l < 3; l++)
         for (let k = 0; k < NC; k += SPAN[l])
           for (let i = 0; i < NC; i += SPAN[l]) {
@@ -456,9 +462,11 @@ export function create(g: Game): System {
             if (any) slots[l].set(k * NC + i, { lod: l, cx: i, cz: k, state: 0, mesh: null, parked: [], items: [] });
           }
       // colliders and floors
+      await breath();
       const B = L.boxes,
         solid: Streamed[] = [];
       for (let i = 0; i < B.length; i += 7) {
+        if (!(i % 3584)) await breath();
         const [x, y, z, a, b, c, q] = B.subarray(i, i + 7);
         solid[i / 7] = g.physics.stream(x, z, Math.hypot(a, c), () => g.physics.boxDesc(x, y, z, a, b, c, q));
       }
@@ -513,7 +521,9 @@ export function create(g: Game): System {
         g.physics.stream(x, z, r, () =>
           (RAPIER.ColliderDesc.convexHull(v) ?? RAPIER.ColliderDesc.ball(0.1)).setFriction(0.8).setCollisionGroups(groups(G.STATIC, 0xffff)),
         );
-      for (const h of L.hulls) {
+      await breath();
+      for (const [i, h] of L.hulls.entries()) {
+        if (!(i & 127)) await breath();
         if (h.length === 25) {
           add(new Float32Array(h.slice(0, 24)), h[0], h[2], 14);
           continue;
@@ -528,7 +538,9 @@ export function create(g: Game): System {
           add(pris(q, y0, y1), cx, cz, Math.max(...[0, 2, 4].map((i) => Math.hypot(q[i] - cx, q[i + 1] - cz))));
         }
       }
+      await breath();
       cover(L.covers);
+      await breath();
       for (const R of L.ramps) {
         const n = R.p.length / 3,
           W = R.nu + 1,
@@ -571,6 +583,7 @@ export function create(g: Game): System {
           return (y(o) * (1 - s) + y(o + 1) * s) * (1 - t) + (y(o + W) * (1 - s) + y(o + W + 1) * s) * t;
         });
       }
+      await breath();
       const F = L.floors,
         fg = new Map<number, number[]>();
       const fk = (x: number, z: number) => Math.floor((x + 4096) / 16) * 1024 + Math.floor((z + 4096) / 16);
@@ -602,6 +615,7 @@ export function create(g: Game): System {
       });
       for (const [n, x, z, yaw, y] of L.anchors) w.setAnchor(n, x, z, yaw, y);
       // wires by 512 m chunk
+      await breath();
       wires = new THREE.Group();
       wireMat = wireMaterial();
       g.engine.adoptMaterial(wireMat);
@@ -613,16 +627,19 @@ export function create(g: Game): System {
         q.push(...L.wires.subarray(i, i + 7));
       }
       for (const q of wc.values()) {
+        await breath();
         const m = new THREE.Mesh(wireMesh(q), wireMat);
         m.renderOrder = 2;
         m.matrixAutoUpdate = false;
         wires.add(m);
       }
       root.add(wires);
+      await breath();
       lamps = new Float32Array(L.lamps.length + (L.shops.length / 7) * 3);
       spills = lampSpills(L.shops, L.street, w.heightAt.bind(w));
       g.engine.adoptMaterial(spills.material as THREE.Material);
       root.add(spills);
+      await breath();
       pts = nightPoints(L.night);
       pts.renderOrder = 3;
       g.engine.adoptMaterial(pts.material as THREE.Material);
@@ -638,7 +655,9 @@ export function create(g: Game): System {
         const nt = w.blackout ? 0 : g.engine.uniforms.gNight.value;
         return nt > 0.05 ? nt * lampShine(lamps, p, from, 9, lampShine(L.street, p, from, 17), inside) : 0;
       });
+      await breath();
       nets(g, early.sites, root);
+      await breath();
       const strip = airfield(g, early.sites, root).catch((e) => console.warn('airfield', e));
       const park = (async () => {
         for (const [i, f] of ['vehicles/zarang.glb', 'vehicles/motorbike.glb'].entries()) {
@@ -654,7 +673,10 @@ export function create(g: Game): System {
       let done = false;
       void all.then(() => (done = true));
       while (!done) {
-        while (ready.length) flush(Infinity);
+        while (ready.length) {
+          await breath();
+          flush(Infinity);
+        }
         await new Promise((r) => setTimeout(r, 4));
       }
       const goods = props.load(g, root).catch((e) => console.warn('town props', e));

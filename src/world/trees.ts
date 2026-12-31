@@ -11,6 +11,7 @@ import { atLakes } from './amir/data';
 import { BareAtlas, speck, thinner, twigMaterial, twigs, type Sitter } from './bare';
 import { get } from '../core/get';
 import { here } from '../city';
+import { breath as rest } from '../core/steps';
 type Shader = THREE.WebGLProgramParametersWithUniforms;
 type Shared = Record<string, THREE.IUniform>;
 type Mats = { material: THREE.Material; depth: THREE.Material };
@@ -924,12 +925,15 @@ export async function createTrees(g: Game) {
     return [t.radius, t.height];
   };
   const { outlines } = pack.manifest;
-  for (const n of names)
-    slots.push({
-      near: early(inst(cutLeaves(pack.geo[n + '_near'], outlines[6]), nm, 160, size(n)), nm.first),
-      mid: early(inst(cutLeaves(pack.geo[n + '_mid'], outlines[6]), mm, 700, size(n)), mm.first),
-      shade: shadowOnly(inst(cutLeaves(pack.geo[n + '_shade'], outlines[8]), nm, 700, size(n))),
-    });
+  /* the menu is up while this runs: `rest()` lets the page draw and answer between the pieces */ for (const n of names) {
+    await rest();
+    const near = early(inst(cutLeaves(pack.geo[n + '_near'], outlines[6]), nm, 160, size(n)), nm.first);
+    await rest();
+    const mid = early(inst(cutLeaves(pack.geo[n + '_mid'], outlines[6]), mm, 700, size(n)), mm.first);
+    await rest();
+    slots.push({ near, mid, shade: shadowOnly(inst(cutLeaves(pack.geo[n + '_shade'], outlines[8]), nm, 700, size(n))) });
+  }
+  await rest();
   const n = T.length / 6;
   M = new Float32Array(n * 16);
   C = new Float32Array(n * 3);
@@ -940,6 +944,7 @@ export async function createTrees(g: Game) {
   const lists: number[][] = pack.atlases.map(() => []);
   const books = pack.atlases.map(() => ({ value: null as THREE.Texture | null }));
   for (let i = 0; i < n; i++) {
+    if (!(i & 511)) await rest();
     const e = i * 6;
     if (T[e + 1] < -400) continue;
     const x = T[e],
@@ -988,8 +993,10 @@ export async function createTrees(g: Game) {
     else cells.set(key, [i]);
     lists[where[V[i]].atlas].push(i);
   }
+  await rest();
   const gr = groupTrees(T),
     solo = new Set<number>(gr.single);
+  await rest();
   // Trees that belong to a row or grove hand over to it past D.group; the others keep their own card to the horizon.
   // Low growth in the town: from LOW on it is two points high and stands behind the crowns.
   const LOW = 1100,
@@ -1003,7 +1010,8 @@ export async function createTrees(g: Game) {
     [lists[0].filter((i) => !solo.has(i)), 0, D.group],
     [lists[0].filter((i) => solo.has(i)), 0, SEEN],
     [lists[1], 1, SEEN],
-  ] as [number[], number, number][])
+  ] as [number[], number, number][]) {
+    await rest();
     rows(
       l.length,
       (k) => {
@@ -1026,6 +1034,8 @@ export async function createTrees(g: Game) {
       a,
       to === D.group ? fade.card : fade.lone,
     );
+  }
+  await rest();
   for (const a of [0, 1]) {
     const at = pack.atlases[a],
       geo = cardGeometry(),
@@ -1034,6 +1044,7 @@ export async function createTrees(g: Game) {
     geo.setAttribute('aKind', kind);
     farCast.push({ s: shadowOnly(inst(geo, cardMaterial(at.table, at.col, at.nrm, books[a], shared, F(-2, -1, 1e8, 1e9), coverage), cap)), kind, atlas: a });
   }
+  await rest();
   rows(
     gr.groups.length,
     (i) => {

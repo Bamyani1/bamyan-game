@@ -8,6 +8,31 @@ export function atOnce<T>(w: Steps<T>): T {
     if (s.done) return s.value;
   }
 }
+type Yield = { scheduler?: { yield?: () => Promise<void> } };
+const port = new MessageChannel(),
+  line: (() => void)[] = [];
+port.port1.onmessage = () => line.shift()?.();
+/** The page draws and answers, and the work goes on right after: no timer, so a page out of sight builds as fast. */
+const turn = (): Promise<void> => (globalThis as Yield).scheduler?.yield?.() ?? new Promise((r) => (line.push(r), port.port2.postMessage(0)));
+/** A piece of building may take this long before the page gets its turn, ms. */
+const PIECE = 8;
+let turned = 0,
+  gate = Promise.resolve();
+/** Between two pieces of building while the menu is up, or of something that arrives while somebody plays: `await breath()`. Once the pieces since the last turn took `PIECE`, the page draws and answers first. One after the other: of many who wait for the same file, each is asked when the one before him is done. */
+export function breath(): Promise<void> {
+  return (gate = gate.then(() => (performance.now() - turned < PIECE ? undefined : turn().then(() => void (turned = performance.now())))));
+}
+/** Before anybody plays: all the time there is, in pieces with a turn for the page between them. */
+export async function inTurns<T>(w: Steps<T>): Promise<T> {
+  for (;;) {
+    await breath();
+    const end = performance.now() + PIECE;
+    do {
+      const s = w.next();
+      if (s.done) return s.value;
+    } while (performance.now() < end);
+  }
+}
 /** After the next picture; soon also where none is drawn because the page is out of sight. */
 const later = () => new Promise<void>((r) => void (document.hidden ? setTimeout(r, 50) : requestAnimationFrame(() => setTimeout(r))));
 /** A share of the time of each picture, so that the game goes on smoothly beside it, and a slow computer still gets done. */

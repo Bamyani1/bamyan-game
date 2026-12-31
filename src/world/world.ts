@@ -1,4 +1,5 @@
 import { rows, slabs, taller } from './avenue';
+import { breath } from '../core/steps';
 import type { Surface, V3 } from '../core/types';
 import type { Harvest } from './sheaves';
 import { inflate, type ValleyJson } from './valley/format';
@@ -322,6 +323,7 @@ export class World {
         .catch(() => null),
     ]);
     this.j = j;
+    /* the menu is up already: `breath()` lets the page draw and answer between the pieces */ await breath();
     slabs(j.roads);
     this.buildings = (b as Building[]).filter((q) => !BLOCKS_NICHE.some(([x, z]) => Math.hypot(q.p[0] - x, q.p[1] - z) < 1));
     {
@@ -334,24 +336,33 @@ export class World {
     }
     this.splatA = a;
     this.splatB = s;
+    await breath();
     this.trees = rows(
       this.j.roads,
       new Float32Array(t),
       this.buildings.map((q) => q.p),
     );
+    await breath();
     taller(this.trees, j.roads);
     if (f.byteLength === 2 * FAR.res * FAR.res) this.j.far = { ...FAR };
     this.res = this.j.height.res;
     this.half = this.j.half;
     this.cell = (2 * this.half) / (this.res - 1);
+    await breath();
     this.h = un(h, this.j.height.min, this.j.height.max);
+    await breath();
     carveRavines(this.h, this.res, this.half);
+    await breath();
     this.far = un(f, this.j.far.min, this.j.far.max);
+    await breath();
     raise(this.far, this.j.far.res, this.j.far.half, v0?.tiles ?? []);
     if (f.byteLength === 2 * FAR.res * FAR.res) this.farSeen = new Uint16Array(f);
+    await breath();
     let v = q ? v0 : null;
     this.light = v && q ? readLight(q, v) : null;
+    await breath();
     if (v && this.light) taller(this.light.trees, [...this.j.roads, ...v.roads]);
+    await breath();
     if (am && al) {
       this.light = joinLight(this.light, readLight(al, am));
       v = join(this.j, v, am);
@@ -366,6 +377,7 @@ export class World {
     this.rivers = both('rivers');
     this.bridges = both('bridges');
     this.places = both('places');
+    await breath();
     this.setRoads(both('roads'));
   }
   /** A city of tiles alone, in the form of plan/city-format.md: its list, its light layer and its far ground. */

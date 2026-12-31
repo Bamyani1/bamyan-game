@@ -15,6 +15,7 @@ import { type FaceDef, prepare, tuck, slim, straight, thin, join, extra, grown, 
 import { Rig } from '../rig';
 import { BODY, readWays, type Plan, type Way } from '../ways';
 import { get } from '../../core/get';
+import { breath } from '../../core/steps';
 
 // ---- skeleton ----
 
@@ -217,7 +218,8 @@ export function readClips(lib: Library, data: ArrayBuffer, names: string[]) {
 }
 /** Down to the ground, up from it, down on a seat behind him, up from it. */ export const SETTLE = ['to_ground', 'from_ground', 'to_chair', 'from_chair'];
 /** Reads bones and meshes out of a loaded glb. */
-function readDef(scene: THREE.Object3D, low?: THREE.Object3D | null): CharDef | null {
+/** In pieces, `breath()` between them: several people are read while the menu is up, and one now and then while somebody plays. */
+async function readDef(scene: THREE.Object3D, low?: THREE.Object3D | null): Promise<CharDef | null> {
   // a file with clips only has no skin, so its joints load as plain nodes
   let skinned = false;
   scene.traverse((o) => {
@@ -268,12 +270,18 @@ function readDef(scene: THREE.Object3D, low?: THREE.Object3D | null): CharDef | 
     });
     return r;
   };
+  await breath();
   const meshes = read(scene),
     far = low ? read(low) : [];
+  await breath();
   tuck(meshes, bones);
+  await breath();
   tuck(far, bones);
+  await breath();
   slim(meshes, bones);
+  await breath();
   slim(far, bones);
+  await breath();
   const world = new Map<string, THREE.Matrix4>();
   scene.traverse((o) => {
     if (by.has(o.name)) world.set(o.name, o.matrixWorld);
@@ -281,18 +289,30 @@ function readDef(scene: THREE.Object3D, low?: THREE.Object3D | null): CharDef | 
   const face = prepare(bones, meshes, far, world),
     box = new THREE.Box3().setFromObject(scene);
   if (skinned) {
+    await breath();
     for (const m of [...meshes, ...far]) if (/_cowl/.test(([m.mat].flat()[0] as THREE.Material).name) && !sewn(m)) outward(m.geo);
     hang(bones, meshes, world, CLOTH);
-    meshes.forEach((m) => thin(m));
-    far.forEach((m) => thin(m, 0.55));
+    for (const m of meshes) {
+      await breath();
+      thin(m);
+    }
+    for (const m of far) {
+      await breath();
+      thin(m, 0.55);
+    }
     /* the far version: under 1500 */ for (const m of [...meshes, ...far])
-      for (const g of [m.geo, m.mid]) if (g?.attributes.aBd) even(g, /_body/.test(([m.mat].flat()[0] as THREE.Material).name));
+      for (const g of [m.geo, m.mid])
+        if (g?.attributes.aBd) {
+          await breath();
+          even(g, /_body/.test(([m.mat].flat()[0] as THREE.Material).name));
+        }
+    await breath();
     pivots(bones, meshes, far, world);
   }
   return { bones, meshes, low: far, base, height: Math.min(2, Math.max(1.1, box.max.y || 1.75)), face };
 }
 
-function bake(anims: THREE.AnimationClip[], def: CharDef, speeds: (n: string) => number | undefined): Library {
+async function bake(anims: THREE.AnimationClip[], def: CharDef, speeds: (n: string) => number | undefined): Promise<Library> {
   // the hip is the bone whose position moves the most
   const move = new Map<string, number>();
   for (const a of anims)
@@ -321,7 +341,11 @@ function bake(anims: THREE.AnimationClip[], def: CharDef, speeds: (n: string) =>
     def.bones.map((b) => b.name),
     hip,
   );
-  for (const a of anims) bakeClip(lib, def, a, speeds);
+  for (const a of anims) {
+    await breath();
+    bakeClip(lib, def, a, speeds);
+  }
+  await breath();
   measureGaits(lib, def);
   return lib;
 }
@@ -454,7 +478,7 @@ export function library(g: Game) {
         file('cabin.bin').then((r) => r?.arrayBuffer()),
         file('cabin.json').then((r) => r?.json()),
       ]);
-      const def = gl && readDef(gl.scene);
+      const def = gl && (await readDef(gl.scene));
       if (gl && def && gl.animations.length) {
         const m = man.animations?.clips ?? man.clips ?? man.anims ?? man.animations ?? man;
         const sp = (n: string) => {
@@ -462,9 +486,14 @@ export function library(g: Game) {
           const s = typeof e === 'number' ? e : e?.speed;
           return typeof s === 'number' && s > 0 ? s : undefined;
         };
-        const lib = bake(gl.animations, def, sp);
-        for (const a of sits?.animations ?? []) bakeClip(lib, def, a, sp);
+        const lib = await bake(gl.animations, def, sp);
+        for (const a of sits?.animations ?? []) {
+          await breath();
+          bakeClip(lib, def, a, sp);
+        }
+        await breath();
         if (settle) readClips(lib, settle, [...SETTLE, ...LOADS, ...PICKS]);
+        await breath();
         if (cabin && plan) {
           const names = (plan as Plan).clips.map((c) => c.name);
           readWays(lib, cabin, readClips(lib, cabin, names), plan);
@@ -520,7 +549,7 @@ export function character(g: Game, model: string): Promise<{ def: CharDef; lib: 
             file === 'hero' || (model === 'boy' && !JSON.stringify(L.manifest).includes('boy_lod1')) ? null : g.assets.model(`characters/${file}_lod1.glb`),
           ]);
           await MeshoptSimplifier.ready;
-          const def = a && readDef(a.scene, b?.scene);
+          const def = a && (await readDef(a.scene, b?.scene));
           if (def && /^(hero|man_|elder|h_|c_(coat|chapan|plain)|looter|police)/.test(file.split('/').pop()!)) grown(def);
           if (def && file === 'jan') def.tall = def.bones.find((b) => b.name === 'Bip01_Pelvis')!.pos.y / HIPS;
           if (def?.meshes.some(sewn)) def.whole = () => character(g, 'c_plain').then((r) => r.def);

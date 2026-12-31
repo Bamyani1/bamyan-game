@@ -8,6 +8,7 @@ import { goodsAtlas, T0 } from './rooms/atlas';
 import { EXTRA, EXTRA0, EXTRA_V } from './rooms/plan';
 import { cityBoards, dariBoards } from './street/signs_city';
 import { here } from '../../city';
+import type { Steps } from '../../core/steps';
 const W = 512,
   H = 128;
 /** [headline, small line] versions per trade. Names are invented; phone numbers are plain dots. */
@@ -224,14 +225,15 @@ const STY = [
   ['#6b2a5a', '#fff', '#ffd84a'],
 ];
 const FONTS = ['"Noto Nastaliq Urdu"', '"Geeza Pro"', '"DecoType Naskh"', '"Geeza Pro"', '"Baghdad"', 'Tahoma', '"Noto Naskh Arabic"'];
-export function signAtlas() {
+/** In steps: the painting takes long, and the menu is up meanwhile. */
+export function* signAtlas(): Steps<THREE.CanvasTexture> {
   const c = document.createElement('canvas');
   c.width = W * SIGN_COLS;
   c.height = H * SIGN_ROWS;
   const x = c.getContext('2d')!;
   /* real names in Dari and English instead of the painted boards */ if (here?.commerce) cityBoards(x);
-  else painted(x);
-  if (SIGN_ROWS >= 64) goodsAtlas(x, H);
+  else yield* painted(x);
+  if (SIGN_ROWS >= 64) yield* goodsAtlas(x, H);
   const t = new THREE.CanvasTexture(c);
   t.flipY = false;
   t.colorSpace = THREE.SRGBColorSpace;
@@ -245,7 +247,7 @@ export function signAtlas() {
     );
   return t;
 }
-function painted(x: CanvasRenderingContext2D) {
+function* painted(x: CanvasRenderingContext2D): Steps<void> {
   const r = rng(0.177);
   const has = (f: string) => {
     try {
@@ -264,6 +266,7 @@ function painted(x: CanvasRenderingContext2D) {
     } while (x.measureText(t).width > max && s > 12);
   };
   for (let id = 0; id < SIGN_COLS * Math.min(SIGN_ROWS, T0); id++) {
+    if (!(id & 3)) yield;
     const ti = (id / SIGN_V) | 0,
       more = id >= EXTRA0 && id < EXTRA0 + EXTRA.length * EXTRA_V ? EXTRA[((id - EXTRA0) / EXTRA_V) | 0] : '',
       v = more ? id % EXTRA_V : id % SIGN_V,
@@ -395,6 +398,7 @@ function painted(x: CanvasRenderingContext2D) {
   // sun, dust and rust: every board is worn in its own way
   const q = rng(0.613);
   for (let id = 0; id < SIGN_COLS * Math.min(SIGN_ROWS, T0); id++) {
+    if (!(id & 3)) yield;
     const X = (id % SIGN_COLS) * W,
       Y = ((id / SIGN_COLS) | 0) * H,
       old = q();

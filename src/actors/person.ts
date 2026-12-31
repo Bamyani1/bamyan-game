@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { G, SOLID } from '../core/physics';
+import { breath } from '../core/steps';
 import type { Game, NpcModel, NpcSpawn, Vehicle } from '../core/types';
 import type { Nav } from './nav';
 import { strap } from '../combat/sling';
@@ -730,6 +731,7 @@ export class Person implements FighterNpc {
         const cold = g.sky.look.cold > 0.45 && !/^looter/.test(o.model) && !/c_(coat|chapan)|^woman_c/.test(look.m) /* she is wrapped in a large shawl */,
           lady = /^(woman|girl)/.test(o.model);
         if (cold) await coats(def, lady);
+        /* many wait for the same model: one after the other, and the page gets its turn between them */ await breath();
         if (this.gone) return;
         const r = (this.rig = new Rig(def, lib, this.root));
         r.stepping = false;
