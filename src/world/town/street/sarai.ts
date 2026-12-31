@@ -165,6 +165,9 @@ function bare(m: MB, I: Inside, near: Lamp[], w: Side, u: number, d: number, ste
 function stair(m: MB, near: Lamp[], [a, b, c, d]: number[], H: number, step: number, lod: number) {
   sheet(m, near, L.CONCRETE, [92, 88, 84], [a, 0, -d], [c - a, 0, 0], [0, H, 0], step);
   sheet(m, near, L.CONCRETE, [120, 114, 108], [a, H, -d], [c - a, 0, 0], [0, 0, d - b], step);
+  sheet(m, near, L.CONCRETE, FLOOR, [a, 0, -b], [c - a, 0, 0], [0, 0, -0.25], step);
+  sheet(m, near, L.PLASTER, LIME, [a, 0, -b], [0, 0, b - d], [0, H, 0], step);
+  sheet(m, near, L.PLASTER, LIME, [c, 0, -d], [0, 0, d - b], [0, H, 0], step);
   for (let i = 0; i < 9; i++) block(m, near, L.CONCRETE, [158, 152, 144], a, STAIR.rise * i, -d, c, STAIR.rise * (i + 1), -(b + 0.25 + STAIR.run * i), 2, false), sheet(m, near, L.CONCRETE, [158, 152, 144], [a, STAIR.rise * (i + 1), -(b + 0.25 + STAIR.run * i)], [c - a, 0, 0], [0, 0, -STAIR.run], 2);
   if (lod) return;
   // the folding grille that shuts off the floor above, and cartons that wait to be carried up
@@ -285,6 +288,7 @@ export function stall(m: MB, u: Unit, lod: number) {
   if (!u.open) {
     if (u.tint > 0.4 || lod) m.mat(L.SHUTTER, ac, 0.8 * t).face(0.16, 0, w - 0.16, OPEN, -0.06);
     else {
+      m.mat(L.PLAIN, [22, 20, 18]).face(0.16, 0, w - 0.16, OPEN, -0.1);
       m.mat(L.DOORMETAL, [142, 146, 148], 0.85 * t);
       m.face(0.16, 0, w / 2 - 0.01, OPEN, -0.06);
       m.face(w / 2 + 0.01, 0, w - 0.16, OPEN, -0.06);
