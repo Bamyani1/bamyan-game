@@ -86,7 +86,7 @@ export function build(b: string, lod: Lod): Built {
   m.seed = i0;
   for (const c of [0, 4] as const) {
     const all = cuts(c, i0, i1),
-      /* far away every second or fourth will do, but the edges of bridges stay */ K = all.filter((k, i) => i === all.length - 1 || i % every === 0 || !k.room || !all[i - 1]?.room || !all[i + 1]?.room),
+      /* far away every second or fourth will do, but the edges of bridges and stairs stay */ K = all.filter((k, i) => i === all.length - 1 || i % every === 0 || !k.room || !all[i - 1]?.room || !all[i + 1]?.room || stairsAt(i0 + i, c) || stairsAt(i0 + i - 1, c)),
       /* the left wall is seen from the right side, so its strips run the other way */ f = !!c;
     for (let i = 0; i + 1 < K.length; i++) {
       const p = K[i],
