@@ -1,0 +1,146 @@
+/** Roads above roads. valley.json lists the decks (made by tools/geo/city/decks.py): a line of stations, each with its height, and what lies across it. Pure: the workers use it too.
+ * Whoever asks for a floor or a surface and gives a height gets the deck he is on; without a height the answer is the ground, except on the closed ramps, where there is nothing below. */
+export interface Deck {
+  k: 'fly' | 'foot';
+  en: string;
+  /** its pieces of road: they carry `dk`, and their points are the height of the tar */ roads: number[];
+  /** metres from its middle to its edge, to the edge of the middle strip; width of each carriageway */ half: number;
+  middle: number;
+  tar: number;
+  slab: number;
+  rail: number;
+  /** first and last station of the part one can pass below */ open: [number, number];
+  /** for each station x, z, height, slope to the right, lowest ground below */ p: number[];
+  /** rows of columns: x, z in turn */ rows: number[][];
+}
+export const ROW = 5;
+/** the pavements and the middle strip over the tar */ export const KERB = 0.18;
+/** metres on which they rise from the ground, and before the railing begins */ const EASE = 6;
+export interface Spot {
+  d: Deck;
+  /** metres to the right of its middle */ u: number;
+  /** station before it, and how far on to the next */ i: number;
+  t: number;
+  /** height of the tar there */ y: number;
+}
+export class Decks {
+  private box: number[][];
+  /** metres to each station */ readonly s: number[][];
+  constructor(readonly list: Deck[]) {
+    this.s = list.map(({ p }) => {
+      const s = [0];
+      for (let q = ROW; q < p.length; q += ROW) s.push(s[s.length - 1] + Math.hypot(p[q] - p[q - ROW], p[q + 1] - p[q + 1 - ROW]));
+      return s;
+    });
+    this.box = list.map(({ p, half }) => {
+      const x = p.filter((_, q) => q % ROW === 0),
+        z = p.filter((_, q) => q % ROW === 1);
+      return [Math.min(...x) - half, Math.max(...x) + half, Math.min(...z) - half, Math.max(...z) + half];
+    });
+  }
+  /** The deck over a point, `pad` metres past its edges too. */
+  at(x: number, z: number, pad = 0): Spot | null {
+    for (let n = 0; n < this.list.length; n++) {
+      const [a, b, c, e] = this.box[n];
+      if (x < a - pad || x > b + pad || z < c - pad || z > e + pad) continue;
+      const d = this.list[n],
+        p = d.p,
+        last = p.length / ROW - 2;
+      for (let i = 0; i <= last; i++) {
+        const o = i * ROW,
+          dx = p[o + 5] - p[o],
+          dz = p[o + 6] - p[o + 1],
+          l = Math.hypot(dx, dz),
+          t = ((x - p[o]) * dx + (z - p[o + 1]) * dz) / (l * l);
+        if (t < (i ? -0.05 : 0) || t > (i < last ? 1.05 : 1)) continue;
+        const u = ((z - p[o + 1]) * dx - (x - p[o]) * dz) / l;
+        if (Math.abs(u) > d.half + pad) continue;
+        const v = p[o + 3] + (p[o + 8] - p[o + 3]) * t;
+        return { d, u, i, t, y: p[o + 2] + (p[o + 7] - p[o + 2]) * t + u * v };
+      }
+    }
+    return null;
+  }
+  /** 0 at the feet of a deck, 1 where kerbs and railings stand at their full height. */
+  ease(d: Deck, i: number, t = 0) {
+    const s = this.s[this.list.indexOf(d)],
+      v = s[i] + (t ? (s[i + 1] - s[i]) * t : 0);
+    return d.k === 'foot' ? 0 : Math.min(1, v / EASE, (s[s.length - 1] - v) / EASE);
+  }
+  private kerb(q: Spot) {
+    const w = Math.abs(q.u);
+    return w < q.d.middle || w > q.d.middle + q.d.tar ? KERB * this.ease(q.d, q.i, q.t) : 0;
+  }
+  /** Is there ground to walk on below it? */
+  static open(q: Spot) {
+    return q.i >= q.d.open[0] && q.i < q.d.open[1];
+  }
+  /** What one stands on there, for World.floors. */
+  floor(x: number, z: number, y: number): number | null {
+    const q = this.at(x, z);
+    return q && (y < 1e8 || !Decks.open(q)) ? q.y + this.kerb(q) : null;
+  }
+  /** The deck somebody at this height is on. */
+  on(x: number, z: number, y?: number): Spot | null {
+    const q = this.at(x, z);
+    return q && (y === undefined ? !Decks.open(q) : y > q.y - 1.5) ? q : null;
+  }
+  /** Outlines of what lies on the ground (the closed ramps) and of what hangs over it, as x, z pairs. */
+  outlines(d: Deck): { p: number[]; over: boolean }[] {
+    const n = d.p.length / ROW - 1,
+      [a, b] = d.open;
+    return [
+      [0, a, 0],
+      [a, b, 1],
+      [b, n, 0],
+    ]
+      .filter(([u, v]) => v > u)
+      .map(([u, v, over]) => ({ p: this.band(d, u, v, -d.half, d.half), over: !!over }));
+  }
+  /** Outline of a strip of it between two stations. */
+  band(d: Deck, i0: number, i1: number, u0: number, u1: number) {
+    const l: number[] = [],
+      r: number[] = [];
+    for (let i = i0; i <= i1; i++) {
+      const [ax, az] = side(d, i),
+        x = d.p[i * ROW],
+        z = d.p[i * ROW + 1];
+      l.push(x + ax * u0, z + az * u0);
+      r.unshift(x + ax * u1, z + az * u1);
+    }
+    return [...l, ...r];
+  }
+}
+/** The way to its right at a station. */
+export function side(d: Deck, i: number): [number, number] {
+  const p = d.p,
+    n = p.length / ROW - 1,
+    a = Math.max(0, i - 1) * ROW,
+    b = Math.min(n, i + 1) * ROW,
+    dx = p[b] - p[a],
+    dz = p[b + 1] - p[a + 1],
+    l = Math.hypot(dx, dz) || 1;
+  return [-dz / l, dx / l];
+}
+/** A point of its top: station, metres to the right, metres up. */
+export function point(d: Deck, i: number, u: number, up = 0): [number, number, number] {
+  const o = i * ROW,
+    [ax, az] = side(d, i);
+  return [d.p[o] + ax * u, d.p[o + 2] + u * d.p[o + 3] + up, d.p[o + 1] + az * u];
+}
+/** Takes the ground below the ramps down, or it would come through the tar. `h`: n by n heights every `step` metres from x0, z0. */
+export function sink(D: Decks, h: Float32Array, n: number, step: number, x0: number, z0: number) {
+  for (const d of D.list) {
+    const X = d.p.filter((_, q) => q % ROW === 0),
+      Z = d.p.filter((_, q) => q % ROW === 1),
+      cut = (v: number) => Math.max(0, Math.min(n - 1, Math.round(v / step)));
+    for (let k = cut(Math.min(...Z) - d.half - z0); k <= cut(Math.max(...Z) + d.half - z0); k++)
+      for (let i = cut(Math.min(...X) - d.half - x0); i <= cut(Math.max(...X) + d.half - x0); i++) {
+        const q = D.at(x0 + i * step, z0 + k * step);
+        if (!q || q.d !== d || Decks.open(q) || Math.abs(q.u) > d.half - 0.7) continue;
+        const e = D.s[D.list.indexOf(d)],
+          s = e[q.i] + (e[q.i + 1] - e[q.i]) * q.t;
+        if (Math.min(s, e[e.length - 1] - s) > 2.2) h[k * n + i] = Math.min(h[k * n + i], q.y - 0.4);
+      }
+  }
+}

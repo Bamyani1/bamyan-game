@@ -1,0 +1,11 @@
+{"decks": [{
+  "en": "Kote Sangi flyover",
+  "src": "Measured on the open 1 m pictures of 29 October and 16 December 2022 (Satellogic EarthView, CC BY 4.0): both edges, the middle strip, where the walls end, heights from the shadows (good to about 1 m). A guess: columns, thickness of the slab, the curve over the top.",
+  "kind": "fly",
+  "sides": [[[-1249.2, 990], [-1319.6, 1506]], [[-1303.6, 1506], [-1234.8, 990]]],
+  "shift": -1.2, "half": 14.2, "tar": 10, "middle": 2.3,
+  "slab": 1.2, "rail": 1.1, "clear": 5.0,
+  "top": {"h": 7.2, "over": 200, "foot": 40},
+  "open": [[-1269, 1190], [-1283, 1288]]
+}],
+"ground": [{"about": "the map's heights are from a satellite that took the flyover for a hill, up to 3 m high", "p": [[-1185, 1112], [-1200, 1230], [-1215, 1372], [-1375, 1372], [-1350, 1230], [-1338, 1112]]}]}
