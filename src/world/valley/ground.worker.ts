@@ -197,7 +197,7 @@ async function load(i: number, k: number) {
     cx = middleOf(i),
     cz = middleOf(k),
     lime = feet && k >= ROW ? crust(d, feet) : null;
-  clearTile(d, J.byhand, J.digs);
+  clearTile(d, J.byhand, J.wild, J.digs);
   if (port) {
     const h = d.h.slice(),
       field = new Uint8Array(S);
