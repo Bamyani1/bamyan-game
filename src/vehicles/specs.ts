@@ -682,6 +682,8 @@ SPECS.bicycle = {
   cargo: [0, 0.8, -0.65],
   colors: [0x14201a, 0x15171a, 0x1f7f95, 0x4a1512, 0x1c2b4a],
 };
+/** Rarer bodies that are fetched after the title, in this order. Whoever needs one by its name asks `g.vehicles.need` first. Not here: the Surf in the hero's yard, and the HiAce and the minibus of the bus station, which one sees from the tea house where free play begins. */
+export const AFTER: Look[] = ['wagon', 'jeep', 'jingle', 'hatch', 'canter'];
 /** How often a type wears one of its other bodies. */
 export const VARY: Partial<Record<VehicleKind, [Look, number][]>> = {
   corolla: [

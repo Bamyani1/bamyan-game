@@ -764,6 +764,7 @@ export async function createTrees(g: Game) {
     if (coverage) return s;
     const m = new THREE.InstancedMesh(s.mesh.geometry, mat, 1);
     m.instanceMatrix = s.mesh.instanceMatrix;
+    /* NO_BLOSSOM reads it: a leaf kept here and dropped in the lit picture leaves a black hole */ m.instanceColor = s.mesh.instanceColor;
     m.frustumCulled = false;
     m.renderOrder = -5;
     m.visible = false;

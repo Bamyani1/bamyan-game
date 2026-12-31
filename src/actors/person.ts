@@ -2269,7 +2269,7 @@ export class Person implements FighterNpc {
     else if (this.camD < 35 || this.n % 4 === 0) {
       this.sx = this.sz = 0;
       for (const q of this.c.people) {
-        if (q === this || q.down || q.seated) continue;
+        if (q === this || q.down || q.seated || (g.world.decks && Math.abs(q.position.y - p.y) > 2.5)) continue; /* one on a bridge, one below it */
         const ax = p.x - q.position.x,
           az = p.z - q.position.z,
           r2 = ax * ax + az * az;
@@ -2544,7 +2544,10 @@ export class Person implements FighterNpc {
           r.bone(i ? 'R_Foot' : 'L_Foot', _v);
           _v.y = this.position.y + 0.6;
           const h = g.physics.raycast(_v, DOWN, 1.1, SOLID);
-          if (h && h.normal.y > 0.5) {
+          if (h && (h.dist < 1e-4 || (this.floor !== null && Math.abs(h.point.y - this.floor) > 0.1))) {
+            /* not what he stands on, but the block of the house around his shop or the earth below its floor */ r.footY[i] = 0;
+            r.footN[i].set(0, 1, 0);
+          } else if (h && h.normal.y > 0.5) {
             r.footY[i] = h.point.y + this.paved(h.point, h.normal) - this.root.position.y;
             r.footN[i].set(h.normal.x * c - h.normal.z * s, h.normal.y, h.normal.x * s + h.normal.z * c);
           }

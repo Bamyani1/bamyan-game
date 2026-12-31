@@ -68,6 +68,8 @@ export interface City {
   /** the time of the year there, unless a mission or the player asks for another; none: as in Bamyan */ season?: SeasonName;
   /** metres that the player is kept from the end of its last tiles, if not 350 (world/end.ts) */ margin?: number;
   /** street lamps stand along its main roads */ lamps?: boolean;
+  /** nobody farms or keeps beasts there: no animals but birds, no work in fields, and what the map takes for fields is lawn where it stays green and bare ground elsewhere */ farmless?: boolean;
+  /** how worn and dusty its walls and floors are, 0 to 1 (core/wear.ts); none: clean */ wear?: number;
   /** names of its rivers on the map: between which x, name, the same in Dari, narrowest and widest piece in metres */ rivers?: [
     number,
     number,
