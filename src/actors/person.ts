@@ -2544,7 +2544,10 @@ export class Person implements FighterNpc {
           r.bone(i ? 'R_Foot' : 'L_Foot', _v);
           _v.y = this.position.y + 0.6;
           const h = g.physics.raycast(_v, DOWN, 1.1, SOLID);
-          if (h && h.normal.y > 0.5) {
+          if (h && h.dist < 1e-4) {
+            /* the ray starts inside something solid, such as the house around a shop: no ground, his feet stay where he stands */ r.footY[i] = 0;
+            r.footN[i].set(0, 1, 0);
+          } else if (h && h.normal.y > 0.5) {
             r.footY[i] = h.point.y + this.paved(h.point, h.normal) - this.root.position.y;
             r.footN[i].set(h.normal.x * c - h.normal.z * s, h.normal.y, h.normal.x * s + h.normal.z * c);
           }
