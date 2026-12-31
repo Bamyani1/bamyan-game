@@ -1,6 +1,6 @@
 /**
  * The street gate of Kabul Zoo and the south gate of Kabul University.
- * Zoo: place, paved throat, office and fountain ring from OpenStreetMap and the satellite picture of October 2022; the front after a photo of 2009 (Masoud
+ * Zoo: place, office and fountain ring from OpenStreetMap and the satellite picture of October 2022; the front after a photo of 2009 (Masoud
  * Akbari, CC BY-SA 3.0) and a traveller's of 2016, both only looked at; sizes from the people in them (1.7 m). Colours are those of 2016.
  * University: a news photo of 2022 shows its name plate, round corners, the wall and a concrete roof over the way in. It does not say which gate. Light,
  * hill and roof fit only this one: on the satellite picture the wall opens like a funnel here, with a white bar 11 m behind it.
@@ -73,9 +73,11 @@ export const GATES: ByHand[] = [
   { id: 'zoo wall east', p: box(zoo, ZOO_WALL[0], 2.47, -0.6, 0.3) },
   { id: 'zoo wall west', p: box(zoo, 3.5, ZOO_WALL[1], -0.6, 0.3) },
   { id: 'zoo office', p: box(zoo, OFFICE.x0, OFFICE.x1, -OFFICE.deep, 0.3) },
-  { id: 'zoo throat', wall: ZOO_RING, p: box(zoo, -2.6, 14.5, 0, 9), walk: true },
+  { id: 'zoo stone lion east', p: box(zoo, -5.75, -2.7, 0, 1.2) },
+  { id: 'zoo stone lion west', p: box(zoo, 3.9, 7.15, 0, 1.2) },
   {
     id: 'zoo way',
+    wall: ZOO_RING,
     p: [...zoo(-3.4, 0), ...zoo(3.6, 0), RING[0] - 8.6, RING[1], ...[RING[0] - 5, RING[1] + 7, RING[0] + 5, RING[1] + 7], RING[0] + 8.6, RING[1]],
     walk: true,
   },
@@ -126,8 +128,6 @@ export const GATES: ByHand[] = [
     id: 'campus mouth',
     wall: [...campus(CAMPUS_WALL, -0.2), ...CAMPUS_RING.slice(4), ...campus(-CAMPUS_WALL, -0.2)],
     p: [
-      ...campus(-MOUTH, 7),
-      ...campus(MOUTH, 7),
       ...campus(MOUTH, 0),
       ...campus(WAY, -6.5),
       ...campus(WAY, -DEEP - 6),
@@ -145,11 +145,6 @@ export const GATE_YARDS: Yard[] = [
   { p: ZOO_RING },
   { p: box(campus, -300, 300, -4, 26) },
   {
-    p: box(zoo, -2.6, 14.5, 0.2, 8.6),
-    roads: 'gone',
-    lay: [{ s: 'slab', p: box(zoo, -2.6, 14.5, 0.2, 8.6) }],
-  },
-  {
     p: [...zoo(-3.4, -0.2), ...zoo(3.6, -0.2), RING[0] - 6, RING[1] - 8, ...ring(RING, 8.6).slice(18), ...ring(RING, 8.6).slice(0, 10)],
     roads: 'gone',
     lay: [
@@ -162,8 +157,6 @@ export const GATE_YARDS: Yard[] = [
   },
   {
     p: [
-      ...campus(-MOUTH, 6.6),
-      ...campus(MOUTH, 6.6),
       ...campus(MOUTH, 0),
       ...campus(WAY, -6.5),
       ...campus(WAY, -DEEP - 5),
@@ -173,7 +166,6 @@ export const GATE_YARDS: Yard[] = [
     ],
     roads: 'gone',
     lay: [
-      { s: 'slab', p: box(campus, -MOUTH, MOUTH, 0, 6.6) },
       {
         s: 'slab',
         p: [...campus(-MOUTH, 0), ...campus(MOUTH, 0), ...campus(WAY, -6.5), ...campus(-WAY, -6.5)],
