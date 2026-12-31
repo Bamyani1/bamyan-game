@@ -2073,7 +2073,7 @@ export class Hero implements PlayerApi {
       if (!this.rig.playing(last)) this.lastBlow = '';
       else if (this.s > 0.5) this.rig.let(last, 0.2);
     }
-    const st = near && !this.guarding && !this.atk && !this.lastBlow && !this.busy && this.stun <= 0 && this.ground && !this.crouching;
+    /* his fists come back up out of a blow he took, they don't drop first */ const st = near && !this.guarding && !this.atk && !this.lastBlow && !this.busy && this.stun <= (this.gun ? 0 : 0.2) && this.ground && !this.crouching;
     if (st && !this.stance) {
       this.box?.guard();
       this.stance = true;

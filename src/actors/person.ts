@@ -1241,11 +1241,13 @@ export class Person implements FighterNpc {
   get floored() {
     return this.down || this.downT > 0;
   }
+  /** hit so hard that his arms drop */ private numb = false;
   stagger(s: number) {
     if (this.safe()) return;
     this.freeTurn();
     this.guard(false);
     this.stun = Math.max(this.stun, s);
+    this.numb = this.stun > 0.8;
     this.mode = 'circle';
     this.cool = 0.8;
     this.rig?.play('hit', { upper: true, to: 0.32, soft: 0.11, fade: s > 0.8 ? 0.13 : 0.08, fadeOut: 0.25, speed: s > 0.8 ? 0.6 : 1 });
@@ -2075,7 +2077,7 @@ export class Person implements FighterNpc {
         });
       }
     } else if (this.stun > 0) {
-      if (this.hostile && this.alert && this.stun < 0.2) this.guard(true); /* the arms come up again before he is quite steady */
+      if (this.hostile && this.alert && (this.stun < 0.2 || (!this.numb && !this.rig?.playing('hit')))) this.guard(true); /* the arms come up again before he is quite steady */
     } else {
       if (this.hop > 0) {
         this.hop -= dt;
