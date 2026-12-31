@@ -50,7 +50,7 @@ export const WEAR = /* glsl */ `
 /** The picture and the amount for a city. dust: its colour in linear light. */
 export async function wear(u: { tWear: THREE.IUniform; gWear: { value: THREE.Vector4 } }, amount: number, dust: [number, number, number] = [0.4, 0.32, 0.22]) {
   if (!(amount > 0)) return;
-  const t = await picture(import.meta.env.BASE_URL + 'assets/textures/wear.avif', false).catch(() => null);
+  const t = await picture(import.meta.env.BASE_URL + 'assets/textures/wear.webp', false).catch(() => null);
   if (!t) return; /* without the picture the city stays clean */
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.minFilter = THREE.LinearMipmapLinearFilter;

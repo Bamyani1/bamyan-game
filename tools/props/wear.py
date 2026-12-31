@@ -1,6 +1,6 @@
 """Wear for every wall and floor of a city, one picture out of photographed masks by ambientCG (CC0): red blotches and grime, green long soft rain runs,
 blue a curtain of streaks that hangs from an edge (row 0) and thins out downwards, alpha stains and spots on floors.
-python3 -I tools/props/wear.py <folder with the unpacked 1K-JPG sets> [sheet.png]    (numpy, scipy, Pillow 13; sources in docs/credits/wear.json)"""
+python3 -I tools/props/wear.py <folder with the unpacked 1K-JPG sets> [sheet.png]    (numpy, scipy, Pillow; sources in docs/credits/wear.json)"""
 import sys, glob
 import numpy as np
 from PIL import Image
@@ -60,7 +60,7 @@ spots = np.maximum(read('ChewingGum002', 'Opacity') * 0.75 * some, span(read('Su
 floor = np.clip(np.maximum(stain, spots), 0, 1)
 
 P = np.stack([blotch, runs, curtain, floor], -1)
-Image.fromarray((P * 255 + 0.5).astype('uint8'), 'RGBA').save('public/assets/textures/wear.avif', quality=65, subsampling='4:4:4', speed=4, advanced={'tune': 'iq'})
+Image.fromarray((P * 255 + 0.5).astype('uint8'), 'RGBA').save('public/assets/textures/wear.webp', quality=88, method=6, exact=True, alpha_quality=92)
 print('means', [round(float(P[..., i].mean()), 3) for i in range(4)])
 if len(sys.argv) > 2:
     Image.fromarray((np.concatenate([P[..., i] for i in range(4)], 1)[::2, ::2] * 255).astype('uint8')).save(sys.argv[2])
