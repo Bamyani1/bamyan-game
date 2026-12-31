@@ -156,8 +156,15 @@ const SQUARE: P[] = [
   [30, 44],
   [30, 56],
 ];
-/** Streets round it that the open map does not call paved: each lies in one of these. */
-const TARRED: P[][] = [quad(-42, -28, 40, 138), quad(14, 30, 90, 142), quad(-5, 126, 38, 50)];
+/** Streets round it that the open map does not call paved: a street that lies in one of these for the most part gets tar. */
+const TARRED: P[][] = [
+  quad(-42, -28, 40, 142),
+  quad(-2, 30, 90, 178),
+  quad(-5, 165, 38, 52),
+  quad(112, 165, 44, 176),
+  quad(152, 182, -522, 26),
+  quad(158, 312, -45, 2),
+];
 export const YARDS: Yard[] = [
   {
     p: poly(OUTER, [

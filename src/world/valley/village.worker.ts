@@ -313,7 +313,7 @@ function lay(d: TileIn) {
         T.cellAt(H.cx, H.cz).houses.push(H);
       }
       T.who = null;
-      if (J.yards) T.tended = (x, z) => J.yards!.some((y) => inside(y.p, x, z));
+      if (J.yards) T.tended = (x, z) => J.yards!.some((y) => y.roads !== 'tar' && inside(y.p, x, z));
       for (const { p } of J.byhand ?? []) if (Math.abs(p[0] - X) < R + 60 && Math.abs(p[1] - Z) < R + 60) T.keepOff(local(p, 2, X, Z));
     },
     () => {
