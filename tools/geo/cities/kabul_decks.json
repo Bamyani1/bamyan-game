@@ -1,0 +1,44 @@
+{"decks": [{
+  "en": "Kote Sangi flyover",
+  "src": "Measured on the open 1 m pictures of 29 October and 16 December 2022 (Satellogic EarthView, CC BY 4.0): both edges, the middle strip, where the walls end, heights from the shadows (good to about 1 m). A guess: columns, thickness of the slab, the curve over the top.",
+  "kind": "fly",
+  "sides": [[[-1249.2, 990], [-1319.6, 1506]], [[-1303.6, 1506], [-1234.8, 990]]],
+  "shift": -1.2, "half": 14.2, "tar": 10, "middle": 2.3,
+  "slab": 1.2, "rail": 1.1, "clear": 5.0,
+  "top": {"h": 7.2, "over": 200, "foot": 40},
+  "open": [[-1269, 1190], [-1283, 1288]]
+},{
+  "en": "Footbridge",
+  "src": "Seen on the open 1 m pictures of October and December 2022 (Satellogic EarthView, CC BY 4.0): place, length, about 2.5 to 3 m wide, height from the shadow and the lean between two pictures (good to about 1 m). Ends and stairs from OpenStreetMap (ODbL). A guess: posts, railing, thickness of the span, how the stairs look.",
+  "kind": "foot",
+  "slab": 0.5,
+  "rail": 1.1,
+  "clear": 4.5,
+  "ends": [[107.7, -1176.5], [105.2, -1230.1]],
+  "width": 2.8,
+  "h": 7.0,
+  "stairs": [{"end": 0, "to": [[116.9, -1176.7]]}, {"end": 1, "to": [[113.8, -1230.3]]}]
+},{
+  "en": "Footbridge",
+  "src": "Seen on the open 1 m pictures of October and December 2022 (Satellogic EarthView, CC BY 4.0): place, length, about 2.5 to 3 m wide, height from the shadow and the lean between two pictures (good to about 1 m). Ends and stairs from OpenStreetMap (ODbL). A guess: posts, railing, thickness of the span, how the stairs look. On the map each stair turns back towards the bridge half way down; there the game's road is too wide for it, so both run straight on.",
+  "kind": "foot",
+  "slab": 0.5,
+  "rail": 1.1,
+  "clear": 4.5,
+  "ends": [[2415.0, -595.6], [2431.7, -626.5]],
+  "width": 2.4,
+  "h": 7.8,
+  "stairs": [{"end": 0, "to": [[2404.4, -601.8]]}, {"end": 1, "to": [[2441.3, -621.3]]}]
+},{
+  "en": "Footbridge",
+  "src": "Seen on the open 1 m pictures of October and December 2022 (Satellogic EarthView, CC BY 4.0): place, length, about 2.5 to 3 m wide, height from the shadow and the lean between two pictures (good to about 1 m). Ends and stairs from OpenStreetMap (ODbL). A guess: posts, railing, thickness of the span, how the stairs look. The map has no stairs here: they run along the pavements by guess.",
+  "kind": "foot",
+  "slab": 0.5,
+  "rail": 1.1,
+  "clear": 4.5,
+  "ends": [[-539.6, 984.6], [-562.9, 986.3]],
+  "width": 2.4,
+  "h": 6.6,
+  "stairs": [{"end": 0, "to": [[-538.9, 994.3]]}, {"end": 1, "to": [[-562.4, 996]]}]
+}],
+"ground": [{"about": "the map's heights are from a satellite that took the flyover for a hill, up to 3 m high", "p": [[-1185, 1112], [-1200, 1230], [-1215, 1372], [-1375, 1372], [-1350, 1230], [-1338, 1112]]}]}

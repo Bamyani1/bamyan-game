@@ -188,7 +188,8 @@ const strips = PATHS.flatMap(([v, w], j) => {
   }
   return o;
 });
-const bare = (...l: Q[][]) => l.map((p) => ({ s: 'bare' as const, p: world(p) }));
+const bare = (...l: Q[][]) => l.map((p) => ({ s: 'bare' as const, p: world(p) })),
+  under = (...l: Q[][]) => l.map((p) => ({ s: 'under' as const, p: world(p) }));
 /** A path along a line, one convex piece for each part. */
 const way = (w: number, ...l: Q[]) =>
   l.slice(1).map((b, i) => {
@@ -225,6 +226,7 @@ export const PAVED: Q[][] = [
   quad(274.9, 287.98, 10.4, 12.4),
   quad(292.9, 318.98, 10.4, 12.4),
   ...way(0.8, ...WINDING),
+  /* south of the tomb, off the picture of 2022 */ quad(329.6, 334.4, 12, 38.5),
   ...way(1.5, [262, 49.6], [269.9, 50.6]),
   ...way(1.3, [277.2, 53], [275.6, 70.4], [300, 74.2], [322, 77.6]),
   /* court of the palace, court of the inn, round the pool */ quad(273.5, 281.5, 96.4, 137.6),
@@ -241,7 +243,7 @@ export const MARBLE: Q[][] = [
   /* marble floors round the mosque and below the tomb */ quad(303.4, 318.6, -9.6, -8.3),
   quad(312.1, 317.4, -8.3, 9.4),
   quad(303.4, 312.1, 4, 9.4),
-  quad(325, 333, 11.4, 40),
+  quad(325, 339.5, 6.6, 12),
 ];
 const LAWN: Q[] = [...NORTH.slice(0, 7), [324.6, 82], [272.2, 74.6], [260, 90], [260, 157], [247.4, 154.1], [-37.5, 149.1], [-36, 19.4], [-33.5, -29.5], [-57.5, -30.4], [-57, -49.2]];
 export const YARDS: Yard[] = [
@@ -251,7 +253,7 @@ export const YARDS: Yard[] = [
     roads: 'gone',
     lawn: true,
     lay: [
-      ...bare(
+      ...under(
         ...TERRACES.map(([s]) => quad(s - 0.3, s + DECK, northAt(s), southAt(s))),
         quad(269.7, 270 + DECK, -52, 71),
         quad(287.7, 288 + DECK, -52, 76.8),
@@ -259,21 +261,23 @@ export const YARDS: Yard[] = [
         quad(323.7, 324 + DECK, -51, -20.4),
         ...[345, 358].map((s) => quad(s - 0.3, s + DECK, -57, 52)),
         quad(319, 330, 43, 49),
-        quad(289, 327, -52, -19),
         quad(-1.2, 249, -1.1, 1.1),
+      ),
+      ...bare(
+        quad(289, 327, -52, -19),
         /* earth between the trees in the picture of 2022 */ quad(28, 60.6, 27, 60),
         quad(-28, 4, -64, -24),
         quad(-28, 3, 90, 146),
         quad(-50, -34, -140, -60),
       ),
-      ...bare(...PAVED, ...MARBLE),
+      ...under(...PAVED, ...MARBLE),
     ],
     trees: GROWN.trees,
   },
   {
     /* the court of the palace */ p: world(REGIONS[7].p),
     lawn: true,
-    lay: bare(...PAVED.filter((p) => p[0][1] > 95 && p[0][0] > 270), [[271, 94.4], [274, 94.8], [268.6, 137.8], [265.6, 137.4]]),
+    lay: under(...PAVED.filter((p) => p[0][1] > 95 && p[0][0] > 270), [[271, 94.4], [274, 94.8], [268.6, 137.8], [265.6, 137.4]]),
     trees: [],
   },
   { p: world(REGIONS[8].p), roads: 'gone', lay: bare(quad(-69.8, -35.4, -22, 9.9)), trees: [] },
