@@ -32,7 +32,7 @@ def sets(src, *names):
             b, tune, q = closest.find(n.rsplit('_', 1)[1], im, Image.open(to))
             how[k] = [side, tune, q]
         else:
-            b = closest.pack(im, tune, q)
+            b = closest.even(im, tune, q) if n.endswith('_col') else closest.pack(im, tune, q)
         print(k, os.path.getsize(to) // 1000, '->', len(b) // 1000, 'kB')
         open(to, 'wb').write(b)
     if new:
@@ -50,7 +50,8 @@ def cover():
 
 
 def swap(f, new):
-    """Puts new pictures (AVIF) into a model: {number of the picture: bytes}."""
+    """Puts new pictures (AVIF or WebP) into a model: {number of the picture: bytes}."""
+    form = lambda raw: 'avif' if raw[4:12] == b'ftypavif' else 'webp'
     b = open(f, 'rb').read()
     n = struct.unpack('<I', b[12:16])[0]
     j, data = json.loads(b[20 : 20 + n]), b[28 + n :]
@@ -62,7 +63,7 @@ def swap(f, new):
         raw = data[at.get('byteOffset', 0) :][: at['byteLength']]
         if k in of:
             raw = new[of[k]]
-            j['images'][of[k]]['mimeType'] = 'image/avif'
+            j['images'][of[k]]['mimeType'] = 'image/' + form(raw)
         out += b'\0' * (-len(out) % 4)
         at.update(byteOffset=len(out), byteLength=len(raw))
         out += raw
@@ -70,10 +71,10 @@ def swap(f, new):
         i = source(t)
         if i in new:
             t.pop('source', None)
-            t['extensions'] = {'EXT_texture_avif': {'source': i}}
-    webp = any('EXT_texture_webp' in t.get('extensions', {}) for t in j['textures'])
+            t['extensions'] = {'EXT_texture_' + form(new[i]): {'source': i}}
+    forms = ('EXT_texture_webp', 'EXT_texture_avif')
     for k in ('extensionsUsed', 'extensionsRequired'):
-        j[k] = [e for e in j.get(k, []) if e != 'EXT_texture_avif' and (webp or e != 'EXT_texture_webp')] + ['EXT_texture_avif']
+        j[k] = [e for e in j.get(k, []) if e not in forms] + [e for e in forms if any(e in t.get('extensions', {}) for t in j['textures'])]
     out += b'\0' * (-len(out) % 4)
     j['buffers'][0]['byteLength'] = len(out)
     head = json.dumps(j, separators=(',', ':')).encode()
