@@ -46,7 +46,9 @@ export function lookOf(H: House): Look {
     base = tone(H),
     block = H.t === 'T06',
     flats = /^T0[367]$/.test(H.t!);
-  const kind: Kind = block
+  const kind: Kind = H.glass
+    ? 'glass'
+    : block
     ? 'gallery'
     : flats
       ? by<Kind>(q, [0.5, 'gallery'], [0.7, 'bays'], [0.86, 'old'], [1, 'plain'])
@@ -86,6 +88,7 @@ export function lookOf(H: House): Look {
     led: panel && r() < 0.6 ? pick(r, LEDS) : null,
   };
   if (H.pale) Object.assign(k, { wall: panel ? wall : L.PLASTER, side: L.PLASTER, tint: base, sideTint: base, second: k.trim });
+  if (H.glass) Object.assign(k, { glass: hex(H.glass), tint: PANEL[3], side: L.PLAIN, sideTint: PANEL[3], led: null });
   looks.set(H, k);
   return k;
 }
