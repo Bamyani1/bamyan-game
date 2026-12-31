@@ -153,7 +153,7 @@ async function visit(name, query, { dir = fresh(), play = 0, bps = 0 } = {}) {
     await p.addInitScript(REC);
     const cdp = PROFILE ? await c.newCDPSession(p) : null;
     if (cdp) {
-      /* the profiler stays with the page only inside one site */ await p.goto(url + 'nothing-here', { waitUntil: 'commit' }).catch(() => {});
+      /* the profiler stays with the page only inside one site, and a page that is not there is Chrome's own, not the site's */ await p.goto(url + '@vite/client', { waitUntil: 'commit' }).catch(() => {});
       for (const m of ['Performance.enable', 'Profiler.enable']) await cdp.send(m);
       await cdp.send('Profiler.setSamplingInterval', { interval: 500 });
       await cdp.send('Profiler.start');
