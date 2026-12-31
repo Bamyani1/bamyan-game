@@ -58,7 +58,7 @@ const OTHERS = new Map<P2[], Record<number, [Kind, P2]>>([
 const DRIVE: P2[] = [
   [-637, 404],
   [-607, 385],
-  [-598, 366],
+  [-600, 364],
   [-594, 347],
 ];
 export class Hold {
