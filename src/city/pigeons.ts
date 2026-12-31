@@ -29,6 +29,7 @@ const VERT = /* glsl */ `attribute vec3 stand; attribute float wing,tone; attrib
       if(v.y>.2){ vec2 q=v.yz-vec2(.22,-.05); float ca=cos(an),sa=sin(an); v.yz=vec2(q.x*ca-q.y*sa,q.x*sa+q.y*ca)+vec2(.22,-.05); }
       if(st>0.&&tone>1.2) v.z+=.05*sin(uT*17.+sr+(v.x>0.?0.:3.14)); }
     else { float gl=smoothstep(.75,-.1,sin(uT*.7+sr*2.)), w=sin(uT*48.+sr*7.), an=w*mix(.3,1.,gl)*.95+.18, bend=wing*wing; v.y+=abs(v.x)*sin(an)*(.75+.5*bend); v.x*=mix(1.,cos(an),wing); v.z+=wing*w*-.06; v.xy=mat2(.955,.295,-.295,.955)*v.xy; }
+    /* none flies into the eye */ if(!sit){ vec3 e=o-cameraPosition; float m=length(e); o+=e/max(m,.01)*max(0.,2.6-m); }
     float dist=distance(o,cameraPosition); v*=${SIZE.toFixed(2)}*(.92+.16*bh(s*9.))*(1.+.9*smoothstep(150.,600.,dist)); v.yz=mat2(cos(pitch),-sin(pitch),sin(pitch),cos(pitch))*v.yz; float cy=cos(yaw),sy=sin(yaw); return o+vec3(v.x*cy+v.z*sy,v.y,-v.x*sy+v.z*cy); }`;
 /** white: how many of them are white, 0 to 1; the others are grey, some brown. */
 export function pigeons(g: Game, flocks: Flock[], white: number) {
@@ -70,7 +71,7 @@ export function pigeons(g: Game, flocks: Flock[], white: number) {
           .replace('#include <common>', '#include <common>\nvarying float vTone,vHue;')
           .replace(
             '#include <map_fragment>',
-            `diffuseColor.rgb=vTone>1.2?vec3(.42,.12,.1):vHue<${white.toFixed(2)}?vec3(.72,.71,.68)*(.72+.3*min(vTone,1.)):(vHue>.95?vec3(.15,.11,.09):vec3(.16,.175,.205))*(.35+.95*min(vTone,1.));`,
+            `diffuseColor.rgb=vTone>1.2?vec3(.42,.12,.1):vHue<${white.toFixed(2)}?vec3(.52,.51,.48)*(.72+.3*min(vTone,1.)):(vHue>.95?vec3(.15,.11,.09):vec3(.16,.175,.205))*(.35+.95*min(vTone,1.));`,
           );
     };
     m.customProgramCacheKey = () => `pigeons ${dye} ${skip} ${white} ${flocks.length}`;
