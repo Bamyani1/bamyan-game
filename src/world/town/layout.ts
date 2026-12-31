@@ -90,6 +90,7 @@ export interface House {
   /** kind of house in a city of tiles */ t?: string;
   /** its rooms lie under domes, see yards/dome.ts */ dome?: boolean;
   /** shops in its ground floor, see street/arcade.ts */ shops?: import('./street/arcade').Arcade[];
+  /** boards on its upper floors and over its door */ boards?: import('./street/upstairs').Sign[];
 }
 export interface Unit {
   /** which open shop this is, counted from 0 */ no?: number;
@@ -123,6 +124,7 @@ export interface Unit {
   /** outside stairs up to the terrace: 1 they stand here, 2 they end here */ stair?: number;
   /** the house it is the ground floor of, and the metres from its wall to the road */ of?: House;
   walk?: number;
+  /** a business of today with an English board, see street/arcade.ts */ biz?: import('./street/arcade').Business;
 }
 export interface Wall {
   x0: number;

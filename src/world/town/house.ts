@@ -1,4 +1,5 @@
 /** Houses, courtyard walls and gates at three levels of detail. */
+import { boards } from './street/upstairs';
 import { L, TILE, clip, hex, mound, noise3, pick, rng, signBoard, type MB, type RGB, type Rnd } from './mb';
 import { BURNT, EARTH, FRAMES, METALS, PAINT } from './yards/palette';
 export { EARTH, FRAMES, METALS, PAINT } from './yards/palette';
@@ -21,7 +22,7 @@ export interface Op {
   /** bare air hole with a stick over it */ hole?: boolean;
   /** colour of a steel grille in front */ bars?: RGB;
 }
-interface Edge {
+export interface Edge {
   x: number;
   z: number;
   ax: number;
@@ -755,6 +756,7 @@ export function house(m: MB, H: House, T: Town, lod: number) {
   }
 }
 function shell(m: MB, H: House, T: Town, lod: number) {
+  if (H.boards) boards(m, H, plan(H, T).edges, lod);
   if (H.sign && !H.gate && lod < 2 && H.k !== 'construction') {
     nameBoard(m, H, plan(H, T));
     m.world();

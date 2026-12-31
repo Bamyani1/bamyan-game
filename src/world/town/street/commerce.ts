@@ -1,0 +1,262 @@
+/** The businesses of a city as they stand today: known ones on the walls where the map has them, and between them what the street sells. Boards are drawn by board.ts. */
+import { here } from '../../../city';
+import { SIZES, type Commerce } from '../../../city/types';
+import { inPoly, Town, type House, type Unit } from '../layout';
+import { floorsOf, isTall } from '../yards/hotel';
+import { pick, rng, type Rnd } from '../mb';
+import { ABOVE, KINDS } from './kinds';
+import type { Sign } from './upstairs';
+export interface Business {
+  /** key of KINDS */ kind: string;
+  /** what the board says, and the line below it: the place of the Dari name */ name: string;
+  line: string;
+  dari?: string;
+  /** on the map, not made up to fill the row */ real: boolean;
+  /** metres of its step before the wall */ step: number;
+  /** the entrance of a market, a mall or a big house */ gate?: 'market' | 'mall' | 'house';
+}
+type At = Commerce['at'][number];
+/** Business blocks, houses of the older centre with shops below, and rows of shops. */ const ROWS = /^T(08|10|11)$/;
+/** metres of a bay */ const BAY = 3.6,
+  /** how far off the road may be */ FAR = 26,
+  /** a spot of the list lies so far before its wall */ OFF = 0.3,
+  CELL = 32;
+let grid: Map<string, At[]> | null = null;
+const near = (C: Commerce, x: number, z: number, r: number) => {
+  if (!grid) {
+    grid = new Map();
+    for (const q of C.at) {
+      const k = `${Math.floor(q[0] / CELL)},${Math.floor(q[1] / CELL)}`,
+        l = grid.get(k);
+      l ? l.push(q) : grid.set(k, [q]);
+    }
+  }
+  const o: At[] = [];
+  for (let a = Math.floor((x - r) / CELL); a <= Math.floor((x + r) / CELL); a++)
+    for (let b = Math.floor((z - r) / CELL); b <= Math.floor((z + r) / CELL); b++) o.push(...(grid.get(`${a},${b}`) ?? []));
+  return o;
+};
+/** The mix of a spot: a street with one of its own, the smallest ring, or everywhere else. */
+export function mixAt(C: Commerce, x: number, z: number, road: string) {
+  const i = C.roads[road] ?? C.rings.find((q) => Math.hypot(q[0] - x, q[1] - z) < q[2])?.[3] ?? 0;
+  return C.mix[i];
+}
+const draw = (C: Commerce, m: number[], r: Rnd) => {
+  let s = 0;
+  for (let q = 1; q < m.length; q += 2) s += m[q];
+  s *= r();
+  for (let q = 0; q < m.length; q += 2) if ((s -= m[q + 1]) <= 0) return C.kinds[m[q]];
+  return C.kinds[m[0]];
+};
+const nobody = (kind: string, r: Rnd): Omit<Business, 'step'> => ({ kind, name: pick(r, KINDS[kind].say), line: '', real: false });
+/** The word under a name, unless the name says it already. */
+export function wordOf(kind: string, name: string) {
+  const w = KINDS[kind].say[0],
+    stem = (s: string) => s.toLowerCase().slice(0, 5);
+  return name.split(/[^a-z]+/i).some((n) => n.length > 3 && w.split(' ').some((q) => stem(n) === stem(q))) ? '' : w;
+}
+const known = (C: Commerce, [, , k, , name, dari]: At, r: Rnd): Omit<Business, 'step'> => {
+  const kind = C.kinds[k];
+  return name ? { kind, name, dari, line: wordOf(kind, name), real: true } : { ...nobody(kind, r), real: true };
+};
+/** Metres of free ground before a wall, up to the road; 0 if there is none or something stands between. */
+function room(T: Town, f: { x: number; z: number; ax: number; az: number }, l: number, id: number): [number, string] {
+  let road = '';
+  const way = (a: number) => {
+      for (let d = 0.6; d < FAR; d += 0.7) {
+        const [x, z] = Town.pt(f, l * a, d),
+          h = T.houseAt(x, z);
+        if (h >= 0 && (h !== id || d > 1)) return 0;
+        const e = T.edge(x, z);
+        if (e.d < 0.2) {
+          const r = T.m.j.roads[e.id];
+          road ||= r?.en ?? '';
+          return d;
+        }
+      }
+      return 0;
+    },
+    w = Math.min(way(0.2), way(0.5), way(0.8));
+  return [w, road];
+}
+export function commerce(T: Town, X: number, Z: number) {
+  const C = here!.commerce!;
+  T.out.stats.known = T.out.stats.fronts = 0;
+  T.houses.forEach((H, id) => {
+    if (H.k === 'ruined' || H.k === 'mosque' || H.k === 'construction') return;
+    T.who = H;
+    house(T, C, H, id, X, Z);
+  });
+  T.who = null;
+}
+function house(T: Town, C: Commerce, H: House, id: number, X: number, Z: number) {
+  const p = H.p,
+    n = p.length / 2,
+    row = !!H.t && ROWS.test(H.t);
+  let R = 0;
+  for (let q = 0; q < p.length; q += 2) R = Math.max(R, Math.hypot(p[q] - H.cx, p[q + 1] - H.cz));
+  const list = near(C, H.cx + X, H.cz + Z, R + 1);
+  if (!row && !list.length) return;
+  const r = rng((H.s * 3.71 + 0.13) % 1),
+    floors = isTall(H) ? floorsOf(H) : H.h > 5 ? 2 : 1,
+    fh = H.h / floors;
+  let most = 0;
+  for (let e = 0; e < n; e++) {
+    const k = (e + 1) % n,
+      dx = p[k * 2] - p[e * 2],
+      dz = p[k * 2 + 1] - p[e * 2 + 1],
+      l = Math.hypot(dx, dz);
+    if (l < 2.6) continue;
+    const f = { x: p[e * 2], z: p[e * 2 + 1], ax: dx / l, az: dz / l, w: l },
+      here2 = list
+        .map((q): [number, At] | null => {
+          const a = q[0] - X - f.x,
+            b = q[1] - Z - f.z,
+            x = a * f.ax + b * f.az;
+          return Math.abs(b * f.ax - a * f.az - OFF) < 0.25 && x > 0 && x < l ? [x, q] : null;
+        })
+        .filter((q) => !!q)
+        .sort((a, b) => a[0] - b[0]);
+    if (!here2.length && (!row || l < 3)) continue;
+    const [walk, road] = room(T, f, l, id),
+      at = (a: number) => Town.pt(f, a, 0),
+      put = (s: Omit<Sign, 'e'>) => void (H.boards ??= []).push({ e, ...s });
+    T.out.stats.known += here2.length;
+    // what goes above the shops or beside a door
+    const high = here2.filter(([, q]) => SIZES[q[3]] === 'up'),
+      low = here2.filter(([, q]) => SIZES[q[3]] !== 'up'),
+      c = Math.floor((l - 0.4) / (l < 7.6 ? 3 : BAY)),
+      shops = walk >= 1.2 && c > 0 && H.k !== 'mud' && (row || low.some(([, q]) => SIZES[q[3]] !== 'house'));
+    for (const [x, q] of high) put({ x, f: floors > 1 ? 1 + Math.floor(r() * Math.min(3, floors - 1)) : 1, w: 2.8, b: known(C, q, r) });
+    if (!shops) {
+      for (const [x, q] of low) put({ x, f: SIZES[q[3]] === 'house' && floors > 2 ? floors - 1 : 0, w: SIZES[q[3]] === 'house' ? 5 : 3, b: known(C, q, r) });
+      if (low.length) H.blind &= ~(1 << e);
+      continue;
+    }
+    const w = (l - 0.4) / c,
+      step = Math.min(1.15, walk - 0.35),
+      top = H.y + H.h,
+      ground = (x0: number, x1: number) => {
+        let g = -1e9;
+        for (let a = 0; a <= 3; a++) for (const d of [0.1, step]) g = Math.max(g, T.height(...Town.pt(f, x0 + ((x1 - x0) * a) / 3, d)));
+        return g + 0.18;
+      },
+      G = Array.from({ length: c }, (_, i) => ground(0.2 + i * w, 0.2 + (i + 1) * w)),
+      hi = Math.max(...G),
+      flat = hi - Math.min(...G) < 0.45,
+      tall = (i: number) => Math.min(3.3, (floors < 2 ? top : H.y + fh + 0.25) - (flat ? hi : G[i])),
+      fits = (i: number) => tall(i) >= 2.65 && H.y - (flat ? hi : G[i]) < 1.5;
+    // the known ones take the bays nearest to their spot, the wide ones first
+    const own: (number | null)[] = Array(c).fill(null),
+      big = (q: At) => (SIZES[q[3]] === 'shop' ? 1 : SIZES[q[3]] === 'wide' ? (c > 4 ? 3 : 2) : 2);
+    low
+      .map(([x, q], i) => ({ x, q, i, n: Math.min(c, big(q)) }))
+      .sort((a, b) => b.n - a.n || a.x - b.x)
+      .forEach(({ x, q, i, n }) => {
+        for (; n > 0; n--) {
+          let best = -1,
+            d = 1e9;
+          for (let s = 0; s + n <= c; s++) {
+            const m = Math.abs(0.2 + (s + n / 2) * w - x);
+            if (m < d && Array.from({ length: n }, (_, j) => s + j).every((j) => own[j] === null && fits(j))) {
+              d = m;
+              best = s;
+            }
+          }
+          if (best < 0) continue;
+          for (let j = 0; j < n; j++) own[best + j] = i;
+          return;
+        }
+        put({ x, f: Math.min(1, floors - 1), w: 2.8, b: known(C, q, r) });
+      });
+    const free = own.map((_, i) => i).filter((i) => own[i] === null && i > 0 && i < c - 1),
+      door = floors > 1 && !H.shops && free.length ? free[Math.floor(r() * free.length)] : -1,
+      bays: Unit[] = [],
+      mix = mixAt(C, at(l / 2)[0] + X, at(l / 2)[1] + Z, road);
+    let prev: Unit | null = null;
+    for (let i = 0, N = 1; i < c; i += N) {
+      const who = own[i];
+      N = 1;
+      if (who !== null) while (i + N < c && own[i + N] === who) N++;
+      const seed = [r(), r(), r(), r(), r()],
+        fy = flat ? hi : Math.max(...G.slice(i, i + N)),
+        h1 = tall(i) - (flat ? 0 : fy - G[i]),
+        W = w * N;
+      let d = 0.6;
+      while (d < 4.6 && [0.1, 0.5, 0.9].every((a) => inPoly(...Town.pt(f, 0.2 + i * w + a * W, -d - 0.4), p))) d += 0.4;
+      if ((who === null && (!row || i === door)) || !fits(i) || d < 1.4) {
+        if (who !== null) put({ x: 0.2 + i * w + W / 2, f: 0, w: Math.min(W - 0.3, 4), b: known(C, low[who][1], r) });
+        if (prev) prev.last = true;
+        prev = null;
+        continue;
+      }
+      const size = who === null ? 'shop' : SIZES[low[who][1][3]],
+        biz: Business = {
+          ...(who === null ? nobody(draw(C, mix, r), r) : known(C, low[who][1], r)),
+          step,
+          gate: size === 'market' || size === 'mall' || size === 'house' ? size : undefined,
+        },
+        K = KINDS[biz.kind],
+        [x, z] = at(0.2 + i * w),
+        u: Unit = {
+          x,
+          z,
+          ax: f.ax,
+          az: f.az,
+          w: W,
+          d,
+          fy,
+          gy: fy - 0.18,
+          lo: H.lo,
+          h1,
+          top: fy + h1,
+          two: false,
+          trade: K.t,
+          style: 1,
+          tint: seed[0],
+          accent: seed[1],
+          sign: 0,
+          open: !!biz.gate || seed[2] > (biz.real ? 0.04 : 0.09),
+          lite: true,
+          awn: K.f === 'g' ? 5 : [0, 1, 4, 4, 5][Math.floor(seed[3] * 5)],
+          s: seed[4],
+          first: !prev || Math.abs(prev.fy - fy) > 0.12,
+          last: i + N >= c,
+          near: true,
+          upSign: -1,
+          of: H,
+          walk,
+          biz,
+        };
+      if (prev && u.first) prev.last = true;
+      prev = u;
+      bays.push(u);
+      T.shops.push(u);
+      T.cellAt(...Town.pt(f, 0.2 + i * w + W / 2, -0.5)).units.push(u);
+      T.fbox(u, 0, u.lo, 0, W, fy, step);
+      T.out.stats.fronts++;
+      if (biz.gate) put({ x: 0.2 + i * w + W / 2, f: floors > 1 ? Math.min(floors - 1, 2) : 0, w: Math.min(l - 0.6, 4 + 2 * r() + (size === 'mall' ? 3 : 0)), b: biz, big: true });
+    }
+    if (row) above(H, floors, l, w, c, r, put);
+    if (!bays.length) continue;
+    (H.shops ??= []).push({ e, bays, door: door < 0 ? -1 : 0.2 + (door + 0.5) * w });
+    H.blind &= ~(1 << e);
+    T.keep(f, 0.5, Math.min(walk, 9));
+    if (l > most && (door >= 0 || !most)) {
+      most = l;
+      H.fe = e;
+      H.fx = -f.az;
+      H.fz = f.ax;
+    }
+  }
+}
+/** Doctors, lawyers and courses in the rooms over the shops: a board under the window, more of them the busier the house is. */
+function above(H: House, floors: number, l: number, w: number, c: number, r: Rnd, put: (s: Omit<Sign, 'e'>) => void) {
+  const busy = floors < 2 ? 0 : (0.1 + 0.5 * r() ** 2) * (H.t === 'T11' ? 0.6 : 1);
+  for (let f = 1; f < Math.min(floors, 5); f++)
+    for (let i = 0; i < c; i++) {
+      const x = 0.2 + (i + 0.5) * w;
+      if (r() > busy * (f === 1 ? 1.2 : 0.8) || x < 1.4 || x > l - 1.4 || H.boards?.some((b) => b.f === f && Math.abs(b.x - x) < b.w / 2 + 1.5)) continue;
+      put({ x, f, w: 1.7 + r() * 1.1, b: nobody(pick(r, ABOVE), r) });
+    }
+}

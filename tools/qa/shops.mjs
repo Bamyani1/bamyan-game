@@ -1,0 +1,24 @@
+// Are the real businesses of a city in the game? Lays out every tile in Node and compares the boards with tools/geo/cities/<city>_business.csv.
+//   node tools/qa/shops.mjs [kabul] [--show=50]     half a minute on 4 cores; --show lists so many at random with their record. Ends with 1 when one is missing or a name was made up.
+import fs from 'fs'; import path from 'path'; import os from 'os'; import { fork } from 'child_process'; import { open, ROOT } from '../geo/city/lay.mjs';
+const id = process.argv.slice(2).find((a) => !a.startsWith('-')) ?? 'kabul', show = +(process.argv.find((a) => a.startsWith('--show='))?.slice(7) ?? 0), JOBS = Math.min(4, os.availableParallelism());
+if (process.env.PART) {
+  const g = await open(id), { KINDS } = await g.load('world/town/street/kinds.ts'), out = [], per = {}, mixed = {}, seen = new Set(); let say = 0; const words = new Set(Object.values(KINDS).flatMap((k) => k.say));
+  for (const [i, k] of g.tiles.filter((_, q) => q % JOBS === process.env.PART - 1)) {
+    const { own, X, Z, ms, out: lay } = await g.tile(i, k); let fronts = 0, boards = 0;
+    for (const H of own) { const at = (b, x, z, where) => { if (seen.has(b)) return; seen.add(b); if (b.real) out.push({ name: b.name, kind: b.kind, x: x + X, z: z + Z, where, t: H.t, h: H.h }); else { say++; if (!words.has(b.name)) out.push({ name: b.name, kind: b.kind, bad: true, x: x + X, z: z + Z }); } };
+      for (const s of H.shops ?? []) for (const u of s.bays) { fronts++; if (!u.biz) continue; if (!u.biz.real) mixed[u.biz.kind] = (mixed[u.biz.kind] ?? 0) + 1; at(u.biz, u.x + (u.ax * u.w) / 2, u.z + (u.az * u.w) / 2, u.biz.gate ?? 'front'); }
+      for (const b of H.boards ?? []) { boards++; const q = ((b.e + 1) * 2) % H.p.length, x0 = H.p[b.e * 2], z0 = H.p[b.e * 2 + 1], l = Math.hypot(H.p[q] - x0, H.p[q + 1] - z0); at(b.b, x0 + ((H.p[q] - x0) * b.x) / l, z0 + ((H.p[q + 1] - z0) * b.x) / l, 'floor ' + b.f); } }
+    per[`${i},${k}`] = [fronts, boards, lay.shops?.length ?? 0, Math.round(ms)];
+  }
+  process.send({ out, per, say, mixed }, () => process.exit(0));
+} else {
+  const parts = await Promise.all(Array.from({ length: JOBS }, (_, n) => new Promise((ok, no) => { let got; const c = fork(import.meta.filename, process.argv.slice(2), { env: { ...process.env, PART: String(n + 1) } }); c.on('message', (m) => (got = m)); c.on('exit', (e) => (got ? ok(got) : no(new Error('part ended with ' + e)))); })));
+  const got = parts.flatMap((p) => p.out), per = Object.assign({}, ...parts.map((p) => p.per)), rows = fs.readFileSync(path.join(ROOT, `tools/geo/cities/${id}_business.csv`), 'utf8').split('\n').filter((l) => l.trim()).map((l) => [...l.matchAll(/("(?:[^"]|"")*"|[^,]*)(?:,|$)/g)].map((m) => m[1].replace(/^"|"$/g, '').replace(/""/g, '"'))), H = rows.shift(), list = rows.map((r) => Object.fromEntries(H.map((h, i) => [h, r[i] ?? ''])));
+  const real = got.filter((q) => !q.bad), left = [...real], missing = [], pairs = []; for (const r of list) { let b = -1, d = 1e9; left.forEach((q, i) => { if (q.kind !== r.kind || (r.board && q.name !== r.board)) return; const e = Math.hypot(q.x - r.x, q.z - r.z); if (e < d) { d = e; b = i; } }); if (b < 0) missing.push(r); else pairs.push({ r, q: left.splice(b, 1)[0], d }); }
+  const sum = (i) => Object.values(per).reduce((s, v) => s + v[i], 0), top = Object.entries(per).sort((a, b) => b[1][0] - a[1][0]).slice(0, 3); pairs.sort((a, b) => a.d - b.d); const off = (q) => pairs[Math.floor((pairs.length - 1) * q)]?.d.toFixed(0);
+  console.log(`${pairs.length} of ${list.length} businesses stand, ${pairs.filter((p) => p.q.where === 'front' || !/floor/.test(p.q.where)).length} with a front, the others with a board; from their spot on the map: half under ${off(0.5)} m, 9 in 10 under ${off(0.9)} m\n${sum(0)} fronts, ${sum(1)} boards above; fullest tiles [fronts, boards, open, ms]: ${top.map(([k, v]) => `${k} ${JSON.stringify(v)}`).join('  ')}`);
+  const mix = {}; for (const p of parts) for (const [k, v] of Object.entries(p.mixed)) mix[k] = (mix[k] ?? 0) + v; console.log('made up to fill the rows:', Object.entries(mix).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', '));
+  for (let i = 0; i < show; i++) { const { r, q, d } = pairs[Math.floor(((i * 0.618034 + 0.31) % 1) * pairs.length)]; console.log(`  ${r.board || '(' + q.name + ')'} | ${r.kind}, ${r.size} | ${q.where} of a ${q.t} house, ${d.toFixed(0)} m off | ${r.street}`); }
+  const names = new Set(list.map((r) => r.board)), fake = [...got.filter((q) => q.bad), ...real.filter((q) => !names.has(q.name) && list.some((r) => r.board && r.kind === q.kind) && left.includes(q))]; if (missing.length) console.log(`MISSING ${missing.length}:`, missing.slice(0, 40).map((r) => `${r.board || r.kind} ${r.size}`).join(' | ')); if (fake.length) console.log('NOT IN THE LIST:', fake.slice(0, 20).map((q) => q.name).join(' | ')); process.exit(missing.length || fake.length ? 1 : 0);
+}
