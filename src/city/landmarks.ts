@@ -5,7 +5,9 @@ import { here, type CityId } from './index';
 type Sight = () => Promise<{ create(g: Game): System }>;
 /** One line each: name in messages, folder. */
 const SIGHTS: Partial<Record<CityId, Record<string, Sight>>> = {
-  kabul: {},
+  kabul: {
+    shamshira: () => import('./kabul/landmarks/shamshira/index'),
+  },
 };
 export function create(g: Game): System {
   const l: System[] = [];
