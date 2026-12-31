@@ -2269,7 +2269,7 @@ export class Person implements FighterNpc {
     else if (this.camD < 35 || this.n % 4 === 0) {
       this.sx = this.sz = 0;
       for (const q of this.c.people) {
-        if (q === this || q.down || q.seated) continue;
+        if (q === this || q.down || q.seated || Math.abs(q.position.y - p.y) > 2.5) continue;
         const ax = p.x - q.position.x,
           az = p.z - q.position.z,
           r2 = ax * ax + az * az;
