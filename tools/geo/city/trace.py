@@ -3,6 +3,7 @@
 # SAM 2.1 (Meta, Apache 2.0; pip install sam2) draws the roof round points between the known houses. What is lit, straight and has its shadow on the north side is a roof; a yard has it inside, on the south side.
 # Where a lit patch between houses shows no inner walls it is cut into houses of about 10 m: their walls are a guess, that they are roofs is not. Dark or browner ground stays open.
 import argparse, json, pickle, subprocess
+from multiprocessing import get_context
 from pathlib import Path
 import cv2, numpy as np, shapely
 from shapely import STRtree, affinity
@@ -11,7 +12,7 @@ from frame import Frame, load      # first: it knows where the shared tools are
 import houses, kinds
 
 W, STEP, S = 200, 180, 5                                                    # a square of the picture, how far to the next, pixels a metre for SAM
-OPEN = {"kabul": [(4536, 930, 4581, 1078), (4566, 1108, 4592, 1138)]}       # crowds and stalls at the roundabout of Jada-e Maiwand that look like roofs
+OPEN = {"kabul": [(4536, 930, 4581, 1078), (4566, 1108, 4592, 1138), (4842, 890, 4862, 916)]}       # crowds and stalls at the roundabout of Jada-e Maiwand and a car park that look like roofs
 
 def one(q: object) -> Polygon | None: return max((p for p in shapely.get_parts(q) if p.geom_type == "Polygon" and not p.is_empty), key=lambda p: p.area, default=None)
 def paint(M: np.ndarray, q: object, x: float, z: float, s: float, v: int) -> None:
@@ -41,9 +42,9 @@ class Town:
         self.g, self.P, self.where, self.hand = g, P, where, hand; shapely.prepare([where, hand]); self.R = np.array([LineString(np.array(r["p"]).reshape(-1, 3)[:, [0, 2]]).buffer((r.get("w") or 3) / 2 + .3) for r in roads], object); self.T, self.RT = STRtree(P), STRtree(self.R)
         self.main = shapely.union_all([LineString(np.array(r["p"]).reshape(-1, 3)[:, [0, 2]]).buffer(r["w"] / 2 + (9 if r["w"] >= 9 else 4)) for r in roads if (r.get("w") or 3) >= 5]); self.open = shapely.union_all([box(*b) for b in open_])      # cars and stalls stand along main roads
     def houses(self, q: object) -> list: return list(self.P[self.T.query(q, predicate="intersects")])
-    def dense(self, p: Polygon) -> bool:
-        """among houses: a fifth of the ground within 20 m is under known roofs; not a park or a car park"""
-        q = p.buffer(20); return self.where.contains(p.centroid) and not self.hand.intersects(p) and shapely.area(shapely.intersection(self.P[self.T.query(q)], q)).sum() > .2 * q.difference(p).area
+    def dense(self, p: Polygon, more: list = []) -> bool:
+        """among houses: an eighth of the ground within 20 m is under known roofs or those in `more`; not a park or a car park"""
+        q = p.buffer(20); return self.where.contains(p.centroid) and not self.hand.intersects(p) and shapely.area(shapely.intersection([*self.P[self.T.query(q)], *more], q)).sum() > .125 * q.difference(p).area
     def roads(self, q: object) -> list: return list(self.R[self.RT.query(q, predicate="intersects")])
 
 def blots(t: Town, f: Path, sam: object, x: float, z: float) -> list[tuple[Polygon, float]]:
@@ -67,17 +68,26 @@ def straight(p: Polygon) -> Polygon:
     r = p.minimum_rotated_rectangle; k = (p.area / r.area) ** .5; return affinity.scale(r, k, k) if k * k > .8 else p.simplify(1.2)
 def rest_of(p: Polygon, Q: list, gap: float) -> Polygon | None: return one((p.difference(shapely.union_all(Q).buffer(gap)) if Q else p).buffer(-.8).buffer(.8, join_style="mitre"))
 
+def likely(t: Town, f: Path, x: float, z: float, B: list) -> list[tuple[float, Polygon]]:
+    """the shapes of one square that look like roofs, with a mark"""
+    I = Pic(t.g, f, x - 10, z - 10, W + 76, 2); C = []
+    for p, s in B:
+        p = one(p.buffer(-.7).buffer(.7)); p = p and rest_of(p, t.houses(p) + t.roads(p), .3)
+        if not p or not 13 < p.area < 900 or p.area < 110 and p.intersection(t.main).area > .35 * p.area or not t.dense(p): continue
+        v = I.look(p); side = 1 - v["edge"]
+        if v["rect"] < .62 or v["lum"] < 88 or v["green"] > 1.5 or v["north"] < .12 and side < .12 or p.area > 260 and v["north"] < .45 or p.area > 180 and v["rect"] < .76 or p.area > 60 and v["sd"] > 45: continue
+        C.append((s + .8 * v["rect"] + .5 * v["north"] + .4 * side - .15 * v["south"] - v["sd"] / 120 + .25 * min(p.area, 120) / 120, straight(p)))
+    return C
+
+def spread(job: object, todo: list) -> list:
+    """one job a square, on all processors"""
+    with get_context("fork").Pool(initializer=JOB.append, initargs=(job,)) as pool: return sum(pool.map(run, todo, 1), [])
+JOB: list = []
+def run(a: tuple) -> list: return JOB[-1](*a)
+
 def roofs(t: Town, f: Path, seen: dict) -> list[Polygon]:
     """the best of the overlapping shapes"""
-    C, done = [], []
-    for (x, z), B in seen.items():
-        I = Pic(t.g, f, x - 10, z - 10, W + 76, 2)
-        for p, s in B:
-            p = one(p.buffer(-.7).buffer(.7)); p = p and rest_of(p, t.houses(p) + t.roads(p), .3)
-            if not p or not 13 < p.area < 900 or p.area < 110 and p.intersection(t.main).area > .35 * p.area: continue
-            v = I.look(p); side = 1 - v["edge"]
-            if v["rect"] < .62 or v["lum"] < 88 or v["green"] > 1.5 or v["north"] < .12 and side < .12 or p.area > 260 and v["north"] < .45 or p.area > 180 and v["rect"] < .76 or not t.dense(p): continue
-            C.append((s + .8 * v["rect"] + .5 * v["north"] + .4 * side - .15 * v["south"] - v["sd"] / 120 + .25 * min(p.area, 120) / 120, straight(p)))
+    C, done = spread(lambda x, z, B: likely(t, f, x, z, B), [(*q, B) for q, B in seen.items()]), []
     for _, p in sorted(C, key=lambda c: -c[0]):
         near = [q for q in done if q.intersects(p)]
         if near and p.intersection(shapely.union_all(near)).area > .35 * p.area: continue
@@ -117,17 +127,17 @@ def gaps(t: Town, f: Path, done: list[Polygon], x: float, z: float, w: int) -> l
     return out
 
 def trace(t: Town, f: Path, seen: dict) -> list[Polygon]:
-    done = roofs(t, f, seen); print("roofs", len(done)); C = [c for x, z in seen for c in gaps(t, f, done, x - 6, z - 6, W + 12)]
+    done = roofs(t, f, seen); print("roofs", len(done)); C = spread(lambda x, z: gaps(t, f, done, x - 6, z - 6, W + 12), list(seen))
     for _, p in sorted(C, key=lambda c: -c[0]):
         p = straight(p); p = rest_of(p, t.houses(p) + t.roads(p) + [q for q in done if q.intersects(p)], .15)
-        if p and p.area > 15 and not thin(p) and p.intersection(t.open).area < .3 * p.area and t.dense(p): done.append(p)
+        if p and p.area > 15 and not thin(p) and p.intersection(t.open).area < .3 * p.area and t.dense(p, [q for q in done if q.distance(p) < 20]): done.append(p)
     done = [p for p in done if p.area > 18]; print("with the gaps", len(done)); return done
 
 if __name__ == "__main__":
     a = argparse.ArgumentParser(); [a.add_argument(k) for k in ("name", "work", "picture", "sam")]; a.add_argument("--box", type=lambda s: tuple(map(float, s.split(",")))); a.add_argument("--zones", default="OLD,BAZAAR"); a.add_argument("--data", type=Path, default=Path("public/data")); a = a.parse_args()
     city, g = load(a.name, False); P, _ = houses.outlines(g, Path(a.work) / "raw", a.name); f = kinds.HERE / f"{a.name}_zones.json"; near = [shapely.make_valid(g.shapes([z["wkt"]])[0]) for z in json.loads(f.read_text()) if z["id"] in a.zones.split(",")] + ([box(*a.box)] if a.box else [])
     hand = shapely.union_all([shapely.make_valid(Polygon(np.array(o["p"]).reshape(-1, 2))).buffer(3) for o in json.loads(subprocess.run(["node", str(Path(__file__).parent / "byhand.mjs"), a.name], capture_output=True, check=True).stdout)])      # hand-built places with their courts and gardens
-    t = Town(g, P, json.loads((a.data / a.name / "valley.json").read_text())["roads"], OPEN.get(a.name, []), shapely.union_all(near), hand); c = np.array([p.centroid.coords[0] for p in P]); c = c[shapely.contains_xy(shapely.union_all(near), c)]; k, n = np.unique((c // STEP).astype(int), axis=0, return_counts=True); todo = json.loads(__import__("os").environ["ONLY"]) if "ONLY" in __import__("os").environ else [(i * STEP - 10, j * STEP - 10) for (i, j), m in zip(k.tolist(), n) if m > 5]
+    t = Town(g, P, json.loads((a.data / a.name / "valley.json").read_text())["roads"], OPEN.get(a.name, []), shapely.union_all(near), hand); c = np.array([p.centroid.coords[0] for p in P]); c = c[shapely.contains_xy(shapely.union_all(near), c)]; k, n = np.unique((c // STEP).astype(int), axis=0, return_counts=True); todo = [(i * STEP - 10, j * STEP - 10) for (i, j), m in zip(k.tolist(), n) if m > 5]
     keep = Path(a.work) / "blots.pkl"; seen = pickle.loads(keep.read_bytes()) if keep.exists() else {}      # SAM needs about a minute a square on a processor: what is done stays
     if [q for q in todo if tuple(q) not in seen]:
         import torch; torch.jit.script = lambda q, *_, **__: q                                          # gone from newer versions, SAM still asks for it
