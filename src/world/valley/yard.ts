@@ -14,10 +14,14 @@ export interface Rise {
 }
 export interface Yard {
   /** outline as x, z pairs in the city's metres */ p: number[];
-  /** the map's own roads in it: not drawn (the yard has its own paving), or paved with slabs */ roads?: 'gone' | 'paved';
+  /** the map's own roads in it: not drawn (the yard has its own paving), tarred, or paved with slabs */ roads?: 'gone' | 'tar' | 'paved';
   lawn?: boolean;
   rise?: Rise;
-  /** outlines that bulge outwards everywhere; bare: earth, or something built that lies on it; under: something built hides the ground, which stays as it is round it */ lay?: { s: 'tar' | 'slab' | 'bare' | 'under'; p: number[] }[];
+  /** outlines that bulge outwards everywhere; bare: earth, or something built that lies on it; under: something built hides the ground, which stays as it is round it */ lay?: {
+    s: 'tar' | 'slab' | 'bare' | 'under';
+    p: number[];
+  }[];
+  /** lines of kerbstones, x and z, on the ground */ kerbs?: number[][];
   /** outlines of hedges and beds: people walk round them */ shut?: number[][];
   /** x, y, z, kind, scale as World.trees; the map's trees inside go */ trees?: number[];
 }
@@ -81,11 +85,13 @@ export const gone = (L: Yard[] | undefined, x: number, z: number) => !!L?.some((
 /** The list of the city: roads that lie for the most part in a yard that paves them. */
 export function tarred(v: ValleyJson) {
   for (const y of v.yards ?? []) {
-    if (y.roads !== 'paved') continue;
+    if (y.roads !== 'paved' && y.roads !== 'tar') continue;
     for (const r of v.roads) {
       let n = 0;
       for (let q = 0; q < r.p.length; q += 3) if (inside(y.p, r.p[q], r.p[q + 2])) n++;
-      if (n * 5 > r.p.length) ((r.paved = true), (r.s = 'concrete'));
+      if (n * 5 <= r.p.length) continue;
+      r.paved = true;
+      if (y.roads === 'paved') r.s = 'concrete';
     }
   }
 }
@@ -178,12 +184,46 @@ function cut(p: number[], i: 0 | 1, v: number, s: 1 | -1) {
   }
   return o;
 }
+/** A line of kerbstones over the ground; the tile lays the pieces that begin in it. */
+function kerb(s: Strip, d: TileData, p: number[]) {
+  const X = middleOf(d.i),
+    Z = middleOf(d.k);
+  let L = 0;
+  for (let q = 0; q + 3 < p.length; q += 2) {
+    const l = Math.hypot(p[q + 2] - p[q], p[q + 3] - p[q + 1]),
+      n = Math.ceil(l / 1.5),
+      ux = (p[q + 2] - p[q]) / l,
+      uz = (p[q + 3] - p[q + 1]) / l;
+    for (let e = 0; e < n; e++, L += l / n) {
+      const at = (t: number, o: number, up: number) => {
+          const x = p[q] + ux * t - uz * o - X,
+            z = p[q + 1] + uz * t + ux * o - Z;
+          s.p.push(x, sample(d.h, x + HALF, z + HALF) + up, z);
+          s.uv.push(450 + o + up, L + t - (e * l) / n);
+          s.a.push(1, 4.4);
+        },
+        a = (e * l) / n,
+        f = s.p.length / 3;
+      if (Math.abs(p[q] + ux * a - X) > 512 || Math.abs(p[q + 1] + uz * a - Z) > 512) continue;
+      for (const t of [a, a + l / n])
+        for (const [o, up] of [
+          [-0.15, -0.1],
+          [-0.15, 0.14],
+          [0.15, 0.14],
+          [0.15, -0.1],
+        ])
+          at(t, o, up);
+      for (let c = 0; c < 3; c++) s.ix.push(f + c, f + c + 1, f + c + 4, f + c + 1, f + c + 5, f + c + 4);
+    }
+  }
+}
 /** The paving of a tile, cut along the squares of its ground so that it lies on it; for the road shader of tar and slabs. hide: a square metre under it, from the corner of the grid; sink: a sample of the ground well under it. */
 export function pavingOf(d: TileData, L: Yard[] | undefined, hide: (x: number, z: number) => void, sink: (q: number) => void) {
   const s = new Strip(),
     x0 = middleOf(d.i) - HALF,
     z0 = middleOf(d.k) - HALF;
-  for (const y of L ?? [])
+  for (const y of L ?? []) {
+    for (const p of y.kerbs ?? []) kerb(s, d, p);
     for (const { s: kind, p } of y.lay ?? []) {
       if (kind === 'bare' || kind === 'under') continue;
       const B = box(p),
@@ -222,5 +262,6 @@ export function pavingOf(d: TileData, L: Yard[] | undefined, hide: (x: number, z
           if (depth(p, x, z) > 1.5) sink(q);
         });
     }
+  }
   return s;
 }
