@@ -1,177 +1,191 @@
 {
- "warn_cover": {
-  "title": "Soldier Covering Fire",
-  "author": "TyrantTim",
-  "link": "https://freesound.org/s/814223/",
+ "warn_ai": {
+  "title": "Male yells \"Ai!\"",
+  "author": "jorickhoofd",
+  "link": "https://freesound.org/s/179328/",
+  "licence": "CC BY 4.0",
+  "url": "https://cdn.freesound.org/previews/179/179328_2888453-hq.mp3"
+ },
+ "warn_ha": {
+  "title": "\"HA!\" - NO reverb.wav",
+  "author": "WelvynZPorterSamples",
+  "link": "https://freesound.org/s/623441/",
   "licence": "CC0 1.0",
-  "url": "https://cdn.freesound.org/previews/814/814223_16297603-hq.mp3"
+  "url": "https://cdn.freesound.org/previews/623/623441_13749321-hq.mp3"
  },
- "warn_hit": {
-  "title": "Soldier Yelling Hit em",
-  "author": "TyrantTim",
-  "link": "https://freesound.org/s/814225/",
+ "warn_whistle_long": {
+  "title": "Whistle, Finger, Long, A.wav",
+  "author": "InspectorJ",
+  "link": "https://freesound.org/s/423287/",
+  "licence": "CC BY 4.0",
+  "url": "https://cdn.freesound.org/previews/423/423287_5121236-hq.mp3"
+ },
+ "warn_whistle_mid": {
+  "title": "Whistle, Finger, Medium, A.wav",
+  "author": "InspectorJ",
+  "link": "https://freesound.org/s/423286/",
+  "licence": "CC BY 4.0",
+  "url": "https://cdn.freesound.org/previews/423/423286_5121236-hq.mp3"
+ },
+ "warn_whistle_short": {
+  "title": "Short Loud Whistle.wav",
+  "author": "kirmm",
+  "link": "https://freesound.org/s/617012/",
   "licence": "CC0 1.0",
-  "url": "https://cdn.freesound.org/previews/814/814225_16297603-hq.mp3"
+  "url": "https://cdn.freesound.org/previews/617/617012_4478330-hq.mp3"
  },
- "warn_hole": {
-  "title": "Fire in the Hole! 3x",
-  "author": "qubodup",
-  "link": "https://freesound.org/s/855894/",
-  "licence": "CC0 1.0",
-  "url": "https://cdn.freesound.org/previews/855/855894_71257-hq.mp3"
+ "warn_hup": {
+  "title": "Male yells \"Hüh, Ha!\"",
+  "author": "jorickhoofd",
+  "link": "https://freesound.org/s/179329/",
+  "licence": "CC BY 4.0",
+  "url": "https://cdn.freesound.org/previews/179/179329_2888453-hq.mp3"
  },
- "warn_take_a": {
-  "title": "Soldier Yelling Take cover",
-  "author": "TyrantTim",
-  "link": "https://freesound.org/s/814226/",
-  "licence": "CC0 1.0",
-  "url": "https://cdn.freesound.org/previews/814/814226_16297603-hq.mp3"
+ "warn_bark": {
+  "title": "Male Yell Ha",
+  "author": "jorickhoofd",
+  "link": "https://freesound.org/s/179327/",
+  "licence": "CC BY 4.0",
+  "url": "https://cdn.freesound.org/previews/179/179327_2888453-hq.mp3"
  },
- "warn_take_b": {
-  "title": "Battle - Take cover GD",
-  "author": "TyrantTim",
-  "link": "https://freesound.org/s/800514/",
-  "licence": "CC0 1.0",
-  "url": "https://cdn.freesound.org/previews/800/800514_16297603-hq.mp3"
- },
- "warn_load": {
-  "title": "Soldier-Reloading",
-  "author": "TyrantTim",
-  "link": "https://freesound.org/s/800861/",
-  "licence": "CC0 1.0",
-  "url": "https://cdn.freesound.org/previews/800/800861_16297603-hq.mp3"
- },
- "warn_mag": {
-  "title": "Soldier Changing Mag",
-  "author": "TyrantTim",
-  "link": "https://freesound.org/s/814236/",
-  "licence": "CC0 1.0",
-  "url": "https://cdn.freesound.org/previews/814/814236_16297603-hq.mp3"
- },
- "warn_off": {
-  "title": "Soldier Saying they are Cutoff",
-  "author": "TyrantTim",
-  "link": "https://freesound.org/s/814233/",
-  "licence": "CC0 1.0",
-  "url": "https://cdn.freesound.org/previews/814/814233_16297603-hq.mp3"
- },
- "warn_enemy": {
-  "title": "Enemy Spotted!/Over There! Voice Lines (Mixed)",
-  "author": "EvanBoyerman",
-  "link": "https://freesound.org/s/376638/",
-  "licence": "CC BY 3.0",
-  "url": "https://cdn.freesound.org/previews/376/376638_6823432-hq.mp3"
- },
- "warn_go_a": {
-  "title": "Go Go Go - (Version 1) Northern British Soldier",
+ "warn_war_a": {
+  "title": "Warcry Yarghh! - British Male",
   "author": "theuncertainman",
-  "link": "https://freesound.org/s/402642/",
+  "link": "https://freesound.org/s/402645/",
   "licence": "CC BY 4.0",
-  "url": "https://cdn.freesound.org/previews/402/402642_6492957-hq.mp3"
+  "url": "https://cdn.freesound.org/previews/402/402645_6492957-hq.mp3"
  },
- "warn_go_b": {
-  "title": "Go Go Go - (Version 2) Northern British Soldier",
-  "author": "theuncertainman",
-  "link": "https://freesound.org/s/402643/",
+ "warn_war_b": {
+  "title": "Battle cry scream 04 - male screaming - before the battle, warcry",
+  "author": "Simonus18",
+  "link": "https://freesound.org/s/866009/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/866/866009_8378872-hq.mp3"
+ },
+ "warn_pin": {
+  "title": "Grenade pin pull.flac",
+  "author": "CGEffex",
+  "link": "https://freesound.org/s/93837/",
   "licence": "CC BY 4.0",
-  "url": "https://cdn.freesound.org/previews/402/402643_6492957-hq.mp3"
+  "url": "https://cdn.freesound.org/previews/93/93837_1386366-hq.mp3"
  },
- "warn_go_c": {
-  "title": "Go Go Go - (Version 3) Northern British Soldier",
-  "author": "theuncertainman",
-  "link": "https://freesound.org/s/402644/",
+ "warn_throw_cry": {
+  "title": "Male Attack Cry 1.wav",
+  "author": "F.M.Audio",
+  "link": "https://freesound.org/s/695376/",
   "licence": "CC BY 4.0",
-  "url": "https://cdn.freesound.org/previews/402/402644_6492957-hq.mp3"
+  "url": "https://cdn.freesound.org/previews/695/695376_7805242-hq.mp3"
  },
- "warn_charge_a": {
-  "title": "Charge! - (Version 1) British Warrior",
-  "author": "theuncertainman",
-  "link": "https://freesound.org/s/458067/",
+ "warn_strain_a": {
+  "title": "Male Attack Grunt 7.wav",
+  "author": "F.M.Audio",
+  "link": "https://freesound.org/s/695382/",
   "licence": "CC BY 4.0",
-  "url": "https://cdn.freesound.org/previews/458/458067_6492957-hq.mp3"
+  "url": "https://cdn.freesound.org/previews/695/695382_7805242-hq.mp3"
  },
- "warn_charge_b": {
-  "title": "Charge! - (Version 2) British Warrior",
-  "author": "theuncertainman",
-  "link": "https://freesound.org/s/458068/",
+ "warn_strain_b": {
+  "title": "Male Attack Grunt 4.wav",
+  "author": "F.M.Audio",
+  "link": "https://freesound.org/s/695381/",
   "licence": "CC BY 4.0",
-  "url": "https://cdn.freesound.org/previews/458/458068_6492957-hq.mp3"
+  "url": "https://cdn.freesound.org/previews/695/695381_7805242-hq.mp3"
  },
- "warn_fall": {
-  "title": "I need to fall back at once!",
-  "author": "theuncertainman",
-  "link": "https://freesound.org/s/397302/",
+ "warn_throw_yell": {
+  "title": "Male Attack Grunt 8.wav",
+  "author": "F.M.Audio",
+  "link": "https://freesound.org/s/695383/",
   "licence": "CC BY 4.0",
-  "url": "https://cdn.freesound.org/previews/397/397302_6492957-hq.mp3"
+  "url": "https://cdn.freesound.org/previews/695/695383_7805242-hq.mp3"
  },
- "warn_line": {
-  "title": "Hold the line! - British Warrior",
-  "author": "theuncertainman",
-  "link": "https://freesound.org/s/458069/",
+ "warn_panic_a": {
+  "title": "Scream_Male_04.wav",
+  "author": "LittleRobotSoundFactory",
+  "link": "https://freesound.org/s/270473/",
   "licence": "CC BY 4.0",
-  "url": "https://cdn.freesound.org/previews/458/458069_6492957-hq.mp3"
+  "url": "https://cdn.freesound.org/previews/270/270473_5123851-hq.mp3"
  },
- "warn_look": {
-  "title": "male_look_over_there.wav",
-  "author": "KendraYoder",
-  "link": "https://freesound.org/s/203335/",
-  "licence": "CC BY 3.0",
-  "url": "https://cdn.freesound.org/previews/203/203335_2027003-hq.mp3"
- },
- "warn_look_q": {
-  "title": "Look, Over There.flac",
-  "author": "qubodup",
-  "link": "https://freesound.org/s/209413/",
-  "licence": "CC BY 3.0",
-  "url": "https://cdn.freesound.org/previews/209/209413_71257-hq.mp3"
- },
- "warn_tactic": {
-  "title": "Crappy Tactical FPS Voice",
-  "author": "qubodup",
-  "link": "https://freesound.org/s/191661/",
+ "warn_panic_b": {
+  "title": "Scream_Male_03.wav",
+  "author": "LittleRobotSoundFactory",
+  "link": "https://freesound.org/s/270474/",
   "licence": "CC BY 4.0",
-  "url": "https://cdn.freesound.org/previews/191/191661_71257-hq.mp3"
+  "url": "https://cdn.freesound.org/previews/270/270474_5123851-hq.mp3"
  },
- "warn_shoot": {
-  "title": "Fire!/Shoot Them! Voice Lines (Mixed)",
-  "author": "EvanBoyerman",
-  "link": "https://freesound.org/s/376637/",
-  "licence": "CC BY 3.0",
-  "url": "https://cdn.freesound.org/previews/376/376637_6823432-hq.mp3"
+ "warn_oh": {
+  "title": "Male yells \"Ooooh!\"",
+  "author": "jorickhoofd",
+  "link": "https://freesound.org/s/179334/",
+  "licence": "CC BY 4.0",
+  "url": "https://cdn.freesound.org/previews/179/179334_2888453-hq.mp3"
  },
- "warn_cover_d": {
-  "title": "Cover Me Soldier",
+ "warn_push": {
+  "title": "Grunting effort pushing something.wav",
+  "author": "DeqstersLab",
+  "link": "https://freesound.org/s/680135/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/680/680135_189858-hq.mp3"
+ },
+ "warn_effort": {
+  "title": "A_Character_Effort09",
+  "author": "Potapooo",
+  "link": "https://freesound.org/s/714591/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/714/714591_14973167-hq.mp3"
+ },
+ "warn_fear": {
+  "title": "Cry of fear - Man.wav",
+  "author": "guamorims",
+  "link": "https://freesound.org/s/391362/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/391/391362_7364394-hq.mp3"
+ },
+ "warn_hm_a": {
+  "title": "\"Hm?\" / \"Huh?\" type sound - Bewildered Male",
+  "author": "Iceofdoom",
+  "link": "https://freesound.org/s/411086/",
+  "licence": "CC BY 4.0",
+  "url": "https://cdn.freesound.org/previews/411/411086_1265752-hq.mp3"
+ },
+ "warn_hm_b": {
+  "title": "OneHmm-question.wav",
+  "author": "esperar",
+  "link": "https://freesound.org/s/170779/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/170/170779_377731-hq.mp3"
+ },
+ "warn_huh": {
+  "title": "Huh Eh Man",
   "author": "dersuperanton",
-  "link": "https://freesound.org/s/436151/",
+  "link": "https://freesound.org/s/437649/",
   "licence": "CC BY 4.0",
-  "url": "https://cdn.freesound.org/previews/436/436151_1992856-hq.mp3"
+  "url": "https://cdn.freesound.org/previews/437/437649_1992856-hq.mp3"
  },
- "warn_stop": {
-  "title": "stop right there this isnt over yet.wav",
-  "author": "balloonhead",
-  "link": "https://freesound.org/s/364952/",
+ "warn_sigh": {
+  "title": "Sigh_3_Male_Deep",
+  "author": "Drkvixn91",
+  "link": "https://freesound.org/s/318087/",
   "licence": "CC0 1.0",
-  "url": "https://cdn.freesound.org/previews/364/364952_2188-hq.mp3"
+  "url": "https://cdn.freesound.org/previews/318/318087_5057106-hq.mp3"
  },
- "warn_where": {
-  "title": "Request #41 - Where Are You.wav",
-  "author": "InspectorJ",
-  "link": "https://freesound.org/s/476651/",
+ "warn_fright": {
+  "title": "Short scared scream 2",
+  "author": "jorickhoofd",
+  "link": "https://freesound.org/s/180341/",
   "licence": "CC BY 4.0",
-  "url": "https://cdn.freesound.org/previews/476/476651_5121236-hq.mp3"
+  "url": "https://cdn.freesound.org/previews/180/180341_2888453-hq.mp3"
  },
- "warn_who": {
-  "title": "Who_s_There.wav",
-  "author": "iccleste",
-  "link": "https://freesound.org/s/260982/",
+ "warn_sob": {
+  "title": "pain- man- crying and groaning",
+  "author": "Valerie-Vivegnis",
+  "link": "https://freesound.org/s/768194/",
+  "licence": "CC BY 4.0",
+  "url": "https://cdn.freesound.org/previews/768/768194_15375955-hq.mp3"
+ },
+ "warn_rifle": {
+  "title": "A heavy battle rifle being dropped on the floor; 4 takes",
+  "author": "serøutōnin--deprivəd",
+  "link": "https://freesound.org/s/755987/",
   "licence": "CC0 1.0",
-  "url": "https://cdn.freesound.org/previews/260/260982_4858376-hq.mp3"
- },
- "warn_done": {
-  "title": "Voice Request #37 - Okay, I quit (No SFX).wav",
-  "author": "InspectorJ",
-  "link": "https://freesound.org/s/431166/",
-  "licence": "CC BY 4.0",
-  "url": "https://cdn.freesound.org/previews/431/431166_5121236-hq.mp3"
+  "url": "https://cdn.freesound.org/previews/755/755987_7157894-hq.mp3"
  }
 }

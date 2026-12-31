@@ -12,10 +12,15 @@ export interface Deck {
   /** first and last station of the part one can pass below */ open: [number, number];
   /** for each station x, z, height, slope to the right, lowest ground below */ p: number[];
   /** rows of columns: x, z in turn */ rows: number[][];
+  /** 'plain': concrete parapets, broad piers, nothing in the middle; else as at Kote Sangi */ look?: 'plain';
+  /** Where another deck runs into its edge: side (-1 left, 1 right), from and to station. No pavement and no railing there. */ gaps?: [number, number, number][];
+  /** it begins on another deck, not on the ground */ joined?: boolean;
   /** A footbridge is several straight pieces: risers of a flight of stairs, 0 for a level one; its railings as x, y, z of both ends. */ steps?: number;
   fence?: number[][];
 }
 export const ROW = 5;
+/** half sizes of a broad pier, across the deck and along it */ export const PIER = [1.9, 0.55];
+/** how far the beam goes on past the last column */ export const beamOut = (d: Deck) => (d.look ? 3.6 : 1.7);
 /** metres: radius of a column, height of the beam on them */ export const COLUMN = 0.6,
   BEAM = 1,
   /** radius of a footbridge's posts */ POST = 0.14;
@@ -43,8 +48,11 @@ export class Decks {
       return [Math.min(...x) - half, Math.max(...x) + half, Math.min(...z) - half, Math.max(...z) + half];
     });
   }
-  /** The deck over a point, `pad` metres past its edges too. */
+  /** The deck over a point, `pad` metres past its edges too, but rather the one it is right above. */
   at(x: number, z: number, pad = 0): Spot | null {
+    return this.near(x, z, 0) ?? (pad ? this.near(x, z, pad) : null);
+  }
+  private near(x: number, z: number, pad: number): Spot | null {
     for (let n = 0; n < this.list.length; n++) {
       const [a, b, c, e] = this.box[n];
       if (x < a - pad || x > b + pad || z < c - pad || z > e + pad) continue;
@@ -71,7 +79,7 @@ export class Decks {
   ease(d: Deck, i: number, t = 0) {
     const s = this.s[this.list.indexOf(d)],
       v = s[i] + (t ? (s[i + 1] - s[i]) * t : 0);
-    return d.k === 'foot' ? 0 : Math.min(1, v / EASE, (s[s.length - 1] - v) / EASE);
+    return d.k === 'foot' ? 0 : Math.min(1, d.joined ? 1 : v / EASE, (s[s.length - 1] - v) / EASE);
   }
   /** Is that the carriageway, not the pavement or the middle strip? */
   tar({ d, u }: Spot) {
@@ -82,8 +90,12 @@ export class Decks {
   railed(d: Deck, i: number) {
     return this.ease(d, i) === 1;
   }
+  /** Does another deck run into this side of it after this station? */
+  gap(d: Deck, side: number, i: number) {
+    return !!d.gaps?.some(([s, a, b]) => s === Math.sign(side) && i >= a && i < b);
+  }
   private kerb(q: Spot) {
-    return this.tar(q) ? 0 : KERB * this.ease(q.d, q.i, q.t);
+    return this.tar(q) || (Math.abs(q.u) > q.d.middle && this.gap(q.d, q.u, q.i)) ? 0 : KERB * this.ease(q.d, q.i, q.t);
   }
   /** Is there ground to walk on below it? */
   static open(q: Spot) {
@@ -172,7 +184,7 @@ export function sink(D: Decks, h: Float32Array, n: number, step: number, x0: num
 export const lampAt = { h: 9, arm: 1.9 };
 export function lampPosts(d: Deck) {
   const o: number[] = [];
-  if (d.k === 'fly') for (let i = 4; i < d.p.length / ROW - 4; i += 7) o.push(i);
+  if (d.k === 'fly' && !d.look) for (let i = 4; i < d.p.length / ROW - 4; i += 7) o.push(i);
   return o;
 }
 /** Concrete blocks reach so many stations down the ramps; below them bushes grow. */ export const BLOCKS = 8;
@@ -180,7 +192,7 @@ export function lampPosts(d: Deck) {
 export function blocks(d: Deck, i0 = 0, i1 = d.p.length / ROW - 1) {
   const o: [number, number, number, number, number, number, number][] = [],
     posts = new Set(lampPosts(d));
-  if (d.k !== 'fly') return o;
+  if (d.k !== 'fly' || d.look) return o;
   for (let i = Math.max(i0, d.open[0] - BLOCKS); i < Math.min(i1, d.open[1] + BLOCKS); i++) {
     if (posts.has(i)) continue;
     const [ax, az] = side(d, i),

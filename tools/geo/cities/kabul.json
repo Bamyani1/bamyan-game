@@ -13,7 +13,7 @@
   "houses": {
     "about": "60 houses seen from the lanes of Asheqan wa Arefan and Chindawol (Azizi 2016, IJRET 5/11): 6 of adobe, all of two floors, 54 of burnt brick and cement of one, two, three and four floors (8, 31, 12, 3). Taken for the whole Old City, also north and east of those two quarters; houses under 30 m2 count as sheds of one floor. Heights measured from shadows go first. The slopes (T04) were outside the survey and stay as they were. Which house it is, is chance.",
     "road": [["OLD", 150, "T10 30 T05 6 T16 14 T11 50"]],
-    "rest": [["OLD", 300, "T16 1"], ["OLD", 30, "T05 10 T16 90"], ["OLD", 0, "T16 1"], ["BAZAAR", 0, "T11 50 T05 5 T16 45"]],
+    "rest": [["OLD", 300, "T16 1"], ["OLD", 30, "T05 10 T16 90"], ["OLD", 0, "T16 1"], ["BAZAAR", 150, "T10 1"], ["BAZAAR", 0, "T11 50 T05 5 T16 45"]],
     "floors": {"OLD": {"T05": [[2, 1]]}, "BAZAAR": {"T05": [[2, 1]]}}
   }
 }

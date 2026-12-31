@@ -15,11 +15,17 @@ const SIGHTS: Partial<Record<CityId, Record<string, Sight>>> = {
     rahman: () => import('./kabul/landmarks/rahman/index'),
     ghazi: () => import('./kabul/landmarks/ghazi/index'),
     zarnegar: () => import('./kabul/landmarks/zarnegar/index'),
+    steps: () => import('./kabul/landmarks/steps/index'),
+    darulaman: () => import('./kabul/landmarks/darulaman/index'),
+    river: () => import('./kabul/landmarks/river/index'),
+    oldwall: () => import('./kabul/landmarks/oldwall/index'),
+    mazang: () => import('./kabul/landmarks/mazang/index'),
     hissar: () => import('./kabul/landmarks/hissar/index'),
     sakhi: () => import('./kabul/landmarks/sakhi/index'),
     asmai: () => import('./kabul/landmarks/asmai/index'),
     timur: () => import('./kabul/landmarks/timur/index'),
     gates: () => import('./kabul/landmarks/gates/index'),
+    squares: () => import('./kabul/landmarks/squares/index'),
   },
 };
 export function create(g: Game): System {

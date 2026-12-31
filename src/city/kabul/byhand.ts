@@ -7,12 +7,16 @@ import * as IDGAH from './landmarks/idgah/plan';
 import { GHAZI } from './landmarks/ghazi/plan';
 import { GATES } from './landmarks/gates/plan';
 import { HISSAR } from './landmarks/hissar/plan';
+import { MAZANG } from './landmarks/mazang/plan';
+import { OLDWALL } from './landmarks/oldwall/plan';
+import { STEPS } from './landmarks/steps/plan';
 import { ASMAI } from './landmarks/asmai/plan';
 import * as RAHMAN from './landmarks/rahman/plan';
 import { AT, COURT, FRONT, HALL, toWorld } from './landmarks/khishti/plan';
 import { SAKHI } from './landmarks/sakhi/plan';
 import { HANDS as ZARNEGAR } from './landmarks/zarnegar/plan';
 import { SHAMSHIRA } from './landmarks/shamshira/plan';
+import { SQUARES as TOWN_SQUARES } from './landmarks/squares/plan';
 import { TIMUR } from './landmarks/timur/plan';
 /** the mosque and its court: even marble */
 const KHISHTI: ByHand = {
@@ -63,4 +67,13 @@ const ABDUL_RAHMAN: ByHand[] = [
   { id: 'rahman', p: RAHMAN.world(RAHMAN.HOUSE) },
   { id: 'rahman fence', p: RAHMAN.world(RAHMAN.FENCE.slice(0, -2)), walk: true, holy: 0 },
 ];
-export const BYHAND: ByHand[] = [...ARG, ...SHAMSHIRA, KHISHTI, HALL_OF_IT, ...ASMAI, ...HISSAR, ...ID_GAH, ...SAKHI, ...ABDUL_RAHMAN, ...TIMUR, ...BABUR, ...ZARNEGAR, ...GATES, ...GHAZI];
+/** Pulled down for the Governorate flyover's round ramp and the side road to Joy Shir: bare on the municipality's photos of September and November 2026 (km.gov.af/?p=27742). The outline is good to about 5 m. */
+const CLEARED: ByHand = {
+  id: 'governorate clearing',
+  p: [3280, -46, 3350, -1, 3425, 47, 3416, 62, 3392, 110, 3384, 128, 3388, 142, 3366, 140, 3352, 122, 3338, 106, 3316, 92, 3299, 78, 3289, 60, 3285, 36, 3283, 12, 3280, -14],
+  walk: true,
+  over: true,
+  lay: 'free',
+  grow: 0,
+};
+export const BYHAND: ByHand[] = [CLEARED, ...ARG, ...SHAMSHIRA, KHISHTI, HALL_OF_IT, ...ASMAI, ...HISSAR, ...ID_GAH, ...SAKHI, ...ABDUL_RAHMAN, ...TIMUR, ...BABUR, ...ZARNEGAR, ...GATES, ...GHAZI, ...MAZANG, ...OLDWALL, ...STEPS, ...TOWN_SQUARES];

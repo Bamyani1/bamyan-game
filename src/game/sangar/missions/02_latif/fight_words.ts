@@ -10,7 +10,10 @@ export const AIM = {
   stop: [['Stop the gun truck'], ['Stay behind a wall while it shoots. While the gunner loads, shoot him or the engine']],
 } satisfies Record<string, Goal>;
 export const TAKE: Pair = ['Take the machine gun'];
+/** The first runner of the game, as he sets out. */
+export const RUNNER: Pair = ['A runner is coming. Watch your side'];
 export const LOST = {
   men: ['Nobody can hold one place for long. Shoot from cover, then go to the next one.'],
+  runner: ['A runner comes round to your side. Shoot him while he is in the open, or go to the next cover.'],
   truck: ['Sandbags only stop the heavy gun for a few seconds. Go behind a wall while it shoots, and shoot while the gunner loads.'],
 } satisfies Record<string, Pair>;

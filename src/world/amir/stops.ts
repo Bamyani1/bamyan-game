@@ -68,6 +68,6 @@ export const lakeStop = (w: World) => {
   const p = w.amir?.points.find((q) => q.k === 'bus_station') ?? { x: 174, z: 18755 };
   return stop(w, p.x, p.z, 480, 18800, 4, 10, 1.75);
 };
-/** In Kabul, on the road that comes in from Maidan Shar, two carriageways: where the minivan from Bamyan lets people out, 190 m before Kote Sangi, and across from there the one that goes back. */
-export const kabulIn = (w: World) => near(w, -1477, 1088, -1322, 1199, 0);
-export const kabulOut = (w: World) => near(w, -1470, 1077, -2048, 658, 0);
+/** In Kabul, on the outer lanes of the road that comes in from Maidan Shar, two carriageways: where the minivan from Bamyan lets people out, 190 m before Kote Sangi, and across from there the one that goes back. */
+export const kabulIn = (w: World) => near(w, -1480, 1099, -1322, 1206, 0);
+export const kabulOut = (w: World) => near(w, -1465, 1068, -2048, 648, 0);

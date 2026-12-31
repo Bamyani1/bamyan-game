@@ -91,7 +91,7 @@ const CSS = `.b-then{position:absolute;inset:0;pointer-events:none;z-index:1}
 async function yard(m: Run, at: { x: number; z: number; yaw: number }) {
   const g = m.g,
     tex = async (n: string, u: number, v: number) => {
-      const t = (await g.assets.texture(`textures/${n}_col.webp`, true))!.clone();
+      const t = (await g.assets.texture(`textures/${n}_col.${await g.assets.ext(n)}`, true))!.clone();
       t.wrapS = t.wrapT = THREE.RepeatWrapping;
       t.repeat.set(u, v);
       return new THREE.MeshStandardMaterial({ map: t, roughness: 1 });

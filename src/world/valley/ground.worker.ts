@@ -5,6 +5,7 @@ import { World, type Road } from '../world';
 import { folder, ROW } from '../amir/data';
 import { crust } from '../amir/flats';
 import { survey } from '../../ui/survey';
+import { carve } from './banks';
 import { clearTile, inside, within } from './byhand';
 import { Decks, sink } from '../decks';
 import { clearWalk, GREEN, layWalk, readWalk, SLAB, TAR, topAt, topsOf } from './walk';
@@ -217,6 +218,19 @@ function weed(d: TileData, L: ReturnType<typeof readWalk>, roads: Way[]) {
     T = topsOf(layWalk(L.filter((g) => g.kind !== GREEN).map((g) => (g.kind === TAR ? { ...g, kind: SLAB } : g)), () => 0, 0)),
     at = (v: number) => Math.max(0, Math.min(N - 1, Math.round((v + HALF) / STEP)));
   for (let q = 0; q < S; q++) if (topAt(T, (q % N) * STEP - HALF, ((q / N) | 0) * STEP - HALF) !== null) clear(q);
+  /* nor between a pavement and the front of a house, which may stand back a little */ const x0 = edgeOf(d.i) - PAD,
+    z0 = edgeOf(d.k) - PAD,
+    paved = Uint8Array.from({ length: S }, (_, q) => +(topAt(T, (q % N) * STEP - HALF, ((q / N) | 0) * STEP - HALF) !== null)),
+    step = (v: number) => Math.max(2, Math.min(N - 3, v));
+  for (const { p } of [...d.own, ...d.near]) {
+    const X = p.filter((_, q) => !(q & 1)),
+      Z = p.filter((_, q) => q & 1);
+    for (let b = step(Math.floor((Math.min(...Z) - z0) / STEP) - 1); b <= step(Math.ceil((Math.max(...Z) - z0) / STEP) + 1); b++)
+      for (let a = step(Math.floor((Math.min(...X) - x0) / STEP) - 1); a <= step(Math.ceil((Math.max(...X) - x0) / STEP) + 1); a++) {
+        const q = b * N + a;
+        if (d.A[q * 4] && [1, 2].some((e) => paved[q - e] || paved[q + e] || paved[q - e * N] || paved[q + e * N])) clear(q);
+      }
+  }
   for (const { p, w, lanes } of roads)
     if (lanes)
       for (let e = 0; e + 5 < p.length; e += 3) {
@@ -244,7 +258,8 @@ async function load(i: number, k: number) {
     cx = middleOf(i),
     cz = middleOf(k),
     lime = feet && k >= ROW ? crust(d, feet) : null;
-  clearTile(d, J.byhand, J.wild, J.digs);
+  clearTile(d, J.byhand, J.wild, J.digs, J.dry);
+  carve(d, J.banks);
   if (decks) sink(decks, d.h, N, STEP, edgeOf(i) - PAD, edgeOf(k) - PAD);
   layOut(d, J.yards);
   const walk = clearWalk(pieces, (x, z) => within(ours, x + cx, z + cz) || !!J.yards?.some((y) => (y.lay || y.lawn) && inside(y.p, x + cx, z + cz)));
@@ -290,11 +305,12 @@ async function load(i: number, k: number) {
     };
   const flat = roadStrips(laid, own, wide ? (x, z, not) => topAt(wide, x, z) !== null || onRoad(x, z, not) : undefined);
   corners(walk.filter((g) => g.kind === TAR), w, flat);
-  /* roads on a deck take its height, and the ground knows nothing of them */ const high = decks ? all.filter((r) => r.dk !== undefined && decks!.list[r.dk].k === 'fly') : [];
+  /* roads on a deck take its height, and the ground knows nothing of them */ const high = decks ? all.filter((r) => r.dk !== undefined && decks!.list[r.dk].k === 'fly' && !decks!.list[r.dk].look /* that one's tar is new, without cracks and patches */) : [];
   const top = { heightAt: (x: number, z: number) => decks!.at(x + cx, z + cz, 1)?.y ?? w.heightAt(x, z) };
   for (const s of roadStrips(layRoads(top, high, []), own).values()) if (s.ix.length) strips.push({ ...pack(s, 'asphalt'), deck: true });
   for (const [key, s] of flat) if (s.ix.length) strips.push(pack(s, key.endsWith('1') ? 'asphalt' : 'dirt'));
   for (const q of joined) {
+    if (q.dry) continue;
     let near = false;
     for (let a = 0; a < q.p.length && !near; a += 2) near = Math.abs(q.p[a] - cx) < HALF && Math.abs(q.p[a + 1] - cz) < HALF;
     if (!near) continue;
