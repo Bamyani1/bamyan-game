@@ -51,6 +51,7 @@ export const SKINS = [
   'coping',
   'stone',
   'slab',
+  'rubble',
   'dark',
   'iron',
   'glass',
