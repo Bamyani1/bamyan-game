@@ -20,6 +20,8 @@ const OWN: Record<Own, Cry | null> = { near: 'cover_me', close: 'cover_me', run:
 const FIRST = 0.5;
 /** A man who can give up: his gun falls, his hands go up, and he walks this way. */
 type Tired = Soldier & { surrender?(way: { x: number; z: number }[], from: Fighter): void };
+/** rad: so near to him a slow barrel must lie before he aims through his glass. */
+const ON = 0.05;
 /** Metres from which each kind of gun likes to work. */
 const BEST = { rifle: 20, smg: 13, sniper: 36, shotgun: 11, pistol: 13, machine: 26 };
 const a = V(),
@@ -253,6 +255,7 @@ export class Mind {
       most = this.ways.turn! * dt;
     this.bear += Math.max(-most, Math.min(most, o));
     this.lag = o - Math.max(-most, Math.min(most, o));
+    if (s.glint && Math.abs(this.lag) >= ON) s.glint = 0;
   }
   /** Where he looks and aims while his barrel is still behind: not at p, but beside it; and never so little beside it that he might hit by chance. */
   private behind(p: V3) {
@@ -917,19 +920,14 @@ export class Mind {
           if (down() || !w.fair.ask(s, f)) break;
           if (me) this.show('aim', s.position, 8);
         }
-        was.copy(this.sees(f) ? f.position : k.at);
+        if (!(yield* this.through(G, f, k, tell, was, aim, down))) break;
       }
       const t = w.time();
-      while (w.time() - t < tell || ((s.steady < 0.6 || (pin && Math.abs(this.lag) > 0.35)) && w.time() - t < tell + (pin ? 4 : 1))) {
+      while (!G && (w.time() - t < tell || ((s.steady < 0.6 || (pin && Math.abs(this.lag) > 0.35)) && w.time() - t < tell + (pin ? 4 : 1)))) {
         aim();
         const up = Math.min(1, (w.time() - t) / tell);
         if (this.sign) this.sign.k = up;
-        if (G) s.glint = up;
         if (down()) break;
-        yield;
-      }
-      /* he stays on the corner behind which he lost him */ while (G && !this.sees(f) && w.time() - t < tell + G.hold && !down()) {
-        aim();
         yield;
       }
       if (down()) break;
@@ -964,7 +962,7 @@ export class Mind {
           }
           break;
         }
-        if (!this.lane(s.eyes(a), this.mark) || this.stray(a, f)) break;
+        if (!this.lane(s.eyes(a), this.mark) || this.stray(a, f) || (G && s.glint! < 1)) break;
         const l = s.shoot(this.trails ? 0 : this.sees(f) ? w.fair.shot(s, f, G && this.sure(G, f, was), this.ways.free) : w.fair.wild(s), me && w.fair.warns);
         shotT = w.time();
         if (me && l?.who === f && l.struck) w.fair.from = { kind: 'hit', who: s, at: V().copy(s.position), k: 1, till: w.time() + 1.6 };
@@ -983,6 +981,26 @@ export class Mind {
     s.low(this.role !== 'press' && !f.beast);
     this.doing = 'fight';
     if (!q) this.noCover = Math.min(this.noCover, w.time() + w.random() * 2);
+  }
+  /** He brings his long barrel round, and only when it lies on him does the glass begin to glint, for `tell` s; if it falls behind he begins again. Behind a corner he waits for him a little longer. False: no shot. */
+  private *through(G: Glass, f: Fighter, k: Known, tell: number, was: V3, aim: () => void, down: () => boolean): Deed<boolean> {
+    const w = this.w,
+      s = this.s,
+      from = w.time();
+    for (let t = from; !down() && w.time() - from < tell + G.hold + 6; ) {
+      aim();
+      const on = Math.abs(this.lag) < ON && s.steady >= 0.6;
+      if (!on) t = w.time();
+      const gone = w.time() - t,
+        up = Math.min(1, gone / tell);
+      if (!gone) was.copy(this.sees(f) ? f.position : k.at);
+      s.glint = up;
+      if (this.sign) this.sign.k = up;
+      if (on && gone >= tell && this.sees(f)) return true;
+      if (gone > tell + G.hold) break;
+      yield;
+    }
+    return false;
   }
   /** What the shot through his glass is worth: little up close, and next to nothing after a few steps since the glint began. */
   private sure(G: Glass, f: Fighter, was: V3) {

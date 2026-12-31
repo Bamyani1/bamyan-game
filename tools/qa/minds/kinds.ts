@@ -33,6 +33,7 @@ export interface Score {
   /** health lost in the first minute, the most one hit took, and whose hits they all were */ soon: number;
   worst: number;
   /** belts the gunner put in */ belts: number;
+  /** pictures in which a scope glinted beside him, and shots from it that no glint announced */ blind: number;
   from: Record<string, number>;
   /** m: the nearest anybody came */ near: number;
   /** s until one of them stood at his side, within 16 m */ beside: number | null;
@@ -41,7 +42,7 @@ export interface Score {
 function habit(s: Sim, way: Way, short = false) {
   const me = s.me,
     g = s.ground,
-    foes = () => (s.fighters.foes(me, 90) as Grunt[]).filter((f) => f.alive),
+    foes = () => (s.fighters.foes(me, 130) as Grunt[]).filter((f) => f.alive),
     sees = (f: Body) => visible(s, f),
     first = foes()[0],
     front = first ? Math.atan2(first.position.x - me.position.x, first.position.z - me.position.z) : 0,
@@ -176,9 +177,10 @@ export function duel(place: Place, o: Duel): Score {
     far = o.far ?? 28,
     again = () => duel(place, { ...o, seed: o.seed + 10007 });
   for (let i = 0; i < 400; i++) {
-    const x = place.x + (s.rnd() - 0.5) * 60,
-      z = place.z + (s.rnd() - 0.5) * 60;
-    if (!place.free(x, z)) continue;
+    /* far apart: he at one edge of the piece, they at the other */ const wide = far > 60 ? 110 : 60,
+      x = place.x + (s.rnd() - 0.5) * wide,
+      z = place.z + (s.rnd() - 0.5) * wide;
+    if (!place.free(x, z) || (far > 60 && Math.abs(Math.hypot(x - place.x, z - place.z) - 48) > 8)) continue;
     me.position.set(x, place.height(x, z), z);
     break;
   }
@@ -187,12 +189,21 @@ export function duel(place: Place, o: Duel): Score {
   if (s.ground.size < 3000) return again();
   const clear = (p: { x: number; z: number }) =>
       !s.ground.wall(me.position.x, me.position.y + 1.5, me.position.z, p.x, place.height(p.x, p.z) + 1.5, p.z),
-    a = s.spot(me.position, far * 0.8, far * 1.2, (p) => o.way !== 'open' || clear(p));
+    /* so far off the map of the ground, 60 m round him, knows no places: any free one he sees */ afar: Sim['spot'] = (c, lo, hi, ok = () => true) => {
+      for (let i = 0; i < 4000; i++) {
+        const w = s.rnd() * 6.283,
+          l = lo + s.rnd() * (hi - lo),
+          q = { x: c.x + Math.cos(w) * l, z: c.z + Math.sin(w) * l };
+        if (Math.hypot(q.x - place.x, q.z - place.z) < 66 && place.free(q.x, q.z) && clear(q) && ok(q)) return q;
+      }
+      return null;
+    },
+    a = far > 60 ? afar(me.position, far * 0.9, far * 1.1) : s.spot(me.position, far * 0.8, far * 1.2, (p) => o.way !== 'open' || clear(p));
   if (!a) return again();
   s.look.set(a.x - me.position.x, 0, a.z - me.position.z).normalize();
   const men: Grunt[] = [];
   o.men.forEach((kind, i) => {
-    const q = s.spot(V(a.x, 0, a.z), 0, 9, (p) => men.every((m) => flat(m.position, p) > 1.2) && flat(p, me.position) > 14) ?? a,
+    const q = (far > 60 ? afar : s.spot.bind(s))(V(a.x, 0, a.z), 0, 9, (p) => men.every((m) => flat(m.position, p) > 1.2) && flat(p, me.position) > 14) ?? a,
       m = s.grunt('them', q.x, q.z, KINDS[kind].gun, `${kind}${i + 1}`, {}, kind);
     m.yaw = Math.atan2(me.position.x - q.x, me.position.z - q.z);
     men.push(m);
@@ -201,10 +212,12 @@ export function duel(place: Place, o: Duel): Score {
     play = o.way === 'cover' ? hands(s, 'cover') : habit(s, o.way, far < 40),
     was = new Map<Grunt, { x: number; z: number; t: number }>(),
     stuck = new Set<Grunt>(),
+    fired = new Map<Grunt, { n: number; glint: number }>(),
     hurt = me.onHurt;
   const from: Record<string, number> = {};
   let lost = 0,
     belts = 0,
+    blind = 0,
     loading = false,
     soon = 0,
     worst = 0,
@@ -233,6 +246,13 @@ export function duel(place: Place, o: Duel): Score {
       had = me.health;
     });
     most = Math.max(most, s.minds.fair.aiming(me));
+    for (const m of men)
+      if (m.kind === 'sharp' && m.alive) {
+        if (m.glint > 0 && Math.abs((s.minds.of(m) as unknown as { lag: number }).lag) > 0.06) blind++;
+        /* the picture before the shot, for with the last one it goes out */ const b = fired.get(m);
+        if (b && m.shots > b.n && b.glint < 0.9) blind++;
+        fired.set(m, { n: m.shots, glint: m.glint });
+      }
     if (++frame % 6 === 0)
       for (const m of men) {
         if (!m.alive) continue;
@@ -265,5 +285,5 @@ export function duel(place: Place, o: Duel): Score {
     }
   }
   if (o.log) console.log(s.events.join('\n'));
-  return { place: place.name, won, died, lost, secs: s.t, hits: s.hitsOnMe.length, most, stuck: stuck.size, shots: men.reduce((n, m) => n + m.shots, 0), near, beside, soon, from, worst, belts, fast: s.fast, early: s.early };
+  return { place: place.name, won, died, lost, secs: s.t, hits: s.hitsOnMe.length, most, stuck: stuck.size, shots: men.reduce((n, m) => n + m.shots, 0), near, beside, soon, from, worst, belts, blind, fast: s.fast, early: s.early };
 }

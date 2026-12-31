@@ -27,6 +27,7 @@ export interface Glass {
   /** chance of a hit before the rules of fair.ts; with the player this near, m; and after he moved this far since the glint began, m */ hit: number;
   near: [number, number];
   moved: [number, number];
+  /** m he sees through it by day once he is awake, but only within `cone` */ far: number;
   /** rad to each side he sees well while he aims, and × the seconds until he notices what is beside it */ cone: number;
   late: number;
 }
@@ -84,11 +85,11 @@ export const KINDS: Record<Kind, Row> = {
     press: 0,
     grenades: 0,
     goes: 'never',
-    least: 28,
+    least: 20,
     turn: 0.5,
     wound: 46,
     rest: 1.2,
-    glass: { glint: 1, every: [2.5, 3], hold: 2, hit: 0.85, near: [14, 0.35], moved: [2.5, 0.12], cone: 0.4, late: 4 },
+    glass: { glint: 1, every: [2.5, 3], hold: 2, hit: 0.85, near: [14, 0.35], moved: [2.5, 0.12], far: 120, cone: 0.4, late: 4 },
   },
 };
 const NONE: Ways = {};
