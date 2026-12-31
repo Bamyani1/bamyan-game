@@ -19,6 +19,8 @@ const CITY = {
     ['maiwand', 4300, 1142, 1.4],
     ['mandawi road', 4202.7, 919, -0.87],
     ['mandawi lanes', 4165.9, 895.8, -2.44],
+    ['mandawi middle', 4158.5, 887, -2.44],
+    ['mandawi bazaar', 4140, 699, -2.45],
     ['shahr-e naw', 3300, -1150, 0],
     ['kote sangi', -1328, 1560, 3.1],
     ['hill', 2900, 900, 0],
@@ -192,6 +194,10 @@ try {
         if (!q.length) continue;
         await go(q[0].x, q[0].z + 45, Math.PI, h);
       } else await go(x, z, yaw, h);
+      if (city) {
+        await p.waitForTimeout(4000);
+        await p.waitForFunction('!window.__valley?.busy', null, { timeout: 90000 }).catch(() => console.log(name, 'tiles still loading'));
+      }
       await p.waitForTimeout(12000);
       await note(p, hours.length > 1 ? `${name} ${h}` : name);
     }

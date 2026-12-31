@@ -554,6 +554,7 @@ export class Ambient {
           ((d > 42 || (V.deep && d > 10 && !V.inner(s))) &&
             (this.souls.length > all + 2 || (this.day.on && shop > 7 && d > 98)) &&
             this.hidden(s.p.position.x, s.p.position.y, s.p.position.z, d)) ||
+          /* the shops of the place have only just come: room for their keepers */ (V.near && this.open > 0 && this.souls.length > all + 2 && !V.mine(s) && !s.steps) ||
           (s.p.stuck > 6 && this.hidden(s.p.position.x, s.p.position.y, s.p.position.z, d))
         )
           this.drop(s);

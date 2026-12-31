@@ -139,9 +139,10 @@ export class Visitors {
     const lane = gap < NEAR ? Math.round((inside ? INSIDE : BEFORE) * busy(stalls)) - n.lane : 0,
       road = spots.length ? Math.round(ROAD * Math.min(1, spots.length / 12) * busy(street)) - n.road : 0;
     this.room = Math.max(0, lane) + Math.max(0, road);
-    if (this.near && !this.deep) {
-      const all = open(by).filter((f) => Math.hypot(f.u.x - P.x, f.u.z - P.z) < 32).length;
-      this.posts = Math.max(0, Math.min(28, all) - A.souls.filter((s) => s.job === 'shop').length);
+    if (this.near) {
+      const all = open(this.deep ? stalls : by).filter((f) => Math.hypot(f.u.x - P.x, f.u.z - P.z) < 34).length,
+        here = A.souls.filter((s) => s.job === 'shop' && (!this.deep || this.inner(s))).length;
+      this.posts = Math.max(0, Math.min(this.deep ? 40 : 28, all) - here);
     }
     if (spots.length && busy(street) > 0.3) this.tables(P, want);
     else if (!this.deep)
@@ -174,6 +175,10 @@ export class Visitors {
       for (let k = 0; k + 5 < p.length; k += 3) if (Math.abs(p[k] - P.x) < NEAR && Math.abs(p[k + 2] - P.z) < NEAR) o.push([i, k]);
     }
     return o;
+  }
+  /** Somebody who came for the market. */
+  mine(s: Soul) {
+    return this.list.has(s) || s.job === 'shop' || s.job === 'stand';
   }
   private who(): NpcModel {
     return this.amb.model(R() < 0.36 ? WOMEN : MEN);
