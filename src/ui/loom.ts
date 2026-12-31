@@ -303,7 +303,7 @@ function show() {
   const l = byId('load'),
     n = byId('load-num'),
     q = Math.round(far * 100),
-    s = left(now),
+    /* while the line stands still nobody knows how long it takes */ s = slow ? left(now) * 0 : left(now),
     mb = (b: number) => Math.round(b / 1e6);
   l?.setAttribute('aria-valuenow', String(q));
   l?.classList.toggle('slow', !!slow);
