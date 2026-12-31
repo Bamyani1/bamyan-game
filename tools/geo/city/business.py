@@ -119,7 +119,7 @@ BOARD_BAN = [
     ("political or armed figure", r"massoud shah|ahmad ?shah mass?ou?d|mazari shaheed|shaheed mazari|marshal fahim|karzai|hekmatyar|dostum|sayyaf|burhanuddin rabbani|احمد ?شاه مسعود|مارشال|کرزی|حکمتیار|دوستم|(?<![\u0600-\u06ff])سیاف(?![\u0600-\u06ff])|برهان الدین ربانی|شهید مزاری"),
 ]
 # Words that mean the record is not a business at all.
-NOT_BUSINESS = r"ministry|directorate|government|parliament|municipality|embassy|consulate|united nations|\bUN[A-Z]{2,}\b|\bUSAID\b|\bNATO\b|police|military|\barmy\b|\bNGO\b|foundation|organi[sz]ation|association|\bsociety\b|\bparty\b|mosque|masjid|shrine|cemetery|وزارت|ریاست|شاروالی|سفارت|قونسل|پولیس|نظامی|وزارتی|بنیاد|موسسه خیریه|انجمن|حزب|مسجد|زیارت"
+NOT_BUSINESS = r"ministry|directorate|government|parliament|municipality|embassy|consulate|united nations|(?-i:\bUN[A-Z]{2,}\b)|\bUSAID\b|\bNATO\b|police|military|\barmy\b|\bNGO\b|foundation|organi[sz]ation|association|\bsociety\b|\bparty\b|mosque|masjid|shrine|cemetery|وزارت|ریاست|شاروالی|سفارت|قونسل|پولیس|نظامی|وزارتی|بنیاد|موسسه خیریه|انجمن|حزب|مسجد|زیارت"
 # Alcohol and gambling never appear.
 # Foreign aid bodies and their hospitals that names_rules.md hides.
 HIDDEN = r"french medical|institute for mothers|emergency hospital|امرجنسی|فرانسوی|world bank|red cross|american university|\bCURE\b|mine museum"
