@@ -1,11 +1,4 @@
 {
- "warn_hup": {
-  "title": "Male yells \"Hüh, Ha!\"",
-  "author": "jorickhoofd",
-  "link": "https://freesound.org/s/179329/",
-  "licence": "CC BY 4.0",
-  "url": "https://cdn.freesound.org/previews/179/179329_2888453-hq.mp3"
- },
  "warn_push": {
   "title": "Grunting effort pushing something.wav",
   "author": "DeqstersLab",
@@ -103,5 +96,12 @@
   "link": "https://freesound.org/s/701326/",
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/701/701326_15203576-hq.mp3"
+ },
+ "warn_strain_a": {
+  "title": "Male Attack Grunt 7.wav",
+  "author": "F.M.Audio",
+  "link": "https://freesound.org/s/695382/",
+  "licence": "CC BY 4.0",
+  "url": "https://cdn.freesound.org/previews/695/695382_7805242-hq.mp3"
  }
 }

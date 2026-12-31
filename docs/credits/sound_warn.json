@@ -25,9 +25,9 @@
  },
  {
   "what": "audio/warn_grenade.m4a",
-  "title": "Male yells \"Hüh, Ha!\"",
-  "author": "jorickhoofd",
-  "link": "https://freesound.org/s/179329/",
+  "title": "Male Attack Grunt 7.wav",
+  "author": "F.M.Audio",
+  "link": "https://freesound.org/s/695382/",
   "licence": "CC BY 4.0",
   "changes": "cut out, filtered, compressed, tone and loudness matched"
  },
