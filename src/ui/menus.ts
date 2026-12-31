@@ -6,6 +6,8 @@ import { CITIES } from '../game/sangar/info';
 import type { Mission } from '../game/run';
 import { STORY } from '../game/sangar/words';
 import { heroes, portraits } from './heroes';
+import { hold, holding, keepRows, lastRow, leave, playLine, taken, type Go } from './front';
+import { cityPage, isTown, whoPage, type Town } from './pick';
 import { C, canvas, rug, teeth, weave } from './kilim';
 import { arrow, badge, glyph, line, TINT, type Layers, type View } from './mapdraw';
 import { AREA, TESTERS } from '../core/testers';
@@ -16,7 +18,8 @@ import { landOf } from './valleymap';
 import { at, calm, el, looks, type Hud } from './index';
 import { creditLines } from './credits';
 import { coming, here, turnBack } from '../city';
-import { hang, measure } from './loom';
+import { stands } from '../core/later';
+import { hang, measure, settle } from './loom';
 import { roams } from '../world/amir/trip';
 import { twin } from './dari';
 import { legend, now } from './now';
@@ -302,9 +305,10 @@ export class Menus {
       if (document.hidden && g.started && this.mode === 'none') this.pause();
     });
     if (!g.q.has('qa') && !g.q.get('cam')) {
-      if (coming() || !here.core) this.arrive();
+      if (coming() || !isTown(here.id)) this.arrive();
       else this.title();
     }
+    addEventListener('pagehide', () => keepRows(this.rows()));
   }
   /** In another city, or back from one (src/city): no title. The browser wants one key before it gives sound and the mouse, so the name of the city waits for it. */
   private arrive() {
@@ -327,7 +331,7 @@ export class Menus {
       g.missions.resume();
     };
     c.onclick = go;
-    addEventListener('keydown', go, true);
+    /* a key during the loading must not begin it */ void stands.then(() => addEventListener('keydown', go, true));
     c.focus();
   }
   title() {
@@ -340,13 +344,23 @@ export class Menus {
       g.sky.frozen = true;
     }
     g.input.unlock();
-    /* the line he played last stands ready: after a mission of Sangar that is Sangar, not the first story */ let last = '';
-    try {
-      last = localStorage.getItem('bamyan.last') ?? '';
-    } catch {
-      /* no memory in this browser */
+    /* the menu that stood there while the game loaded (front.ts) hands over what was chosen on it */ const f = taken();
+    if (f) {
+      this.drawn = 'title';
+      /* the game does not turn yet: until it does, a controller is read from here */ const t = setInterval(() => this.pad(0.05), 50);
+      void stands.then(() => clearInterval(t));
     }
-    this.draw(last || undefined);
+    /* the line he played last stands ready: after a mission of Sangar that is Sangar, not the first story */ this.draw(f?.focus || lastRow());
+    if (f?.page) this.whom('free', f.page === 'who');
+    if (f?.go) this.press(f.go);
+  }
+  /** A line that was chosen before this menu stood. */
+  /** the line of the title that was chosen last, for the way back from a start that waits */ private row = '';
+  private press(go: Go) {
+    if (go.me) this.story.me = go.me;
+    this.row = go.row;
+    if (go.row === 'play' || (go.row === 'free' && go.me)) return this.begin('free');
+    this.root.querySelector<HTMLElement>(`.b-items [data-id="${go.row}"]`)?.click();
   }
   pause() {
     if (this.mode !== 'none' || !this.g.started) return;
@@ -367,9 +381,11 @@ export class Menus {
     this.g.input.el.focus({ preventScroll: true });
     this.g.input.flush();
   }
-  /** Before free play: Arman or Laila, the one of last time in front. */
-  private whom(to: 'free' | 'tale-free') {
-    const S = this.story;
+  /** Before free play: the city, then Arman or Laila, the ones of last time in front. Sangar's own free play is in Bamyan and asks only whom. */
+  private whom(to: 'free' | 'tale-free', who = to !== 'free' || TESTERS) {
+    const S = this.story,
+      dari = this.g.settings.dari,
+      first = to === 'free' && !TESTERS;
     this.asking = {
       id: to,
       t: '',
@@ -377,23 +393,35 @@ export class Menus {
       yes: '',
       f: () => {},
       page: (r) =>
-        heroes(
-          r,
-          this.g,
-          { title: 'Free play', dari: 'بازی آزاد' },
-          ['jan', 'roya'],
-          S.me,
-          (h) => {
-            if (this.leaving) return;
-            S.me = h === 'roya' ? h : 'jan';
-            this.begin(to);
-          },
-          () => this.back(),
-          true,
-        ),
+        who
+          ? whoPage(r, {
+              dari,
+              last: S.me,
+              back: () => (first ? this.whom(to) : this.back()),
+              pick: (h) => {
+                if (this.leaving) return;
+                S.me = h;
+                this.begin(to);
+              },
+            })
+          : cityPage(r, {
+              dari,
+              last: here.id as Town,
+              back: () => this.back(),
+              /* another city is another page: it asks whom he plays while it loads */ pick: (t) => (t === here.id ? this.whom(to, true) : leave(t, { ask: 'who' })),
+            }),
     };
     this.sheet = null;
     this.draw();
+  }
+  /** What a start is called while it waits for the world. */
+  private called(fresh: boolean | 'tale' | 'free' | 'tale-free' | 'range', id?: string): [string, string] {
+    const T = this.story.tale;
+    if (fresh === 'tale') return [STORY.title, (T.list.find((q) => q.id === id) ?? T.next).title];
+    if (fresh === 'free') return ['Free play', playLine(here.id as Town, this.story.me)];
+    if (fresh === 'tale-free') return ['Free play', STORY.title];
+    if (fresh === 'range') return ['Shooting range', ''];
+    return ['The Light of Salsal', fresh ? '' : 'Continue'];
   }
   private begin(fresh: boolean | 'tale' | 'free' | 'tale-free' | 'range', id?: string) {
     const g = this.g;
@@ -405,6 +433,12 @@ export class Menus {
       /* no memory in this browser */
     }
     const go = async () => {
+      /* chosen while the game still loads: it begins when the world stands, or he goes back to the menu. Until then the mouse stays his, for Back */ if (!(await hold(...this.called(fresh, id)))) {
+        this.leaving = false;
+        /* the line he came from has the focus again */ this.draw(this.row || (fresh === 'free' ? 'free' : fresh === 'tale' || fresh === 'tale-free' ? 'sangar' : fresh === 'range' ? 'range' : fresh ? 'new' : 'continue'));
+        return;
+      }
+      g.input.lock();
       await this.hud.fade(1, 0.7);
       await this.job;
       this.mode = 'none';
@@ -413,13 +447,12 @@ export class Menus {
       if (!g.q.get('t')) g.sky.frozen = false;
       g.input.el.focus({ preventScroll: true });
       if (fresh === 'tale') this.story.playTale(id);
-      else if (fresh === 'free') this.story.explore();
+      else if (fresh === 'free') here.core ? this.story.explore() : g.missions.resume();
       else if (fresh === 'range') this.story.range();
       else if (fresh === 'tale-free') this.story.exploreTale();
       else if (fresh) g.missions.newGame();
       else g.missions.resume();
     };
-    g.input.lock();
     void go();
   }
 
@@ -531,7 +564,7 @@ export class Menus {
     g.setPaused(false);
     this.hud.setWaypoint(null);
     void this.story.quit().then(() => {
-      if (!here.core) return turnBack(); /* the title and all it offers are in Bamyan */
+      if (!isTown(here.id)) return turnBack(); /* a city that is only reached by a journey has no title */
       if (g.started) return;
       this.leaving = false;
       this.fly = 0;
@@ -539,6 +572,57 @@ export class Menus {
       if (lead) this.lead();
       else this.far(true);
     });
+  }
+  /** The lines of the title. Play stands first: free play, where and as whom he played last. Then free play with the choice of both, Sangar, and the first story under its own name. */
+  private rows(): ReturnType<Menus['items']> {
+    const g = this.g,
+      st = this.story,
+      sh = (s: Sheet) => () => {
+        this.sheet = this.sheet === s ? null : s;
+        this.draw(s!);
+      },
+      n = g.missions.list,
+      d = n.filter((m) => m.done).length,
+      T = st.tale.list,
+      /* the stories begin in Bamyan: from another city the page goes there first, and opens the line there */ home = (id: string, f: () => void) =>
+        here.core ? f : () => leave('bamyan', { row: id }),
+      free = { id: 'free', t: 'Free play', fa: 'بازی آزاد', s: 'Your story is kept.', sfa: 'داستان‌تان می‌ماند.', f: () => this.whom('free') },
+      a: ReturnType<Menus['items']> = TESTERS ? [] : [{ id: 'play', t: 'Play', s: playLine(here.id as Town, st.me), f: () => this.begin('free') }, free];
+    a.push({ id: 'sangar', t: STORY.title, fa: STORY.dari, s: st.tale.line[0], sfa: st.tale.line[1], f: home('sangar', () => this.lead()) });
+    if (T.some((m) => m.done) && !TESTERS)
+      a.push({
+        id: 'sangar-list',
+        t: `${STORY.title} missions`,
+        fa: 'ماموریت‌ها',
+        s: `${T.filter((m) => m.done).length} of ${T.length} done`,
+        sfa: `${digits(T.filter((m) => m.done).length)} از ${digits(T.length)} خلاص شد`,
+        f: home('sangar-list', sh('sangar')),
+      });
+    if (g.missions.hasSave && !TESTERS)
+      a.push({
+        id: 'continue',
+        t: 'Continue',
+        s: `First story. ${st.middle ? `In the middle of ${st.middle.title}` : d >= n.length ? 'The story is finished, explore freely' : `Next: ${n[d]?.title}`}`,
+        sfa: st.middle ? `در بین «${st.middle.dari}»` : d >= n.length ? 'داستان خلاص شد، آزاد بگرد' : `بعدی: ${n[d]?.dari}`,
+        f: home('continue', () => this.begin(false)),
+      });
+    if (TESTERS) a.push(free, this.asks);
+    else
+      a.push(
+        {
+          id: 'new',
+          t: 'The Light of Salsal',
+          fa: 'روشنایی صلصال',
+          s: g.missions.hasSave ? 'First story, start over' : 'The first story',
+          sfa: g.missions.hasSave ? 'داستان اول، از سر' : 'داستان اول',
+          f: home('new', () => {
+            if (!g.missions.hasSave) return this.begin(true);
+            this.ask('new', 'Start again?', 'Your progress will be lost.', 'Start again', () => this.begin(true));
+          }),
+        },
+        { id: 'range', t: 'Shooting range', fa: 'میدان نشان‌زنی', f: home('range', () => this.begin('range')) },
+      );
+    return [...a, { id: 'settings', t: 'Settings', f: sh('settings') }, { id: 'controls', t: 'Controls', f: sh('controls') }, { id: 'credits', t: 'Credits', f: sh('credits') }];
   }
   private items(): { t: string; /** in Dari */ fa?: string; s?: string; sfa?: string; f: () => void; off?: boolean; id: string }[] {
     const g = this.g,
@@ -560,50 +644,7 @@ export class Menus {
           },
         },
       ];
-    if (this.mode === 'title') {
-      /* Sangar is the game now and stands first; the first story keeps its line below it, under its own name. Continue, when there is a saved game, stays on top */ const n =
-          g.missions.list,
-        d = n.filter((m) => m.done).length,
-        T = st.tale.list;
-      const a: ReturnType<Menus['items']> = [{ id: 'sangar', t: STORY.title, fa: STORY.dari, s: st.tale.line[0], sfa: st.tale.line[1], f: () => this.lead() }];
-      if (T.some((m) => m.done) && !TESTERS)
-        a.push({
-          id: 'sangar-list',
-          t: `${STORY.title} missions`,
-          fa: 'ماموریت‌ها',
-          s: `${T.filter((m) => m.done).length} of ${T.length} done`,
-          sfa: `${digits(T.filter((m) => m.done).length)} از ${digits(T.length)} خلاص شد`,
-          f: sh('sangar'),
-        });
-      if (!TESTERS) a.push({
-        id: 'new',
-        t: 'The Light of Salsal',
-        fa: 'روشنایی صلصال',
-        s: g.missions.hasSave ? 'First story, start over' : 'The first story',
-        sfa: g.missions.hasSave ? 'داستان اول، از سر' : 'داستان اول',
-        f: () => {
-          if (!g.missions.hasSave) return this.begin(true);
-          this.ask('new', 'Start again?', 'Your progress will be lost.', 'Start again', () => this.begin(true));
-        },
-      });
-      if (g.missions.hasSave && !TESTERS)
-        a.unshift({
-          id: 'continue',
-          t: 'Continue',
-          s: st.middle ? `In the middle of ${st.middle.title}` : d >= n.length ? 'The story is finished, explore freely' : `Next: ${n[d]?.title}`,
-          sfa: st.middle ? `در بین «${st.middle.dari}»` : d >= n.length ? 'داستان خلاص شد، آزاد بگرد' : `بعدی: ${n[d]?.dari}`,
-          f: () => this.begin(false),
-        });
-      a.push({ id: 'free', t: 'Free play', fa: 'بازی آزاد', s: 'Your story is kept.', sfa: 'داستان‌تان می‌ماند.', f: () => this.whom('free') });
-      if (TESTERS) a.push(this.asks);
-      else a.push({ id: 'range', t: 'Shooting range', fa: 'میدان نشان‌زنی', f: () => this.begin('range') });
-      return [
-        ...a,
-        { id: 'settings', t: 'Settings', f: sh('settings') },
-        { id: 'controls', t: 'Controls', f: sh('controls') },
-        { id: 'credits', t: 'Credits', f: sh('credits') },
-      ];
-    }
+    if (this.mode === 'title') return this.rows();
     const on = !!g.missions.active,
       title = st.run?.mission.title ?? 'the mission',
       a: ReturnType<Menus['items']> = [{ id: 'resume', t: 'Resume', f: () => this.close() }];
@@ -729,6 +770,7 @@ export class Menus {
     }
     const list = el('div', 'b-items', inn),
       rows = this.items();
+    /* the first second of the next visit shows these lines (front.ts) */ if (title && !this.asking) keepRows(rows);
     let first: HTMLElement | null = null,
       few: HTMLElement | null = null;
     /* a long list in the title: the last three stand beside each other */ for (const i of rows) {
@@ -743,7 +785,10 @@ export class Menus {
         el(by ? 'span' : 'small', 'fa', by ? (s as HTMLElement) : b, i.sfa);
       }
       b.disabled = !!i.off;
-      b.onclick = i.f;
+      b.onclick = () => {
+        if (title) this.row = i.id;
+        i.f();
+      };
       b.onpointerenter = () => {
         if (!i.off && !this.sheet) b.focus({ preventScroll: true });
       };
@@ -776,43 +821,10 @@ export class Menus {
     } else first?.focus({ preventScroll: true });
     this.keys(m);
   }
-  /** The lines stay on the woven field: they come closer when that saves the niches; else the niches go, then the lines get smaller, and at the very end the list scrolls. */
+  /** The lines stay on the woven field (`settle`), and the rug hangs behind them. */
   private onRug(inn: HTMLElement, list: HTMLElement, size: ReturnType<typeof measure>, title: boolean, box: HTMLElement) {
     twin(inn, this.g.settings.dari);
-    const room = size.low - size.top,
-      high = () => inn.offsetHeight;
-    /* a Dari name that just misses its line gives up the air around it before it breaks in two */ for (const b of list.querySelectorAll<HTMLElement>(
-      ':scope > .b-item',
-    )) {
-      const f = b.querySelector<HTMLElement>(':scope > span.fa'),
-        r = document.createRange();
-      if (!f || !b.firstChild) continue;
-      r.selectNodeContents(b.firstChild);
-      const q = f.getBoundingClientRect();
-      if ((q.top + q.bottom) / 2 > r.getBoundingClientRect().bottom) {
-        b.style.paddingRight = '0';
-        f.style.marginLeft = '0';
-      }
-    }
-    const arch = size.arch - size.top;
-    if (high() > arch) {
-      inn.classList.add('many');
-      if (high() > arch) inn.classList.remove('many');
-    }
-    if (high() > room) {
-      inn.classList.add('many');
-      /* with large words the rows may give back what the setting added, not more */ for (
-        let k = 1, least = 0.8 / Math.max(1, this.g.settings.text ?? 1);
-        k > least && high() > room;
-        k -= 0.03
-      )
-        inn.style.setProperty('--s', String(k));
-      if (high() > room) {
-        list.style.maxHeight = `${list.offsetHeight - (high() - room)}px`;
-        list.classList.add('long');
-      }
-    }
-    const plain = size.top + high() > size.arch;
+    const plain = settle(inn, list, size, this.g.settings.text ?? 1);
     box.prepend(hang(title, plain).c);
     if (title && !this.asking)
       try {
@@ -1868,7 +1880,7 @@ export class Menus {
     return true;
   }
   private key(e: KeyboardEvent) {
-    if (choosing()) return;
+    if (choosing() || holding()) return;
     const typing = e.target instanceof HTMLInputElement && e.target.type === 'text';
     if (typing && this.mode === 'map' && e.code !== 'Escape' && !e.code.startsWith('Arrow')) return;
     const own = standard(e.code);
@@ -1931,6 +1943,10 @@ export class Menus {
       o = this.padPrev;
     this.padPrev = n;
     if (this.mode === 'none') return;
+    /* a start waits for the world (front.ts): only its own buttons answer */ if (holding()) {
+      if (n.a && !o.a) (document.activeElement as HTMLElement)?.click?.();
+      return;
+    }
     const page = this.root.querySelector('.b-sheet'),
       roll = p.axes[3] ?? 0;
     if (page && Math.abs(roll) > 0.16) page.scrollTop += roll * 900 * dt;
@@ -1992,11 +2008,22 @@ export class Menus {
   private flight(dt: number) {
     const g = this.g,
       w = g.world,
-      S: number[][] = [
-        [-820, 34, -430, -700, 46, -500, -1080, 36, -720],
-        [-560, 58, -560, -360, 40, -640, -420, 18, -960],
-        [-560, 30, -300, -250, 44, -220, -760, 40, -820],
-      ];
+      o = here.start,
+      /* a city of tiles alone: along the road on which he arrives, then back over it; metres ahead of that spot and to its left */ at = (f: number, l: number) => [
+        o.x + Math.sin(o.yaw) * f + Math.cos(o.yaw) * l,
+        o.z + Math.cos(o.yaw) * f - Math.sin(o.yaw) * l,
+      ],
+      S: number[][] = here.core
+        ? [
+            [-820, 34, -430, -700, 46, -500, -1080, 36, -720],
+            [-560, 58, -560, -360, 40, -640, -420, 18, -960],
+            [-560, 30, -300, -250, 44, -220, -760, 40, -820],
+          ]
+        : [
+            [at(-70, 26)[0], 26, at(-70, 26)[1], at(30, 26)[0], 32, at(30, 26)[1], at(300, 0)[0], 8, at(300, 0)[1]],
+            [at(230, -60)[0], 58, at(230, -60)[1], at(130, -75)[0], 46, at(130, -75)[1], at(-40, 20)[0], 6, at(-40, 20)[1]],
+          ],
+      base = here.core ? w.heightAt(-600, -500) : w.heightAt(o.x, o.z);
     const T = 26;
     this.fly += calm() ? 0 : Math.max(0, dt);
     const i = Math.floor(this.fly / T) % S.length,
@@ -2004,7 +2031,7 @@ export class Menus {
       s = S[i],
       x = s[0] + (s[3] - s[0]) * t,
       z = s[2] + (s[5] - s[2]) * t,
-      y = Math.max(w.heightAt(x, z) + 9, w.heightAt(-600, -500) + s[1] + (s[4] - s[1]) * t);
+      y = Math.max(w.heightAt(x, z) + 9, base + s[1] + (s[4] - s[1]) * t);
     const c = g.camera;
     if (c.fov !== 42) {
       c.fov = 42;
@@ -2012,7 +2039,7 @@ export class Menus {
     }
     c.up.set(0, 1, 0);
     c.position.set(x, y, z);
-    c.lookAt(_v.set(s[6], w.heightAt(s[6], s[8] + 60) + s[7], s[8]));
+    c.lookAt(_v.set(s[6], (here.core ? w.heightAt(s[6], s[8] + 60) : base) + s[7], s[8]));
     c.rotateY(THREE.MathUtils.degToRad(9));
     if (t < 0.03 && this.fly > T && !this.dip) {
       this.dip = true;

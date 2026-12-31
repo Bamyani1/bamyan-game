@@ -182,7 +182,8 @@ export function layRoads(w: Ground, roads: Way[], bridges: Bridge[], short = fal
   return all;
 }
 /** One strip for each 256 m square and kind of surface; the key ends with 1 for asphalt. from: metres of this road that lie before its first point. */
-export function roadStrips(all: Laid[], own?: Own) {
+/** tar: whether the tar goes on there beside a main street, so that no line of dust crosses a junction. */
+export function roadStrips(all: Laid[], own?: Own, tar?: (x: number, z: number, not: Way) => boolean) {
   const cells = new Map<string, Strip>();
   for (const { r, P, off, wide, side, Y, up, a } of all) {
     const hw = r.w / 2 + (r.lanes ? 0.9 : 0) /* a kerb holds the tar: no broken edge */;
@@ -198,10 +199,12 @@ export function roadStrips(all: Laid[], own?: Own) {
         off.forEach((d, k) => {
           const e = d * wide[i],
             x = P[i][0] + nx * e,
-            z = P[i][1] + nz * e;
+            z = P[i][1] + nz * e,
+            past = Math.abs(d) > r.w / 4 ? Math.sign(d) * (r.w / 2 + 0.9) * wide[i] : 0,
+            open = !!past && !!r.lanes && !!tar?.(P[i][0] + nx * past, P[i][1] + nz * past, r);
           q.p.push(x, Y[i][k] + up[i][k] + (r.paved ? 0.01 : 0.006), z);
           q.uv.push(e, L);
-          q.a.push((k === 0 || k === 6 ? 0 : 1) * a[i], Math.abs(d) / hw + (r.s === 'concrete' ? 4 : r.s === 'new' ? 8 : 0) /* the road shader lays slabs there, or fresh tar with white lines */);
+          q.a.push(((k === 0 || k === 6) && !open ? 0 : 1) * a[i], open ? 0.4 : Math.abs(d) / hw + (r.s === 'concrete' ? 4 : r.s === 'new' ? 8 : 0) /* the road shader lays slabs there, or fresh tar with white lines */);
         });
         return o;
       };

@@ -138,7 +138,7 @@ export function turnBack() {
     /* nothing to forget */
   }
   const u = new URL(location.href);
-  u.searchParams.delete('city');
+  /* by name: an address without a city may lead back here (start.ts) */ u.searchParams.set('city', 'bamyan');
   location.replace(u.href);
 }
 /** Is somebody on his way here? Then the menu shows no title. */
