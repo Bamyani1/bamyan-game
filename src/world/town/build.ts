@@ -6,6 +6,7 @@ import { unit } from './shop';
 import { misc, pole } from './extras';
 import { cover } from './street/cover';
 import { lane } from './street/sarai';
+import { tent } from './street/tents';
 import { faces } from './faces';
 import { yardThing } from './yards/things';
 import { FAR, SITES } from './sites_build';
@@ -47,7 +48,7 @@ export function build(m: MB, T: Town, lod: number, cx: number, cz: number, span:
         m.cast = BIG.has(o.t) ? 2 : 1;
         if (lod < 2 || o.t === 'teahouse' || o.t === 'depot' || o.t === 'garage' || o.t === 'bridge' || FAR.has(o.t)) {
           const a = m.vn;
-          safe(() => (COVER.has(o.t) ? cover(m, o, lod) : o.of ? lane(m, o, lod) : yardThing(m, o, T, lod) || misc(m, o, T, SITES[o.t] ? lod : Math.min(1, lod), parked)));
+          safe(() => (COVER.has(o.t) ? cover(m, o, lod) : o.of ? lane(m, o, T, lod) : o.t === 'tent' ? tent(m, o, lod) : yardThing(m, o, T, lod) || misc(m, o, T, SITES[o.t] ? lod : Math.min(1, lod), parked)));
           /* a stall that goes home at night */ if (o.no) m.owned(a, o.no);
         }
         m.cast = 2;

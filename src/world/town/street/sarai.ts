@@ -1,18 +1,19 @@
 /** A roofed market from inside: lanes under a low concrete ceiling on beams, and the stalls along them. The plan is sarai_plan.ts. No light of the sky gets in but at the doors, so the light of the lamps is laid into the colours of every wall. */
-import type { Misc, Unit } from '../layout';
+import type { Misc, Town, Unit } from '../layout';
 import { hex, L, pick, rng, TILE, type Daylight, type MB, type RGB, type Rnd } from '../mb';
 import { G } from '../rooms/atlas';
 import { daylight } from '../rooms/daylight';
 import { pic, rack, rackSide } from '../rooms/kit';
-import { bulb } from '../shop';
+import { bulb, pavement } from '../shop';
 import { METALS } from '../yards/palette';
 import { board } from './board';
 import { LOOKS, type Look } from './sarai_goods';
 import { STAIR, stepRise, type Inside, type Lamp, type Side } from './sarai_plan';
+/** Cloth and oilcloth before a counter. */
+export const SHEETS = [0x8e3a34, 0x3d5788, 0xc9c5b8, 0x8a3230, 0x4c7480].map(hex);
 const RAW: RGB = [176, 170, 160],
   LIME: RGB = [206, 200, 186],
   FLOOR: RGB = [178, 170, 158],
-  SHEETS = [0x8e3a34, 0x3d5788, 0xc9c5b8, 0x8a3230, 0x4c7480].map(hex),
   THREAD = [0xd2ae58, 0xb04a42, 0x4a6ea0, 0xe8e2d2, 0x4f7d5e, 0xa2507a, 0xd9a850, 0x6e4f80, 0x34302f, 0xd9d3c6, 0xc9b48a].map(hex),
   STOOLS = [0x2f62b8, 0xb8302c, 0xd98aa4, 0xe8e6e0, 0xd9732c].map(hex),
   /** how bright surfaces are of themselves: over 148 they show by day too (material.ts) */ GLOW = 168,
@@ -103,7 +104,7 @@ const end = (m: MB) => {
   m.cast = 2;
 };
 /** One stretch of a lane: floor, ceiling, beams, bare walls, lamps, wires; at the doors also what one sees of it from the street. */
-export function lane(m: MB, o: Misc, lod: number) {
+export function lane(m: MB, o: Misc, T: Town, lod: number) {
   const I = o.of!,
     P = I.parts[o.a!],
     [u0, d0, u1, d1] = P,
@@ -143,7 +144,7 @@ export function lane(m: MB, o: Misc, lod: number) {
   }
   end(m);
   I.steps.forEach((q) => {
-    if (has((q.u0 + q.u1) / 2, q.d - q.out * -0.5) || has((q.u0 + q.u1) / 2, q.d + q.out * -0.5)) porch(m, I, q, lod);
+    if (has((q.u0 + q.u1) / 2, q.d - q.out * -0.5) || has((q.u0 + q.u1) / 2, q.d + q.out * -0.5)) porch(m, I, q, T, lod);
   });
 }
 /** Limewash that has come off in patches, a painted band along the foot, papers. */
@@ -226,7 +227,7 @@ function ceiling(m: MB, I: Inside, [u0, d0, u1, d1]: number[], r: Rnd, near: Lam
   }
 }
 /** The step before a door, the concrete frame round it, and over the front one a board. */
-function porch(m: MB, I: Inside, q: Inside['steps'][number], lod: number) {
+function porch(m: MB, I: Inside, q: Inside['steps'][number], T: Town, lod: number) {
   const s = q.out,
     lo = -1.6;
   m.push();
@@ -240,6 +241,8 @@ function porch(m: MB, I: Inside, q: Inside['steps'][number], lod: number) {
   for (const x of [0, w - 0.45]) m.box(x + 0.02, 0, -0.1, x + 0.43, 2.6, 0.1, 63);
   m.box(0.02, 2.6, -0.1, w - 0.02, 2.85, 0.14, 63);
   if (s > 0) {
+    const [x, , z] = m.f;
+    pavement(m, { x, z, ax: I.f.ax, az: I.f.az, w, fy: I.y, walk: q.walk ?? 0, s: 0.4 } as Unit, T, lod, q.land + 0.3 * q.n);
     board(m, { kind: 'market', name: 'MARKET', line: '', real: false }, 0.12, 2.9, w - 0.12, 3.75, 0.2, Math.min(1, lod), 0.31, 170);
     if (!lod) {
       /* leaves of the gate, folded back to the walls of the passage */ m.mat(L.DOORMETAL, [96, 116, 124]);
@@ -360,7 +363,8 @@ function open(m: MB, u: Unit, k: Look, w: number, D: number, r: Rnd) {
     m.mat(L.PLAIN, pick(r, STOOLS), 0.6).lathe(r() < 0.5 ? 0.24 : w - 0.24, 0, 0.24, [0.17, 0, 0.155, 0.02, 0.12, 0.4, 0.135, 0.43, 0, 0.435], 10);
   }
 }
-function goodsOn(m: MB, what: Look['top'], a: number, b: number, y: number, r: Rnd) {
+/** Goods on a table from a to b along it, y high; its front edge lies at z 0. k: how deep it is, 1 as deep as a counter. */
+export function goodsOn(m: MB, what: Look['top'], a: number, b: number, y: number, r: Rnd, k = 1) {
   const row = (d: number, f: (x: number, i: number) => void) => {
     let i = 0;
     for (let x = a + d / 2; x < b - d / 2 + 0.01; x += d) if (r() < 0.9) f(x, i++);
@@ -373,25 +377,25 @@ function goodsOn(m: MB, what: Look['top'], a: number, b: number, y: number, r: R
       break;
     case 'bolts':
       row(0.34, (x) => {
-        for (let i = 0, n = 2 + r() * 4; i < n; i++) m.mat(L.CLOTH, pick(r, THREAD), 0.7).ubox(x - 0.15, y + i * 0.065, -0.6 + r() * 0.04, x + 0.15, y + i * 0.065 + 0.058, -0.12 - r() * 0.05, 1 | 2 | 4 | 16);
+        for (let i = 0, n = 2 + r() * 4; i < n; i++) m.mat(L.CLOTH, pick(r, THREAD), 0.7).ubox(x - 0.15, y + i * 0.065, -0.6 * k + r() * 0.04, x + 0.15, y + i * 0.065 + 0.058, -0.12 * k - r() * 0.05, 1 | 2 | 4 | 16);
       });
       break;
     case 'hats':
       row(0.27, (x) => {
         const c = pick(r, THREAD);
-        for (let i = 0, n = 2 + r() * 5; i < n; i++) m.mat(L.CLOTH, c, 0.8 + 0.1 * (i % 2)).lathe(x, y + i * 0.05, -0.34, [0.105, 0, 0.1, 0.075, 0.07, 0.1, 0, 0.105], 9);
+        for (let i = 0, n = 2 + r() * 5; i < n; i++) m.mat(L.CLOTH, c, 0.8 + 0.1 * (i % 2)).lathe(x, y + i * 0.05, -0.34 * (k + 0.2), [0.105, 0, 0.1, 0.075, 0.07, 0.1, 0, 0.105], 9);
       });
       break;
     case 'bags':
-      row(0.36, (x) => m.mat(L.VELVET, pick(r, THREAD)).heap(x, y, -0.36, 0.19, 0.22, 0.26 + r() * 0.12, 8));
+      row(0.36, (x) => m.mat(L.VELVET, pick(r, THREAD)).heap(x, y, -0.36 * (k + 0.2), 0.19, 0.22 * (k + 0.2), 0.26 + r() * 0.12, 8));
       break;
     case 'packs':
       row(0.24, (x) => {
-        for (const z of [-0.5, -0.22]) m.mat(L.PACKS, [255, 250, 240], 0.9).ubox(x - 0.1, y, z - 0.08, x + 0.1, y + 0.08 + r() * 0.16, z + 0.08, 1 | 2 | 4 | 16);
+        for (const z of k < 1 ? [-0.2] : [-0.5, -0.22]) m.mat(L.PACKS, [255, 250, 240], 0.9).ubox(x - 0.1, y, z - 0.08, x + 0.1, y + 0.08 + r() * 0.16, z + 0.08, 1 | 2 | 4 | 16);
       });
       break;
     case 'pots':
-      row(0.3, (x) => m.mat(r() < 0.6 ? L.METAL : L.PLAIN, r() < 0.6 ? [206, 208, 210] : pick(r, THREAD)).lathe(x, y, -0.36, [0.1, 0, 0.13, 0.05, 0.12, 0.2, 0.05, 0.26, 0.05, 0.3, 0, 0.31], 10));
+      row(0.3, (x) => m.mat(r() < 0.6 ? L.METAL : L.PLAIN, r() < 0.6 ? [206, 208, 210] : pick(r, THREAD)).lathe(x, y, -0.36 * (k + 0.2), [0.1, 0, 0.13, 0.05, 0.12, 0.2, 0.05, 0.26, 0.05, 0.3, 0, 0.31], 10));
       break;
     case 'locks':
     case 'cards':

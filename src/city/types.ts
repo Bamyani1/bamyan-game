@@ -74,6 +74,7 @@ export interface City {
   ][];
   /** outlines of its hand-built places: the map's own houses are left out there */ byhand?: ByHand[];
   /** roofed markets one can walk through, inside houses of the map: see world/town/street/sarai.ts */ sarais?: Sarai[];
+  /** roads that stalls fill and no car takes, by their ends: x, z, x, z */ bazaars?: [number, number, number, number][];
   /** main roads closed at the edge */ edges: { id: string; x: number; z: number }[];
 }
 /** A roofed market in the ground floor of a house of the map. Its lanes and doors are measured from the left end of the front, as one looks at it: metres along the front, metres into the house. */

@@ -1,7 +1,7 @@
 /** Houses, yard walls, poles and bridges of the valley tiles near the camera. A worker plans and builds them with the code of the town; here finished arrays go to the graphics card, one mesh in a frame. */
 import * as THREE from 'three';
 import { here } from '../../city';
-import type { Lists } from '../live';
+import { TOWN, type Lists } from '../live';
 import { Evening, rebase } from './evening';
 import type { Game } from '../../core/types';
 import { G, RAPIER, groups } from '../../core/physics';
@@ -119,6 +119,9 @@ export class Village {
         if (s) this.inbox.push({ s, d });
       }
     };
+    w.live.on('halls', (l, key, on) => {
+      if (key !== TOWN) w.halls = on ? [...(w.halls ?? []), ...l] : w.halls?.filter((h) => !l.includes(h));
+    });
     w.floors.push((x, z, y) => {
       const L = this.floors.get(tileKey(tileAt(x), tileAt(z)));
       if (!L) return null;

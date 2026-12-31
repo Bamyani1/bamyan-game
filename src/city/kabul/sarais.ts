@@ -24,3 +24,10 @@ export const SARAIS: Sarai[] = [
     dig: [17.5, 3, 54, 76.5],
   },
 ];
+/** The lane from the bridge at Bagh-e Omomi to Mandawi Road, along it, and on to Jada-e Maiwand: on the satellite picture of 2022 a line of red, white and orange umbrellas and tents stands down its middle. */
+export const BAZAARS: [number, number, number, number][] = [
+  [4095.4, 625.9, 4276.4, 863],
+  [4276.4, 863, 4231.2, 896.7],
+  [4231.2, 896.7, 4115.4, 992.5],
+  [4115.4, 992.5, 4163.8, 1109.3],
+];

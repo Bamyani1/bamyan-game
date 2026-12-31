@@ -26,7 +26,7 @@ export interface Inside {
   lamps: Lamp[];
   /** stretches of lanes that are drawn together */ parts: R[];
   /** in which edges of the house the ways in are, from and to along the edge */ holes: { e: number; x0: number; x1: number }[];
-  /** steps before the ways in: how many, and how deep the landing is */ steps: { u0: number; u1: number; d: number; out: 1 | -1; n: number; land: number }[];
+  /** steps before the ways in: how many, and how deep the landing is */ steps: { u0: number; u1: number; d: number; out: 1 | -1; n: number; land: number; /** metres from the wall to the road, once the shops beside it are laid out */ walk?: number }[];
   /** at which d or u the beams cross: [lane, metres from its start] */ beams: [number, number][];
 }
 const EPS = 0.02,

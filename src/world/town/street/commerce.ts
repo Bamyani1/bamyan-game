@@ -6,6 +6,7 @@ import { floorsOf, isTall } from '../yards/hotel';
 import { pick, rng, type Rnd } from '../mb';
 import { ABOVE, KINDS } from './kinds';
 import { saraiOf } from './sarai_plan';
+import { tents } from './tents_plan';
 import type { Sign } from './upstairs';
 export interface Business {
   /** key of KINDS */ kind: string;
@@ -100,6 +101,7 @@ export function commerce(T: Town, X: number, Z: number) {
     house(T, C, H, id, X, Z);
   });
   T.who = null;
+  if (here!.bazaars) tents(T, X, Z);
 }
 function house(T: Town, C: Commerce, H: House, id: number, X: number, Z: number) {
   const p = H.p,
@@ -184,9 +186,11 @@ function house(T: Town, C: Commerce, H: House, id: number, X: number, Z: number)
     const free = own.map((_, i) => i).filter((i) => own[i] === null && i > 0 && i < c - 1),
       hole = H.sarai?.holes.find((h) => h.e === e),
       way = hole ? Math.floor(((hole.x0 + hole.x1) / 2 - 0.2) / w) : -1,
+      front = hole && H.sarai!.steps.find((q) => q.out > 0),
       door = floors > 1 && !H.shops && free.length ? free[Math.floor(r() * free.length)] : -1,
       bays: Unit[] = [],
       mix = mixAt(C, at(l / 2)[0] + X, at(l / 2)[1] + Z, road);
+    if (front) front.walk = walk;
     let prev: Unit | null = null;
     for (let i = 0, N = 1; i < c; i += N) {
       const who = own[i];
