@@ -24,6 +24,9 @@ def both(a, b): m = min(len(a), len(b)); return ears(a[:m], b[:m])
 
 # ---------- beds ----------
 def k_traffic(): bed('k_traffic', 28, -25, [(even(span('karachi', 146, 32, 110), .5, .4), 0), (even(span('delhi', 42, 32, 130), .4, .5)[:, ::-1], -3)], xf=4, calm=.35)
+def k_jam():
+    """A junction where everybody wants through at once: lorries, three-wheelers, horns on horns."""
+    bed('k_jam', 28, -24, [(even(span('india', 55, 32, 70), .5, .4), 0), (even(span('nepal', 0, 32, 300, 6000), .4, .3), -7)], xf=4, calm=.3)
 def k_city():
     """The city from a roof: a hum, and horns that are far away."""
     bed('k_city', 28, -28, [(span('roof_tehran', 142, 33, 70, 6000), 0), (span('jaipur', 2, 33, 260, 4500), -5), (even(span('allahabad', 150, 33, 200, 1100), .6, .6), -6)], xf=4, calm=.4, kbps=80)
@@ -38,11 +41,22 @@ def k_kids(): bed('k_kids', 26, -26, [(even(even(span('kids_hill', 169.7, 30.5, 
 
 
 # ---------- from one spot ----------
-def k_gen(): bed('k_gen', 24, -25, [(span('gen_small', 1, 28.5, 60), 0)], xf=4, spot=True)
+def k_gen(): bed('k_gen', 24, -25, [(span('gen_genset', 2, 28.5, 90), 0)], xf=4, spot=True)
 def k_gen_big(): bed('k_gen_big', 20, -26, [(span('gen_big', 3, 24.5, 35), 0)], xf=4, spot=True)
 def k_loft(): bed('k_loft', 24, -27, [(even(span('loft', 74, 28.5, 170), .3, .4), 0)], xf=4, spot=True)
 def k_cage(): bed('k_cage', 26, -26, [(even(span('finches', 23, 30.5, 700), .3, .4), 0), (even(span('canary', 3, 30.5, 900), .3, .3), -3)], xf=4, spot=True)
-def k_smiths(): bed('k_smiths', 13, -24, [(span('street_smiths', 195.5, 15.3, 140), 0)], xf=2, spot=True)
+def k_anvil():
+    """Smiths at a bare anvil that rings: heavy blows with light ones between them, no two rows alike; the weight comes from a hammer on iron."""
+    A = [blow('anvil_a', t, 1.1, 250, 16000, tail=.7) for t in (.21, 2.38, 4.16, 5.73, 10.49, 12.15, 13.76, 15.43, 16.99, 18.67)]; W = [blow('nail_a', t, .35, 90, 2600, tail=.15) for t in (.28, .98, 1.58, 2.15, 2.7, 3.25)]; A = [stack((0, .6 * a / np.abs(a).max()), (0, 1.1 * W[i % 6] / np.abs(W[i % 6]).max())) for i, a in enumerate(A)]; R = np.random.default_rng(7); T = []
+    for i in range(8):
+        t, o = 0, []
+        for k in range(5 + i % 3): o.append((t, A[(3 * i + 2 * k) % 10] * (1 if k % 2 == 0 else .45) * R.uniform(.8, 1))); t += (.5 + .03 * (i % 4)) * R.uniform(.94, 1.06)
+        T.append(fade(stack(*o), .001, .4))
+    put('k_anvil', T, -15, [], ceil=-3, kbps=80)
+def k_works():
+    """A main road mended at night: a roller goes to and fro and beeps when it backs, a pneumatic hammer now and then."""
+    h = span('jackhammer', 40, 28, 90, 6000); g = np.interp(np.arange(len(h)) / SR, [0, 3, 3.2, 9, 9.3, 17, 17.2, 21, 21.3, 28], [0, 0, 1, 1, 0, 0, 1, 1, 0, 0]); h = np.concatenate([h * g[:, None], np.zeros((n(4), 2))])
+    bed('k_works', 28, -22, [(span('roller', 20, 32, 60, 7000), 0), (h, -3)], xf=4, spot=True)
 def k_ice():
     """The tune of an ice cream cart, out of its small horn; then it waits a little."""
     x = flt(flt(span('elise', .15, 13.4, 480, 4800).mean(1), 'high', 480), 'low', 4800); x = np.tanh(2.2 * x / np.abs(x).max()); x = fade(x, .01, .4)
@@ -65,8 +79,8 @@ def k_hawk(): voices('k_hawk', [('hawk_a', .62, 1.46), ('hawk_a', 2.88, .85), ('
 def k_whistle(): voices('k_whistle', [('lips', t, d) for t, d in ((.36, .98), (3.22, .58), (5.18, 1.06), (8.76, .46), (11.26, 1.08))], -17, 700, 9000, clean=0, tail=.2)
 
 
-places.USED = USED = dict(k_traffic=('karachi', 'delhi'), k_city=('roof_tehran', 'jaipur', 'allahabad'), k_night=('roof_tehran', 'tbilisi'), k_bazaar=('khordad', 'empress'), k_lane=('wagons', 'inside'), k_kids=('kids_hill',), k_gen=('gen_small',), k_gen_big=('gen_big',), k_loft=('loft',),
-                          k_cage=('finches', 'canary'), k_smiths=('street_smiths',), k_ice=('elise',), k_horn=('horn_rickshaw', 'horn_moped', 'horn_bike', 'horn_small'), k_horn_bus=('horn_bus',), k_shutter=('steel_down', 'steel_up'),
+places.USED = USED = dict(k_traffic=('karachi', 'delhi'), k_city=('roof_tehran', 'jaipur', 'allahabad'), k_night=('roof_tehran', 'tbilisi'), k_bazaar=('khordad', 'empress'), k_lane=('wagons', 'inside'), k_kids=('kids_hill',), k_gen=('gen_genset',), k_gen_big=('gen_big',), k_loft=('loft',),
+                          k_cage=('finches', 'canary'), k_ice=('elise',), k_works=('roller', 'jackhammer'), k_anvil=('anvil_a', 'nail_a'), k_jam=('india', 'nepal'), k_horn=('horn_rickshaw', 'horn_moped', 'horn_bike', 'horn_small'), k_horn_bus=('horn_bus',), k_shutter=('steel_down', 'steel_up'),
                           k_myna=('myna_a', 'myna_b', 'myna_c', 'myna_d'), k_dove=('ldove_a', 'ldove_b'), k_hawk=('hawk_a', 'hawk_b'), k_whistle=('lips',))
 if __name__ == '__main__':
     names = _mine or list(USED)

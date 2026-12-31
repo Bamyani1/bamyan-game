@@ -43,7 +43,7 @@ const WARN: Record<string, Voice> = {
   back: ['warn_back', 1],
   loading: ['warn_load', 1.1],
   help: ['warn_help', 1],
-  search: ['warn_search', 0.9],
+  search: ['warn_search', 0.95],
   give_up: ['warn_quit', 1.05],
 };
 const FAR = ['gun_auto', 'gun_machine', 'gun_m4'];

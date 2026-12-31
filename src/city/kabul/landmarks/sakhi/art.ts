@@ -26,13 +26,13 @@ export const ART = {
   MEDAL: 20,
 };
 const METRES = [1.9, 1.5, 1, 1.3, 1.5, 1.3, 2.4, 6, 5, 2, 1, 1, 3, 2.2, 1, 1, 1.7, 1.6, 1, 1, 2];
-export const ROUGH = [0.32, 0.32, 0.3, 0.32, 0.32, 0.3, 0.5, 0.3, 0.97, 0.75, 0.5, 0.4, 0.82, 0.95, 0.4, 0.32, 0.4, 0.42, 0.55, 0.6, 0.32];
+export const ROUGH = [0.58, 0.58, 0.55, 0.58, 0.58, 0.55, 0.6, 0.36, 0.97, 0.75, 0.5, 0.4, 0.82, 0.95, 0.55, 0.45, 0.5, 0.55, 0.55, 0.7, 0.58];
 export const mesh = (lod: Lod) => new Mesh(lod, METRES, { [ART.FRIEZE]: 1.9, [ART.MEDAL]: 1 });
 const WHITE = 0xdedbd6,
-  NAVY = 0x3b4687,
-  VIOLET = 0x6a5f9e,
-  TURQ = 0x4d9fae,
-  GREEN = 0x1c6a5d,
+  NAVY = 0x2b3372,
+  VIOLET = 0x54497f,
+  TURQ = 0x3d7f8e,
+  GREEN = 0x1d6059,
   RED = 0x9c4450,
   YELLOW = 0xd6ad3c,
   CREAM = 0xd9cdb8;
@@ -88,24 +88,24 @@ const shade = (g: Pen, seed: number, n: number, dark: number, a: number) => {
 };
 const LIST: ((g: Pen) => void)[] = [
   /* band under the edge of the roof */ (g) => {
-    scrolls(g, 3, 0xc9c6d4, [NAVY, VIOLET], [TURQ, RED], 6, 9);
+    scrolls(g, 3, 0xa3a3b3, [NAVY, VIOLET], [0x9fc0c4, RED], 7, 11);
     for (const y of [0, 452]) {
       rect(g, NAVY, 0, y, S, 60);
       for (let i = 0; i < 16; i++) star(g, i * 32 + 16, y + 30, 14, 4, 0.5, WHITE);
     }
   },
   /* minaret: white net on slate and violet */ (g) => {
-    fill(g, 0x9a9cbb);
+    fill(g, 0x6d7589);
     const n = 4,
       w = S / n;
     for (let j = 0; j <= n; j++)
       for (let i = 0; i <= n; i++) {
-        star(g, i * w, j * w, w * 0.36, 4, 0.72, (i + j) % 2 ? NAVY : 0x7c5a86);
-        star(g, (i + 0.5) * w, (j + 0.5) * w, w * 0.36, 4, 0.72, (i + j) % 2 ? 0x5e86a8 : NAVY);
-        for (const [a, b] of [[0, 0], [0.5, 0.5]]) star(g, (i + a) * w, (j + b) * w, w * 0.15, 4, 0.5, WHITE);
+        star(g, i * w, j * w, w * 0.36, 4, 0.72, (i + j) % 2 ? NAVY : 0x553f5e);
+        star(g, (i + 0.5) * w, (j + 0.5) * w, w * 0.36, 4, 0.72, (i + j) % 2 ? 0x40627a : NAVY);
+        for (const [a, b] of [[0, 0], [0.5, 0.5]]) star(g, (i + a) * w, (j + b) * w, w * 0.11, 4, 0.5, 0xb9bcc0);
       }
     g.strokeStyle = rgb(WHITE);
-    g.lineWidth = 13;
+    g.lineWidth = 9;
     for (let i = -n; i <= 2 * n; i++)
       for (const s of [1, -1]) {
         g.beginPath();
@@ -115,8 +115,8 @@ const LIST: ((g: Pen) => void)[] = [
       }
   },
   /* tall blue panel: medallions one over the other */ (g) => {
-    scrolls(g, 9, TURQ, [0x8cc4c8, 0x3a7f96], [WHITE, CREAM], 7, 6);
-    for (const [y, big] of [[80, 0], [180, 1], [290, 0], [395, 1]]) medallion(g, 256, y, big ? 150 : 105, big ? 50 : 24, big ? 0x5d4f91 : CREAM, big ? NAVY : 0xc7bda4, big ? 0xb9a4cf : RED);
+    scrolls(g, 9, TURQ, [0x9fb4b4, 0x27506e], [WHITE, 0xb98d5e], 9, 9);
+    for (const [y, big] of [[80, 0], [180, 1], [290, 0], [395, 1]]) medallion(g, 256, y, big ? 150 : 105, big ? 50 : 24, big ? 0x443a72 : 0xc4b8a4, big ? NAVY : 0xc7bda4, big ? 0xb9a4cf : RED);
     medallion(g, 256, 474, 170, 30, 0xb98d5e, WHITE, 0x7a3e33);
     medallion(g, 256, 20, 120, 16, YELLOW, CREAM, RED);
     for (const x of [0, 482]) {
@@ -124,11 +124,11 @@ const LIST: ((g: Pen) => void)[] = [
       rect(g, WHITE, x + 11, 0, 7, S);
     }
   },
-  /* close white and violet scrolls */ (g) => scrolls(g, 5, 0xbdbad2, [0x4a4f96, 0x6b63a3], [WHITE, 0xa9cdd3], 7, 9),
+  /* close white and violet scrolls */ (g) => scrolls(g, 5, 0xa2a4b4, [NAVY, VIOLET], [WHITE, 0x9fc0c4], 9, 12),
   /* cream field with red flowers */ (g) => {
     scrolls(g, 6, CREAM, [0xb9ac93, 0xa7a48f], [RED, 0x7d8f8a], 5, 6);
   },
-  /* light turquoise scrolls */ (g) => scrolls(g, 7, 0x5fa6b6, [0xc3dade, 0x3b7b98], [WHITE, YELLOW, 0x8b5a83], 6, 7),
+  /* light turquoise scrolls */ (g) => scrolls(g, 7, 0x4a8794, [0xa9bfc0, 0x2a5a74], [WHITE, YELLOW, 0x6f4a72], 8, 9),
   /* cream marble in blocks */ (g) => slabs(g, 21, 4, 8, [0xcfc6b4, 0xc7bda9, 0xd5cdbd, 0xbfb49e], 0x978b76, 2.5, 0.5),
   /* green glaze, a white band of palmettes, a toothed white edge at the foot */ (g) => {
     const q = dice(5);
@@ -259,7 +259,7 @@ const LIST: ((g: Pen) => void)[] = [
     medallion(g, 256, 270, 120, 170, 0x4ea9c4, 0xcfc4a4, 0xd2c7a8);
     for (const x of [20, 492]) for (const y of [60, 270, 470]) curl(g, x, y, 60, 0xcfc4a4, 8, x + y);
   },
-  /* the long sides: grey-blue scrolls */ (g) => scrolls(g, 91, 0x8f97a8, [0x5c6784, 0xb4bac4], [0xc3c6cb, 0x6f6a8c], 7, 7),
+  /* the long sides: grey-blue scrolls */ (g) => scrolls(g, 91, 0x7f8799, [0x444f72, 0xa3aab4], [0xb4b8be, 0x5a5478], 8, 9),
   /* carved door with two leaves */ (g) => {
     fill(g, 0x7a4f30);
     for (const x of [20, 266])
@@ -271,19 +271,19 @@ const LIST: ((g: Pen) => void)[] = [
     rect(g, 0x3d2413, 253, 0, 7, S);
     for (const x of [236, 270]) rect(g, 0xc8a864, x, 230, 6, 60);
   },
-  /* the clock: twenty past four, as the photographs have it by day; it stands still */ (g) => {
-    fill(g, 0xd9d8d2);
-    g.strokeStyle = rgb(0x8f8f8a);
+  /* the clock: half past four, as the photographs have it by day; it stands still */ (g) => {
+    fill(g, 0xe2e1dc);
+    g.strokeStyle = rgb(0x77777a);
     g.lineWidth = 14;
     g.strokeRect(20, 20, 472, 472);
     for (let i = 0; i < 12; i++) {
       g.save();
       g.translate(256, 256);
       g.rotate((i / 12) * Math.PI * 2);
-      rect(g, 0x24262a, i % 3 ? -5 : -10, -196, i % 3 ? 10 : 20, i % 3 ? 28 : 44);
+      rect(g, 0x24262a, i % 3 ? -7 : -14, -204, i % 3 ? 14 : 28, i % 3 ? 36 : 56);
       g.restore();
     }
-    for (const [a, l, w] of [[130, 96, 20], [120 + 4, 150, 12]]) {
+    for (const [a, l, w] of [[134, 110, 26], [174, 176, 18]]) {
       g.save();
       g.translate(256, 256);
       g.rotate((a / 180) * Math.PI);
