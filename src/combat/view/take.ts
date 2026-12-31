@@ -80,6 +80,16 @@ export class Take {
     const [a, b] = this.now;
     return a === b ? 1 : (this.t - a) / (b - a);
   }
+  /** Seconds until the recording reaches this moment of a clip that runs ahead; below 0 after it. */ until(at: number) {
+    const x = Math.min(at, this.t),
+      y = Math.max(at, this.t);
+    let s = y - x;
+    for (const [from, to, f] of this.now.slice(2) as [number, number, number][]) s -= Math.max(0, Math.min(y, to) - Math.max(x, from)) * (1 - 1 / f);
+    return ((at < this.t ? -1 : 1) * s) / this.rate;
+  }
+  /** The rest of the clip goes so many times as fast. */ hurry(k: number) {
+    this.rate *= k;
+  }
   step(dt: number) {
     const [a, b, ...fast] = this.now;
     let k = this.rate;

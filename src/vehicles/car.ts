@@ -14,6 +14,7 @@ import type { Brain } from './ai';
 import type { Tank } from './fuel';
 import { CRANKS, TURN, WIND, floorAt, gripAt, pedalAt, pegAt, type Pose } from './riders';
 import { shared } from '../actors/shared';
+import { spring } from '../actors/view_math';
 import { prop } from './stand';
 import { Trailer } from './trailer';
 import { ROOF, Special } from './special';
@@ -118,6 +119,8 @@ export class Car implements Vehicle {
   private still = 0;
   private shift = 0;
   private lean = 0;
+  /** how fast it tips over: it has weight */ private tips = { v: 0 };
+  private steps = { v: 0 };
   private leanP = 0;
   private sunny = 1;
   private trail: { x: number; y: number; z: number; on: boolean }[] = [];
@@ -361,7 +364,7 @@ export class Car implements Vehicle {
   }
   /** Has another car, or one that is about to appear, in its own body. */
   inside(q: Solid, air = 0) {
-    return q.position.distanceToSquared(this.position) < 400 && Math.max(...this.gap(q)) < air;
+    return q.position.distanceToSquared(this.position) < 400 && Math.abs(q.position.y - this.position.y) < 2.6 && Math.max(...this.gap(q)) < air;
   }
   setKin(on: boolean, v = 0) {
     if (on === this.kin) return;
@@ -583,7 +586,7 @@ export class Car implements Vehicle {
     }
     if (this.n % (this.driver === 'player' ? 5 : 17) === 0) {
       const dk = this.x.roads.deck(t.x, t.z);
-      this.surface = dk !== null && t.y > dk - 0.6 ? 'wood' : this.x.g.world.surfaceAt(t.x, t.z);
+      this.surface = dk !== null && t.y > dk - 0.6 ? 'wood' : this.x.g.world.surfaceAt(t.x, t.z, t.y);
       const hh = this.x.g.world.heightAt(t.x, t.z);
       if (t.y < hh - 0.7 && dk === null) {
         this.place(t.x, t.z, this.yaw, undefined, 0.3);
@@ -743,7 +746,7 @@ export class Car implements Vehicle {
         hx = Math.cos(this.yaw),
         hz = -Math.sin(this.yaw),
         p = B.translation(),
-        sl = clamp((W.heightAt(p.x + hx, p.z + hz) - W.heightAt(p.x - hx, p.z - hz)) / 2, -0.6, 0.6),
+        sl = W.onDeck(p.x, p.z, p.y) ? 0 : clamp((W.heightAt(p.x + hx, p.z + hz) - W.heightAt(p.x - hx, p.z - hz)) / 2, -0.6, 0.6),
         rl = this.left.y - sl;
       if (Math.abs(rl) > 0.21) {
         const w = B.angvel(),
@@ -962,7 +965,7 @@ export class Car implements Vehicle {
     if (!this.spec.bike) return;
     const m = this.mute ? 0.36 : 0.6,
       w = clamp(Math.atan((this.speed * this.yawRate) / 9.81) * (this.mute ? 0.65 : 0.9), -m, m);
-    /* a tight slow turn is mostly steered, not leaned */ this.lean += (w - this.lean) * Math.min(1, dt * 7);
+    /* a tight slow turn is mostly steered, not leaned */ this.lean = spring(this.lean, this.tips, w, 0.36, dt);
   }
   private engine(dt: number) {
     const S = this.spec,
@@ -1083,15 +1086,17 @@ export class Car implements Vehicle {
     const t = this.body.translation();
     let x = t.x,
       z = t.z,
-      yaw = this.yaw;
+      yaw = this.yaw,
+      top: number | undefined;
     if (road) {
-      const n = this.x.g.world.nearestRoad(x, z, 40, 3);
+      const up = !!this.x.g.world.onDeck(x, z, t.y),
+        n = this.x.g.world.nearestRoad(x, z, 40, 3, t.y);
       if (n) {
         let p = n.road.p,
           k = Math.min(n.k, p.length - 6),
           b = 70;
         /* nearest stretch of any road with no car on it */ for (const r of this.x.g.world.roads)
-          if (r.w >= 3)
+          if (r.w >= 3 && (r.dk !== undefined) === up)
             for (let j = 0; j <= r.p.length - 6; j += 3) {
               const d = Math.hypot(r.p[j] - t.x, r.p[j + 2] - t.z);
               if (d < b && !this.x.list.some((c) => c !== this && Math.hypot(c.position.x - r.p[j], c.position.z - r.p[j + 2]) < 6)) {
@@ -1102,11 +1107,12 @@ export class Car implements Vehicle {
             }
         x = p[k];
         z = p[k + 2];
+        if (up) top = p[k + 1];
         const y = Math.atan2(p[k + 3] - x, p[k + 5] - z);
         yaw = Math.cos(y - yaw) >= 0 ? y : y + Math.PI;
       }
     }
-    const y = road ? undefined : t.y - 0.4;
+    const y = road ? top : t.y - 0.4;
     this.place(x, z, yaw, y, 0.35);
     this.flip = 0;
   }
@@ -1321,7 +1327,7 @@ export class Car implements Vehicle {
       const w = this.door[i];
       if (o[i] === w) continue;
       if (!o[i]) this.x.g.audio.play('door_open', { pos: this.position, vol: 0.8 });
-      o[i] = w > o[i] ? Math.min(w, o[i] + dt / 0.3) : Math.max(w, o[i] - dt / 0.26);
+      o[i] = w > o[i] ? Math.min(w, o[i] + dt / 0.5) : Math.max(w, o[i] - dt / 0.42);
       if (!o[i]) this.x.g.audio.play('door', { pos: this.position });
     }
   }
@@ -1374,7 +1380,8 @@ export class Car implements Vehicle {
         }
       }
       this.special?.frame(dt);
-      this.vis.wheels(this.steer);
+      this.helm = this.driver === 'player' ? spring(this.helm, this.helms, this.steer, 0.2, dt) : this.steer;
+      this.vis.wheels(this.steer, this.helm);
     }
     const bare = this.mute && this.driver !== 'ai' && D < 30;
     const boy = this.mate && this.driver !== 'ai';
@@ -1384,15 +1391,16 @@ export class Car implements Vehicle {
       prop(this.vis, !!this.driver);
       if (this.driver === 'player') {
         if (!this.mute) this.stand = V < 0.6 ? this.stand + dt : 0;
-        this.foot += ((this.stand > 0.25 ? 1 : 0) - this.foot) * Math.min(1, dt * 7);
+        this.foot = spring(this.foot, this.steps, this.stand > 0.25 ? 1 : 0, 0.26, dt);
       } else this.foot = 1;
     }
     if (bare) this.cranks(dt, V);
     else if (boy && this.vis.driver.visible) this.boy();
     else if (this.vis.driver.visible) this.crew(dt, V);
-    if (!S.bike && this.kind !== 'zarang' && (this.driver === 'player' || (this.vis.driver.visible && D < 40))) {
-      this.sway.update(dt, this.speed, this.yawRate, this.spec.snug);
-      this.vis.lean(this.sway);
+    const open = S.bike || this.kind === 'zarang';
+    if (this.driver === 'player' || (!open && this.vis.driver.visible && D < 40)) {
+      this.sway.update(dt, this.root, this.spec.seat, this.spec.snug);
+      if (!open) this.vis.lean(this.sway);
     }
     this.trailer?.frame(alpha, D);
     const tail = (this.lights ? 0.22 : 0) + (this.brakeOn && !asleep ? 1 : 0) + (this.driver === 'ai' && this.brain && V < 0.3 && this.brain.waiting ? 1 : 0);
@@ -1470,14 +1478,20 @@ export class Car implements Vehicle {
   /** petrol or diesel in the tank, 0 to 1 */ fuel = 0.35 + Math.random() * 0.6;
   /** how the people inside lean */ sway = new Sway();
   hands: Hands | null = null;
+  /** the wheel follows his arms, a little later than the tyres */ private helm = 0;
+  private helms = { v: 0 };
+  /** 1 while he turns round to drive backwards */ private back = 0;
+  private backs = { v: 0 };
   /** The player's hands go along with the wheel. */
   hold(r: Rig, root: THREE.Object3D, dt: number) {
     const w = this.model.wheel;
     if (!w || this.spec.bike || this.kind === 'zarang') return false;
-    (this.hands ??= new Hands()).update(dt, this.steer * TURNS);
+    (this.hands ??= new Hands()).update(dt, this.helm * TURNS);
     this.hands.hold(r, w, this.root, root);
-    r.roll = this.sway.x * -0.8;
+    r.roll = 0;
+    r.thrown = this.sway.x * -1.1;
     r.bend = this.sway.z * 0.8;
+    r.twist = -0.42 * (this.back = spring(this.back, this.backs, this.speed < -0.6 ? 1 : 0, 0.5, dt));
     return true;
   }
   /** which side blinks: 1 left, -1 right, 2 both; set by the drivers, worked out for the player */ blink = 0;

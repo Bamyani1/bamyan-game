@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import type { VehicleAi } from '../core/types';
 import { G, SOLID } from '../core/physics';
-import { Path, type Edge } from './roads';
+import { Path, type Edge, type P2 } from './roads';
+import { Decks } from '../world/decks';
 import { clamp, wrap } from './specs';
 import type { Car, Ctx } from './car';
 import { Beast, beasts, tame } from '../world/animals/crowd';
@@ -72,22 +73,33 @@ export class Brain {
       this.lat = pr[0];
     } else if (ai && (ai.mode === 'path' || ai.mode === 'flee') && ai.points?.length) {
       const p = c.position;
-      let pts = ai.points;
-      if (Math.hypot(pts[0][0] - p.x, pts[0][1] - p.z) > 12) pts = [[p.x, p.z], ...pts];
+      let pts: P2[] = ai.points;
+      if (Math.hypot(pts[0][0] - p.x, pts[0][1] - p.z) > 12) pts = [this.here(), ...pts];
       if (ai.loop) pts = [...pts, pts[0]];
       this.line(x.roads.expand(pts), ai.race ? Math.max(60, ai.speed ?? 0) : (ai.speed ?? (ai.mode === 'flee' ? 21 : 11)));
       c.trip = { points: ai.points, path: this.path, s: this.s };
     }
     this.v = Math.max(0, c.speed);
   }
-  private line(pts: [number, number][], speed: number) {
+  /** Where he is, as a point of a route. */
+  private here(): P2 {
+    const { x, y, z } = this.c.position;
+    return this.x.g.world.onDeck(x, z, y) ? [x, z, 1] : [x, z];
+  }
+  /** On another level than this car: above it on a flyover, or below. */
+  private apart(q: { x: number; y: number; z: number }) {
+    const p = this.c.position,
+      D = this.x.g.world.decks;
+    return !!D && Math.abs(q.y - p.y) > 2.6 && !!(D.at(q.x, q.z, 3) ?? D.at(p.x, p.z, 3));
+  }
+  private line(pts: P2[], speed: number) {
     const fl = this.mode !== 'path' && this.mode !== 'traffic';
     if (pts.length < 2) {
       this.path = null;
       return;
     }
     const W = this.x.g.world;
-    const rows = pts.map((p) => [p[0], p[1], W.nearestRoad(p[0], p[1], 9, 3)?.road.w ?? 4, speed, 0]);
+    const rows = pts.map((p) => [p[0], p[1], W.nearestRoad(p[0], p[1], 9, 3, p[2] ? 1e9 : undefined)?.road.w ?? 4, speed, 0, p[2] ?? 0]);
     this.path = new Path(rows, fl ? 0.06 : 0.24, fl ? 5.2 : 2.6, fl ? 5 : 2.6, !!this.ai?.loop);
     this.s = this.path.project(this.c.position.x, this.c.position.z, 0, 60, pr);
     this.lat = pr[0];
@@ -205,7 +217,7 @@ export class Brain {
   }
   private about() {
     const c = this.c,
-      n = this.x.g.world.nearestRoad(c.position.x, c.position.z, 12),
+      n = this.x.g.world.nearestRoad(c.position.x, c.position.z, 12, 0, c.position.y),
       e = n && this.edges.find((q) => q.i === n.index);
     if (e && !n.road.oneway && n.road.w >= 4.5 && c.spec.mass < 3000 && !c.mute && this.wall(1, 5) > 5.5 && this.wall(-1, 5) > 5.5) {
       this.halt = 0;
@@ -279,7 +291,7 @@ export class Brain {
     const c = this.c;
     if (this.v < 0.2) return false;
     for (const q of this.x.list) {
-      if (q === c || q.kin || q.position.distanceToSquared(c.position) > 400) continue;
+      if (q === c || q.kin || q.position.distanceToSquared(c.position) > 400 || this.apart(q.position)) continue;
       const [f, l] = c.gap(q),
         ahead = (q.position.x - c.position.x) * c.fwd.x + (q.position.z - c.position.z) * c.fwd.z > 0;
       if (ahead && l < 0.3 && f < 0.5 + Math.max(0, this.v - q.vel.dot(c.fwd)) * 0.5) return true;
@@ -321,7 +333,7 @@ export class Brain {
     }
     const y = Math.atan2(dx, dz);
     L.at(s, o, lat);
-    c.pose(o[0], o[1], y, p, q);
+    c.pose(o[0], o[1], y, p, q, o[6] ? this.x.g.world.decks?.at(o[0], o[1], 2)?.y : undefined);
   }
   /** Far movement: along the line, no forces. */
   private slide(dt: number) {
@@ -355,7 +367,7 @@ export class Brain {
     P.y += this.yOff;
     c.kinMove(P, Q, this.v, Math.atan(o[5] * c.wb));
     this.ends();
-    if (Math.random() < dt * 2) c.surface = this.x.roads.deck(P.x, P.z) !== null ? 'wood' : this.x.g.world.surfaceAt(P.x, P.z);
+    if (Math.random() < dt * 2) c.surface = this.x.roads.deck(P.x, P.z) !== null ? 'wood' : this.x.g.world.surfaceAt(P.x, P.z, P.y);
   }
   private ends() {
     const L = this.path!;
@@ -596,14 +608,14 @@ export class Brain {
         return v;
       this.haltT = 4;
       L.at(this.s + 16, o);
-      if (o[4] < 9 || this.x.g.world.nearestRoad(o[0], o[1], 8, 6.5) === null) return v;
+      if (o[6] || o[4] < 9 || this.x.g.world.nearestRoad(o[0], o[1], 8, 6.5) === null) return v;
       for (const r of this.x.roads.rings) if (Math.hypot(r.x - o[0], r.z - o[1]) < 45) return v;
       const side = 1 + c.model.hw,
         rows = (this.x.g.vehicles as unknown as { parkedAt(x: number, z: number, p: number): unknown }).parkedAt;
       const h0 = Math.atan2(o[2], o[3]);
       for (let q = 8; q <= 24; q += 2) {
         L.at(this.s + q, o, side);
-        if (Math.abs(wrap(Math.atan2(o[2], o[3]) - h0)) > 0.15 || rows(o[0], o[1], 0.4) || this.x.roads.inBuilding(o[0], o[1])) return v;
+        if (o[6] || Math.abs(wrap(Math.atan2(o[2], o[3]) - h0)) > 0.15 || rows(o[0], o[1], 0.4) || this.x.roads.inBuilding(o[0], o[1])) return v;
         if (this.x.list.some((k) => k !== c && Math.hypot(k.position.x - o[0], k.position.z - o[1]) < 4)) return v;
       }
       if (this.x.nearMission(c.position.x, c.position.z, 90) || this.x.list.some((q) => q.story && q.position.distanceToSquared(c.position) < 6400)) {
@@ -754,7 +766,9 @@ export class Brain {
       n = Math.ceil(reach / 2),
       turn = Math.max(9, 3 * c.model.hl) /* a lorry needs more road to get to the side */;
     const lx = LX,
-      lz = LZ;
+      lz = LZ,
+      ly = LY,
+      D = this.x.g.world.decks;
     for (let i = 0; i <= n; i++) {
       const s = this.s + c.model.hl + i * 2;
       if (!L.loop && s > L.len + 4) {
@@ -765,14 +779,16 @@ export class Brain {
       L.at(s, o, this.dodge * w + this.lat * (1 - w));
       lx[i] = o[0];
       lz[i] = o[1];
+      const k = D && D.at(o[0], o[1], 2);
+      /* the height of the lane, where another road lies above or below it */ ly[i] = !k ? NaN : o[6] || !Decks.open(k) ? k.y : this.x.g.world.heightAt(o[0], o[1]);
       if (i === 1) {
         TX[0] = o[2];
         TX[1] = o[3];
       }
     }
     const near = Math.max(2, Math.abs(c.speed));
-    /** x, z, radius, speed. `side`: how much air to leave beside it. */
-    const test = (x: number, z: number, r: number, vx: number, vz: number, who: unknown, side = hw) => {
+    /** x, y, z, radius, speed. `side`: how much air to leave beside it. */
+    const test = (x: number, y: number, z: number, r: number, vx: number, vz: number, who: unknown, side = hw) => {
       const dx = x - c.position.x,
         dz = z - c.position.z;
       if (dx * dx + dz * dz > (reach + 8) ** 2 || dx * c.fwd.x + dz * c.fwd.z < c.model.hl * 0.6) return;
@@ -782,6 +798,7 @@ export class Brain {
         let a = x - lx[i],
           b = z - lz[i],
           hit = a * a + b * b < R2;
+        if (Math.abs(y - ly[i]) > 2.6) continue;
         if (!hit && cross) {
           /* where he will be when we get there */ const t = Math.min(2.5, (i * 2) / near),
             e = a + vx * t,
@@ -823,14 +840,14 @@ export class Brain {
           w = Math.min(0.95, q.model.hw),
           side = calm && (first || q.fwd.dot(c.fwd) < -0.4) ? c.model.hw + 0.1 : hw;
         for (const k of q.model.hl > 3 ? K5 : q.spec.bike ? K1 : K3)
-          test(q.position.x + q.fwd.x * h * k, q.position.z + q.fwd.z * h * k, w, q.vel.x, q.vel.z, q, side);
+          test(q.position.x + q.fwd.x * h * k, q.position.y, q.position.z + q.fwd.z * h * k, w, q.vel.x, q.vel.z, q, side);
         if (q.trailer)
           for (const k of K3)
-            test(q.trailer.x + Math.sin(q.trailer.yaw) * k * 1.3, q.trailer.z + Math.cos(q.trailer.yaw) * k * 1.3, 0.95, q.vel.x, q.vel.z, q, side);
+            test(q.trailer.x + Math.sin(q.trailer.yaw) * k * 1.3, q.position.y, q.trailer.z + Math.cos(q.trailer.yaw) * k * 1.3, 0.95, q.vel.x, q.vel.z, q, side);
       }
     if (far < reach + 10 && !this.x.player) {
       const u = this.x.g.player.velocity;
-      test(me.x, me.z, 0.45, u?.x || 0, u?.z || 0, 'player');
+      test(me.x, me.y, me.z, 0.45, u?.x || 0, u?.z || 0, 'player');
     }
     if (far < 160 && (this.mode !== 'flee' || this.ai!.race)) {
       const now = this.x.g.time;
@@ -840,20 +857,20 @@ export class Brain {
             dx = q.x - c.position.x,
             dz = q.z - c.position.z;
           if (dx * dx + dz * dz > (reach + 8) ** 2) continue;
-          if (dx * dx + dz * dz < 200 && dx * c.fwd.x + dz * c.fwd.z > 0 && Math.abs(dx * c.left.x + dz * c.left.z) < 3) this.crowd++;
+          if (dx * dx + dz * dz < 200 && Math.abs(q.y - c.position.y) < 3 && dx * c.fwd.x + dz * c.fwd.z > 0 && Math.abs(dx * c.left.x + dz * c.left.z) < 3) this.crowd++;
           const m = moved(p, q, now);
-          test(q.x, q.z, 0.4, m.vx, m.vz, p);
+          test(q.x, q.y, q.z, 0.4, m.vx, m.vz, p);
         }
       for (const b of beasts()) {
         if ((b.x - c.position.x) ** 2 + (b.z - c.position.z) ** 2 > (reach + 8) ** 2) continue;
         const m = moved(b, b, now);
-        test(b.x, b.z, 0.6, m.vx, m.vz, b);
+        test(b.x, this.x.g.world.heightAt(b.x, b.z), b.z, 0.6, m.vx, m.vz, b);
       }
       for (const b of tame) {
         const q = b.position;
         if ((q.x - c.position.x) ** 2 + (q.z - c.position.z) ** 2 > (reach + 8) ** 2) continue;
         const m = moved(b, q, now);
-        test(q.x, q.z, 0.6, m.vx, m.vz, b);
+        test(q.x, q.y, q.z, 0.6, m.vx, m.vz, b);
       }
     }
     if (this.mode === 'traffic') this.squeeze(lx, lz, n);
@@ -867,7 +884,7 @@ export class Brain {
       need = 0,
       at = 0;
     for (const q of this.x.list) {
-      if (q === c || q.fwd.dot(c.fwd) > -0.4 || q.dead) continue;
+      if (q === c || q.fwd.dot(c.fwd) > -0.4 || q.dead || this.apart(q.position)) continue;
       const dx = q.position.x - c.position.x,
         dz = q.position.z - c.position.z,
         a = dx * c.fwd.x + dz * c.fwd.z;
@@ -919,7 +936,7 @@ export class Brain {
     for (let q = 0, i = 0; q <= len; q += 1.5) {
       L.at(this.s + q, o);
       ro.set(o[0], 0, o[1]);
-      ro.y = this.x.roads.ground(o[0], o[1]) + (i++ % 2 ? 0.85 : 0.35); /* walls, and steps before the doors */
+      ro.y = ((o[6] && this.x.g.world.decks?.at(o[0], o[1], 2)?.y) || this.x.roads.ground(o[0], o[1])) + (i++ % 2 ? 0.85 : 0.35); /* walls, and steps before the doors */
       dv.set(-o[3] * side, 0, o[2] * side).normalize();
       const h = this.x.g.physics.raycast(ro, dv, m, G.STATIC | G.PROP);
       if (h && h.dist < m) m = h.dist;
@@ -933,9 +950,9 @@ export class Brain {
       rows = (this.x.g.vehicles as unknown as { parkedAt(x: number, z: number, p: number): unknown }).parkedAt;
     for (let q = 2; q <= len; q += 3) {
       L.at(this.s + q, o, d + c.model.hw + (c.trailer ? 0.7 : 0.25));
-      if (this.x.roads.inBuilding(o[0], o[1]) || rows(o[0], o[1], 0.1)) return false;
+      if (!o[6] && (this.x.roads.inBuilding(o[0], o[1]) || rows(o[0], o[1], 0.1))) return false;
       for (const k of this.x.list)
-        if (k !== c && Math.abs(k.speed) < 0.5 && k.fwd.dot(c.fwd) * (k.driver ? 1 : 0) > -0.3) {
+        if (k !== c && Math.abs(k.speed) < 0.5 && !this.apart(k.position) && k.fwd.dot(c.fwd) * (k.driver ? 1 : 0) > -0.3) {
           const dx = o[0] - k.position.x,
             dz = o[1] - k.position.z;
           if (Math.abs(dx * k.fwd.x + dz * k.fwd.z) < k.model.hl + 1 && Math.abs(dx * k.left.x + dz * k.left.z) < k.model.hw + 0.15) return false;
@@ -1123,17 +1140,17 @@ export class Brain {
           a = dx * c.fwd.x + dz * c.fwd.z;
         return a > 0 || a < -(c.model.hl + r + 2) || Math.abs(dx * c.left.x + dz * c.left.z) > c.model.hw + 0.9;
       };
-    for (const q of this.x.list) if (q !== c && !clear(q.position.x, q.position.z, q.model.hl)) return false;
-    for (const p of this.x.g.npcs.list) if (!clear(p.position.x, p.position.z, 0.5)) return false;
+    for (const q of this.x.list) if (q !== c && !this.apart(q.position) && !clear(q.position.x, q.position.z, q.model.hl)) return false;
+    for (const p of this.x.g.npcs.list) if (!this.apart(p.position) && !clear(p.position.x, p.position.z, 0.5)) return false;
     const m = this.x.me();
-    return !!this.x.player || clear(m.x, m.z, 0.5);
+    return !!this.x.player || this.apart(m) || clear(m.x, m.z, 0.5);
   }
   /** Speed the driver would like without anyone in front. */ private want = 0;
   /** A car right beside this one: do not cut in yet. */
   private beside() {
     const c = this.c;
     for (const q of this.x.list) {
-      if (q === c) continue;
+      if (q === c || this.apart(q.position)) continue;
       const dx = q.position.x - c.position.x,
         dz = q.position.z - c.position.z,
         a = dx * c.fwd.x + dz * c.fwd.z,
@@ -1156,7 +1173,7 @@ export class Brain {
     if (this.mode !== 'traffic') {
       if (d > 0) return true;
       for (const q of this.x.list)
-        if (q !== c && q.speed > 1.5) {
+        if (q !== c && q.speed > 1.5 && !this.apart(q.position)) {
           const dx = q.position.x - c.position.x,
             dz = q.position.z - c.position.z;
           if (dx * dx + dz * dz < 1600 && dx * c.fwd.x + dz * c.fwd.z > 0 && q.fwd.dot(c.fwd) < -0.5) return false;
@@ -1166,7 +1183,7 @@ export class Brain {
     const v = Math.max(3, c.speed),
       b = this.blocker;
     for (const q of this.x.list) {
-      if (q === c || q === b) continue;
+      if (q === c || q === b || this.apart(q.position)) continue;
       const dx = q.position.x - c.position.x,
         dz = q.position.z - c.position.z,
         r2 = dx * dx + dz * dz;
@@ -1191,11 +1208,11 @@ export class Brain {
     const d = Math.hypot(t.x - c.position.x, t.z - c.position.z);
     this.repath -= T;
     const was = this.direct;
-    this.direct = d < (was ? 48 : 34) || (!!this.path && this.s > this.path.len - 6 && d < 160);
+    this.direct = !this.apart(t) && (d < (was ? 48 : 34) || (!!this.path && this.s > this.path.len - 6 && d < 160));
     if (!this.direct && (this.repath <= 0 || !this.path || was)) {
       this.repath = 1.6;
-      const r = this.x.roads.route(c.position.x, c.position.z, t.x, t.z);
-      r.unshift([c.position.x, c.position.z]);
+      const r = this.x.roads.route(c.position.x, c.position.z, t.x, t.z, c.position.y, t.y);
+      r.unshift(this.here());
       if (r.length > 2) {
         const [a, b, e] = r;
         if ((b[0] - a[0]) * (e[0] - b[0]) + (b[1] - a[1]) * (e[1] - b[1]) < 0) r.splice(1, 1);
@@ -1306,6 +1323,7 @@ export class Brain {
 }
 /** no second driver honks before this */ let quiet = 0;
 const LX = new Float64Array(40),
+  LY = new Float64Array(40),
   LZ = new Float64Array(40),
   TX = [0, 0],
   K1 = [0],

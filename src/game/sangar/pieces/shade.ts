@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { G, SOLID } from '../../../core/physics';
 import type { Game, V3 } from '../../../core/types';
+import { elements, LOW } from '../../../combat/elements';
 import type { Building } from '../../../world/world';
 import { rod } from '../../life/things';
 import type { Run } from '../../run';
@@ -31,8 +32,7 @@ const BODY: [number, number][] = [
   ],
   CELL = 48,
   NX = 8,
-  NZ = 6,
-  LOW = 0.06;
+  NZ = 6;
 export interface Seen {
   /** in the sun now */ sun: boolean;
   /** seconds since that changed */ since: number;
@@ -129,8 +129,6 @@ export class Shade {
   private seen = new Map<string, Watch>();
   private sails: Sail[] = [];
   private root = new THREE.Group();
-  /** x, y, z, radius of the town's loose cloth near the player */ private cloth: number[] = [];
-  private clothT = 0;
   private hash: Map<number, Building[]> | null = null;
   private t = 0;
   /** false: the town's own awnings are left out, where only exact shade may count */ awnings = true;
@@ -138,8 +136,14 @@ export class Shade {
     this.g = m.g;
     this.root.name = 'shade-sails';
     m.g.scene.add(this.root);
+    /* soldiers and he himself are in the shade there as well */ const roof = (p: V3) => this.under(p),
+      l = elements(m.g).roofs;
+    l.add(roof);
     m.each((dt) => this.update(dt), true);
-    m.after(() => this.end());
+    m.after(() => {
+      l.delete(roof);
+      this.end();
+    });
   }
   /** Towards the sun, length 1. */ get sun() {
     return this.g.sky.sunDir;
@@ -150,19 +154,18 @@ export class Shade {
   /** Does sunlight reach this point? steady: cloth that swings on a line does not count, only shade that stays. */
   ray(p: V3, steady = false) {
     const s = this.sun;
-    if (s.y < LOW) return false;
+    return s.y >= LOW && !this.under(p, steady) && elements(this.g).open(p, this.awnings);
+  }
+  /** One of the patches here stands between this point and the sun. */
+  private under(p: V3, steady = false) {
+    const s = this.sun;
     for (const q of this.quads) {
       if (steady && q.live) continue;
       /* far from where the light passes its height: not this one */ const t = max(0, (q.y - p.y) / s.y);
       if (hypot(p.x + s.x * t - q.x, p.z + s.z * t - q.z) > q.r + 0.5 + (q.h * hypot(s.x, s.z)) / s.y) continue;
-      if (through(p, s, q.a, q.b, q.c) || through(p, s, q.a, q.c, q.d)) return false;
+      if (through(p, s, q.a, q.b, q.c) || through(p, s, q.a, q.c, q.d)) return true;
     }
-    if (this.awnings)
-      for (let c = this.cloth, i = 0; i < c.length; i += 4) {
-        const t = (c[i + 1] - p.y) / s.y;
-        if (t > 0.25 && hypot(p.x + s.x * t - c[i], p.z + s.z * t - c[i + 2]) < c[i + 3]) return false;
-      }
-    return !this.g.physics.raycast(p, s, 170, SOLID | G.VEHICLE | G.PROP);
+    return false;
   }
   /** A person with his feet at p: in the sun only if all of him is. */
   lit(p: V3, tall = 1.72, steady = false) {
@@ -327,13 +330,6 @@ export class Shade {
       P = g.camera.position;
     this.t += dt;
     for (const q of this.quads) if (q.live) place(q);
-    if ((this.clothT -= dt) <= 0) {
-      this.clothT = 1.5;
-      const c = ((this.cloth.length = 0), this.cloth);
-      for (const l of g.world.cloth.values())
-        for (let i = 0; i < l.length; i += 4)
-          if (l[i + 3] > 1.2 && hypot(l[i] - P.x, l[i + 2] - P.z) < 150) c.push(l[i], l[i + 1], l[i + 2], min(2.5, sqrt(l[i + 3] / PI) * 1.12));
-    }
     for (const w of this.seen.values()) {
       if ((w.t -= dt) <= 0) {
         w.t += w.every;

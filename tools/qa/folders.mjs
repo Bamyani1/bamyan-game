@@ -12,7 +12,7 @@ import fs from 'fs'; import path from 'path'; import { pathToFileURL } from 'url
 const DIR = path.resolve(import.meta.dirname, '../../src/game/sangar/missions');
 const play = (id, b) => async (t) => {
   let n = 0; const seen = new Set(); await t.mission(id, b.limit ?? 900, async (s) => { if (!n++) await t.autopilot(b.bots); await b.look?.(t, s, seen); }, process.env.STEP ? '&step=' + process.env.STEP : '');
-  const a = await t.ev(() => { __bot.auto.on = false; return { fails: __bot.auto.fails, tele: __bot.auto.tele, err: __bot.auto.err }; }); t.ok('played without help', !a.tele.length && !a.err, JSON.stringify(a)); t.ok(b.losses ? `lost at most ${b.losses} times on the way` : 'never lost on the way', a.fails.length <= (b.losses ?? 0), a.fails.map((f) => f.join(': ')).join(' | '));
+  console.log('   wounds', JSON.stringify(await t.ev(() => __bot.wounds))); const a = await t.ev(() => { __bot.auto.on = false; return { fails: __bot.auto.fails, tele: __bot.auto.tele, err: __bot.auto.err }; }); t.ok('played without help', !a.tele.length && !a.err, JSON.stringify(a)); t.ok(b.losses ? `lost at most ${b.losses} times on the way` : 'never lost on the way', a.fails.length <= (b.losses ?? 0), a.fails.map((f) => f.join(': ')).join(' | '));
   t.ok(id + ' is saved', await t.ev((i) => !!JSON.parse(localStorage.getItem('bamyan.sangar') ?? '{}').done?.includes(i), id));
 };
 const back = (id, b) => async (t) => {

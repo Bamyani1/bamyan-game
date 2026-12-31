@@ -1,7 +1,7 @@
 // Plays scenes through the game's own mixer and the listeners of src/audio, without the game, and measures what comes out: node tools/qa/sound.mjs <outdir> [scenes|all] [--v=new,old] [--mission=s01_night] [--place=street,valley,room] [--mp3]
 //   v=old: his gun as those missions play it that do not know the new one yet
 //   shot    his gun six times, then a burst of 12      foe    the same gun 10, 20, 30, 60 m away      men    a running soldier 5, 10, 20, 25 m away
-//   kaka    the old rifle, its bolt, strip, draw      calls   shouts at 10 and 20 m      hits   what he hits, last man      gaits   crouch, walk, run, sprint      hands   loading, draw, raise, rattle
+//   kaka    the old rifle, its bolt, strip, draw      calls   shouts at 10 and 20 m      warn   the soldiers' warnings in a fight      hits   what he hits, last man      gaits   crouch, walk, run, sprint      hands   loading, draw, raise, rattle
 //   body    vault, climb, land, kneel      things   radio, brakes, lamp      fight   20 s, four men, he runs and shoots      last   the last man falls, 6 s      deaf   dull ears for 4 s, a gun at 10 m all the time
 //   --solo=gun_,own_ak or --mute=gun_,own_ak   only these sounds are heard, or all but these; everything else plays on in silence, so that two runs can be laid beside each other. --raw saves what comes before the limiter
 //   --log=ears.json [--from=19 --to=85]   plays again what watch.mjs --ears wrote down of a mission, second by second, and saves it as log_street_<v>
@@ -16,7 +16,7 @@ const args = process.argv.slice(2),
   [out = '/tmp/sound/bench', want = 'shot'] = args.filter((a) => !a.startsWith('--')),
   mp3 = args.includes('--mp3'),
   before = args.includes('--raw') ? 2 : 0;
-const ALL = ['shot', 'kaka', 'foe', 'men', 'calls', 'hits', 'gaits', 'hands', 'body', 'things', 'fight', 'last', 'deaf'],
+const ALL = ['shot', 'kaka', 'foe', 'men', 'calls', 'warn', 'hits', 'gaits', 'hands', 'body', 'things', 'fight', 'last', 'deaf'],
   log = opt('log') && JSON.parse(fs.readFileSync(opt('log'), 'utf8')),
   names = log ? ['log'] : want === 'all' ? ALL : want.split(','),
   versions = opt('v', 'new').split(','),
@@ -28,6 +28,7 @@ const PAGE = `<!doctype html><meta charset="utf-8"><title>sound</title><script t
 let red = null; const mk = AudioContext.prototype.createDynamicsCompressor; AudioContext.prototype.createDynamicsCompressor = function () { return (red = mk.call(this)); };
 let seed = 7; Math.random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
 const THREE = await import('three'), { create } = await import('/src/audio/index.ts');
+await (await import('/src/city/index.ts')).pick(new URLSearchParams());
 const fresh = new URLSearchParams(location.search).get('v') !== 'old', W = 'class R extends AudioWorkletProcessor{constructor(){super();this.b=[]}process(i){const n=i[0],m=i[1],f=new Float32Array(512);for(let k=0;k<128;k++){f[k*4]=n[0]?.[k]??0;f[k*4+1]=n[1]?.[k]??n[0]?.[k]??0;f[k*4+2]=m[0]?.[k]??0;f[k*4+3]=m[1]?.[k]??m[0]?.[k]??0}this.b.push(f);if(this.b.length>=64){const o=new Float32Array(64*512);this.b.forEach((x,j)=>o.set(x,j*512));this.port.postMessage([currentTime,o],[o.buffer]);this.b=[]}return true}}registerProcessor("rec",R)';
 const wait = (ms) => new Promise((f) => setTimeout(f, ms)), on = {}, V = (x, y, z) => new THREE.Vector3(x, y, z);
 const g = window.g = { q: new URLSearchParams(location.search), assets: { base: '/assets/' }, settings: { master: 0.8, music: 0.6, action: 0.6, sfx: 0.9, voice: 0.9 }, time: 0, paused: false, started: true, sky: { time: 1, snow: 0, look: {} }, physics: null, missions: { active: new URLSearchParams(location.search).get('m') }, npcs: { list: [] },
@@ -83,6 +84,9 @@ const bare = {
   },
 };
 
+const CRIES = [['seen'], ['flank'], ['near'], ['cover_me', 'covers'], ['close'], ['grenade'], ['run'], ['hold'], ['back'], ['loading', 'load'], ['loading', 'mag'], ['help'], ['search'], ['give_up', 'quit']].map(([c, f]) => [c, 'warn_' + (f ?? c)]);
+/** The other speakers, at 12 m. */
+const OTHERS = ['seen_b', 'seen_c', 'flank_b', 'near_b', 'covers_b', 'covers_c', 'close_b', 'run_b', 'search_b'].map((f) => [f.slice(0, -2).replace('covers', 'cover_me'), 'warn_' + f]);
 const SCENES = {
   log: `const [A,B]=${JSON.stringify([+opt('from', 0), +opt('to', 1e9)])},L=log.filter((c)=>c[0]<=B),vec=(o)=>o?.pos?{...o,pos:V(...o.pos)}:(o??{}),loops=new Map(),{action,close}=window.__audio,rank=m.rank;let about=null;
     m.occluded=()=>!!about?.wall;m.his=()=>!!about?.his;m.echo=()=>about?.echo||null;m.rank=(n,x,z,p)=>about&&about.rank!==4?about.rank:p;
@@ -109,6 +113,10 @@ const SCENES = {
     foe=async(i,d,a)=>{const n=man(i,P(d,a));while(on){await wait(rnd(300,1500));const p=P(d,a);for(let k=0;k<3+Math.random()*3&&on;k++){play('gun_auto',{pos:p});play(Math.random()<.5?'bullet_mudbrick':'bullet_earth',{pos:P(rnd(1,5),rnd(-3.1,3.1),1)});if(Math.random()<.4)play('bullet_by',{pos:V(rnd(-1,1),1.6,rnd(-1,1))});await wait(100);}}},
     run=async(i,d,a)=>{await wait(rnd(0,330));while(on){step(4+i,P(d,a,0));await wait(rnd(300,360));}},own=async()=>{while(on){gait('run');await wait(rnd(320,340));}},cry=async()=>{while(on){await wait(rnd(1200,2400));const i=Math.floor(rnd(0,E)),n=g.npcs.list[i];g.emit('combat:cry',{by:{position:n.position,id:'e'+i,person:n},cry:['seen','flank','back','who'][Math.floor(rnd(0,4))]});}};
     mark('fight');me1();own();cry();for(let i=0;i<E;i++)foe(i,10+i*4,-1.2+i*.8);for(let i=0;i<4;i++)run(i,8+i*2,-1+i*.6);await wait(20000);on=false;mark('after');await wait(2000);`,
+  /* the same fight, and into it every warning of the soldiers at 5, 12 and 25 m, one every 2.2 s. Once with --solo=warn_ and once with --mute=warn_: how far the voices stand above the fight */ warn: `let on=true;const E=4,me1=async()=>{while(on){for(let i=0;i<4&&on;i++){me();setTimeout(()=>play('bullet_mudbrick',{pos:P(rnd(12,25),rnd(-1,1))}),30);await wait(100);}await wait(rnd(700,1200));}},
+    foe=async(i,d,a)=>{while(on){await wait(rnd(300,1500));const p=P(d,a);for(let k=0;k<3+Math.random()*3&&on;k++){play('gun_auto',{pos:p});play(Math.random()<.5?'bullet_mudbrick':'bullet_earth',{pos:P(rnd(1,5),rnd(-3.1,3.1),1)});await wait(100);}}};
+    await Promise.all([...CRIES,...OTHERS].map(([,f])=>m.load(f)));me1();for(let i=0;i<E;i++)foe(i,10+i*4,-1.2+i*.8);await wait(800);
+    for(const [d,L] of [[5,CRIES],[12,CRIES],[25,CRIES],[12,OTHERS]])for(const [c,f] of L){const n=man(0,P(d,.4));mark(f+' '+d+' m');g.emit('combat:call',{by:{position:n.position,id:'w'+d+f,side:'them',person:n},cry:c,text:'x',hot:true,sound:f});await wait(2200);}on=false;mark('after');await wait(800);`.replaceAll('CRIES', JSON.stringify(CRIES)).replaceAll('OTHERS', JSON.stringify(OTHERS)),
   last: `for(let i=0;i<4;i++){me();await wait(100);}tick(true);mark('last');play('quiet');for(let i=0;i<7;i++){if(i===5)mark('quiet');await wait(500);play('shell',{pos:V(1,0,0)});play('gun_auto_far',{pos:P(300)});}mark('later');await wait(1500);`,
   deaf: `const gun=async(n,k)=>{for(let i=0;i<k;i++){mark(n);play('gun_auto',{pos:P(10)});await wait(500);}};await gun('before',4);play('deaf',{vol:4});await gun('dull',5);await wait(1500);await gun('open again',4);`,
 };
@@ -277,7 +285,7 @@ try {
     console.log(`${v}: night bed ${one(floor.night)} LUFS, day bed ${one(floor.day)}`);
     for (const place of places)
       for (const name of names) {
-        const loud = ['fight', 'last', 'deaf'].includes(name),
+        const loud = ['fight', 'last', 'deaf', 'warn'].includes(name),
           r = await run(name, place, loud ? 'night' : null),
           k = weigh(r.x, 4, 0),
           pre = weigh(r.x, 4, 2),

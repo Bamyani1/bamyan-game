@@ -422,6 +422,10 @@ export const TIP = {
     'Send your friends ahead with {Z}, and shoot while the guards look at them.',
     'با {Z} رفیق‌هایت را پیش روان کن، و تا پیره‌دارها طرف آن‌ها سیل می‌کنند فیر کن.',
   ] as Pair,
+  runner: ['Runners come round your side while you hide. Watch both sides: they are light, and in the open while they run.'] as Pair,
+  gunner: ['Keep off the open path while the machine gun fires. Go left behind the ruined walls to his side, or run while he loads.'] as Pair,
+  sharp: ['When his glass glints, take a few steps at once. Go up on the right from wall to wall, until you are close to him.'] as Pair,
+  pair: ['When the glass glints, take a few steps. And watch your sides: a runner comes round while you hide.'] as Pair,
   top: [
     'Do not go up to Jawad alone. Send your friend to the empty sangar on the left with {Z}, then Gorgak with {1}.',
     'تنها پیش قادر بالا نرو. با {Z} رفیقت را به سنگر خالی دست راست روان کن، باز با {1} گرگک را.',

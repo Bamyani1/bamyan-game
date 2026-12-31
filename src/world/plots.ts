@@ -1,6 +1,6 @@
 import type { World } from './world';
 /** What grows on one plot. The map gives 1 potato, 2 wheat, 3 clover, 4 ploughed, 5 orchard; the finer kinds are picked per plot. */
-export const KIND = { potato: 1, wheat: 2, clover: 3, ploughed: 4, orchard: 5, alfalfa: 6, vegetables: 7, stubble: 8, sunflower: 9, beds: 10 } as const;
+export const KIND = { potato: 1, wheat: 2, clover: 3, ploughed: 4, orchard: 5, alfalfa: 6, vegetables: 7, stubble: 8, sunflower: 9, beds: 10, lawn: 11 } as const;
 /** rnd: a steady random number of the plot; wood: how thick the trees stand (both 0 to 255). */
 export interface Plot {
   kind: number;

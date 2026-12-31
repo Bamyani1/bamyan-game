@@ -1,5 +1,6 @@
 import type { Game } from '../core/types';
 import { get } from '../core/get';
+import type { Take } from './leap';
 
 /** How many numbers a moment is known by: both feet (place, speed), the speed of the hips, the way ahead and the direction ahead in 1/3, 2/3 and one second. */
 /** one spread of a number, in the store */ const ONE = 28,
@@ -53,10 +54,11 @@ export class Store {
   readonly std: number[];
   readonly tags: string[];
   readonly parts: Part[];
+  readonly leaps: Take[];
   /** the same bone on the other side */ other: number[];
   constructor(
     b: ArrayBuffer,
-    j: { frames: number; bones: string[]; mean: number[]; std: number[]; parts: Part[] },
+    j: { frames: number; bones: string[]; mean: number[]; std: number[]; parts: Part[]; leaps?: Take[] },
   ) {
     const n = (this.n = j.frames),
       B = j.bones.length;
@@ -64,6 +66,7 @@ export class Store {
     this.mean = j.mean;
     this.std = j.std;
     this.parts = j.parts;
+    this.leaps = j.leaps ?? [];
     this.tags = [...new Set(j.parts.map((p) => p.tag))];
     let o = 0;
     const cut = (k: number) => {
@@ -278,7 +281,8 @@ function fitTo(own: number, speed: number, cad: number, run: number, out: number
 const _f = [1, 1],
   _i = [0, 0, 0, 0],
   _w = [0, 1, 0, 0];
-const _q = new Float32Array(D),
+export const _q = new Float32Array(D);
+const
   _m = new Float32Array(D),
   _a = new Float64Array(4),
   _b = new Float64Array(4),
@@ -338,6 +342,7 @@ export class Steps {
   hy = 0;
   hz = 0;
   /** left and right foot on the ground */ down = [false, false];
+  /** Something else has put his feet down and he stands still: where both are, seen from the recording. The next moment is looked for from there. */ stance: number[] | null = null;
   /** how far the body may be from the game's place, metres and radians */ slack = 0.16;
   turnSlack = 0.75;
   /** he has to stand exactly where the game has him: something is about to take hold of him there */ exact = false;
@@ -346,21 +351,21 @@ export class Steps {
   jumps = 0;
   /** he stands and goes on standing: no other moment is looked for, the recording slows down to a tenth and goes to and fro in the stretch it is in. At full speed his weight would rock from foot to foot like a dance. */ private rests = false;
   /** how fast it goes then, 1 on to -1 back */ private sway = 1;
-  /** when each half second of the store was last shown, by his own clock: out of two steps that fit alike he takes the one not seen for longest, so that a long run does not repeat itself */ private seen: Float32Array;
-  private clock = 100;
-  private B: number;
-  private wait = 0;
+  /** when each half second of the store was last shown, by his own clock: out of two steps that fit alike he takes the one not seen for longest, so that a long run does not repeat itself */ protected seen: Float32Array;
+  protected clock = 100;
+  protected B: number;
+  protected wait = 0;
   protected fresh = true;
-  private o: Float64Array;
-  private w: Float64Array;
-  private ho = [0, 0, 0];
-  private hw = [0, 0, 0];
-  /** the way his body went in the last picture, m/s; what is left of it when he goes on from another moment, dying away; and how many such jumps there were by then */ private go = [0, 0];
-  private keep = [0, 0];
-  private had = 0;
-  private pose: Float64Array;
+  protected o: Float64Array;
+  protected w: Float64Array;
+  protected ho = [0, 0, 0];
+  protected hw = [0, 0, 0];
+  /** the way his body went in the last picture, m/s; what is left of it when he goes on from another moment, dying away; and how many such jumps there were by then */ protected go = [0, 0];
+  protected keep = [0, 0];
+  protected had = 0;
+  protected pose: Float64Array;
   protected k = WEIGHT.map((w) => (w * w) / (ONE * ONE));
-  /** The recording has the lead: the game goes where it goes. */ private led: {
+  /** The recording has the lead: the game goes where it goes. */ protected led: {
     f: number;
     to: number;
     rate: number;
@@ -389,7 +394,7 @@ export class Steps {
     this.floor = s.only('crawl');
     this.fast = s.only('run', 'gunrun');
     this.aims = s.only('gunaim');
-    this.up = 0xffff & ~(this.low | this.floor);
+    this.up = 0xffff & ~(this.low | this.floor | s.only('man'));
     this.allow = this.up & ~this.guns;
   }
   protected low: number;
@@ -484,7 +489,7 @@ export class Steps {
     _w[2] = (4 * b - 3 * c + a) / 2;
     _w[3] = (c - b) / 2;
   }
-  private raw(f: number, m: boolean, out: Float64Array) {
+  protected raw(f: number, m: boolean, out: Float64Array) {
     const { q, other } = this.s,
       B = this.B,
       i = Math.min(this.s.n - 1, f | 0),
@@ -529,7 +534,7 @@ export class Steps {
       out[b * 4 + 3] = w;
     }
   }
-  private hips(f: number, m: boolean, out: number[]) {
+  protected hips(f: number, m: boolean, out: number[]) {
     const h = this.s.h,
       i = Math.min(this.s.n - 1, f | 0);
     this.between(i, f - i);
@@ -538,11 +543,13 @@ export class Steps {
     return out;
   }
   /** What he wants, in the terms of the store: how he stands comes from the moment shown, the way ahead from the game. */
-  private query() {
+  protected query() {
     const { f, mean, std } = this.s,
       i = Math.min(this.s.n - 1, Math.round(this.at)) * D;
     for (let d = 0; d < 15; d++) _q[d] = f[i + d];
     if (this.mirror) this.flip(_q, 15);
+    const at = this.stance;
+    if (at) for (let d = 0; d < 15; d++) if (d > 5 || d % 3 !== 1) _q[d] = clamp((((d < 6 ? at[(d > 2 ? 2 : 0) + (d % 3) / 2] : 0) - mean[d]) / std[d]) * ONE, -127, 127);
     const c = Math.cos(this.yaw),
       s = Math.sin(this.yaw),
       A = this.ahead;
@@ -574,7 +581,7 @@ export class Steps {
     q[12] = -q[12];
     if (n > 15) for (let k = 15; k < 27; k += 2) q[k] = -q[k];
   }
-  private price(i: number, q: Float32Array, top: number) {
+  protected price(i: number, q: Float32Array, top: number) {
     const f = this.s.f,
       k = this.k;
     let c = 0,
@@ -591,7 +598,7 @@ export class Steps {
     return c;
   }
   /** Could any of these moments cost less than `top`? */
-  private least(run: number, q: Float32Array, top: number) {
+  protected least(run: number, q: Float32Array, top: number) {
     const { lo, hi } = this.s,
       k = this.k,
       o = run * D;
@@ -978,8 +985,12 @@ export class Steps {
     dz = this.z - z;
     this.ox = dx * cy - dz * sy;
     this.oz = dx * sy + dz * cy;
-    // what is left of the last jump dies away
-    const y = (2 * Math.LN2) / 0.13,
+    this.settle(dt, 0.13);
+  }
+  /** The pose of this moment, and what is left of the last jump dies away: half of it in `half` seconds. */
+  protected settle(dt: number, half: number) {
+    const S = this.s,
+      y = (2 * Math.LN2) / half,
       k = Math.exp(-y * dt),
       { o, w } = this;
     for (let n = 0; n < o.length; n++) {

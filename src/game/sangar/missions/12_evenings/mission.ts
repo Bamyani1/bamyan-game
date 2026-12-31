@@ -877,6 +877,7 @@ const M: TaleMission = {
             m.warn(line(m, PATH.run));
           }
         });
+        m.near('men', () => S.left);
         await S.fight();
         m.did();
         m.data.map = map;

@@ -6,6 +6,7 @@ import { jacket } from '../winter';
 import { pack } from '../throng';
 import { even } from '../even';
 import { joined, type Solid } from '../join';
+import { pivot } from './pivot';
 import { isJan, marks, passes } from '../jan';
 import { CLOTH, SKIN, SHOE, TROUSER, EYE, type Dye, type Part, hemOf, dress, made, stuff } from './shade';
 import type { BoneDef, CharDef, MeshDef } from './library';
@@ -1314,6 +1315,7 @@ export async function coats(def: CharDef, lady = false) {
                   from = other && bodyOf(other, false)[1],
                   cut = from && (await jacket(from, CLOTH, long, shawl));
                 if (d && cut) d.geo = onto(cut.geo, from, other, own, def);
+                if (d && cut && own.turns) pivot(d.geo, own.turns);
                 if (d && !far) thin(d);
                 (own.coats ??= {})[cutOf(long)] = d;
               })),

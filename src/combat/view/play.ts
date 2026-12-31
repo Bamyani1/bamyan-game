@@ -15,8 +15,9 @@ import type { GunId, Struck } from '../types';
 import { AK } from './ak';
 import { Arms } from './arms';
 import type { GunView } from './gun';
-import { later } from '../../core/later';
+import { guns, later } from '../../core/later';
 import { KAKA } from './kaka';
+import { wears } from './layer';
 import { link } from './link';
 /** The gun of the new version (core/next.ts): when it is in his hands, when the view belongs in his eyes, shots, loading, and what the body does meanwhile for its shadow. */
 const V = () => new THREE.Vector3(),
@@ -57,6 +58,15 @@ const OLD: Record<string, string> = {
   own_hit: 'hit_tick',
   own_hit_last: 'hit_down',
 };
+/** Nobody has chosen a mission yet and the last visit was free play: then guns and arms (6 MB) need not come before he stands in the world. Tests and arrivals from a trip begin by themselves, they get everything at once. */
+function idle(g: Game) {
+  if (g.q.has('qa') || g.q.has('cam') || g.q.has('only')) return false;
+  try {
+    return !sessionStorage.getItem('bamyan.trip') && ['', 'free'].includes(localStorage.getItem('bamyan.last') ?? '');
+  } catch {
+    return false;
+  }
+}
 export class Play {
   /** his arms with each gun that has a view of its own */ private kit: Partial<Record<GunId, Arms>> = {};
   /** those with the gun in his hands, else those with the AK */ get arms(): Arms | null {
@@ -97,9 +107,30 @@ export class Play {
     private g: Game,
   ) {
     g.on('next:change', () => this.reset());
-    s.war.fx.also = () => this.ready();
+    s.war.fx.also = () => {
+      if (!idle(g)) return this.once();
+      guns.here = false;
+      guns.need = () => this.arm();
+      void later(() => this.arm(), true);
+      return Promise.resolve([]);
+    };
     link.placed = (dt) => this.placed(dt);
     if (g.q.has('qa')) (window as unknown as { __gunview: unknown }).__gunview = this;
+  }
+  private kit0?: Promise<THREE.Object3D[]>;
+  private armed?: Promise<void>;
+  private once() {
+    return (this.kit0 ??= this.ready());
+  }
+  /** Arms and guns are there, also when they did not come under the loading screen. */
+  arm() {
+    return (this.armed ??= this.kit0
+      ? this.kit0.then(() => {})
+      : this.once()
+          .then((l) => {
+            for (const o of l) this.g.engine.gate.early(o);
+          })
+          .finally(() => (guns.here = true)));
   }
   /** Loads arms and gun and shows them to the chip once, under the loading screen. */
   private async ready() {
@@ -165,6 +196,7 @@ export class Play {
     s.away();
     for (const w of s.own) {
       w.rounds = w.gun.mag;
+      w.sure = 0;
       w.held.open = false;
       w.held.k = w.held.s = w.held.drawn = 0;
     }
@@ -473,12 +505,19 @@ export class Play {
     w.spare -= n;
     w.held.open = false;
   }
+  /** Seconds until the last rounds are in, as his hands show it. */
+  private click(A: Arms) {
+    const l = A.view.beats[A.take.clip]?.filter((b) => b[2] === 'fill');
+    return l?.length ? A.take.until(l[l.length - 1][0]) : NaN;
+  }
   private reload(w: Own, A: Arms) {
     const s = this.s,
       strip = A.view.strip,
       room = w.gun.mag - w.rounds,
       /* two strips, or an empty gun whose bolt must be pulled */ empty = strip ? Math.min(room, w.spare) > strip : !w.rounds;
     if (s.loading || this.rack || (A.take.clip === 'bolt' && A.take.t < (A.view.free.bolt ?? 0)) || w.spare <= 0 || room <= 0) return;
+    w.sure = 0;
+    s.snap.begin();
     s.loading = 1;
     s.loads++;
     this.told = 0;
@@ -494,7 +533,8 @@ export class Play {
       inp = this.g.input,
       press = s.buffer > 0;
     s.cool = Math.max(-dt, s.cool - dt);
-    if (!can || s.loading || s.other(w)) return;
+    if (s.loading) return void (can && s.beat(w, this.click(A), (k) => A.take.hurry(k)));
+    if (!can || s.other(w)) return;
     if (inp.pressed('KeyR') || (!w.rounds && s.since > 0.3 && w.spare > 0)) return this.reload(w, A);
     if (!(press || (left && w.gun.fire === 'auto')) || this.P.booting) return;
     if (!w.rounds) {
@@ -521,6 +561,7 @@ export class Play {
     s.cool = Math.max(-dt, s.cool - dt);
     if (s.loading) {
       if (hit && q.load.each && w.rounds) s.finish = true;
+      if (can) s.beat(w);
       if (!H.busy) s.loading = 0;
       return;
     }
@@ -633,6 +674,9 @@ export class Play {
       I.dir.set(Math.sin(yaw - turn) * Math.cos(p), Math.sin(p), Math.cos(yaw - turn) * Math.cos(p));
       I.k = link.cam.into;
       H.eye = I;
+      /* a deep crouch bends his neck in front of his eyes: he would look into his own collar */ const h = r.root.scale.y || 1;
+      r.local('Neck', _a).sub(r.sunken);
+      r.below.set(0, Math.min(0, I.p.y / h - 0.08 - _a.y), Math.min(0, I.p.z / h - 0.076 - _a.z)).clampLength(0, 0.45 * I.k);
     }
     H.drawn = soft(this.drawn);
     H.pace = Math.hypot(P.velocity.x, P.velocity.z);
@@ -668,6 +712,7 @@ export class Play {
     /* he is seen from outside until the view is about to enter his head */ const r = this.P.rig,
       inside = !A && !!w && foot && !s.busy && C.into > 0 && this.g.camera.position.distanceTo(_a.copy(c.own.eye).add(link.gun.lean)) < 0.5;
     if (r) s.strip(r, inside, s.glass <= 0.45);
+    wears(this.P.who);
     this.show(w && foot && !s.busy && (c.tight || c.first) ? w : null);
     if (this.due && w) this.shoot(w, show);
     this.due = 0;
@@ -721,7 +766,8 @@ export class Play {
       d = eyes ? cam.getWorldDirection(V()) : V().copy(s.aim).sub(s.from).normalize(),
       R = V().crossVectors(UP, d).normalize(),
       U = V().crossVectors(d, R),
-      mouth = eyes && A ? A.mark('muzzle', V()) : H.mark('muzzle', V());
+      mouth = eyes && A ? A.mark('muzzle', V()) : H.mark('muzzle', V()),
+      firm = s.firm(w);
     w.rounds--;
     s.shots = this.more = s.since < q.gap * 2.6 ? this.more + 1 : 0;
     s.since = 0;
@@ -761,22 +807,22 @@ export class Play {
     } else if (eyes && A) this.shell(w, A);
     else if (q.id !== 'double') s.shell(w);
     A?.play('shot', 0.03);
-    A?.shot(this.more);
+    A?.shot(this.more, firm);
     /* an empty gun without more rounds is only put away */ this.rack = !!A?.view.cut.bolt && w.rounds + w.spare > 0;
     const K = q.kick,
       L = K.path,
       i = this.more,
       [sx, sy] = L?.[i < L.length ? i : 6 + ((i - 6) % Math.max(1, L.length - 6))] ?? [0, 1],
-      f = (1.25 - 0.25 * s.k) * (P.crouching ? 0.82 : 1),
+      f = (1.25 - 0.25 * s.k) * (P.crouching ? 0.82 : 1) * firm,
       p = K.up * sy * f * (0.92 + Math.random() * 0.16),
       y = -(K.side * (sx + rand() * (L ? 0.35 : 1))) * f;
     s.jump.p += p * K.back;
     s.jump.y += y * K.back;
     s.pend.p += p * (1 - K.back);
     s.pend.y += y * (1 - K.back);
-    s.bloom = Math.min(q.wide.hip * 1.2, s.bloom + q.wide.shot);
+    s.bloom = Math.min(q.wide.hip * 1.2, s.bloom + q.wide.shot * firm);
     s.rollV += rand() * 0.22 * Math.sqrt(K.push);
-    this.c.shake(Math.min(0.34, (eyes ? 0.05 : 0.09) * K.push), 0.12);
+    this.c.shake(Math.min(0.34, (eyes ? 0.05 : 0.09) * K.push * firm), 0.12);
   }
   /** The case leaves where he sees the breech, but far enough ahead that it never looks as big as a hand. */
   private shell(w: Own, A: Arms) {

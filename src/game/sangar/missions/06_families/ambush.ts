@@ -1,17 +1,20 @@
 import type { Person } from '../../../../actors/person';
 import { combat, type Soldier } from '../../../../combat';
+import { elements } from '../../../../combat/elements';
+import { foe, type Kind } from '../../../../combat/foe';
 import { minds, type Stop } from '../../../../combat/mind';
-import { soldier } from '../../../../combat/soldier';
 import { GunTruck, type Fate } from '../../../../combat/truck';
 import type { Pair } from '../../../../core/read';
 import type { Run } from '../../../run';
 import type { Truck } from '../../../chapter2/brakes';
 import { flat, V } from '../../noise';
+import { care } from '../../pieces/mend';
 import { Rifle } from '../../rifle';
 import { THEM } from '../../words';
 /** The fight between the walls: who guards which truck, and when one of them gives up. How they think, shoot and fall is src/combat. */
 const EASY = 4,
-  /** metres round his truck that a guard keeps to */ POST = 17,
+  /** metres round his truck that a guard keeps to; a runner has no such place */ POST = 17,
+  /** the truck whose guards, all but the first, are runners: it stops higher up than the first one, with houses to run round */ PAIR = 1,
   RULES = { sight: 45, grenades: false, flank: false, back: false } as const;
 let serial = 0;
 interface Man {
@@ -34,22 +37,20 @@ class Group {
   get alive() {
     return this.men.filter((q) => q.s.alive);
   }
+  get runs() {
+    return this.alive.some((q) => q.s.kind === 'runner');
+  }
   get angry() {
     return this.alive.length > 0 && (minds(this.m.g).squads.find((q) => q.name === this.name)?.phase ?? 'calm') !== 'calm';
   }
-  add(round: Stop[], post: { x: number; z: number; r: number }) {
+  add(kind: Kind, round: Stop[], post: { x: number; z: number; r: number }) {
     const m = this.m,
       g = m.g,
       p = round[0],
       id = 'escort' + serial++,
-      n = m.person(
-        id,
-        serial % 2 ? 'looter_a' : 'looter_b',
-        THEM.one,
-        { x: p.x, z: p.z, y: g.world.floorAt(p.x, p.z), yaw: 0 },
-        { look: 50 + (serial % 5), health: 100 },
-      ) as unknown as Person,
-      s = soldier(g, n, { side: 'them', gun: 'ak', id, grenades: 0, post }, { squad: this.name, round }),
+      guard = kind === 'guard' && { health: 100, post },
+      s = foe(m, kind, serial % 5, { x: p.x, z: p.z, y: g.world.floorAt(p.x, p.z), yaw: 0 }, { id, name: THEM.one, grenades: 0, squad: this.name, round, ...guard }),
+      n = s.person,
       q: Man = {
         n,
         s,
@@ -77,8 +78,6 @@ export class Ambush {
   onFree: (i: number) => void = () => {};
   onRun: () => void = () => {};
   private ready = false;
-  private hp = 100;
-  private rested = 0;
   private hot0 = false;
   private off: { n: Person; t: number }[] = [];
   private posts: { x: number; z: number; r: number }[];
@@ -92,7 +91,13 @@ export class Ambush {
     this.time = keep.t ?? 0;
     this.groups = trucks.map((_, i) => new Group(m, 'truck' + i));
     this.posts = trucks.map((v) => ({ x: v.position.x, z: v.position.z, r: POST }));
-    w.me.light(null);
+    /* at the front wheel of the nearest truck that they guard */ const v = trucks[0];
+    if (v) {
+      const c = Math.cos(v.yaw),
+        e = Math.sin(v.yaw);
+      care(m).lay({ x: v.position.x + c * 1.9 + e * 2.4, z: v.position.z - e * 1.9 + c * 2.4 });
+    }
+    elements(g).ambient = null;
     minds(g).set(RULES, m.tries);
     this.rifle = new Rifle(g, () => {
       keep.shots = this.rifle.shots;
@@ -113,11 +118,17 @@ export class Ambush {
   left(i: number) {
     return this.groups[i].alive.length;
   }
+  all(i: number) {
+    return this.groups[i].men.length;
+  }
   get rest() {
     return this.groups.reduce((n, s) => n + s.alive.length, 0);
   }
   get hot() {
     return this.groups.some((s) => s.angry) || (!!this.gun && !this.gun.fate);
+  }
+  /** Runners are after him. */ get rounded() {
+    return this.groups.some((s) => s.angry && s.runs);
   }
   /** Where the men of truck `i` walk: along it and behind it. */
   private ways(i: number) {
@@ -140,6 +151,7 @@ export class Ambush {
     s.size = n;
     for (let k = 0; k < n; k++) {
       const q = s.add(
+        i === PAIR && k ? 'runner' : 'guard',
         ways[k].map((p) => ({ ...p, wait: 3 + k })),
         this.posts[i],
       );
@@ -193,13 +205,11 @@ export class Ambush {
     this.groups.forEach((s, i) => this.watch(s, i, dt));
     for (const o of this.off) if ((o.t -= dt) <= 0) o.n.remove();
     this.off = this.off.filter((o) => o.t > 0);
+    /* only runners go round: the first guard of a squad never does, nor do two alone; three without a runner would */
+    minds(g).rules.flank = !this.groups.some((s) => s.angry && !s.runs && s.alive.length > 2);
     const hot = this.groups.some((s) => s.angry);
     if (hot && !this.hot0) g.audio.music('chase');
     this.hot0 = hot;
-    if (P.health < this.hp - 0.5) this.rested = 0;
-    else this.rested += dt;
-    if (this.rested > 3.6 && P.state !== 'dead' && P.health < P.maxHealth) P.heal(11 * dt);
-    this.hp = P.health;
   }
   /** The last man of a group does not fight on alone. */
   private watch(s: Group, i: number, dt: number) {

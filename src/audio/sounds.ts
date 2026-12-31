@@ -1,7 +1,7 @@
 /** Sounds that a scene fetches with `prepare`. */
 export type SoundSet = 'her' | 'guns' | 'wolf' | 'town' | 'post';
-/** Mix table: how each file in public/assets/audio is played. */
-export type Bus = 'sfx' | 'amb' | 'ui';
+/** Mix table: how each file in public/assets/audio is played. `open`: shouts under the open sky, almost without an echo. */
+export type Bus = 'sfx' | 'amb' | 'ui' | 'open';
 export interface Sound {
   file: string;
   bus: Bus;
@@ -167,6 +167,18 @@ export const SOUNDS: Record<string, Sound> = {
       'flock_bells',
     ].map((n) => [n, s(n, 1, 4, 1, 0, 'amb')]),
   ),
+  // Kabul: city.ts plays them, tools/audio/kabul.py makes them
+  ...Object.fromEntries(
+    ['traffic', 'city', 'night', 'bazaar', 'lane', 'kids', 'gen', 'gen_big', 'loft', 'cage', 'jam', 'works', 'ice'].map((n) => ['k_' + n, s('k_' + n, 1, 4, 1, 0, 'amb')]),
+  ),
+  k_anvil: s('k_anvil', 0.8, 9, 3, 0.03, 'amb'),
+  k_horn: s('k_horn', 0.55, 16, 2, 0.06, 'amb'),
+  k_horn_bus: s('k_horn_bus', 0.6, 22, 2, 0.03, 'amb'),
+  k_shutter: s('k_shutter', 0.7, 6, 3, 0.05, 'amb'),
+  k_myna: s('k_myna', 0.5, 9, 1, 0.05, 'amb'),
+  k_dove: s('k_dove', 0.5, 9, 1, 0.04, 'amb'),
+  k_hawk: s('k_hawk', 0.55, 30, 1, 0.05, 'amb'),
+  k_whistle: s('k_whistle', 0.5, 14, 2, 0.05, 'amb'),
   chough: s('chough', 0.6, 22, 2, 0.05, 'amb'),
   crow: s('crow', 0.55, 16, 2, 0.05, 'amb'),
   pigeon: s('pigeon', 0.55, 9, 1, 0.05, 'amb'),
@@ -311,12 +323,19 @@ export const SOUNDS: Record<string, Sound> = {
     ...Object.fromEntries(['own_kaka_draw', 'own_kaka_away', 'own_kaka_raise'].map((n) => [n, s(n, 0.8, 0, 6, 0.04)])),
     ...Object.fromEntries(['own_ak_out', 'own_ak_in', 'own_ak_bolt'].map((n) => [n, s(n, 0.8, 0, 10, 0.02)])),
     ...Object.fromEntries(['own_ak_draw', 'own_ak_away', 'own_ak_raise', 'own_ak_rattle'].map((n) => [n, s(n, 0.8, 0, 6, 0.04)])),
+    /** loaded right on the beat, see combat/snap.ts */ own_snap: s('own_snap', 1, 0, 11, 0.02),
     own_hit: s('own_hit', 1, 0, 11, 0.02),
     own_hit_last: s('own_hit_last', 1, 0, 12, 0.01),
     ...Object.fromEntries(['own_hand', 'own_haul', 'own_drop', 'own_drop_soft', 'own_drop_wood'].map((n) => [n, s(n, 0.8, 0, 7, 0.05)])),
     ...Object.fromEntries(['own_step_bags', 'own_step_roof'].map((n) => [n, s(n, 0.6, 0, 6, 0.07)])),
     ...Object.fromEntries(['foe_run', 'foe_run_soft', 'foe_step', 'foe_step_soft'].map((n) => [n, s(n, 1, 5, 4, 0.06)])),
     foe_ak: s('foe_ak', 1.6, 9, 9, 0.02),
+    // what the enemy calls before he does it, one sound for each: tools/audio/warn.py
+    ...Object.fromEntries(
+      'seen seen_b seen_c flank flank_b near near_b covers covers_b covers_c close close_b grenade run run_b hold back load mag help search search_b quit'
+        .split(' ')
+        .map((n) => ['warn_' + n, s('warn_' + n, 0.9, 9, 7, 0.02, 'open')]),
+    ),
     radio_on: s('radio_on', 0.8, 0, 11, 0.02),
     radio_off: s('radio_off', 0.8, 0, 11, 0.02),
     car_brake: s('car_brake', 1.5, 9, 7, 0.04),

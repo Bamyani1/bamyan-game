@@ -1,4 +1,5 @@
 import { combat } from '../../../../combat';
+import { look as type } from '../../../../combat/foe';
 import { gunModel } from '../../../../combat/models';
 import type { GunTruck } from '../../../../combat/truck';
 import { rank } from '../../../../actors/people';
@@ -15,7 +16,7 @@ import { begin, night } from './common';
 import { desk } from './desk';
 import { nearing } from './fight_before';
 import { calls } from './fight_talk';
-import { AIM, LOST, TAKE } from './fight_words';
+import { AIM, LOST, RUNNER, TAKE } from './fight_words';
 import { CRATE, POST } from './place';
 import { POST as ALL, POST_DARK, POST_NO_EAST, POST_NO_NORTH } from './post.space';
 import { turns } from './stand';
@@ -40,7 +41,8 @@ type Look = ConstructorParameters<typeof Man>[1];
   /** above this it was the gas bottle */ BLAST = 150,
   /** of a bullet at the man behind the gun; he has 150 */ TOUGH = 0.45,
   /** down the road to where the first of them come out */ ROAD = { x: 217, z: -227 },
-  /** the lamps from the far end of the road to the crate, by their place in LAMPS */ ROW = [1, 0, 3, 2, 4, 5];
+  /** the lamps from the far end of the road to the crate, by their place in LAMPS */ ROW = [1, 0, 3, 2, 4, 5],
+  /** s that the word about the runner stands there at most */ WARNS = 12;
 /** What burns across the street at both ends while they come: whoever stands before it stands out dark. */
 const BURNS: Blaze[] = [
   { x: 205, z: -227.1, yaw: -Math.PI / 2, wide: 5.5, size: 3.6, smoke: 0.6 },
@@ -170,7 +172,7 @@ function waves(m: Run, b: Built, kind: boolean) {
     P = m.g.player.position,
     foe = (k: Man) => ({ n: k.n, s: k.s, walks: !m.data.fresh && flat(k.pos, P) < SEEN }),
     s = space(n),
-    places = s.waves.reduce((k, w) => k + w.men.length, 0),
+    places = s.waves.flatMap((w) => w.men).filter((c) => !c.kind).length,
     /* found at the desk: whoever is near is on him already. Else they fall back to their groups first */ hot = (k: Man) =>
       !!n.keep.unread && !m.tries && flat(k.pos, P) < NEAR && (!!k.head?.awake || k.sees),
     up = [...S.alive].sort((a, c) => +hot(c) - +hot(a) || flat(a.pos, P) - flat(c.pos, P)),
@@ -186,8 +188,8 @@ function waves(m: Run, b: Built, kind: boolean) {
     here: { men: up.map(foe), awake },
     man: (c, i) => {
       const [x, z] = c.from[0] ?? c.at,
-        { model, look } = rank(c.rank ?? 'soldier', i),
-        k = new Man(S, model as Look, look, [{ x, z }]);
+        { model, look } = c.kind ? type(c.kind, i) : rank(c.rank ?? 'soldier', i),
+        k = new Man(S, model as Look, look, [{ x, z }], undefined, c.kind);
       S.men.push(k);
       return foe(k);
     },
@@ -211,20 +213,27 @@ export const fight: Step = {
       calm = m.tries ? AGAIN : n.keep.unread ? CAUGHT : CALM,
       shots = n.rifle.shots;
     const die = burns(m);
-    m.tip = LOST.men;
+    /* s since the runner has set out */ let ran = 0;
+    m.each((dt) => {
+      const r = n.squad.men.find((k) => k.s.kind === 'runner');
+      if (r && (ran || r.going || !r.s.resting)) ran += r.down ? WARNS : dt;
+      m.tip = ran && !r?.down ? LOST.runner : LOST.men;
+    });
     g.audio.music('tense');
     void said(m)
       .once(['7.1'])
       .catch(() => {});
-    m.teach('down', TEACH.down, { when: () => w.t > -8, done: () => P.crouching });
+    m.teach('down', TEACH.down, { when: () => w.t > -8 && !ran, done: () => P.crouching });
     m.teach('shoot', TEACH.shoot, { when: () => n.squad.alive.some((q) => q.sees), done: () => n.rifle.shots > shots });
     m.teach('load', TEACH.load, { when: () => n.rifle.clip < 3 && n.rifle.spare > 0 && n.rifle.loading < 0, done: () => n.rifle.loading >= 0 });
+    m.teach('runner', RUNNER, { when: () => ran > 0, done: () => ran > WARNS });
     m.goal(...(armed() ? AIM.armed : AIM.ready), { way: false });
     /* from the wall with the telephone his view goes to where he has to go, or to the road */ turns(m, armed() ? ROAD : CRATE);
     if (!armed()) m.mark('ak', V(CRATE.x, g.world.floorAt(CRATE.x, CRATE.z) + 0.6, CRATE.z), 'objective', TAKE);
     nearing(m, n, w);
     await settled(m);
     w.begin(calm);
+    m.near('men', () => w.left, undefined, w.total);
     calls(m, n, w);
     let lamp = 0,
       has = armed(),
@@ -321,6 +330,7 @@ export const truck: Step = {
     const t = n.truck!,
       v = t.car as typeof t.car & { fwd: { x: number; z: number }; x: { fx: { puff(...a: unknown[]): void } } };
     armour(t);
+    m.near('truck', () => (t.fate ? 0 : t.car.health), undefined, t.car.maxHealth);
     const { once } = said(m);
     void m
       .until(() => !!t.fate || t.mode === 'hold' || flat(v.position, P.position) < 75)

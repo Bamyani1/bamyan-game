@@ -1,0 +1,20 @@
+You are measuring streets in Kabul on open satellite pictures (1 m per pixel, shown 10x larger, late 2022).
+The images in this folder are p01.png to pCOUNT.png. Open every one and judge it by eye. Do not run commands, write files or search the web.
+
+Each picture is 100 m by 100 m, turned so that one mapped road runs from left to right. The ruler on the left is in metres: 0 at the mapped road line, negative towards the top. The two red arrows mark that line; the map may be off by a few metres. "The marked road" is the driven strip at or nearest the arrows, judged in the middle 50 m of the picture.
+
+For each picture give:
+- id: the file name without .png
+- top_m, bottom_m: ruler readings of the two edges of the marked road's driving surface (parking on it included; pavements, verges and medians left out)
+- surface: "paved" or "unpaved"
+- carriageways: how many separate driving strips of this same street run side by side, the marked one included (1 to 4)
+- median: what separates the marked road from the next strip of the street: "none" (no other strip), "thin" (painted line, kerb or barrier), "trees" (planted strip), "earth", "water"
+- median_m: width of that separating strip in metres, 0 if none
+- service: true if a narrow side lane for local traffic runs along the marked road, else false
+- parked_rows: rows of stopped vehicles at the sides of the marked road: 0, 1 or 2
+- trees: along the street: "none", "one" (one side) or "both"
+- above, below: what lies directly beyond the top edge and the bottom edge: "pavement", "earth", "trees", "water", "median", "building" or "unclear"
+- confidence: "high", "medium" or "low"
+- note: a few words only if something stops you judging, else ""
+
+Reply with only a JSON array of COUNT objects, one for each picture.

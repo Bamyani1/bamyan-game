@@ -9,6 +9,7 @@ import { housesBy, middle } from './land';
 /** Logs of one job, afghani for each, height of the block and of a log. */
 const LOGS = 10,
   EACH = 6,
+  /** more for a log split right in the middle of the green */ EXTRA = 6,
   BLOCK = 0.4,
   H = 0.4,
   Z = 0.86,
@@ -128,11 +129,15 @@ export class Wood extends Act {
     const lo = 0.3 + ((this.size(this.n) - 0.085) / 0.06) * 0.42 - this.weak;
     return [Math.max(0.12, lo), Math.max(0.12, lo) + 0.19];
   }
+  /** split with a perfect swing, and whether this one was */ private best = 0;
+  private right = false;
   get off() {
     /* the crack goes right across: half a turn is the same again */ return Math.abs(Math.atan2(Math.sin(2 * this.turn), Math.cos(2 * this.turn))) / 2;
   }
   build(root: THREE.Group) {
     this.n = this.closed ? LOGS : 0;
+    this.best = 0;
+    this.right = false;
     this.clean = 0;
     this.heap = [];
     this.bits = [];
@@ -254,7 +259,7 @@ export class Wood extends Act {
           this.u = 0;
         } else this.power = 0;
       }
-      main = ['E', this.up ? ['Let go in the green', 'در رنگ سبز ایلا کن'] : ['Hold to lift the axe', 'بگیر تا تبر بالا شود']];
+      main = ['E', this.up ? ['Let go in the green, best on the gold', 'در رنگ سبز ایلا کن'] : ['Hold to lift the axe', 'بگیر تا تبر بالا شود']];
     } else if (this.mode === 'hit') {
       this.u += dt / 0.17;
       if (this.u >= 1) this.strike(top);
@@ -287,6 +292,7 @@ export class Wood extends Act {
       if (this.u >= 1) {
         this.bits.forEach((o, k) => this.stack(o, this.n * 2 + k));
         this.bits = [];
+        this.right = false;
         this.n++;
         this.u = 0;
         this.mode = 'set';
@@ -308,7 +314,7 @@ export class Wood extends Act {
       {
         title: [this.info.title, this.info.dari],
         note: [
-          `Log ${Math.min(LOGS, this.n + 1)} of ${LOGS}. ${this.mode !== 'aim' ? `${this.clean} with one swing` : ok ? 'The crack points at you' : 'Turn the crack towards you'}`,
+          `Log ${Math.min(LOGS, this.n + 1)} of ${LOGS}. ${this.mode !== 'aim' ? `${this.clean} with one swing${this.best ? `, ${this.best} perfect` : ''}` : ok ? 'The crack points at you' : 'Turn the crack towards you'}`,
           `کنده ${digits(Math.min(LOGS, this.n + 1))} از ${digits(LOGS)}. ${this.mode !== 'aim' ? `${digits(this.clean)} به یک ضربه` : ok ? 'درز طرف خودت است' : 'درز را طرف خودت دور بده'}`,
         ],
         main,
@@ -316,7 +322,12 @@ export class Wood extends Act {
           ['A D', ['Turn the log', 'کنده را دور بده']],
           ['X', ['Leave', 'برو']],
         ],
-        gauge: this.mode === 'aim' || this.mode === 'hit' ? { t: ['How high', 'چقدر بلند'], lo: b[0], hi: b[1] } : undefined,
+        gauge:
+          this.mode === 'aim' || this.mode === 'hit'
+            ? { t: ['How high', 'چقدر بلند'], lo: b[0], hi: b[1], best: this.weak ? undefined : this.heart(...b) }
+            : this.right
+              ? { t: [`Perfect, ${EXTRA} afghani extra`], lo: b[0], hi: b[1], best: this.heart(...b), hit: true }
+              : undefined,
       },
       this.power,
     );
@@ -344,7 +355,11 @@ export class Wood extends Act {
       );
       return;
     }
-    if (!this.weak && this.power <= hi) this.clean++;
+    if (!this.weak && this.power <= hi) {
+      this.clean++;
+      this.right = this.perfect(this.power, this.heart(lo, hi));
+      if (this.right) this.best++;
+    }
     else if (this.power > hi) {
       g.audio.play('load_down', { pos: p, vol: 0.8 });
       g.ui.toast(['Too hard', 'بسیار محکم'], ['A thin log needs a lower swing.', 'کنده باریک را از پایین‌تر بزن.']);
@@ -369,7 +384,7 @@ export class Wood extends Act {
   private reward() {
     this.closed = true;
     const all = this.clean >= LOGS - 2,
-      n = LOGS * EACH + (all ? 20 : 0);
+      n = LOGS * EACH + (all ? 20 : 0) + this.best * EXTRA;
     this.L.pay(n, all ? ['Split with a good eye', 'با چشم تیز شکستی'] : ['Firewood for the winter', 'چوب سوخت برای زمستان']);
     this.L.done('wood', this.clean);
     this.L.friend('The old man of the house', 1);

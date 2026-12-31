@@ -12,6 +12,7 @@ const FORM: Record<string, [new (n: number) => Float32Array | Int16Array | Uint8
   aShoe: [Float32Array, 3, 0],
   aShoeN: [Float32Array, 3, 0],
   aFlow: [Uint8Array, 4, 255],
+  aPivot: [Int16Array, 4, 32767],
 };
 type Attribute = THREE.BufferAttribute | THREE.InterleavedBufferAttribute;
 const done = new WeakMap<Attribute, THREE.BufferAttribute>();

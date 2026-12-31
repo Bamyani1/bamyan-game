@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Hero } from '../actors/player';
 import type { Game, V3 } from '../core/types';
 import { bodies } from './bodies';
+import { elements } from './elements';
 import { meet } from './body';
 import { level } from './levels';
 import { minds } from './mind';
@@ -13,7 +14,6 @@ export class Me implements Fighter {
   side = 'us' as const;
   safe = 0;
   /** where he was hit from, for the screen */ blows: { from: V3; t: number }[] = [];
-  private dark: (() => number) | null = null;
   /** Asked before a blow that would kill him. true: he lives, and whoever says so sees to the rest. */ saved: ((b: Blow) => boolean) | null = null;
   constructor(private g: Game) {}
   private get h() {
@@ -35,11 +35,8 @@ export class Me implements Fighter {
     const s = this.h.state;
     return s === 'foot' || s === 'vehicle';
   }
-  get lit() {
-    return this.dark ? this.dark() : 1;
-  }
-  /** Whoever knows how dark it is tells it here. */ light(f: (() => number) | null) {
-    this.dark = f;
+  get lit(): number {
+    return elements(this.g).lit(this);
   }
   get own() {
     return this.h.vehicle?.body ?? null;
@@ -66,7 +63,7 @@ export class Me implements Fighter {
     if (!this.alive || this.g.time < this.safe) return null;
     const them = b.by?.side === 'them',
       most = b.zone === 'head' && them ? (h.maxHealth / 2) * level(this.g).harm : 1e9,
-      n = Math.min(most, b.damage * (them ? minds(this.g).rules.harm : 1));
+      n = Math.min(most, them ? minds(this.g).fair.takes(b) : b.damage);
     /* no single shot in the head ends it for him: he has time to get behind something */ this.blows.push({
       from: new THREE.Vector3().copy(h.position).addScaledVector(b.dir, -8),
       t: 0,

@@ -11,7 +11,8 @@ import { SOLID } from '../../core/physics';
 import type { Pair } from '../../core/read';
 import type { Game, NpcModel, V3, Vehicle } from '../../core/types';
 import type { Run } from '../run';
-import { GONE, GONE_HOW, HURT, HURT_HOW, LINES, UP, type Sign, type Word } from './words';
+import { carried } from '../sangar/pieces/mend';
+import { BIND, GONE, GONE_HOW, HURT, HURT_HOW, LINES, UP, type Sign, type Word } from './words';
 /** Friends at the hero's side: they keep near him, leave him room, do what an arm sign says, ride along, go down, are helped up and are never lost. How one of them sees, takes cover and shoots is the business of src/combat; while that mind has him (`busy`) nothing here walks him. */
 
 export type Deed = 'come' | 'stay' | 'go' | 'help' | 'ride' | 'down' | 'gone';
@@ -54,6 +55,8 @@ const FAST = 6.9,
   LOST = 45,
   HELP = 1.9,
   HELP_MATE = 3.4,
+  /** in Salsal: part of his health that he gets back with the hero's bandage, and with bare hands, which also take longer */ BOUND = 0.9,
+  BARE = 0.35,
   NEAR = 1.7,
   BREAK = 25,
   /** metres behind the hero where the footsteps begin: behind the camera, so that no back fills the picture */ BEHIND = 4.2;
@@ -216,12 +219,16 @@ export class Mate {
     const g = T.g;
     T.say('hit', this, true);
     g.ui.toast(HURT(...this.name), HURT_HOW);
+    const all = this.name,
+      [name] = all;
     g.ui.mark({ id: 'mate:' + this.id, pos: () => this.chest, kind: 'objective', label: HURT(...this.name) });
     g.interact.add({
       id: 'mate:' + this.id,
       pos: () => this.chest,
       r: NEAR,
-      label: UP(...this.name),
+      get label() {
+        return carried(g)?.count ? BIND(name) : UP(...all);
+      },
       priority: 8,
       enabled: () => this.deed === 'down' && !T.helping && g.player.state === 'foot' && !g.player.vehicle,
       run: () => T.help(this),
@@ -328,10 +335,10 @@ export class Mate {
   }
   private lies(dt: number) {
     const T = this.team,
-      by = T.helping === this ? HELP : this.carer && this.carer.kneel ? HELP_MATE : 0;
+      by = T.helping === this ? T.takes : this.carer && this.carer.kneel ? HELP_MATE : 0;
     if (by) {
       this.helped += dt / by;
-      if (this.helped >= 1) this.rise();
+      if (this.helped >= 1) this.rise(T.helping === this ? T.done() : undefined);
       return;
     }
     this.helped = max(0, this.helped - dt);
@@ -1235,13 +1242,23 @@ export class Team {
     this.helpT = 0;
     m.carer?.leave(m);
     void P.kneel(true);
-    this.guard(m.pos, HELP + 1.5);
+    const c = carried(this.g);
+    this.binds = !!c?.count;
+    this.takes = c && !this.binds ? HELP_MATE : HELP;
+    this.guard(m.pos, this.takes + 1.5);
     const lay = P.lay((r) => this.hands(r, m));
     this.undo = () => {
       lay.off();
       for (const p of P.rig?.palms ?? []) p.w = 0;
       void P.kneel(false);
     };
+  }
+  /** seconds it takes him this time */ takes = HELP;
+  private binds = false;
+  /** The friend gets up: with how much of his health. The bandage is gone only now. */
+  done() {
+    const c = carried(this.g);
+    return c ? (this.binds && c.give() ? BOUND : BARE) : undefined;
   }
   private undo: (() => void) | null = null;
   private hands(r: Rig, m: Mate) {

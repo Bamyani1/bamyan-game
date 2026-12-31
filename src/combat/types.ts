@@ -2,6 +2,7 @@
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { Person } from '../actors/person';
 import type { V3, Vehicle } from '../core/types';
+import type { Kind } from './kinds';
 
 export type Side = 'us' | 'them' | 'none';
 export type Zone = 'head' | 'chest' | 'belly' | 'arm' | 'leg';
@@ -179,6 +180,7 @@ export interface Leash {
 /** A man with a gun in his hands, on either side. The mind (mind/) decides, this carries it out: the same calls for enemies and friends. */
 export interface Soldier extends Fighter, Leash {
   readonly person: Person;
+  /** What he is (kinds.ts); nothing: a plain man with a gun. */ readonly kind?: Kind;
   readonly gun: Gun;
   /** in the gun, and with him */ rounds: number;
   spare: number;
@@ -202,12 +204,14 @@ export interface Soldier extends Fighter, Leash {
   /** Gun up at this point; null: gun low. */ aim(at: V3 | null): void;
   /** 0..1: how well the gun lies on it. */ readonly steady: number;
   /** One shot, if the gun is ready. `miss`: metres beside him on purpose. `warns`: it may also strike the ground at his feet, where he sees the dust. */ shoot(miss?: number, warns?: boolean): Landed | null;
+  /** 0..1: his scope glints, for he is about to shoot. */ glint?: number;
   readonly ready: boolean;
   reload(): void;
   readonly loading: boolean;
   throw(at: V3): void;
   grenades: number;
   cry(c: Cry): void;
+  /** The arm sign to what he calls (signal.ts); `to`: the place he means. */ sign?(c: string, to?: V3): void;
   onCry: ((c: Cry, by: Soldier) => void) | null;
   /** out of the fight for good */ remove(): void;
 }
@@ -215,6 +219,7 @@ export interface Soldier extends Fighter, Leash {
 export interface SoldierSpec extends Partial<Leash> {
   side: Side;
   gun: GunId;
+  kind?: Kind;
   id?: string;
   health?: number;
   spare?: number;

@@ -37,6 +37,7 @@ export default M;
 - **past**: numbers that a later mission asks for. It reads them as `m.data.past.trucks ?? 0`. Less is better: played again, a mission makes its number smaller, never bigger. Names are shared by all missions.
 - **steps**: a step with `back` is a checkpoint. `back` puts everything in order when play goes on there, also after loading. What must be remembered goes into `m.data.keep` (plain data).
 - **leaving**: the player can leave at any moment. Whatever you make has to go again: `m.after(() => ...)`. `m.person()` and `m.car()` clean up by themselves.
+- **wounds**: they stay, in every mission (`../pieces/mend.ts`). Never set `player.mends` or heal over time. He carries two bandages at most; more come from men beaten by hand, from behind or with a shot to the head, and from gun trucks he stopped. One bandage heals him or gets a hurt friend up. For a long fight lay one where it takes courage to fetch it: `care(m).lay({ x, z })`. Test: `node tools/qa/mend.mjs`.
 - **keys**: ask `g.input`, never `e.code`.
 
 ## Telling the player what to do
@@ -63,6 +64,7 @@ m.fail(why, tip);   m.tip = tip;   m.tries;   m.did();
 - **Buttons** stand in braces in both languages: `{E}`, `{Click}`, `{RightClick}`, `{Mouse}`, `{W}{A}{S}{D}`, `{1}`. A controller shows its own. `teach` shows one at a time in the middle, until `done`, or until one of its keys was used.
 - **Time**: the title hides the goal while it stands (`g.ui.titled`). No danger and no clock begins before it has gone, also when he comes back to a checkpoint from a saved game.
 - **Losing**: `tip` says what to do next time. `m.tip` is the advice for dying in this step. `m.tries` counts the losses at this checkpoint.
+- **How near he was**: the card after a loss has one bar: where he lost, his best try since the checkpoint, the goal. `m.near('men', () => S.left)` says what decides a part of a step and how much of it is still to do (units in `src/game/near.ts`; third the name of the bar's end, fourth the whole). `m.nearTo(place, name)` and `m.nearBy(points, name)` count metres; `reach` and `use` do it by themselves. Only true numbers: men who are still to come count as left, and where nothing can be counted there is no bar. `node tools/qa/near.mjs s08_dust` shows what it says at every checkpoint.
 - **See it as a newcomer**: `BLIND=1 node tools/qa/guide.mjs s08_dust --act idle` (also `away`, `fail`, `--pad xbox`) writes down every word on the screen, second by second.
 
 ## Sounds

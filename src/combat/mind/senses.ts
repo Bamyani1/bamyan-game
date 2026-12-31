@@ -1,6 +1,7 @@
 import { next } from '../../core/next';
 import type { V3 } from '../../core/types';
 import type { Fighter, Soldier } from '../types';
+import { ways } from '../kinds';
 import { PACE, link } from '../view/link';
 import { V, flat, type Stage } from './stage';
 import { clamp, turn } from './ground';
@@ -41,10 +42,13 @@ export class Senses {
     if (!t) this.traces.set(f, (t = { foe: f, sure: 0, sees: false, peep: false, last: -99, since: 0, at: f.position.clone() }));
     return t;
   }
-  /** How far he could see this one in good conditions. */
-  range(f: Fighter, awake: boolean) {
-    const lit = clamp(f.lit, 0, 1);
-    return awake ? 75 * (0.32 + 0.68 * lit) * (f.crouching ? 0.85 : 1) : (8 + (this.w.rules.sight - 8) * lit) * (f.crouching ? 0.7 : 1);
+  /** How far he can see this one now: by the light on him, through what is in the air, and with the sun in his eyes. `off`: rad from where he looks, for a scope sees far only straight ahead. */
+  range(f: Fighter, awake: boolean, off = 9) {
+    const lit = clamp(f.lit, 0, 1),
+      A = this.w.air,
+      G = ways(this.s).glass,
+      r = awake ? (G && off < G.cone ? G.far : 75) * (0.32 + 0.68 * lit) * (f.crouching ? 0.85 : 1) : (8 + (this.w.rules.sight - 8) * lit) * (f.crouching ? 0.7 : 1);
+    return Math.min(A.far, r * (1 - 0.45 * A.glare(this.s, f.position)));
   }
   update(dt: number, foes: Fighter[], awake: boolean) {
     this.past += dt;
@@ -71,17 +75,23 @@ export class Senses {
   private look(t: Trace, l: number, awake: boolean) {
     const f = t.foe,
       s = this.s,
-      max = this.range(f, awake);
+      off = Math.abs(turn(Math.atan2(f.position.x - s.position.x, f.position.z - s.position.z) - s.yaw)),
+      max = this.range(f, awake, off);
     t.sees = false;
     if (l > max) return;
-    const off = Math.abs(turn(Math.atan2(f.position.x - s.position.x, f.position.z - s.position.z) - s.yaw));
     if (off > (awake ? 1.75 : 1.3) && l > 1.6) return;
     if (!awake && off > 0.65 && l > max * 0.55) return;
+    if (this.beside(off) && off > 1 && l > 1.6) return;
     s.eyes(eye);
     if (this.free(f.chest(to))) {
       t.sees = true;
       t.peep = false;
     } else if (this.free(f.eyes(to))) t.sees = t.peep = true;
+  }
+  /** Through his scope he sees little of what is not before it. */
+  private beside(off: number) {
+    const G = ways(this.s).glass;
+    return !!G && !!this.s.glint && off > G.cone;
   }
   private free(p: V3) {
     return !this.w.wall(eye, p);
@@ -91,11 +101,12 @@ export class Senses {
     const f = t.foe,
       k = this.w.rules.react;
     if (t.sees) {
-      const u = l / this.range(f, awake),
-        off = Math.abs(turn(Math.atan2(f.position.x - this.s.position.x, f.position.z - this.s.position.z) - this.s.yaw)),
+      const off = Math.abs(turn(Math.atan2(f.position.x - this.s.position.x, f.position.z - this.s.position.z) - this.s.yaw)),
+        u = l / this.range(f, awake, off),
         v = Math.hypot(f.velocity.x, f.velocity.z);
       let secs = l < 4 ? 0.3 : 0.35 + 2.1 * u * u + 0.5 * u;
       if (off > 0.65) secs *= 1.9;
+      if (this.beside(off)) secs *= ways(this.s).glass!.late;
       if (t.peep) secs *= 1.8;
       if (v < 0.3) secs *= 1.35;
       else if (v > 3) secs *= 0.7;
@@ -105,7 +116,7 @@ export class Senses {
       return;
     }
     /* who walks hears his own feet, not somebody who creeps behind him */ const own = next.on && f.crouching && this.s.moving ? 0.7 : 1,
-      r = steps(f) * own * this.w.rules.quiet(f.position);
+      r = steps(f) * own * this.w.rules.quiet(f.position) * this.w.air.hush(f.position, this.s.position);
     if (r > l) {
       t.sure = Math.max(t.sure, Math.min(0.9, t.sure + (1.2 - l / r) * 0.9 * dt));
       t.at.copy(f.position);

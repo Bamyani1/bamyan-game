@@ -158,6 +158,7 @@ export function creditLines(): [string, string[]][] {
       [
         'Reem Kufi by The Reem Kufi Project Authors (SIL Open Font License 1.1)',
         'Alegreya Sans by Huerta Tipografica (SIL Open Font License 1.1)',
+        'Noto Naskh Arabic by The Noto Project Authors (SIL Open Font License 1.1)',
         'Vazirmatn by Saber Rastikerdar and contributors (SIL Open Font License 1.1)',
       ],
     ],

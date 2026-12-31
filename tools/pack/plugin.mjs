@@ -71,18 +71,30 @@ export async function pack(dist) {
 }
 /** The physics keeps its program as text inside the code, a third larger than it is and nothing a plain host would pack: here it becomes a file of its own. */
 const TEXT = /\w+\.toByteArray\("(AGFzbQ[^"]+)"\)\.buffer/;
-/** What the game loads before its title stands, written down by tools/qa/download.mjs. The loading screen counts against its size. */
+/** What each city of the menu asks for, written down by tools/qa/download.mjs in the order of the game: `stand` before one can play there, `far` of that by a helper thread (which fetches for itself), `play` in the first minutes after. The loading screen counts against the size of `stand`, `far` and the code. The page fetches `stand` ahead from its first moment and `play` once the title stands (`ahead` in src/core/get.ts).
+ *  To make the first load smaller, a part of the game stops waiting for a file, and the file moves from `stand` to `play`: download.mjs says whether the game agrees with the list. */
 const FIRST = path.resolve(import.meta.dirname, 'first.json');
 function first(dist, shared) {
   const l = JSON.parse(fs.readFileSync(FIRST, 'utf8')),
     stem = (n) => n.replace(/-[\w-]{8}(\.\w+)$/, '$1'),
     size = (n) => fs.statSync(path.join(dist, n), { throwIfNoEntry: false })?.size ?? 0,
-    built = fs.readdirSync(path.join(dist, 'assets')).filter((n) => /\.(js|wasm)$/.test(n) && l.code.includes(stem(n)));
-  const files = [...l.files, ...built.map((n) => 'assets/' + n), ...new Set(l.files.flatMap((n) => shared.get(n) ?? []))],
-    all = files.reduce((n, f) => n + size(f), 0),
-    page = path.join(dist, 'index.html');
-  fs.writeFileSync(page, fs.readFileSync(page, 'utf8').replace('<div id="load"', `<div id="load" data-bytes="${all}"`));
-  return `${(all / 1e6).toFixed(1)} MB before the title`;
+    code = fs.readdirSync(path.join(dist, 'assets')).filter((n) => /\.(js|wasm)$/.test(n)),
+    /* a model, then its pictures in assets/shared */ whole = (names) => names.flatMap((n) => [n, ...(shared.get(n) ?? [])]),
+    all = {},
+    list = {},
+    marks = new Map(),
+    /* the mark of a file's content: what the page keeps from visit to visit goes by it (src/core/get.ts) */ mark = (n) => marks.get(n) ?? (marks.set(n, crypto.createHash('sha256').update(fs.readFileSync(path.join(dist, n))).digest('hex').slice(0, 10)), marks.get(n)),
+    marked = (names) => Object.fromEntries(names.map((n) => [n, mark(n)]));
+  for (const [c, o] of Object.entries(l)) {
+    const seen = new Set(),
+      once = (names) => names.filter((n) => !seen.has(n) && seen.add(n) && size(n));
+    all[c] = [...new Set(whole([...o.stand, ...o.far])), ...code.filter((n) => o.code.includes(stem(n))).map((n) => 'assets/' + n)].reduce((n, f) => n + size(f), 0);
+    list[c] = { stand: marked(once(whole(o.stand))), play: marked(once(whole(o.play))) };
+  }
+  const page = path.join(dist, 'index.html'),
+    json = JSON.stringify(list).replaceAll('<', '\\u003c');
+  fs.writeFileSync(page, fs.readFileSync(page, 'utf8').replace('<div id="load"', `<script id="first" type="application/json">${json}</script><div id="load" data-bytes='${JSON.stringify(all)}'`));
+  return Object.entries(all).map(([c, n]) => `${(n / 1e6).toFixed(1)} MB before play in ${c}`).join(', ');
 }
 /** The version for testers stays in Bamyan: the ground of the other cities is 160 MB that nobody would see. */
 const others = () => fs.readdirSync(path.resolve(import.meta.dirname, '../../src/city'), { withFileTypes: true }).filter((e) => e.isDirectory() && e.name !== 'bamyan');

@@ -1,3 +1,4 @@
+import { guns } from '../core/later';
 import * as THREE from 'three';
 import type { Camera } from '../actors/camera';
 import type { Hero } from '../actors/player';
@@ -13,6 +14,7 @@ import { GUNS } from './guns';
 import type { War } from './index';
 import { gunModel } from './models';
 import { Sling } from './sling';
+import { SNAP, Snap } from './snap';
 import { Thrower } from './throw';
 import type { Cross, Fighter, Gun, GunId, Struck } from './types';
 import { Play } from './view/play';
@@ -30,6 +32,7 @@ export interface Own {
   held: Held;
   rounds: number;
   spare: number;
+  /** so many rounds of the next ones leave a firm grip, see snap.ts */ sure?: number;
   /** empty for good: it stays on his back */ spent?: boolean;
   /** how it hangs on his back, for long guns */ sling?: Sling;
 }
@@ -92,6 +95,7 @@ export class Shooter implements Cross {
   shots = 0;
   since = 9;
   loading = 0;
+  readonly snap = new Snap();
   private wet = 0;
   private puff = 0;
   t = 0;
@@ -146,6 +150,7 @@ export class Shooter implements Cross {
     if (w) {
       w.spare = Math.min(w.gun.spare * 2, w.spare + (o.spare ?? w.gun.spare));
     } else {
+      /* in free play they may still be on their way */ await guns.need();
       const gun = GUNS[id],
         m = await gunModel(this.g, id);
       w = {
@@ -218,6 +223,7 @@ export class Shooter implements Cross {
   cancel() {
     this.frag.stop();
     this.now?.held.stop();
+    this.snap.off();
     this.loading = 0;
     this.burst = 0;
   }
@@ -495,7 +501,7 @@ export class Shooter implements Cross {
     this.spread(dt, q, ride ? S!.shake * 4.5 : v, k);
     this.cool = Math.max(0, this.cool - dt);
     if (this.puff > 0) this.puff -= dt;
-    if (this.loading) this.feed(dt, w);
+    if (this.loading) this.feed(w, live);
     else if (live && !this.swap && !this.other(w)) {
       if (inp.pressed('KeyR') || (!w.rounds && this.since > 0.35 && w.spare > 0 && !H.busy)) this.reload(w);
       this.trigger(dt, w, m.left && can && !throws, H.wall > 0.75);
@@ -712,7 +718,7 @@ export class Shooter implements Cross {
     const a = q.wide,
       P = this.P;
     this.bloom *= Math.exp(-a.calm * dt);
-    const still = (a.hip + (a.aim - a.hip) * k) * (P.crouching ? 0.78 : 1) + a.walk * Math.min(1.4, v / 3) * (1 - 0.55 * k) + (P.grounded ? 0 : a.hip * 1.2);
+    const still = (this.now?.sure ? SNAP.wide : 1) * (a.hip + (a.aim - a.hip) * k) * (P.crouching ? 0.78 : 1) + a.walk * Math.min(1.4, v / 3) * (1 - 0.55 * k) + (P.grounded ? 0 : a.hip * 1.2);
     this.wide += (still + this.bloom - this.wide) * (1 - Math.exp(-(still + this.bloom > this.wide ? 26 : 12) * dt));
   }
   private trigger(dt: number, w: Own, left: boolean, wall: boolean) {
@@ -757,7 +763,8 @@ export class Shooter implements Cross {
       q = w.gun,
       H = w.held,
       k = this.k,
-      own = this.e > 0.5;
+      own = this.e > 0.5,
+      firm = this.firm(w);
     w.rounds--;
     this.cool = q.gap;
     this.shots = this.since < q.gap * 2.6 ? this.shots + 1 : 0;
@@ -799,16 +806,16 @@ export class Shooter implements Cross {
       L = K.path,
       i = this.shots,
       [sx, sy] = L ? (L[i < L.length ? i : 6 + ((i - 6) % Math.max(1, L.length - 6))] ?? [0, 1]) : [0, 1],
-      f = (1.25 - 0.25 * k) * (P.crouching ? 0.82 : 1),
+      f = (1.25 - 0.25 * k) * (P.crouching ? 0.82 : 1) * firm,
       p = K.up * sy * f * (0.92 + Math.random() * 0.16),
       y = -(K.side * (sx + rand() * (L ? 0.35 : 1))) * f;
     this.jump.p += p * K.back;
     this.jump.y += y * K.back;
     this.pend.p += p * (1 - K.back);
     this.pend.y += y * (1 - K.back);
-    this.bloom = Math.min(q.wide.hip * 1.2, this.bloom + q.wide.shot);
+    this.bloom = Math.min(q.wide.hip * 1.2, this.bloom + q.wide.shot * firm);
     this.rollV += rand() * 0.22 * Math.sqrt(K.push);
-    this.cam.shake(Math.min(0.34, 0.09 * K.push), 0.12);
+    this.cam.shake(Math.min(0.34, 0.09 * K.push * firm), 0.12);
   }
   shell(w: Own) {
     const q = w.gun,
@@ -842,6 +849,8 @@ export class Shooter implements Cross {
     this.finish = false;
     this.loads++;
     if (q.load.each) return this.one(w);
+    w.sure = 0;
+    this.snap.begin();
     const empty = !w.rounds;
     H.work(empty ? 'empty' : 'load', empty ? q.load.empty : q.load.time, (e) => {
       if (e === 'full') {
@@ -855,6 +864,7 @@ export class Shooter implements Cross {
   }
   /** Round by round, until it is full or he wants to shoot. */
   private one(w: Own) {
+    this.snap.begin();
     w.held.work('each', w.gun.load.time, (e) => {
       if (e === 'full') {
         w.rounds++;
@@ -868,7 +878,23 @@ export class Shooter implements Cross {
       }
     });
   }
-  private feed(_dt: number, w: Own) {
+  private feed(w: Own, live: boolean) {
+    if (live) this.beat(w);
     if (!w.held.busy) this.loading = 0;
+  }
+  /** While he loads: R once more on the click. `left`: seconds until it, where the arms of his own view do the work. */
+  beat(w: Own, left = w.held.click, hurry?: (k: number) => void) {
+    if (!this.snap.step(this.t, left, this.g.input.pressed('KeyR'))) return;
+    w.held.hurry(SNAP.faster);
+    hurry?.(SNAP.faster);
+    /* round by round each one counts for itself */ w.sure = w.gun.load.each ? Math.min(w.gun.mag, (w.sure ?? 0) + 1) : Math.ceil(w.gun.mag * SNAP.share);
+    this.cam.shake(0.05, 0.1);
+    this.g.audio.play('own_snap');
+  }
+  /** × the kick of the shot that leaves now. */
+  firm(w: Own) {
+    if (!w.sure) return 1;
+    w.sure--;
+    return SNAP.kick;
   }
 }

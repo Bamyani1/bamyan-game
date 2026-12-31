@@ -2,18 +2,20 @@ import * as THREE from 'three';
 import type { Vehicle } from '../core/types';
 import { Board, type Cabin } from './board';
 import type { Person } from './person';
+import { spring } from './view_math';
 
 /** What this has to know of a car: vehicles/car.ts. */
 interface Car extends Vehicle {
   model: { hw: number; hl: number };
-  sway: { x: number; z: number };
+  sway: { x: number; y: number; z: number };
   cabin?(k: number): Cabin | null;
   way?(k: number): number | null;
 }
 const V = () => new THREE.Vector3(),
   a = V(),
   b = V(),
-  q = new THREE.Quaternion();
+  q = new THREE.Quaternion(),
+  speed = { v: 0 };
 
 /** Somebody who rides along: round the car to his door, in by it, the journey, and out again. The body goes the way of board.ts, as the player's does. Seats: 0 at the wheel, 1 beside him, 2 behind him, 3 behind the one beside him. */
 export class Ride {
@@ -35,6 +37,8 @@ export class Ride {
   private goal = V().setX(1e9);
   private leave = false;
   private trail = V();
+  /** how fast that goes, and where his body was */ private goes = V();
+  private was = V();
   private spot = V();
   private turn = 0;
   private constructor(
@@ -238,10 +242,17 @@ export class Ride {
         B.place(p.root, r);
         r.still = true;
         this.trail.copy(p.root.position).sub(this.spot);
+        if (dt > 0) this.goes.subVectors(p.root.position, this.was).divideScalar(dt).clampLength(0, 2);
+        this.was.copy(p.root.position);
       } else {
         r.still = false;
         if (B.out) {
-          p.root.position.copy(this.spot).add(this.trail.multiplyScalar(Math.exp(-7 * dt)));
+          for (const k of ['x', 'y', 'z'] as const) {
+            speed.v = this.goes[k];
+            this.trail[k] = spring(this.trail[k], speed, 0, 0.22, dt);
+            this.goes[k] = speed.v;
+          }
+          p.root.position.copy(this.spot).add(this.trail);
           p.root.rotation.set(0, yaw + this.turn, 0);
         } else this.hold();
       }
@@ -259,7 +270,9 @@ export class Ride {
     } else {
       this.hold();
       r.heading = null;
-      r.roll = car.sway.x * -0.8;
+      r.roll = 0;
+      r.thrown = car.sway.x * -1.1;
+      p.root.position.y += car.sway.y;
       r.bend = car.sway.z * 0.8;
       if (this.leave && !p.down) this.ready();
     }
@@ -276,7 +289,7 @@ export class Ride {
       car.root.add(p.root);
       p.root.rotation.set(0, 0, 0);
     }
-    r.local('Pelvis', a);
+    r.hips(a);
     p.root.position.copy(this.hip).sub(a.multiply(k));
     for (let i = 0; i < 2; i++) {
       r.footT[i].copy(this.feet[i]).sub(p.root.position).divide(k);

@@ -25,6 +25,13 @@
       /* the Dari beside the English, when it is on */ #load:not(.dari) [lang=fa] { display: none; } #load.dari [data-fa]::after { content: attr(data-fa); font: 400 .86em/1.5 'Load Dari', sans-serif; word-spacing: 0; color: #c5b999; margin-left: .55rem; direction: rtl; unicode-bidi: isolate; } #load.dari #load-msg::after { font-size: .62em; margin-left: 1rem; } #load.dari #load-tip::after { display: block; margin: 0; width: max-content; max-width: 100%; } #load.dari #load-msg.long::after { display: block; margin: .2rem 0 0; width: max-content; max-width: 100%; } #load-msg.long { font-size: 1.7rem; }
       #load kbd { display: inline-grid; place-items: center; min-width: 1.7rem; height: 1.7rem; padding: 0 .42rem; margin-right: .3rem; background: #eadfc9; color: #1a1411; font: 700 .95rem system-ui, sans-serif; border-radius: .2rem; box-shadow: 0 .16rem 0 #8d7650; }
       #load.bad .keys { display: none; } #load button { margin-top: 1.2rem; padding: .6rem 1.2rem; border: 0; background: #eadfc9; color: #1a1411; font: 500 1.15rem 'Load Kufi', sans-serif; cursor: pointer; }
+      /* the menu stands while the game loads (ui/front.ts): the picture stays behind it, and the corner says how far the loading is. A start that waits for the world (.wait) shows the whole foot again */
+      #ui.held .b-menu:not(#hold) { visibility: hidden; }
+      #load.menu { z-index: 10; } #load.menu.bad { z-index: 90; } #load.menu #load-warp, #load.menu #load-rug { display: none; }
+      #load.menu:not(.wait, .bad)::before { background: linear-gradient(0deg, rgba(14,9,5,.5), rgba(14,9,5,.12) 40%, rgba(14,9,5,.22)); }
+      #load.menu:not(.wait, .bad) #load-foot { left: auto !important; right: 2.2rem; bottom: 5.4rem; padding: .45rem .9rem .5rem; background: rgba(14,9,5,.55); text-align: right; }
+      #load.slow #load-msg { color: #f2bd6b; } #load.menu:not(.wait, .bad) #load-msg { font-size: 1.15rem; } #load.menu:not(.wait, .bad) #load-num { margin: 0; font-size: 1rem; min-height: 0; }
+      #load.menu:not(.wait, .bad) .keys, #load.menu:not(.wait, .bad) #load-tip, #load.menu:not(.wait, .bad) #load-msg::after { display: none !important; }
       /* a phone or a tablet: a page of its own, before anything large is loaded */
       #load.hand { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2rem; padding: 1.5rem 7vw; } #load.hand #load-warp, #load.hand #load-rug { display: none; }
       #load.hand > canvas { position: relative; flex: none; height: 42vh; } #load.hand > #load-foot { position: relative; left: auto !important; right: auto; bottom: auto; } #load.hand p { font-size: 1.25rem; line-height: 1.5; }

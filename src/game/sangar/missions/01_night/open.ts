@@ -210,6 +210,7 @@ export const road: Step = {
     const line = new Convoy(m);
     /* wherever he hides: the third one stops */ void line.stop().catch(() => {});
     goal(m, GOAL.trucks);
+    m.near('trucks', () => 5 - past, undefined, 5);
     m.tip = TIP.trucks;
     D.heel();
     n.growl(on(m, { x: -306, z: -200 }));
@@ -381,6 +382,7 @@ export const river: Step = {
         told = true;
         /* they hear him first */ soon(m, 0.8, () => cries(m, '4.6'));
         goal(m, GOAL.shallow);
+        m.nearTo(on(m, SHORE), LABEL.far);
         m.mark('goal', on(m, SHORE), 'objective', LABEL.far);
       }
       /* out of the water again */ if (!told && !alone && m.data.wet) goal(m, sent ? GOAL.wait : GOAL.river);

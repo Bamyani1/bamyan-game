@@ -5,6 +5,9 @@ import { gate, house, wall } from './house';
 import { unit } from './shop';
 import { misc, pole } from './extras';
 import { cover } from './street/cover';
+import { along, walk } from './street/walk';
+import { lane } from './street/sarai';
+import { tent } from './street/tents';
 import { faces } from './faces';
 import { yardThing } from './yards/things';
 import { FAR, SITES } from './sites_build';
@@ -34,6 +37,10 @@ export function build(m: MB, T: Town, lod: number, cx: number, cz: number, span:
         m.cast = 2;
         m.world();
       };
+      if (lod < 2 && c.walks) {
+        const turn = along(c.walks);
+        for (const w of c.walks) safe(() => walk(m, w, T.m.tile!.x, T.m.tile!.z, turn));
+      }
       for (const h of c.houses) safe(() => house(m, h, T, lod));
       for (const w of c.walls) if (lod < 2 || w.k !== 4) safe(() => wall(m, w, T, lod));
       for (const g of c.gates) if (lod < 2) safe(() => gate(m, g, lod));
@@ -46,7 +53,7 @@ export function build(m: MB, T: Town, lod: number, cx: number, cz: number, span:
         m.cast = BIG.has(o.t) ? 2 : 1;
         if (lod < 2 || o.t === 'teahouse' || o.t === 'depot' || o.t === 'garage' || o.t === 'bridge' || FAR.has(o.t)) {
           const a = m.vn;
-          safe(() => (COVER.has(o.t) ? cover(m, o, lod) : yardThing(m, o, T, lod) || misc(m, o, T, SITES[o.t] ? lod : Math.min(1, lod), parked)));
+          safe(() => (COVER.has(o.t) ? cover(m, o, lod) : o.of ? lane(m, o, T, lod) : o.t === 'tent' ? tent(m, o, lod) : yardThing(m, o, T, lod) || misc(m, o, T, SITES[o.t] ? lod : Math.min(1, lod), parked)));
           /* a stall that goes home at night */ if (o.no) m.owned(a, o.no);
         }
         m.cast = 2;

@@ -378,6 +378,7 @@ export class Ground {
     private physics: Physics,
     readonly floor: (x: number, z: number, y: number) => number,
     private now: () => number = () => performance.now(),
+    /** where nobody goes in a fight: holy ground */ private shut?: (p: { x: number; z: number }) => boolean,
   ) {
     this.dir = physics.aim(0, 0, 1);
     this.chart = new Chart(this, 1e4, 1e4);
@@ -395,7 +396,7 @@ export class Ground {
 
   // ---- what stands where ----
   fits(x: number, y: number, z: number, body = this.body) {
-    return !this.physics.world.intersectionWithShape({ x, y: y + 1.05, z }, TURN, body, undefined, groups(0xffff, G.STATIC | G.VEHICLE));
+    return !this.shut?.({ x, z }) && !this.physics.world.intersectionWithShape({ x, y: y + 1.05, z }, TURN, body, undefined, groups(0xffff, G.STATIC | G.VEHICLE));
   }
   /** Distance to what stands that way, or -1. */
   ray(x: number, y: number, z: number, u: number, v: number, w: number, max: number) {

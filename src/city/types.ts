@@ -1,5 +1,8 @@
 /** One city: where it lies on the earth, which files hold it and which parts of the game run in it. */
 import type { Pair } from '../core/read';
+import type { SeasonName } from '../core/types';
+import type { ByHand } from '../world/valley/byhand';
+import type { Yard } from '../world/valley/yard';
 /** grey: the speed test's Kabul; malan: a small place a mission plays in */
 export type CityId = 'bamyan' | 'mazar' | 'works' | 'rail' | 'balkh' | 'gorge' | 'herat' | 'malan' | 'road' | 'kabul' | 'grey';
 /** How much life a spot has. road: traffic only. quiet: houses and lanes. */
@@ -27,6 +30,23 @@ export interface Place {
   z: number;
   r: number;
 }
+/** The businesses of a city as they stand today: shops.json, written by tools/geo/city/shops.mjs. */
+export interface Commerce {
+  /** kinds that `at` and `mix` name by number (world/town/street/kinds.ts) */ kinds: string[];
+  /** x and z of a spot on the wall, kind, size (index of SIZES), name on the board, '' if nobody knows it, and the same in Dari as soon as it is written */ at: [
+    x: number,
+    z: number,
+    kind: number,
+    size: number,
+    name: string,
+    dari?: string,
+  ][];
+  /** what the other shops of a quarter sell: kind and share in turn; 0 is everywhere else */ mix: number[][];
+  /** x, z, radius, mix; the smallest comes first */ rings: number[][];
+  /** streets with a mix of their own, by the name the map shows */ roads: Record<string, number>;
+}
+/** shop: one bay. wide: two or three. up: a board on an upper floor. house: the whole building, with a board over its door. market, mall: with an arcade of small shops. */
+export const SIZES = ['shop', 'wide', 'up', 'house', 'market', 'mall'] as const;
 export interface City {
   id: CityId;
   name: Pair;
@@ -41,6 +61,39 @@ export interface City {
   /** null: every spot is full */ streets: Street[] | null;
   places: Place[];
   /** the streets whose houses have shops by now, all if absent */ shops?: string[];
+  /** its real businesses; their names replace the painted boards of Bamyan */ commerce?: Commerce;
+  /** streets that have signs at their crossings: English name on the map, and the Dari or Pashto one, '' if nobody knows it */ signs?: Record<string, string>;
   /** burnt brick is yellow-grey there, not red */ buff?: boolean;
+  /** the time of the year there, unless a mission or the player asks for another; none: as in Bamyan */ season?: SeasonName;
+  /** metres that the player is kept from the end of its last tiles, if not 350 (world/end.ts) */ margin?: number;
+  /** street lamps stand along its main roads */ lamps?: boolean;
+  /** names of its rivers on the map: between which x, name, the same in Dari, narrowest and widest piece in metres */ rivers?: [
+    number,
+    number,
+    string,
+    string,
+    number,
+    number,
+  ][];
+  /** outlines (x, z pairs in its metres) of quarters where photos show every house in pale render */ pale?: number[][];
+  /** houses that pictures show in coloured glass on all sides: a point near the middle of each, the glass */ glazed?: { x: number; z: number; tint: number }[];
+  /** outlines of its hand-built places: the map's own houses are left out there */ byhand?: ByHand[];
+  /** roofed markets one can walk through, inside houses of the map: see world/town/street/sarai.ts */ sarais?: Sarai[];
+  /** roads that stalls fill and no car takes, by their ends: x, z, x, z */ bazaars?: [number, number, number, number][];
+  /** its grounds laid out by hand: paving, lawns, trees */ yards?: Yard[];
   /** main roads closed at the edge */ edges: { id: string; x: number; z: number }[];
+}
+/** A roofed market in the ground floor of a house of the map. Its lanes and doors are measured from the left end of the front, as one looks at it: metres along the front, metres into the house. */
+export interface Sarai {
+  id: string;
+  /** left end of the front, x and z in the city's metres, and the way along it */ at: [number, number];
+  dir: [number, number];
+  /** height of its floor in the city's metres, and of its ceiling over that */ y: number;
+  h: number;
+  /** lanes from corner to corner; stalls line them, the first ones first */ lanes: [u0: number, d0: number, u1: number, d1: number][];
+  /** ways in: from, to along the front, and whether they lie at the back */ ways: [number, number, boolean?][];
+  /** a stair to the closed floor above, off a lane: corner to corner, going up inwards */ stair?: [number, number, number, number];
+  /** no stalls nearer to the front than this: the shops of the street are there */ from: number;
+  /** what the stalls sell (LOOKS in sarai_draw.ts) and how many of them */ goods: Record<string, number>;
+  /** the ground of the map is taken down in here so that it does not come through the floor: corner to corner */ dig: [number, number, number, number];
 }

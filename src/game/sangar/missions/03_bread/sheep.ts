@@ -310,6 +310,7 @@ export const sheep: Step = {
     await choose(m, H);
     /* over the bare top the fog lies thick again */ fog.thin(fog.sight, 8, 24, null);
     m.goal(SHEEP.on);
+    m.nearTo(on(m, END), ['The top']);
     m.mark('goal', () => (H.trail.next < H.trail.signs.length ? H.trail.at() : on(m, END)), 'objective', undefined, 'small');
     await m.until(() => flat(g.player.position, END) < 12);
     F.lean = null;

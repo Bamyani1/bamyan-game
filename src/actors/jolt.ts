@@ -27,8 +27,9 @@ export class Jolt {
       to = [z * c * f, -x * c, turn * 0.55, z * h * f, -x * h, turn];
     for (let i = 0; i < 6; i++) {
       const t = to[i] * power;
-      this.a[i] += t * (kind === 'lean' ? 0.1 : 0.4);
-      this.v[i] += t * W[i] * 0.95;
+      /* a head flies at once, a chest is heavy */ const now = kind === 'lean' ? 0.1 : i < 3 ? 0.16 : 0.36;
+      this.a[i] += t * now;
+      this.v[i] += t * W[i] * (kind === 'lean' ? 0.95 : 1.2 - 0.6 * now);
     }
     this.live = true;
   }

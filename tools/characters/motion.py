@@ -107,8 +107,8 @@ def runs(m, least):
     """Beginnings and ends of the true stretches that last long enough."""
     e = np.flatnonzero(np.diff(np.concatenate([[0], m.astype(int), [0]]))); return [(a, b) for a, b in zip(e[::2], e[1::2]) if b - a >= least]
 
-def ground(sk, R, hip, fast=None):
-    """Finds when each foot stands, puts the floor at 0 and takes the last sliding out. Returns contacts (frames, 2). Slower than `fast` a foot stands: 0.45 m/s, and in a run 0.3 of his speed, since there it comes to rest for a moment only."""
+def ground(sk, R, hip, fast=None, lift=(0.005, 0.012)):
+    """Finds when each foot stands, puts the floor at 0 and takes the last sliding out. Returns contacts (frames, 2). Slower than `fast` a foot stands: 0.45 m/s, and in a run 0.3 of his speed, since there it comes to rest for a moment only. `lift`: how far below and above the floor the ball of a standing foot may stay."""
     if fast is None: fast = np.clip(0.3 * np.median(np.linalg.norm(np.diff(hip[:, [0, 2]], axis=0), axis=1)) * FPS, 0.45, 1.5)
     X = sk.fk(R, hip); ank0, toe0 = sk.p0[I['L_Foot'], 1], sk.p0[I['L_Toe0'], 1]; low = np.minimum(X[:, I['L_Toe0'], 1], X[:, I['R_Toe0'], 1]); hip[:, 1] += toe0 - np.percentile(low, 20); X = sk.fk(R, hip); C = np.zeros((len(R), 2), bool)
     for s, S in enumerate('LR'):
@@ -118,7 +118,7 @@ def ground(sk, R, hip, fast=None):
             if b - a < 3 and a > 0 and b < len(m): m[a:b] = True
         goal = A.copy(); w = np.zeros((len(m), 3))
         for a, b in runs(m, 3):
-            C[a:b, s] = True; spot = np.median(T[a:b], axis=0); spot[1] = np.clip(spot[1], toe0 - 0.005, toe0 + 0.012); d = spot - T[a:b]; w[a:b] = d
+            C[a:b, s] = True; spot = np.median(T[a:b], axis=0); spot[1] = np.clip(spot[1], toe0 - lift[0], toe0 + lift[1]); d = spot - T[a:b]; w[a:b] = d
             for k in range(1, 5):   # eased in and out of the hold
                 e = (1 - k / 5) ** 2 * (1 + 2 * k / 5)
                 if a - k >= 0 and not m[a - k]: w[a - k] = d[0] * e

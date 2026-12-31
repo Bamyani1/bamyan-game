@@ -21,7 +21,7 @@ const DEEDS: Deed[] = [
     on: (h) => h.boarding || !!h.reach.slide,
     end(h) {
       h.reach.unboard();
-      h.reach.slide = null;
+      h.reach.unslide();
     },
   },
   { name: 'takedown', rank: 3, on: (h) => !!h.reach.grab, end: (h) => h.reach.letDown() },
@@ -43,6 +43,7 @@ const DEEDS: Deed[] = [
     on: (h) => !!h.reach.lift,
     end(h) {
       h.reach.lift = null;
+      if (h.rig) h.reach.free(h.rig);
     },
   },
   { name: 'slide', rank: 2, on: (h) => h.skid.on, end: (h) => h.skid.end(h.rig, null) },
@@ -54,6 +55,7 @@ const DEEDS: Deed[] = [
     on: (h) => !!h.reach.letGo,
     end(h) {
       h.reach.letGo = null;
+      if (h.rig) h.reach.free(h.rig);
     },
   },
   { name: 'kneel', rank: 1, with: ['scene', 'lift', 'setdown'], on: (h) => h.reach.knee, end: (h) => void h.reach.kneel(false) },
