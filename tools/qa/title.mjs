@@ -157,19 +157,16 @@ try {
     await shot('story');
   }
   if (what === 'fail') {
-    /* the first large file of the world never comes */ let cut = '';
-    await p.route(/\.(bin|glb)(\?|$)/, (r) => {
-      cut ||= r.request().url();
-      return r.request().url() === cut ? r.abort('connectionreset') : r.continue();
-    });
+    /* the heights of the valley never come: without them there is no world. (A file the game can do without only costs its part: the stars, say.) */ const cut = /\/height\.bin/;
+    await p.route(cut, (r) => r.abort('connectionreset'));
     await open();
     await has('#front [data-id=play]', 30);
-    ok('a file that does not come: it says that it tries again', await until(() => document.getElementById('load').classList.contains('slow') && /Trying again/.test(document.getElementById('load-msg').textContent), null, 120), cut);
+    ok('a file that does not come: it says that it tries again', await until(() => document.getElementById('load').classList.contains('slow') && /Trying again/.test(document.getElementById('load-msg').textContent), null, 120));
     await shot('again');
     ok('then that the download stopped', await until(() => document.getElementById('load').classList.contains('bad') && /download stopped/.test(document.getElementById('load-msg').textContent), null, 120));
     ok('over the menu, with one button', await ev(() => getComputedStyle(document.getElementById('load')).zIndex === '90' && document.activeElement?.textContent === 'Try again'));
     await shot('stopped');
-    await p.unroute(/\.(bin|glb)(\?|$)/);
+    await p.unroute(cut);
     await Promise.all([p.waitForNavigation({ waitUntil: 'commit', timeout: 60000 }).catch(() => {}), ev(() => document.querySelector('#load button').click())]);
     ok('Try again: the menu, then the game', (await has('#front [data-id=play]', 30)) && (await ready()));
   }

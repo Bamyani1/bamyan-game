@@ -108,9 +108,15 @@ export async function get(url: string | URL): Promise<Response> {
           count(0, name, 0, n ? '' : undefined);
           return new Response(await open(b), { status: r.status, headers: { 'content-type': kind(name, r) } });
         }
-        if ((r.status < 500 && r.status !== 429) || n >= WAIT.length) return r;
+        if ((r.status < 500 && r.status !== 429) || n >= WAIT.length) {
+          if (n) count(0, undefined, 0, '');
+          return r;
+        }
       } catch (e) {
-        if (n >= WAIT.length) throw Object.assign(new Error(`${name.split('/').pop()} did not arrive`), { net: true, cause: e });
+        if (n >= WAIT.length) {
+          /* given up: whoever asked says what is missing, or does without */ count(0, undefined, 0, '');
+          throw Object.assign(new Error(`${name.split('/').pop()} did not arrive`), { net: true, cause: e });
+        }
       }
       count(0, undefined, 0, name);
       await nap(WAIT[n]);
