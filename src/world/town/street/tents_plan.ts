@@ -31,3 +31,40 @@ export function tents(T: Town, X: number, Z: number) {
   }
   T.out.stats.tents = n;
 }
+/** Sellers' tables under umbrellas along the kerbs of a crowded street (City.hawkers), where the pavement is deep enough for them and for the way along the houses. Each stands with its seller's back to the cars. */
+export function kerbside(T: Town, X: number, Z: number, names: string[]) {
+  const R = T.m.j.roads;
+  R.forEach((r) => {
+    if (!r.en || !names.includes(r.en)) return;
+    const p = r.p;
+    for (let q = 0; q + 5 < p.length; q += 3) {
+      const dx = p[q + 3] - p[q],
+        dz = p[q + 5] - p[q + 2],
+        l = Math.hypot(dx, dz);
+      for (let a = 2; a < l - 1; a += 6.4)
+        for (const side of [-1, 1]) {
+          const nx = (-dz / l) * side,
+            nz = (dx / l) * side,
+            at = (d: number): [number, number] => [p[q] + (dx / l) * a + nx * (r.w / 2 + d), p[q + 2] + (dz / l) * a + nz * (r.w / 2 + d)],
+            [x, z] = at(1.5),
+            u = hash(x + X, z + Z, 3),
+            v = hash(x + X, z + Z, 4);
+          if (u > 0.62) continue;
+          /* a pavement before houses: nothing built for 4 m, no other road, and a wall not far behind */ let wall = 0;
+          for (let d = 0.4; d < 15 && !wall; d += 0.6) {
+            const c = at(d);
+            if (T.houseAt(...c) >= 0) wall = d;
+            else if (d > 0.9 && d < 6.5 && T.edge(...c).d < 0.4) break;
+          }
+          if (wall < 4.2 || T.solidAt(x, z, 1) || T.edge(x, z).d < 1.1 || T.river(x, z) < 3) continue;
+          const y = T.height(x, z);
+          if ([-0.9, 0.9].some((s) => Math.abs(T.height(x + (dx / l) * s, z + (dz / l) * s) - y) > 0.12)) continue;
+          if (T.cellAt(x, z).misc.some((m) => Math.hypot(m.x - x, m.z - z) < 1.9)) continue;
+          /* customers on the side of the houses */ const yaw = Math.atan2(nx, nz) + (v - 0.5) * 0.16;
+          T.add('tent', x, z, yaw, v, y, 1);
+          T.box(x, y + 0.45, z, 0.95, 0.45, 0.45, yaw);
+          T.out.stats.tents = (T.out.stats.tents ?? 0) + 1;
+        }
+    }
+  });
+}

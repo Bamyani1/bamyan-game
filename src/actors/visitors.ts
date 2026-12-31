@@ -145,7 +145,7 @@ export class Visitors {
         here = A.souls.filter((s) => s.job === 'shop' && (!this.deep || this.inner(s))).length;
       this.posts = Math.max(0, Math.min(this.deep ? 40 : 28, all) - here);
     }
-    if (spots.length && busy(street) > 0.3) this.tables(P, want);
+    if (busy(street) > 0.3) this.tables(P, want);
     else if (!this.deep)
       for (const [q, s] of this.sellers) {
         this.sellers.delete(q);

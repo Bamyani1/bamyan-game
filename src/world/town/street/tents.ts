@@ -8,9 +8,10 @@ import { counterful } from './sarai_ware';
 /** Mostly red as seen from above, some orange, white and blue. */ const TOPS: RGB[] = [0xb8382f, 0xa93232, 0xc4473a, 0xd06a34, 0xdcd8cc, 0x35609a, 0xd9d4c4].map(hex),
   GOODS = ['cloth', 'socks', 'house', 'yarn', 'hats', 'cosmetics', 'trims', 'socks'];
 /** x runs along the lane; buyers come from both sides. */
+/** Along a street, after the videos of Jada-e Maiwand: pink, red, yellow, green and blue, faded. */ const KERB: RGB[] = [0xc96a8c, 0xb8382f, 0xd0a83a, 0x3f7a52, 0x35609a, 0xc4473a, 0xd9d4c4].map(hex);
 export function tent(m: MB, o: Misc, lod: number) {
   const r = rng((o.s * 7.7 + 0.13) % 1),
-    top = pick(r, TOPS),
+    top = pick(r, o.a ? KERB : TOPS),
     flat = r() < 0.3,
     c = pick(r, SHEETS);
   m.yawFrame(o.x, o.y, o.z, o.yaw);

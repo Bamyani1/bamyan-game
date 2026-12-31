@@ -7,7 +7,7 @@ import { pick, rng, type Rnd } from '../mb';
 import { dariOf } from './dari';
 import { ABOVE, KINDS } from './kinds';
 import { saraiOf } from './sarai_plan';
-import { tents } from './tents_plan';
+import { kerbside, tents } from './tents_plan';
 import type { Sign } from './upstairs';
 export interface Business {
   /** key of KINDS */ kind: string;
@@ -131,6 +131,7 @@ export function commerce(T: Town, X: number, Z: number) {
   });
   T.who = null;
   if (here!.bazaars) tents(T, X, Z);
+  if (here!.hawkers) kerbside(T, X, Z, here!.hawkers);
 }
 function house(T: Town, C: Commerce, H: House, id: number, X: number, Z: number) {
   const p = H.p,
@@ -291,7 +292,7 @@ function house(T: Town, C: Commerce, H: House, id: number, X: number, Z: number)
     if (!bays.length) continue;
     (H.shops ??= []).push({ e, bays, door: door < 0 ? -1 : 0.2 + (door + 0.5) * w });
     H.blind &= ~(1 << e);
-    carts(T, f, bays, walk, r);
+    carts(T, f, bays, walk, r, !!here!.hawkers?.includes(road));
     T.keep(f, 0.5, Math.min(walk, 9));
     if (l > most && (door >= 0 || !most)) {
       most = l;
@@ -326,14 +327,14 @@ function house(T: Town, C: Commerce, H: House, id: number, X: number, Z: number)
     bakery: ['bolani'],
   };
 /** Street sellers between the shops and the kerb, more of them where the shops sell to the crowd. The way along the shops and into them stays free. */
-function carts(T: Town, f: { x: number; z: number; ax: number; az: number }, bays: Unit[], walk: number, r: Rnd) {
+function carts(T: Town, f: { x: number; z: number; ax: number; az: number }, bays: Unit[], walk: number, r: Rnd, hawk = false) {
   for (const u of bays) {
     const by = BY[u.biz!.kind],
       p = r(),
       kind = r(),
       turn = (r() - 0.5) * 0.24,
       s = r();
-    if (p > (by ? 0.34 : 0.07)) continue;
+    if (p > (hawk ? (by ? 0.5 : 0.3) : by ? 0.34 : 0.07)) continue;
     const [t, q, hx, hz] = CARTS[pick(() => kind, by ?? ['bolani', 'juice', 'fruit', 'cards', 'cobbler'])],
       d = Math.min(walk - 0.95, u.biz!.step + 3.2),
       [x, z] = Town.pt(u, u.w, d),

@@ -5,7 +5,7 @@ import { Brain } from './ai';
 import { Car, type Ctx } from './car';
 import { ParkedRows } from './parked';
 import { SPECS, clamp } from './specs';
-import { crush, curve, life, mixed, squareAt } from '../city/life';
+import { crush, curve, life, mixed, squareAt, stripAt } from '../city/life';
 const MIX: [VehicleKind, number][] = [
   ['corolla', 0.3],
   ['taxi', 0.22],
@@ -241,11 +241,12 @@ export class Traffic {
     this.lz = p.z;
     const open = x.roads.open(p.x, p.z),
       out = open * 120,
-      /* round a crowded square they come from near by, and go once they have left it */ full = squareAt(p.x, p.z, 60) ? crush(g.sky.time) : 0;
+      /* round a crowded square they come from near by, and go once they have left it */ strip = !squareAt(p.x, p.z, 60) && !!stripAt(p.x, p.z, 20),
+      full = (strip ? 0.6 : squareAt(p.x, p.z, 60) ? 1 : 0) * crush(g.sky.time);
     /* one road through empty country: few cars, seen from further away; none while he drives on a race track */ const want =
       x.player && g.world.raced(p.x, p.z)
       ? -2
-      : Math.round(clamp(x.roads.metres / (45 + 75 * open), 3, life?.most ?? 18) * this.density * (g.q.has('qa') && g.q.has('fulltraffic') ? 1 : busy(g.sky.time)));
+      : Math.round(clamp(x.roads.metres / (45 + 75 * open), 3, (life?.most ?? 18) + (strip ? 6 : 0)) * this.density * (g.q.has('qa') && g.q.has('fulltraffic') ? 1 : busy(g.sky.time)));
     for (const c of cars) {
       const d = Math.hypot(c.position.x - p.x, c.position.z - p.z);
       c.seen = !this.hidden(c.position.x, c.position.z, d, g.world.decks ? c.position.y : undefined);
