@@ -1,10 +1,11 @@
 /** Places somebody builds by hand in a city of tiles (city/<id>/byhand.ts): inside their outlines the map's own houses, walls, trees, poles and lamps are left out, near and far. Pure: workers use it too. */
-import { middleOf, N, PAD, STEP, TILE, type TileData, type ValleyJson } from './format';
+import { edgeOf, middleOf, N, PAD, STEP, TILE, type TileData, type ValleyJson } from './format';
 import type { Light } from './light';
 export interface ByHand {
   id: string;
   /** outline as x, z pairs in the city's metres */ p: number[];
   /** people may walk in there, as in a court; else they keep out as of a house */ walk?: boolean;
+  /** nothing is cleared but the fields that the map draws on this ground by mistake */ wild?: boolean;
   /** height of its ground in the city's metres, even all over; outside, over `soft` metres (4), it goes back to the ground of the map */ level?: number;
   soft?: number;
   /** so many metres outside the map's trees go too: its canopy map also saw the crowns of the trees that stand in here */ trees?: number;
@@ -114,7 +115,25 @@ function even(d: TileData, o: ByHand) {
     }
 }
 /** A tile as it was read. */
-export function clearTile(d: TileData, L: ByHand[] | undefined) {
+export function clearTile(d: TileData, L: ByHand[] | undefined, wild?: ByHand[]) {
+  for (const { p } of wild ?? []) {
+    const x0 = edgeOf(d.i) - PAD,
+      z0 = edgeOf(d.k) - PAD,
+      span = (o: number, c: number) => {
+        const v = p.filter((_, q) => (q & 1) === c);
+        return [Math.max(0, Math.ceil((Math.min(...v) - o) / STEP)), Math.min(N - 1, Math.floor((Math.max(...v) - o) / STEP))];
+      },
+      [a0, a1] = span(x0, 0),
+      [b0, b1] = span(z0, 1);
+    for (let b = b0; b <= b1; b++)
+      for (let a = a0; a <= a1; a++) {
+        if (!inside(p, x0 + a * STEP, z0 + b * STEP)) continue;
+        const q = (b * N + a) * 4;
+        d.A[q] = d.E[q] = 0;
+        d.E[q + 1] = 255;
+        d.P.fill(0, q, q + 3);
+      }
+  }
   if (!L) return;
   for (const o of L) if (o.level !== undefined) even(d, o);
   const free = (b: TileData['own'][number]) => share(L, b.p) < MOST;
