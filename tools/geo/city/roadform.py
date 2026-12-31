@@ -174,6 +174,7 @@ class City:
             if i not in self.form:
                 m = self.M[i]; r["src"] = "c"
                 if r["w"] >= 3 and m and r["cls"] not in MAIN and any(q["src"] == "m" for q in m): r["w"], r["src"] = self.side(i, m), "m"
+                if m and r["cls"] not in MAIN and sum(q.get("sby") == "colour" for q in m) > .5 * len(m): r["paved"] = True
                 continue
             f = self.form[i]; w = np.minimum(f["w"], np.array([np.percentile(f["fit"][max(0, q - 4):q + 5], 25) for q in range(len(f["w"]))])); s = run(self.P[i]); plate, a = [], 0
             for q in range(1, len(w) + 1):

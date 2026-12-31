@@ -15,6 +15,7 @@ export interface Flock {
 const SIZE = 0.33,
   /** seconds until a flock that went up may go up again */ BACK = 26,
   /** metres from which on they are not drawn */ SEEN = 420,
+  /** metres from the eye up to which a bird is a fine one */ CLOSE = 14,
   KIND = { walk: 0, sit: 1, fly: 2 };
 const VERT = /* glsl */ `attribute vec3 stand; attribute float wing,tone; attribute vec4 home; attribute float flock; uniform vec4 uF[FLOCKS], uC[FLOCKS]; uniform float uT; varying float vTone,vHue;
   float bh(float a){ return fract(sin(a*127.1)*43758.5453); }
@@ -41,6 +42,7 @@ export function pigeons(g: Game, flocks: Flock[], white: number) {
     id = new Float32Array(N),
     up = flocks.map(() => -99),
     near = { value: flocks.map(() => 0) },
+    /** where the eye was when the fine birds were chosen */ from = { value: new THREE.Vector3(1e9, 0, 0) },
     uF = { value: flocks.map((f) => new THREE.Vector4(...f.at, f.r)) },
     uC = { value: flocks.map((f) => new THREE.Vector4(-99, 0, 0, KIND[f.kind])) },
     night = { value: 0 },
@@ -58,15 +60,15 @@ export function pigeons(g: Game, flocks: Flock[], white: number) {
       id[i] = a;
     }
   });
-  const U = { uF, uC, uT: g.engine.uniforms.gTime, uNear: near, uNight: night },
-    head = `uniform float uNear[${flocks.length}], uNight;\n` + VERT.replaceAll('FLOCKS', String(flocks.length)),
+  const U = { uF, uC, uT: g.engine.uniforms.gTime, uNear: near, uFrom: from, uNight: night },
+    head = `uniform float uNear[${flocks.length}], uNight; uniform vec3 uFrom;\n` + VERT.replaceAll('FLOCKS', String(flocks.length)),
     /* at night only those on the ledges are there */ gone = 'uNight>.5&&uC[int(flock+.5)].w!=1.';
   const hook = (m: THREE.Material, dye: boolean, skip: boolean) => {
     m.onBeforeCompile = (c) => {
       Object.assign(c.uniforms, U);
       c.vertexShader = c.vertexShader
         .replace('#include <common>', `#include <common>\n${head}`)
-        .replace('#include <begin_vertex>', `vec3 transformed=${gone}${skip ? '||uNear[int(flock+.5)]>.5' : ''}?vec3(0.,-9e3,0.):bird();`);
+        .replace('#include <begin_vertex>', `vec3 transformed=${gone}${skip ? `||(uNear[int(flock+.5)]>.5&&distance(home.xyz,uFrom)<${CLOSE}.)` : ''}?vec3(0.,-9e3,0.):bird();`);
       if (dye)
         c.fragmentShader = c.fragmentShader
           .replace('#include <common>', '#include <common>\nvarying float vTone,vHue;')
@@ -139,14 +141,15 @@ export function pigeons(g: Game, flocks: Flock[], white: number) {
         near.value[a] = f.kind === 'fly' ? 0 : l < (near.value[a] ? 20 : 17) ? 1 : 0;
       });
       const key = near.value.join();
-      if (key !== shown) {
+      if (key !== shown || (fine.visible && from.value.distanceToSquared(c) > 2.25)) {
         shown = key;
+        from.value.copy(c);
         const G = fine.geometry as THREE.InstancedBufferGeometry,
           H = G.getAttribute('home') as THREE.InstancedBufferAttribute,
           I = G.getAttribute('flock') as THREE.InstancedBufferAttribute;
         let n = 0;
         for (let k = 0; k < N; k++)
-          if (near.value[id[k]]) {
+          if (near.value[id[k]] && Math.hypot(home[k * 4] - c.x, home[k * 4 + 1] - c.y, home[k * 4 + 2] - c.z) < CLOSE + 0.01) {
             (H.array as Float32Array).set(home.subarray(k * 4, k * 4 + 4), n * 4);
             I.array[n++] = id[k];
           }

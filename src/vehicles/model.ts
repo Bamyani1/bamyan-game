@@ -183,6 +183,9 @@ export class Models {
   plain!: THREE.MeshStandardMaterial;
   /** picture sheet shared by all: rugs, painted boards, sacks */ private kit: THREE.Texture | null = null;
   constructor(private g: Game) {}
+  get view() {
+    return this.g.engine.view;
+  }
   async init() {
     this.riders = new Riders(this.g);
     const roof = this.loads.init(this.g);
@@ -1090,6 +1093,9 @@ export class Visual {
       this.root.add(m);
       this.farWheels.push(m);
     }
+    /* near him the fine shape is seen and throws the sharp shadows; the plain one throws those of the wider maps, a tenth of the triangles */ const fine = (pass: number) => pass < 1;
+    for (const p of [...this.parts, ...this.wm, ...this.arms, ...this.flaps]) ms.view.only(p.mesh, fine);
+    for (const m of [this.far, ...this.farWheels]) ms.view.only(m, (pass) => this.lod > 0 || pass > 0);
     this.main = this.parts.filter((p) => !p.part.glass).sort((x, y) => y.lods[0].index!.count - x.lods[0].index!.count)[0].mesh;
     if (model.wheel) {
       const p = model.wheel.part;
@@ -1218,12 +1224,12 @@ export class Visual {
       w.mesh.castShadow = sh === 2;
     }
     for (const m of this.farWheels) {
-      m.visible = l === 1;
+      m.visible = l === 1 || (near && sh === 2);
       m.castShadow = sh === 2;
     }
-    this.far.visible = !near;
+    this.far.visible = !near || sh > 0;
     this.far.castShadow = sh > 0;
-    if (!near) {
+    {
       this.far.geometry = this.farLods[l > 1 ? 1 : 0];
       this.far.boundingSphere = this.far.geometry.boundingSphere;
     }
