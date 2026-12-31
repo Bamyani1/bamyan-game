@@ -268,7 +268,7 @@
 "ir_valley":{},
 "k_anvil":{"slot":5.39551,"takes":8},
 "k_bazaar":{"loop":[0.12,28.0]},
-"k_cage":{"loop":[0.12,26.0]},
+"k_cage":{"loop":[0.12,60.0]},
 "k_city":{"half":1,"loop":[0.12,28.0]},
 "k_dove":{"slot":1.611995,"takes":9,"half":1},
 "k_file":{"slot":2.641995,"takes":6},
