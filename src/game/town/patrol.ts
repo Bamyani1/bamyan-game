@@ -75,7 +75,7 @@ export class Patrol extends Party {
       next: [number, number][] = [];
     for (const q of w.roads.keys()) {
       const o = w.roads[q];
-      if (q === this.road || o.w < 4.4) continue;
+      if (q === this.road || o.w < 4.4 || o.dk !== undefined) continue;
       if (o.a === node) next.push([q, 1]);
       else if (o.b === node) next.push([q, -1]);
     }
