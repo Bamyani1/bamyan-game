@@ -58,6 +58,8 @@ export class Pakhsa extends Act {
   mode: 'pick' | 'lift' | 'slam' | 'pat' = 'pick';
   power = 0;
   private good = 0;
+  /** set right in the middle, and whether this one was */ private best = 0;
+  private hit = false;
   private miss = false;
   private tired = false;
   private sites: Spot[] = [];
@@ -69,6 +71,9 @@ export class Pakhsa extends Act {
   static N = 6;
   static W = 0.5;
   static LIFT = 0.48;
+  /** the green, and afghani for a lump right in its middle */ static LO = 0.72;
+  static HI = 0.92;
+  static EXTRA = 10;
   /** Two layers finish a piece of wall; the work then goes on beside it, as long as there is room. */
   find() {
     if (!this.sites.length) {
@@ -107,7 +112,7 @@ export class Pakhsa extends Act {
     return (Pakhsa.N / 2 - 0.5 - i) * Pakhsa.W;
   }
   build(root: THREE.Group) {
-    this.n = this.good = 0;
+    this.n = this.good = this.best = 0;
     this.lumps = [];
     const H = Pakhsa.LIFT,
       L = Pakhsa.N * Pakhsa.W,
@@ -156,6 +161,7 @@ export class Pakhsa extends Act {
   }
   begin() {
     this.mode = 'pick';
+    this.hit = false;
     this.u = 0;
     this.tired = false;
     this.at = { x: this.x(this.n), z: 0, yaw: 0 };
@@ -184,7 +190,7 @@ export class Pakhsa extends Act {
       this.mode === 'pick'
         ? ['E', ['Hold to lift the mud', 'بگیر تا گل بالا شود']]
         : this.mode === 'lift'
-          ? ['E', ['Let go in the green', 'در رنگ سبز ایلا کن']]
+          ? ['E', ['Let go in the green, best on the gold', 'در رنگ سبز ایلا کن']]
           : undefined;
     if (this.mode === 'pick') {
       if (!i.down('KeyE')) this.tired = false;
@@ -192,6 +198,7 @@ export class Pakhsa extends Act {
         this.u += dt / 0.45;
         if (this.u >= 1) {
           this.mode = 'lift';
+          this.hit = false;
           this.power = 0;
           this.u = 0;
           this.inHand!.visible = true;
@@ -220,8 +227,10 @@ export class Pakhsa extends Act {
     } else if (this.mode === 'slam') {
       this.u += dt / 0.22;
       if (this.u >= 1) {
-        const nice = this.power > 0.72 && this.power < 0.92;
+        const nice = this.power > Pakhsa.LO && this.power < Pakhsa.HI;
         if (nice) this.good++;
+        this.hit = this.perfect(this.power, this.heart(Pakhsa.LO, Pakhsa.HI));
+        if (this.hit) this.best++;
         this.inHand!.visible = false;
         const o = mesh(
           clod(Pakhsa.W * 1.06, Pakhsa.LIFT, 0.47, this.n * 5 + 2, nice ? 1.2 : 2.6),
@@ -254,10 +263,19 @@ export class Pakhsa extends Act {
     this.L.ui.panel(
       {
         title: ['Raise a mud wall', 'ساختن دیوار پخسه'],
-        note: [`Lump ${this.n + 1} of ${N}, ${this.good} set well`, `زواله ${digits(this.n + 1)} از ${digits(N)}، ${digits(this.good)} خوب نشست`],
+        note: [`Lump ${this.n + 1} of ${N}, ${this.good} set well${this.best ? `, ${this.best} perfect` : ''}`, `زواله ${digits(this.n + 1)} از ${digits(N)}، ${digits(this.good)} خوب نشست`],
         main: say(),
         keys: [['X', ['Leave', 'برو']]],
-        gauge: this.mode === 'lift' ? { t: ['How high', 'چقدر بلند'], lo: 0.72, hi: 0.92 } : undefined,
+        gauge:
+          this.mode === 'lift' || this.hit
+            ? {
+                t: this.hit ? [`Perfect, ${Pakhsa.EXTRA} afghani extra`] : ['How high', 'چقدر بلند'],
+                lo: Pakhsa.LO,
+                hi: Pakhsa.HI,
+                best: this.heart(Pakhsa.LO, Pakhsa.HI),
+                hit: this.hit,
+              }
+            : undefined,
       },
       this.power,
     );
@@ -274,7 +292,7 @@ export class Pakhsa extends Act {
   private finish() {
     const all = this.good >= Pakhsa.N - 1;
     this.closed = true;
-    this.L.pay(60 + (all ? 20 : 0), all ? ['One straight layer of wall', 'یک پخسه راست'] : ['One layer of wall', 'یک پخسه دیوار']);
+    this.L.pay(60 + (all ? 20 : 0) + this.best * Pakhsa.EXTRA, all ? ['One straight layer of wall', 'یک پخسه راست'] : ['One layer of wall', 'یک پخسه دیوار']);
     this.L.done('pakhsa', this.good);
     this.L.friend('The builder', 1);
     void this.g.ui.say(

@@ -9,7 +9,7 @@ export interface Panel {
   note?: Pair;
   rows?: { t: string; fa?: string; r: string; off?: boolean }[];
   sel?: number;
-  gauge?: { t: Pair; lo: number; hi: number };
+  /** `best`: the small stretch in the green that is worth more; `hit`: he has just met it */ gauge?: { t: Pair; lo: number; hi: number; best?: [number, number]; hit?: boolean };
   score?: [string, number, number, string];
 }
 /** The shape is redrawn only when it changes; `v` moves the gauge every frame. */
@@ -78,12 +78,17 @@ export class ActPanel {
       el('span', '', d, p.score[3]);
     }
     if (p.gauge) {
-      const g = el('div', 'b-gauge', this.mid);
+      const g = el('div', p.gauge.hit ? 'b-gauge hit' : 'b-gauge', this.mid);
       two('span', g, p.gauge.t);
       const b = el('div', '', g),
         z = el('u', '', b);
       z.style.left = p.gauge.lo * 100 + '%';
       z.style.width = (p.gauge.hi - p.gauge.lo) * 100 + '%';
+      if (p.gauge.best) {
+        const q = el('u', 'best', b);
+        q.style.left = p.gauge.best[0] * 100 + '%';
+        q.style.width = (p.gauge.best[1] - p.gauge.best[0]) * 100 + '%';
+      }
       this.pin = el('i', '', b);
     }
     if (p.main) {
@@ -101,7 +106,7 @@ export const ACT_CSS = /* css */ `
 .b-act .rows:has(div:nth-child(9)) div{padding-block:.14rem}
 .b-act .keys{display:grid;gap:.42rem;margin-top:.8rem;font-size:1.06rem}.b-act .keys div{display:flex;align-items:center;gap:.35rem}.b-act .keys div>span:last-child{margin-left:.35rem}.b-act .b-key{height:1.65rem;min-width:1.65rem;font-size:.92rem;box-shadow:0 .14rem 0 #8d7650}
 .b-main{position:absolute;left:50%;bottom:23%;transform:translateX(-50%);display:grid;justify-items:center;gap:.8rem;text-shadow:var(--sh)}.b-main::before{content:'';position:absolute;inset:-1.6rem -5rem;z-index:-1;background:radial-gradient(closest-side,rgba(20,13,8,.6),rgba(20,13,8,.42) 50%,rgba(20,13,8,0))}.b-main .go.no{color:#f0b59a}#ui:has(.b-act:not([hidden])) .b-place{opacity:0}.b-main .go{display:flex;align-items:center;gap:.7rem;font:500 1.25rem Kufi;word-spacing:.14em;white-space:nowrap}
-.b-gauge{display:grid;justify-items:center;gap:.4rem;font-weight:700}.b-gauge>div{position:relative;width:19rem;height:.85rem;background:rgba(26,20,17,.78);outline:.12rem solid rgba(234,223,201,.8)}.b-gauge u{position:absolute;top:0;bottom:0;background:#3fa396}.b-gauge i{position:absolute;top:-.4rem;bottom:-.4rem;width:.3rem;margin-left:-.15rem;background:#f2bd6b;box-shadow:0 0 0 .08rem #1a1411}
+.b-gauge{display:grid;justify-items:center;gap:.4rem;font-weight:700}.b-gauge>div{position:relative;width:19rem;height:.85rem;background:rgba(26,20,17,.78);outline:.12rem solid rgba(234,223,201,.8)}.b-gauge u{position:absolute;top:0;bottom:0;background:#3fa396}.b-gauge u.best{background:#ffd76a}.b-gauge.hit>span{color:#ffd76a}.b-gauge.hit u.best{animation:b-best .5s ease-out}@keyframes b-best{0%{box-shadow:0 0 0 0 #fff6d8;background:#fff}100%{box-shadow:0 0 0 1.4rem rgba(255,215,106,0)}}.b-gauge i{position:absolute;top:-.4rem;bottom:-.4rem;width:.3rem;margin-left:-.15rem;background:#f2bd6b;box-shadow:0 0 0 .08rem #1a1411}
 .b-score[hidden]{display:none}.b-score{text-shadow:var(--sh);position:absolute;left:50%;top:1.6rem;transform:translateX(-50%);display:flex;gap:1.2rem;align-items:baseline;font:500 1.15rem Kufi;white-space:nowrap}.b-score b{font:500 2.4rem/1 Kufi;font-variant-numeric:tabular-nums}
 /* bag and journal */
 .b-book{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(76rem,92vw);height:min(47rem,88vh);background:var(--ww) 0 0/1.25rem auto repeat-y,#12223f;box-shadow:0 1.4rem 3.4rem rgba(12,8,4,.55);padding:2.1rem 2.6rem 1.6rem 3.7rem;display:flex;flex-direction:column;gap:1.3rem}
