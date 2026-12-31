@@ -78,7 +78,7 @@ export class Fresh {
     }
     return best;
   }
-  /** the big city he is in: people few there, or a thick crowd */ din: (() => { thick: number; roof: number } | null) | null = null;
+  /** the big city he is in: people few there, or a thick crowd */ din: (() => { thick: number; roof: number; hill: number } | null) | null = null;
   step(e: { pos: V3; surface: Surface; run: boolean; player: boolean; gait?: Gait; v?: number }, ground: string) {
     if (e.player) return this.mine(e.gait ?? (e.run ? 'run' : 'walk'), ground as Ground, e.v);
     const m = this.m,
@@ -92,10 +92,11 @@ export class Fresh {
       din = foe ? null : this.din?.(),
       /* an open bazaar street is full of feet */ full = !!din && din.thick > 0.6 && din.roof < 0.5;
     if (din && d > (full ? 11 : 4.5 + 3 * din.thick)) return;
+    /* up on the hill the wind is louder than anybody's feet */ if (din && din.hill > 0.5) return;
     if (!foe) {
       let nearer = 0;
       for (const [k, q] of this.men) if (k !== key && !q.foe && now - q.t < 1.5 && Math.hypot(q.x - m.lx, q.z - m.lz) < d) nearer++;
-      if (nearer >= (full ? 4 : din ? 1 : WALKERS)) return;
+      if (nearer >= (full ? 3 : din ? 1 : WALKERS)) return;
     }
     const n0 = this.men.get(key)?.n ?? 0;
     this.men.set(key, { x: p.x, z: p.z, t: now, foe, n: n0 + 1 });
