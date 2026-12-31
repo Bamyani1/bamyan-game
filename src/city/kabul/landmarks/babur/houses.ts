@@ -92,7 +92,7 @@ export function pavilion(m: Mesh) {
     if (i !== 2) bars(m, plane(A, B, -0.2), 0.2, F.len - 0.2, y, 0.9, 'red');
     else for (const [a, b] of [[0.2, F.len / 2 - 1.5], [F.len / 2 + 1.5, F.len - 0.2]]) bars(m, plane(A, B, -0.2), a, b, y, 0.9, 'red');
   }
-  hipped(m, p, eave, 0.95, 9.2, 2.5, 'rose', 'white');
+  hipped(m, p, eave, 0.95, 9.2, 2.5, 'blush', 'white');
   /* a small window in the roof */ if (m.lod < 3) block(m, s0 + 5, s0 + 6.6, -1.2, 1.2, eave + 0.8, eave + 2.35, 'red', 'tin');
 }
 /** Blind arches in rows on a plastered face; some hold a window. */

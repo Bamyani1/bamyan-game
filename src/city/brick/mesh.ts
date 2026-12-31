@@ -2,10 +2,10 @@
  *  Every face is a sheet: (a, y, d) gives its place, a along it to the right as seen from outside, y up, d out of it. */
 /** 0 finest to 3 far away */
 export type Lod = 0 | 1 | 2 | 3;
-/** Height of a pointed Persian arch over its spring, 0 to 1, for t from -1 to 1. */
-export const bow = (t: number) => {
+/** Height of a pointed Persian arch over its spring, 0 to 1, for t from -1 to 1. tip: how straight its shoulders run. */
+export const bow = (t: number, tip = 0.24) => {
   const q = Math.min(1, Math.abs(t));
-  return 0.76 * Math.sqrt(1 - q * q) + 0.24 * (1 - q);
+  return (1 - tip) * Math.sqrt(1 - q * q) + tip * (1 - q);
 };
 /** The same drawn in where two lobes meet. */
 export const lobes = (t: number, n: number) => 1 - 0.17 * (1 - Math.abs(Math.sin(n * Math.acos(Math.max(-1, Math.min(1, t))))) ** 0.8);
@@ -71,9 +71,13 @@ export const SKINS = [
   'blue',
   'hedge',
   'pink',
-  'rose',
+  'blush',
   'plaster',
+  'zinc',
+  'teak',
   'brown',
+  'rose',
+  'dun',
 ] as const;
 export type Skin = (typeof SKINS)[number];
 export type P = [number, number];
@@ -95,6 +99,7 @@ export interface Hole {
   w: number;
   h: number;
   rise?: number;
+  /** see bow() */ tip?: number;
   deep?: number;
   /** so many round lobes in its arch */ foil?: number;
   /** what lies behind; null: open right through */ back?: Skin | null;
@@ -174,9 +179,9 @@ export class Mesh {
       least = [0, 0.07, 0.38, 0.85][L];
     const holes = (o.holes ?? []).filter((h) => (h.door || h.w >= least) && h.a - h.w > a0 + 0.01 && h.a + h.w < a1 - 0.01),
       cut = new Set([a0, a1]),
-      arcs = [8, 5, 3, 2][L];
+      arcs = (h: Hole) => (L ? [5, 3, 2][L - 1] : h.w > 2 ? 14 : 8);
     for (const h of holes) {
-      const n = h.rise ? (h.foil && L < 2 ? h.foil * (L ? 2 : 4) : arcs) : 1;
+      const n = h.rise ? (h.foil && L < 2 ? h.foil * (L ? 2 : 4) : arcs(h)) : 1;
       for (let i = 0; i <= n; i++) cut.add(h.a - h.w * Math.cos((i / n) * Math.PI));
     }
     const xs = [...cut].sort((a, b) => a - b),
@@ -189,7 +194,7 @@ export class Mesh {
     }
     const nor = (a: number, y: number) => unit(sub(f(a, y, 1), f(a, y, 0))),
       put = (a: number, y: number) => this.v(f(a, y, 0), nor(a, y), a, y, s, ao, y - foot, lid - y),
-      over = (h: Hole, a: number) => h.y + h.h + (h.rise ?? 0) * bow((a - h.a) / h.w) * (h.foil && L < 2 ? lobes((a - h.a) / h.w, h.foil) : 1);
+      over = (h: Hole, a: number) => h.y + h.h + (h.rise ?? 0) * bow((a - h.a) / h.w, h.tip) * (h.foil && L < 2 ? lobes((a - h.a) / h.w, h.foil) : 1);
     for (let c = 0; c + 1 < at.length; c++) {
       const a = at[c],
         b = at[c + 1],
