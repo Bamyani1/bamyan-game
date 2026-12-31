@@ -1,4 +1,4 @@
-// Pictures of the mosque of Pul-e Khishti (or with SIGHT=idgah of Id Gah) without the game: node tools/qa/khishti.mjs <outdir> name '{"at":[x,y,z],"to":[x,y,z],"fov":50,"w":1280,"h":720,"lod":0,"sun":[165,42]}' [name json ...]
+// Pictures of the mosque of Pul-e Khishti (or with SIGHT=idgah of Id Gah, SIGHT=rahman of Abdul Rahman) without the game: node tools/qa/khishti.mjs <outdir> name '{"at":[x,y,z],"to":[x,y,z],"fov":50,"w":1280,"h":720,"lod":0,"sun":[165,42]}' [name json ...]
 import fs from 'fs';
 import path from 'path';
 import { createServer } from 'vite';
