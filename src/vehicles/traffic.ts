@@ -174,7 +174,7 @@ export class Traffic {
         const off = Math.min(1.9, r.oneway || r.w < 5 ? 0 : r.w * 0.24);
         const x = q.x - (dz / l) * k * off,
           z = q.z + (dx / l) * k * off;
-        const c = new Car(this.x, kind, { x, z, y, yaw: Math.atan2(dx * k, dz * k), look: this.x.models.vary(kind) });
+        const c = new Car(this.x, kind, { x, z, y, yaw: Math.atan2(dx * k, dz * k), look: this.x.models.worn(this.x.models.vary(kind), kind) });
         c.driver = 'ai';
         c.vis.carry(this.x.models.loads.mesh(this.x.models.loads.pick(c.spec.file, Math.random())));
         if (!c.spec.bike && kind !== 'zarang' && c.look !== 'tractor')

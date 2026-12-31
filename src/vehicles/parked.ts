@@ -478,6 +478,7 @@ export class ParkedRows {
   private put(x: number, z: number, yaw: number, kind: VehicleKind, onRoad: number, gap = 0.5, look: Look = this.x.models.vary(kind, this.rnd()), /** a place set by hand, inside a yard */ sure = false): Spot | null {
     const W = this.x.g.world,
       R = this.x.roads;
+    /* a body that has not come yet: the plain one of its type stands there and stays */ look = this.x.models.worn(look, kind);
     const S = SPECS[look],
       hw = S.size[0] / 2,
       hl = S.size[2] / 2,
@@ -660,6 +661,11 @@ export class ParkedRows {
       const m = own(M.loads.mat);
       this.loads = M.loads.all.map((l) => list(l.g, m, 24));
     }
+  }
+  /** A body that came after the title: with the next tile it may stand here, so its rows are made now. */
+  prepare(l: Look) {
+    const f = SPECS[l].file;
+    if (!this.lists.has(f)) this.late(f);
   }
   /** Same test as for a real car: does a wall, stall or prop stand here? */
   private blocked(s: Spot) {
