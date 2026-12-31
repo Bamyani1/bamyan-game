@@ -27,7 +27,7 @@ def tar_of(r: dict, p: np.ndarray, grow: float = 0.) -> object:
 
 class Shapes:
     def __init__(self, C: object) -> None:
-        self.C = C; R, P = C.R, C.P; self.main = [i for i, r in enumerate(R) if i in C.form and r["paved"]]; ms = set(self.main); self.lanes = [i for i, r in enumerate(R) if r["w"] >= 3 and i not in ms]; self.poly = {i: tar_of(R[i], P[i]) for i in self.main + self.lanes}
+        self.C = C; R, P = C.R, C.P; self.main = [i for i, r in enumerate(R) if i in C.form and r["paved"]]; ms = set(self.main); self.lanes = [i for i, r in enumerate(R) if r["w"] >= 3 and i not in ms and "dk" not in r]; self.poly = {i: tar_of(R[i], P[i]) for i in self.main + self.lanes}
         self.at = defaultdict(list)
         for i in self.poly: self.at[R[i]["a"]].append((i, 0)); self.at[R[i]["b"]].append((i, 1))
         joints = [Point(P[q[0][0]][-q[0][1]]).buffer(min(R[i]["w"] for i, _ in q) / 2, **soft) for v, q in self.at.items() if len(q) == 2 and all(i in ms for i, _ in q)]
@@ -151,7 +151,7 @@ def build(C: object) -> dict[tuple[int, int], bytes]:
 
 def points(C: object) -> list[dict]:
     """crossings, bumps and bus stops that the map knows, with their road"""
-    L = [LineString(p) for p in C.P]; ids = [i for i, r in enumerate(C.R) if r["w"] >= 3]; tree = STRtree([L[i] for i in ids]); out = []
+    L = [LineString(p) for p in C.P]; ids = [i for i, r in enumerate(C.R) if r["w"] >= 3 and "dk" not in r]; tree = STRtree([L[i] for i in ids]); out = []
     for k, x, z in C.points:
         q = Point(x, z); j = ids[int(tree.nearest(q))]
         if L[j].distance(q) < 9: s = L[j].project(q); at = L[j].interpolate(s); out.append(dict(k=k, x=round(at.x, 1), z=round(at.y, 1), r=j, at=round(s, 1)))

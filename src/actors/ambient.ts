@@ -127,6 +127,7 @@ export class Ambient {
   ) {
     this.pave = g.world.prints && new Pave(g);
     g.world.roads.forEach((r, i) => {
+      if (r.dk !== undefined) return; /* nobody goes for a walk on a flyover */
       for (const [n, e] of [
         [r.a, 0],
         [r.b, 1],
