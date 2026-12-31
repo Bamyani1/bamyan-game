@@ -31,7 +31,7 @@ function material(thin: boolean, px: { value: number }) {
       .replace('#include <begin_vertex>', () => place(thin, false) + ' vSide=normalize((viewMatrix*vec4(bS,0.)).xyz);');
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vBar,vFace,vSide; varying vec4 vPipe;')
-      .replace('#include <color_fragment>', `diffuseColor.rgb=vBar;${thin ? ' diffuseColor.a=vPipe.z*smoothstep(vPipe.y+.7,vPipe.y-.5,abs(vPipe.x));' : ''}`)
+      .replace('#include <color_fragment>', `diffuseColor.rgb=vBar*vec3(1.06,1.,.84);${thin ? ' diffuseColor.a=vPipe.z*smoothstep(vPipe.y+.7,vPipe.y-.5,abs(vPipe.x));' : ''}`)
       .replace(
         '#include <normal_fragment_maps>',
         '#include <normal_fragment_maps>\n { float q=clamp(vPipe.w,-1.,1.)*.92; normal=normalize(normalize(vSide)*q+normalize(vFace)*sqrt(1.-q*q)); }',

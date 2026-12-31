@@ -1,5 +1,6 @@
 # Gives hilltops back what bare() in ground.py took from them before it knew tops(): built summits had become pits up to 20 m deep. Works on the finished files of a city, so nothing has to be fetched or built anew:
 # uv run --with numpy --with scipy --with pillow --with shapely --with rasterio --with numba python -I tools/geo/city/tops.py kabul <Copernicus heights.tif> <public/data>
+# Fields above "fields_below" of cities/<name>.json, where no water reaches, become open ground.
 # Moves the ground, the roads on it (level across, with even slopes), nodes, houses and the light layer. A second run finds nothing left to do; a city built with today's ground.py does not need it.
 import argparse, json, struct, sys, zlib
 from pathlib import Path
@@ -16,6 +17,12 @@ def main() -> None:
     a = argparse.ArgumentParser(); a.add_argument("name"); a.add_argument("dem", type=Path); a.add_argument("out", type=Path); a.add_argument("--look", action="store_true", help="says what it would do and writes nothing"); a = a.parse_args(); city, g = load(a.name, False); D = a.out / a.name; J = json.loads((D / "valley.json").read_text()); raw = {}; H = np.zeros(g.shape)
     for i, k in g.tiles:
         b = zlib.decompress((D / f"{i}_{k}.bin").read_bytes()); n = struct.unpack("<II", b[:8])[1]; j = json.loads(b[8:8 + n]); o = 8 + n; lo, hi = (np.frombuffer(b, np.uint8, M * M, o + e * M * M).reshape(M, M).astype(np.int64) for e in (0, 1)); H[g.tile(i, k)] = (lo + (hi << 8)).cumsum(0).cumsum(1) % 65536 / 100 + j["base"]; raw[i, k] = j, b[o + 2 * M * M:]
+    if (high := city.get("fields_below")) and not a.look:
+        n = 0
+        for t, (j, rest) in raw.items():
+            r = np.frombuffer(rest, np.uint8).copy(); dry = (r[:M * M] > 0) & (H[g.tile(*t)].ravel() > high); f = D / f"{t[0]}_{t[1]}.bin"
+            if dry.any(): n += int(dry.sum()); [np.putmask(r[e * M * M:(e + 1) * M * M], dry, 0) for e in (0, 3, 6)]; rest = r.tobytes(); raw[t] = j, rest; b = zlib.decompress(f.read_bytes()); valley.put(f, zlib.compress(b[:len(b) - len(rest)] + rest, 9))
+        say("dry fields taken out, ha", round(n * C * C / 1e4, 1))
     L = ground.CELL; x, z = np.arange(g.x0 - 64, g.xs[-1] + 65, L), np.arange(g.z0 - 64, g.zs[-1] + 65, L); h = g.picture(a.dem, x, z, 3) - city["base"] - ((x - g.cx)[None]**2 + (z - g.cz)[:, None]**2) * CURVE
     big = lambda q, order=3: stretch(q, (g.zs - z[0]) / L, (g.xs - x[0]) / L, order); lost = blur(np.maximum(big(blur(h, 1.)) - H, 0), 4); parts, _ = label(lost > 2); deep = np.zeros(parts.max() + 1); np.maximum.at(deep, parts.ravel(), (lost * (big(ground.tops(h), 1) > .5)).ravel()); deep[0] = 0; up = np.clip(big(ground.tops(h), 1), 0, 1) * blur((deep > 6)[parts].astype(np.float32), 6)
     lift = np.maximum(big(blur(h, .5)) - H, 0) * up; lift[lift < .05] = 0; rim = np.minimum(np.minimum(g.xs - g.wx, g.wx + g.wide - g.xs)[None], np.minimum(g.zs - g.wz, g.wz + g.deep - g.zs)[:, None]); lift *= ss((rim - 200) / 100); old = H.copy()      # the edge lies on the lines of the far ground
