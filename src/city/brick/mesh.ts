@@ -648,11 +648,11 @@ export function dome(m: Mesh, x: number, z: number, y: number, r: number, h: num
   });
 }
 /** A stair from A up to B, w wide; from the third level on (and for feet) a slope. */
-export function stair(m: Mesh, A: P, B: P, w: number, y0: number, y1: number, o: { foot?: number; skin?: Skin; side?: Skin } = {}) {
+export function stair(m: Mesh, A: P, B: P, w: number, y0: number, y1: number, o: { foot?: number; skin?: Skin; side?: Skin; rise?: number } = {}) {
   const len = Math.hypot(B[0] - A[0], B[1] - A[1]),
     ux = (B[0] - A[0]) / len,
     uz = (B[1] - A[1]) / len,
-    n = m.lod < 2 ? Math.max(1, Math.round((y1 - y0) / 0.17)) : 1,
+    n = m.lod < 2 ? Math.max(1, Math.round((y1 - y0) / (o.rise ?? 0.17))) : 1,
     h = w / 2,
     at = (a: number, d: number, y: number): V => [A[0] + ux * a - uz * d, y, A[1] + uz * a + ux * d],
     s = o.skin ?? 'pave',
@@ -677,8 +677,8 @@ export function stair(m: Mesh, A: P, B: P, w: number, y0: number, y1: number, o:
       0.9,
     );
 }
-/** Pale iron railing along a line that may climb. */
-export function rail(m: Mesh, A: V, B: V, h = 0.95) {
+/** Pale iron railing along a line that may climb; every: metres between its bars. */
+export function rail(m: Mesh, A: V, B: V, h = 0.95, skin: Skin = 'iron', every = 0.16) {
   if (m.lod > 1) return;
   const len = Math.hypot(B[0] - A[0], B[2] - A[2]),
     at = (t: number, y: number): V => [mix(A[0], B[0], t), mix(A[1], B[1], t) + y, mix(A[2], B[2], t)],
@@ -694,12 +694,12 @@ export function rail(m: Mesh, A: V, B: V, h = 0.95) {
       for (let i = 0; i < 3; i++) {
         const a = (i * Math.PI * 2) / 3,
           b = ((i + 1) * Math.PI * 2) / 3;
-        m.quad([c(p, b), c(p, a), c(q, a), c(q, b)], [0, 0, 0, 0, 0, 0, 0, 0], 'iron');
+        m.quad([c(p, b), c(p, a), c(q, a), c(q, b)], [0, 0, 0, 0, 0, 0, 0, 0], skin);
       }
     };
   bar(at(0, h), at(1, h), 0.025);
   bar(at(0, 0.12), at(1, 0.12), 0.018);
-  const n = Math.max(1, Math.round(len / (m.lod ? 1.6 : 0.16))),
+  const n = Math.max(1, Math.round(len / (m.lod ? 1.6 : every))),
     big = Math.max(1, Math.round(len / 1.6));
   if (!m.lod) for (let i = 1; i < n; i++) bar(at(i / n, 0.12), at(i / n, h), 0.009);
   for (let i = 0; i <= big; i++) bar(at(i / big, 0), at(i / big, h), 0.024);

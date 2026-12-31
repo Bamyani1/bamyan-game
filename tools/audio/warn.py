@@ -76,7 +76,7 @@ T = dict(
 )
 # shouts of soldiers in the fights of missions one and two, in place of the spoken lines: as long as those were, since the words on the screen stand until the voice ends (docs/voices.md)
 LINES = {
-    's01/3.x': (2.94, [(0, 1, 'seen', 0)]), 's01/4.6': (2.82, [(0, 1, 'who', 0)]), 's01/4.7': (1.83, [(0, 1, 'down', 0)]), 's01/4.x': (2.6, [(0, 1, 'seen_b', 1)]),
+    's01/3.x': (2.94, [(0, 1, 'seen', 0)]), 's01/4.6': (2.82, [(0, 1, 'who', 0)]), 's01/4.7': (1.83, [(0, 1, 'down', 0)]), 's01/4.x': (2.6, [(0, 1, 'seen_b', 1)]), 's01/7.x': (4.36, [(0, 1, 'seen', 1), (1.1, .9, 'seen_b', 0)]),
     's02/4.x': (2.65, [(0, 1, 'seen', 1)]), 's02/4.y': (2.9, [(0, 1, 'who', 1), (1.1, .8, 'covers', 0)]), 's02/7.2': (3.93, [(0, 1, 'seen_b', 1), (.9, .9, 'flank', 0)]), 's02/7.3': (1.54, [(0, 1, 'who', 0)]),
     's02/7.4': (1.66, [(0, 1, 'covers', 1)]), 's02/7.5': (6.74, [(0, 1, 'down', 1), (1.6, .8, 'who', 1)]), 's02/7.6': (3.58, [(0, 1, 'near', 0)]),
 }
@@ -106,8 +106,9 @@ if __name__ == '__main__':
         for e in json.load(open(f)):
             k = 'own ' + e['what'][6:-4]
             if k in ('own mag_out', 'own mag_in', 'own own_ak_bolt'): SRC[f"{k} {e['title']}"] = e
-    if not MINE:
-        for f, (sec, parts) in LINES.items(): say(f, sec, parts)
+    for f, (sec, parts) in LINES.items():
+        if not MINE or f in MINE: say(f, sec, parts)
+    names = [q for q in names if q in T]
     for q in names:
         takes, seen = names_of(q); FROM[q] = [k for s in seen for k in ([s] if s in SRC else [j for j in SRC if j.startswith(s + ' ')])]
         put(q, [mono(x) for x in takes], T[q][0], [], ceil=-2, kbps=80)

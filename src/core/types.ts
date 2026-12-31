@@ -381,6 +381,7 @@ export interface AudioApi {
   };
 
   play(name: string, o?: SoundOpts): void;
+  /** a place where strangers don't speak to him: a hill above the city */ lone?(): boolean;
   /** is there such a sound */ has?(name: string): boolean;
   loop(name: string, o?: SoundOpts): LoopHandle;
   /** fetches these sounds and says whether all of them are here */ ready?(names: string[]): boolean;
