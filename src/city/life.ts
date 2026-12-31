@@ -8,6 +8,7 @@ export interface Life {
   /** 0 quiet lanes, 1 bazaar: how many stand, sit and trade instead of walking by */ town(x: number, z: number): number;
   /** what drives here at this hour */ mix(x: number, z: number, h: number): Mix;
   /** share of the full traffic by the hour, 1: a usual working hour */ cars(h: number): number;
+  /** moving cars round him at such an hour, at most */ most: number;
   /** what stands before the houses */ parked: Mix;
 }
 const LIST: Partial<Record<CityId, () => Promise<{ default: Life }>>> = { kabul: () => import('./kabul/life') };

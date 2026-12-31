@@ -1,4 +1,4 @@
-"""Sounds of Kabul: streets, bazaar, sellers, generators, birds. Usage: python kabul.py <folder for the recordings> [names]. Missing recordings are fetched (kabul_sources.json)."""
+"""Sounds of Kabul: streets, bazaar, generators, birds. Usage: python kabul.py <folder for the recordings> [names]. Missing recordings are fetched (kabul_sources.json)."""
 import sys
 _mine = sys.argv[2:]; sys.argv = sys.argv[:2]
 import places
@@ -11,19 +11,30 @@ def wide_of(k, a, b, sec, lo=120, hi=18000):
     return ears(even(span(k, a, sec, lo, hi), .4, .3), even(span(k, b, sec, lo, hi), .4, .3))
 
 
+def joined(k, T, lo=120, hi=18000, xf=1.2):
+    """Stretches of a recording one after the other, without what lies between them."""
+    y = None; w = np.linspace(0, np.pi / 2, n(xf))[:, None]
+    for a, b in T:
+        x = even(span(k, a, b - a, lo, hi), .4, .3); y = x if y is None else np.concatenate([y[:-n(xf)], y[-n(xf):] * np.cos(w) + x[:n(xf)] * np.sin(w), x[n(xf):]])
+    return y
+
+
+def both(a, b): m = min(len(a), len(b)); return ears(a[:m], b[:m])
+
+
 # ---------- beds ----------
-def k_traffic(): bed('k_traffic', 28, -25, [(even(span('karachi', 118, 32, 110), .5, .4), 0), (even(span('delhi', 2, 32, 130), .4, .5)[:, ::-1], -3)], xf=4, calm=.35)
+def k_traffic(): bed('k_traffic', 28, -25, [(even(span('karachi', 146, 32, 110), .5, .4), 0), (even(span('delhi', 42, 32, 130), .4, .5)[:, ::-1], -3)], xf=4, calm=.35)
 def k_city():
     """The city from a roof: a hum, and horns that are far away."""
-    bed('k_city', 28, -30, [(span('roof_tehran', 142, 33, 70, 6000), 0), (span('jaipur', 2, 33, 260, 4500), -5), (even(span('allahabad', 150, 33, 200, 1100), .6, .6), -6)], xf=4, calm=.4, kbps=80)
-def k_night(): bed('k_night', 28, -33, [(span('roof_tehran', 232, 33, 60, 5000), 0), (even(span('tbilisi', 160, 33, 90, 5000), 1, .3), -4)], xf=4, kbps=80)
+    bed('k_city', 28, -28, [(span('roof_tehran', 142, 33, 70, 6000), 0), (span('jaipur', 2, 33, 260, 4500), -5), (even(span('allahabad', 150, 33, 200, 1100), .6, .6), -6)], xf=4, calm=.4, kbps=80)
+def k_night(): bed('k_night', 28, -30, [(span('roof_tehran', 232, 33, 60, 5000), 0), (even(span('tbilisi', 160, 33, 90, 5000), 1, .3), -4)], xf=4, calm=.6, kbps=80)
 def k_bazaar():
-    """The street before the great bazaar of Tehran, another minute of it in each ear, and a market hall in Karachi behind it."""
-    bed('k_bazaar', 28, -26, [(wide_of('khordad', 78, 41, 33), 0), (even(span('empress', 58, 33, 160), .4, .4), -4)], xf=4, calm=.35)
+    """The street before the great bazaar of Tehran, between the calls of its taxi touts, another minute of it in each ear; a market hall in Karachi with it."""
+    bed('k_bazaar', 28, -26, [(both(joined('khordad', [(47, 57.2), (59.6, 66), (82, 92), (94.2, 100.3), (107, 111.9)]), joined('khordad', [(114.4, 131), (1, 20)])), 0), (even(span('empress', 82, 33, 160), .4, .4), -1)], xf=4, calm=.35)
 def k_lane():
     """A roofed lane: handcarts, steps, voices under a vault."""
     bed('k_lane', 25, -26, [(wide_of('wagons', 2, 32, 29.5), 0), (even(span('inside', 4, 29.5, 160, 7000), .3, .5), -7)], xf=4, calm=.35)
-def k_kids(): bed('k_kids', 26, -29, [(even(span('kids_hill', 92, 30.5, 350, 9000), .8, .35), 0)], xf=4, kbps=80)
+def k_kids(): bed('k_kids', 26, -26, [(even(even(span('kids_hill', 169.7, 30.5, 350, 7000), .25, .5), .8, .4), 0)], xf=4, calm=.4, kbps=80)
 
 
 # ---------- from one spot ----------
@@ -45,11 +56,6 @@ def k_horn():
     P = [fade(band(load(get(k), 1, max(0, t), t + d), 260 if k == 'horn_rickshaw' else 180, 9000), .004, .05) for k, t, d in T + B]; P = [p / np.abs(p).max() for p in P]
     P += [stack((0, P[4]), (.7, P[5])), stack((0, P[8]), (.42, P[8])), stack((0, P[11]), (.3, P[11]), (.62, P[12]))]; put('k_horn', P, -15, [], ceil=-3, kbps=72)
 def k_horn_bus(): put('k_horn_bus', [fade(band(load(get('horn_bus'), 1, t, t + d), 240, 7000), .01, .08) for t, d in ((3.18, 2.66), (2.18, .76), (11.36, .78))], -15, [], ceil=-3, kbps=72)
-def cries(name, T, lo, hi, lu, tail=.25, kbps=72): put(name, [fade(band(load(get(k), 1, max(0, t - .06), t + d + .1), lo, hi), .06, tail) for k, t, d in T], lu, [], ceil=-3, kbps=kbps)
-def k_seller(): cries('k_seller', [('rasht', t, d) for t, d in ((4.31, 2.32), (17.9, 2.66), (30.62, 2.78), (43.13, 1.62))] + [('khordad', t, d) for t, d in ((32.39, 2.62), (43.7, 2.15), (66.42, 3.29), (79.56, 2.23), (100.55, 2.59))], 220, 8000, -17)
-def k_speaker():
-    """A man with a loudspeaker on his cart goes through the lanes and buys old things."""
-    T = [gate(band(load(get('scrap'), 1, t - .4, t + d + .3), 380, 4200), 1, .05) for t, d in ((8.44, 7.18), (36.92, 5.27), (52.12, 6.49))]; put('k_speaker', [fade(np.tanh(2 * x / np.abs(x).max()), .1, .4) for x in T], -18, [], ceil=-3, kbps=64)
 def k_shutter(): blows('k_shutter', [('steel_down', t, d) for t, d in ((1.3, 2.4), (5.75, 1.5), (9.8, 2.2), (13.4, 1.5), (15.5, 1.4))] + [('steel_up', .96, 1.4)], -15, lo=90, tail=.3, look=.4)
 
 
@@ -60,7 +66,7 @@ def k_whistle(): voices('k_whistle', [('lips', t, d) for t, d in ((.36, .98), (3
 
 
 places.USED = USED = dict(k_traffic=('karachi', 'delhi'), k_city=('roof_tehran', 'jaipur', 'allahabad'), k_night=('roof_tehran', 'tbilisi'), k_bazaar=('khordad', 'empress'), k_lane=('wagons', 'inside'), k_kids=('kids_hill',), k_gen=('gen_small',), k_gen_big=('gen_big',), k_loft=('loft',),
-                          k_cage=('finches', 'canary'), k_smiths=('street_smiths',), k_ice=('elise',), k_horn=('horn_rickshaw', 'horn_moped', 'horn_bike', 'horn_small'), k_horn_bus=('horn_bus',), k_seller=('rasht', 'khordad'), k_speaker=('scrap',), k_shutter=('steel_down', 'steel_up'),
+                          k_cage=('finches', 'canary'), k_smiths=('street_smiths',), k_ice=('elise',), k_horn=('horn_rickshaw', 'horn_moped', 'horn_bike', 'horn_small'), k_horn_bus=('horn_bus',), k_shutter=('steel_down', 'steel_up'),
                           k_myna=('myna_a', 'myna_b', 'myna_c', 'myna_d'), k_dove=('ldove_a', 'ldove_b'), k_hawk=('hawk_a', 'hawk_b'), k_whistle=('lips',))
 if __name__ == '__main__':
     names = _mine or list(USED)
