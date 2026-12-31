@@ -57,9 +57,10 @@ export class Decks {
           dz = p[o + 6] - p[o + 1],
           l = Math.hypot(dx, dz),
           t = ((x - p[o]) * dx + (z - p[o + 1]) * dz) / (l * l);
-        if (t < (i ? -0.05 : 0) || t > (i < last ? 1.05 : 1)) continue;
+        /* pieces of a footbridge overlap a little */ const lap = d.k === 'foot' ? 0.06 : 0;
+        if (t < (i ? -0.05 : -lap / l) || t > (i < last ? 1.05 : 1 + lap / l)) continue;
         const u = ((z - p[o + 1]) * dx - (x - p[o]) * dz) / l;
-        if (Math.abs(u) > d.half + pad) continue;
+        if (Math.abs(u) > d.half + pad + lap) continue;
         const v = p[o + 3] + (p[o + 8] - p[o + 3]) * t;
         return { d, u, i, t, y: p[o + 2] + (p[o + 7] - p[o + 2]) * t + u * v };
       }

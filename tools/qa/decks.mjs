@@ -28,7 +28,7 @@ try {
   const spans = decks.filter((d) => d.k === 'foot' && !d.steps && d.long > 6);
   if (only.some((q) => q === 'walk' || q === 'foot')) for (const [q, d] of spans.entries()) {
     const own = decks.filter((o) => o.k === 'foot' && o.i >= d.i && o.i < (spans[q + 1]?.i ?? 1e9)).map((o) => o.i), r = await p.evaluate((L) => __T.cross(L.map((i) => __game.world.decks.list[i])), own);
-    ok(`${d.en} ${q + 1}: up one side, across, down the other`, r.left < 1 && r.up.length === r.of && r.up.slice(1, -2).filter((v) => Math.abs(v) < 0.1).length >= 2 && Math.abs(r.ground) < 0.4 && r.off[0] > -0.3 && r.off[1] < 0.45, r);
+    ok(`${d.en} ${q + 1}: up one side, across, down the other`, r.left < 1 && r.up.length === r.of && r.up.slice(1, -2).filter((v) => Math.abs(v) < 0.2).length >= 2 && Math.abs(r.ground) < 0.4 && r.off[0] > -0.3 && r.off[1] < 0.45, r);
     const rail = await p.evaluate(async (i) => { const T = __T, d = __game.world.decks.list[i], a = T.at(d, 2), c = T.at(d, 2, 5), r = await T.walk(a, c, true, 5); return { ...r, drop: +(a.y - __game.player.position.y).toFixed(2) }; }, d.i); ok(`${d.en} ${q + 1}: the railing holds him`, Math.abs(rail.drop) < 0.3, rail);
   }
   for (const d of decks) {

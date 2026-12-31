@@ -3,7 +3,10 @@ let open = () => {};
 /** The title is there. */ export const stands = new Promise<void>((f) => (open = f));
 export const stood = () => open();
 const line: { f: () => Promise<unknown>; soon: boolean }[] = [];
-let busy = false;
+let busy = false,
+  empty = () => {};
+/** Everything that waited for the title has come, for the first time. */ export const drained = new Promise<void>((f) => (empty = f));
+void stands.then(() => setTimeout(() => !busy && empty(), 2000));
 async function run() {
   if (busy) return;
   busy = true;
@@ -16,6 +19,7 @@ async function run() {
     await line.splice(i, 1)[0].f();
   }
   busy = false;
+  empty();
 }
 /** One after the other, in the order in which they were asked for; `soon`: before all others, because the first mission shows it in its first minutes. What fails is left out: whoever needs it asks for it himself. */
 export function later<T>(f: () => Promise<T>, soon = false) {
