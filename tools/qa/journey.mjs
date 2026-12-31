@@ -69,7 +69,7 @@ try {
   await p.waitForTimeout(2500);
   s = await now(); ok('the way back is offered', s.offer === 'trip-home' && /Bamyan/.test(s.says), s.says); await look('home-stop');
   s = await travel('bamyan', 'back');
-  ok('at the station in Bamyan, with control', s.city === 'bamyan' && fine(s, car) && s.offer === 'trip-bus', JSON.stringify(s));
+  ok('at the station in Bamyan, with control', s.city === 'bamyan' && fine(s, car) && Math.hypot(s.x + 131, s.z + 192) < 22, JSON.stringify(s));
   if (car) ok('still the same car', s.car === 'corolla');
   ok('the next day at one', Math.abs(s.t - 13) < 0.3, String(s.t));
   await p.waitForTimeout(3000); s = await now(); ok('and it stays so', fine(s, car), JSON.stringify(s));

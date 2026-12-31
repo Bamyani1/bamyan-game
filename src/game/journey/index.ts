@@ -230,7 +230,7 @@ export class Journey {
     P.root.visible = true;
     P.setControl(true);
     P.guide = { ...to, yaw: S.yaw, hand: null, side: 0 };
-    await this.until(() => Math.hypot(P.position.x - to.x, P.position.z - to.z) < 0.2, 4);
+    await this.until(() => Math.hypot(P.position.x - to.x, P.position.z - to.z) < 0.2 && Math.abs(turn(P.yaw - S.yaw)) < 0.3, 4);
     P.guide = null;
     bus.door[DOOR.i] = 0;
     await this.rest(0.7);
