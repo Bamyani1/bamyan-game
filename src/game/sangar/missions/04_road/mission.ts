@@ -432,6 +432,7 @@ async function inDust(m: Run, k: number) {
     talked = k === 0;
   if (k === 0) m.chat([BOARD.lights, BOARD.nails, DUST.how]);
   m.goal(...GOAL.truck(k + 1), { left: () => Math.round((L.gate + 130 - at) / 20), way: false, nudge: DUST.far });
+  m.near('metres', () => L.gate + 130 - at, ['Past the post']);
   m.mark('truck', () => truck.position, 'vehicle', MARK.truck);
   m.on('vehicle:crash', (e) => {
     if (e.v !== car || time - hit < 1.5 || e.power < 1.2 || at < ts - 14) return;
