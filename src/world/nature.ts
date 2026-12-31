@@ -5,7 +5,7 @@ import { RAPIER, G, groups } from '../core/physics';
 import { swept } from './avenue';
 import { createTrees, undergrowth } from './trees';
 import { KIND, plots } from './plots';
-import { laid } from './valley/yard';
+import { laid as pavedAt } from './valley/yard';
 import { ditchCells, ditchKey } from './ground';
 import { Field, LEVEL, type Cell } from './field';
 import { harvest } from './harvest';
@@ -1053,7 +1053,7 @@ export function create(g: Game): System {
         for (let b = 0; b < CELL; b += st) {
           const x = x0 + a + (rnd(x0 + a, z0 + b) - 0.5) * st,
             z = z0 + b + (rnd(x0 + a, z0 + b, 1) - 0.5) * st;
-          if (over.some((q) => onBridge(q, x, z, 0.4)) || (paving && laid(paving, x, z, 0.1))) continue;
+          if (over.some((q) => onBridge(q, x, z, 0.4)) || (paving && pavedAt(paving, x, z, 0.1))) continue;
           let f = W.fieldAt(x, z);
           const wet = W.wetAt(x, z),
             r = rnd(x, z, 2);
