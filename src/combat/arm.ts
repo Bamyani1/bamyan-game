@@ -876,10 +876,44 @@ export class Held {
     sunk.delete(r);
   }
 }
-/** Out of his own eyes one sees his arms, not the inside of his head and waistcoat. The shadow stays whole. */
+const cuts = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>(),
+  whole = new WeakMap<THREE.Mesh, THREE.BufferGeometry>();
+/** The part of a form that hangs on these bones, or on all but these. */
+function cut(g: THREE.BufferGeometry, bones: string[], these: RegExp, but = false) {
+  let s = cuts.get(g);
+  if (s) return s;
+  const { skinIndex: j, skinWeight: w } = g.attributes,
+    x = g.index!,
+    its = bones.map((n) => these.test(n)),
+    on = (i: number) => [0, 1, 2, 3].reduce((a, c) => a + (its[j.getComponent(i, c)] ? w.getComponent(i, c) : 0), 0) > 0.5 !== but,
+    l: number[] = [];
+  for (let i = 0; i < x.count; i += 3) if (on(x.getX(i))) l.push(x.getX(i), x.getX(i + 1), x.getX(i + 2));
+  s = new THREE.BufferGeometry();
+  for (const [n, a] of Object.entries(g.attributes)) s.setAttribute(n, a);
+  s.setIndex(l);
+  cuts.set(g, s);
+  return s;
+}
+/** Out of his own eyes one sees his arms, legs and shoes, not the inside of his head and waistcoat. The shadow stays whole. */
 export function bare(r: Rig, on: boolean, hands = true) {
-  for (const m of [...r.full, ...r.low]) {
-    const n = (m.material as THREE.Material).name ?? '';
-    m.layers.mask = on && !(hands && /_body|^(jan|laila)_cloth/.test(n)) ? 0 : 1;
-  }
+  const { def } = r;
+  for (const [parts, defs] of [
+    [r.full, def.meshes],
+    [r.low, def.low],
+  ] as const)
+    parts.forEach((m, i) => {
+      const n = (m.material as THREE.Material).name ?? '',
+        gear = /^(jan|laila)_gear/.test(n),
+        part = on && hands && (gear || /^(jan|laila)_cloth/.test(n)),
+        was = whole.get(m);
+      m.layers.mask = on && !part && !(hands && /_body/.test(n)) ? 0 : 1;
+      if (part && !was) {
+        const names = defs[i].joints.map((j) => def.bones[j].name);
+        whole.set(m, m.geometry);
+        m.geometry = gear ? cut(m.geometry, names, /Foot|Toe|Calf/) : cut(m.geometry, names, /Head|Eye|Jaw|Lip|Brow|Cheek|Nose/, true);
+      } else if (!part && was) {
+        m.geometry = was;
+        whole.delete(m);
+      }
+    });
 }
