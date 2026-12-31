@@ -1,6 +1,6 @@
 /** Timur Shah's tomb in brick: eight fronts round a square hall, a flat roof, a drum of sixteen sides, a round one and a dome of sheet iron; round it the arcade and walls of the garden. Ornament only, no writing. Pure: runs in the worker. */
 import { bow, Mesh, mix, plane, type Built, type Face, type Hole, type Lod, type P, type Skin, type V } from '../../../brick/mesh';
-import { ARCADE, BASE, CORNER, FLOOR, GATE, GROUND, go, ground, MID, octagon, PLAIN, PLATFORM, START, toWorld, WALL } from './plan';
+import { ARCADE, BASE, CORNER, FLOOR, GATE, GROUND, go, ground, MID, octagon, PLAIN, PLATFORM, YARD, toWorld, WALL } from './plan';
 export { GROUND, MID };
 export const BLOCKS = ['tomb', 'platform', 'river', 'school', 'walls'] as const;
 type Block = (typeof BLOCKS)[number];
@@ -631,7 +631,7 @@ function stalls(m: Mesh, A: P, B: P) {
     tint: Skin[] = ['red', 'white', 'orange', 'white', 'blue', 'red', 'cream'];
   for (let i = 0; i * 3.3 < len - 5; i++) {
     const s = 2.6 + i * 3.3 + r(i) * 0.7;
-    if (s < START + 1 || Math.abs(s - GATE) < 4 || r(i + 50) < 0.12) continue;
+    if (s > len - YARD - 1 || Math.abs(s - GATE) < 4 || r(i + 50) < 0.12) continue;
     const c = go(A, B, s, 3.4 + r(i + 9) * 3),
       y = ground(c),
       a = r(i + 20) * 1.2,

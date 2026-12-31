@@ -55,7 +55,7 @@ const { west, north, school, bend, east, east2, gate, gate2, south } = CORNER,
 export { go };
 /** The pavement on the river street, where the stalls stand: so far out of the wall. */
 export const STREET = 9,
-  /** a neighbour's yard takes the first metres */ START = 9;
+  /** a neighbour's yard takes the last metres */ YARD = 9;
 /** Depth of the arcade, and of the plain walls. */
 export const ARCADE = 2.2,
   PLAIN = 0.55;
@@ -64,7 +64,7 @@ const strip = (a: P, b: P, w: number, w1 = -w) => [go(a, b, 0, w), go(b, a, 0, -
   corner = toWorld(...octagon(BASE.h, BASE.m)[1]);
 /** What the map's own houses, walls and people have to leave free. */
 export const TIMUR: ByHand[] = [
-  { id: 'timur park', walk: true, p: [go(west, north, START, STREET), go(north, west, -1, -STREET), north, school, bend, east, east2, gate, gate2, south, west, go(west, north, START)].flat() },
+  { id: 'timur park', walk: true, p: [go(west, north, -1, STREET), go(north, west, YARD, -STREET), go(north, west, YARD), north, school, bend, east, east2, gate, gate2, south, west].flat() },
   { id: 'timur', p: octagon(WALL.h + 0.5, WALL.m + 0.2).flatMap(([x, z]) => toWorld(x, z)) },
   ...(
     [
@@ -84,12 +84,12 @@ export const TIMUR: ByHand[] = [
 ];
 const HIGH = [12, 8, 5];
 export const PARK: Yard = {
-  p: [go(west, north, START, STREET), go(north, west, -1, -STREET), ...RIM.slice(1), west, go(west, north, START)].flat(),
+  p: [go(west, north, -1, STREET), go(north, west, YARD, -STREET), go(north, west, YARD), ...RIM.slice(1), west].flat(),
   roads: 'gone',
   lawn: true,
   rise: GARDEN,
   lay: [
-    { s: 'slab', p: [go(west, north, START, STREET), go(north, west, -1, -STREET), north, go(west, north, START)].flat() },
+    { s: 'slab', p: [go(west, north, -1, STREET), go(north, west, YARD, -STREET), go(north, west, YARD), west].flat() },
     { s: 'slab', p: strip(door, corner, 1.3) },
     { s: 'slab', p: octagon(BASE.h + 2.6, BASE.m + 1.1).flatMap(([x, z]) => toWorld(x, z)) },
     { s: 'slab', p: [by(-14, 22), by(6, 22), by(3, 41), by(-6, 42), by(-12, 35)].flat() },
