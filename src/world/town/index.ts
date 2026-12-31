@@ -7,7 +7,7 @@ import type { Cut } from './order';
 import type { Faces } from './faces';
 import { CS, HALF, NC, Town, type Ramp } from './layout';
 import { arrayTex, nightPoints, feed, toGeometry, townDepth, townMaterial, wireMaterial, wireMesh, type TownTex } from './material';
-import { BULB, LED, TUBE, closes, cool, evening, lampSpills } from './lamps';
+import { BULB, LED, TUBE, closes, cool, evening, lampShine, lampSpills } from './lamps';
 import { airfield, nets } from './airfield';
 import { Parked } from './parked';
 import type { Streamed } from '../../core/physics';
@@ -636,23 +636,7 @@ export function create(g: Game): System {
       }
       /* the lamps of the street and of open shops show whoever walks under them */ w.shines.add((p, from) => {
         const nt = w.blackout ? 0 : g.engine.uniforms.gNight.value;
-        let k = 0;
-        if (nt > 0.05)
-          for (const [l, r] of [
-            [L.street, 17],
-            [lamps, 9],
-          ] as const)
-            for (let i = 0; i < l.length; i += 3) {
-              const x = l[i] - p.x,
-                z = l[i + 2] - p.z;
-              if (Math.abs(x) > r || Math.abs(z) > r || (l === lamps && inside.has(i))) continue;
-              const q = Math.min(1, 1.3 * (1 - Math.hypot(x, z) / r)) * nt;
-              if (q > k) {
-                k = q;
-                from.set(l[i], l[i + 1] - 0.3, l[i + 2]);
-              }
-            }
-        return k;
+        return nt > 0.05 ? nt * lampShine(lamps, p, from, 9, lampShine(L.street, p, from, 17), inside) : 0;
       });
       nets(g, early.sites, root);
       const strip = airfield(g, early.sites, root).catch((e) => console.warn('airfield', e));
