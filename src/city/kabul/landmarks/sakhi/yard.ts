@@ -3,12 +3,14 @@ import { Wall, type Hole, type Lod, type Mesh, type V } from '../khishti/mesh';
 import { leaf } from '../khishti/leaf';
 import { ears } from '../khishti/shape';
 import { ART, mesh } from './art';
-import { AT, clip, EAST, FAR, FLIGHTS, GATE, ground, HALL, LOW, MID, PEN, RING, SLOPE, SOUTH, TERRACE, WAY } from './plan';
+import { AT, clip, EAST, FAR, FLIGHTS, GATE, ground, HALL, LOW, MID, PEN, RAILS, RING, SLOPE, SOUTH, TERRACE, WAY } from './plan';
 import { box, EDGE, GLAZE, rim } from './shape';
-const { FRIEZE, SCROLL, MARBLE, EARTH, STONE, PANE, PAVE, RUBBLE, BLUE, GREY, MEDAL } = ART;
+const { FRIEZE, SCROLL, CREAM, MARBLE, EARTH, STONE, PANE, PAVE, RUBBLE, BLUE, GREY, MEDAL } = ART;
 const MINT = 0x74bf9f,
   IRON = 0x4f97b8,
+  RAIL = 0x2f8fc4,
   CAP = 0xb3a78f,
+  /** the gate's onions: pale, dusty grey-blue */ BALL = 0x7f999e,
   SLAB = 0x2e2f33;
 const at = (x: number, y: number, z: number): V => [x - AT.x, y - AT.y, z - AT.z],
   wall = (m: Mesh, x0: number, z0: number, x1: number, z1: number) => new Wall(m, x0 - AT.x, z0 - AT.z, x1 - AT.x, z1 - AT.z),
@@ -207,9 +209,9 @@ function ring(m: Mesh) {
     } else part(0, L);
   }
 }
-/** Paving that runs out in front of an opening, down into the ground of the street. */
+/** Tar that runs out in front of an opening, down into the ground of the street. */
 function sill(m: Mesh, w: Wall, a0: number, a1: number, y0: number, y1: number) {
-  m.lie([w.at(a0, y0), w.at(a1, y1), w.at(a1, y1 - 0.75, -3.4), w.at(a0, y0 - 0.75, -3.4)], PAVE);
+  m.lie([w.at(a0, y0), w.at(a1, y1), w.at(a1, y1 - 0.75, -3.4), w.at(a0, y0 - 0.75, -3.4)], STONE, { tint: 0x6d6a65 });
 }
 /** The gate: a tiled arch between two pairs of round piers with green balls. Its iron leaves are shut. */
 function gate(m: Mesh, w: Wall, y: number) {
@@ -217,22 +219,22 @@ function gate(m: Mesh, w: Wall, y: number) {
     h = GATE.half,
     T = 0.5,
     fine = m.lod < 2,
-    hole: Hole = { c: 0, w: h, y: 0, spring: 0, top: 0, sharp: 0.42 };
+    hole: Hole = { c: 0, w: h, y: 0, spring: 0, top: 0, sharp: 0.5 };
   for (const back of [false, true]) {
     const p = w.at(back ? c - h - 0.9 : c + h + 0.9, 0, back ? 0.1 : -T),
       q = w.at(back ? c + h + 0.9 : c - h - 0.9, 0, back ? 0.1 : -T),
       f = new Wall(m, p[0], p[2], q[0], q[2]),
       L = f.len,
       M = L / 2,
-      k = { ...hole, c: M, spring: y + 3.5, top: y + 5.2, y },
+      k = { ...hole, c: M, spring: y + 3.3, top: y + 5.4, y },
       n = [22, 12, 6][m.lod],
       line = f.curve(k, n);
-    f.rect(0, M - h, y - 1, y + 5.5, 0, SCROLL);
-    f.rect(M + h, L, y - 1, y + 5.5, 0, SCROLL);
+    f.rect(0, M - h, y - 1, y + 5.7, 0, CREAM);
+    f.rect(M + h, L, y - 1, y + 5.7, 0, CREAM);
     for (let i = 0; i < n; i++) {
       const [a, b] = [line[i], line[i + 1]],
         e = 1.3;
-      m.poly([f.at(a[0], a[1]), f.at(b[0], b[1]), f.at(b[0], y + 5.5), f.at(a[0], y + 5.5)], [a[0] / e, a[1] / e, b[0] / e, b[1] / e, b[0] / e, (y + 5.5) / e, a[0] / e, (y + 5.5) / e], SCROLL);
+      m.poly([f.at(a[0], a[1]), f.at(b[0], b[1]), f.at(b[0], y + 5.7), f.at(a[0], y + 5.7)], [a[0] / e, a[1] / e, b[0] / e, b[1] / e, b[0] / e, (y + 5.7) / e, a[0] / e, (y + 5.7) / e], CREAM);
       if (!back) {
         const D = -T - 0.1;
         m.poly([f.at(a[0], a[1], D), f.at(b[0], b[1], D), f.at(b[0], b[1]), f.at(a[0], a[1])], [0, 0, 0.4, 0, 0.4, 0.3, 0, 0.3], STONE, { tint: EDGE, ao: 0.8 });
@@ -240,20 +242,52 @@ function gate(m: Mesh, w: Wall, y: number) {
     }
     if (!back) for (const s of [-1, 1]) {
       const a = M + s * h,
-        q4 = [f.at(a, y - 1), f.at(a, y - 1, -T - 0.1), f.at(a, y + 3.5, -T - 0.1), f.at(a, y + 3.5)];
+        q4 = [f.at(a, y - 1), f.at(a, y - 1, -T - 0.1), f.at(a, y + 3.3, -T - 0.1), f.at(a, y + 3.3)];
       m.poly(s < 0 ? q4 : q4.reverse(), [0, 0, 0.5, 0, 0.5, 4.5, 0, 4.5], STONE, { tint: EDGE, ao: 0.8 });
     }
     rim(f, k, 0.14, 0.05, EDGE, y);
-    f.rect(0, L, y + 5.5, y + 6.45, 0.04, MEDAL, { uv: [0, 0, 1, 1] });
-    f.slab(-0.05, L + 0.05, y + 6.45, y + 6.6, -0.4, 0.12, STONE, { tint: EDGE });
+    f.rect(0, L, y + 5.7, y + 6.95, 0.02, CREAM);
+    if (m.lod < 2) f.rect(0.9, L - 0.9, y + 6.02, y + 6.62, 0.05, MEDAL, { uv: [0, 0, 1, 1] });
+    for (const q of [5.7, 6.95]) f.slab(-0.05, L + 0.05, y + q, y + q + 0.1, -0.4, 0.1, STONE, { tint: EDGE });
   }
   for (const s of [-1, 1])
     for (const d of [0.25, -T - 0.25]) {
       const p = w.at(c + s * (h + 0.62), 0, d);
-      m.turned(p[0], p[2], [0.34, y - 1, 0.32, y + 7.1, 0.4, y + 7.2, 0.4, y + 7.32, 0.2, y + 7.4], [12, 8, 5][m.lod], SCROLL, { round: 2 });
-      m.turned(p[0], p[2], [0.2, y + 7.35, 0.38, y + 7.6, 0.4, y + 7.8, 0.27, y + 8.05, 0.05, y + 8.2, 0, y + 8.6], [12, 8, 5][m.lod], STONE, { tint: GLAZE });
+      m.turned(p[0], p[2], [0.3, y - 1, 0.29, y + 7.12, 0.33, y + 7.17, 0.33, y + 7.25, 0.16, y + 7.3], [12, 8, 5][m.lod], GREY, { round: 2 });
+      m.turned(p[0], p[2], [0.15, y + 7.28, 0.3, y + 7.45, 0.35, y + 7.65, 0.27, y + 7.87, 0.1, y + 8, 0.04, y + 8.08, 0, y + 8.4], [12, 8, 5][m.lod], STONE, { tint: BALL });
     }
   for (const s of [-1, 1]) leaf(m, w, s > 0 ? c + 0.02 : c - h, s > 0 ? c + h : c - 0.02, y, y + 3.1, -0.2, IRON);
+}
+/** A round bar from a to b. */
+function bar(m: Mesh, a: V, b: V, r: number) {
+  const n = m.lod ? 3 : 6,
+    d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
+    l = Math.hypot(...d),
+    f = Math.hypot(d[0], d[2]) || 1e-6,
+    /* across, and up as far as the bar allows */ s = f < 1e-3 ? [1, 0, 0] : [-d[2] / f, 0, d[0] / f],
+    t = [(d[1] * s[2] - d[2] * s[1]) / l, (d[2] * s[0] - d[0] * s[2]) / l, (d[0] * s[1] - d[1] * s[0]) / l],
+    at = (p: V, i: number): V => {
+      const c = Math.cos((i / n) * Math.PI * 2) * r,
+        e = Math.sin((i / n) * Math.PI * 2) * r;
+      return [p[0] + s[0] * c + t[0] * e, p[1] + s[1] * c + t[1] * e, p[2] + s[2] * c + t[2] * e];
+    };
+  for (let i = 0; i < n; i++) m.poly([at(a, i), at(a, i + 1), at(b, i + 1), at(b, i)], [0, 0, 0.1, 0, 0.1, l, 0, l], STONE, { tint: RAIL });
+}
+/** The blue rails in the street: a bent tube, a second one below. */
+function rails(m: Mesh) {
+  for (const [p, q] of RAILS) {
+    const l = Math.hypot(q[0] - p[0], q[1] - p[1]),
+      g = (s: number, h: number): V => at(p[0] + ((q[0] - p[0]) * s) / l, p[2] + ((q[2] - p[2]) * s) / l + h, p[1] + ((q[1] - p[1]) * s) / l);
+    if (m.lod === 2) {
+      m.poly([g(0, 0), g(l, 0), g(l, 1), g(0, 1)], [0, 0, 1, 0, 1, 1, 0, 1], STONE, { tint: RAIL });
+      m.poly([g(l, 0), g(0, 0), g(0, 1), g(l, 1)], [0, 0, 1, 0, 1, 1, 0, 1], STONE, { tint: RAIL });
+      continue;
+    }
+    const tube = [g(0, -0.3), g(0, 0.86), g(0.04, 0.96), g(0.14, 1), g(l - 0.14, 1), g(l - 0.04, 0.96), g(l, 0.86), g(l, -0.3)];
+    for (let i = 1; i < tube.length; i++) bar(m, tube[i - 1], tube[i], 0.04);
+    bar(m, g(0, 0.52), g(l, 0.52), 0.03);
+    bar(m, g(l / 2, -0.3), g(l / 2, 1), 0.03);
+  }
 }
 /** The green hall: pointed arches below, broad windows above, one bay with a lattice. */
 function hall(m: Mesh) {
@@ -370,5 +404,6 @@ export function yard(lod: Lod) {
   hall(m);
   rows(m);
   small(m);
+  rails(m);
   return m;
 }

@@ -1,4 +1,5 @@
 {"about": "What the pictures of 2022 cannot show or the videos say otherwise; set overrides the measured numbers of these ways. divide: metres kept between two carriageways",
 "ways": [{"ways": [198680933, 198680937, 198680963, 198680966], "why": "Jada-e Maiwand: strip of 1.5 to 2 m with kerbs, videos of 2023 and 2026", "set": {"divide": 1.8, "medk": "earth"}},
 {"ways": [751761671], "why": "Kote Sangi to Deh Mazang, north side: a strip of bare earth in 2022, rebuilt since with smooth tar and 2 to 3 lanes (video of 30 December 2026, which does not say which side is new). 8.5 m is a guess: two lanes", "set": {"surf": "asphalt", "w": 8.5, "lanes": 2}},
-{"ways": [1337326241, 1416626974], "why": "Not built yet in the picture of 2022, which shows houses there: its surface was read off roofs", "set": {"surf": null}}]}
+{"ways": [1337326241, 1416626974], "why": "Not built yet in the picture of 2022, which shows houses there: its surface was read off roofs", "set": {"surf": null}},
+{"ways": [200083076], "why": "Street before the Sakhi shrine: grey tar in photographs of 2021 (Milad Hamadi, sheet 08, 1, 8 and 9) and on the satellite picture of 2022", "set": {"surf": "asphalt", "sby": "colour"}}]}
