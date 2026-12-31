@@ -1,4 +1,4 @@
-// Roads above roads: the hero walks and drives over and under every flyover of a city, and the traffic is watched on both levels. Nothing may fall through, float or hit its head. Usage: URL_BASE=http://localhost:PORT node tools/qa/decks.mjs [city] [--minutes 3] [--only walk,drive,traffic,foot] [--deck 1]
+// Roads above roads: the hero walks and drives over and under every flyover of a city, and the traffic is watched on both levels. Nothing may fall through, float or hit its head. Usage: URL_BASE=http://localhost:PORT node tools/qa/decks.mjs [city] [--minutes 3] [--only walk,drive,traffic,foot,people] [--deck 1]
 import { launch } from './browser.mjs';
 process.env.BLIND ??= '1';
 const args = process.argv.slice(2), opt = (n, d) => (args.includes(n) ? args[args.indexOf(n) + 1] : d), city = args[0]?.startsWith('--') || !args[0] ? 'kabul' : args[0], only = opt('--only', 'walk,drive,traffic').split(',');
@@ -62,6 +62,17 @@ try {
       }, [d.i, m, pave, up, +opt('--minutes', 3)]);
       ok(`${d.en}: traffic, seen ${where}`, !r.wrong.length && !r.still.length && r.over > 1 && (ramp || r.under > 1) && Math.abs(r.me) < 0.4, r);
     }
+  }
+  if (only.includes('people')) for (const { foot, i } of await p.evaluate(() => __game.npcs.ambient.overways.ways.map((w, i) => ({ foot: w.foot, i })))) {
+    if (opt('--deck', `${i}`) !== `${i}`) continue;
+    const r = await p.evaluate(async ([i, mins]) => {
+      const T = __T, g = __game, W = g.world, A = g.npcs.ambient, w = A.overways.ways[i], e = w.s.at(-1), m = w.p[w.p.length >> 1], o = w.p[(w.p.length >> 1) - 1], l = Math.hypot(m[0] - o[0], m[2] - o[2]); g.vehicles.setTraffic(1);
+      g.player.teleport(m[0] + ((m[2] - o[2]) / l) * 14, m[2] - ((m[0] - o[0]) / l) * 14, 0); await T.near(); const R = { most: 0, seen: 0, over: 0, lost: [], off: [9, -9], up: 0, down: 0 }, L = new Map();
+      await T.run(mins * 3600, (n) => { if (n % 10) return; let c = 0; /* half way one takes fright: from the road towards the railing */ if (n === mins * 1800) { const f = A.souls.find((s) => s.over?.way === w && s.over.s > 8 && s.over.s < e - 8); if (f) { const q = f.p.position; f.p.flee({ x: 2 * q.x - m[0] - ((m[2] - o[2]) / l) * 40, y: q.y, z: 2 * q.z - m[2] + ((m[0] - o[0]) / l) * 40 }); R.fled = Math.round(f.over.s); } } for (const s of A.souls) { const v = s.over; if (v?.way !== w) continue; c++; const q = s.p.position, u = L.get(s) ?? { from: v.s, dir: v.dir }; if (!L.has(s)) L.set(s, u), (u.from <= 0 || u.from >= e) && R.up++; u.s = v.s; u.y = q.y; u.x = q.x; u.z = q.z; if (s.p.fleeing) continue; const h = q.y - W.floorAt(q.x, q.z, q.y + 0.6); R.off[0] = Math.min(R.off[0], h); R.off[1] = Math.max(R.off[1], h); }
+        for (const [s, u] of L) if (!s.over && !u.done) { u.done = 1; if (!A.souls.includes(s)) R.gone = (R.gone ?? 0) + 1; else if (u.s < 1 || u.s > e - 1) R.over++; else R.lost.push([+u.s.toFixed(1), Math.round(e), Math.round(u.x), +u.y.toFixed(1), Math.round(u.z)]); } R.most = Math.max(R.most, c); }); R.far = Math.round(Math.max(0, ...[...L.values()].map((u) => Math.abs(u.s - u.from))));
+      R.seen = L.size; R.off = R.off.map((v) => +v.toFixed(2)); R.want = A.want; return R;
+    }, [i, +opt('--minutes', 1)]);
+    ok(`people on ${foot ? 'footbridge' : 'flyover pavement'} ${i}`, r.seen > 0 && (foot ? r.over > 0 : r.far > 25) && !r.lost.length && r.off[0] > -0.4 && r.off[1] < 0.5, r);
   }
   console.log(bad ? `${bad} FAILED` : 'ALL PASS');
 } finally { await b.close(); } process.exit(bad ? 1 : 0);

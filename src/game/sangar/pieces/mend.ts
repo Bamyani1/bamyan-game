@@ -74,6 +74,7 @@ export class Mend {
   private angry = new WeakSet<object>();
   private on = true;
   private busy = false;
+  /** seconds a gun has stayed in his hands while he wants to bind */ private wait = 0;
   /** one press, one bandage */ private spent = false;
   private wrap: Bind | null = null;
   private had: ReturnType<typeof combat>['guns']['now'] = null;
@@ -297,13 +298,20 @@ export class Mend {
       guns = combat(g).guns;
     if (!this.busy) {
       this.busy = true;
-      this.k = 0;
+      this.k = this.wait = 0;
       this.had = guns.now;
       if (this.had) guns.draw(null);
       g.audio.play('cloth', { pos: P.position, vol: 0.8 });
     }
     P.limit = this.care.pace;
-    /* first the gun has to be out of his hands */ if (guns.on) return;
+    /* first the gun has to be out of his hands; one that somebody hands him meanwhile goes back too */ if (guns.on) {
+      if ((this.wait += dt) > 1.2) {
+        this.wait = 0;
+        this.had = guns.now ?? this.had;
+        guns.draw(null);
+      }
+      return;
+    }
     this.wrap ??= bind(P, this.care.secs);
     this.k += dt / this.care.secs;
     if (this.k < 1) return;

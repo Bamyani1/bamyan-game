@@ -90,6 +90,7 @@ export interface House {
   /** no room to stand before its door: it is left out */ nodoor?: boolean;
   /** where its colliders start */ col?: [number, number];
   /** kind of house in a city of tiles */ t?: string;
+  /** counted floors, see Building.f */ floors?: number;
   /** its rooms lie under domes, see yards/dome.ts */ dome?: boolean;
   /** colour of its roof as seen from above, five bits each of red, green and blue */ roof?: number;
   /** pale render all round, see City.pale */ pale?: boolean;
@@ -155,8 +156,8 @@ export interface Gate {
   /** high enough for a rider, and both leaves stand wide open: cars go through it */ wide?: boolean;
   /** closed steel gate for cars between rendered posts, in a big city */ steel?: boolean;
 }
-/** House of a planned district of a big city: high rendered walls and a steel gate round its yard. */
-export const villa = (H: House) => H.k === 'modern' && /^T0[23]$/.test(H.t ?? '');
+/** House of a planned district of a big city, or of burnt brick in its old town: high rendered walls and a steel gate round its yard. */
+export const villa = (H: House) => H.k === 'modern' && /^T(02|03|16)$/.test(H.t ?? '');
 /** Leaves, posts and arch of a yard gate, over its ground: as drawn, and as solid. */
 export const gateSize = (G: Gate) => {
   const h = G.wide ? G.h : Math.min(G.steel ? 2.6 : 2.25, G.h),
@@ -378,6 +379,13 @@ export class Town {
   /** its pavements */ tops: Tops | null = null;
   /** What one stands on: the ground, or the pavement over it. */
   height = (x: number, z: number) => (this.tops && topAt(this.tops, x, z)) ?? this.ground(x, z);
+  /** Does a pavement of a city lie under this line? No yard wall may stand on one. */
+  paved(x0: number, z0: number, x1 = x0, z1 = z0) {
+    if (!this.tops) return false;
+    const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 0.6);
+    for (let i = 0; i <= n; i++) if (topAt(this.tops, x0 + ((x1 - x0) * i) / (n || 1), z0 + ((z1 - z0) * i) / (n || 1)) !== null) return true;
+    return false;
+  }
   ground = (x: number, z: number) => {
     const m = this.m,
       n = m.res,
@@ -1686,6 +1694,7 @@ export class Town {
         qala,
         raw: bk === 'ruined' && v < 0.013,
         t: b.t,
+        floors: b.f,
         open: b.open,
         roof: b.r,
         dome: (!!b.dome && bk === 'mud') || undefined,
@@ -1937,6 +1946,8 @@ export class Town {
             [x, z] = at(cu, v1 + f / 2 + 0.15);
           const q: Rect = { x, z, ax, az, hw: (u1 - u0 + sl + sr) / 2, hd: f / 2 };
           if (this.tended?.(x + this.ox, z + this.oz) || !this.free(q, i, 0.7) || this.fronts.some((c) => overlap(c, q))) continue;
+          const c4 = [at(u0 - sl, v1 - 0.3), at(u0 - sl, v1 + f), at(u1 + sr, v1 + f), at(u1 + sr, v1 - 0.3)];
+          if (c4.some((c, k) => k < 3 && this.paved(c[0], c[1], c4[k + 1][0], c4[k + 1][1]))) continue;
           let ok = true,
             lo = 1e9,
             hi = -1e9;
@@ -2186,6 +2197,7 @@ export class Town {
           z = q.a[1] + ((q.b[1] - q.a[1]) * i) / 8;
         if (this.edge(x, z).d < 0.7 || this.river(x, z) < 3 || onWay(x, z, 3)) return false;
       }
+    if (runs.some((q) => this.paved(q.a[0], q.a[1], q.b[0], q.b[1]))) return false;
     const mid = E.at(cu, cv),
       R: Rect = { x: mid[0], z: mid[1], ax: E.ax, az: E.az, hw: W / 2, hd: D / 2 },
       G = runs.filter((q) => q.l > 2.8).sort((a, b) => a.d - b.d)[0];
@@ -2260,6 +2272,10 @@ export class Town {
             const [x, z] = E.at(E.u0 + (w * t) / n, E.v1 + v);
             ok = this.edge(x, z).d > 0.6 && (v < q || (this.houseAt(x, z) < 0 && this.river(x, z) > 2));
           }
+        ok &&= ![0, 1, 2].some((k) => {
+          const c = [E.at(E.u0, E.v1), E.at(E.u0, E.v1 + q), E.at(E.u1, E.v1 + q), E.at(E.u1, E.v1)];
+          return this.paved(c[k][0], c[k][1], c[k + 1][0], c[k + 1][1]);
+        });
         if (ok) {
           D = q;
           break;
@@ -2551,7 +2567,7 @@ export class Town {
               z = a[1] + (b[1] - a[1]) * t;
             if (this.edge(x, z).d < 0.6 || this.river(x, z) < 3 || this.solidAt(x, z, 0.5) || Math.hypot(x + this.ox - 621, z + this.oz - 520) < 32) bad = true;
           }
-          if (bad) continue;
+          if (bad || this.paved(a[0], a[1], b[0], b[1])) continue;
           /* mud, loose field stones or a low bank of earth, each for a stretch of the way */ const wx = x0 + this.ox,
             wz = z0 + this.oz,
             q = noise3(wx * 0.02, side * 7 + 3, wz * 0.02),

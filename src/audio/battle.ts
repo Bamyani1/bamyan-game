@@ -31,15 +31,15 @@ const VOICE: Record<Cry, Voice> = {
 /** What the enemy's soldiers call: a sound without words, never used for anything else, and never for a friend. Only few kinds, since they must be learned. '': nothing is heard, his sign and the text say it. */
 const WARN: Record<string, Voice> = {
   grenade: ['warn_grenade', 1.7],
-  seen: ['warn_seen', 1.1],
+  seen: ['warn_seen', 1.3],
   flank: ['warn_flank', 1.1],
   near: ['warn_flank', 1.1],
   close: ['warn_close', 1.1],
   loading: ['warn_load', 1.8],
   run: ['warn_run', 1.1],
   help: ['warn_help', 1.2],
-  down: ['warn_down', 1.1],
-  give_up: ['warn_quit', 1.2],
+  down: ['', 0],
+  give_up: ['warn_run', 1.1],
   wolf: ['warn_run', 1.1],
   who: ['warn_who', 0.8],
   lost_him: ['warn_who', 0.7],

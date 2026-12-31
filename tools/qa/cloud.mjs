@@ -82,6 +82,13 @@ async function main() {
       console.log('npm run cloud -- <branch> <missions or all>');
       process.exit(2);
     }
+    /* a name nobody can play is told here, before GitHub is asked for a computer */ if (!mac && !['all', 'changed'].includes(names)) {
+      const l = spawnSync('node', [path.join(import.meta.dirname, 'all.mjs'), '--list', ...args.slice(1)], { encoding: 'utf8' });
+      if (l.status) {
+        console.log('FAILED: ' + (l.stderr.trim().split('\n').pop() || 'the names could not be read'));
+        process.exit(1);
+      }
+    }
     /* GitHub fetches only whole commit numbers */ if (/^[0-9a-f]{7,39}$/.test(branch))
       branch = git('rev-parse', '--verify', '--quiet', branch + '^{commit}') || (await gh(`repos/${REPO}/commits/${branch}`)).sha;
     const sha = /^[0-9a-f]{40}$/.test(branch) ? branch : git('ls-remote', 'origin', `refs/heads/${branch}`).split('\t')[0],
@@ -145,7 +152,7 @@ async function main() {
       console.log(ok ? 'PASS  ' : 'FAILED', j.name, Math.round((Date.parse(j.completed_at) - Date.parse(j.started_at)) / 1000) + ' s');
       if (!mac && (!ok || j.name === 'plan' || (counts.get(j.id) ?? 2) > 1))
         for (const a of await gh(`repos/${REPO}/check-runs/${j.id}/annotations`))
-          if (/^(try|touched)/.test(a.message))
+          if (/^(try|touched|unknown|passed in)/.test(a.message))
             console.log((ok && /^try/.test(a.message) ? '         passed only at the second try. ' : '         ') + a.message.slice(0, 900));
     }
   };
@@ -173,8 +180,12 @@ async function main() {
           console.log(fs.readFileSync(path.join(to, 'log.txt'), 'utf8').slice(0, 3000), 'in', to, fs.readdirSync(to).join(' '));
         }
       keep({ run, told: true });
-      const lost = bad.length || r.conclusion !== 'success';
-      console.log(lost ? 'FAILED: ' + bad.join(', ') : 'ALL PASS');
+      const lost = bad.length || r.conclusion !== 'success',
+        some = /: changed$/.test(r.display_title ?? ''),
+        played = mac || (await all()).some((j) => !['plan', 'check'].includes(j.name) && j.conclusion === 'success');
+      /* a run in which no mission was played never reads as a pass */
+      console.log(lost ? 'FAILED: ' + bad.join(', ') : played ? 'ALL PASS' : 'NOTHING WAS PLAYED: typecheck and build passed, but no mission ran' + (some ? ', the branch touches none' : ''));
+      if (!lost && !played && !some) process.exit(1);
       process.exit(lost ? 1 : 0);
     }
     /* what failed is told while the others still play */ if (!mac && Date.now() - seen > 170000) {
