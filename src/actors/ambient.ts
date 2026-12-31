@@ -535,6 +535,7 @@ export class Ambient {
           : free ? this.day.want(shop * 1.5, urb) : 3 + 30 * Math.min(1, shop / 14) + 3 * urb) * this.density,
       );
       this.want += this.indoors.n;
+      if (this.pave) this.want += this.souls.filter((s) => s.job === 'shop').length;
       this.want = Math.min(this.busy > 1.1 ? 104 : 96, Math.round(this.want * (1 - 0.55 * this.rain)));
       this.want = g.player.vehicle && g.world.raced(P.x, P.z) ? -2 : Math.max(0, this.want - this.apart);
       const adults = this.adults;
@@ -553,7 +554,8 @@ export class Ambient {
       }
       if (this.fill > 0 || (this.carT = (this.carT + 1) % 3) === 0) for (const s of [...this.souls]) if (s.p.camD < 62 || this.fill > 0) this.fromCar(s);
       // The street is full at once: first everybody gets a place along the road, then the usual births keep it so. The camera needs a moment to arrive.
-      if (this.fill > 0 && free && shop > 7) {
+      if (this.pave && free && !this.day.late()) this.mind(P, dt);
+      if (this.fill > 0 && free && shop > 7 && this.plan?.length !== 0) {
         if (this.fill < this.full - 0.1) {
           if (!this.plan) {
             this.plan = this.line(P);
@@ -573,6 +575,24 @@ export class Ambient {
     this.indoors.update(dt);
     this.guests.update(dt);
     this.talks.update(dt);
+  }
+  private rows = 0;
+  private open = 0;
+  /** Shops that came with their tile: each open one near by gets its keeper, on top of those who walk by. */
+  private mind(P: THREE.Vector3, dt: number) {
+    const n = this.folk.fronts?.list.length ?? 0;
+    if (n !== this.rows) this.open = this.t + 1.5;
+    this.rows = n;
+    this.open -= Math.max(dt, 0.3);
+    const now = this.fill > 0 || this.open > 0;
+    for (let i = 0; n && i < (now ? 12 : 1) && this.souls.length < 96; i++) {
+      const a = R() * 6.283,
+        r = i ? R() * 48 : 0;
+      this.keeper(P.x + Math.cos(a) * r, P.z + Math.sin(a) * r, (x, z) => {
+        const d = Math.hypot(x - P.x, z - P.z);
+        return now || d > 45 || this.hidden(x, P.y, z, d);
+      });
+    }
   }
   /** The one who answers the player just now. */ get asked() {
     return this.busyTalk ? this.near : null;
@@ -611,7 +631,7 @@ export class Ambient {
         hx = 0,
         hz = 0;
       for (let s = 0; s < (go > 0 ? 88 : 50); s += 1.7) {
-        const q = w.nearestRoad(x, z, 40, 7);
+        const q = w.nearestRoad(x, z, 40, 7) ?? (this.pave && w.nearestRoad(x, z, 40));
         if (!q) break;
         const p = q.road.p,
           a = q.k + 3 < p.length ? q.k : q.k - 3,
@@ -651,8 +671,9 @@ export class Ambient {
         for (const side of [1, -1]) {
           const to = go > 0 && s > 5 && s < (this.busy > 1.1 ? 40 : 62) ? out : far,
             o = this.pave?.over(q.index, q.k, side);
-          if (!o) to.push({ q, x: X, z: Z, side });
-          else {
+          if (!o) {
+            if (!this.pave || this.pave.side(q.index, q.k, side) === side) to.push({ q, x: X, z: Z, side });
+          } else {
             const r = w.roads[o.road];
             to.push({ q: { road: r, index: o.road, k: o.k }, x: r.p[o.k], z: r.p[o.k + 2], side: o.side });
           }
@@ -684,7 +705,7 @@ export class Ambient {
       z = P.z + Math.sin(a) * r;
     const see = (x: number, z: number) => wide || this.hidden(x, w.heightAt(x, z), z, Math.hypot(x - P.x, z - P.z));
     const roll = R();
-    if (w.fieldAt(x, z) > 0.6 && w.urbanAt(x, z) < 0.3 && !this.nav.inBuilding(x, z, 1)) {
+    if (w.fieldAt(x, z) > 0.6 && w.urbanAt(x, z) < 0.3 && !(this.pave && bz > 0.2) && !this.nav.inBuilding(x, z, 1)) {
       const farms = this.souls.filter((s) => s.job === 'farm').length;
       if (farms < 2 && roll < 0.55 && this.day.fields() && see(x, z) && w.wetAt(x, z) < 0.3) {
         const s = this.add('farm', this.model(['man_a', 'man_b', 'man_c', 'elder_man']), x, z, R() * 6);
@@ -721,6 +742,8 @@ export class Ambient {
     if (this.pave) {
       const o = this.pave.off(q.index, k, side, R());
       for (const e of [o, this.pave.off(q.index, k, side, 0)]) if (!off && !this.nav.inBuilding(bx - dz * e, bz0 + dx * e, 0.3) && !this.parked(bx - dz * e, bz0 + dx * e, 0.4)) off = e;
+      const o2 = off ? w.tarAt(bx - dz * off, bz0 + dx * off, q.index) : -1;
+      if (o2 >= 0 && w.roads[o2].w >= 7) return;
     } /* on the road, outside the parked cars */ else for (const e of edge
       ? [-0.25 - R() * 0.4, 0.7]
       : kerb
@@ -743,7 +766,8 @@ export class Ambient {
     if (Math.hypot(X - P.x, Z - P.z) > FAR + 15) return;
     const along = Math.atan2(dx, dz);
     const inward = Math.atan2(dz * Math.sign(off), -dx * Math.sign(off));
-    const town = bz > 0.3;
+    const town = bz > 0.3,
+      /* who talks, sits and plays; on a pavement most walk */ [talk, sit, play] = !town ? [0.05, 0, 0] : this.pave ? [0.3, 0.33, 0.37] : [0.44, 0.48, 0.52];
     const urb = w.urbanAt(X, Z);
     const day = this.day.on ? this.day : null;
     if (day?.birth(X, Z, dx, dz, off, q.index, k, rd.w, town)) return;
@@ -761,7 +785,7 @@ export class Ambient {
         return;
       }
     }
-    /* outside the bazaar people are on their way: few stop to talk, nobody sits or plays by an empty road */ if (roll < (town ? 0.44 : 0.05)) {
+    /* outside the bazaar people are on their way: few stop to talk, nobody sits or plays by an empty road */ if (roll < talk) {
       const ms = R() < 0.72 || (this.day.on && this.day.late()) ? MEN : WOMEN,
         d = 0.62 + R() * 0.15;
       if (
@@ -804,7 +828,7 @@ export class Ambient {
       }
       return;
     }
-    if (roll < (town ? 0.48 : urb > 0.4 ? 0.07 : 0.05)) {
+    if (roll < (town ? sit : urb > 0.4 ? 0.07 : 0.05)) {
       // With the back to a wall when there is one, never on the road.
       const sd = Math.sign(off),
         at = (e: number) => [bx - dz * sd * e, bz0 + dx * sd * e] as const;
@@ -824,7 +848,7 @@ export class Ambient {
       void s.p.play(low(), { loop: true });
       return;
     }
-    if (roll < (town ? 0.52 : urb > 0.4 ? 0.13 : 0.05)) {
+    if (roll < (town ? play : urb > 0.4 ? 0.13 : 0.05)) {
       /* they play in the lanes, not by the traffic */ if ((this.pave && rd.w >= 7) || (day && !day.kids()) || this.adults || this.parked(X + dx * 1.2, Z + dz * 1.2)) return;
       const n = R() < 0.35 ? 3 : 2,
         girls = R() < 0.4;
@@ -967,6 +991,7 @@ export class Ambient {
         X = p[k] - (dz / m) * off,
         Z = p[k + 2] + (dx / m) * off;
       if (
+        !off ||
         this.nav.inBuilding(X, Z, 0.4) ||
         this.parked(X, Z) ||
         this.kept(X, Z) ||
@@ -1251,7 +1276,16 @@ export class Ambient {
           nz = dx / l,
           sd = Math.sign(s.off) || 1;
         /* the street parts into two carriageways here: over to the side with houses */ if (this.pave && this.pave.at(s.road, a, sd).mate >= 0) {
+          const o = this.pave.side(s.road, a, sd) ? null : (this.pave.over(s.road, a, sd) ?? this.pave.over(s.road, a, -sd));
           s.off *= -1;
+          if (o) {
+            s.road = o.road;
+            s.k = o.k;
+            s.off = o.side * this.lane(w.roads[o.road]);
+          } else if (!this.pave.side(s.road, a, sd)) s.k += 3 * s.dir;
+          if (s.k >= 0 && s.k < w.roads[s.road].p.length) break;
+          s.dir *= -1;
+          s.k = Math.max(0, Math.min(w.roads[s.road].p.length - 3, s.k));
           break;
         }
         const to = this.beside(s.road, a, nx, nz, s.off, rd.w, !!rd.paved && rd.w >= 7);
@@ -1270,14 +1304,14 @@ export class Ambient {
           s.k += 3 * s.dir;
           if (s.k < 0 || s.k >= r.length) {
             const node = s.dir > 0 ? rd.b : rd.a,
-              opt = (this.at.get(node) ?? []).filter(([i]) => i !== s.road);
+              opt = (this.at.get(node) ?? []).filter(([i, e]) => i !== s.road && (!this.pave || this.pave.side(i, e ? w.roads[i].p.length - 3 : 0, 1)));
             if (opt.length) {
               const [i, end] = (s.goal ?? s.dest) ? this.toward(opt, (s.goal ?? s.dest)!) : pick(opt),
                 /* he stays on his left or right */ hand = Math.sign(s.off) * (this.pave && s.dir > 0 === !!end ? -1 : 1);
               s.road = i;
               s.dir = end ? -1 : 1;
               s.k = end ? w.roads[i].p.length - 3 : 0;
-              s.off = (this.pave?.side(i, s.k, hand) ?? hand) * this.lane(w.roads[i]);
+              s.off = (this.pave?.side(i, s.k, hand) || hand) * this.lane(w.roads[i]);
             } else {
               s.dir *= -1;
               s.k = Math.max(0, Math.min(r.length - 3, s.k));

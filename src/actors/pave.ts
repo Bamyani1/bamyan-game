@@ -20,20 +20,22 @@ export class Pave {
     if (!s) this.known.set(id, (s = this.measure(road, k, side)));
     return s;
   }
-  /** The side with houses, which is the asked one unless that is the middle of the street. */
+  /** The side with houses, the asked one if both have them; 0: a carriageway between two others. */
   side(road: number, k: number, side: number) {
-    return this.at(road, k, side).mate < 0 ? side : -side;
+    return this.at(road, k, side).mate < 0 ? side : this.at(road, k, -side).mate < 0 ? -side : 0;
   }
-  /** A place on the strip as an offset with its sign; u: 0 at the tar, 1 at the houses. */
+  /** A place on the strip as an offset with its sign, 0: none; u: 0 at the tar, 1 at the houses. */
   off(road: number, k: number, side: number, u: number) {
-    const s = this.side(road, k, side),
-      q = this.at(road, k, s);
+    const s = this.side(road, k, side);
+    if (!s) return 0;
+    const q = this.at(road, k, s);
     return s * (q.lo + (q.hi - q.lo) * u);
   }
-  /** The same spot of the street on the carriageway next to it: its road and point, and the side with houses. */
-  over(road: number, k: number, side: number): { road: number; k: number; side: number } | null {
+  /** The same spot of the street on the outer carriageway that way: its road and point, and the side with houses. */
+  over(road: number, k: number, side: number, n = 0): { road: number; k: number; side: number } | null {
     const m = this.at(road, k, side).mate;
-    if (m < 0) return null;
+    if (m < 0) return n ? { road, k, side } : null;
+    if (n > 3) return null;
     const R = this.g.world.roads,
       a = R[road].p,
       b = R[m].p;
@@ -48,7 +50,7 @@ export class Pave {
     }
     const [dx, dz] = this.way(m, j),
       s = (b[j] - a[k]) * -dz + (b[j + 2] - a[k + 2]) * dx > 0 ? 1 : -1;
-    return { road: m, k: j, side: this.side(m, j, s) };
+    return this.over(m, j, s, n + 1);
   }
   /** The road's direction at a point. */
   way(road: number, k: number): [number, number] {
@@ -81,7 +83,7 @@ export class Pave {
       const [ox, oz] = this.way(o, this.near(o, x, z)),
         c = ox * dx + oz * dz;
       /* across a side street he goes straight on */ if (Math.abs(c) < 0.8) continue;
-      if (r.oneway && w.roads[o].oneway && c < 0) return { lo, hi: lo, mate: o };
+      if (r.w >= 7 && w.roads[o].w >= 7) return { lo, hi: lo, mate: o };
       break;
     }
     const free = e - STEP - (wall && e - r.w / 2 > 3.2 ? GOODS : 0),
