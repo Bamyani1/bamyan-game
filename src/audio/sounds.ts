@@ -1,7 +1,7 @@
 /** Sounds that a scene fetches with `prepare`. */
 export type SoundSet = 'her' | 'guns' | 'wolf' | 'town' | 'post';
-/** Mix table: how each file in public/assets/audio is played. */
-export type Bus = 'sfx' | 'amb' | 'ui';
+/** Mix table: how each file in public/assets/audio is played. `open`: shouts under the open sky, almost without an echo. */
+export type Bus = 'sfx' | 'amb' | 'ui' | 'open';
 export interface Sound {
   file: string;
   bus: Bus;
@@ -133,7 +133,6 @@ export const SOUNDS: Record<string, Sound> = {
   van_open: s('van_open', 0.8, 5, 5, 0.03),
   van_close: s('van_close', 0.85, 6, 6, 0.03),
   clap: s('clap', 0.6, 4, 4, 0.05),
-  /** a man hums, content, at a stroke right in the middle, see life/act.ts */ well_done: s('well_done', 0.75, 5, 6, 0.03),
   snips: s('snips', 0.6, 4, 3, 0.05),
   /** sheet metal */ sheet: s('sheet', 0.65, 6, 3, 0.05),
   paper: s('paper', 0.65, 3, 5, 0.05),
@@ -332,7 +331,9 @@ export const SOUNDS: Record<string, Sound> = {
     foe_ak: s('foe_ak', 1.6, 9, 9, 0.02),
     // what the enemy calls before he does it, one sound for each: tools/audio/warn.py
     ...Object.fromEntries(
-      ['seen', 'flank', 'near', 'covers', 'close', 'grenade', 'run', 'hold', 'back', 'load', 'mag', 'help', 'search', 'quit'].map((n) => ['warn_' + n, s('warn_' + n, 0.9, 9, 7, 0.02)]),
+      'seen seen_b seen_c flank flank_b near near_b covers covers_b covers_c close close_b grenade run run_b hold back load mag help search search_b quit'
+        .split(' ')
+        .map((n) => ['warn_' + n, s('warn_' + n, 0.9, 9, 7, 0.02, 'open')]),
     ),
     radio_on: s('radio_on', 0.8, 0, 11, 0.02),
     radio_off: s('radio_off', 0.8, 0, 11, 0.02),
