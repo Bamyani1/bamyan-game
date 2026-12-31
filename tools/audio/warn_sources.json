@@ -6,117 +6,12 @@
   "licence": "CC BY 4.0",
   "url": "https://cdn.freesound.org/previews/179/179328_2888453-hq.mp3"
  },
- "warn_ha": {
-  "title": "\"HA!\" - NO reverb.wav",
-  "author": "WelvynZPorterSamples",
-  "link": "https://freesound.org/s/623441/",
-  "licence": "CC0 1.0",
-  "url": "https://cdn.freesound.org/previews/623/623441_13749321-hq.mp3"
- },
- "warn_whistle_long": {
-  "title": "Whistle, Finger, Long, A.wav",
-  "author": "InspectorJ",
-  "link": "https://freesound.org/s/423287/",
-  "licence": "CC BY 4.0",
-  "url": "https://cdn.freesound.org/previews/423/423287_5121236-hq.mp3"
- },
- "warn_whistle_mid": {
-  "title": "Whistle, Finger, Medium, A.wav",
-  "author": "InspectorJ",
-  "link": "https://freesound.org/s/423286/",
-  "licence": "CC BY 4.0",
-  "url": "https://cdn.freesound.org/previews/423/423286_5121236-hq.mp3"
- },
- "warn_whistle_short": {
-  "title": "Short Loud Whistle.wav",
-  "author": "kirmm",
-  "link": "https://freesound.org/s/617012/",
-  "licence": "CC0 1.0",
-  "url": "https://cdn.freesound.org/previews/617/617012_4478330-hq.mp3"
- },
  "warn_hup": {
   "title": "Male yells \"Hüh, Ha!\"",
   "author": "jorickhoofd",
   "link": "https://freesound.org/s/179329/",
   "licence": "CC BY 4.0",
   "url": "https://cdn.freesound.org/previews/179/179329_2888453-hq.mp3"
- },
- "warn_bark": {
-  "title": "Male Yell Ha",
-  "author": "jorickhoofd",
-  "link": "https://freesound.org/s/179327/",
-  "licence": "CC BY 4.0",
-  "url": "https://cdn.freesound.org/previews/179/179327_2888453-hq.mp3"
- },
- "warn_war_a": {
-  "title": "Warcry Yarghh! - British Male",
-  "author": "theuncertainman",
-  "link": "https://freesound.org/s/402645/",
-  "licence": "CC BY 4.0",
-  "url": "https://cdn.freesound.org/previews/402/402645_6492957-hq.mp3"
- },
- "warn_war_b": {
-  "title": "Battle cry scream 04 - male screaming - before the battle, warcry",
-  "author": "Simonus18",
-  "link": "https://freesound.org/s/866009/",
-  "licence": "CC0 1.0",
-  "url": "https://cdn.freesound.org/previews/866/866009_8378872-hq.mp3"
- },
- "warn_pin": {
-  "title": "Grenade pin pull.flac",
-  "author": "CGEffex",
-  "link": "https://freesound.org/s/93837/",
-  "licence": "CC BY 4.0",
-  "url": "https://cdn.freesound.org/previews/93/93837_1386366-hq.mp3"
- },
- "warn_throw_cry": {
-  "title": "Male Attack Cry 1.wav",
-  "author": "F.M.Audio",
-  "link": "https://freesound.org/s/695376/",
-  "licence": "CC BY 4.0",
-  "url": "https://cdn.freesound.org/previews/695/695376_7805242-hq.mp3"
- },
- "warn_strain_a": {
-  "title": "Male Attack Grunt 7.wav",
-  "author": "F.M.Audio",
-  "link": "https://freesound.org/s/695382/",
-  "licence": "CC BY 4.0",
-  "url": "https://cdn.freesound.org/previews/695/695382_7805242-hq.mp3"
- },
- "warn_strain_b": {
-  "title": "Male Attack Grunt 4.wav",
-  "author": "F.M.Audio",
-  "link": "https://freesound.org/s/695381/",
-  "licence": "CC BY 4.0",
-  "url": "https://cdn.freesound.org/previews/695/695381_7805242-hq.mp3"
- },
- "warn_throw_yell": {
-  "title": "Male Attack Grunt 8.wav",
-  "author": "F.M.Audio",
-  "link": "https://freesound.org/s/695383/",
-  "licence": "CC BY 4.0",
-  "url": "https://cdn.freesound.org/previews/695/695383_7805242-hq.mp3"
- },
- "warn_panic_a": {
-  "title": "Scream_Male_04.wav",
-  "author": "LittleRobotSoundFactory",
-  "link": "https://freesound.org/s/270473/",
-  "licence": "CC BY 4.0",
-  "url": "https://cdn.freesound.org/previews/270/270473_5123851-hq.mp3"
- },
- "warn_panic_b": {
-  "title": "Scream_Male_03.wav",
-  "author": "LittleRobotSoundFactory",
-  "link": "https://freesound.org/s/270474/",
-  "licence": "CC BY 4.0",
-  "url": "https://cdn.freesound.org/previews/270/270474_5123851-hq.mp3"
- },
- "warn_oh": {
-  "title": "Male yells \"Ooooh!\"",
-  "author": "jorickhoofd",
-  "link": "https://freesound.org/s/179334/",
-  "licence": "CC BY 4.0",
-  "url": "https://cdn.freesound.org/previews/179/179334_2888453-hq.mp3"
  },
  "warn_push": {
   "title": "Grunting effort pushing something.wav",
@@ -131,27 +26,6 @@
   "link": "https://freesound.org/s/714591/",
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/714/714591_14973167-hq.mp3"
- },
- "warn_fear": {
-  "title": "Cry of fear - Man.wav",
-  "author": "guamorims",
-  "link": "https://freesound.org/s/391362/",
-  "licence": "CC0 1.0",
-  "url": "https://cdn.freesound.org/previews/391/391362_7364394-hq.mp3"
- },
- "warn_hm_a": {
-  "title": "\"Hm?\" / \"Huh?\" type sound - Bewildered Male",
-  "author": "Iceofdoom",
-  "link": "https://freesound.org/s/411086/",
-  "licence": "CC BY 4.0",
-  "url": "https://cdn.freesound.org/previews/411/411086_1265752-hq.mp3"
- },
- "warn_hm_b": {
-  "title": "OneHmm-question.wav",
-  "author": "esperar",
-  "link": "https://freesound.org/s/170779/",
-  "licence": "CC0 1.0",
-  "url": "https://cdn.freesound.org/previews/170/170779_377731-hq.mp3"
  },
  "warn_huh": {
   "title": "Huh Eh Man",
@@ -187,5 +61,54 @@
   "link": "https://freesound.org/s/755987/",
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/755/755987_7157894-hq.mp3"
+ },
+ "warn_war": {
+  "title": "Warcry Yarghh! - British Male",
+  "author": "theuncertainman",
+  "link": "https://freesound.org/s/402645/",
+  "licence": "CC BY 4.0",
+  "url": "https://cdn.freesound.org/previews/402/402645_6492957-hq.mp3"
+ },
+ "warn_hm": {
+  "title": "OneHmm-question.wav",
+  "author": "esperar",
+  "link": "https://freesound.org/s/170779/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/170/170779_377731-hq.mp3"
+ },
+ "warn_ping": {
+  "title": "SFX_MetalPing-01",
+  "author": "Wavewire",
+  "link": "https://freesound.org/s/837452/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/837/837452_17559721-hq.mp3"
+ },
+ "warn_click": {
+  "title": "zippoopen.wav",
+  "author": "DeezSoundzTho",
+  "link": "https://freesound.org/s/407428/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/407/407428_7151065-hq.mp3"
+ },
+ "warn_start_a": {
+  "title": "Screaming, startled, falling 1",
+  "author": "AtoMediaDesign",
+  "link": "https://freesound.org/s/648981/",
+  "licence": "CC BY 4.0",
+  "url": "https://cdn.freesound.org/previews/648/648981_3571340-hq.mp3"
+ },
+ "warn_start_b": {
+  "title": "Screaming, startled, falling 2",
+  "author": "AtoMediaDesign",
+  "link": "https://freesound.org/s/648980/",
+  "licence": "CC BY 4.0",
+  "url": "https://cdn.freesound.org/previews/648/648980_3571340-hq.mp3"
+ },
+ "warn_whistle": {
+  "title": "Whistle, Finger, Short, A.wav",
+  "author": "InspectorJ",
+  "link": "https://freesound.org/s/423285/",
+  "licence": "CC BY 4.0",
+  "url": "https://cdn.freesound.org/previews/423/423285_5121236-hq.mp3"
  }
 }

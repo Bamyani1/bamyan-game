@@ -333,7 +333,7 @@ export const SOUNDS: Record<string, Sound> = {
     foe_ak: s('foe_ak', 1.6, 9, 9, 0.02),
     // what the enemy calls before he does it, one sound for each: tools/audio/warn.py
     ...Object.fromEntries(
-      'seen seen_b flank near covers close close_b grenade run hold back load mag help down quit who search clear'
+      'grenade seen flank close load mag run help down quit who search clear'
         .split(' ')
         .map((n) => ['warn_' + n, s('warn_' + n, 0.9, 9, 7, 0.02, 'open')]),
     ),
