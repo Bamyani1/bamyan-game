@@ -135,6 +135,9 @@ export const GHAZI: ByHand[] = [
     return { id: `ghazi court ${i}`, p: hull([q(-l, -w), q(l, -w), q(l, w), q(-l, w)]), walk: true, level: AT.y + y - 0.12, soft: 5, grow: 0 };
   }),
   ...BOWL.map(({ A, B, a, b }, i) => ({ id: `ghazi stand ${i}`, p: hull([A, B, b, a]) })),
+  /* the fence on the road, so that passers-by walk before it and not through it */
+  { id: 'ghazi fence w', p: box(FENCE.u0, FENCE.v - 0.6, FENCE.gate[0] + 0.5, FENCE.v + 0.5) },
+  { id: 'ghazi fence e', p: box(FENCE.gate[1] - 0.5, FENCE.v - 0.6, FENCE.u1, FENCE.v + 0.5) },
   { id: 'ghazi main', p: box(MAIN.u0, MAIN.front, MAIN.u1, MAIN.end) },
   { id: 'ghazi gym', p: box(GYM.u0, GYM.v0 - 5, GYM.u1, GYM.v1) },
   { id: 'ghazi hall', p: box(HALL.u0, HALL.v0, HALL.u1, HALL.v1) },
