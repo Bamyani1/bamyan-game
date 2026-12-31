@@ -50,7 +50,7 @@ export function packRows(b, more = []) {
     const p = b.subarray(at, at + BLOCK);
     let best = { n: size(p), b: p, s: 1, how: 0 };
     for (const s of [...STEPS, ...more])
-      for (const h of [0, 1, 2]) {
+      /* pairs of bytes need an even row */ for (const h of s % 2 ? [0, 1] : [0, 1, 2]) {
         const q = sort(p, s, h),
           n = size(q);
         if (n < best.n) best = { n, b: q, s, how: h };
