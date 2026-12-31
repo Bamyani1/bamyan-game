@@ -38,11 +38,17 @@ export const rails = (i: number, e: 1 | -1): [V, V][] => {
 };
 export const STEPS: ByHand[] = [
   ...SPOTS.map((s, i): ByHand => ({ id: `asmai green ${i}`, p: s.p.flatMap(([x, z]) => [x, z]), walk: true, trees: 1 })),
-  ...ROUTE.slice(1).map((_, i): ByHand => {
-    const { x, z, y, u, len } = flight(i),
+  ...ROUTE.slice(1).flatMap((_, i): ByHand[] => {
+    const { x, z, y, n, u, len } = flight(i),
       at = (s: number, d: number) => [x + u[0] * s - u[1] * d, z + u[1] * s + u[0] * d],
       up = RISE / TREAD;
-    return { id: `asmai steps ${i}`, p: [at(0, -1.5), at(len, -1.5), at(len, 1.5), at(0, 1.5)].flat(), walk: true, trees: 1.5, level: y - (i === LAST ? 0.7 : 0.35), tilt: [u[0] * up, u[1] * up], soft: 1.5 };
+    const way = { walk: true, touch: true, trees: 1.5, soft: 1.5 },
+      box = (a: number, b: number) => [at(a, -1.5), at(b, -1.5), at(b, 1.5), at(a, 1.5)].flat();
+    /* the even landing first, or its edge would lift the ground through the flight */
+    return [
+      { id: `asmai landing ${i}`, p: box(len, len + 1.5), ...way, level: y + n * RISE - 0.35 },
+      { id: `asmai steps ${i}`, p: box(0, len), ...way, level: y - (i === LAST ? 0.7 : 0.35), tilt: [u[0] * up, u[1] * up] },
+    ];
   }),
 ];
 /** Saplings and shrubs at x, y, z, height. */
