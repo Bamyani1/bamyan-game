@@ -63,7 +63,7 @@ export class Me implements Fighter {
     if (!this.alive || this.g.time < this.safe) return null;
     const them = b.by?.side === 'them',
       most = b.zone === 'head' && them ? (h.maxHealth / 2) * level(this.g).harm : 1e9,
-      n = Math.min(most, b.damage * (them ? minds(this.g).rules.harm : 1));
+      n = Math.min(most, them ? minds(this.g).fair.takes(b) : b.damage);
     /* no single shot in the head ends it for him: he has time to get behind something */ this.blows.push({
       from: new THREE.Vector3().copy(h.position).addScaledVector(b.dir, -8),
       t: 0,

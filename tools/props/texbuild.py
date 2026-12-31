@@ -1,12 +1,15 @@
-"""texbuild.py WORK OUTDIR : builds the tileable texture sets (col, nor GL, arm) as webp"""
+"""texbuild.py WORK OUTDIR : builds the tileable texture sets (col, nor GL, arm) without loss, from the lossless scans (ph.py get textures 2k.png Diffuse,nor_gl,arm,Displacement ...; ambientCG 2K-PNG). Then tools/pack/pictures.py sets OUTDIR packs them for the game."""
 import sys,os,json,glob,numpy as np
 from PIL import Image,ImageDraw
 from scipy.ndimage import gaussian_filter as gf,map_coordinates
 W,O=sys.argv[1:3];N=2048;rng=np.random.default_rng(7);ONLY=sys.argv[3:]
-def im(p,n=N,g=False): return np.asarray(Image.open(p).convert("L" if g else "RGB").resize((n,n),3)).astype("f4")/255
-def ph(n): d=f"{W}/dl/{n}/";return dict(col=im(d+"Diffuse.jpg"),nor=im(d+"nor_gl.jpg")*2-1,arm=im(d+"arm.jpg"),h=im(d+"Displacement.jpg",g=True))
+def im(p,n=N,g=False):
+    i=Image.open(p)
+    if i.mode.startswith("I"): return np.asarray(Image.fromarray(np.asarray(i).astype("f4")/65535).resize((n,n),3)).astype("f4") # heights of 16 bits
+    return np.asarray(Image.open(p).convert("L" if g else "RGB").resize((n,n),3)).astype("f4")/255
+def ph(n): d=f"{W}/dl/{n}/";return dict(col=im(d+"Diffuse.png"),nor=im(d+"nor_gl.png")*2-1,arm=im(d+"arm.png"),h=im(d+"Displacement.png",g=True))
 def acg(n):
-    g=lambda k:glob.glob(f"{W}/dl/{n}/*_{k}.jpg");c=dict(col=im(g("Color")[0]),nor=im(g("NormalGL")[0])*2-1,h=im(g("Displacement")[0],g=True));r=im(g("Roughness")[0],g=True);a=im(g("AmbientOcclusion")[0],g=True) if g("AmbientOcclusion") else np.ones((N,N),"f4")
+    g=lambda k:glob.glob(f"{W}/dl/{n}/*_{k}.png");c=dict(col=im(g("Color")[0]),nor=im(g("NormalGL")[0])*2-1,h=im(g("Displacement")[0],g=True));r=im(g("Roughness")[0],g=True);a=im(g("AmbientOcclusion")[0],g=True) if g("AmbientOcclusion") else np.ones((N,N),"f4")
     c["arm"]=np.dstack([a,r,0*r]);return c
 lum=lambda c:c@np.array([.3,.59,.11],"f4")
 def grade(c,t,sat=1,con=1,mix=1):
@@ -38,9 +41,9 @@ def straw(n,lmin,lmax,seed,w=(2,4)):
 META={}
 def save(name,col,nor,arm,tile,src,n=N,note=""):
     if ONLY and name not in ONLY: return
-    f=lambda a,m,q,s: Image.fromarray((np.clip(a,0,1)*255+.5).astype("u1")).resize((s,s),1).save(f"{O}/{name}_{m}.webp",quality=q,method=5)
-    f(col,"col",80,n);f(nor*.5+.5,"nor",84,n);f(arm,"arm",78,n//2)
-    META[name]=dict(tile_m=tile,sources=src,note=note);print(name,[os.path.getsize(f"{O}/{name}_{m}.webp")//1024 for m in("col","nor","arm")],flush=True)
+    f=lambda a,m,s: Image.fromarray((np.clip(a,0,1)*255+.5).astype("u1")).resize((s,s),1).save(f"{O}/{name}_{m}.png")
+    f(col,"col",n);f(nor*.5+.5,"nor",n);f(arm,"arm",n//2)
+    META[name]=dict(tile_m=tile,sources=src,note=note);print(name,[os.path.getsize(f"{O}/{name}_{m}.png")//1024 for m in("col","nor","arm")],flush=True)
 want=lambda *n:not ONLY or any(x in ONLY for x in n)
 if want("cliff_rock"):
     a=ph("cliff_side");save("cliff_rock",grade(flatten(a["col"]),(186,152,112),.45,.75),a["nor"],a["arm"],1.8,["cliff_side"],note="scan is 1.8 m; on big cliffs use 6-10 m plus a second scale")
