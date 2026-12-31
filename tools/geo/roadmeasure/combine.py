@@ -9,7 +9,13 @@ LIMIT = dict(residential=(2.5, 9.0), unclassified=(3.0, 10.0), living_street=(2.
 TRUST = dict(high=1.0, medium=0.8, low=0.35); MASK = 0.8      # cut at houses and the other carriageway the mask is as good as Neon (30 stretches read blind)
 load = lambda f: json.load(open(W / f)) if (W / f).exists() else {}
 A, K, MAINS, SIDES = answers(), load("mask_widths.json"), load("stretches.json"), load("stretches_side.json")
-P = {i: p for i, t, p in ways()}; R = {r["id"]: r for r in MAINS + SIDES}
+P = {i: p for i, t, p in ways()}
+def once(rows, size):
+    """each metre of a way once: the pieces that cut() gives, no older ones"""
+    want = {w: {(round(float(a), 1), round(float(b), 1)) for a, b in cut(P[w], size)} for w in {r["way"] for r in rows}}
+    return list({(r["way"], r["frm"], r["to"]): r for r in rows if (r["frm"], r["to"]) in want[r["way"]]}.values())
+n = len(MAINS), len(SIDES); MAINS, SIDES = once(MAINS, 50), once(SIDES, 100); print("cut twice, left out:", n[0] - len(MAINS), "main,", n[1] - len(SIDES), "side")
+R = {r["id"]: r for r in MAINS + SIDES}
 base = lambda r: r["cls"].split("_")[0]
 oneway = lambda r: r["tags"].get("oneway") == "yes" or r["tags"].get("junction") in ("roundabout", "circular")
 
@@ -135,7 +141,7 @@ for v in VIDEO:
     print(v["road"], "|", v.get("picture_2022"))
 about = {"about": "Kabul's roads as measured on 2026-12-31. No game numbers, so it survives every rebuild. a to b are metres along the OSM way as mapped.",
   "credit": "Contains Satellogic EarthView imagery (2022), CC BY 4.0. (c) OpenStreetMap contributors, ODbL. Overture Maps Foundation (house outlines), ODbL.",
-  "fields": {"w": "tar edge to edge in metres, parked rows in it", "off": "middle of the tar from the map line, plus is right of the way's direction", "lanes": "the map's tag where it fits the tar (lby = tag), else (w less 2.4 m a parked row, less 1.5 m) / 3.6 m, which fits the tagged roads best", "one": "one-way", "carr": "driving strips of the street side by side", "med": "strip between this and the next carriageway in metres; 0 with medk thin = the street has two mapped carriageways but the strip is too narrow to show at 1 m", "medk": "none, thin, trees, earth, water", "meds": "side of that strip, l or r, when the other carriageway is a way of its own", "serv": "side lane for local traffic", "park": "parked rows", "trees": "none, one or both sides", "hl hr": "from the tar's edge to the first house on the left and right, null = none within 40 m of the map line", "gap": "house to house, side streets", "surf": "surface; sby tag = map tag, seen = judged on the picture", "conf": "how sure the reading was: h, m, l", "src": "m measured, c class default", "by": "n Neon, k road mask, g house gap, s neighbours of the street only", "accuracy": "main roads against 21 kept-out stretches read blind by eye: typically 1 m off in width, 17 within 3 m, worst 4.4; smooth along a street before building, neighbours can jump by a few metres. Side streets were not checked that way", "tag": "lanes tag of the map, for checking"},
+  "fields": {"w": "tar edge to edge in metres, parked rows in it", "off": "middle of the tar from the map line, plus is right of the way's direction", "lanes": "the map's tag where it fits the tar (lby = tag), else (w less 2.4 m a parked row, less 1.5 m) / 3.6 m, which fits the tagged roads best", "one": "one-way", "carr": "driving strips of the street side by side", "med": "strip between this and the next carriageway in metres; 0 with medk thin = the street has two mapped carriageways but the strip is too narrow to show at 1 m", "medk": "none, thin, trees, earth, water", "meds": "side of that strip, l or r, when the other carriageway is a way of its own", "serv": "side lane for local traffic", "park": "parked rows", "trees": "none, one or both sides", "hl hr": "from the tar's edge to the first house on the left and right, null = none within 40 m of the map line", "gap": "house to house, side streets", "surf": "surface; sby tag = map tag, seen = judged on the picture", "conf": "how sure the reading was: h, m, l", "src": "m measured, c class default", "by": "n Neon, k road mask, g house gap, s neighbours of the street only", "accuracy": "main roads against 36 stretches read blind by eye, which the mask had not learned from: typically 1 m off in width, 27 within 3 m, worst 4.4; smooth along a street before building, neighbours can jump by a few metres. Side streets were not checked that way", "tag": "lanes tag of the map, for checking"},
   "video": VIDEO,
   "not_seen": "Drains, kerbs and pavement edges don't show at 1 m: use hl and hr. The unbuilt north flyover is left out."}
 out = ROOT / "tools/geo/cities/kabul_roads.json"
