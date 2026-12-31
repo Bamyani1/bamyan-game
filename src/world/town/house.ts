@@ -149,7 +149,7 @@ export function plan(H: House, T: Town): Plan {
         cement = CEMENT[Math.floor(((H.s * 87.3) % 1) * CEMENT.length)];
       const brick = (H.s * 29.7) % 1 < 0.5 ? L.BUFF : L.BRICK;
       wall = u < 0.62 ? brick : L.PLASTER;
-      tint = wall === L.BRICK ? [178, 206, 208] : wall === L.BUFF ? [236, 206, 178] : cement;
+      tint = wall === L.BRICK ? [178, 206, 208] : wall === L.BUFF ? [212, 208, 206] : cement;
       front = u < 0.32 ? brick : L.PLASTER;
       ftint = front === brick ? tint : u < 0.84 ? cement : tone(H);
       win = u % 0.1 < 0.07 ? L.WINWOOD : L.WINALU;
