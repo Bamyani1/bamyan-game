@@ -662,6 +662,7 @@ export function create(g: Game): System {
       const park = (async () => {
         for (const [i, f] of ['vehicles/zarang.glb', 'vehicles/motorbike.glb'].entries()) {
           const s = await g.assets.model(f);
+          await breath();
           if (s?.scene) parkedKinds[i] = new Parked(s.scene, root, i ? 0.045 : 0.085, (m) => g.engine.adoptMaterial(m));
         }
         parkedDirty = true;
