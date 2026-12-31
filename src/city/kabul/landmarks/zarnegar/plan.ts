@@ -9,7 +9,7 @@
  * the fence and its gates.
  * Axes of the mausoleum: x along the front (east of north), z out of it towards the pond (south of east), y over the ground round it.
  */
-import { off, type ByHand } from '../../../../world/valley/byhand';
+import { edge, inside, off, type ByHand } from '../../../../world/valley/byhand';
 import type { Yard } from '../../../../world/valley/yard';
 import GROUND from './ground.json';
 import GROWN from './trees.json';
@@ -156,7 +156,53 @@ export const BENCHES: [number, number, number][] = [
   ...[0.4, 1.3, 3.9, 4.8, 5.6].map((a): [number, number, number] => [POND.x + Math.sin(a) * (POND.way + 0.7), POND.z + Math.cos(a) * (POND.way + 0.7), a + Math.PI]),
 ];
 export const LAMPS = beside(27, 3, 0.55, 1);
+/** Small worn paving round the mausoleum, drawn in park.ts: metres inside its edge, below zero outside. */
+export const court = (x: number, z: number) => Math.max(...COURT.map((q) => (inside(q, x, z) ? 1 : -1) * edge(q, x, z)));
+const COURT = [block(APRON.x, APRON.z), TERRACE.flat()],
+  hash = (a: number, b: number) => Math.abs(Math.sin(a * 12.9898 + b * 78.233) * 43758.5453) % 1,
+  /** the ways end at that paving */ LAID = [
+    ...WAYS.flatMap(({ w, p }) =>
+      p.slice(1).flatMap((q, i) => {
+        const [a, b] = [p[i], q].map((c): P2 => [...c]),
+          [s, e] = [court(...a) > 0, court(...b) > 0];
+        if (s && e) return [];
+        if (s !== e) {
+          let [t0, t1] = [0, 1];
+          const at = (t: number): P2 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+          for (let n = 0; n < 12; n++) {
+            const t = (t0 + t1) / 2;
+            if (court(...at(t)) > 0 === s) t0 = t;
+            else t1 = t;
+          }
+          return [strip(s ? at(t1) : a, s ? b : at(t0), w, 0.15)];
+        }
+        return [strip(a, b, w)];
+      }),
+    ),
+    ...PAVED.slice(WAYS.reduce((n, { p }) => n + p.length - 1, 0)).filter((_, i) => i !== 1 && i !== 2),
+  ],
+  /** trodden earth under every fourth larger tree */ TRODDEN = rows(TREES, 5)
+    .filter(([x, , z, , s], i) => i % 4 === 0 && s > 0.9 && PAVED.every((q) => off(q, x, z) > 2))
+    .map(([x, , z], i) => Array.from({ length: 9 }, (_, k) => [x + Math.sin((k / 9) * 6.283) * (2.3 + hash(i, 1) * 1.6), z + Math.cos((k / 9) * 6.283) * (2.3 + hash(i, 2) * 1.6)]).flat());
+/** Loose bushes on the lawn, some in groups, and a row along the fence: x, y, z, height. How many and where is a guess after the photo of 2013. */
+export const SHRUBS = (() => {
+  const o: [number, number, number, number][] = [],
+    put = (x: number, z: number, h: number) => {
+      if (inside(PARK, x, z) && edge(PARK, x, z) > 1.6 && PAVED.every((q) => off(q, x, z) > 1.1) && Math.hypot(x - POND.x, z - POND.z) > POND.way + 3.6 && GATES.every((k) => Math.hypot(k[0] - x, k[1] - z) > 5) && [...BENCHES, ...LAMPS].every((k) => Math.hypot(k[0] - x, k[1] - z) > 1.8)) o.push([x, ground(x, z) - 0.03, z, h]);
+    };
+  for (let i = 0; i < 95; i++) {
+    const [x, z] = [3960 + hash(i, 3) * 200, 185 + hash(i, 5) * 235],
+      n = 1 + Math.floor(hash(i, 7) * 4);
+    for (let k = 0; k < n; k++) put(x + (hash(i, k + 11) - 0.5) * 3.4, z + (hash(k, i + 13) - 0.5) * 3.4, 0.7 + hash(i, k + 17) * 0.9);
+  }
+  FENCE.p.slice(1).forEach(([x1, z1], i) => {
+    const [x0, z0] = FENCE.p[i],
+      l = Math.hypot(x1 - x0, z1 - z0);
+    for (let s = 1; s < l; s += 2.1) if (hash(Math.floor(s / 13), i) > 0.55) put(x0 + ((x1 - x0) * s) / l - ((z1 - z0) / l) * 2.1, z0 + ((z1 - z0) * s) / l + ((x1 - x0) / l) * 2.1, 0.8 + hash(s, i) * 0.6);
+  });
+  return o;
+})();
 /** For yards.ts. */
-export const GROUNDS: Yard[] = [{ p: PARK, lawn: true, lay: PAVED.map((p) => ({ s: 'slab', p })), trees: TREES }, /* no tree of the map on the pavement and in the street outside the fence */ { p: [...along(0.3), ...along(null, 1.4).reverse()].flat(), trees: [] }];
+export const GROUNDS: Yard[] = [{ p: PARK, lawn: 'worn', lay: [...TRODDEN.map((p) => ({ s: 'bare' as const, p })), ...[block(APRON.x + 1, APRON.z + 1), TERRACE.flat()].map((p) => ({ s: 'bare' as const, p })), ...LAID.map((p) => ({ s: 'slab' as const, p }))], trees: TREES }, /* no tree of the map on the pavement and in the street outside the fence */ { p: [...along(0.3), ...along(null, 1.4).reverse()].flat(), trees: [] }];
 /** For byhand.ts. */
 export const HANDS: ByHand[] = [...EVEN.map((e, i): ByHand => ({ id: `zarnegar even ${i}`, ...e, walk: true })), { id: 'zarnegar', holy: 0.3, p: WALLS }];
