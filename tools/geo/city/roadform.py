@@ -204,14 +204,24 @@ class City:
 
     def bridges(self) -> None:
         """as wide as their road now, in its middle"""
-        L = [LineString(p) for p in self.P]; tree = STRtree(L)
+        L = [LineString(p) for p in self.P]; tree = STRtree(L); cut = 0.
         for b in self.B:
             q = Point(b["x"], b["z"]); near = [j for j in tree.query(q.buffer(9)) if abs(self.R[j]["w"] + (1.4 if self.R[j]["w"] >= 3 else .8) - b["w"]) < 9]; best, d = None, 8
             for j in near:
                 s = L[j].project(q); u, v = L[j].interpolate(max(0, s - 3)), L[j].interpolate(min(L[j].length, s + 3)); a = math.atan2(v.x - u.x, v.y - u.y); e = L[j].distance(q) + 6 * abs(math.sin(a - b["yaw"])) + (0 if (self.R[j]["w"] < 3) == (b["w"] < 3) else 6)
                 if e < d: best, d = int(j), e
             if best is None: print("bridge without a road", b); continue
-            r = self.R[best]; x = L[best].interpolate(L[best].project(q)); b["x"], b["z"], b["w"] = round(x.x, 1), round(x.y, 1), round(r["w"] + (1.4 if r["w"] >= 3 else .8), 1); b["road"] = best
+            r = self.R[best]; x = L[best].interpolate(L[best].project(q)); b["x"], b["z"], b["w"] = round(x.x, 1), round(x.y, 1), round(r["w"] + (1.4 if r["w"] >= 3 else .8), 1); b["road"] = best; cut += self.trim(b)
+        print("bridge decks made shorter by", round(cut), "m")
+
+    def trim(self, b: dict) -> float:
+        """the map's bridges go on over level ground: the deck ends 3 m behind the bank, or it shuts the lanes that pass there"""
+        h = b["len"] / 2; s, c = math.sin(b["yaw"]), math.cos(b["yaw"]); v = np.linspace(-h, h, max(8, round(b["len"]) + 1)); u = np.linspace(-b["w"] / 2, b["w"] / 2, 7); U, V = np.meshgrid(u, v)
+        low = (self.T.y(np.c_[(b["x"] + c * U + s * V).ravel(), (b["z"] - s * U + c * V).ravel()]).reshape(U.shape) < b["y"] - .8).any(1)
+        if not low.any(): return 0
+        p, q = v[low][[0, -1]] + (-3, 3); p, q = max(-h, p), min(h, q); gone = b["len"] - (q - p)
+        if gone < 3: return 0
+        m = (p + q) / 2; b["x"], b["z"], b["len"] = round(b["x"] + s * m, 1), round(b["z"] + c * m, 1), round(q - p, 1); b.pop("cut", None); return gone
 
     def rails(self) -> None:
         """other streets run through the railings of a bridge, or beside it over the same deck: those stretches stay open"""
