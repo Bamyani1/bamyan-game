@@ -1,7 +1,7 @@
 # Gives the main streets of a finished city their measured shape: python -I tools/geo/city/roadform.py kabul public/data [--look <folder>]   (numpy, scipy, shapely)
 # In: valley.json and the tiles, cities/<name>_roads.json (measured), <name>_ways.json.gz (roadmeasure/ways.py), <name>_roads_hand.json. Out: valley.json (w, lanes, park, wa, src, points) and walk_<tile>.bin: kerbs, pavements,
 # middle strips, islands and the tar between the arms of junctions, cut into the squares of a 4 m grid. The roads as they were lie in <name>_graph.json.gz, so it can run again, after new measurements or new houses.
-import argparse, gzip, json, math, struct, sys, zlib
+import argparse, gzip, json, math, struct, subprocess, sys, zlib
 from collections import Counter, defaultdict
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent)); sys.path.insert(1, str(Path(__file__).resolve().parents[1]))
@@ -25,13 +25,15 @@ def run(p: np.ndarray) -> np.ndarray: return np.r_[0, np.cumsum(np.hypot(*np.dif
 
 class Tiles:
     """heights and house outlines of the finished tiles"""
-    def __init__(self, D: Path) -> None:
+    def __init__(self, D: Path, name: str) -> None:
         self.h, self.houses = {}, []
         for f in sorted(D.glob("*_*.bin")):
             if not f.stem.replace("_", "").isdigit(): continue
             b = zlib.decompress(f.read_bytes()); n = struct.unpack("<I", b[4:8])[0]; j = json.loads(b[8:8 + n]); q = np.frombuffer(b, np.uint8, 2 * N * N, 8 + n).astype(np.int64); v = (q[:N * N] + (q[N * N:] << 8)).reshape(N, N)
             self.h[j["i"], j["k"]] = j["base"] + (np.cumsum(np.cumsum(v, 0), 1) & 0xffff) / 100; self.houses += [Polygon(np.array(o["p"]).reshape(-1, 2)) for o in j["own"] if len(o["p"]) > 5]
-        self.houses = np.array([shapely.make_valid(q) for q in self.houses], object)
+        L = [(o, shapely.make_valid(Polygon(np.array(o["p"]).reshape(-1, 2)))) for o in json.loads(subprocess.run(["node", str(Path(__file__).parent / "byhand.mjs"), name], capture_output=True, check=True).stdout)]; self.yards = [q for o, q in L if o.get("yard")]
+        # hand-built places stand for the map's houses in them, as in the game (valley/byhand.ts): a sixth inside is enough
+        self.hand = [q for q in shapely.get_parts(unary_union([q for o, q in L if not o.get("yard")])) if q.area > 1]; H = np.array([shapely.make_valid(q) for q in self.houses], object); a, b = STRtree(H).query(self.hand, predicate="intersects"); gone = [e for q, e in zip(a, b) if shapely.intersection(H[e], self.hand[q]).area > H[e].area / 6]; self.houses = np.concatenate([np.delete(H, gone), np.array(self.hand, object)]); print("hand-built places", len(self.hand), "for", len(set(gone)), "houses")
     def y(self, p: np.ndarray) -> np.ndarray:
         out = np.zeros(len(p))
         for t, (x, z) in enumerate(p):
@@ -47,7 +49,7 @@ class City:
         keep = CITIES / f"{name}_graph.json.gz"; J = self.J
         if J.get("form"): J |= json.loads(gzip.decompress(keep.read_bytes()))
         else: keep.write_bytes(gzip.compress(json.dumps({k: J[k] for k in ("nodes", "roads", "bridges")}, ensure_ascii=False, separators=(",", ":")).encode(), 9, mtime=0))
-        self.T = Tiles(D); W = json.loads(gzip.decompress((CITIES / f"{name}_ways.json.gz").read_bytes())); self.ways = {int(k): (c, r, self.xz(p)) for k, (c, r, p) in W["ways"].items()}
+        self.T = Tiles(D, name); W = json.loads(gzip.decompress((CITIES / f"{name}_ways.json.gz").read_bytes())); self.ways = {int(k): (c, r, self.xz(p)) for k, (c, r, p) in W["ways"].items()}
         self.areas = [(k, Polygon(self.xz(o), [self.xz(i) for i in inner])) for k, o, inner in W["areas"]]; self.points = [(k, *self.xz([a, b])[0]) for k, a, b in W["points"]]
         self.S = defaultdict(list); [self.S[s["way"]].append(s) for s in json.loads((CITIES / f"{name}_roads.json").read_text())["stretches"]]
         f = CITIES / f"{name}_roads_hand.json"; self.hand = json.loads(f.read_text()) if f.exists() else {}
