@@ -3,9 +3,10 @@ import type { Misc } from '../layout';
 import { hex, L, pick, rng, type MB, type RGB } from '../mb';
 import { bulb } from '../shop';
 import { parasol } from './draw';
-import { goodsOn, SHEETS } from './sarai';
+import { SHEETS } from './sarai';
+import { counterful } from './sarai_ware';
 /** Mostly red as seen from above, some orange, white and blue. */ const TOPS: RGB[] = [0xb8382f, 0xa93232, 0xc4473a, 0xd06a34, 0xdcd8cc, 0x35609a, 0xd9d4c4].map(hex),
-  GOODS = ['bolts', 'packs', 'pots', 'bags', 'hats', 'packs', 'rolls'] as const;
+  GOODS = ['cloth', 'socks', 'house', 'yarn', 'hats', 'cosmetics', 'trims', 'socks'];
 /** x runs along the lane; buyers come from both sides. */
 export function tent(m: MB, o: Misc, lod: number) {
   const r = rng((o.s * 7.7 + 0.13) % 1),
@@ -46,7 +47,7 @@ export function tent(m: MB, o: Misc, lod: number) {
     m.push();
     if (s) m.ry(Math.PI);
     m.move(0, 0, d + 0.02);
-    goodsOn(m, g, -w + 0.04, w - 0.04, y + 0.01, r, 0.42);
+    counterful(m, g, -w + 0.04, w - 0.04, y + 0.012, 0.42, r);
     m.pop();
   }
   m.mat(L.BOXES, [220, 200, 170]).ubox(w + 0.06, 0, -0.3, w + 0.44, 0.34, 0.1, 63);
