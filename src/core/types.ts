@@ -1,6 +1,6 @@
 /** Shared contract. Every system talks to the others only through `Game` and these interfaces. */
 import type { Beside } from './beside';
-import type { Fact, Pair } from './read';
+import type { Close, Fact, Pair } from './read';
 import type * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { Engine } from './engine';
@@ -235,7 +235,7 @@ export interface MarkerOpts {
   /** a small thing on the ground: the sign stands low over it, until he is beside it */ small?: boolean;
   /** on the maps only, with `near` also in the picture from that near */ map?: boolean;
   /** Facing, drawn as a sight cone on the minimap. */ facing?: () => number;
-  /** Sight cone length in metres. */ sight?: number;
+  /** Sight cone length in metres; a function gives it as it is now, for him as he stands or creeps there. */ sight?: number | (() => number);
 }
 export interface UiApi {
   /** All notices go, also those that wait: what they say is no longer true. */ sweep(): void;
@@ -265,7 +265,7 @@ export interface UiApi {
     title: string,
     sub: Pair,
     kind: 'pass' | 'fail',
-    o?: { facts?: Fact[]; /** what to do better */ tip?: Pair; key?: Pair; secs?: number },
+    o?: { facts?: Fact[]; /** what to do better */ tip?: Pair; /** how near he was */ close?: Close; key?: Pair; secs?: number },
   ): Promise<boolean>;
   mark(m: MarkerOpts): void;
   unmark(id: string): void;
@@ -316,6 +316,7 @@ export interface MissionsApi {
     to: import('../city/types').CityId,
     at?: import('../city/types').Spot | null,
   ): void;
+  /** the road to another city, with its scenes */ readonly journey?: { readonly busy: boolean; leave(to: import('../city/types').CityId): Promise<void> };
   readonly sherds: number;
   readonly money: number;
 }
@@ -356,6 +357,7 @@ export interface VoiceSet {
   /** who ('*': whoever says it), the words as on the screen, the file, how */ lines: [who: string, text: string, file: string, way: VoiceWay][];
   /** whose mouth it comes from, or several places at once; null: the hero's */ from(file: string, who: string): (() => V3 | null) | (() => V3 | null)[] | null;
   /** many files: each is fetched when it is first wanted */ lazy?: boolean;
+  /** said in the din of a big city: as loud as the people round him (this much), and the city is not turned down for it */ din?: number;
   /** these files are fetched at once, before all others; they must be there */ first?: string[];
   /** asked for every line; false: none of them is heard now */ when?(): boolean;
   /** the recording of a line in this speaker's own voice; where there is none, the plain one is heard */ as?(file: string, who: string): string;

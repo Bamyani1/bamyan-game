@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import type { Game, LoopHandle } from '../core/types';
+import { here } from '../city';
 import { nameId } from '../world/town/sites';
 import { PLACES } from '../world/town/places/list';
 import { ditchAt, ditchCells } from '../world/ground';
+import { CitySound } from './city';
 import { Lakes } from './lakes';
 import { Stirring } from './stirring';
 import { Rooms } from './rooms';
@@ -195,6 +197,8 @@ export class Ambience {
   /** snow on the ground */ snow = 0;
   info: Record<string, number> = {};
   private lakes: Lakes;
+  /** Only Bamyan's town stands where the numbers of this file say; the other cities are tiles alone. */ private home = here.core > 0;
+  city: CitySound | null = null;
   private stir: Stirring;
   private rooms: Rooms;
   private bells: LoopHandle | null = null;
@@ -205,6 +209,7 @@ export class Ambience {
     private m: Mixer,
   ) {
     this.lakes = new Lakes(g, m);
+    if (!this.home) this.city = new CitySound(g, m, this);
     this.stir = new Stirring(g, m);
     this.rooms = new Rooms(g, m);
     g.on('combat:shot', ({ at, loud }) => this.scare(at, Math.min(260, loud * 1.5)));
@@ -237,6 +242,7 @@ export class Ambience {
     for (const r of w.j.streams ?? []) for (let i = 0; i + 1 < r.p.length; i += 2) sp.push(r.p[i], r.p[i + 1]);
     this.mapped = sp;
     this.streams = new Float32Array(sp);
+    if (!this.home) return void this.city!.init();
     const by = (x: number, z: number) => {
       const r = w.nearestRoad(x, z, 60, 4);
       const q = r ? r.road.p : null,
@@ -290,14 +296,14 @@ export class Ambience {
     }
   }
   /** A sound at a spot `d` metres away in a direction, `up` metres above the ground. */
-  private at(name: string, a: number, d: number, vol: number, up: number, delay = 0, rate = 1) {
+  at(name: string, a: number, d: number, vol: number, up: number, delay = 0, rate = 1) {
     if (this.m.live >= CAP - 4) return;
     const x = this.m.lx + Math.cos(a) * d,
       z = this.m.lz + Math.sin(a) * d;
     this.m.shot(name, vol, rate, true, x, this.g.world.heightAt(x, z) + up, z, undefined, delay);
   }
   /** Distant sound in a random direction. */
-  private far(name: string, lo: number, hi: number, vol: number, up = 1.5, delay = 0) {
+  far(name: string, lo: number, hi: number, vol: number, up = 1.5, delay = 0) {
     this.at(name, Math.random() * 6.2832, lo + Math.random() * (hi - lo), vol, up, delay);
   }
   private due(k: keyof Ambience['next'], dt: number, mean: number) {
@@ -410,7 +416,7 @@ export class Ambience {
     const cl = w.j.cliff;
     let cd = 1e9,
       ci = 0;
-    for (let i = 0; i < cl.pts.length; i += 8) {
+    for (let i = 0; this.home && i < cl.pts.length; i += 8) {
       const d = Math.hypot(cl.pts[i] - o.x, cl.pts[i + 1] - o.z);
       if (d < cd) {
         cd = d;
@@ -419,8 +425,8 @@ export class Ambience {
     }
     const nearCliff = 1 - step(35, 60, cd);
     this.cave = ind * (0.3 + 0.7 * nearCliff);
-    const nb = Math.hypot(cl.big.x - o.x, cl.big.z - o.z),
-      ns = Math.hypot(cl.small.x - o.x, cl.small.z - o.z);
+    const nb = this.home ? Math.hypot(cl.big.x - o.x, cl.big.z - o.z) : 1e9,
+      ns = this.home ? Math.hypot(cl.small.x - o.x, cl.small.z - o.z) : 1e9;
     this.niche = Math.max(1 - step(14, 42, nb), 0.8 * (1 - step(10, 30, ns)), 0.18 * (1 - step(30, 90, cd))) * (1 - ind);
     m.soft = this.snow;
     m.close = ind > 0.5 ? 4.5 : 7;
@@ -466,18 +472,19 @@ export class Ambience {
         if (f > 0.5 && w.cropAt(px, pz) === 2) wheat += 1 / 9;
       }
     const zr = x < -46 ? -201 : x > 1274 ? -123 : x > 900 ? -210 : -245,
-      bz = Math.hypot(Math.max(0, -46 - x, x - 1274), Math.max(0, Math.abs(z - zr) - 25)),
-      market = (1 - step(15, 130, bz)) * (0.35 + 0.65 * clamp(urban * 1.4)) * hours(H, 7.3, 18.8),
+      bz = this.home ? Math.hypot(Math.max(0, -46 - x, x - 1274), Math.max(0, Math.abs(z - zr) - 25)) : 1e9,
+      market = this.city ? this.city.market(x, z, H, this.silenced, high) : (1 - step(15, 130, bz)) * (0.35 + 0.65 * clamp(urban * 1.4)) * hours(H, 7.3, 18.8),
       lanes = step(0.12, 0.45, urban) * (1 - clamp(market * 1.5));
-    const air = Math.hypot(APRON.x - x, APRON.z - z),
+    const air = this.home ? Math.hypot(APRON.x - x, APRON.z - z) : 1e9,
       airport = 1 - step(150, 420, air);
     let sick = 1e9;
     for (const p of this.hospitals) sick = Math.min(sick, Math.hypot(p.x - x, p.z - z));
     const ward = 1 - step(30, 80, sick);
     // Wind: stronger up high and in the weather's own gusts; the poplars answer it.
     const force = clamp(blow + 0.25 * Math.max(0, swell));
-    this.set('wind', (0.58 + 0.3 * high + 0.15 * airport) * out * gust * (1 - 0.35 * market) * (1 + 0.9 * blow), e);
-    this.set('wind_high', 0.95 * high * out * gust * (1 + 0.5 * blow), e);
+    const open = this.home ? 1 : 0.6; /* among so many houses, and on a hill in the middle of them */
+    this.set('wind', open * (0.58 + 0.3 * high + 0.15 * airport) * out * gust * (1 - 0.35 * market) * (1 + 0.9 * blow), e);
+    this.set('wind_high', open * 0.95 * high * out * gust * (1 + 0.5 * blow), e);
     this.set('gust', (0.85 * step(0.25, 0.9, blow) + 0.12 * high) * (1 - 0.7 * ind), e);
     this.set('wind_holes', nearCliff * (0.22 + 0.7 * blow) * gust * (1 - 0.5 * ind), e);
     this.set('leaves', (1 - 0.92 * bare) * (0.6 * tree + 0.25 * pop) * gust * (0.55 + 1.3 * force), e, 0.96 + 0.16 * force);
@@ -495,8 +502,9 @@ export class Ambience {
     /* its own people over the sounds of the market: the more stand about, the fuller */ const free = typeof g.missions?.active !== 'string',
       folk = free ? clamp(this.folk(x, z) / 14) : 0;
     this.set('crowd', (this.silenced ? 0.16 : 0.45) * folk * (0.35 + 0.65 * market) * hours(H, 6.5, 19.5) * (1 - 0.5 * clamp(rain + dust)) * out, e);
-    this.set('kids_far', this.silenced ? 0 : 0.3 * lanes * hours(H, 13.3, 18.6) * easy * out, e);
+    this.set('kids_far', this.silenced || this.city ? 0 : 0.3 * lanes * hours(H, 13.3, 18.6) * easy * out, e);
     this.set('crowd_kids', this.silenced || !free ? 0 : 0.4 * step(0.04, 0.25, urban) * (1 - 0.7 * market) * hours(H, 8.5, 18.8) * easy * out, e);
+    this.city?.update(e, { x, y: o.y, z, H, out, high, calm, easy, rain, blow, cold, lane: this.lane, tree, quiet: this.silenced, free });
     const sheltered = ind > 0.35;
     this.set('rain_ground', 1.1 * rain * (1 - 0.8 * ind), e);
     this.set('rain_roof', rain * (sheltered ? 1.1 : 0.55 * step(0.1, 0.5, urban)), e);
@@ -524,7 +532,7 @@ export class Ambience {
       this.rp.x += (R[bi] - this.rp.x) * k;
       this.rp.y += (R[bi + 1] - this.rp.y) * k;
       this.rp.z += (R[bi + 2] - this.rp.z) * k;
-      const size = clamp(0.45 + R[bi + 3] / 18),
+      const size = clamp(0.45 + R[bi + 3] / 18) * (this.city ? 0.55 /* a broad bed between walls, little water in it */ : 1),
         v = (1 - step(90, 135, bd)) * size * (1 + 0.3 * (inMap ? w.wetAt(x, z) : 0) + 0.3 * this.wet),
         fast = R[bi + 4];
       this.rs.rate = clamp(1.1 - R[bi + 3] / 70, 0.9, 1.08);
@@ -853,7 +861,7 @@ export class Ambience {
           break;
         }
     const opening = hours(H, 7, 8.8, 0.3) + hours(H, 17.6, 19, 0.3);
-    if (p.market + opening > 0.6 && Math.abs(z + 230) < 90 && x > -90 && x < 1300 && opening > 0.3 && this.due('shutter', e, 7)) {
+    if (this.home && p.market + opening > 0.6 && Math.abs(z + 230) < 90 && x > -90 && x < 1300 && opening > 0.3 && this.due('shutter', e, 7)) {
       const sx = x + (rnd() - 0.5) * 70,
         sz = z + (rnd() < 0.5 ? -1 : 1) * (8 + rnd() * 6);
       m.shot('shutter_roll', 0.9, 0.9 + rnd() * 0.2, true, sx, w.heightAt(sx, sz) + 2, sz);

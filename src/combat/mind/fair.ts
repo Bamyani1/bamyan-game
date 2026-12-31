@@ -155,6 +155,10 @@ export class Fair {
   private covered(s: Soldier, f: Fighter) {
     return this.w.wall(s.eyes(a), b.copy(f.position).setY(f.position.y + 0.45));
   }
+  /** × chance of a hit: a man in the dark, and one who stands before the low sun. */
+  private sharp(s: Soldier, f: Fighter) {
+    return (0.5 + 0.5 * clamp(f.lit, 0, 1)) * (1 - 0.5 * this.w.air.glare(s, f.position));
+  }
   /** The next shot of this man: 0 lets it fly true, otherwise so many metres beside him. `sure`: his own chance, instead of the one by distance; `free`: × it as long as nothing hides the other one's legs. */
   shot(s: Soldier, f: Fighter, sure?: number, free = 1) {
     const w = this.w,
@@ -168,7 +172,7 @@ export class Fair {
         this.rate > w.rules.mates * 0.19 ||
         now - this.oursT < 0.25 ||
         this.beaten(s, f) ||
-        w.random() > (0.7 + 0.8 * s.skill) * (0.35 + byDistance(d)) * w.rules.mates
+        w.random() > (0.7 + 0.8 * s.skill) * (0.35 + byDistance(d)) * w.rules.mates * this.sharp(s, f)
       ) {
         this.count(false);
         return beside();
@@ -190,7 +194,7 @@ export class Fair {
       (f.crouching ? (me ? w.rules.low : 0.75) : 1) *
       (me && w.rules.cover < 1 && this.covered(s, f) ? w.rules.cover : 1) *
       (shown ? 1 : 0.35) *
-      (0.5 + 0.5 * clamp(f.lit, 0, 1)) *
+      this.sharp(s, f) *
       (0.6 + 0.8 * s.skill) *
       w.rules.hit;
     if (w.random() > p) return beside();

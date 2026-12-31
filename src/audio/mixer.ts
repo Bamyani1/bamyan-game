@@ -111,6 +111,14 @@ function seam(b: AudioBuffer): [number, number] {
 }
 /** Loops of noise and murmur that never come round: every few seconds another part of the recording takes over. Engines, music and machines keep their own beat. */
 const DRIFT = new Set([
+  'k_traffic',
+  'k_city',
+  'k_night',
+  'k_bazaar',
+  'k_lane',
+  'k_kids',
+  'k_loft',
+  'k_cage',
   'crowd',
   'crowd_kids',
   'wind',
@@ -775,19 +783,31 @@ export class Mixer {
   }
 
   private din = { t: 0, guns: 0, lands: 0 };
-  /** In a dense fight the bullets that land step back, up to 8 dB, and a call comes forward, up to 4.5 dB: guns and voices are never drowned. */
-  private front(name: string, now: number) {
+  private fades(now: number) {
     const d = this.din,
-      fade = Math.exp((d.t - now) / 0.7),
-      lands = /^bullet_(?!by)/.test(name);
+      fade = Math.exp((d.t - now) / 0.7);
     d.t = now;
     d.guns *= fade;
     d.lands *= fade;
-    const k = lands ? 0.8 / (1 + 0.12 * d.lands) : name.startsWith('call') ? 1 + Math.min(0.7, 0.05 * (d.guns + d.lands)) : 1;
-    if (this.echoing) return k;
+    return d;
+  }
+  /** His own gun counts too: he must hear the warnings while he fires. */
+  fired() {
+    this.fades(this.ctx.currentTime).guns++;
+  }
+  private warned = 0;
+  /** In a dense fight the bullets that land step back, up to 8 dB, and a call comes forward, up to 4.5 dB: guns and voices are never drowned. A warning takes 5 dB, and while it lasts the hits and the echo of the guns make room. */
+  private front(name: string, now: number) {
+    const d = this.fades(now),
+      lands = /^bullet_(?!by)/.test(name),
+      warn = name.startsWith('warn_'),
+      room = !warn && now < this.warned && (lands || /_(tail|far)$/.test(name)) ? 0.6 : 1,
+      k = lands ? 0.8 / (1 + 0.12 * d.lands) : warn ? 1 + Math.min(0.85, 0.09 * (d.guns + d.lands)) : name.startsWith('call') ? 1 + Math.min(0.7, 0.05 * (d.guns + d.lands)) : 1;
+    if (this.echoing) return k * room;
+    if (warn) this.warned = now + 1.2;
     if (lands) d.lands++;
     else if (/^(gun_|foe_ak)/.test(name) && !/_(tail|far)$/.test(name)) d.guns++;
-    return k;
+    return k * room;
   }
   /** A place for one more sound. When `most` sound already, the one that is missed least gives way: it fades in a tenth of a second, in its own place. */
   private room(list: Channel[], most: number, prio: number, now: number): Channel | null {

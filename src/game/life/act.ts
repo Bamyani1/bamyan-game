@@ -145,6 +145,17 @@ export abstract class Act {
   /** The best so far in words, when a number does not say it. */ get record(): string | undefined {
     return undefined;
   }
+  /** The middle of the green, about a tenth of a second wide: a stroke there earns extra. */
+  protected heart(lo: number, hi: number, wide = 0.08): [number, number] {
+    const m = (lo + hi) / 2;
+    return [m - wide / 2, m + wide / 2];
+  }
+  /** Did he let go there? Then whoever watches hums. */
+  protected perfect(v: number, [a, b]: [number, number]) {
+    const hit = v >= a && v <= b;
+    if (hit) this.g.audio.play('well_done', { pos: this.people[0]?.position ?? this.spot });
+    return hit;
+  }
   begin() {}
   tick(_dt: number) {}
   end() {}

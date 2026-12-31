@@ -17,6 +17,7 @@ import { glowSample } from '../../glow';
 import type { TaleMission } from '../../info';
 import { GUN } from '../../keys';
 import { Cellars, DEEP } from '../../pieces/cellar';
+import { care } from '../../pieces/mend';
 import { desk, handset, samples } from '../../props';
 import { B, COUNT, HERO, K, LEADS, MATE } from '../../words';
 import { crate, place } from '../05_cellars/things';
@@ -360,6 +361,7 @@ async function clear(m: Run, men: Soldier[], goal: (left: number) => [Pair, Pair
     quiet = 0,
     pushed = false;
   m.mark('goal', spot, 'objective', label, true);
+  m.near('men', up, label);
   // when the last of them sit behind their bags and nothing happens, the friends go in by themselves
   const push = () => {
     pushed = true;
@@ -695,6 +697,7 @@ const M: TaleMission = {
         }, true);
         const E = I.map((k) => beside(H, k - 1));
         I.forEach((k, j) => bags(m, H.on(k - 1, E[j] * 2.4), H.yaw(k - 1), 6));
+        /* behind their second wall of sacks */ care(m).lay(H.on(I[1] + 1, E[1] * 2.4));
         let n = HILL.gate;
         if (!west) n = ceil(n / 2);
         if (lied(past(m))) n = max(3, n - 2);
@@ -750,6 +753,7 @@ const M: TaleMission = {
         if (lied(past(m))) chat(m, YARD.lie);
         m.mark('goal', V(H.gate.x, H.gate.y + 1.6, H.gate.z), 'objective', MARK.gate, true);
         show();
+        m.near('men', left);
         m.teach('m14-cover', TEACH.cover, { when: () => woke, done: () => (P as unknown as { crouching: boolean }).crouching });
         if (s.sends || (s.wolf && s.c.light === 'shot')) m.teach('m14-guard', TEACH.guard, { when: () => woke && t > 12 });
         await m.until((dt) => {
@@ -935,6 +939,7 @@ const M: TaleMission = {
         });
         const head = () => V(boss.position.x, boss.position.y + 2.1, boss.position.z);
         m.goal(...GOAL.qader, { way: H.way(H.near(P.position), n), nudge: line(m, NUDGE.path) });
+        m.nearTo(post, MARK.top);
         m.mark('goal', head, 'objective', MARK.boss, true);
         const hp = P.health;
         let t = 0;
@@ -943,6 +948,7 @@ const M: TaleMission = {
           const d = flat(P.position, post);
           return d < 36 || (t > 30 && d < 70) || P.health < hp - 30;
         });
+        m.nearness.end();
         q.rest(true);
         s.team.held = true;
         s.signs.off = true;

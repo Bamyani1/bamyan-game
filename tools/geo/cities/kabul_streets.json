@@ -288,6 +288,22 @@
    "rule": "nothing of the military land beside it",
    "show_en": "Bala Hissar",
    "show_fa": "بالاحصار"
+  },
+  {
+   "id": "sakhi",
+   "tags": {
+    "amenity": "place_of_worship"
+   },
+   "what": "Sakhi shrine; both names as on the open map, way 793260749",
+   "at": [
+    34.51995,
+    69.14658
+   ],
+   "radius": 120,
+   "missions": "free play",
+   "rule": "shrine and graves: no fight, no damage",
+   "show_en": "Sakhi Shrine",
+   "show_fa": "زیارتگاه سخی"
   }
  ]
 }

@@ -1,15 +1,19 @@
+import type { Day } from '../actors/day';
 import { later } from '../core/later';
 import { GLOVES } from '../actors/look/shade';
-import { reading, digits, outOf, readTime, took, type Fact, type Pair } from '../core/read';
+import { reading, digits, outOf, readTime, took, type Close, type Fact, type Pair } from '../core/read';
 import { Vector3, type Material } from 'three';
 import type { Game, MissionInfo, MissionsApi, System, Vehicle } from '../core/types';
 import { Free, type Save } from './free';
 import { blank, mendSave } from './save';
+import { carried, tend } from './sangar/pieces/mend';
 import { wayBack } from '../core/lost';
-import { arrived, here, travel, type CityId, type Spot as CitySpot, type Trip } from '../city';
+import { arrived, here, travel, type CityId, type Mode, type Spot as CitySpot, type Trip } from '../city';
+import { Journey } from './journey';
 import { freeSpot, lamp, onRoad, outside, phone, relic, sack, spot, vec } from './kit';
 import { BIKE, Run, Stop, type Mission } from './run';
 import { unlearn } from './guide';
+import type { Try } from './near';
 import { HOME, homeDoor } from './own/home';
 import { STORY } from './chapters';
 import { kitOf, SANGAR, SOUNDS, Tale } from './sangar';
@@ -44,6 +48,7 @@ class Missions implements MissionsApi {
   /** who leads: his body and his skill */ lead: Leader;
   private saveData: Save;
   free: Free;
+  readonly journey: Journey;
   private token = 0;
   private busy = false;
   constructor(private g: Game) {
@@ -58,10 +63,16 @@ class Missions implements MissionsApi {
     this.saveData = mendSave(s);
     this.lead = new Leader(g);
     this.free = new Free(g, this.saveData, () => this.save());
+    this.journey = new Journey(g, {
+      wheels: this.free.life.wheels,
+      stands: () => this.stands(),
+      go: (to, hour, by) => this.depart(to, null, { hour, by }),
+    });
   }
   init() {
     const g = this.g;
     this.free.init();
+    this.journey.init();
     g.on('player:dead', () => {
       this.run?.fail([`${this.hero[0]} is badly hurt and needs a doctor.`, `سخت افگار شدی. ${this.hero[1]} داکتر کار دارد.`]);
     });
@@ -158,18 +169,30 @@ class Missions implements MissionsApi {
   private land(fade: boolean, trip: Trip | null = null, back: ReturnType<typeof wayBack> = null) {
     const g = this.g,
       s = trip?.at ?? back ?? (here.core ? null : here.start);
-    if (!s) return this.town(true, fade);
-    g.player.teleport(s.x, s.z, s.yaw, back && !trip ? back.y : undefined);
-    g.player.camera.yaw = s.yaw;
+    if (!s && trip?.by === undefined) return this.town(true, fade);
+    if (s) g.player.teleport(s.x, s.z, s.yaw, back && !trip ? back.y : undefined);
+    if (s) g.player.camera.yaw = s.yaw;
     const h = trip?.hour ?? back?.hour;
     if (h !== undefined && !g.q.get('t')) g.sky.set(h);
-    this.roam(fade);
+    const mode = trip?.mode ?? (here.core ? 'story' : 'free'),
+      road = trip?.by !== undefined;
+    if (mode !== 'story') {
+      this.body = this.lead.lead(this.me, true);
+      this.salsal = mode === 'free';
+      this.easy = true;
+      if (mode === 'tale') this.occupied(true);
+    }
+    if (road) void g.ui.fade(1, 0.01);
+    if (here.core) this.bike('teahouse_door');
+    this.roam(fade && !road);
+    if (road) void this.journey.arrive(trip!);
   }
   /** Saves and goes to another city: the page loads again there (src/city). at: where he gets out. */
-  depart(to: CityId, at: CitySpot | null = null) {
+  depart(to: CityId, at: CitySpot | null = null, road?: { hour: number; by: Trip['by'] }) {
     if (this.active) return;
+    const mode: Mode = this.aside ? 'tale' : this.salsal ? 'free' : 'story';
     this.save();
-    travel(to, this.g.sky.time, at);
+    travel(to, road?.hour ?? this.g.sky.time, at, { mode, by: road?.by });
   }
   /** Whom one plays in free play, Arman or Laila. */
   get me() {
@@ -373,7 +396,7 @@ class Missions implements MissionsApi {
   /** What a new try from the last checkpoint needs. A wreck too goes on near the place where it happened. */
   private kept(r: Run) {
     const gone = r.data.gone as number | undefined;
-    return { from: gone ? Math.max(1, gone) : r.data.from, seen: r.check > 0 ? r.data.seen : undefined, keep: r.check > 0 ? r.data.keep : undefined };
+    return { from: gone ? Math.max(1, gone) : r.data.from, seen: r.check > 0 ? r.data.seen : undefined, keep: r.check > 0 ? r.data.keep : undefined, cloth: carried(this.g)?.kept };
   }
   /** Out of the game, back to the title, without loading everything again. The save stays as it is. */
   async quit() {
@@ -453,7 +476,10 @@ class Missions implements MissionsApi {
     r.step = from;
     r.tries = again && this.lost.id === m.id && this.lost.step === from ? this.lost.n : 0;
     if (!from && !again) unlearn(m.id);
-    r.saved = (q) => this.keepAt(q);
+    r.saved = (q) => {
+      this.keepAt(q);
+      carried(g)?.pause();
+    };
     Object.assign(r.data, keep);
     this.sounds(m);
     if (m.tale) {
@@ -476,6 +502,7 @@ class Missions implements MissionsApi {
     g.npcs.setAmbient(m.ambient);
     g.vehicles.clearHeat();
     g.vehicles.heatEnabled = m.heat;
+    if (m.tale) tend(r);
     this.busy = false;
     try {
       await r.play(from, async () => {
@@ -671,19 +698,20 @@ class Missions implements MissionsApi {
     g.player.teleport(s.x, s.z, Math.atan2(p.x - s.x, p.z - s.z), g.world.floorAt(s.x, s.z));
     g.player.camera.yaw = Math.atan2(p.x - s.x, p.z - s.z);
   }
-  /** How often in a row he lost at one checkpoint. */ private lost = { id: '', step: 0, n: 0 };
+  /** How often in a row he lost at one checkpoint. */ private lost: { id: string; step: number; n: number; best: Try | null } = { id: '', step: 0, n: 0, best: null };
   /** since the game was opened, for the testers' answers */ private falls = 0;
   private async failed(r: Run, why: Pair, tip?: Pair) {
     const g = this.g,
       m = r.mission,
       me = ++this.token;
-    this.lost = { id: m.id, step: r.check, n: r.tries + 1 };
+    const near = r.nearness.lost(r.tries ? this.lost.best : null);
+    this.lost = { id: m.id, step: r.check, n: r.tries + 1, best: near.best };
     this.falls++;
     this.busy = true;
     g.emit('mission:fail', { id: m.id, reason: why[0] });
     g.ui.reset(true);
     g.audio.music(null);
-    if (m.tale) return this.quick(r, why, tip, me);
+    if (m.tale) return this.quick(r, why, tip, me, near.close);
     await g.ui.card('Mission failed|ماموریت ناکام شد', why, 'fail', {
       tip,
       key: r.check > 0 ? ['Back to the last checkpoint', 'پس به آخرین جای نگاه‌شده'] : ['Try again', 'باز کوشش کن'],
@@ -693,14 +721,14 @@ class Missions implements MissionsApi {
     void this.go(m, r.check, this.kept(r), true);
   }
   /** Sangar: the reason, and while it still stands there the place is put in order behind it. In play again after three seconds. */
-  private async quick(r: Run, why: Pair, tip: Pair | undefined, me: number) {
+  private async quick(r: Run, why: Pair, tip: Pair | undefined, me: number, close?: Close) {
     const g = this.g;
     if (g.player.state === 'dead') {
       /* first it is seen how he goes down, and from where it came */ await this.till(g.time + LOSS.fall);
       if (me !== this.token) return;
     }
     const loss: Loss = (this.loss = { t0: g.time, me, tip, houses: this.houses(), read: false });
-    void g.ui.card('Mission failed|ماموریت ناکام شد', why, 'fail', { secs: 30 }).then(() => (loss.read = true));
+    void g.ui.card('Mission failed|ماموریت ناکام شد', why, 'fail', { close, key: ['Try again now'], secs: 30 }).then(() => (loss.read = true));
     await this.till(loss.t0 + LOSS.dim);
     if (me !== this.token) return;
     void g.ui.fade(1, LOSS.dark - LOSS.dim);
@@ -742,6 +770,11 @@ class Missions implements MissionsApi {
   /** done when whoever he plays stands there: nobody sees the other one change */ private body = Promise.resolve();
   /** Free play comes up out of the black when the houses round him stand and the men of the tea house sit there. */
   private async opens() {
+    const me = this.token;
+    await this.stands();
+    if (me === this.token) await this.g.ui.fade(0, 0.9);
+  }
+  private async stands() {
     const g = this.g,
       me = this.token;
     g.engine.rush = true;
@@ -755,7 +788,13 @@ class Missions implements MissionsApi {
     }
     await Promise.race([this.body, this.till(g.time + 15)]);
     g.engine.rush = false;
-    if (me === this.token) await g.ui.fade(0, 0.9);
+  }
+  /** People with their hours, homes and shops in a city that has no free play of its own yet. What they think of him lasts as long as the page. */
+  private crowd(on: boolean) {
+    const day = (this.g.npcs as unknown as { ambient?: { day: Day } }).ambient?.day;
+    if (here.core || !day || day.on === on) return;
+    if (on) day.start({});
+    else day.end();
   }
   /** Free roam with the next story marker. */
   roam(fade: boolean) {
@@ -765,6 +804,7 @@ class Missions implements MissionsApi {
     /* the same view and steps as in Sangar's missions; the old missions keep theirs, see go() */ next.use(g, true);
     g.sky.rate = 0.5;
     if (!here.core) {
+      this.crowd(true);
       if (fade) this.lit = this.opens();
       return;
     }
@@ -878,6 +918,7 @@ class Missions implements MissionsApi {
     this.arms.update(dt, tale);
     this.run?.tick(dt);
     this.lead.update(dt);
+    this.journey.update();
     this.free.update(dt);
     if (TESTERS && this.g.world.end) this.g.world.end.yard = this.free.active ? AREA : null;
     const r = this.run;
@@ -947,6 +988,7 @@ export function create(g: Game): System {
         ...(await kitOf()),
       ];
     },
+    fixed: (dt) => m.journey.fixed(dt),
     update: (dt) => m.update(dt),
   };
 }

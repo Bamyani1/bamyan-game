@@ -129,13 +129,15 @@ const STEP: Record<string, number[][]> = {
 };
 STEP.hotel = STEP.tea;
 const LITE: Record<string, number[]> = { solar: [-0.85, 0.1, -0.12, 0.3, 0.66], grocer: [-0.62, 0.88, -0.08, 1.15, 0.7] };
+/** Is there room for piles and a bench on its step? In a city of today some have only a stair. */
+const deep = (u: { biz?: { step: number }; step?: number }) => (u.biz?.step ?? u.step ?? 2.05) > 2;
 /** How far the two door leaves stand open (left, right; 1.57 = straight out), null where a shop has none. shop.ts draws them so. */
 export const leaves = (u: Unit): number[] | null =>
-  !u.open || glassy(u) || (u.lite ? (u.s * 133) % 1 < 0.3 : (u.s * 57.3) % 1 > 0.55)
+  !u.open || u.biz || glassy(u) || (u.lite ? (u.s * 133) % 1 < 0.3 : (u.s * 57.3) % 1 > 0.55)
     ? null
     : [313, 571].map((k) => (u.lite ? 1.5 + ((u.s * k) % 1) * 0.3 : 1.35 + ((u.s * k) % 1) * 0.5));
 /** A bench at the edge of the step. */
-export const benched = (u: Unit) => (u.s * 419) % 1 < 0.35;
+export const benched = (u: Unit) => (u.s * 419) % 1 < 0.35 && deep(u);
 /** Open leaves as boxes: x from, x to, reach. The glass door of a glassy front stands open too. */
 function leafBox(u: Unit, right: boolean): number[] | null {
   if (u.open && glassy(u)) return right ? [u.w - 0.49, u.w - 0.2, 1.08] : null;
@@ -272,13 +274,14 @@ export function solids(u: Unit): number[][] {
   return o;
 }
 /** Shops with piles at the edge of the walk; the street leaves its own small things out there. */
-export const spills = (u: { open?: boolean; s: number }) => u.open !== false && (u.s * 149.3) % 1 < 0.72;
+export const spills = (u: { open?: boolean; s: number; biz?: { step: number }; step?: number }) => u.open !== false && (u.s * 149.3) % 1 < 0.72 && deep(u);
 /** The ends of the walk where those piles stand (spill.ts), 1.55 m from the wall. */
 export const pilesAt = (w: number) => [w - 0.52, ...(w > 3.4 ? [w - 1.2] : []), 0.5];
 /** Would somebody at x along the front stand in a pile? */
 export const piled = (u: { open?: boolean; s: number; w: number }, x: number, r = 0.27) => spills(u) && pilesAt(u.w).some((q) => Math.abs(q - x) < 0.3 + r);
 /** Where the goods on the step stand and the free way in beside them, for a tarpaulin at night and for the keeper: [x0, z0, x1, z1, height][], and the x of the way (null: nobody gets through). */
 export function stepOf(u: ShopAt): { goods: number[][]; way: number | null } {
+  if (u.roofed) return { goods: [], way: null };
   const W = u.w - 0.2,
     goods = solids({ ...u, open: true } as unknown as Unit)
       .filter((b) => b[2] > -0.05 && b[2] < 1.3 && b[5] > 0.3 && b[4] < 1.3)
@@ -311,6 +314,9 @@ export interface ShopAt {
   /** height of the opening */ oh: number;
   /** colour of its metal, 0xrrggbb */ col: number;
   /** how far the roof over the walk reaches, 0: none */ roof: number;
+  /** metres of its step, 2.05 if absent */ step?: number;
+  /** its number in takenIn if that is not its place in the list, see valley/evening.ts */ no?: number;
+  /** a stall in a roofed market: nothing stands before it */ roofed?: boolean;
 }
 const TAG = 'shop|';
 /** The worker sends the open shops along with the named places; readShops takes them out again. */
@@ -326,7 +332,7 @@ export function readShops(a: Map<string, { x: number; y: number; z: number }>): 
 }
 const openAt = (u: Unit) => Math.min(2.55, u.h1 - 0.7),
   metal = (u: Unit) => METALS[(u.accent * METALS.length) | 0].reduce((n, v) => n * 256 + v, 0),
-  roofOut = (u: Unit) => (u.face ? 1.9 : u.awn < 4 || (u.s * 77.7) % 1 < 0.55 ? 1.35 + 0.6 * ((u.s * 31.7) % 1) : 0);
+  roofOut = (u: Unit) => (u.biz && u.awn > 4 ? 0 : u.face ? 1.9 : u.awn < 4 || (u.s * 77.7) % 1 < 0.55 ? 1.35 + 0.6 * ((u.s * 31.7) % 1) : 0);
 /** Goods and doors of these shops as boxes. */
 const solid = (T: Town, L: Unit[]) => {
   for (const u of L) for (const [a, b, c, d, e, f] of solids(u)) T.fbox(u, a, u.fy + b, c, d, u.fy + e, f);
@@ -352,13 +358,21 @@ export function shopPlan(T: Town) {
   });
   solid(T, L);
 }
+/** Nothing of these stands before the door. */ const NOWHERE = new Set(['office', 'clinic', 'hospital', 'cafe', 'electro', 'furniture', 'garage', 'wear']);
 /** The same for the shops of one tile, whose trades street/arcade.ts has given. */
 export function tileShops(T: Town, X: number, Z: number): ShopAt[] {
-  const L = T.shops,
-    o: ShopAt[] = [];
+  const L = [...T.shops, ...T.stalls],
+    o: ShopAt[] = [],
+    /* a quarter of the tile has a quarter of the numbers: the same number comes back 512 m away or farther (valley/evening.ts) */ used = [0, 0, 0, 0];
+  let mate: Unit | null = null;
   for (const u of L)
     if (u.open) {
       u.no = o.length;
+      if (u.biz) {
+        const k = (u.x < 0 ? 0 : 1) + (u.z < 0 ? 0 : 2);
+        u.no = NOWHERE.has(u.trade) || u.biz.gate || u.inside ? undefined : used[k] < 256 ? k * 256 + used[k]++ : mate?.of === u.of && mate?.ax === u.ax ? mate?.no : undefined;
+        if (u.no !== undefined) mate = u;
+      }
       o.push({
         x: u.x + X,
         z: u.z + Z,
@@ -373,8 +387,10 @@ export function tileShops(T: Town, X: number, Z: number): ShopAt[] {
         oh: openAt(u),
         col: metal(u),
         roof: roofOut(u),
+        ...(u.biz && { step: u.biz.step, no: u.no ?? -1 }),
+        ...(u.inside && { roofed: true }),
       });
     }
-  solid(T, L);
+  solid(T, T.shops);
   return o;
 }

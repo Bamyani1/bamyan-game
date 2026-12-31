@@ -290,6 +290,7 @@ async function tunnel(
     m.mark('goal', () => F.point(0, 1.2, F.front), 'objective', DO.earth);
   };
   show();
+  m.near('blows', () => F.blows * (1 - F.done), undefined, F.blows);
   m.data.show = show;
   m.teach('dig05', TEACH.dig, { when: () => flat(g.player.position, F.at) < 4, done: () => blows > 1 });
   let end: (() => void) | null = null,
@@ -521,6 +522,7 @@ async function fight(m: Run) {
   const up = () => men.filter((q) => !q.n.down),
     show = () => m.goal(...menLeft(...n2(up().length)), { left: () => up().length, nudge: chat(m, FIGHT.nmen) });
   show();
+  m.near('men', () => up().length);
   let hot = false,
     t = 0,
     seen = 0,

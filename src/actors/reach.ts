@@ -505,6 +505,7 @@ export class Reach {
     told: boolean;
   } | null = null;
   takeDown(q: Person): Promise<boolean> {
+    this.h.took = q;
     const r = this.h.rig,
       g = this.h.g,
       P = q.position,

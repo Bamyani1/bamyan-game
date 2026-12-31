@@ -1,5 +1,6 @@
 /** A round for whoever checks the sound by ear, only with `?qa&listen` in the address: the keys 1 to 9 and 0 bring the hero to a place at the hour that shows its sounds best, and say what should be heard. */
 import type { Game } from '../core/types';
+import { here } from '../city';
 interface Hall {
   kind: string;
   x: number;
@@ -57,6 +58,21 @@ export function listen(g: Game) {
     g.sky.set(hour);
     g.player.teleport(at.x, at.z, at.yaw, at.y);
   };
+  const street = (x: number, z: number, hour: number) => () => {
+    const r = w.nearestRoad(x, z, 60);
+    go(r ? { x: r.road.p[r.k], z: r.road.p[r.k + 2] } : { x, z }, hour);
+  };
+  const kabul: [title: string, text: string, run: () => void][] = [
+    ['1. Jada-e Maiwand, 10 in the morning', 'Traffic with horns, the crowd of the bazaar.', street(4300, 1142, 10)],
+    ['2. Mandawi, 11 in the morning', 'Voices under a roof, handcarts, the traffic far off.', street(4141, 852, 11)],
+    ['3. The bird market, 11 in the morning', 'Caged birds on one side, pigeons on the other.', street(4390, 992, 11)],
+    ['4. The smiths of Murad Khani, 11 in the morning', 'Hammers on iron from one side.', street(4640, 612, 11)],
+    ['5. Kote Sangi, 8 in the morning', 'Heavy traffic, horns near and far.', street(-1270, 1252, 8)],
+    ['6. A lane in Chindawol, half past 4', 'Children somewhere, pigeon keepers whistling, mynas and doves.', street(3890, 1632, 16.5)],
+    ['7. Koh-e Asmai, 4 in the afternoon', 'The whole city below as one hum, wind, a kite bird now and then.', () => go({ x: 2730, z: 709 }, 16)],
+    ['8. Jada-e Maiwand, 7 in the evening', 'The power is off: generators at the shops, shutters coming down.', street(4300, 1142, 19)],
+    ['9. Jada-e Maiwand, 2 at night', 'The city hums low, dogs far off.', street(4300, 1142, 2)],
+  ];
   const list: [title: string, text: string, run: () => void][] = [
     ['1. The bazaar, 10 in the morning', 'Voices, steps, a hammer, oil at the stall, cars going by.', () => go(anchor('bolani_stall'), 10)],
     ['2. The river, 7 in the morning', 'Running water, sparrows, shutters going up in the town.', () => go(river(), 7)],
@@ -104,7 +120,9 @@ export function listen(g: Game) {
     if (!n || e.repeat || !g.started || g.paused || g.ui.blocking) return;
     if (g.player.vehicle)
       return g.ui.toast(['Get out first', 'اول پایین شو'], ['Press F, then choose the next place.', '{F} را بزن، باز جای دیگر را انتخاب کن.']);
-    const [title, text, run] = list[(+n[1] + 9) % 10];
+    const line = (here.id === 'kabul' ? kabul : list)[(+n[1] + 9) % 10];
+    if (!line) return;
+    const [title, text, run] = line;
     run();
     g.ui.toast([title, ''], [text, '']);
   });

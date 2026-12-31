@@ -15,7 +15,7 @@ import { HOW, LIST, allBoards, drawBoard, tripSigns, type Board } from './tripsi
 import { landOf } from './valleymap';
 import { at, calm, el, looks, type Hud } from './index';
 import { creditLines } from './credits';
-import { coming, here } from '../city';
+import { coming, here, turnBack } from '../city';
 import { hang, measure } from './loom';
 import { roams } from '../world/amir/trip';
 import { twin } from './dari';
@@ -313,7 +313,7 @@ export class Menus {
       [name, dari] = here.name;
     c.id = 'arrive';
     c.style.cssText =
-      "position:fixed;inset:0;z-index:60;border:0;background:linear-gradient(#14100c00 40%,#14100cd9);color:#eadfc9;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:.3rem;padding:0 2rem 12vh;font:500 2.6rem/1.25 'Load Kufi',system-ui,sans-serif;cursor:pointer";
+      "position:fixed;inset:0;z-index:60;border:0;outline:none;background:linear-gradient(#14100c00 40%,#14100cd9);color:#eadfc9;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:.3rem;padding:0 2rem 12vh;font:500 2.6rem/1.25 'Load Kufi',system-ui,sans-serif;cursor:pointer";
     el('span', '', c, name);
     el('span', 'fa', c, dari);
     const p = el('span', '', c, 'Press a key');
@@ -531,6 +531,7 @@ export class Menus {
     g.setPaused(false);
     this.hud.setWaypoint(null);
     void this.story.quit().then(() => {
+      if (!here.core) return turnBack(); /* the title and all it offers are in Bamyan */
       if (g.started) return;
       this.leaving = false;
       this.fly = 0;
@@ -1660,8 +1661,8 @@ export class Menus {
         x.wordSpacing = '0px';
       }
       for (const [k, [a, b, r]] of art.names(v, 70 * D)) {
-        const s = STREETS[k];
-        if (!s || z < 0.45) continue;
+        const s = here.core ? STREETS[k] : [k, ''];
+        if (!s || z < (here.core ? 0.45 : 0.25)) continue;
         const q = X(a),
           w = Y(b),
           fs = 0.84 * R,
@@ -1675,11 +1676,13 @@ export class Menus {
         boxes.push(bx);
         lay(t, q, w, r, x.font, '#5a3a18', 'rgba(255,248,232,.95)', 4);
       }
-      /* below Shahr-e Zuhak the river is the Surkhab (OpenStreetMap 337590889) */ for (const [x0, x1, en, fa] of [
-        [-1e5, 13900, 'Bamyan river', 'دریای بامیان'],
-        [14200, 1e5, 'Surkhab river', 'رود سرخ‌آب'],
-      ] as [number, number, string, string][]) {
-        const q = art.onRiver(x0, x1, v);
+      /* below Shahr-e Zuhak the river is the Surkhab (OpenStreetMap 337590889) */ for (const [x0, x1, en, fa, ...w] of here.core
+        ? ([
+            [-1e5, 13900, 'Bamyan river', 'دریای بامیان'],
+            [14200, 1e5, 'Surkhab river', 'رود سرخ‌آب'],
+          ] as [number, number, string, string][])
+        : (here.rivers ?? [])) {
+        const q = art.onRiver(x0, x1, v, ...w);
         if (!q || z < 0.28) continue;
         const a = X(q[0]),
           b = Y(q[1]),

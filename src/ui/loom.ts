@@ -149,6 +149,9 @@ const TIPS: Pair[] = [
   ['When a patrol stops you, stand still. Walk away, and they chase you.'],
   ['A low growl from Gorgak, your wolf, means that a man is close.'],
   ['In a fight, stay behind something solid and lean out to shoot.'],
+  ['In the dark and in the shade, soldiers see you late. A lamp, a fire or your own shot shows you.'],
+  ['A strong wind swallows your steps. Come at soldiers against the wind, and they hear even less.'],
+  ['With a low sun behind you, soldiers look into the light and miss more.'],
 ];
 /** For the first story, if that is what was played last. */
 const OLDER: Pair[] = [

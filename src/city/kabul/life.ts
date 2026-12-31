@@ -1,0 +1,70 @@
+/** Street life of Kabul. Vehicles: shares and hours counted for JICA's survey of Kabul's traffic (openjicareport.jica.go.jp/pdf/12373098.pdf). People: nobody has counted them, so these numbers are estimates by the kind of quarter. */
+import { level } from '../index';
+import { curve, type Life, type Mix } from '../life';
+import Z from './zones.json';
+type Hours = [number, number][];
+export const TRADE: Hours = [[0, 0.02], [4.5, 0.04], [6, 0.25], [7.5, 0.6], [9, 0.95], [11, 1], [13, 0.85], [16, 1], [17.5, 0.9], [19, 0.45], [20.5, 0.18], [22, 0.05], [24, 0.02]];
+const HOMES: Hours = [[0, 0.02], [4.5, 0.08], [6, 0.5], [7.5, 0.95], [9, 0.65], [12, 0.75], [14, 0.6], [16.5, 1], [18.5, 0.85], [20, 0.35], [22, 0.06], [24, 0.02]];
+const OFFICE: Hours = [[0, 0.03], [6, 0.2], [7.5, 1], [9, 0.7], [12.5, 0.9], [14, 0.6], [16, 1], [17.5, 0.5], [20, 0.12], [24, 0.03]];
+/** people at the best hour within 95 m, 0..1 town, hours, share of motorbikes and bicycles in the traffic */
+const KIND: Record<string, [people: number, town: number, hours: Hours, bikes: number]> = {
+  BAZAAR: [74, 1, TRADE, 0.26],
+  NAW: [46, 0.75, TRADE, 0.1],
+  OLD: [34, 0.6, TRADE, 0.28],
+  PANEL: [18, 0.25, HOMES, 0.14],
+  INFORMAL: [16, 0.2, HOMES, 0.2],
+  PLANNED: [12, 0.15, HOMES, 0.17],
+  HILL: [10, 0.1, HOMES, 0.3],
+  CAMPUS: [10, 0.15, OFFICE, 0.15],
+  DIPLO: [7, 0.05, OFFICE, 0.08],
+  GOV: [6, 0.05, OFFICE, 0.09],
+  GREEN: [6, 0.1, HOMES, 0.17],
+  MIL: [2, 0, OFFICE, 0.12],
+  OPEN: [3, 0, HOMES, 0.17],
+};
+const OPEN = KIND.OPEN,
+  keys = Z.keys as Record<string, string>;
+export const zone = (x: number, z: number) => keys[Z.rows[Math.floor((z - Z.z0) / Z.cell)]?.[Math.floor((x - Z.x0) / Z.cell)]] ?? 'OPEN';
+/** One value of the quarters round a place, so that nothing jumps at their borders. */
+const around = (x: number, z: number, f: (k: (typeof KIND)[string]) => number) => {
+  let s = 0;
+  for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) s += f(KIND[zone(x + a * Z.cell, z + b * Z.cell)] ?? OPEN);
+  return s / 9;
+};
+const CARS: Hours = [[0, 0.1], [4, 0.1], [5.5, 0.35], [6.5, 0.8], [7.5, 1.2], [8.5, 1.15], [10.5, 1.1], [12.5, 0.85], [13.5, 0.82], [14.5, 0.9], [16.5, 1.08], [17.5, 1.06], [18.5, 0.95], [19.5, 0.8], [20.5, 0.6], [21.5, 0.35], [23, 0.15], [24, 0.1]];
+const STREET = { full: [16, 0.6], road: [7, 0.32], quiet: [0, 0] } as const;
+const life: Life = {
+  people(x, z, h, crowd, friday) {
+    const [more] = STREET[level(x, z)];
+    return (
+      around(x, z, ([n, , c]) => n * curve(c, h) * (c === TRADE ? crowd : c === OFFICE && friday ? 0.3 : 1)) + more * curve(TRADE, h) * (0.4 + 0.6 * crowd)
+    );
+  },
+  town: (x, z) => Math.max(STREET[level(x, z)][1], around(x, z, (k) => k[1])),
+  mix(x, z, h) {
+    const bikes = around(x, z, (k) => k[3]),
+      day = h > 6 && h < 21,
+      centre = around(x, z, (k) => (k[2] === HOMES ? 0 : 1)),
+      /* lorries come into the city at night */ truck = day ? 0.045 * (1 - 0.8 * centre) : 0.2 * (1 - 0.4 * centre),
+      rest = 1 - bikes - truck;
+    /* the survey's shares without two wheels and lorries: cars and jeeps, taxis, small buses, three wheels */ return [
+      ['motorbike', bikes],
+      ['truck', truck],
+      ['corolla', rest * 0.65],
+      ['hilux', rest * 0.115],
+      ['taxi', rest * 0.095],
+      ['van', rest * 0.115],
+      ['zarang', rest * 0.025],
+    ] satisfies Mix;
+  },
+  cars: (h) => curve(CARS, h),
+  most: 25,
+  parked: [
+    ['corolla', 0.56],
+    ['motorbike', 0.2],
+    ['hilux', 0.1],
+    ['van', 0.07],
+    ['zarang', 0.07],
+  ],
+};
+export default life;

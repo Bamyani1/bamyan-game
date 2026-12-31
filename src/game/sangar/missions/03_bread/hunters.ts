@@ -180,7 +180,6 @@ export class Hunters {
     day(m).extra.add(glow);
     m.after(() => (g.ui.unmark('dog'), g.ui.unmark('perch')), true);
     m.after(() => day(m).extra.delete(glow), true);
-    m.after(() => ((g.player as unknown as Hero).mends = true), true);
     m.each((dt) => this.update(dt));
   }
   /** The fog has gone: now they look about. */
@@ -192,7 +191,7 @@ export class Hunters {
       /* the morning waits for him: while he only looks at them from where the fog has left him, nobody finds him */ this.off ||=
         flat(P, from) > 2 || this.S.angry;
       /* whoever has seen him once does not lose him to the light again */ t = this.S.angry ? BLINK : this.off ? t + dt : 0;
-      this.S.gloom = t < BLINK ? 0.2 + 0.8 * (t / BLINK) ** 2 : 1;
+      this.S.gloom = t < BLINK ? 0.2 + 0.8 * (t / BLINK) ** 2 : null;
     });
     for (const [k, j] of this.does) if (j.why === 'wait') this.let(k);
   }
@@ -361,7 +360,7 @@ export class Hunters {
       this.S.rouse(p, 90);
     }
   }
-  /** On his feet in the open he is safe nowhere for long, and no wound closes there; behind a rock, low or on the move he is. Whoever frees Gorgak must stand, and whoever has lost twice may. */
+  /** On his feet in the open he is safe nowhere for long, and the longer he stands the surer they hit; behind a rock, low or on the move he is. Whoever frees Gorgak must stand, and whoever has lost twice may. */
   private range(dt: number) {
     const { S, D, nets, m } = this,
       P = m.g.player as unknown as Hero,
@@ -391,7 +390,6 @@ export class Hunters {
     const k = Math.min(1, Math.max(0, (this.stood - RANGE.from) / RANGE.over));
     R.hit = this.fair.hit * (1 + (RANGE.hit - 1) * k);
     R.gap = this.fair.gap * (1 + (RANGE.gap - 1) * k);
-    P.mends = !k;
   }
   private feet = V();
   private stood = 0;
@@ -401,7 +399,6 @@ export class Hunters {
     combat(this.m.g).calm(40);
     this.words = [];
     this.over = true;
-    (this.m.g.player as unknown as Hero).mends = true;
     for (const k of this.S.alive) {
       this.take(k, 'off', 1e9);
       k.n.faceTo(null);

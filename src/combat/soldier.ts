@@ -7,6 +7,7 @@ import { next } from '../core/next';
 import { Held } from './arm';
 import { PACE } from './view/link';
 import { bodies } from './bodies';
+import { elements } from './elements';
 import { meet } from './body';
 import { GUNS } from './guns';
 import { combat, type War } from './index';
@@ -14,6 +15,7 @@ import { ways, type Kind } from './kinds';
 import { level } from './levels';
 import { minds, type Join } from './mind';
 import { gunModel } from './models';
+import { SIGNALS, isSignal, signal, type Signal } from './signal';
 import { FRAG, LETS, THROW, cast, swing } from './throw';
 import type { Blow, Cry, Fighter, Gun, Hit, Landed, Leash, Side, Soldier, SoldierSpec, Struck } from './types';
 /** A man with a gun, on either side: he walks, crouches, leans out, aims, shoots, loads, throws, is hit and falls. What he wants to do comes from mind/, or from whoever leads him. */
@@ -48,7 +50,10 @@ export class Man implements Soldier {
   spare: number;
   grenades: number;
   busy = false;
-  lit = 1;
+  /** 0..1: the light he carries himself: a lamp on his chest */ lamp = 0;
+  get lit(): number {
+    return elements(this.war.g).lit(this, this.lamp);
+  }
   safe = 0;
   readonly velocity = V();
   /** A bullet close by: he ducks. Told on to his mind by mind/index.ts. */ near: Fighter['near'] = (p, gap) => {
@@ -90,6 +95,8 @@ export class Man implements Soldier {
   private loadAt = 0;
   private toss: { at: V3; t: number; gone: boolean } | null = null;
   private egg: THREE.Mesh | null = null;
+  /** the arm sign to his last call, and how much of it one sees, 0..1 */ private sig: { c: Signal; t: number; to: P2 } | null = null;
+  private sigK = 0;
   private rested = false;
   private lies = false;
   /** he has given up: seconds since then, the way he goes, and the hands beside his head 0..1 */ private tame: {
@@ -349,6 +356,7 @@ export class Man implements Soldier {
   private quit() {
     this.up = null;
     this.toss = null;
+    this.sig = null;
     this.bare();
     if (this.loadT > 0) {
       this.loadT = 0;
@@ -513,10 +521,12 @@ export class Man implements Soldier {
     this.grenades--;
     this.up = null;
     this.toss = { at: at.clone(), t: 0, gone: false };
-    if (this.person.camD < 60) {
-      this.egg = this.war.frags.take(this.person.root);
-      this.egg.visible = false;
-    }
+    this.arm();
+  }
+  /** One in his hand. */ private arm() {
+    if (this.egg || this.person.camD > 60) return;
+    this.egg = this.war.frags.take(this.person.root);
+    this.egg.visible = false;
   }
   /** No grenade in his hand any more. */ private bare() {
     this.war.frags.back(this.egg);
@@ -525,6 +535,24 @@ export class Man implements Soldier {
   cry(w: Cry) {
     this.war.g.emit('combat:cry', { by: this, cry: w });
     this.onCry?.(w, this);
+  }
+  sign(c: string, to?: V3) {
+    if (!isSignal(c) || !this.alive || this.resting) return;
+    if (c !== 'grenade') {
+      if (this.toss || this.sig?.c === 'grenade') return;
+    } else if (this.grenades > 0) this.arm();
+    this.sig = { c, t: 0, to: { x: to?.x ?? this.position.x + sin(this.yaw), z: to?.z ?? this.position.z + cos(this.yaw) } };
+  }
+  /** Both hands are needed for the gun, or the sign is over. */
+  private signs(dt: number) {
+    const s = this.sig;
+    if (!s) return;
+    s.t += dt;
+    const on = s.t < SIGNALS[s.c] && !this.up && this.loadT <= 0 && !this.toss && !this.resting;
+    this.sigK = clamp(this.sigK + (on ? dt : -dt) / 0.17, 0, 1);
+    if (on || this.sigK > 0) return;
+    this.sig = null;
+    if (!this.toss) this.bare();
   }
   remove() {
     if (this.over) return;
@@ -586,6 +614,7 @@ export class Man implements Soldier {
     }
     if (this.lies) return;
     if (this.tame) return this.giving(dt);
+    this.signs(dt);
     this.cool -= dt;
     const up = !!this.up && !this.resting && this.loadT <= 0 && !this.toss;
     this.k = clamp(this.k + (up ? dt : -dt * 1.2) / (q.aim.time * 1.25), 0, 1);
@@ -720,6 +749,14 @@ export class Man implements Soldier {
       h.place(r, this.late);
       this.late = 0;
       this.put = true;
+    }
+    if (this.sig && this.sigK) {
+      const x = this.sig.to.x - n.position.x,
+        z = this.sig.to.z - n.position.z,
+        l = hypot(x, z) || 1,
+        s = sin(n.yaw),
+        k = cos(n.yaw);
+      signal(r, this.sig.c, this.sig.t, soft(this.sigK), { x: (x * k - z * s) / l, z: (x * s + z * k) / l }, this.toss ? null : this.egg);
     }
     if (this.toss) swing(r, this.toss.t / THROW, this.egg);
     if (this.glint && h.up && this.up && dt > 0) this.war.fx.glint(h.mark('glass', a), b.subVectors(this.up, a).normalize(), this.glint);

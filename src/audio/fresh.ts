@@ -24,12 +24,14 @@ const pace = (v: number, k: number) => {
 const USUAL: Record<Gait, number> = { crouch: 1.5, walk: 1.5, run: 4.2, sprint: 6 };
 /** Calls that cannot wait until another voice is done. */
 const URGENT = /^(seen|flank|grenade|help)$/;
+/** So many passers-by are heard walking, the nearest ones; more only patter. */
+const WALKERS = 3;
 /** A sound of others at `d` metres: `near` is its level at 10 m, and it falls by half as many decibels as in nature, so that a man at 20 m is still there. */
 const carry = (d: number, near: number, k = 0.5) => near * Math.pow(10 / Math.max(3, d), k);
 
 /** The men round him are heard, his own steps say how he moves, and nothing plays that nobody made. */
 export class Fresh {
-  private men = new Map<string, { x: number; z: number; t: number }>();
+  private men = new Map<string, { x: number; z: number; t: number; foe: boolean }>();
   private left = false;
   private landed = -9;
   /** when he was last heard panting */ panted = -9;
@@ -46,7 +48,7 @@ export class Fresh {
     g.on('body:breath', ({ out, hard }) => this.breath(out, hard));
     // Steps, shots and calls of the three nearest men come before everything else.
     m.rank = (name, x, z, prio) => {
-      if (/^(call|gun_)/.test(name)) return name.endsWith('_tail') ? 5 : name.endsWith('_far') ? 9 : 10;
+      if (/^(call|warn_|gun_)/.test(name)) return name.endsWith('_tail') ? 5 : name.endsWith('_far') ? 9 : 10;
       if (name === 'foe_ak') return 10;
       if (!/^(foe_|step_|run_)/.test(name)) return prio;
       const now = g.time,
@@ -80,7 +82,13 @@ export class Fresh {
     const n = this.who(p),
       foe = !!(n as unknown as { foe?: boolean } | null)?.foe,
       key = n?.id ?? (n ? 'n' + this.g.npcs.list.indexOf(n) : `${Math.round(p.x)},${Math.round(p.z)}`);
-    this.men.set(key, { x: p.x, z: p.z, t: this.g.time });
+    const now = this.g.time;
+    if (!foe) {
+      let nearer = 0;
+      for (const [k, q] of this.men) if (k !== key && !q.foe && now - q.t < 1.5 && Math.hypot(q.x - m.lx, q.z - m.lz) < d) nearer++;
+      if (nearer >= WALKERS) return;
+    }
+    this.men.set(key, { x: p.x, z: p.z, t: now, foe });
     const wet = ground === 'water',
       name = wet
         ? e.run
@@ -166,7 +174,7 @@ export class Fresh {
     this.spoke.set(who.id, t + (hot ? 2.2 : 4));
     if (this.spoke.size > 60) this.spoke.clear();
     this.voiceT = t + 0.9;
-    m.shot(name, carry(d, 1.75 * k, 0.4), 0.88 + (Math.abs(h) % 9) * 0.024, true, p.x, p.y + 1.5, p.z, d + 1, 0, m.air(d, 14));
+    /* a warning is no louder beside him than 10 m away: there it would only be crushed */ m.shot(name, carry(name.startsWith('warn_') ? Math.max(10, d) : d, 1.75 * k, 0.4), 0.88 + (Math.abs(h) % 9) * 0.024, true, p.x, p.y + 1.5, p.z, d + 1, 0, m.air(d, 14));
   }
   reset() {
     this.men.clear();

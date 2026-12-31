@@ -1,0 +1,28 @@
+import type { VoiceWay } from '../core/types';
+/** The words of calls.ts that somebody has spoken: the text, its file in public/assets/audio/voice/s01, and how. What is not here gets a sound of tools/audio/warn.py. */
+export const SPOKEN: [string, string, VoiceWay][] = [
+  ["Who's there?", '72', 'talk'],
+  ['Is that the relief?', '73', 'talk'],
+  ['Quiet. Listen.', '74', 'low'],
+  ['There! By the truck!', '75', 'shout'],
+  ['There! Spread out!', '76', 'shout'],
+  ['Where did he go?', '77', 'talk'],
+  ['He was right there.', '78', 'talk'],
+  ['Lost him. Eyes open!', '79', 'talk'],
+  ['Stay where you are!', '80', 'shout'],
+  ['Nobody leaves this truck!', '81', 'shout'],
+  ['Wait. Let him come.', '82', 'low'],
+  ["He's down! He's down!", '83', 'shout'],
+  ['They got the sergeant!', '84', 'shout'],
+  ['Sergeant? Sergeant!', '85', 'talk'],
+  ['Look under the truck.', '86', 'talk'],
+  ['You look under the truck.', '87', 'talk'],
+  ['My boots are wet, and he sits somewhere dry.', '88', 'talk'],
+  ['They said pay comes on Thursday. Which Thursday?', '89', 'talk'],
+  ["I can't feel my fingers.", '90', 'talk'],
+  ['Then use your eyes.', '91', 'talk'],
+  ['Who tells the Commander we found nothing?', '92', 'low'],
+  ['Shine it over there. Not in my face!', '93', 'talk'],
+  ['Gone. Write down: all quiet.', '94', 'talk'],
+  ['It was a dog. Write down: a dog.', '95', 'talk'],
+];

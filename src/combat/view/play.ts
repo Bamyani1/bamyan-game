@@ -166,6 +166,7 @@ export class Play {
     s.away();
     for (const w of s.own) {
       w.rounds = w.gun.mag;
+      w.sure = 0;
       w.held.open = false;
       w.held.k = w.held.s = w.held.drawn = 0;
     }
@@ -474,12 +475,19 @@ export class Play {
     w.spare -= n;
     w.held.open = false;
   }
+  /** Seconds until the last rounds are in, as his hands show it. */
+  private click(A: Arms) {
+    const l = A.view.beats[A.take.clip]?.filter((b) => b[2] === 'fill');
+    return l?.length ? A.take.until(l[l.length - 1][0]) : NaN;
+  }
   private reload(w: Own, A: Arms) {
     const s = this.s,
       strip = A.view.strip,
       room = w.gun.mag - w.rounds,
       /* two strips, or an empty gun whose bolt must be pulled */ empty = strip ? Math.min(room, w.spare) > strip : !w.rounds;
     if (s.loading || this.rack || (A.take.clip === 'bolt' && A.take.t < (A.view.free.bolt ?? 0)) || w.spare <= 0 || room <= 0) return;
+    w.sure = 0;
+    s.snap.begin();
     s.loading = 1;
     s.loads++;
     this.told = 0;
@@ -495,7 +503,8 @@ export class Play {
       inp = this.g.input,
       press = s.buffer > 0;
     s.cool = Math.max(-dt, s.cool - dt);
-    if (!can || s.loading || s.other(w)) return;
+    if (s.loading) return void (can && s.beat(w, this.click(A), (k) => A.take.hurry(k)));
+    if (!can || s.other(w)) return;
     if (inp.pressed('KeyR') || (!w.rounds && s.since > 0.3 && w.spare > 0)) return this.reload(w, A);
     if (!(press || (left && w.gun.fire === 'auto')) || this.P.booting) return;
     if (!w.rounds) {
@@ -522,6 +531,7 @@ export class Play {
     s.cool = Math.max(-dt, s.cool - dt);
     if (s.loading) {
       if (hit && q.load.each && w.rounds) s.finish = true;
+      if (can) s.beat(w);
       if (!H.busy) s.loading = 0;
       return;
     }
@@ -726,7 +736,8 @@ export class Play {
       d = eyes ? cam.getWorldDirection(V()) : V().copy(s.aim).sub(s.from).normalize(),
       R = V().crossVectors(UP, d).normalize(),
       U = V().crossVectors(d, R),
-      mouth = eyes && A ? A.mark('muzzle', V()) : H.mark('muzzle', V());
+      mouth = eyes && A ? A.mark('muzzle', V()) : H.mark('muzzle', V()),
+      firm = s.firm(w);
     w.rounds--;
     s.shots = this.more = s.since < q.gap * 2.6 ? this.more + 1 : 0;
     s.since = 0;
@@ -766,22 +777,22 @@ export class Play {
     } else if (eyes && A) this.shell(w, A);
     else if (q.id !== 'double') s.shell(w);
     A?.play('shot', 0.03);
-    A?.shot(this.more);
+    A?.shot(this.more, firm);
     /* an empty gun without more rounds is only put away */ this.rack = !!A?.view.cut.bolt && w.rounds + w.spare > 0;
     const K = q.kick,
       L = K.path,
       i = this.more,
       [sx, sy] = L?.[i < L.length ? i : 6 + ((i - 6) % Math.max(1, L.length - 6))] ?? [0, 1],
-      f = (1.25 - 0.25 * s.k) * (P.crouching ? 0.82 : 1),
+      f = (1.25 - 0.25 * s.k) * (P.crouching ? 0.82 : 1) * firm,
       p = K.up * sy * f * (0.92 + Math.random() * 0.16),
       y = -(K.side * (sx + rand() * (L ? 0.35 : 1))) * f;
     s.jump.p += p * K.back;
     s.jump.y += y * K.back;
     s.pend.p += p * (1 - K.back);
     s.pend.y += y * (1 - K.back);
-    s.bloom = Math.min(q.wide.hip * 1.2, s.bloom + q.wide.shot);
+    s.bloom = Math.min(q.wide.hip * 1.2, s.bloom + q.wide.shot * firm);
     s.rollV += rand() * 0.22 * Math.sqrt(K.push);
-    this.c.shake(Math.min(0.34, (eyes ? 0.05 : 0.09) * K.push), 0.12);
+    this.c.shake(Math.min(0.34, (eyes ? 0.05 : 0.09) * K.push * firm), 0.12);
   }
   /** The case leaves where he sees the breech, but far enough ahead that it never looks as big as a hand. */
   private shell(w: Own, A: Arms) {

@@ -1,7 +1,8 @@
 import type { Hero } from '../../../../actors/player';
 import type { Person } from '../../../../actors/person';
 import { combat } from '../../../../combat';
-import { soldier } from '../../../../combat/soldier';
+import { elements } from '../../../../combat/elements';
+import { soldier, type Man } from '../../../../combat/soldier';
 import type { Soldier } from '../../../../combat/types';
 import type { V3 } from '../../../../core/types';
 import type { Beat, Run } from '../../../run';
@@ -66,9 +67,9 @@ export const beat = (m: Run, l: Said, cam?: Beat['cam'], more: Partial<Beat> = {
 };
 export const hero = (m: Run) => m.g.player as unknown as Hero & { crouching: boolean };
 export const mate = (m: Run, id: string) => W(m).team.mates.find((q) => q.id === id);
-/** How much light falls on him, 0 to 1: it decides how far he is seen. */
-export const dim = (s: Soldier, k: number) => {
-  (s as { lit: number }).lit = k;
+/** The light he carries himself, 0 to 1. */
+export const lamp = (s: Soldier, k: number) => {
+  (s as Man).lamp = k;
 };
 /** The friends: his oldest one, the driver, and a farmer of the valley. */
 const FRIENDS = (m: Run) => {
@@ -102,9 +103,7 @@ export async function begin(m: Run, at: { x: number; z: number; yaw: number }): 
     {
       bleed: 75,
       arm: (p: Person, q) => {
-        const s = soldier(g, p, { side: 'us', gun: list.find((f) => f.id === q.id)!.gun, health: 130, spare: 400, skill: 0.45, press: 0.35 });
-        dim(s, 0.15);
-        return s;
+        return soldier(g, p, { side: 'us', gun: list.find((f) => f.id === q.id)!.gun, health: 130, spare: 400, skill: 0.45, press: 0.35 });
       },
     },
   );
@@ -145,10 +144,7 @@ export async function begin(m: Run, at: { x: number; z: number; yaw: number }): 
     }),
   );
   g.audio.prepare?.('guns');
-  let calm = 0,
-    was = 0,
-    title = false;
-  const P = g.player;
+  let title = false;
   m.each((dt) => {
     k.t += dt;
     /* not under the title */ if (g.ui.titled !== title) {
@@ -156,19 +152,18 @@ export async function begin(m: Run, at: { x: number; z: number; yaw: number }): 
       world.signs.off = title;
     }
     clock.note = [`${CLOCK.pins[0]}: ${k.pins.length} / 3`, `${CLOCK.pins[1]}: ${'۰۱۲۳'[k.pins.length]} از ۳`];
-    if (P.health < was - 0.01) calm = 0;
-    else calm += dt;
-    if (calm > 3 && P.state === 'foot' && P.health < P.maxHealth) P.heal(13 * dt);
-    was = P.health;
     for (const q of world.posts.values()) q.tick(dt);
   }, true);
   /* one real light, on the lamp of the gun he is at */ world.light = g.heritage.lantern(true);
   m.after(() => g.heritage.lantern(false));
-  w.me.light(() => {
-    let l = 0.16;
-    for (const q of world.posts.values()) l = Math.max(l, q.glow(P.position));
+  elements(g).ambient = () => 0.16;
+  const lamps = (p: V3, from: V3) => {
+    let l = 0;
+    for (const q of world.posts.values()) l = Math.max(l, q.glow(p, from));
     return l;
-  });
+  };
+  g.world.shines.add(lamps);
+  m.after(() => g.world.shines.delete(lamps));
   m.after(() => w.clear());
   return world;
 }

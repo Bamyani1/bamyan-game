@@ -5,9 +5,11 @@ import { Car, type Ctx } from './car';
 import { SIGN, cluster, signTop } from './model';
 import { SPECS, SURF_BLUE, type Look } from './specs';
 import { PARKING } from '../world/town/places/list';
+import { life, mixed } from '../city/life';
 import { middleOf, tileKey } from '../world/valley/format';
 import { NEARBY } from '../world/amir/rides';
-import { busStop, lakeStop, REDCITY, townStop, westStop } from '../world/amir/stops';
+import { here } from '../city';
+import { busStop, kabulOut, lakeStop, REDCITY, townStop, westStop } from '../world/amir/stops';
 /** Rows of parked vehicles. Far ones are cheap copies; each becomes a real, drivable car shortly before the player reaches it. */
 interface Spot {
   x: number;
@@ -100,6 +102,12 @@ export class ParkedRows {
     this.offPoles();
     this.build();
     x.g.on('valley:enter', ({ i, k }) => this.village(i, k));
+    /* a city of tiles has its first ones before there are vehicles */ if (!here.core)
+      for (const t of x.g.world.light?.tiles.keys() ?? []) {
+        const i = (t % 256) - 64,
+          k = Math.floor(t / 256) - 64;
+        if (x.g.world.known(middleOf(i), middleOf(k))) this.village(i, k);
+      }
     x.g.on('valley:leave', ({ i, k }) => this.leave(tileKey(i, k)));
   }
   /** A tile of the valleys appeared: beside a few of its houses a car or a motorbike waits at the edge of the road. */
@@ -109,10 +117,16 @@ export class ParkedRows {
       H = W.light?.tiles.get(key)?.houses,
       X = middleOf(i),
       Z = middleOf(k);
-    if (W.amir)
-      for (const { van: v } of [lakeStop(W), westStop(W), ...NEARBY.map((r) => r.stop(W))])
+    if (W.amir || here.id === 'kabul')
+      for (const { van: v } of W.amir ? [lakeStop(W), westStop(W), ...NEARBY.map((r) => r.stop(W))] : [kabulOut(W)])
         if (Math.abs(v.x - X) < 512 && Math.abs(v.z - Z) < 512) {
           const s = this.waiting(v);
+          if (s) s.tile = key;
+        }
+    for (const { cars } of W.valley?.byhand ?? [])
+      for (const [x, z, yaw, kind] of cars ?? [])
+        if (Math.abs(x - X) < 512 && Math.abs(z - Z) < 512) {
+          const s = this.put(x, z, yaw, kind as VehicleKind, 0, 0.4, undefined, true);
           if (s) s.tile = key;
         }
     if (!H) return;
@@ -147,7 +161,7 @@ export class ParkedRows {
         dz = p[o + 5] - p[o + 2],
         l = Math.hypot(dx, dz) || 1,
         side = Math.sign((hz - p[o + 2]) * dx - (hx - p[o]) * dz) || 1;
-      const kind: VehicleKind = v < 0.42 ? 'motorbike' : v < 0.68 ? 'corolla' : v < 0.86 ? 'hilux' : 'zarang',
+      const kind: VehicleKind = life ? mixed(life.parked, v) : v < 0.42 ? 'motorbike' : v < 0.68 ? 'corolla' : v < 0.86 ? 'hilux' : 'zarang',
         w = n.road.w / 2 + SPECS[kind].size[0] / 2 + 0.25,
         x = p[o] - (dz / l) * side * w,
         z = p[o + 2] + (dx / l) * side * w;
@@ -219,6 +233,7 @@ export class ParkedRows {
   private find() {
     const W = this.x.g.world,
       R = this.x.roads;
+    /* all of these places are in Bamyan */ if (!W.core) return;
     const rnd = this.rnd;
     const pick = (l: [VehicleKind, number][]) => {
       let t = rnd() * l.reduce((s, e) => s + e[1], 0);

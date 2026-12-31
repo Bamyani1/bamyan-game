@@ -4,7 +4,7 @@ import { link } from '../view/link';
 import { LOW, TALL, turn, type Job, type Spot, type View, type Want } from './ground';
 import { Senses } from './senses';
 import { Squad, type Known, type Role } from './squad';
-import { V, flat, type Say, type Sign, type Stage, type V3 } from './stage';
+import { V, flat, type Cry, type Own, type Say, type Sign, type Stage, type V3 } from './stage';
 
 export interface Stop {
   x: number;
@@ -14,8 +14,8 @@ export interface Stop {
 }
 /** Something he does; every `yield` is one frame. */
 type Deed<T = void> = Generator<void, T, void>;
-/** Said on the screen only, without a voice of its own. */
-const MUTE: Say[] = ['run', 'hold', 'search', 'give_up', 'wolf'];
+/** What only `combat:shout` knows; whoever listens for the old cries hears a man who comes as `cover_me`. */
+const OWN: Record<Own, Cry | null> = { near: 'cover_me', close: 'cover_me', run: null, hold: null, search: null, give_up: null, wolf: null };
 /** Seconds between a call and what he then does, so that one can read it. */
 const FIRST = 0.5;
 /** A man who can give up: his gun falls, his hands go up, and he walks this way. */
@@ -105,8 +105,11 @@ export class Mind {
     else this.late.push({ c, to, t: now + late });
   }
   private call({ c, to }: { c: Say; to?: V3 }) {
-    if (!MUTE.includes(c)) this.s.cry(c as Exclude<Say, 'run' | 'hold' | 'search' | 'give_up' | 'wolf'>);
-    if (!this.ours) this.w.tell(this.s, c, to);
+    const old = c in OWN ? OWN[c as Own] : (c as Cry);
+    if (old) this.s.cry(old);
+    if (this.ours) return;
+    this.s.sign?.(c, to);
+    this.w.tell(this.s, c, to);
   }
   private late: { c: Say; to?: V3; t: number }[] = [];
   /** He sees the player for the first time, or again after a while: he says so, but not all at once. */
@@ -634,7 +637,7 @@ export class Mind {
       this.show('flank', s.position, 12);
       const m = this.squad.up.find((o) => o !== this && o.settled);
       m?.say('cover_me', 0.8);
-    } else if (r === 'near') this.say('cover_me');
+    } else if (r === 'near') this.say(this.ours ? 'cover_me' : 'near', 0, k.at.clone());
     if (r !== 'hold') {
       /* first he says it, then he goes; `goal`: nobody gives him anything else to do meanwhile */ this.goal = q;
       s.low(true);
@@ -720,7 +723,8 @@ export class Mind {
     let room = bare ? 1.3 : 9,
       shut = 0,
       side = w.random() < 0.5 ? -1 : 1;
-    this.say(bare ? 'seen' : 'cover_me', 0, bare ? k.at.clone() : undefined);
+    this.say(bare ? 'seen' : this.ours ? 'cover_me' : 'close', 0, k.at.clone());
+    /* he stands up to it, so that one sees who comes */ if (!bare) s.low(false);
     if (flat(s.position, k.at) > 3) yield* this.wait(FIRST, () => !on());
     this.spot = null;
     s.low(false);

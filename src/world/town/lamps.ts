@@ -1,5 +1,6 @@
 /** Lamps of the shops and the street: when they go out, their colour, and the light they throw on the ground. */
 import * as THREE from 'three';
+import type { V3 } from '../../core/types';
 /** Odd seeds belong to shops and houses, whose lights go out one by one; everything else has an even one and stays lit. */
 /** A shop puts its lamp out when it closes (see hours.ts). Its seed holds the hour, in steps of three minutes. */
 const FIRST = 17,
@@ -17,8 +18,29 @@ export const BULB = 0xffc68a,
   LED = 0xfff1de;
 /** Hours after midnight count on, so that a lamp that is out stays out until morning. */
 export const evening = (h: number) => (h < 12 ? h + 24 : h);
+/** How strongly the nearest of these lamps shines on somebody at `p`, 0..1, and where it hangs; `than`: what shines on him already, `not`: those that hang in rooms. */
+export function lampShine(l: Float32Array, p: V3, from: V3, reach: number, than = 0, not?: Set<number>) {
+  let k = than;
+  for (let i = 0; i < l.length; i += 3) {
+    const x = l[i] - p.x,
+      z = l[i + 2] - p.z;
+    if (Math.abs(x) > reach || Math.abs(z) > reach || not?.has(i)) continue;
+    const q = Math.min(1, 1.3 * (1 - Math.hypot(x, z) / reach));
+    if (q > k) {
+      k = q;
+      from.set(l[i], l[i + 1] - 0.3, l[i + 2]);
+    }
+  }
+  return k;
+}
 /** Light on the ground before every open shop and under every street lamp, one mesh for the whole town. It brightens what is already drawn, so asphalt, dust and puddles keep their own look. */
-export function lampSpills(shops: Float32Array, street: Float32Array, height: (x: number, z: number) => number) {
+export function lampSpills(
+  shops: Float32Array,
+  street: Float32Array,
+  height: (x: number, z: number) => number,
+  /** strength and reach in metres of a street lamp */ lit = 0.36,
+  R = 9,
+) {
   const p: number[] = [],
     c: number[] = [],
     h: number[] = [],
@@ -51,8 +73,7 @@ export function lampSpills(shops: Float32Array, street: Float32Array, height: (x
         ix.push(a, b, a + 1, a + 1, b, b + 1);
       }
   }
-  const R = 9,
-    M = 18;
+  const M = 18;
   col.setHex(LED);
   for (let i = 0; i < street.length; i += 3) {
     const x = street[i],
@@ -64,7 +85,7 @@ export function lampSpills(shops: Float32Array, street: Float32Array, height: (x
           t = (j / M) * 6.2832,
           X = x + Math.cos(t) * r,
           Z = z + Math.sin(t) * r,
-          g = 0.36 * (1 - k / 5) ** 1.5;
+          g = lit * (1 - k / 5) ** 1.5;
         p.push(X, height(X, Z) + UP, Z);
         c.push(col.r * g, col.g * g, col.b * g);
         h.push(99);

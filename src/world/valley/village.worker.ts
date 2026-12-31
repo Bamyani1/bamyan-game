@@ -7,6 +7,7 @@ import { NC, Town, type House, type Pole } from '../town/layout';
 import { MB, type Geo } from '../town/mb';
 import { sort, type Cut } from '../town/order';
 import type { Building, Road, WorldJson } from '../world';
+import { inside, within } from './byhand';
 import { HALF, N, STEP, TILE, bare, edgeOf, inCore, middleOf, tileAt, tileKey, type ValleyJson } from './format';
 import { use } from '../../city';
 import { CELLS, FIRST, WRAP, wrap, type CellOut, type Edge, type In, type LayoutOut, type TileIn } from './village.types';
@@ -30,6 +31,7 @@ let J: ValleyJson,
   boxOf: Line[] = [],
   riverBox: Line[] = [],
   lines: Spot[][] = [],
+  /** only in a city that has them (City.lamps) */ lampsOf: Spot[][] = [],
   list = new Set<number>();
 let walls: ValleyJson['walls'] = [];
 const towns = new Map<number, Town>(),
@@ -136,7 +138,7 @@ function poles(T: Town, X: number, Z: number, me: number) {
         z = s.z - Z;
       let n = 0;
       for (const H of homes) if (Math.abs(H.cx - x) < 24 && Math.abs(H.cz - z) < 24 && ++n > 1) break;
-      return n > 1 && T.edge(x, z).d >= 0.5 && !T.wet(x, z, 1.5) && !T.solidAt(x, z, 0.25);
+      return n > 1 && !within(J.byhand, s.x, s.z) && T.edge(x, z).d >= 0.5 && !T.wet(x, z, 1.5) && !T.solidAt(x, z, 0.25);
     };
   const top = (s: Spot) => {
       const x = s.x - X,
@@ -191,6 +193,56 @@ function poles(T: Town, X: number, Z: number, me: number) {
       }
     }
   T.out.stats.poles = n;
+}
+/** Metres between two lamps on one side of the main roads. The map knows the roads but no lamps, so they stand by rule. */
+const LAMPS: Record<string, number> = { trunk: 38, primary: 38, secondary: 42, tertiary: 48 };
+/** Where the lamps of a main road could stand. One-way roads are half of a wide street and get them on the outer side, the others in turn left and right. */
+function lampLine(r: Road): Spot[] {
+  const gap = LAMPS[r.cls.replace('_link', '')],
+    p = r.p,
+    off = r.w / 2 + 0.75,
+    out: Spot[] = [];
+  if (!gap) return out;
+  let left = gap / 3,
+    s = 1;
+  for (let q = 0; q < p.length - 3; q += 3) {
+    const dx = p[q + 3] - p[q],
+      dz = p[q + 5] - p[q + 2],
+      l = Math.hypot(dx, dz);
+    if (l < 0.01) continue;
+    while (left < l) {
+      const x = p[q] + (dx / l) * left,
+        z = p[q + 2] + (dz / l) * left;
+      out.push({ x: x - (dz / l) * s * off, z: z + (dx / l) * s * off, dx: (dz / l) * s, dz: (-dx / l) * s, r: 0.3 });
+      left += r.oneway ? gap : gap * 0.6;
+      if (!r.oneway) s = -s;
+    }
+    left -= l;
+  }
+  return out;
+}
+/** Solar lamps along the main roads of a city of tiles. dx, dz of their spots look at the road. */
+function lamps(T: Town, X: number, Z: number, me: number) {
+  const O = T.out,
+    stand: number[] = [];
+  for (const C of O.cells.values()) for (const P of C.poles) stand.push(P.x, P.z, 3);
+  for (const L of lampsOf)
+    for (const s of L) {
+      const x = s.x - X,
+        z = s.z - Z;
+      if (Math.abs(x) > IN + 1 || Math.abs(z) > IN + 1 || owner(s.x, s.z) !== me) continue;
+      if (within(J.byhand, s.x, s.z) || T.edge(x, z).d < 0.5 || T.wet(x, z, 1.5) || T.solidAt(x, z, 0.3)) continue;
+      let ok = true;
+      for (let q = 0; q < stand.length && ok; q += 3) ok = Math.hypot(stand[q] - x, stand[q + 1] - z) > stand[q + 2];
+      if (!ok) continue;
+      stand.push(x, z, 16);
+      const o = T.add('s_solar', x, z, Math.atan2(s.dx, s.dz), s.r),
+        hx = x + s.dx * 1.42,
+        hz = z + s.dz * 1.42;
+      T.box(x, o.y + 3.25, z, 0.075, 3.25, 0.075);
+      O.street.push(hx, o.y + 6.1, hz);
+      O.night.push(hx, o.y + 6.1, hz, 0.95);
+    }
 }
 function lay(d: TileIn) {
   const t0 = performance.now(),
@@ -257,8 +309,13 @@ function lay(d: TileIn) {
         T.cellAt(H.cx, H.cz).houses.push(H);
       }
       T.who = null;
+      if (J.yards) T.tended = (x, z) => J.yards!.some((y) => inside(y.p, x, z));
+      for (const { p } of J.byhand ?? []) if (Math.abs(p[0] - X) < R + 60 && Math.abs(p[1] - Z) < R + 60) T.keepOff(local(p, 2, X, Z));
     },
-    () => poles(T, X, Z, me),
+    () => {
+      poles(T, X, Z, me);
+      if (lampsOf.length) lamps(T, X, Z, me);
+    },
   );
   const id = (q: number) => {
       const b = O.boxes;
@@ -276,6 +333,7 @@ function lay(d: TileIn) {
     dark.add(`${H.cx + H.fx * 4},${H.cz + H.fz * 4}`);
   });
   T.shops = T.shops.filter((u) => mine(u.of!));
+  T.stalls = T.stalls.filter((u) => mine(u.of!));
   const shops = tileShops(T, X, Z);
   T.bays();
   O.cells.delete(0);
@@ -334,6 +392,7 @@ function lay(d: TileIn) {
     wires: shift(O.wires, 7, [0, 3], [2, 5]),
     night: shift(O.night, 4, [0], [2], (q) => !dark.has(`${O.night[q]},${O.night[q + 2]}`)),
     lamps: shift(O.lamps, 3, [0], [2]),
+    street: shift(O.street, 3, [0], [2]),
     doors: shift(doors, 4, [0], [2]),
     flues,
     fires,
@@ -341,9 +400,10 @@ function lay(d: TileIn) {
     stats: { ...O.stats, own: houses, ms: Math.round(performance.now() - t0) },
   };
   if (shops.length) out.shops = shops;
+  if (O.halls.length) out.halls = O.halls.map((H) => ({ ...H, x: H.x + X, z: H.z + Z, door: [H.door[0] + X, H.door[1], H.door[2] + Z] }));
   post(
     out,
-    [boxes, out.floors, out.wires, out.night, out.lamps, out.doors, occ].map((a) => a.buffer as ArrayBuffer),
+    [boxes, out.floors, out.wires, out.night, out.lamps, out.street, out.doors, occ].map((a) => a.buffer as ArrayBuffer),
   );
 }
 const post = (d: LayoutOut | CellOut, t: Transferable[] = []) => (self as unknown as Worker).postMessage(d, t);
@@ -364,6 +424,7 @@ self.onmessage = (e: MessageEvent<In>) => {
     boxOf = J.roads.map((r) => reach(r.p, 3));
     riverBox = J.rivers.map((r) => reach(r.p, 2));
     lines = J.roads.map(poleLine).filter((l) => l.length > 1);
+    if (d.city?.lamps) lampsOf = J.roads.map(lampLine).filter((l) => l.length);
     // walls in pieces of 6 m, so that their joints do not depend on the tile
     walls = J.walls.flatMap((w) => {
       const o: ValleyJson['walls'] = [];

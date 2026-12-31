@@ -46,7 +46,7 @@ JSON: `{ i, k, base, trees: n, webp: length, own: Building[], near: Building[] }
 
 ### `light.bin`
 
-The whole valley in one small file, shown wherever a tile is not loaded. zlib of `u32` JSON length, the JSON `{ tiles: [{ i, k, houses: n, trees: m }] }`, then for each tile: 33 x 33 heights `u16` (32 m apart, centimetres above `base`), houses `n` x 7 `i16` (x, z in 1/16 m from the middle of the tile, half length and half width in 1/16 m, turn in 1/10000 turn, ground and height in 1/16 m, ground above `base`), and all trees of the tile in the order of its own file, as planes: x `u16`, z `u16` (1/32 m from x0, z0), y `i16` (1/16 m above `base`), kind, scale, rotation `u8` as there. The far trees are always drawn from this file, so nothing changes when a tile is loaded.
+The whole valley in one small file, shown wherever a tile is not loaded. zlib of `u32` JSON length, the JSON `{ tiles: [{ i, k, houses: n, trees: m }] }`, then for each tile: 33 x 33 heights `u16` (32 m apart, centimetres above `base`), houses `n` x 7 `i16` (x, z in 1/16 m from the middle of the tile, half length and half width in 1/16 m, turn in 1/10000 turn, ground and height in 1/16 m, ground above `base`; where the head of the tile says `"roof": 1`, an eighth number holds the colour of the roof, 5 bits each of red, green and blue), and all trees of the tile in the order of its own file, as planes: x `u16`, z `u16` (1/32 m from x0, z0), y `i16` (1/16 m above `base`), kind, scale, rotation `u8` as there. The far trees are always drawn from this file, so nothing changes when a tile is loaded.
 
 ## In the game
 
@@ -58,14 +58,15 @@ The whole valley in one small file, shown wherever a tile is not loaded. zlib of
 
 ## The bus station
 
-The mapped bus station of the town (OpenStreetMap, `bus_station`) is the place where long drives are saved: at its big board (`world/amir/board.ts`) E opens a list (`choice.ts`), and a minivan takes him to the ski hill, Band-e Amir, Shahr-e Zuhak, the Foladi Valley, Du Abi, the Kakrak caves, the airport or Shahr-e Gholghola. A driver takes his own car along. A minivan and a sign at each place bring him back.
+The mapped bus station of the town (OpenStreetMap, `bus_station`) is the place where long drives are saved: at its big board (`world/amir/board.ts`) E opens a list (`choice.ts`), and a minivan takes him to the ski hill, Band-e Amir, Shahr-e Zuhak, the Foladi Valley, Du Abi, the Kakrak caves, the airport, Shahr-e Gholghola or Kabul. A driver takes his own car along. A minivan and a sign at each place bring him back.
 
 - The list is `RIDES` in `world/amir/rides.ts`: name, km, hours on the clock, the line of the list, and where the minivan stands. A new line there is all a new place needs: gate, minivan, sign, board and map follow.
 - km are measured along the roads of the map from the station; 75 and 15 km are what is told of Band-e Amir and Shahr-e Zuhak. That the minivans stand exactly there is a guess.
 - Card and rules (not during a mission, a job, or while somebody is after him) are those of the road trip to Band-e Amir (`trip.ts`). Only that one shows and hides a land; for the others the picture stays dark until tiles and houses are there.
 - The hidden track is not on the list and nothing says a word about it.
 - The shelter is `busshelter` in `world/town/places/kit.ts`.
-- Test: `node tools/qa/trip.mjs station` (or `station ski,red`).
+- Kabul is another city (`Ride.city`): the list hands it to `game/journey` (docs/ARCHITECTURE.md, Cities). Its 200 km and nine hours are what travel guides tell ([distance](https://travel2unlimited.com/afghanistan-road-from-kabul-to-bamyan), [hours](https://en.wikivoyage.org/wiki/Bamiyan)); the road over the Hajigak begins at Kote Sangi ([route](https://en.wikipedia.org/wiki/Hajigak_Pass)). That the minivans stop just before that crossing is a guess.
+- Test: `node tools/qa/trip.mjs station` (or `station ski,red`), and `node tools/qa/journey.mjs foot`, `car` or `hurt` for Kabul.
 
 ## The mountains around it
 

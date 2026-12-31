@@ -1,0 +1,5 @@
+/** Kabul's grounds laid out by hand (world/valley/yard.ts). */
+import type { Yard } from '../../world/valley/yard';
+import { YARDS as ARG } from './landmarks/arg/plan';
+import { GROUNDS as SAKHI } from './landmarks/sakhi/plan';
+export const YARDS: Yard[] = [...ARG, ...SAKHI];

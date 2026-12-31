@@ -5,11 +5,14 @@ import type RAPIER from '@dimforge/rapier3d-compat';
 import { stepOf, type ShopAt } from './rooms/plan';
 import { takenIn } from './material';
 import { GOODS } from './faces';
+import { here } from '../../city';
 import { townTex } from './index';
 import { L, TILE } from './mb';
 import { hoursOf, inHours, isClothes } from './hours';
 export interface Front {
   i: number;
+  /** among all shops people keep: i in the town, else counted on from tile to tile */ id: number;
+  row: Fronts;
   /** its place in g.world.shops; in a tile its number in takenIn, -1: none */ no: number;
   /** what hangs before it: 0 outside, 1 taken in */ n: number;
   u: ShopAt;
@@ -22,6 +25,7 @@ export interface Front {
   cto: number;
   /** a keeper moves it, so it does not move by itself */ held: boolean;
   /** seconds past its time */ late: number;
+  /** near enough to say where its goods are, see wide */ by: boolean;
   col: RAPIER.Collider | null;
   yaw: number;
 }
@@ -169,11 +173,13 @@ export class Fronts {
   private hour = -1;
   private covered = '';
   private dirty = false;
+  /** Its numbers come back in every tile, so a shop far away may not write them. */ private wide = !!here?.commerce;
   /** base: the shops of a valley tile, which follow the clock and have no keeper; their numbers in takenIn begin there, -1: no room in it. Null: the town. */
   constructor(
     private g: Game,
     shops: ShopAt[],
     private base: number | null = null,
+    ids = 0,
   ) {
     if (base === null) g.world.shopDark = (x, z) => this.dark(x, z);
     else this.free = true;
@@ -182,7 +188,10 @@ export class Fronts {
       .filter((q) => !isClothes(q.u))
       .map(({ u, no }, i) => ({
         i,
-        no: base === null ? no : base < 0 ? -1 : base + no,
+        id: ids + i,
+        row: this,
+        no: u.no ?? (base === null ? no : base < 0 ? -1 : base + no),
+        by: !this.wide,
         n: 0,
         u,
         hours: hoursOf(u),
@@ -231,6 +240,9 @@ export class Fronts {
     });
     return l;
   }
+  of(id: number): Front | null {
+    return this.list[id] ?? null;
+  }
   /** Shop frame to world. */
   at(u: ShopAt, x: number, z: number): [number, number] {
     return [u.x + u.ax * x - u.az * z, u.z + u.az * x + u.ax * z];
@@ -277,7 +289,7 @@ export class Fronts {
   /** What hangs in the opening goes in before the shutter comes down, and out again when it is up. */
   private hung(f: Front) {
     if (this.base === null) this.g.world.leaf?.(f.no, f.n >= 1);
-    if (f.no < 0) return;
+    if (f.no < 0 || !f.by) return;
     const o = f.no * 4,
       e = f.n * f.n * (3 - 2 * f.n),
       d = takenIn.image.data as Float32Array;
@@ -391,7 +403,15 @@ export class Fronts {
       jump = this.hour < 0 || Math.abs(h - this.hour) > 0.2;
     this.hour = h;
     let any = false;
+    const P = this.g.camera.position;
     for (const f of this.list) {
+      if (this.wide) {
+        const by = Math.abs(f.u.x - P.x) < 250 && Math.abs(f.u.z - P.z) < 250;
+        if (by !== f.by) {
+          f.by = by;
+          if (by) this.hung(f);
+        }
+      }
       this.solid(f);
       const shut = !this.open(f, h);
       if (f.k > 0 || f.to > 0) any = true;
@@ -420,7 +440,7 @@ export class Fronts {
     for (const f of this.list) {
       if (f.col) this.g.physics.world.removeCollider(f.col, false);
       f.col = null;
-      if (f.no < 0) continue;
+      if (f.no < 0 || this.wide) continue;
       d[f.no * 4] = d[f.no * 4 + 1] = 0;
       this.g.world.faces.show(GOODS + f.no, true);
     }

@@ -2,6 +2,8 @@
 import { hex, L, type MB, type RGB } from '../mb';
 import type { Plan } from '../house';
 import type { House, Town } from '../layout';
+import { here } from '../../../city';
+import { PALE } from './palette';
 export const isTall = (H: House) => H.k !== 'mud' && H.k !== 'mosque' && H.h > 7.4;
 /** Paint of tall houses in a city of tiles by their kind, measured from photographs (sangar/kabul/colours.csv). */
 const TONES: Record<string, RGB[]> = Object.fromEntries(
@@ -19,12 +21,25 @@ const TONES: Record<string, RGB[]> = Object.fromEntries(
   }).map(([t, l]) => [t, l.map(hex)]),
 );
 export const tone = (H: House): RGB => {
+  if (H.pale) return PALE[Math.floor(((H.s * 61.7) % 1) * PALE.length)];
   const l = (H.t && TONES[H.t]) || [[232, 212, 176] as RGB];
   return l[Math.floor(((H.s * 61.7) % 1) * l.length)];
 };
+/** A city of tiles has tall houses by the hundred: from the middle distance on they get a leaner form. Bamyan keeps its own. */
+export const sparse = () => here?.core === 0;
 export const floorsOf = (H: House) => Math.round(H.h / 3.2);
-/** Landing in front of the door and a stair down along the wall: middle of the door, height of the landing, number of steps. */
-export function flight(H: House, P: Plan, T: Town): { c: number; y: number; n: number } | null {
+/** Does a road of a city run closer than this to the wall, anywhere from u0 to u1 along it? */
+const road = (H: House, e: Plan['edges'][0], T: Town, u0: number, u1: number, out: number) => {
+  if (!H.t) return false;
+  for (let u = u0; ; u = Math.min(u1, u + 1.5)) {
+    if (T.edge(e.x + e.ax * u - e.az * out, e.z + e.az * u + e.ax * out).d < 0.3) return true;
+    if (u >= u1) return false;
+  }
+};
+/** Depth of each stone step before a raised door: steeper where a lane passes close by. */
+export const tread = (H: House, e: Plan['edges'][0], c: number, n: number, T: Town) => (n > 2 && road(H, e, T, c, c, 0.9 + n * 0.29) ? 0.2 : 0.29);
+/** Landing in front of the door and a stair down along the wall: middle of the door, height of the landing, number of steps, half its length, its depth. */
+export function flight(H: House, P: Plan, T: Town): { c: number; y: number; n: number; w: number; d: number } | null {
   const e = P.edges[P.fe],
     d = e?.ops.find((o) => o.t === 'd');
   if (!d) return null;
@@ -32,9 +47,14 @@ export function flight(H: House, P: Plan, T: Town): { c: number; y: number; n: n
     y = d.y0 - 0.03,
     g = (u: number) => T.height(e.x + e.ax * u - e.az, e.z + e.az * u + e.ax);
   if (y - g(c) < 1.6) return null;
-  let n = 1;
-  while (n < 28 && y - n * 0.2 > g(c + 2.6 + n * 0.29) + 0.1) n++;
-  return { c, y, n };
+  const steps = (w: number) => {
+    let n = 1;
+    while (n < 28 && y - n * 0.2 > g(c + w + n * 0.29) + 0.1) n++;
+    return n;
+  };
+  const n = steps(2.6);
+  if (!road(H, e, T, c - 2.6, c + 2.6 + n * 0.29, 2.5)) return { c, y, n, w: 2.6, d: 2.5 };
+  /* no room for the broad one: a narrow stair close to the wall */ return { c, y, n: steps(1), w: 1, d: 1.1 };
 }
 /** Room for the canopy before the door: in a narrow lane of a city its posts would stand in the way. */
 export const porch = (H: House, P: Plan, T: Town) => {
@@ -46,9 +66,12 @@ export const porch = (H: House, P: Plan, T: Town) => {
 };
 const STONE: RGB = [232, 218, 196],
   RAIL: RGB = [70, 78, 84];
-export function dress(m: MB, H: House, P: Plan, T: Town, lod: number) {
+/** entry: only the way in, the rest is drawn by street/facade.ts */
+export function dress(m: MB, H: House, P: Plan, T: Town, lod: number, entry = false) {
   const n = floorsOf(H),
-    fh = H.h / n;
+    fh = H.h / n,
+    spare = lod > 0 && sparse();
+  /* bands, balconies and the canopy are thinner than a point of the picture from there on */ if (spare && lod > 1) return;
   m.weather();
   for (const e of P.edges) {
     if (e.l < 1) continue;
@@ -73,13 +96,13 @@ export function dress(m: MB, H: House, P: Plan, T: Town, lod: number) {
     }
     m.mat(L.CONCRETE, [240, 232, 216]);
     m.cast = lod ? 0 : 2;
-    for (let f = 1; f < n; f++) {
+    for (let f = 1; f < n && !(entry && e.s); f++) {
       const y = H.y + fh * f - 0.12;
-      m.box(-0.1, y, 0, e.l + 0.1, y + 0.16, 0.12, 1 | 2 | 4 | 8 | 16);
+      m.box(-0.1, y, 0, e.l + 0.1, y + 0.16, 0.12, spare ? 4 | 16 : 1 | 2 | 4 | 8 | 16);
     }
     if (e !== P.edges[P.fe]) continue;
     // balconies in front of every second window from the first floor up
-    for (let f = 1; f < n; f++) {
+    for (let f = 1; f < n && !entry; f++) {
       const W = e.ops.filter((o) => o.t === 'w' && o.y0 > H.y + fh * f && o.y0 < H.y + fh * (f + 1)).sort((a, b) => a.x0 - b.x0);
       W.forEach((o, i) => {
         if (i % 2 !== 0 || (H.t && (H.s * 43.1) % 1 > 0.35)) return;
@@ -90,6 +113,13 @@ export function dress(m: MB, H: House, P: Plan, T: Town, lod: number) {
         m.mat(L.METAL, RAIL);
         if (lod > 1) {
           m.box(a, y + 0.85, 1.08, b, y + 0.95, 1.13, 31);
+          return;
+        }
+        if (spare) {
+          m.box(a, y + 0.98, 1.06, b, y + 1.04, 1.12, 4 | 16);
+          m.box(a - 0.025, y + 0.98, 0, a + 0.025, y + 1.04, 1.12, 2);
+          m.box(b - 0.025, y + 0.98, 0, b + 0.025, y + 1.04, 1.12, 1);
+          for (let j = 0; j < 5; j++) m.bar(a + ((b - a) * j) / 4, y, y + 1, 1.09, 0.02, 3);
           return;
         }
         m.box(a, y + 0.98, 1.06, b, y + 1.04, 1.12);
@@ -105,16 +135,18 @@ export function dress(m: MB, H: House, P: Plan, T: Town, lod: number) {
     if (F) {
       m.cast = 2;
       m.mat(L.CONCRETE, [226, 218, 202]);
-      m.box(F.c - 2.6, H.lo, 0, F.c + 2.6, F.y, 2.5, 63);
-      for (let i = 0; i < F.n; i++) m.box(F.c + 2.6 + i * 0.29, H.lo, 0.1, F.c + 2.6 + (i + 1) * 0.29, F.y - (i + 1) * 0.2, 2, 63);
+      const s = F.w > 2 ? 2 : 1;
+      m.box(F.c - F.w, H.lo, 0, F.c + F.w, F.y, F.d, 63);
+      for (let i = 0; i < F.n; i++) m.box(F.c + F.w + i * 0.29, H.lo, 0.1, F.c + F.w + (i + 1) * 0.29, F.y - (i + 1) * 0.2, s, 63);
       m.mat(L.METAL, RAIL);
-      const x1 = F.c + 2.6 + F.n * 0.29,
-        dn = F.n * 0.2;
-      m.box(F.c - 2.55, F.y + 0.95, 2.4, F.c + 2.6, F.y + 1, 2.45, 63);
-      m.rod(F.c + 2.6, F.y + 0.97, 1.95, x1, F.y - dn + 0.97, 1.95, 0.025, 5);
+      const x1 = F.c + F.w + F.n * 0.29,
+        dn = F.n * 0.2,
+        z = F.d - 0.05;
+      m.box(F.c - F.w + 0.05, F.y + 0.95, z - 0.05, F.c + F.w, F.y + 1, z, 63);
+      m.rod(F.c + F.w, F.y + 0.97, s - 0.05, x1, F.y - dn + 0.97, s - 0.05, 0.025, 5);
       if (!lod) {
-        for (let u = F.c - 2.5; u < F.c + 2.6; u += 0.64) m.rod(u, F.y, 2.42, u, F.y + 0.97, 2.42, 0.016, 4);
-        for (let i = 0; i <= F.n; i += 2) m.rod(F.c + 2.6 + i * 0.29, F.y - i * 0.2 - 0.2, 1.95, F.c + 2.6 + i * 0.29, F.y - i * 0.2 + 0.97, 1.95, 0.016, 4);
+        for (let u = F.c - F.w + 0.1; u < F.c + F.w; u += 0.64) m.rod(u, F.y, z - 0.03, u, F.y + 0.97, z - 0.03, 0.016, 4);
+        for (let i = 0; i <= F.n; i += 2) m.rod(F.c + F.w + i * 0.29, F.y - i * 0.2 - 0.2, s - 0.05, F.c + F.w + i * 0.29, F.y - i * 0.2 + 0.97, s - 0.05, 0.016, 4);
       }
     }
     const d = e.ops.find((o) => o.t === 'd');

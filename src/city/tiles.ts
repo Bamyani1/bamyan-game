@@ -1,7 +1,7 @@
 /** A city of tiles alone: no hand-made square. */
 import type { City, Place, Street } from './types';
 /** The parts of main.ts that run there; the others stand on Bamyan's town. */
-export const MODULES = ['ground', 'valley', 'town', 'player', 'vehicles', 'audio', 'ui', 'missions'];
+export const MODULES = ['ground', 'valley', 'nature', 'town', 'landmarks', 'animals', 'player', 'npcs', 'vehicles', 'audio', 'ui', 'missions'];
 type Frame = City['frame'];
 const xz = (f: Frame, lat: number, lon: number): [number, number] => [
   (lon - f.lon) * 111320 * Math.cos((f.lat * Math.PI) / 180) - 2048 + 1024 * f.i,
@@ -35,27 +35,20 @@ export function levelOf(
 /** The record of a city whose tiles begin at (i, k) and are n by m. */
 export function tileCity(
   c: Pick<City, 'id' | 'name' | 'frame' | 'base' | 'start'> & { size: [number, number]; folder?: string } & Pick<City, 'streets' | 'places'> &
-    Partial<Pick<City, 'edges' | 'shops' | 'buff'>>,
+    Partial<Pick<City, 'edges' | 'shops' | 'commerce' | 'buff' | 'season' | 'lamps' | 'rivers' | 'byhand' | 'pale' | 'yards' | 'sarais' | 'bazaars'>>,
 ): City {
-  const f = c.frame,
+  const { size, folder, ...rest } = c,
+    f = c.frame,
     x0 = -2048 + 1024 * f.i,
     z0 = -2048 + 1024 * f.k,
-    d = c.folder ?? c.id;
+    d = folder ?? c.id;
   return {
-    id: c.id,
-    name: c.name,
-    frame: f,
-    base: c.base,
-    start: c.start,
-    streets: c.streets,
-    places: c.places,
+    ...rest,
     edges: c.edges ?? [],
-    shops: c.shops,
-    buff: c.buff,
     core: 0,
     data: d + '/',
     tiles: d,
     modules: MODULES,
-    map: { x0, z0, x1: x0 + 1024 * c.size[0], z1: z0 + 1024 * c.size[1] },
+    map: { x0, z0, x1: x0 + 1024 * size[0], z1: z0 + 1024 * size[1] },
   };
 }

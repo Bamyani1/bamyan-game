@@ -1,7 +1,7 @@
 /** Houses, yard walls, poles and bridges of the valley tiles near the camera. A worker plans and builds them with the code of the town; here finished arrays go to the graphics card, one mesh in a frame. */
 import * as THREE from 'three';
 import { here } from '../../city';
-import type { Lists } from '../live';
+import { TOWN, type Lists } from '../live';
 import { Evening, rebase } from './evening';
 import type { Game } from '../../core/types';
 import { G, RAPIER, groups } from '../../core/physics';
@@ -9,7 +9,9 @@ import { DROP0, DROP1, REACH, SPAN, townTex } from '../town';
 import { nightPoints, toGeometry, townDepth, townMaterial, wireMaterial, wireMesh } from '../town/material';
 import type { Ramp } from '../town/layout';
 import { GOODS } from '../town/faces';
+import { lampShine, lampSpills } from '../town/lamps';
 import { through } from './through';
+import { sparse } from '../town/yards/hotel';
 import { TILE, edgeOf, middleOf, tileAt, tileKey, type ValleyJson } from './format';
 import { CELLS, WRAP, wrap, type CellOut, type In, type LayoutOut } from './village.types';
 const CS = 64,
@@ -39,6 +41,7 @@ interface Tile {
   /** any near or middle mesh here or on its way */ live: boolean;
   wires: THREE.Mesh | null;
   lights: THREE.Points | null;
+  /** light on the ground under its street lamps */ spill: THREE.Mesh | null;
   /** where the numbers of its shops begin (evening.ts) */ base?: number;
 }
 const first = (a: Slot, b: Slot) => a.p - b.p;
@@ -55,10 +58,12 @@ export class Village {
   private deps: THREE.MeshDepthMaterial[] = [];
   private wireMat = wireMaterial();
   private lightMat: THREE.PointsMaterial | null = null;
+  private spillMat: THREE.MeshBasicMaterial | null = null;
   private evening: Evening;
   private pending = new Map<number, Slot>();
   private inbox: { s: Slot; d: CellOut }[] = [];
   private solids: Tile[] = [];
+  /** their lights are still to come */ private unlit: Tile[] = [];
   private want: Slot[] = [];
   private busy = 0;
   private n = 0;
@@ -79,11 +84,17 @@ export class Village {
       w = g.world,
       M = this.maskTex;
     this.port = c.port1;
-    this.evening = new Evening(g);
+    this.evening = w.evening = new Evening(g);
     M.minFilter = M.magFilter = THREE.NearestFilter;
     M.needsUpdate = true;
     this.root.name = 'villages';
     g.scene.add(this.root);
+    /* its street lamps show whoever walks under them */ w.shines.add((p, from) => {
+      const nt = w.blackout ? 0 : g.engine.uniforms.gNight.value;
+      let k = 0;
+      if (nt > 0.05) for (const t of this.tiles.values()) if (t.spill?.visible) k = lampShine(t.L!.street, p, from, 17, k);
+      return k * nt;
+    });
     g.engine.adoptMaterial(this.wireMat);
     const rim = (p: number[], n: number) => p.some((v, q) => (q % n === 0 || q % n === n - 1) && Math.abs(v) > 2048 - 130),
       hello: In = {
@@ -108,6 +119,9 @@ export class Village {
         if (s) this.inbox.push({ s, d });
       }
     };
+    w.live.on('halls', (l, key, on) => {
+      if (key !== TOWN) w.halls = on ? [...(w.halls ?? []), ...l] : w.halls?.filter((h) => !l.includes(h));
+    });
     w.floors.push((x, z, y) => {
       const L = this.floors.get(tileKey(tileAt(x), tileAt(z)));
       if (!L) return null;
@@ -129,7 +143,7 @@ export class Village {
   enter(i: number, k: number) {
     const q = tileKey(i, k);
     if (this.tiles.has(q)) return;
-    this.tiles.set(q, { i, k, L: null, slots: [[], [], []], solid: 0, live: false, wires: null, lights: null });
+    this.tiles.set(q, { i, k, L: null, slots: [[], [], []], solid: 0, live: false, wires: null, lights: null, spill: null });
     this.acc = 1;
   }
   leave(i: number, k: number) {
@@ -144,12 +158,13 @@ export class Village {
     for (const [key, s] of this.pending) if (s.t === t) this.pending.delete(key);
     this.inbox = this.inbox.filter((d) => d.s.t !== t);
     this.solids = this.solids.filter((d) => d !== t);
+    this.unlit = this.unlit.filter((d) => d !== t);
     for (const [key, L] of this.floors) {
       const r = L.filter((f) => f.t !== t);
       if (r.length) this.floors.set(key, r);
       else this.floors.delete(key);
     }
-    for (const o of [t.wires, t.lights])
+    for (const o of [t.wires, t.lights, t.spill])
       if (o) {
         this.root.remove(o);
         o.geometry.dispose();
@@ -193,6 +208,8 @@ export class Village {
     }
     const t = this.solids[0];
     if (t && this.harden(t)) this.solids.shift();
+    const dark = this.unlit.findIndex((q) => this.g.world.beyond?.has(middleOf(q.i), middleOf(q.k)));
+    if (dark >= 0) this.lamps(this.unlit.splice(dark, 1)[0]);
     const e = this.g.engine;
     this.acc += dt;
     if (this.acc > 0.15) {
@@ -203,7 +220,10 @@ export class Village {
     const px = this.wireMat.userData.px as { value: number } | undefined;
     if (px) px.value = (2 * Math.tan((this.g.camera.fov * Math.PI) / 360)) / Math.max(1, e.renderer.domElement.height);
     const night = e.uniforms.gNight.value > 0.05;
-    for (const q of this.tiles.values()) if (q.lights) q.lights.visible = night;
+    for (const q of this.tiles.values()) {
+      if (q.lights) q.lights.visible = night;
+      if (q.spill) q.spill.visible = night && q.spill.geometry.boundingSphere!.distanceToPoint(this.g.camera.position) < 420;
+    }
     return performance.now() - t0;
   }
   private plan(L: LayoutOut) {
@@ -217,6 +237,7 @@ export class Village {
     if (t.L) return;
     t.L = L;
     this.solids.push(t);
+    this.unlit.push(t);
     this.acc = 1;
     if (L.flues.length) this.g.world.flues.set(-2 - q, L.flues);
     if (L.fires.length) this.g.world.fires.set(-2 - q, L.fires);
@@ -300,7 +321,38 @@ export class Village {
       return (P[o] * (1 - s) + P[o + 3] * s) * (1 - u) + (P[o + w] * (1 - s) + P[o + w + 3] * s) * u;
     });
   }
-  /** Hands some of the colliders to the physics, then wires and lights. True when all is done. */
+  /** Its lights, which do not wait for the thousands of colliders of the tiles before it. */
+  private lamps(t: Tile) {
+    const L = t.L!;
+    if (L.night.length) {
+      const o = nightPoints(L.night);
+      if (this.lightMat) {
+        (o.material as THREE.Material).dispose();
+        o.material = this.lightMat;
+      } else {
+        this.lightMat = o.material as THREE.PointsMaterial;
+        this.g.engine.adoptMaterial(this.lightMat);
+      }
+      o.renderOrder = 3;
+      o.matrixAutoUpdate = false;
+      o.geometry.computeBoundingSphere();
+      o.frustumCulled = true;
+      this.root.add(o);
+      t.lights = o;
+    }
+    if (L.street.length) {
+      const w = this.g.world,
+        o = lampSpills(new Float32Array(0), L.street, (x, z) => w.heightAt(x, z), 0.95, 12 /* no real lights stand under these, as in the bazaar */);
+      if (this.spillMat) {
+        (o.material as THREE.Material).dispose();
+        o.material = this.spillMat;
+      } else this.g.engine.adoptMaterial((this.spillMat = o.material));
+      o.visible = false;
+      this.root.add(o);
+      t.spill = o;
+    }
+  }
+  /** Hands some of the colliders to the physics, then the wires. True when all is done. */
   private harden(t: Tile) {
     const L = t.L!,
       B = L.boxes,
@@ -354,22 +406,6 @@ export class Village {
       this.root.add(m);
       t.wires = m;
     }
-    if (L.night.length) {
-      const o = nightPoints(L.night);
-      if (this.lightMat) {
-        (o.material as THREE.Material).dispose();
-        o.material = this.lightMat;
-      } else {
-        this.lightMat = o.material as THREE.PointsMaterial;
-        this.g.engine.adoptMaterial(this.lightMat);
-      }
-      o.renderOrder = 3;
-      o.matrixAutoUpdate = false;
-      o.geometry.computeBoundingSphere();
-      o.frustumCulled = true;
-      this.root.add(o);
-      t.lights = o;
-    }
     return true;
   }
   /** Eight corners, or a footprint between two heights, cut into triangles. */
@@ -406,6 +442,11 @@ export class Village {
       add(v, x, z, r);
     }
   }
+  /** How far full and middle detail reach. In a big city the far form begins sooner: its houses stand close and hide each other. */
+  private get reach() {
+    const [near, mid] = REACH[this.g.engine.level];
+    return [near, sparse() ? mid * 0.75 : mid];
+  }
   private dist(s: Slot, x: number, z: number) {
     const n = SPAN[s.lod] * CS,
       a = Math.max(0, s.x0 - x, x - s.x0 - n),
@@ -420,7 +461,7 @@ export class Village {
   }
   /** Is this detail close enough to be shown? Full detail comes ahead of time and waits unseen. */
   private due(s: Slot, x: number, z: number) {
-    const [NEAR, MID] = REACH[this.g.engine.level];
+    const [NEAR, MID] = this.reach;
     return s.lod > 1 || (s.lod ? this.dist(s, x, z) < MID + 40 : Math.hypot(this.fast ? this.ahead(s, x, z, 1) : this.dist(s, x, z), this.hy) < NEAR + 4);
   }
   /** What should be here, by where the camera is and goes. Same distances as in the town. */
@@ -428,7 +469,7 @@ export class Village {
     const c = this.g.camera.position,
       x = c.x,
       z = c.z,
-      [NEAR, MID] = REACH[this.g.engine.level],
+      [NEAR, MID] = this.reach,
       W = this.want;
     {
       const ux = (x - this.ox) / dt,

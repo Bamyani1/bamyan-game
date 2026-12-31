@@ -1,6 +1,7 @@
 /** Decides where everything in the town stands, from the real map data. Pure: runs in the worker. */
 import { backSolids } from './rooms/back';
 import { covers } from './rooms/covers';
+import { saraiSolids } from './street/sarai_plan';
 import { teaSeats, type Hall, type Seat } from './rooms/halls';
 import { teaSolids } from './rooms/solids';
 import { cornersOf, plan, rim, roomFor, wooden } from './house';
@@ -10,7 +11,7 @@ import type { Building, Road, WorldJson } from '../world';
 import { extent, parts, towerSize, rectP } from './yards/shape';
 import { roofSolids } from './yards/dome';
 import { roomColliders } from './yards/rooms';
-import { flight, isTall, porch } from './yards/hotel';
+import { flight, isTall, porch, sparse, tread } from './yards/hotel';
 import { here } from '../../city';
 import { arcades } from './street/arcade';
 import { terraces, west } from './street/west';
@@ -89,7 +90,11 @@ export interface House {
   /** where its colliders start */ col?: [number, number];
   /** kind of house in a city of tiles */ t?: string;
   /** its rooms lie under domes, see yards/dome.ts */ dome?: boolean;
+  /** colour of its roof as seen from above, five bits each of red, green and blue */ roof?: number;
+  /** pale render all round, see City.pale */ pale?: boolean;
   /** shops in its ground floor, see street/arcade.ts */ shops?: import('./street/arcade').Arcade[];
+  /** a roofed market one can walk through, in its ground floor */ sarai?: import('./street/sarai_plan').Inside;
+  /** boards on its upper floors and over its door */ boards?: import('./street/upstairs').Sign[];
 }
 export interface Unit {
   /** which open shop this is, counted from 0 */ no?: number;
@@ -123,6 +128,8 @@ export interface Unit {
   /** outside stairs up to the terrace: 1 they stand here, 2 they end here */ stair?: number;
   /** the house it is the ground floor of, and the metres from its wall to the road */ of?: House;
   walk?: number;
+  /** a business of today with an English board, see street/arcade.ts */ biz?: import('./street/arcade').Business;
+  /** a stall in a roofed market, and what it sells (street/sarai_goods.ts) */ inside?: { I: import('./street/sarai_plan').Inside; goods: string };
 }
 export interface Wall {
   x0: number;
@@ -144,11 +151,14 @@ export interface Gate {
   s: number;
   y: number;
   /** high enough for a rider, and both leaves stand wide open: cars go through it */ wide?: boolean;
+  /** closed steel gate for cars between rendered posts, in a big city */ steel?: boolean;
 }
+/** House of a planned district of a big city: high rendered walls and a steel gate round its yard. */
+export const villa = (H: House) => H.k === 'modern' && /^T0[23]$/.test(H.t ?? '');
 /** Leaves, posts and arch of a yard gate, over its ground: as drawn, and as solid. */
 export const gateSize = (G: Gate) => {
-  const h = G.wide ? G.h : Math.min(2.25, G.h),
-    arch = (Math.abs(G.s) * 19.3) % 1 < 0.3,
+  const h = G.wide ? G.h : Math.min(G.steel ? 2.6 : 2.25, G.h),
+    arch = !G.steel && (Math.abs(G.s) * 19.3) % 1 < 0.3,
     rise = arch ? Math.min(0.75, G.w * 0.3) : 0;
   return { h, arch, rise, top: h + (arch ? rise + 0.64 : 0.36) };
 };
@@ -174,6 +184,7 @@ export interface Misc {
   /** of a bridge: see WorldJson */ cut?: number[];
   /** a bridge that carries a dirt road */ dirt?: boolean;
   /** its number when it goes home at night, see street/goes.ts */ no?: number;
+  /** the market a piece of a roofed lane belongs to; a: which piece */ of?: import('./street/sarai_plan').Inside;
 }
 export interface Cell {
   houses: House[];
@@ -310,6 +321,9 @@ const slant = (p: number[], R: Rect) => {
 };
 export class Town {
   segs = new Map<number, number[]>();
+  /** main streets of a city of tiles, 30 m wider on both sides than they are */ private mains = new Map<number, number[]>();
+  /** Is this on or beside a main street of a city? Walls there are rendered or of brick, not of mud. */
+  private grand = (x: number, z: number) => this.mains.size > 0 && this.edge(x, z, this.mains).d < 0;
   private rv = new Map<number, number[]>();
   out: Layout = {
     cells: new Map(),
@@ -460,6 +474,16 @@ export class Town {
     }
     return o;
   }
+  /** Grounds laid out by hand: no walled yards or field walls there. */ tended: ((x: number, z: number) => boolean) | null = null;
+  /** Yards and what stands about keep off the edge of a hand-built place (x, z pairs). */
+  keepOff(p: number[]) {
+    for (let a = 0, b = p.length - 2; a < p.length; b = a, a += 2) {
+      const dx = p[a] - p[b],
+        dz = p[a + 1] - p[b + 1],
+        l = Math.hypot(dx, dz) || 1;
+      this.res.push({ x: (p[a] + p[b]) / 2, z: (p[a + 1] + p[b + 1]) / 2, ax: dx / l, az: dz / l, hw: l / 2, hd: 0.3 });
+    }
+  }
   /** A tile of the valleys: what a village has, nothing of the bazaar. placed: the houses stand (their id is still the place in the list); poles: sets the power poles. Call bays() afterwards. */
   village(placed: () => void, poles: () => void) {
     this.lines();
@@ -482,7 +506,11 @@ export class Town {
   private lines() {
     const { j, tile } = this.m;
     [...j.roads, ...(tile?.roads ?? [])].forEach((r, i) => {
-      for (let k = 0; k < r.p.length - 3; k += 3) this.addSeg(this.segs, r.p[k], r.p[k + 2], r.p[k + 3], r.p[k + 5], r.w / 2, i);
+      const main = sparse() && /^(trunk|primary|secondary|tertiary)/.test(r.cls);
+      for (let k = 0; k < r.p.length - 3; k += 3) {
+        this.addSeg(this.segs, r.p[k], r.p[k + 2], r.p[k + 3], r.p[k + 5], r.w / 2, i);
+        if (main) this.addSeg(this.mains, r.p[k], r.p[k + 2], r.p[k + 3], r.p[k + 5], r.w / 2 + 30, i);
+      }
     });
     [...j.rivers, ...(tile?.rivers ?? [])].forEach((r, i) => {
       for (let k = 0; k < r.p.length - 2; k += 2) this.addSeg(this.rv, r.p[k], r.p[k + 1], r.p[k + 2], r.p[k + 3], r.w / 2, i);
@@ -620,6 +648,7 @@ export class Town {
     return -1;
   };
   shops: Unit[] = [];
+  /** stalls in the roofed markets, see street/sarai_plan.ts */ stalls: Unit[] = [];
   /** Keeps yards and fences off the ground before a wall. */
   keep(f: Frame, back: number, front: number) {
     this.res.push(this.rectOf(f, back, front));
@@ -1611,7 +1640,9 @@ export class Town {
         raw: bk === 'ruined' && v < 0.013,
         t: b.t,
         open: b.open,
+        roof: b.r,
         dome: (!!b.dome && bk === 'mud') || undefined,
+        pale: here?.pale?.some((o) => inPoly(R.x + this.ox, R.z + this.oz, o)) || undefined,
       };
       const i = this.houses.push(H) - 1;
       this.hr.push(R);
@@ -1857,7 +1888,7 @@ export class Town {
           const cu = (u0 - sl + u1 + sr) / 2,
             [x, z] = at(cu, v1 + f / 2 + 0.15);
           const q: Rect = { x, z, ax, az, hw: (u1 - u0 + sl + sr) / 2, hd: f / 2 };
-          if (!this.free(q, i, 0.7) || this.fronts.some((c) => overlap(c, q))) continue;
+          if (this.tended?.(x + this.ox, z + this.oz) || !this.free(q, i, 0.7) || this.fronts.some((c) => overlap(c, q))) continue;
           let ok = true,
             lo = 1e9,
             hi = -1e9;
@@ -1896,10 +1927,11 @@ export class Town {
             }
             return v1 - 0.3;
           };
-        const wh = 1.9 + r() * 0.7,
+        const steel = villa(H) || this.grand(R.x, R.z),
+          wh = (steel ? 2.5 : 1.9) + r() * 0.7,
           mk = r(),
-          kind0 = H.k === 'modern' ? (mk < 0.5 ? 3 : 2) : mk < 0.08 ? 1 : mk < 0.42 ? 5 : mk < 0.74 ? 6 : mk < 0.84 ? 3 : 0,
-          wt = (kind0 < 2 || kind0 > 4 ? 0.5 : 0.36) + r() * 0.16;
+          kind0 = steel ? 7 : H.k === 'modern' ? (mk < 0.5 ? 3 : 2) : mk < 0.08 ? 1 : mk < 0.42 ? 5 : mk < 0.74 ? 6 : mk < 0.84 ? 3 : 0,
+          wt = (steel ? 0.24 : kind0 < 2 || kind0 > 4 ? 0.5 : 0.36) + r() * 0.16;
         const F = v1 + f;
         const bl = back(u0 + 0.4),
           brr = back(u1 - 0.4);
@@ -1949,7 +1981,7 @@ export class Town {
             seg(0, l);
             continue;
           }
-          const gw = r() < 0.7 || H.walk !== undefined ? 2.9 : 1.5,
+          const gw = steel ? 3.3 : r() < 0.7 || H.walk !== undefined ? 2.9 : 1.5,
             c = l * (0.3 + r() * 0.4),
             g0 = Math.max(0.6, c - gw / 2),
             g1 = Math.min(l - 0.6, g0 + gw);
@@ -1973,6 +2005,7 @@ export class Town {
             h: Math.max(2.2, wh),
             s: H.walk === undefined ? r() : -0.3 - r() * 0.6,
             y: this.height(mx, mz),
+            steel: steel || undefined,
           });
           if (H.walk === undefined) this.box(mx, this.height(mx, mz) + 1, mz, (g1 - g0) / 2, 1.2, 0.08, Math.atan2(-gz, gx));
         }
@@ -1982,14 +2015,14 @@ export class Town {
         this.who = null;
         return true;
       },
-      fit = (H: House) => !(H.open || H.gate || H.sign || H.shed || (H.k !== 'mud' && !(H.k === 'modern' && H.s > 0.45)));
+      fit = (H: House) => !(H.open || H.gate || H.sign || H.shed || (H.k !== 'mud' && !(H.k === 'modern' && (H.t ? villa(H) : H.s > 0.45))));
     const late: number[] = [],
       L = this.houses.length;
     for (let i = 0; i < L; i++) {
       const H = this.houses[i];
       if (!fit(H)) continue;
       const r = rng(H.s * 0.77 + 0.1);
-      if (r() > (H.k === 'mud' ? 0.8 : 0.6) || !court(H, i, r)) late.push(i);
+      if (r() > (H.k === 'mud' ? 0.8 : villa(H) ? 0.92 : 0.6) || !court(H, i, r)) late.push(i);
     }
     // outside the bazaar hardly a plot is open: L and U shaped houses close their own court, the others try the back and the sides
     for (const i of late) {
@@ -2111,10 +2144,11 @@ export class Town {
     if (!G || this.fronts.some((c) => overlap(c, R))) return false;
     this.who = H;
     const b0 = this.out.boxes.length,
-      wh = 1.9 + r() * 0.7,
+      steel = villa(H) || this.grand(R.x, R.z),
+      wh = (steel ? 2.5 : 1.9) + r() * 0.7,
       mk = r(),
-      kind = H.k === 'modern' ? 3 : mk < 0.1 ? 1 : mk < 0.5 ? 5 : mk < 0.85 ? 6 : 0,
-      wt = 0.42 + r() * 0.16;
+      kind = steel ? 7 : H.k === 'modern' ? 3 : mk < 0.1 ? 1 : mk < 0.5 ? 5 : mk < 0.85 ? 6 : 0,
+      wt = (steel ? 0.24 : 0.42) + r() * 0.16;
     let gp: [number, number] | null = null;
     for (const q of runs) {
       const dx = (q.b[0] - q.a[0]) / q.l,
@@ -2140,7 +2174,7 @@ export class Town {
       }
       gp = [(mx - R.x) * E.ax + (mz - R.z) * E.az, -(mx - R.x) * E.az + (mz - R.z) * E.ax];
       const y = this.height(mx, mz);
-      this.cellAt(mx, mz).gates.push({ x: mx - (gx * gw) / 2, z: mz - (gz * gw) / 2, ax: gx, az: gz, w: gw, h: Math.max(2.2, wh), s: r(), y });
+      this.cellAt(mx, mz).gates.push({ x: mx - (gx * gw) / 2, z: mz - (gz * gw) / 2, ax: gx, az: gz, w: gw, h: Math.max(2.2, wh), s: r(), y, steel: steel || undefined });
       this.box(mx, y + 1, mz, gw / 2, 1.2, 0.08, Math.atan2(-gz, gx));
     }
     H.yard = true;
@@ -2239,9 +2273,10 @@ export class Town {
   dip(x: number, z: number, k: number) {
     const H = this.homeR;
     /* the hero keeps the walls of his own yard whole */ if (Math.abs(x - H.x) < H.hw && Math.abs(z - H.z) < H.hd) return 0;
-    return k < 2 || k > 4 ? Math.min(0.8, Math.max(0, noise3((x + this.ox) * 0.12, 9, (z + this.oz) * 0.12) - 0.66) * 4.5) : 0;
+    return k < 2 || k === 5 || k === 6 ? Math.min(0.8, Math.max(0, noise3((x + this.ox) * 0.12, 9, (z + this.oz) * 0.12) - 0.66) * 4.5) : 0;
   }
   wall(x0: number, z0: number, x1: number, z1: number, h: number, t: number, k: number, s: number) {
+    /* of mud, or of stones without mortar */ if (k !== 7 && k !== 2 && k !== 3 && h > 1 && this.grand((x0 + x1) / 2, (z0 + z1) / 2)) (k = 7), (h = Math.max(h, 2.2)), (t = 0.26);
     // split so that each piece belongs to one cell and gets its own collider
     const l = Math.hypot(x1 - x0, z1 - z0),
       n = Math.max(1, Math.round(l / 6));
@@ -2461,7 +2496,7 @@ export class Town {
             b = [x1 + nx * o, z1 + nz * o];
           const mx = (a[0] + b[0]) / 2,
             mz = (a[1] + b[1]) / 2;
-          if (this.field(mx + nx * 4, mz + nz * 4) < 0.55 || Math.abs(mx) > 2030 || Math.abs(mz) > 2030) continue;
+          if (this.tended?.(mx + this.ox, mz + this.oz) || this.field(mx + nx * 4, mz + nz * 4) < 0.55 || Math.abs(mx) > 2030 || Math.abs(mz) > 2030) continue;
           let bad = false;
           for (const t of [0, 0.5, 1]) {
             const x = a[0] + (b[0] - a[0]) * t,
@@ -2474,6 +2509,7 @@ export class Town {
             q = noise3(wx * 0.02, side * 7 + 3, wz * 0.02),
             v = noise3(wx * 0.05, 3, wz * 0.05),
             s = r();
+          /* rubble has no place beside a main street */ if (q >= 0.52 && this.grand(mx, mz)) continue;
           if (q < 0.52) this.wall(a[0], a[1], b[0], b[1], 1.05 + v * 0.7, 0.5, q < 0.36 ? 6 : q < 0.44 ? 5 : 0, s);
           else if (q < 0.7) this.wall(a[0], a[1], b[0], b[1], 0.4 + v * 0.5, 0.5, 4, s);
           else this.wall(a[0], a[1], b[0], b[1], 0.3 + v * 0.25, 0.95, 0, 0.99);
@@ -2952,13 +2988,13 @@ export class Town {
     H.door = [(o.x0 + o.x1) / 2, o.y0];
     const F = isTall(H) ? flight(H, P, this) : null;
     if (F) {
-      this.fbox(e, F.c - 2.6, H.lo, 0, F.c + 2.6, F.y, 2.5);
-      this.fbox(e, F.c - 2.6, F.y, 2.38, F.c + 2.6, F.y + 1, 2.46);
-      const x0 = F.c + 2.6,
+      this.fbox(e, F.c - F.w, H.lo, 0, F.c + F.w, F.y, F.d);
+      this.fbox(e, F.c - F.w, F.y, F.d - 0.12, F.c + F.w, F.y + 1, F.d - 0.04);
+      const x0 = F.c + F.w,
         x1 = x0 + F.n * 0.29 + 0.25,
         b = F.y - F.n * 0.2,
         h: number[] = [];
-      for (const z of [0.1, 2])
+      for (const z of [0.1, F.w > 2 ? 2 : 1])
         for (const [x, y] of [
           [x0, F.y],
           [x1, b],
@@ -2977,7 +3013,7 @@ export class Town {
       n = Math.min(9, Math.round((o.y0 - this.height(gx, gz)) / 0.2));
     if (n < 1) return;
     const y = o.y0 - 0.03,
-      d = 0.62 + (n - 1) * 0.29,
+      d = 0.62 + (n - 1) * tread(H, e, c, n, this),
       h: number[] = [];
     for (const x of [o.x0 - 0.2, o.x1 + 0.2])
       for (const [z, yy] of [
@@ -3032,6 +3068,10 @@ export class Town {
         this.box(S.x, q.y + q.h / 2, S.z, S.hw, q.h / 2, S.hd, Math.atan2(-S.az, S.ax));
       }
       this.rims(H);
+      if (H.sarai) {
+        saraiSolids(this, H);
+        continue;
+      }
       const R = this.rectOfPoly(H.p);
       const y0 = H.lo - 0.3,
         y1 = H.y + H.h;

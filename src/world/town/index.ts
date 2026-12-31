@@ -7,7 +7,7 @@ import type { Cut } from './order';
 import type { Faces } from './faces';
 import { CS, HALF, NC, Town, type Ramp } from './layout';
 import { arrayTex, nightPoints, feed, toGeometry, townDepth, townMaterial, wireMaterial, wireMesh, type TownTex } from './material';
-import { BULB, LED, TUBE, closes, cool, evening, lampSpills } from './lamps';
+import { BULB, LED, TUBE, closes, cool, evening, lampShine, lampSpills } from './lamps';
 import { airfield, nets } from './airfield';
 import { Parked } from './parked';
 import type { Streamed } from '../../core/physics';
@@ -350,9 +350,9 @@ export function create(g: Game): System {
     }
     return out;
   };
-  w.housed = () => {
+  w.housed = (far = 100) => {
     const by = (l: number, r: number) => [...slots[l].values()].every((s) => s.state === 2 || dist(s, cam.x, cam.z) > r);
-    return by(0, REACH[g.engine.level][0]) && by(1, 100);
+    return by(0, REACH[g.engine.level][0]) && by(1, far);
   };
   const PIECE = 7e5,
     flush = (room = PIECE) => {
@@ -634,6 +634,10 @@ export function create(g: Game): System {
         lightAt.push(-1);
         root.add(l);
       }
+      /* the lamps of the street and of open shops show whoever walks under them */ w.shines.add((p, from) => {
+        const nt = w.blackout ? 0 : g.engine.uniforms.gNight.value;
+        return nt > 0.05 ? nt * lampShine(lamps, p, from, 9, lampShine(L.street, p, from, 17), inside) : 0;
+      });
       nets(g, early.sites, root);
       const strip = airfield(g, early.sites, root).catch((e) => console.warn('airfield', e));
       const park = (async () => {

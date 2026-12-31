@@ -345,6 +345,7 @@ async function crossing(m: Run, a: number, trucks: Trucks | null) {
     here = 0;
   const show = () => m.goal(...GOAL.bring(here), { left: () => all - here, nudge: line(m, NUDGE.pull), way: false });
   show();
+  m.near('people', () => all - here, MARK.pole(b + 1), all);
   m.mark('goal', () => to, 'objective', MARK.pole(b + 1));
   lead.halt = false;
   lead.open = trucks ? (p) => g.world.roadAt(p.x, p.z) > 0.2 : () => false;
@@ -707,6 +708,7 @@ const M: TaleMission = {
             if (q && flat(q.position, d.wolf.position) < 22) void d.wolf.seize(q);
           }
         });
+        m.near('men', () => S.left);
         await S.fight();
         m.did();
         g.audio.music('tense');
@@ -803,6 +805,7 @@ const M: TaleMission = {
         for (const p of [before(0.4), before(-1.2)]) L.way.add(p[0], p[1], 0);
         const count = () => m.goal(...GOAL.cave(safe), { left: () => ALL - safe, way: false });
         count();
+        m.near('people', () => ALL - safe, MARK.cave, ALL);
         L.onThere = (s) => {
           L.hide(s);
           if (s.i < ALL) safe++;

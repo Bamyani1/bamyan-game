@@ -1,0 +1,145 @@
+{
+ "warn_cover": {
+  "title": "Soldier Covering Fire",
+  "author": "TyrantTim",
+  "link": "https://freesound.org/s/814223/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/814/814223_16297603-hq.mp3"
+ },
+ "warn_hit": {
+  "title": "Soldier Yelling Hit em",
+  "author": "TyrantTim",
+  "link": "https://freesound.org/s/814225/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/814/814225_16297603-hq.mp3"
+ },
+ "warn_hole": {
+  "title": "Fire in the Hole! 3x",
+  "author": "qubodup",
+  "link": "https://freesound.org/s/855894/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/855/855894_71257-hq.mp3"
+ },
+ "warn_take_a": {
+  "title": "Soldier Yelling Take cover",
+  "author": "TyrantTim",
+  "link": "https://freesound.org/s/814226/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/814/814226_16297603-hq.mp3"
+ },
+ "warn_take_b": {
+  "title": "Battle - Take cover GD",
+  "author": "TyrantTim",
+  "link": "https://freesound.org/s/800514/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/800/800514_16297603-hq.mp3"
+ },
+ "warn_load": {
+  "title": "Soldier-Reloading",
+  "author": "TyrantTim",
+  "link": "https://freesound.org/s/800861/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/800/800861_16297603-hq.mp3"
+ },
+ "warn_mag": {
+  "title": "Soldier Changing Mag",
+  "author": "TyrantTim",
+  "link": "https://freesound.org/s/814236/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/814/814236_16297603-hq.mp3"
+ },
+ "warn_off": {
+  "title": "Soldier Saying they are Cutoff",
+  "author": "TyrantTim",
+  "link": "https://freesound.org/s/814233/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/814/814233_16297603-hq.mp3"
+ },
+ "warn_mutter": {
+  "title": "19.Muttering_man.wav",
+  "author": "miguelab1998",
+  "link": "https://freesound.org/s/408593/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/408/408593_7673623-hq.mp3"
+ },
+ "warn_no": {
+  "title": "R15-49-Man Hyperventilating and Screaming",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Voices_Men_1",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Voices_Men_1",
+  "file": "R15-49-Man Hyperventilating and Screaming.flac"
+ },
+ "warn_throat": {
+  "title": "R15-24-Man Clearing Throat and Coughing",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Voices_Men_1",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Voices_Men_1",
+  "file": "R15-24-Man Clearing Throat and Coughing.flac"
+ },
+ "warn_sigh": {
+  "title": "R15-42-Man Sighing",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Voices_Men_1",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Voices_Men_1",
+  "file": "R15-42-Man Sighing.flac"
+ },
+ "warn_enemy": {
+  "title": "Enemy Spotted!/Over There! Voice Lines (Mixed)",
+  "author": "EvanBoyerman",
+  "link": "https://freesound.org/s/376638/",
+  "licence": "CC BY 3.0",
+  "url": "https://cdn.freesound.org/previews/376/376638_6823432-hq.mp3"
+ },
+ "warn_go_a": {
+  "title": "Go Go Go - (Version 1) Northern British Soldier",
+  "author": "theuncertainman",
+  "link": "https://freesound.org/s/402642/",
+  "licence": "CC BY 4.0",
+  "url": "https://cdn.freesound.org/previews/402/402642_6492957-hq.mp3"
+ },
+ "warn_go_b": {
+  "title": "Go Go Go - (Version 2) Northern British Soldier",
+  "author": "theuncertainman",
+  "link": "https://freesound.org/s/402643/",
+  "licence": "CC BY 4.0",
+  "url": "https://cdn.freesound.org/previews/402/402643_6492957-hq.mp3"
+ },
+ "warn_go_c": {
+  "title": "Go Go Go - (Version 3) Northern British Soldier",
+  "author": "theuncertainman",
+  "link": "https://freesound.org/s/402644/",
+  "licence": "CC BY 4.0",
+  "url": "https://cdn.freesound.org/previews/402/402644_6492957-hq.mp3"
+ },
+ "warn_charge_a": {
+  "title": "Charge! - (Version 1) British Warrior",
+  "author": "theuncertainman",
+  "link": "https://freesound.org/s/458067/",
+  "licence": "CC BY 4.0",
+  "url": "https://cdn.freesound.org/previews/458/458067_6492957-hq.mp3"
+ },
+ "warn_charge_b": {
+  "title": "Charge! - (Version 2) British Warrior",
+  "author": "theuncertainman",
+  "link": "https://freesound.org/s/458068/",
+  "licence": "CC BY 4.0",
+  "url": "https://cdn.freesound.org/previews/458/458068_6492957-hq.mp3"
+ },
+ "warn_fall": {
+  "title": "I need to fall back at once!",
+  "author": "theuncertainman",
+  "link": "https://freesound.org/s/397302/",
+  "licence": "CC BY 4.0",
+  "url": "https://cdn.freesound.org/previews/397/397302_6492957-hq.mp3"
+ },
+ "warn_line": {
+  "title": "Hold the line! - British Warrior",
+  "author": "theuncertainman",
+  "link": "https://freesound.org/s/458069/",
+  "licence": "CC BY 4.0",
+  "url": "https://cdn.freesound.org/previews/458/458069_6492957-hq.mp3"
+ }
+}
