@@ -105,8 +105,8 @@ export class ValleyMap {
         c.house[n ? 'lineTo' : 'moveTo'](x + u * C - v * S, z + u * S + v * C);
       c.house.closePath();
     }
-    for (const { p } of this.w.valley?.byhand ?? []) {
-      if (p[0] < x0 || p[1] < z0 || p[0] >= x0 + size || p[1] >= z0 + size) continue;
+    for (const { p, walk } of this.w.valley?.byhand ?? []) {
+      if (walk || p[0] < x0 || p[1] < z0 || p[0] >= x0 + size || p[1] >= z0 + size) continue;
       for (let q = 0; q < p.length; q += 2) c.house[q ? 'lineTo' : 'moveTo'](p[q], p[q + 1]);
       c.house.closePath();
     }

@@ -7,6 +7,7 @@ type Sight = () => Promise<{ create(g: Game): System }>;
 const SIGHTS: Partial<Record<CityId, Record<string, Sight>>> = {
   kabul: {
     shamshira: () => import('./kabul/landmarks/shamshira/index'),
+    arg: () => import('./kabul/landmarks/arg/index'),
   },
 };
 export function create(g: Game): System {
