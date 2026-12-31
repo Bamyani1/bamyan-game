@@ -1332,7 +1332,7 @@ export class Person implements FighterNpc {
       this.kx += (dx / l) * v;
       this.kz += (dz / l) * v;
       this.rig?.stop(true, 0.15);
-      this.rig?.play('knockdown', { hold: true, fade: 0.12, from: at, speed: 1.15 });
+      this.rig?.play('knockdown', { hold: true, fade: 0.12, soft: 0.2, from: at, speed: 1.15 });
       this.thud = (0.86 - at) / 1.15;
     }
     this.busy = this.sat = false;
@@ -1863,10 +1863,12 @@ export class Person implements FighterNpc {
           side = this.clip === 'punch_l' ? 1 : this.clip === 'punch_r' ? -1 : 0;
         this.wantYaw = left > 0.12 ? to : this.yaw;
         if (o && left > -dt) this.box!.pace(o, left, dt);
-        if (d > off + 0.04 && left > 0) go(p.x, p.z, Math.min(3.6, ((d - off) / Math.max(0.06, left)) * 1.5));
-        else if (o && d < off - 0.08 && left > 0.1) {
+        const his = (P as unknown as { rig: Rig | null }).rig,
+          far = o && his ? this.box!.short(o, d - off, chin(his, dx / d, dz / d, _w)) : d - off;
+        if (far > 0.04 && left > 0) go(p.x, p.z, Math.min(3.6, (far / Math.max(0.06, left)) * 1.5));
+        else if (o && far < -0.08 && left > 0.1) {
           /* too near for it: he makes room */ this.strafe = true;
-          go(this.position.x - dx, this.position.z - dz, Math.min(1.4, ((off - d) / left) * 1.5));
+          go(this.position.x - dx, this.position.z - dz, Math.min(1.4, (-far / left) * 1.5));
         }
         if (r) {
           r.jolt.quick = left > SNAP ? 9 : 34;
@@ -1957,7 +1959,7 @@ export class Person implements FighterNpc {
     } else return;
     if (this.own) {
       const left = this.hitAt - this.mt,
-        far = Math.hypot(P.x - this.position.x, P.z - this.position.z) - this.own.off;
+        far = this.box!.short(this.own, Math.hypot(P.x - this.position.x, P.z - this.position.z) - this.own.off, o);
       return this.box!.meet(this.own, o, w, wind ? Math.max(0, far) * Math.min(1, left / 0.05) : 0);
     }
     const k = o.distanceTo(r.bone(i ? 'R_Hand' : 'L_Hand', _w)),

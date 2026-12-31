@@ -154,6 +154,9 @@ export class Ease {
   /** Its last two pictures are known. */ get knows() {
     return this.seen > 1;
   }
+  /** It begins with the next picture. */ get starts() {
+    return this.fresh === 2;
+  }
   /** From the next picture on something else moves him. */
   start(dur: number) {
     if (!this.knows) return;

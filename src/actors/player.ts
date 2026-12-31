@@ -739,7 +739,7 @@ export class Hero implements PlayerApi {
     this.thud = (0.86 - at) / 1.15;
     this.rig?.stop(true, 0.15);
     this.stance = false;
-    this.rig?.play('knockdown', { hold: true, fade: 0.12, from: at, speed: 1.15 });
+    this.rig?.play('knockdown', { hold: true, fade: 0.12, soft: 0.2, from: at, speed: 1.15 });
   }
   /** Falls by his own weight: combat/bodies.ts. */ limp: Limp | null = null;
   private get falls() {
@@ -954,7 +954,7 @@ export class Hero implements PlayerApi {
       const dx = t.position.x - this.p.x,
         dz = t.position.z - this.p.z,
         d = Math.hypot(dx, dz) || 1,
-        /* one step back at most, if he is too near for it */ far = Math.max(-0.15, d - a.off);
+        /* one step back at most, if he is too near for it */ far = Math.max(-0.15, this.short(a, d));
       this.yaw += wrap(Math.atan2(dx, dz) - this.yaw) * (1 - Math.exp(-16 * dt));
       x = (dx / d) * far;
       z = (dz / d) * far;
@@ -969,6 +969,9 @@ export class Hero implements PlayerApi {
       k = Math.min(dt, push / (Math.hypot(ax, az) + 1e-6));
     this.mx += ax * k;
     this.mz += az * k;
+  }
+  private short(a: Attack, d: number) {
+    return a.own?.side && a.target?.rig ? this.box!.short(a.own, d - a.off, this.aim(a.target, _v)) : d - a.off;
   }
   private aim(n: FighterNpc, out: THREE.Vector3) {
     const dx = n.position.x - this.p.x,
@@ -989,8 +992,8 @@ export class Hero implements PlayerApi {
     else this.aim(a.target, o);
     if (a.own) {
       const p = a.target.position,
-        far = Math.hypot(p.x - this.p.x, p.z - this.p.z) - a.off;
-      return this.box!.meet(a.own, o, w, a.done ? 0 : Math.max(-0.15, far) * Math.min(1, (a.hit - a.t) / 0.05));
+        far = a.done ? 0 : Math.max(-0.15, this.short(a, Math.hypot(p.x - this.p.x, p.z - this.p.z)));
+      return this.box!.meet(a.own, o, w, far * Math.min(1, (a.hit - a.t) / 0.05));
     }
     const k = o.distanceTo(r.bone(i ? 'R_Hand' : 'L_Hand', _w));
     this.root.worldToLocal(o);

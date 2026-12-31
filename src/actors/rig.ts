@@ -892,7 +892,7 @@ export class Rig {
         x.done = null;
       }
     const soft = o.soft ?? 0,
-      now = this.hands(soft);
+      /* a guard that gave way in this same picture: a slow fade on top would be taken for speed */ now = this.hands(soft) || !!this.ease?.starts;
     return new Promise((res) => {
       this.over.push({
         c,
@@ -1350,8 +1350,7 @@ export class Rig {
     if (this.laps > 0.01) this.onThighs();
     if (this.handW[0] > 0.01) this.limb('L', this.handT[0], this.handW[0]);
     if (this.handW[1] > 0.01) this.limb('R', this.handT[1], this.handW[1]);
-    for (let i = 0; i < 2; i++)
-      if (this.handO[i].lengthSq() > 1e-6) this.limb(i ? 'R' : 'L', va.fromArray(this.mp, this.key[i ? 'R_Hand' : 'L_Hand'] * 3).add(this.handO[i]), 1);
+    for (let i = 0; i < 2; i++) if (this.handO[i].lengthSq() > 1e-6) this.led(i ? 'R' : 'L', this.handO[i]);
     if (T && !coarse && this.own > 0.01) this.loosely(v);
     if (this.atEase) this.rests(dt, v);
     this.bearing(dt, T);
@@ -2667,6 +2666,22 @@ export class Rig {
       h = k[`${s}_Hand`];
     if (h < 0) return;
     this.solve(k[`${s}_UpperArm`], k[`${s}_Forearm`], h, sT[0].fromArray(this.mp, h * 3).lerp(t, w));
+    this.refk(h, -1);
+  }
+  /** The wrist a little aside from where the pose has it. The elbow keeps its side of the line from the shoulder to the wrist, wherever that line turns. */
+  private led(s: 'L' | 'R', by: THREE.Vector3) {
+    const k = this.key,
+      mp = this.mp,
+      [u, f, h] = [k[`${s}_UpperArm`], k[`${s}_Forearm`], k[`${s}_Hand`]];
+    if (h < 0) return;
+    const A = sA.fromArray(mp, u * 3),
+      to = va.fromArray(mp, h * 3),
+      line = vb.copy(to).sub(A).normalize(),
+      out = tC.fromArray(mp, f * 3).sub(A);
+    out.addScaledVector(line, -out.dot(line));
+    to.add(by);
+    if (out.lengthSq() > 1e-6) out.applyQuaternion(qb.setFromUnitVectors(line, vc.copy(to).sub(A).normalize()));
+    this.solve(u, f, h, to, false, 0, out.lengthSq() > 1e-6 ? out : null);
     this.refk(h, -1);
   }
   /** Finger direction, palm normal and finger joints of a hand, from the bind pose. */

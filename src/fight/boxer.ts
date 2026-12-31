@@ -78,6 +78,12 @@ export class Boxer {
     const t = this.r.time(false);
     if (dt > 0 && t >= 0 && this.r.playing(b.clip)) this.r.tempo(b.clip, Math.max(0.2, (b.hit - t) / (dt * (Math.max(0, Math.ceil(left / dt - 1e-3)) + 1))));
   }
+  /** m he still has to go, `far` by where the two stand: a head that leans his way is nearer than its man. */
+  short(b: Blow, far: number, spot: THREE.Vector3) {
+    if (!b.side) return far;
+    const { position: p, scale } = this.r.root;
+    return Math.max(far - 0.3, Math.min(far + 0.3, Math.hypot(spot.x - p.x, spot.z - p.z) - this.lands(b).z * (scale.y || 1)));
+  }
   /** The fist flies as recorded and is led aside a little, so that it meets `spot`, a place in the world. `w`: how much of that already, `rest`: m he still goes until then. */
   meet(b: Blow, spot: THREE.Vector3, w: number, rest: number) {
     const r = this.r,

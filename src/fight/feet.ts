@@ -147,7 +147,12 @@ export class Feet {
         o.a = wrap(o.fa + wrap(w.a - o.fa) * k);
         return;
       }
-      need[i] = Math.hypot(dx, dz) / (this.still > 0.2 ? 0.07 : 0.13) + Math.max(0, Math.abs(turn) - 0.2) / 0.35;
+      const far = Math.hypot(dx, dz);
+      if (far > 0.42) {
+        /* no leg is that long: the toes drag behind */ o.x = w.x + (dx * 0.42) / far;
+        o.z = w.z + (dz * 0.42) / far;
+      }
+      need[i] = far / (this.still > 0.2 ? 0.07 : 0.13) + Math.max(0, Math.abs(turn) - 0.2) / 0.35;
     });
     if (this.ask > 0) this.lunges(dt, fresh ? this.f[0].ly - this.f[1].ly : 0);
     const i = need[0] >= need[1] ? 0 : 1,
