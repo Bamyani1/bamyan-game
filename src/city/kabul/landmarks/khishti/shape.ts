@@ -288,7 +288,7 @@ export function mosque(lod: Lod) {
   return m;
 }
 /** Corners of the triangles of a plain outline. */
-function ears(p: V[]) {
+export function ears(p: V[]) {
   const l = p.map((_, i) => i),
     out: V[][] = [],
     side = (a: V, b: V, c: V) => (b[0] - a[0]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[0] - a[0]);

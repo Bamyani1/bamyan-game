@@ -3,6 +3,7 @@ import { hex, L, type MB, type RGB } from '../mb';
 import type { Plan } from '../house';
 import type { House, Town } from '../layout';
 import { here } from '../../../city';
+import { PALE } from './palette';
 export const isTall = (H: House) => H.k !== 'mud' && H.k !== 'mosque' && H.h > 7.4;
 /** Paint of tall houses in a city of tiles by their kind, measured from photographs (sangar/kabul/colours.csv). */
 const TONES: Record<string, RGB[]> = Object.fromEntries(
@@ -20,6 +21,7 @@ const TONES: Record<string, RGB[]> = Object.fromEntries(
   }).map(([t, l]) => [t, l.map(hex)]),
 );
 export const tone = (H: House): RGB => {
+  if (H.pale) return PALE[Math.floor(((H.s * 61.7) % 1) * PALE.length)];
   const l = (H.t && TONES[H.t]) || [[232, 212, 176] as RGB];
   return l[Math.floor(((H.s * 61.7) % 1) * l.length)];
 };

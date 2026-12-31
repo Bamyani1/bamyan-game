@@ -17,7 +17,8 @@ export const ART = {
   NICHE: 12,
 };
 /** Metres of wall that a picture covers when it is laid by the metre. */
-const METRES = [3.6, 0.93, 2, 1.1, 0.55, 1, 4.8, 6, 2, 2, 2.3, 0.66, 1.25];
+const METRES = [3.6, 0.93, 2, 1.1, 0.55, 1, 4.8, 6, 2, 2, 2.3, 0.66, 1.25],
+  HIGH = { [ART.CHECK]: 0.93, [ART.SCROLL]: 1, [ART.GREEN]: 1.1 };
 export type V = [number, number, number];
 /** 0 from close by, 1 over the street, 2 from afar and to bump into. */
 export type Lod = 0 | 1 | 2;
@@ -36,6 +37,7 @@ export class Mesh {
   constructor(
     public lod: Lod,
     /** metres of wall under each picture */ readonly metres = METRES,
+    /** metres of its height where it is laid as a band */ readonly high: Record<number, number> = HIGH,
   ) {}
   v(p: V, n: V, u: number, w: number, art: number, o: Look = {}) {
     const c = o.tint ?? 0xffffff;
@@ -75,19 +77,21 @@ export class Mesh {
     );
   }
   /** Turned round an upright axis: radius, height pairs from below. */
-  turned(x: number, z: number, prof: number[], seg: number, art: number, o: Look & { round?: number; flat?: boolean; a0?: number } = {}) {
+  turned(x: number, z: number, prof: number[], seg: number, art: number, o: Look & { round?: number; flat?: boolean; a0?: number; /** the picture reaches once from the lowest to the highest ring */ once?: boolean } = {}) {
     const m = this.metres[art],
       n = prof.length / 2,
       R = Math.max(...prof.filter((_, i) => !(i & 1))),
       wrap = o.round ?? Math.max(1, Math.round((2 * Math.PI * R) / m));
-    let run = 0;
+    let run = 0,
+      all = 0;
+    for (let j = 0; j + 1 < n; j++) all += Math.hypot(prof[j * 2 + 2] - prof[j * 2], prof[j * 2 + 3] - prof[j * 2 + 1]);
     const row = (j: number, nr: number, ny: number) =>
       Array.from({ length: seg + 1 }, (_, i) => {
         const a = (i / seg) * Math.PI * 2 + (o.a0 ?? 0),
           r = prof[j * 2],
           s = Math.sin(a),
           c = Math.cos(a);
-        return this.v([x + s * r, prof[j * 2 + 1], z + c * r], [s * nr, ny, c * nr], (i / seg) * wrap, -run / m, art, o);
+        return this.v([x + s * r, prof[j * 2 + 1], z + c * r], [s * nr, ny, c * nr], (i / seg) * wrap, o.once ? run / all : -run / m, art, o);
       });
     const slope = (j: number) => {
       const dr = prof[j * 2 + 2] - prof[j * 2],
@@ -164,7 +168,7 @@ export class Wall {
   /** One row of the picture along a band, a whole number of times. */
   band(a0: number, a1: number, y0: number, y1: number, d: number, art: number, o: Look = {}) {
     const m = this.m.metres[art],
-      high = { [ART.CHECK]: 0.93, [ART.SCROLL]: 1, [ART.GREEN]: 1.1 }[art] ?? y1 - y0,
+      high = this.m.high[art] ?? y1 - y0,
       n = Math.max(1, Math.round((((a1 - a0) / m) * high) / (y1 - y0)));
     this.rect(a0, a1, y0, y1, d, art, { ...o, uv: [0, 0, n, 1] });
   }
