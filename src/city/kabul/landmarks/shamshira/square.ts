@@ -1,5 +1,5 @@
 /** Round the mosque: grey paving down to the street, poles with wires, sellers of seed with their umbrellas, a kiosk. Places in plan.ts; which seller stands where is made up, that they stand there is not. */
-import { FLAGS, Mesh, PLAIN, STONE, type Face, type Paint, type V } from './mesh';
+import { FLAGS, Mesh, PLAIN, type Face, type Paint, type V } from './mesh';
 import { EAST, KIOSK, POLES, street, TABLES, WEST } from './plan';
 import { YARD } from './shape';
 import { RISE } from '../../../../world/valley/walk';
