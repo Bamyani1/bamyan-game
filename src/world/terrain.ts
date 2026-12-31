@@ -670,6 +670,7 @@ export class Terrain {
     const fg = { value: this.gullies.run({ normals: nt, size: 2 * half, cell: 300, layers: 4, blur: 0, out: this.gullies.picture() }) };
     /* once: every quality level compiles its own shader */ const m = new THREE.MeshStandardMaterial({ roughness: 1 });
     m.userData.snow = m.userData.noProbe = true;
+    m.userData.wear = false;
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, {
         tFN: { value: nt },

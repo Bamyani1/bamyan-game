@@ -36,7 +36,7 @@ export function look(art: THREE.DataArrayTexture, { name, rough, glass, smooth }
     );
     put(
       '#include <map_fragment>',
-      /* glsl */ `kL=int(vK.x+.5); kC=texture(tArt,vec3(vU,float(kL))).rgb; diffuseColor.rgb=kC*vT;
+      /* glsl */ `kL=int(vK.x+.5); kC=texture(tArt,vec3(vU,float(kL))).rgb; diffuseColor.rgb=kC*vT; gWearK.w=kL==${glass[0]}||kL==${glass[1]}?1.:0.; /* glass takes only a film of the city's wear (core/wear.ts) */
       { vec2 kp=abs(normalize(cross(dFdx(vAt),dFdy(vAt))).y)>.6?vAt.xz:vec2(vAt.x+vAt.z,vAt.y);
         float big=kn(kp*.23), run=kn(vec2(kp.x*1.7,kp.y*.16)), fine=mix(kn(kp*5.),.5,smoothstep(30.,90.,length(vViewPosition)));
         float worn=kL==${smooth}?.5:1.; diffuseColor.rgb*=1.+worn*(.16*(big-.5)+.1*(fine-.5)-.16*smoothstep(.62,.9,run)); }`,

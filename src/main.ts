@@ -8,6 +8,7 @@ import { next } from './core/next';
 import { stood } from './core/later';
 import { warm } from './core/warm';
 import { watch } from './core/lost';
+import { wear } from './core/wear';
 import { World } from './world/world';
 import { Faces } from './world/faces';
 import { Shells } from './vehicles/shell';
@@ -208,6 +209,8 @@ async function boot() {
     g.sky.lat = (city.frame.lat * Math.PI) / 180;
     g.sky.noon = 12.08 + (67.829 - city.frame.lon) / 15;
     engine.setGround(g.world.h, 2, 2048); /* level until the tiles bring their heights */
+    const worn = q.get('wear');
+    void wear(engine.uniforms, worn === null ? (city.wear ?? 0) : +worn);
   } else engine.setGround(g.world.h, g.world.res, g.world.half);
   engine.view.ground = (x, z) => g.world.heightAt(x, z);
   if (q.get('t')) {
