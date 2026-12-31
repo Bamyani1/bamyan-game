@@ -3,7 +3,9 @@ import type { Person } from '../../../../actors/person';
 import { combat } from '../../../../combat';
 import { elements } from '../../../../combat/elements';
 import { soldier, type Man } from '../../../../combat/soldier';
+import type { Kind } from '../../../../combat/kinds';
 import type { Soldier } from '../../../../combat/types';
+import type { Pair } from '../../../../core/read';
 import type { V3 } from '../../../../core/types';
 import type { Beat, Run } from '../../../run';
 import { joinTeam, type Team } from '../../../team/mate';
@@ -12,7 +14,7 @@ import { NightClock, type Night } from '../../pieces/clock';
 import { MATE } from '../../words';
 import { fresh, IDS, on, posts, sky, T, type P2 } from './places';
 import type { Post } from './post';
-import { CLOCK, HILL, ME, NABI, names, PAL, SABUR, WAY, type HillId, type Said } from './words';
+import { CLOCK, FIRST, HILL, ME, NABI, names, PAL, SABUR, TIP, WAY, type HillId, type Said } from './words';
 /** What lives from the first step to the last, and what is kept at a checkpoint. */
 export interface Keep {
   night: Night;
@@ -22,6 +24,7 @@ export interface Keep {
   /** crews that saw him before their gun was silent */ loud: HillId[];
   heard: boolean;
   taught: boolean;
+  /** what he was told of the special ones */ met?: string[];
   t: number;
   snap?: { step: string; was: string };
 }
@@ -192,5 +195,30 @@ export function together(m: Run, at: P2, yaw: number, ids = ['pal', 'sabur', 'na
     if (!there) q.order('stay');
     q.soldier?.rest(!there);
   }
+}
+/** The machine gunner and the sharpshooter: what to do is said when one first shoots or aims, and is the advice after a loss as long as he stands. */
+export function special(m: Run, men: () => Soldier[], plain: () => Pair) {
+  const met = (keep(m).met ??= []),
+    up = (kind: Kind) => men().some((s) => s.alive && s.kind === kind),
+    tell = (kind: keyof typeof FIRST) => {
+      if (met.includes(kind)) return;
+      met.push(kind);
+      m.warn(line(m, FIRST[kind]));
+    };
+  m.after(
+    m.g.on('combat:shot', ({ by }) => {
+      if ((by as Soldier | null)?.kind === 'gunner') tell('gunner');
+    }),
+    true,
+  );
+  m.each(() => {
+    if (men().some((s) => s.alive && s.glint)) tell('sharp');
+    const mg = up('gunner'),
+      far = up('sharp');
+    m.tip = mg && far ? TIP.both : mg ? TIP.gunner : far ? TIP.sharp : plain();
+  });
+  m.after(() => {
+    m.tip = null;
+  }, true);
 }
 export const left = (m: Run) => IDS.filter((id) => !keep(m).pins.includes(id));

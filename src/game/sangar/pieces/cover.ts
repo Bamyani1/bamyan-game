@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Person } from '../../../actors/person';
 import { rank } from '../../../actors/people';
 import { combat } from '../../../combat';
+import { arm, look as type } from '../../../combat/foe';
 import { minds } from '../../../combat/mind';
 import { soldier } from '../../../combat/soldier';
 import { MADE } from '../../../combat/stuff';
@@ -478,11 +479,13 @@ export class Waves {
     const here = [...(o.here?.men ?? [])],
       up = here.splice(0, o.here?.awake ?? 0);
     space.waves.forEach((w, i) => w.men.forEach((who, k) => this.all.push({ who, w: i, k, stage: 'wait', t: 0 })));
+    /* nobody takes the place of a special one */ const plain = this.all.filter((r) => !r.who.kind);
     up.forEach((f, i) => {
-      const r = (this.all[i] ??= { who: { at: [f.n.position.x, f.n.position.z], from: [] }, w: 0, k: 0, stage: 'on', t: 0 });
+      const r: Runner = plain[i] ?? { who: { at: [f.n.position.x, f.n.position.z], from: [] }, w: 0, k: 0, stage: 'on', t: 0 };
+      if (!plain[i]) this.all.push(r);
       Object.assign(r, f, { stage: 'on' });
     });
-    /* everybody joins the group whose place is nearest to him */ const free = this.all.filter((r) => r.stage === 'wait');
+    /* everybody joins the group whose place is nearest to him */ const free = plain.filter((r) => r.stage === 'wait');
     while (here.length && free.length) {
       const pair = here.flatMap((f) =>
           free.map((r) => ({ f, r, d: Math.hypot(f.n.position.x - r.who.from[0]?.[0], f.n.position.z - r.who.from[0]?.[1]) || 0 })),
@@ -541,7 +544,8 @@ export class Waves {
       [x, z] = r.who.from[0] ?? r.who.at;
     let f = this.o.man?.(r.who, i);
     if (!f) {
-      const { model, look } = r.who.rank ? rank(r.who.rank, i) : { model: i % 2 ? 'looter_b' : 'looter_a', look: 50 + (i % 5) },
+      const { kind } = r.who,
+        { model, look } = kind ? type(kind, i) : r.who.rank ? rank(r.who.rank, i) : { model: i % 2 ? 'looter_b' : 'looter_a', look: 50 + (i % 5) },
         n = g.npcs.spawn({
           model: model as 'looter_a',
           look,
@@ -552,7 +556,9 @@ export class Waves {
           story: true,
           health: 100,
         }) as unknown as Person;
-      f = { n, s: soldier(g, n, { side: 'them', gun: 'ak', id: n.id, grenades: 0 }, { squad: this.o.squad ?? 'all' }) };
+      const o = { id: n.id, grenades: 0 },
+        join = { squad: this.o.squad ?? 'all' };
+      f = { n, s: kind ? arm(g, n, kind, o, join) : soldier(g, n, { side: 'them', gun: 'ak', ...o }, join) };
     }
     Object.assign(r, f);
     f.s.rest(true);
