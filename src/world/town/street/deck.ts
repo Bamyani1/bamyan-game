@@ -53,7 +53,8 @@ export function deck(m: MB, o: Misc, T: Town, lod: number) {
   for (let i = i0; i < i1; i += lod > 1 ? i1 - i0 : 1) {
     const j = lod > 1 ? i1 : i + 1,
       [a, b, la, lb] = [k(i), k(j), low(i), low(j)];
-    m.mat(L.CONCRETE, face).weather(over ? -1e9 : d.p[i * ROW + 4], 1e9);
+    m.mat(L.CONCRETE, face);
+    if (!plain) m.weather(over ? -1e9 : d.p[i * ROW + 4], 1e9);
     /* where another deck runs into it there is no side */ const [gl, gr] = [-1, 1].map((e) => D.gap(d, e, i));
     if (!gl) strip(i, j, [[-H, la], [-H, lod ? a : -0.55]], [[-H, lb], [-H, lod ? b : -0.55]]);
     if (!gr) strip(i, j, [[H, lod ? a : -0.55], [H, la]], [[H, lod ? b : -0.55], [H, lb]]);
@@ -181,7 +182,7 @@ export function pier(m: MB, o: Misc, T: Town, lod: number) {
     const x = r[q] - X,
       z = r[q + 1] - Z,
       y = T.height(x, z) - 0.6;
-    m.weather(y + 0.6, 1e9);
+    if (!d.look) m.weather(y + 0.6, 1e9);
     if (d.look) {
       m.yawFrame(x, y, z, Math.atan2(-az, ax));
       m.box(-PIER[0], 0, -PIER[1], PIER[0], top(r[q], r[q + 1]) - BEAM - y + 0.1, PIER[1]);

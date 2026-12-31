@@ -290,7 +290,7 @@ async function load(i: number, k: number) {
     };
   const flat = roadStrips(laid, own, wide ? (x, z, not) => topAt(wide, x, z) !== null || onRoad(x, z, not) : undefined);
   corners(walk.filter((g) => g.kind === TAR), w, flat);
-  /* roads on a deck take its height, and the ground knows nothing of them */ const high = decks ? all.filter((r) => r.dk !== undefined && decks!.list[r.dk].k === 'fly') : [];
+  /* roads on a deck take its height, and the ground knows nothing of them */ const high = decks ? all.filter((r) => r.dk !== undefined && decks!.list[r.dk].k === 'fly' && !decks!.list[r.dk].look /* that one's tar is new, without cracks and patches */) : [];
   const top = { heightAt: (x: number, z: number) => decks!.at(x + cx, z + cz, 1)?.y ?? w.heightAt(x, z) };
   for (const s of roadStrips(layRoads(top, high, []), own).values()) if (s.ix.length) strips.push({ ...pack(s, 'asphalt'), deck: true });
   for (const [key, s] of flat) if (s.ix.length) strips.push(pack(s, key.endsWith('1') ? 'asphalt' : 'dirt'));
