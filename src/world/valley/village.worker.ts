@@ -7,6 +7,7 @@ import { NC, Town, type House, type Pole } from '../town/layout';
 import { MB, type Geo } from '../town/mb';
 import { sort, type Cut } from '../town/order';
 import type { Building, Road, WorldJson } from '../world';
+import { within } from './byhand';
 import { HALF, N, STEP, TILE, bare, edgeOf, inCore, middleOf, tileAt, tileKey, type ValleyJson } from './format';
 import { use } from '../../city';
 import { CELLS, FIRST, WRAP, wrap, type CellOut, type Edge, type In, type LayoutOut, type TileIn } from './village.types';
@@ -137,7 +138,7 @@ function poles(T: Town, X: number, Z: number, me: number) {
         z = s.z - Z;
       let n = 0;
       for (const H of homes) if (Math.abs(H.cx - x) < 24 && Math.abs(H.cz - z) < 24 && ++n > 1) break;
-      return n > 1 && T.edge(x, z).d >= 0.5 && !T.wet(x, z, 1.5) && !T.solidAt(x, z, 0.25);
+      return n > 1 && !within(J.byhand, s.x, s.z) && T.edge(x, z).d >= 0.5 && !T.wet(x, z, 1.5) && !T.solidAt(x, z, 0.25);
     };
   const top = (s: Spot) => {
       const x = s.x - X,
@@ -230,7 +231,7 @@ function lamps(T: Town, X: number, Z: number, me: number) {
       const x = s.x - X,
         z = s.z - Z;
       if (Math.abs(x) > IN + 1 || Math.abs(z) > IN + 1 || owner(s.x, s.z) !== me) continue;
-      if (T.edge(x, z).d < 0.5 || T.wet(x, z, 1.5) || T.solidAt(x, z, 0.3)) continue;
+      if (within(J.byhand, s.x, s.z) || T.edge(x, z).d < 0.5 || T.wet(x, z, 1.5) || T.solidAt(x, z, 0.3)) continue;
       let ok = true;
       for (let q = 0; q < stand.length && ok; q += 3) ok = Math.hypot(stand[q] - x, stand[q + 1] - z) > stand[q + 2];
       if (!ok) continue;

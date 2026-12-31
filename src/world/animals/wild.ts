@@ -1,5 +1,6 @@
 import type * as THREE from 'three';
 import type { Game } from '../../core/types';
+import { elements } from '../../combat/elements';
 import { heard, passing } from './chase';
 import type { Clip } from './clips';
 import { pace, type Beast, type Crowd } from './crowd';
@@ -162,7 +163,7 @@ export class Wild {
     let yaw = m.sx,
       want = m.want,
       q = 2.5;
-    if (d < 45 || heard(Z.g, b.x, b.z, 90) < 3) {
+    if (d < 45 * elements(Z.g).scent(P, b) || heard(Z.g, b.x, b.z, 90) < 3) {
       yaw = Math.atan2(b.x - P.x, b.z - P.z);
       want = 6;
       q = 5;
@@ -192,7 +193,7 @@ export class Wild {
       B.quiet = 240 + R() * 300;
       return;
     }
-    const off = d < 125 || B.flee > 0 || heard(Z.g, B.x, B.z, 260) < 2 || !!passing(Z.g, B.x, B.z, 110, 3),
+    /* they smell him with the wind long before; against it he comes nearer */ const off = d < 125 * elements(Z.g).scent(P, B) || B.flee > 0 || heard(Z.g, B.x, B.z, 260) < 2 || !!passing(Z.g, B.x, B.z, 110, 3),
       eye = !off && d < 190;
     if (off) {
       B.flee += dt;

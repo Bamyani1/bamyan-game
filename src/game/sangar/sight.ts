@@ -2,7 +2,6 @@ import type { Hero } from '../../actors/player';
 import type { KeyBone } from '../../actors/rig';
 import { G, SOLID } from '../../core/physics';
 import type { Game, V3 } from '../../core/types';
-import type { Fires } from '../../world/fire';
 import { flat, V, wrap } from './noise';
 /** What a man can see of Arman, the same for everybody who looks for him: how much of his body stands free, how much light falls on it, how far away it is, and whether it moves. To crouch makes him smaller and slower to notice, never invisible. */
 const BODY: [KeyBone, number][] = [
@@ -14,8 +13,6 @@ const BODY: [KeyBone, number][] = [
   ['L_Calf', 0.06],
   ['R_Calf', 0.06],
 ];
-/** The light of a night without a moon on somebody no lamp shines at, 0..1. */
-export const DARK = 0.22;
 /** Less of him than this is not seen for what it is: an elbow, the top of his hair. */
 const LEAST = 0.12;
 export interface Look {
@@ -61,22 +58,6 @@ export class Sight {
     }
     return n;
   }
-}
-/** Light inside a cone, 0..1: full in its middle half, gone a little outside its edge. */
-export function shone(p: V3, lens: V3, yaw: number, half: number, far: number) {
-  const l = flat(p, lens),
-    off = Math.abs(wrap(Math.atan2(p.x - lens.x, p.z - lens.z) - yaw)) / half;
-  return l > far ? 0 : Math.max(0, Math.min(1, (1.25 - off) / 0.75)) * Math.min(1, (1 - l / far) * 3);
-}
-/** What the fires round him throw on him, 0..1. */
-export function burns(p: V3, fires: Fires) {
-  let k = 0;
-  for (const f of fires.list) {
-    const r = 6 + 3 * f.b.size,
-      l = flat(p, f.at);
-    if (l < r) k += f.k * f.glow * (1 - l / r) ** 1.5;
-  }
-  return Math.min(1, k);
 }
 const b = V(),
   d = V();
