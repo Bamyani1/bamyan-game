@@ -233,7 +233,7 @@ export class Wall {
         const [p, q] = [ring[i], ring[i + 1]],
           w = Math.hypot(q[0] - p[0], q[1] - p[1]);
         if (w < 1e-3) continue;
-        m.poly([this.at(p[0], p[1], D), this.at(p[0], p[1]), this.at(q[0], q[1]), this.at(q[0], q[1], D)], [0, 0, -D / 2, 0, -D / 2, w / 2, 0, w / 2], ART.STONE, {
+        m.poly([this.at(p[0], p[1]), this.at(p[0], p[1], D), this.at(q[0], q[1], D), this.at(q[0], q[1])], [0, 0, -D / 2, 0, -D / 2, w / 2, 0, w / 2], ART.STONE, {
           tint: 0xe9dfca,
           ao: i ? 0.72 : 1,
         });
