@@ -12,7 +12,7 @@ import { Decks } from '../decks';
 import { inside, within } from './byhand';
 import { HALF, N, STEP, TILE, bare, edgeOf, inCore, middleOf, tileAt, tileKey, type ValleyJson } from './format';
 import { use } from '../../city';
-import { layWalk, RISE, topsOf } from './walk';
+import { layWalk, LUMP, RISE, topsOf } from './walk';
 import { stairs } from './stairs';
 import { CELLS, FIRST, WRAP, wrap, type CellOut, type Edge, type In, type LayoutOut, type TileIn } from './village.types';
 /** How far past its middle a tile looks for roads. */ const REACH = HALF + 24,
@@ -348,6 +348,12 @@ function lay(d: TileIn) {
     const x = ((g.cell & 15) + 0.5) * CS - IN,
       z = ((g.cell >> 4) + 0.5) * CS - IN;
     (cellAt.call(T, x, z).walks ??= []).push(g);
+    /* a row of broken concrete stops cars; on foot one climbs over */ if (g.kind === LUMP)
+      for (let q = 0; q < g.f.length; q += 2) {
+        const [ax, ay, az, bx, by, bz] = [g.f[q], g.f[q + 1]].flatMap((e) => [...g.v.subarray(e * 3, e * 3 + 3)]),
+          l = Math.hypot(bx - ax, bz - az);
+        if (l > 0.05) T.box((ax + bx) / 2, (ay + by) / 2 + 0.17, (az + bz) / 2, l / 2, 0.17, 0.2, Math.atan2(az - bz, bx - ax));
+      }
   }
   T.shops = T.shops.filter((u) => mine(u.of!));
   T.stalls = T.stalls.filter((u) => mine(u.of!));
