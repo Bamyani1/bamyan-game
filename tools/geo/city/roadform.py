@@ -3,6 +3,7 @@
 # middle strips, islands and the tar between the arms of junctions, cut into the squares of a 4 m grid. The roads as they were lie in <name>_graph.json.gz, so it can run again, after new measurements or new houses.
 import argparse, gzip, json, math, struct, subprocess, sys, zlib
 from collections import Counter, defaultdict
+from itertools import chain
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent)); sys.path.insert(1, str(Path(__file__).resolve().parents[1]))
 import numpy as np, shapely
@@ -54,6 +55,8 @@ class City:
         self.T = Tiles(D, name); W = json.loads(gzip.decompress((CITIES / f"{name}_ways.json.gz").read_bytes())); self.ways = {int(k): (c, r, self.xz(p)) for k, (c, r, p) in W["ways"].items()}
         self.areas = [(k, Polygon(self.xz(o), [self.xz(i) for i in inner])) for k, o, inner in W["areas"]]; self.points = [(k, *self.xz([a, b])[0]) for k, a, b in W["points"]]
         self.S = defaultdict(list); [self.S[s["way"]].append(s) for s in json.loads((CITIES / f"{name}_roads.json").read_text())["stretches"]]
+        for s in chain(*self.S.values()):
+            if s["cls"].endswith("_link") and s["w"] > max(12, s["b"] - s["a"]): s["w"], s["off"] = 8., 0            # a gap to turn in between two carriageways: what was read is the square around it
         f = CITIES / f"{name}_roads_hand.json"; self.hand = json.loads(f.read_text()) if f.exists() else {}
         for h in self.hand.get("ways", []):
             for w in h["ways"]:
