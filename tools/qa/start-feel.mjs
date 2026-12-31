@@ -1,7 +1,8 @@
 // How the start feels on a real computer, in numbers: the menu while the world builds behind it, the seconds until one can play, a second visit, the first minute of free play.
 // node tools/qa/start-feel.mjs [--dist dist] [--short] [--menu] [--url http://localhost:5199/]   on a computer with a graphics chip and a built game (npm run build); about 6 minutes. In the cloud it only proves that the script runs.
 //   --menu  only the four visits plain, bare, bare, plain: what makes the menu stutter, in a minute and a half
-//   --url   a running game instead of the built one, plain visits only. With `npm run dev` the busy parts are named by file and function.
+//   --url   a running game instead of the built one, one plain visit. With `npm run dev` the busy parts are named by file and function.
+//   --profile  with --url: what the game's own script did inside the long frames, from the browser's profiler: by part, by the step that began it, by innermost function
 // Each visit has a browser of its own that keeps its files on disk, as a player's does:
 //   plain        as a player gets it. He presses Play at once, then stands in free play for 90 s: the first 45 s, when guns and rarer cars arrive, against the last 30 s, when nothing arrives.
 //   bare (twice) ?ahead=0&keep=0: nothing is fetched ahead and nothing kept. What those two cost the menu.
@@ -20,6 +21,7 @@ const av = process.argv.slice(2),
   SHORT = av.includes('--short'),
   MENU = av.includes('--menu'),
   URL_ = opt('--url', ''),
+  PROFILE = av.includes('--profile'),
   LINE = 2.5e6 /* bytes a second */,
   TYPE = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', json: 'application/json', wasm: 'application/wasm', webp: 'image/webp', avif: 'image/avif', jpg: 'image/jpeg', png: 'image/png', woff2: 'font/woff2', glb: 'model/gltf-binary', m4a: 'audio/mp4' };
 if (!URL_ && !fs.existsSync(path.join(DIST, 'index.html'))) throw new Error(`${DIST} holds no built game`);
@@ -93,6 +95,43 @@ const url = URL_ || `http://localhost:${server.address().port}/`,
     return { n: d.length, mid: at(0.5), p95: at(0.95), p99: at(0.99), worst: Math.round(by.at(-1) ?? 0), over50: by.filter((x) => x > 50).length, over100: by.filter((x) => x > 100).length, over250: by.filter((x) => x > 250).length, lost: Math.round(lost), top: d.sort((a, b) => b[0] - a[0]).slice(0, 5).map(([x, t]) => `${Math.round(x)} ms at ${s1(t - from)}`) };
   },
   say = (k) => `${k.n} frames, middle ${k.mid} ms, 95th ${k.p95}, 99th ${k.p99}, longest ${k.worst} ms; over 50 ms: ${k.over50}, over 100: ${k.over100}, over 250: ${k.over250}; ${s1(k.lost)} lost to long frames`;
+/** Where the time of the long frames went, from a profile of the browser. `nav`: when the page began, on the profiler's clock, in ms. */
+function hot(profile, nav, f, from, to) {
+  const node = new Map(profile.nodes.map((n) => [n.id, n])),
+    up = new Map(),
+    long = [],
+    tables = { part: new Map(), began: new Map(), inner: new Map() },
+    short = (u) => u.replace(/^https?:\/\/[^/]+\//, '').replace(/[?#].*$/, '').replace(/^node_modules\/\.vite\/deps\//, ''),
+    name = (c) => `${c.functionName || '(no name)'} ${short(c.url) || '(browser)'}${c.url ? ':' + (c.lineNumber + 1) : ''}`,
+    add = (m, k, d) => m.set(k, (m.get(k) ?? 0) + d);
+  for (const n of profile.nodes) for (const c of n.children ?? []) up.set(c, n.id);
+  for (let i = 0; i < f.length; i += 2) if (f[i + 1] > 50 && f[i] > from && f[i] <= to) long.push([f[i] - f[i + 1], f[i]]);
+  let t = profile.startTime / 1000 - nav,
+    k = 0,
+    all = 0;
+  profile.samples.forEach((id, i) => {
+    const d = profile.timeDeltas[i] / 1000;
+    t += d;
+    while (k < long.length && long[k][1] < t) k++;
+    if (k >= long.length || t < long[k][0]) return;
+    const leaf = node.get(id).callFrame;
+    if (leaf.functionName === '(idle)') return;
+    all += d;
+    add(tables.inner, name(leaf), d);
+    let deep = null,
+      high = null;
+    for (let n = id; n !== undefined; n = up.get(n)) {
+      const c = node.get(n).callFrame;
+      if (!/\/src\//.test(c.url) || /\/src\/(core\/|main\.ts)/.test(c.url)) continue;
+      deep ??= c;
+      high = c;
+    }
+    add(tables.part, deep ? short(deep.url) : leaf.url ? '(shared code: ' + short(leaf.url) + ')' : '(the browser itself)', d);
+    add(tables.began, high ? name(high) : '(no part of the game)', d);
+  });
+  const top = (m, n) => [...m].sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, d]) => `${k} ${Math.round(d)}`).join('; ');
+  return [`  inside the long frames the profiler saw ${s1(all)} of work, in ms:`, `    by part: ${top(tables.part, 16)}`, `    by the step that began it: ${top(tables.began, 22)}`, `    by innermost function: ${top(tables.inner, 22)}`].join('\n');
+}
 async function visit(name, query, { dir = fresh(), play = 0, bps = 0 } = {}) {
   rate = bps;
   sent = 0;
@@ -103,6 +142,13 @@ async function visit(name, query, { dir = fresh(), play = 0, bps = 0 } = {}) {
     p.on('pageerror', (e) => errs.push(String(e).slice(0, 160)));
     await p.setViewportSize({ width: 1600, height: 900 });
     await p.addInitScript(REC);
+    const cdp = PROFILE ? await c.newCDPSession(p) : null;
+    if (cdp) {
+      /* the profiler stays with the page only inside one site */ await p.goto(url + 'nothing-here', { waitUntil: 'commit' }).catch(() => {});
+      for (const m of ['Performance.enable', 'Profiler.enable']) await cdp.send(m);
+      await cdp.send('Profiler.setSamplingInterval', { interval: 500 });
+      await cdp.send('Profiler.start');
+    }
     await p.goto(url + query, { waitUntil: 'commit' });
     await p.waitForFunction('window.__menu', null, { timeout: 120000, polling: 20 });
     if (play) await p.evaluate(() => document.querySelector('[data-id=play]').click());
@@ -113,6 +159,11 @@ async function visit(name, query, { dir = fresh(), play = 0, bps = 0 } = {}) {
     console.log(`  menu until the world stands: ${say(frames(a.f, a.menu, a.ready))}`);
     console.log(`    longest: ${frames(a.f, a.menu, a.ready).top.join(', ')}`);
     console.log(`    busy with: ${busy(a.long, a.menu, a.ready)}`);
+    if (cdp) {
+      const { profile } = await cdp.send('Profiler.stop'),
+        nav = (await cdp.send('Performance.getMetrics')).metrics.find((m) => m.name === 'NavigationStart').value * 1000;
+      console.log(hot(profile, nav, a.f, a.menu, a.ready));
+    }
     if (play) {
       for (let i = 0; i < 600 && !(await p.evaluate(() => window.__game?.started === true)); i++) {
         await p.evaluate(() => document.querySelector('#hold [data-id=start]')?.click());
