@@ -111,7 +111,7 @@ def walk_in(tile: Polygon) -> tuple[object, object]:
     rim = tile.buffer(20, join_style="mitre"); part = lambda l: shapely.union_all([solid(shapely.intersection(solid(q), rim)) for q in l if q.intersects(rim)], grid_size=.001); near = part([S.houses[i] for i in S.ht.query(rim)]); hand = part(S.C.T.hand); wall = unary_union([minus(near, hand).buffer(-.4, join_style="mitre"), hand])
     zone = part(S.band).buffer(.05); squares = part(S.squares); reach = unary_union([zone.buffer(1.2), squares]); taken = part([*S.taken, *S.C.T.yards])
     zone = shapely.intersection(minus(unary_union([zone, near]).buffer(FILL, quad_segs=2).buffer(-FILL, quad_segs=2), wall), reach); zone = unary_union([zone, minus(squares, wall)])
-    lot = clean(minus(part(S.lots), unary_union([taken, near, zone])), .3); return shapely.intersection(lot, tile), shapely.intersection(clean(minus(zone, unary_union([taken, lot])), .6), tile)
+    lot = clean(minus(part(S.lots), unary_union([taken, near, zone])), .3); return shapely.intersection(lot, tile), shapely.intersection(clean(minus(zone, unary_union([taken, lot])), .3), tile)
 
 def cut(g: object, size: float) -> tuple[np.ndarray, np.ndarray]:
     """the parts of g in the squares of a grid: polygons, and the numbers of their squares"""
