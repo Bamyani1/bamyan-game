@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { here } from '../../city';
 import { TOWN, type Lists } from '../live';
 import { Evening, rebase } from './evening';
+import { solidDecks } from '../decks_solid';
 import type { Game } from '../../core/types';
 import { G, RAPIER, groups } from '../../core/physics';
 import { DROP0, DROP1, REACH, SPAN, townTex } from '../town';
@@ -120,6 +121,7 @@ export class Village {
         if (s) this.inbox.push({ s, d });
       }
     };
+    if (w.decks) solidDecks(g, w.decks);
     w.live.on('halls', (l, key, on) => {
       if (key !== TOWN) w.halls = on ? [...(w.halls ?? []), ...l] : w.halls?.filter((h) => !l.includes(h));
     });
@@ -382,7 +384,7 @@ export class Village {
     }
     if (L.street.length) {
       const w = this.g.world,
-        o = lampSpills(new Float32Array(0), L.street, (x, z) => w.heightAt(x, z), 0.95, 12 /* no real lights stand under these, as in the bazaar */);
+        o = lampSpills(new Float32Array(0), L.street, (x, z, y) => (w.onDeck(x, z, y - 5) && w.decks!.floor(x, z, y)) || w.heightAt(x, z), 0.95, 12 /* no real lights stand under these, as in the bazaar */);
       if (this.spillMat) {
         (o.material as THREE.Material).dispose();
         o.material = this.spillMat;

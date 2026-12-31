@@ -11,6 +11,7 @@ import { teaRoom } from './rooms/tearoom';
 import { openWindow } from './yards/rooms';
 import { ironSign, roundRoom } from './hut';
 import { STANDS, nameId, stepsOf } from './sites';
+import { deck, pier } from './street/deck';
 import { PLACE_FAR, PLACE_FNS } from './places';
 type Fn = (m: MB, o: Misc, T: Town, lod: number) => void;
 type Fr = MB['f'];
@@ -1932,6 +1933,8 @@ export const SITES: Record<string, Fn> = {
   qala,
   ruin,
   yurts,
+  deck,
+  pier,
   ...PLACE_FNS,
 };
 /** Also drawn in the far town. */
@@ -1953,5 +1956,7 @@ export const FAR = new Set([
   'yurts',
   'garden',
   'tunnel',
+  'deck',
+  'pier',
   ...PLACE_FAR,
 ]);

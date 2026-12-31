@@ -14,6 +14,8 @@ export interface Deck {
   /** rows of columns: x, z in turn */ rows: number[][];
 }
 export const ROW = 5;
+/** metres: radius of a column, height of the beam on them */ export const COLUMN = 0.6,
+  BEAM = 1;
 /** the pavements and the middle strip over the tar */ export const KERB = 0.18;
 /** metres on which they rise from the ground, and before the railing begins */ const EASE = 6;
 export interface Spot {
@@ -67,9 +69,17 @@ export class Decks {
       v = s[i] + (t ? (s[i + 1] - s[i]) * t : 0);
     return d.k === 'foot' ? 0 : Math.min(1, v / EASE, (s[s.length - 1] - v) / EASE);
   }
+  /** Is that the carriageway, not the pavement or the middle strip? */
+  tar({ d, u }: Spot) {
+    const w = Math.abs(u);
+    return w >= d.middle && w <= d.middle + d.tar;
+  }
+  /** Do railings stand at this station? */
+  railed(d: Deck, i: number) {
+    return this.ease(d, i) === 1;
+  }
   private kerb(q: Spot) {
-    const w = Math.abs(q.u);
-    return w < q.d.middle || w > q.d.middle + q.d.tar ? KERB * this.ease(q.d, q.i, q.t) : 0;
+    return this.tar(q) ? 0 : KERB * this.ease(q.d, q.i, q.t);
   }
   /** Is there ground to walk on below it? */
   static open(q: Spot) {
@@ -140,7 +150,27 @@ export function sink(D: Decks, h: Float32Array, n: number, step: number, x0: num
         if (!q || q.d !== d || Decks.open(q) || Math.abs(q.u) > d.half - 0.7) continue;
         const e = D.s[D.list.indexOf(d)],
           s = e[q.i] + (e[q.i + 1] - e[q.i]) * q.t;
-        if (Math.min(s, e[e.length - 1] - s) > 2.2) h[k * n + i] = Math.min(h[k * n + i], q.y - 0.4);
+        h[k * n + i] = Math.min(h[k * n + i], q.y - (Math.min(s, e[e.length - 1] - s) > 2.2 ? 0.4 : 0.03));
       }
   }
+}
+/** Two-armed lamps in the middle: their height and arms in metres, and the stations they stand at. */
+export const lampAt = { h: 9, arm: 1.9 };
+export function lampPosts(d: Deck) {
+  const o: number[] = [];
+  if (d.k === 'fly') for (let i = 4; i < d.p.length / ROW - 4; i += 7) o.push(i);
+  return o;
+}
+/** Rows of concrete blocks in the middle, where it lies high: x, y, z, half sizes, heading. */
+export function blocks(d: Deck, i0 = 0, i1 = d.p.length / ROW - 1) {
+  const o: [number, number, number, number, number, number, number][] = [],
+    posts = new Set(lampPosts(d));
+  if (d.k !== 'fly') return o;
+  for (let i = Math.max(i0, d.open[0] - 8); i < Math.min(i1, d.open[1] + 8); i++) {
+    if (posts.has(i)) continue;
+    const [ax, az] = side(d, i),
+      [x, y, z] = point(d, i, 0, KERB + 0.3);
+    /* boxes of the physics: local x along (cos, -sin) of the heading */ for (const u of [-1.35, 1.35]) o.push([x + ax * u, y, z + az * u, 0.3, 0.32, 0.65, Math.atan2(-az, ax)]);
+  }
+  return o;
 }
