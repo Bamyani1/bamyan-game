@@ -1,7 +1,6 @@
 /** The dark pines of Kabul's parks, courts and avenues (Pinus eldarica): a bare stem, then boughs that end in sprays of needles. Built by rule, for hand-built places; the map's own trees know no pine. */
 import * as THREE from 'three';
 import type { Game } from '../core/types';
-import { cutCards, twoShapes } from '../world/leaftrial';
 const dice = (n: number) => () => {
   n = (Math.imul(n, 1103515245) + 12345) & 0x7fffffff;
   return n / 0x7fffffff;
@@ -193,9 +192,7 @@ export function pines(g: Game, at: [number, number, number, number][], reach = I
     o = new THREE.Object3D(),
     sets = Array.from({ length: KINDS }, (_, k) => {
       const mine = at.filter((_, i) => i % KINDS === k);
-      const m = [true, false].map((f) => new THREE.InstancedMesh(shape(k + 1, f), mat, mine.length));
-      m.forEach((q, i) => twoShapes('pines', [q], cutCards(q.geometry, mat.map!, { least: (l) => 0.4 / (1 + 0.35 * Math.min(3, l + 1)), far: i ? 4 : 2, corners: i ? 6 : 8, leaf: (u) => u < 0.7 })));
-      return { mine, m };
+      return { mine, m: [true, false].map((f) => new THREE.InstancedMesh(shape(k + 1, f), mat, mine.length)) };
     });
   g.engine.adoptMaterial(mat);
   group.name = 'pines';

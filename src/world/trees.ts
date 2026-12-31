@@ -6,7 +6,6 @@ import { picture } from '../core/picture';
 import type { Game } from '../core/types';
 import type { Parts } from '../core/parts';
 import { cutLeaves } from './leafcut';
-import { form } from './leaftrial';
 import { plots } from './plots';
 import { atLakes } from './amir/data';
 import { BareAtlas, speck, thinner, twigMaterial, twigs, type Sitter } from './bare';
@@ -218,23 +217,6 @@ function cardGeometry() {
   return g;
 }
 
-/** The same card with eight corners; the shader looks their places up (CUT8). */
-function cutGeometry() {
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(24), 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(24).map((_, i) => +(i % 3 === 1)), 3));
-  g.setIndex(FAN);
-  return g;
-}
-const FAN = [1, 2, 3, 4, 5, 6].flatMap((e) => [0, e, e + 1]);
-/** Corners by kind, height of the eye (six steps) and distance (two): eight points in a row. */
-function cutTable(kinds: number[][][][]) {
-  const D = new Float32Array(kinds.length * 12 * 8 * 4);
-  kinds.forEach((k, i) => k.forEach((l, j) => l.forEach(([x, y], e) => D.set([x, y], ((i * 12 + j) * 8 + e) * 4))));
-  const t = new THREE.DataTexture(D, 8, kinds.length * 12, THREE.RGBAFormat, THREE.FloatType);
-  t.needsUpdate = true;
-  return t;
-}
 /** What a corner of a far tree hands on to its dots: the place on the card, the direction to the eye in the tree's own space, then which stored picture (round, up), kind and chance, then distance and row in the list. All else a dot works out itself. */
 const CARD_WAY = 'varying vec2 vCard; flat varying vec3 vV; flat varying vec4 vWay; flat varying vec2 vFar;';
 const CARD_VERT_PARS = /* glsl */ `
@@ -247,17 +229,11 @@ const CARD_VERT_PARS = /* glsl */ `
   #else
   attribute float aKind; flat varying mat3 vRot;
   #endif
-  #ifdef CUT8
-  uniform highp sampler2D tCut;
-  #define ROW (gl_VertexID >> 3)
-  #else
-  #define ROW (gl_VertexID >> 2)
-  #endif
   ${CARD_WAY}
   const float ELV[3] = float[3](${EL.map((e) => e.toFixed(6)).join(',')});`;
 const CARD_VERT = /* glsl */ `
   #ifdef FAR_ROWS
-  ivec2 tAt = ivec2((ROW & 255) << 2, ROW >> 8); vec4 tDye = texelFetch(tRows, tAt + ivec2(3, 0), 0); int kd = int(tDye.w + .5);
+  ivec2 tAt = ivec2((gl_VertexID >> 2 & 255) << 2, gl_VertexID >> 10); vec4 tDye = texelFetch(tRows, tAt + ivec2(3, 0), 0); int kd = int(tDye.w + .5);
   mat4 iW = transpose(mat4(texelFetch(tRows, tAt, 0), texelFetch(tRows, tAt + ivec2(1, 0), 0), texelFetch(tRows, tAt + ivec2(2, 0), 0), vec4(0., 0., 0., 1.)));
   #else
   int kd = int(aKind + .5); mat4 iW = modelMatrix * instanceMatrix;
@@ -270,20 +246,13 @@ const CARD_VERT = /* glsl */ `
   vec3 toEye = projectionMatrix[2][3] == 0. ? vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]) : cameraPosition - wMid; // shadow pass: look along the light
   vec3 v = normalize((toEye * M) / sc2); // direction to the eye, in the tree's own space
   float el = asin(clamp(v.y, -1., 1.)); vec3 r = normalize(vec3(v.z, 0., -v.x) + vec3(1e-5, 0., 0.)), u = cross(v, r); float ce0 = abs(cos(el)), se0 = abs(sin(el));
-  float dist = distance(uEye.xz, wMid.xz);
-  #ifdef CUT8
-  int cn = gl_VertexID & 7; vec2 cp = vec2(cn > 1 && cn < 6 ? 1. : -1., cn > 3 ? 1. : -1.); float eg = degrees(el);
-  if (dist < 1600. && eg > -20. && eg < 75.) cp = texelFetch(tCut, ivec2(cn, kd * 12 + (eg < 0. ? 0 : eg < 9. ? 2 : eg < 18. ? 4 : eg < 31. ? 6 : eg < 50. ? 8 : 10) + (dist < 400. ? 0 : 1)), 0).xy;
-  #else
-  vec2 cp = position.xy;
-  #endif
-  vec3 q = r * cp.x * tr.x + u * cp.y * (.5 * tr.y * ce0 + tr.x * se0); vCard = vec2(cp.x * tr.x, cp.y * (.5 * tr.y * ce0 + tr.x * se0));
+  vec3 q = r * position.x * tr.x + u * position.y * (.5 * tr.y * ce0 + tr.x * se0); vCard = vec2(position.x * tr.x, position.y * (.5 * tr.y * ce0 + tr.x * se0));
   float fa = fract(atan(v.x, v.z) / 6.2831853) * AZ; float ec = clamp(el, ELV[0], ELV[2]); int ie = ec < ELV[1] ? 0 : 1; float fe = (ec - ELV[ie]) / (ELV[ie + 1] - ELV[ie]);
   vV = v; vWay = vec4(fa, min(float(ie) + fe, 1.9999), float(kd), fract(sin(dot(floor(iW[3].xz * 4.), vec2(12.9898, 78.233))) * 43758.5453));
   #ifdef FAR_ROWS
   if (${NO_BLOSSOM('tDye')}) vWay.z += .25;
   #endif
-  vFar = vec2(dist, float(ROW)); vec3 transformed = mid + q; vec2 sw = sway(iW[3].xyz, max(0., transformed.y)); transformed += (vec3(sw.x, 0., sw.y) * M) / sc2;
+  float dist = distance(uEye.xz, wMid.xz); vFar = vec2(dist, float(gl_VertexID >> 2)); vec3 transformed = mid + q; vec2 sw = sway(iW[3].xyz, max(0., transformed.y)); transformed += (vec3(sw.x, 0., sw.y) * M) / sc2;
   if (projectionMatrix[2][3] == 0.) transformed -= v * tr.x; // shadow card sits behind the crown, so a tree never shades its own picture
   if (dist < uFade.x || dist > uFade.w) transformed = vec3(0.); // not needed at this distance: no pixels
   #ifdef FAR_ROWS
@@ -354,7 +323,6 @@ function cardMaterial(
   fade: THREE.Vector4,
   coverage: boolean,
   rows?: THREE.Texture,
-  cut?: THREE.Texture,
 ): Mats {
   const pad = (a: THREE.Vector4[], n: number) => {
     while (a.length < n) a.push(new THREE.Vector4(1, 1, 1, 1));
@@ -382,7 +350,6 @@ function cardMaterial(
   };
   const patch = (lit: boolean) => (s: Shader) => {
     Object.assign(s.uniforms, shared, own);
-    if (cut) s.uniforms.tCut = { value: cut };
     if (rows) {
       s.uniforms.tRows = { value: rows };
       s.vertexShader = s.vertexShader
@@ -424,9 +391,8 @@ function cardMaterial(
   m.shadowSide = THREE.DoubleSide;
   m.alphaToCoverage = coverage;
   m.onBeforeCompile = patch(true);
-  m.customProgramCacheKey = () => (rows ? 'treeCardRows' : 'treeCard') + (cut ? 'Cut' : '');
+  m.customProgramCacheKey = () => (rows ? 'treeCardRows' : 'treeCard');
   if (rows) m.defines = { ...m.defines, FAR_ROWS: '' };
-  if (cut) m.defines = { ...m.defines, CUT8: '' };
   /* bare crowns are laid over what is behind them; everything else in these pictures stays solid. They come last of all solid things, see LAST */ m.blending =
     THREE.CustomBlending;
   m.blendSrc = THREE.SrcAlphaFactor;
@@ -435,8 +401,7 @@ function cardMaterial(
   m.blendDstAlpha = THREE.OneFactor;
   const depth = new THREE.MeshDepthMaterial();
   depth.onBeforeCompile = patch(false);
-  depth.customProgramCacheKey = () => 'treeCardDepth' + (cut ? 'Cut' : '');
-  if (cut) depth.defines = { ...depth.defines, CUT8: '' };
+  depth.customProgramCacheKey = () => 'treeCardDepth';
   return { material: m, depth };
 }
 
@@ -510,15 +475,6 @@ function farRows(g: Game, n: number, get: (i: number) => FarTree) {
   geo.setIndex(new THREE.BufferAttribute(I, 1));
   geo.userData.parts = parts;
   geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);
-  const geo8 = new THREE.BufferGeometry();
-  {
-    const I8 = new Uint32Array(N * 18);
-    for (let i = 0; i < n; i++) for (let e = 0; e < 18; e++) I8[i * 18 + e] = i * 8 + FAN[e];
-    geo8.setAttribute('position', new THREE.BufferAttribute(new Int8Array(N * 32), 4));
-    geo8.setIndex(new THREE.BufferAttribute(I8, 1));
-    geo8.userData.parts = { ...parts, start: parts.start.map((v) => v * 3), count: parts.count.map((v) => v * 3) };
-    geo8.boundingSphere = geo.boundingSphere;
-  }
   const cam = g.camera.position,
     box = parts.box,
     near = (k: number) => {
@@ -531,12 +487,8 @@ function farRows(g: Game, n: number, get: (i: number) => FarTree) {
     };
   return {
     rows,
-    mesh(mt: THREE.Material, name: string, mt8: THREE.Material) {
+    mesh(mt: THREE.Material, name: string) {
       const m = new THREE.Mesh(geo, mt);
-      form('far', (on) => {
-        m.geometry = on ? geo8 : geo;
-        m.material = on ? mt8 : mt;
-      });
       m.name = name;
       m.renderOrder = LAST;
       m.receiveShadow = true;
@@ -575,8 +527,7 @@ async function loadTrees(base: string) {
       found.push(o.material as THREE.MeshStandardMaterial);
     }
   });
-  const src = found[0],
-    farCut: Record<string, number[][][][]> = await (await get(base + 'far_cut.json')).json();
+  const src = found[0];
   if (src.map) src.map.anisotropy = 8;
   const atlases = await Promise.all(
     manifest.atlases.map(async (a) => {
@@ -587,7 +538,6 @@ async function loadTrees(base: string) {
         /** pixels of the pictures; the pictures themselves are let go later (core/spare.ts) */ size: [im.width, im.height] as [number, number],
         col: dataTexture(col, true),
         nrm: dataTexture(nrm, false),
-        cut: cutTable(farCut[a.name]),
       };
     }),
   );
@@ -980,16 +930,6 @@ export async function createTrees(g: Game) {
       mid: early(inst(cutLeaves(pack.geo[n + '_mid'], outlines[6]), mm, 700, size(n)), mm.first),
       shade: shadowOnly(inst(cutLeaves(pack.geo[n + '_shade'], outlines[8]), nm, 700, size(n))),
     });
-  /* trial: the near trees as they were before their leaves were cut */ names.forEach((nm_, i) => {
-    for (const [k, part] of [['near', '_near'], ['mid', '_mid'], ['shade', '_shade']] as const) {
-      const s = slots[i][k], cut = s.mesh.geometry, whole = pack.geo[nm_ + part].clone();
-      whole.setAttribute('aCrown', cut.attributes.aCrown);
-      form(k === 'shade' ? 'treeshadow' : 'trees', (on) => {
-        s.mesh.geometry = on ? cut : whole;
-        if (s.first) s.first.geometry = s.mesh.geometry;
-      });
-    }
-  });
   const n = T.length / 6;
   M = new Float32Array(n * 16);
   C = new Float32Array(n * 3);
@@ -1057,10 +997,7 @@ export async function createTrees(g: Game) {
   const rows = (n: number, get: (i: number) => FarTree, a: number, fd: THREE.Vector4) => {
     const at = pack.atlases[a],
       far = farRows(g, n, get);
-    const mat = (cut?: THREE.Texture) => cardMaterial(at.table, at.col, at.nrm, books[a], shared, fd, coverage, far.rows, cut).material,
-      mt8 = mat(at.cut);
-    g.engine.adoptMaterial(mt8);
-    root.add(far.mesh(mat(), 'far_' + at.table.name, mt8));
+    root.add(far.mesh(cardMaterial(at.table, at.col, at.nrm, books[a], shared, fd, coverage, far.rows).material, 'far_' + at.table.name));
   };
   for (const [l, a, to] of [
     [lists[0].filter((i) => !solo.has(i)), 0, D.group],
@@ -1095,16 +1032,7 @@ export async function createTrees(g: Game) {
       cap = Math.min(4000, Math.max(1, lists[a].length)),
       kind = new THREE.InstancedBufferAttribute(new Float32Array(cap), 1);
     geo.setAttribute('aKind', kind);
-    const mt = cardMaterial(at.table, at.col, at.nrm, books[a], shared, F(-2, -1, 1e8, 1e9), coverage),
-      mt8 = cardMaterial(at.table, at.col, at.nrm, books[a], shared, F(-2, -1, 1e8, 1e9), coverage, undefined, at.cut),
-      s = shadowOnly(inst(geo, mt, cap)),
-      geo8 = cutGeometry();
-    geo8.setAttribute('aKind', kind);
-    form('farshadow', (on) => {
-      s.mesh.geometry = on ? geo8 : geo;
-      s.mesh.customDepthMaterial = on ? mt8.depth : mt.depth;
-    });
-    farCast.push({ s, kind, atlas: a });
+    farCast.push({ s: shadowOnly(inst(geo, cardMaterial(at.table, at.col, at.nrm, books[a], shared, F(-2, -1, 1e8, 1e9), coverage), cap)), kind, atlas: a });
   }
   rows(
     gr.groups.length,
