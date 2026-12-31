@@ -1,10 +1,14 @@
 /** Places somebody builds by hand in a city of tiles (city/<id>/byhand.ts): inside their outlines the map's own houses, walls, trees, poles and lamps are left out, near and far. Pure: workers use it too. */
-import { middleOf, type TileData, type ValleyJson } from './format';
+import { edgeOf, middleOf, N, PAD, STEP, TILE, type TileData, type ValleyJson } from './format';
 import type { Light } from './light';
 export interface ByHand {
   id: string;
   /** outline as x, z pairs in the city's metres */ p: number[];
   /** people may walk in there, as in a court; else they keep out as of a house */ walk?: boolean;
+  /** nothing is cleared but the fields that the map draws on this ground by mistake */ wild?: boolean;
+  /** height of its ground in the city's metres, even all over; outside, over `soft` metres (4), it goes back to the ground of the map */ level?: number;
+  soft?: number;
+  /** so many metres outside the map's trees go too: its canopy map also saw the crowns of the trees that stand in here */ trees?: number;
 }
 export const inside = (p: number[], x: number, z: number) => {
   let c = false;
@@ -12,6 +16,19 @@ export const inside = (p: number[], x: number, z: number) => {
     if (p[a + 1] > z !== p[b + 1] > z && x < ((p[b] - p[a]) * (z - p[a + 1])) / (p[b + 1] - p[a + 1]) + p[a]) c = !c;
   return c;
 };
+/** Metres from the outline, 0 inside. */
+function off(p: number[], x: number, z: number) {
+  if (inside(p, x, z)) return 0;
+  let far = 1e9;
+  for (let a = 0, b = p.length - 2; a < p.length; b = a, a += 2) {
+    const dx = p[a] - p[b],
+      dz = p[a + 1] - p[b + 1],
+      t = Math.min(1, Math.max(0, ((x - p[b]) * dx + (z - p[b + 1]) * dz) / (dx * dx + dz * dz || 1)));
+    far = Math.min(far, Math.hypot(x - p[b] - dx * t, z - p[b + 1] - dz * t));
+  }
+  return far;
+}
+const bare = (L: ByHand[], x: number, z: number) => L.some((o) => (o.trees ? off(o.p, x, z) <= o.trees : inside(o.p, x, z)));
 export const within = (L: ByHand[] | undefined, x: number, z: number) => !!L?.some((o) => inside(o.p, x, z));
 /** How much of a footprint (x, z pairs) lies in the outlines, 0 to 1, felt at 7 by 7 points of it. */
 function share(L: ByHand[], p: number[]) {
@@ -79,15 +96,52 @@ export function clearList(v: ValleyJson) {
     return cut ? out : [w];
   });
 }
+/** Even ground: the height map holds the old roofs. */
+function even(d: TileData, o: ByHand) {
+  const y = o.level!,
+    soft = o.soft ?? 4,
+    x0 = middleOf(d.i) - TILE / 2 - PAD,
+    z0 = middleOf(d.k) - TILE / 2 - PAD,
+    X = o.p.filter((_, q) => !(q & 1)),
+    Z = o.p.filter((_, q) => q & 1),
+    cut = (v: number) => Math.min(N - 1, Math.max(0, v));
+  for (let k = cut(Math.floor((Math.min(...Z) - soft - 3 - z0) / STEP)); k <= cut(Math.ceil((Math.max(...Z) + soft + 3 - z0) / STEP)); k++)
+    for (let i = cut(Math.floor((Math.min(...X) - soft - 3 - x0) / STEP)); i <= cut(Math.ceil((Math.max(...X) + soft + 3 - x0) / STEP)); i++) {
+      const x = x0 + i * STEP,
+        z = z0 + k * STEP;
+      /* the first samples outside are even too, so that no slope begins inside */ const w = 1 - Math.min(1, Math.max(0, (off(o.p, x, z) - 1.5 * STEP) / soft)),
+        q = k * N + i;
+      if (w > 0) d.h[q] += (y - d.h[q]) * w * w * (3 - 2 * w);
+    }
+}
 /** A tile as it was read. */
-export function clearTile(d: TileData, L: ByHand[] | undefined) {
+export function clearTile(d: TileData, L: ByHand[] | undefined, wild?: ByHand[]) {
+  for (const { p } of wild ?? []) {
+    const x0 = edgeOf(d.i) - PAD,
+      z0 = edgeOf(d.k) - PAD,
+      span = (o: number, c: number) => {
+        const v = p.filter((_, q) => (q & 1) === c);
+        return [Math.max(0, Math.ceil((Math.min(...v) - o) / STEP)), Math.min(N - 1, Math.floor((Math.max(...v) - o) / STEP))];
+      },
+      [a0, a1] = span(x0, 0),
+      [b0, b1] = span(z0, 1);
+    for (let b = b0; b <= b1; b++)
+      for (let a = a0; a <= a1; a++) {
+        if (!inside(p, x0 + a * STEP, z0 + b * STEP)) continue;
+        const q = (b * N + a) * 4;
+        d.A[q] = d.E[q] = 0;
+        d.E[q + 1] = 255;
+        d.P.fill(0, q, q + 3);
+      }
+  }
   if (!L) return;
+  for (const o of L) if (o.level !== undefined) even(d, o);
   const free = (b: TileData['own'][number]) => share(L, b.p) < MOST;
   d.own = d.own.filter(free);
   d.near = d.near.filter(free);
   const T = d.trees,
     keep: number[] = [];
-  for (let e = 0; e < T.length; e += 6) if (!within(L, T[e], T[e + 2])) keep.push(e);
+  for (let e = 0; e < T.length; e += 6) if (!bare(L, T[e], T[e + 2])) keep.push(e);
   if (keep.length * 6 === T.length) return;
   d.trees = new Float32Array(keep.length * 6);
   keep.forEach((e, q) => d.trees.set(T.subarray(e, e + 6), q * 6));
@@ -110,9 +164,10 @@ export function clearLight(l: Light, L: ByHand[] | undefined) {
       if (share(L, [...at(-a, -b), ...at(a, -b), ...at(a, b), ...at(-a, b)]) < MOST) keep.push(e);
     }
     if (keep.length * 7 === H.length) continue;
+    if (t.roofs) t.roofs = Int16Array.from(keep, (e) => t.roofs![e / 7]);
     t.houses = new Int16Array(keep.length * 7);
     keep.forEach((e, q) => t.houses.set(H.subarray(e, e + 7), q * 7));
   }
   const T = l.trees;
-  for (let e = 0; e < T.length; e += 6) if (within(L, T[e], T[e + 2])) T[e + 1] = -500;
+  for (let e = 0; e < T.length; e += 6) if (bare(L, T[e], T[e + 2])) T[e + 1] = -500;
 }

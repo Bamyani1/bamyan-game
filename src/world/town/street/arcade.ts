@@ -4,6 +4,8 @@ import { inPoly, SIGN_V, Town, TRADES, type House, type Unit } from '../layout';
 import { EXTRA, EXTRA0, EXTRA_V } from '../rooms/plan';
 import { floorsOf, isTall } from '../yards/hotel';
 import { pick, rng } from '../mb';
+import { commerce } from './commerce';
+export type { Business } from './commerce';
 /** The bays of one wall and the way into the house beside them, seen along the wall. */
 export interface Arcade {
   e: number;
@@ -49,6 +51,7 @@ const sign = (t: string, v: number) => {
 /** Metres of walk that shops need before them, and how far off the road may be. */ const WALK = 2.6,
   FAR = 26;
 export function arcades(T: Town, X: number, Z: number) {
+  if (here?.commerce) return commerce(T, X, Z);
   const S: number[] = [];
   for (const s of here?.streets ?? [])
     if (!here.shops || here.shops.includes(s.id))

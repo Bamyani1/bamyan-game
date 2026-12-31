@@ -19,6 +19,16 @@ const HOURS: Record<string, [number, number]> = {
   carpet: [8.5, 18],
   handicraft: [8.4, 18.3],
   books: [8, 18],
+  office: [8, 17],
+  clinic: [7.8, 20],
+  hospital: [-1, 25],
+  cafe: [8.5, 22],
+  wear: [8.6, 20],
+  electro: [8.4, 19],
+  furniture: [8.5, 18.5],
+  florist: [8, 20.5],
+  birds: [7.5, 18],
+  garage: [7.2, 18.6],
 };
 export function hoursOf(u: { trade: string; s: number }): [number, number] {
   const [a, b] = HOURS[u.trade] ?? [7.6, 18.6];
@@ -59,6 +69,16 @@ export const TRADER: Record<string, string> = {
   hotel: 'innkeeper',
   tyres: 'tyre man',
   moto: 'motorbike mechanic',
+  office: 'office clerk',
+  clinic: 'doctor',
+  hospital: 'doorman',
+  cafe: 'cook',
+  wear: 'clothes seller',
+  electro: 'electronics seller',
+  furniture: 'furniture seller',
+  florist: 'florist',
+  birds: 'bird seller',
+  garage: 'mechanic',
 };
 /** The clothes shop of game/own keeps its own hours and its own tailor. */
 export const isClothes = (u: ShopAt) => u.trade === 'cloth' && !u.lite && Math.hypot(u.x - 162.9, u.z + 215.8) < 4;

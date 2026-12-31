@@ -29,6 +29,23 @@ export interface Place {
   z: number;
   r: number;
 }
+/** The businesses of a city as they stand today: shops.json, written by tools/geo/city/shops.mjs. */
+export interface Commerce {
+  /** kinds that `at` and `mix` name by number (world/town/street/kinds.ts) */ kinds: string[];
+  /** x and z of a spot on the wall, kind, size (index of SIZES), name on the board, '' if nobody knows it, and the same in Dari as soon as it is written */ at: [
+    x: number,
+    z: number,
+    kind: number,
+    size: number,
+    name: string,
+    dari?: string,
+  ][];
+  /** what the other shops of a quarter sell: kind and share in turn; 0 is everywhere else */ mix: number[][];
+  /** x, z, radius, mix; the smallest comes first */ rings: number[][];
+  /** streets with a mix of their own, by the name the map shows */ roads: Record<string, number>;
+}
+/** shop: one bay. wide: two or three. up: a board on an upper floor. house: the whole building, with a board over its door. market, mall: with an arcade of small shops. */
+export const SIZES = ['shop', 'wide', 'up', 'house', 'market', 'mall'] as const;
 export interface City {
   id: CityId;
   name: Pair;
@@ -43,6 +60,7 @@ export interface City {
   /** null: every spot is full */ streets: Street[] | null;
   places: Place[];
   /** the streets whose houses have shops by now, all if absent */ shops?: string[];
+  /** its real businesses; their names replace the painted boards of Bamyan */ commerce?: Commerce;
   /** burnt brick is yellow-grey there, not red */ buff?: boolean;
   /** the time of the year there, unless a mission or the player asks for another; none: as in Bamyan */ season?: SeasonName;
   /** street lamps stand along its main roads */ lamps?: boolean;

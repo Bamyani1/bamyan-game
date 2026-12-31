@@ -139,9 +139,13 @@ export class Run {
     this.after(off);
     return off;
   };
+  /** The step he is in; taxi work and races have none. */
+  private get part() {
+    return this.mission.steps[this.step]?.id ?? this.mission.id;
+  }
   /** What decides this part of the step, and how much of it is still to do: men, metres, hits. It stands on the bar of the card when he loses. Only true numbers; `of` is all of it, `end` what the end of the bar is called. A place he goes to with `reach` or `use` does it by itself. */
   near(unit: Unit, left: () => number, end?: Pair, of?: number | (() => number)) {
-    this.nearness.begin(this.mission.steps[this.step].id, unit, left, { end, of });
+    this.nearness.begin(this.part, unit, left, { end, of });
   }
   /** The same for the way to a place. */
   nearTo(w: Where, end?: Pair) {
@@ -152,7 +156,7 @@ export class Run {
     this.near('metres', () => along(way, this.g.player.position), end);
   }
   private toward(w: Where, end?: Pair) {
-    this.nearness.begin(this.mission.steps[this.step].id, 'away', () => this.gap(w), { end, own: true });
+    this.nearness.begin(this.part, 'away', () => this.gap(w), { end, own: true });
   }
   tick(dt: number) {
     this.guide.update(dt);

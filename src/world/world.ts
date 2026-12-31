@@ -39,6 +39,7 @@ export interface Building {
   n: string;
   /** of a city of tiles: its kind, T01 to T15, height and k are then as looked up */ t?: string;
   /** its rooms lie under domes */ dome?: number;
+  /** colour of its roof, five bits each of red, green and blue */ r?: number;
   /** it stands free, without a yard */ open?: boolean;
 }
 export interface WorldJson {
@@ -385,7 +386,8 @@ export class World {
     };
     this.far = un(f, far.min, far.max);
     this.farSeen = new Uint16Array(f);
-    v.byhand = c.byhand;
+    v.byhand = c.byhand?.filter((o) => !o.wild);
+    v.wild = c.byhand?.filter((o) => o.wild);
     clearList(v);
     this.light = readLight(q, v);
     clearLight(this.light, v.byhand);

@@ -10,6 +10,7 @@ import { glassFront, glassy, halfShutter, trim } from './rooms/front';
 import { spill } from './rooms/spill';
 import { goodsCover } from './rooms/covers';
 import { trade } from './rooms/trades';
+import { cityUnit } from './street/front';
 import { shopSeed } from './lamps';
 import { hoursOf } from './hours';
 export { SIGN_COLS, SIGN_ROWS, signBoard } from './mb';
@@ -302,9 +303,9 @@ export function takht(m: MB, x0: number, z0: number, x1: number, z1: number, h: 
     }
   }
 }
-const frameOf = (u: Unit): [number, number, number, number, number] => [u.x, u.fy, u.z, u.ax, u.az];
+export const frameOf = (u: Unit): [number, number, number, number, number] => [u.x, u.fy, u.z, u.ax, u.az];
 /** What hangs in the opening or right before it goes in when the shop closes, or it would stick through the shutter. */
-const hung = (m: MB, u: Unit, a: number[], oh: number) =>
+export const hung = (m: MB, u: Unit, a: number[], oh: number) =>
   m.takeIn(a, u.no!, frameOf(u), (lo, hi) => (lo[1] > 0.85 && hi[1] < oh + 0.03 && hi[2] > -0.01 && hi[2] < 0.75 ? hi[2] + 0.06 : 0));
 /** Doors that stand open fold back to the front. */
 const folded = (m: MB, u: Unit, a: number[]) => m.takeIn(a, u.no!, frameOf(u), (_lo, hi) => (hi[2] > 0.1 ? 0.1 : 0), true);
@@ -413,17 +414,17 @@ function stepUp(m: MB, u: Unit, lo: number) {
   }
 }
 /** Paved walk from the step to the kerb of the road, on the ground as it lies. */
-function pavement(m: MB, u: Unit, T: Town, lod: number) {
+export function pavement(m: MB, u: Unit, T: Town, lod: number, from = 2.04) {
   const R = Math.min(u.walk! - 0.35, 9),
     n = lod ? 1 : 3,
     y = (x: number, z: number) => T.height(...Town.pt(u, x, z)) - u.fy + 0.05;
-  if (R < 2.6) return;
+  if (R < from + 0.56) return;
   m.weather();
   m.cast = 0;
   m.mat(L.CONCRETE, [226, 216, 200], 0.86 + u.s * 0.1);
   for (let i = 0; i < n; i++) {
-    const a = 2.04 + ((R - 2.04) * i) / n,
-      b = 2.04 + ((R - 2.04) * (i + 1)) / n;
+    const a = from + ((R - from) * i) / n,
+      b = from + ((R - from) * (i + 1)) / n;
     m.tq(0, y(0, b), b, u.w, y(u.w, b), b, u.w, y(u.w, a), a, 0, y(0, a), a);
   }
   const k = Math.max(y(0, R), y(u.w, R));
@@ -434,6 +435,7 @@ function pavement(m: MB, u: Unit, T: Town, lod: number) {
 const SIGNED = 0.62,
   signAt = (u: Unit, oh: number): [number, number] => (u.face === 1 ? [oh + 0.2, BAND + 0.06] : [u.h1 + 0.2, OUT + 0.07]);
 export function unit(m: MB, u: Unit, T: Town, lod: number) {
+  if (u.biz) return cityUnit(m, u, T, lod);
   const w = u.w,
     S = WALLS[u.style],
     c = S.c[Math.min(S.c.length - 1, (u.tint * S.c.length) | 0)],
