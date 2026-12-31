@@ -15,7 +15,7 @@ import type { GunId, Struck } from '../types';
 import { AK } from './ak';
 import { Arms } from './arms';
 import type { GunView } from './gun';
-import { later } from '../../core/later';
+import { guns, later } from '../../core/later';
 import { KAKA } from './kaka';
 import { wears } from './layer';
 import { link } from './link';
@@ -58,6 +58,15 @@ const OLD: Record<string, string> = {
   own_hit: 'hit_tick',
   own_hit_last: 'hit_down',
 };
+/** Nobody has chosen a mission yet and the last visit was free play: then guns and arms (6 MB) need not come before he stands in the world. Tests and arrivals from a trip begin by themselves, they get everything at once. */
+function idle(g: Game) {
+  if (g.q.has('qa') || g.q.has('cam') || g.q.has('only')) return false;
+  try {
+    return !sessionStorage.getItem('bamyan.trip') && ['', 'free'].includes(localStorage.getItem('bamyan.last') ?? '');
+  } catch {
+    return false;
+  }
+}
 export class Play {
   /** his arms with each gun that has a view of its own */ private kit: Partial<Record<GunId, Arms>> = {};
   /** those with the gun in his hands, else those with the AK */ get arms(): Arms | null {
@@ -98,9 +107,30 @@ export class Play {
     private g: Game,
   ) {
     g.on('next:change', () => this.reset());
-    s.war.fx.also = () => this.ready();
+    s.war.fx.also = () => {
+      if (!idle(g)) return this.once();
+      guns.here = false;
+      guns.need = () => this.arm();
+      void later(() => this.arm(), true);
+      return Promise.resolve([]);
+    };
     link.placed = (dt) => this.placed(dt);
     if (g.q.has('qa')) (window as unknown as { __gunview: unknown }).__gunview = this;
+  }
+  private kit0?: Promise<THREE.Object3D[]>;
+  private armed?: Promise<void>;
+  private once() {
+    return (this.kit0 ??= this.ready());
+  }
+  /** Arms and guns are there, also when they did not come under the loading screen. */
+  arm() {
+    return (this.armed ??= this.kit0
+      ? this.kit0.then(() => {})
+      : this.once()
+          .then((l) => {
+            for (const o of l) this.g.engine.gate.early(o);
+          })
+          .finally(() => (guns.here = true)));
   }
   /** Loads arms and gun and shows them to the chip once, under the loading screen. */
   private async ready() {
