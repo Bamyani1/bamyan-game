@@ -3,6 +3,7 @@ import type { Mind } from '../../../src/combat/mind/mind';
 import type { Rules } from '../../../src/combat/mind/stage';
 import type { Level } from '../../../src/combat/levels';
 import { GUNS } from '../../../src/combat/guns';
+import { KINDS } from '../../../src/combat/kinds';
 import { PACE } from '../../../src/combat/view/link';
 import { due, GAP, HARD_WAY, KIND_WAY, sets, Together, type P, type Space } from '../../../src/game/sangar/pieces/space';
 import type { Place } from './place';
@@ -75,7 +76,12 @@ function charge(s: Sim) {
       f.take({ at: f.chest(V()), dir: s.look.clone(), zone: 'chest', bone: 'Spine1', damage: 18 * 0.6, power: 0.4, by: me });
       return;
     }
-    if (d < 5 && !s.ground.wall(me.position.x, me.position.y + 0.6, me.position.z, f.position.x, f.position.y + 0.6, f.position.z)) {
+    /* straight at him only where he gets past with both shoulders, else he pushes against the corner of a heap of tyres for ever */ const free = (side: number) => {
+      const x = side * s.look.z * 0.36,
+        z = -side * s.look.x * 0.36;
+      return !s.ground.wall(me.position.x + x, me.position.y + 0.6, me.position.z + z, f.position.x + x, f.position.y + 0.6, f.position.z + z);
+    };
+    if (d < 5 && free(0) && free(-1) && free(1)) {
       me.way = [{ x: f.position.x, z: f.position.z }];
       return;
     }
@@ -171,7 +177,7 @@ export function trial(place: Place, space: Space, o: Trial): Result {
       wait.splice(wait.indexOf(q), 1);
       const from = o.there ? [] : q.who.from,
         [X, Z] = from[0] ?? q.who.at,
-        n = s.grunt('them', X, Z, 'ak', `${W[q.w].id}${q.k + 1}`, { squad: 'all' }),
+        n = s.grunt('them', X, Z, q.who.kind ? KINDS[q.who.kind].gun : 'ak', `${W[q.w].id}${q.k + 1}`, { squad: 'all' }, q.who.kind),
         m = { n, w: q.w, on: false };
       n.grenades = 0;
       n.yaw = Math.atan2(x - X, z - Z);

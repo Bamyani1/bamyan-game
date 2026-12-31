@@ -7,6 +7,18 @@ export const AT_ONCE = {
 };
 /** His men on the hill in all: at the gate and in the yard, and in the two sangars on the path. */
 export const HILL = { gate: 10, low: 4, high: 5 };
+/** Who of them is no guard: the how manieth of his place, counted from 0. `up`: points further up the path than the middle of the sangar, `side`: metres beside it, `to`: the point his sandbags face. */
+export const TYPES = {
+  /** from the last row of the yard; they come round its walls */ gate: { runners: [2, 5] },
+  /** he sees the open path from the yard to the sangar. Behind the ruins west of it one gets to his side */ low: { gunner: 1, up: 6, side: -2.4, to: -30 },
+  /** at the last bend, 27 m behind the sandbags of the others, he looks down on the path; ruins stand east of it. With few men, and after losses, the runner is not there */ high: {
+    sharp: 0,
+    runner: 4,
+    up: 26,
+    side: -2,
+    to: -7,
+  },
+};
 /** Squads of six on the carpet. Three to eight, by the trust the valley has in them; until the saved game knows trust, five. */
 export const SQUADS = 5,
   SQUAD = 6;
