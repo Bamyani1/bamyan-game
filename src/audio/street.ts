@@ -29,7 +29,7 @@ export async function streetVoices(g: Game) {
     base,
     lines,
     lazy: true,
-    din: here.core ? undefined : 0.27,
+    din: here.core ? undefined : 0.2,
     when: () => typeof g.missions?.active !== 'string',
     as(file, who) {
       const p = find(who);
