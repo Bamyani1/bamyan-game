@@ -34,6 +34,7 @@ export interface GullyJob {
   /** widest spacing in metres */ cell: number;
   layers: number;
   blur: number;
+  /** 0: runnels as on Bamyan's earth; 1: broken rock. Heights of 30 m make a city's hills so even that the runnels combed them into parallel stripes: here they are short, wander, are missing in places and lie between knobs of rock */ wild?: number;
   /** place on the map of its corner, so that neighbours go on in one pattern */ at?: [number, number];
   out: THREE.WebGLRenderTarget;
 }
@@ -49,6 +50,7 @@ export class Gullies {
     D: { value: 1 },
     blur: { value: 0 },
     deep: { value: 1 },
+    wild: { value: 0 },
     at: { value: new THREE.Vector2() },
   };
   private none = new THREE.DataTexture(new Uint8Array(1), 1, 1, THREE.RedFormat);
@@ -63,7 +65,7 @@ export class Gullies {
   private n = 0;
   constructor(private r: THREE.WebGLRenderer) {
     const head =
-      'varying vec2 v; uniform sampler2D tN,tW,tH; uniform float gap,amp,layer,SZ,D,blur,deep; uniform vec2 at; vec2 bend(vec2 q){ vec2 e=vec2(D/SZ,0.); return vec2(texture2D(tH,q+e.xy).r-texture2D(tH,q-e.xy).r,texture2D(tH,q+e.yx).r-texture2D(tH,q-e.yx).r)/(2.*D); }';
+      'varying vec2 v; uniform sampler2D tN,tW,tH; uniform float gap,amp,layer,SZ,D,blur,deep,wild; uniform vec2 at; vec2 bend(vec2 q){ vec2 e=vec2(D/SZ,0.); return vec2(texture2D(tH,q+e.xy).r-texture2D(tH,q-e.xy).r,texture2D(tH,q+e.yx).r-texture2D(tH,q-e.yx).r)/(2.*D); }';
     const pass = (body: string) =>
       new THREE.ShaderMaterial({
         depthTest: false,
@@ -76,9 +78,9 @@ export class Gullies {
     this.carve = pass(/* glsl */ `
     float spot(vec2 c){ uvec2 q=uvec2(ivec2(c)+32768); uint n=q.x*1664525u+q.y*22695477u+uint(layer)*977u; n^=n>>15; n*=2246822519u; n^=n>>13; return float(n&65535u)/65535.; }
     float patches(vec2 m){ vec2 c=floor(m), f=smoothstep(0.,1.,m-c); return mix(mix(spot(c),spot(c+vec2(1.,0.)),f.x),mix(spot(c+vec2(0.,1.)),spot(c+vec2(1.,1.)),f.x),f.y); }
-    vec2 fall(vec2 m){ vec2 q=m/SZ; vec2 n=textureLod(tN,q,blur+1.).xz*2.-1.; return n-bend(q)*1.6; }
-    void main(){ vec2 P=v*SZ; float sum=0., wt=0.; for(int way=-1;way<=1;way+=2){ vec2 m=P; for(int k=0;k<9;k++){ if(k>0||way>0){ float w=1.-float(k)/9.5; sum+=patches((m+at)/(gap*.5))*w; wt+=w; } vec2 d=fall(m); float l=length(d); if(l<.004) break; m+=float(way)*d/l*gap*.42; } }
-      float t=(sum/wt-.5)*2.6; float h=1.-exp(-3.2*abs(t+.12)); /* sharp runnels between rounded backs */ h=mix(.62,h,smoothstep(.012,.09,length(textureLod(tN,v,blur).xz*2.-1.))); gl_FragColor=vec4(texture2D(tH,v).r+(h-.62)*amp,0.,0.,1.); }`);
+    vec2 fall(vec2 m){ vec2 q=m/SZ; vec2 n=textureLod(tN,q,blur+1.).xz*2.-1.; n-=bend(q)*1.6; if(wild>0.){ float a=(patches((m+at)/(gap*1.7)+7.3)-.5)*4.2*wild; n=vec2(n.x*cos(a)-n.y*sin(a),n.x*sin(a)+n.y*cos(a)); } return n; }
+    void main(){ vec2 P=v*SZ; float sum=0., wt=0.; for(int way=-1;way<=1;way+=2){ vec2 m=P; for(int k=0;k<9;k++){ if(k>0||way>0){ float w=1.-float(k)/9.5; sum+=patches((m+at)/(gap*.5))*w; wt+=w; } vec2 d=fall(m); float l=length(d); if(l<.004) break; m+=float(way)*d/l*gap*mix(.42,.2,wild); } }
+      float t=(sum/wt-.5)*2.6; float h=1.-exp(-3.2*abs(t+.12)); /* sharp runnels between rounded backs */ if(wild>0.){ vec2 m=(P+at)/gap; m+=(vec2(patches(m*.6+3.1),patches(m*.6+11.7))-.5)*1.9; float k=1.-abs(patches(m*1.3)*2.-1.), some=smoothstep(.35,.7,patches((P+at)/61.+layer*5.)); h=mix(.62,mix(h,1.08-k*k*1.05,.62),mix(.25,1.,some)); } h=mix(.62,h,smoothstep(.012,.09,length(textureLod(tN,v,blur).xz*2.-1.))); gl_FragColor=vec4(texture2D(tH,v).r+(h-.62)*amp,0.,0.,1.); }`);
     this.pack = pass(
       'void main(){ vec2 s=bend(v); float h=texture2D(tH,v).r/deep; gl_FragColor=vec4(clamp(-s*.34+.5,0.,1.),clamp(h*.42+.6,0.,1.),texture2D(tW,v).r); }',
     );
@@ -122,6 +124,7 @@ export class Gullies {
     u.SZ.value = j.size;
     u.D.value = j.size / px;
     u.blur.value = j.blur;
+    u.wild.value = j.wild ?? 0;
     u.deep.value = j.cell * 0.22;
     u.at.value.set(...(j.at ?? [0, 0]));
   }

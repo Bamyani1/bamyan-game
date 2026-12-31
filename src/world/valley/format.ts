@@ -43,6 +43,7 @@ export interface TileData {
   /** plot kind x 16, row direction, steady random number */ P: Uint8Array<ArrayBuffer>;
   /** as World.trees: x, y, z, kind, scale, rotation */ trees: Float32Array;
   macro: Uint8Array<ArrayBuffer>;
+  /** the colour shows the rock of the hills (tools/geo/city/rocks.py) */ rocks: boolean;
   own: Building[];
   near: Building[];
 }
@@ -60,6 +61,7 @@ export function unpack(b: Uint8Array): TileData {
       base: number;
       trees: number;
       webp: number;
+      rocks?: number;
       own: Building[];
       near: Building[];
     };
@@ -106,7 +108,7 @@ export function unpack(b: Uint8Array): TileData {
     trees.set([x0 + x, sample(h, x + PAD, z + PAD), z0 + z, b[o + 4 * n + t], b[o + 5 * n + t] / 100, (b[o + 6 * n + t] / 256) * Math.PI * 2], t * 6);
   }
   o += 7 * n;
-  return { i: j.i, k: j.k, base: j.base, h, A, E, P, trees, macro: b.slice(o, o + j.webp), own: j.own, near: j.near };
+  return { i: j.i, k: j.k, base: j.base, h, A, E, P, trees, macro: b.slice(o, o + j.webp), rocks: !!j.rocks, own: j.own, near: j.near };
 }
 /** Height between the samples of a tile; x, z in metres from the corner of its grid. */
 export function sample(h: Float32Array, x: number, z: number) {

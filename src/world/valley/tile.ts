@@ -317,7 +317,7 @@ export class Tile {
       this.step = 11; /* no gullies at the lakes */
     else if (s === 6) {
       fill(L.wood, d.wood, WOOD);
-      E.start({ normals: L.maps.tN, wood: L.wood, size: 1152, cell: 14, layers: 3, blur: 2, at: [this.x0 - PAD + 2048, this.z0 - PAD + 2048], out: L.out });
+      E.start({ normals: L.maps.tN, wood: L.wood, size: 1152, cell: 14, layers: 3, blur: 2, wild: d.rocks ? 1 : 0, at: [this.x0 - PAD + 2048, this.z0 - PAD + 2048], out: L.out });
     } else if (s < 11) E.step();
     else if (s === 11) {
       d.normal = d.mac = NONE;
