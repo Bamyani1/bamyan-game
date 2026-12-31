@@ -1,7 +1,8 @@
 # Runs on a Colab T4: learns a road mask of the 1 m picture from labels.png and writes mask.png (0 to 255 = how surely road).
-import time, numpy as np, torch, torch.nn as nn, torch.nn.functional as F
+import glob, time, numpy as np, torch, torch.nn as nn, torch.nn.functional as F
 from PIL import Image
 Image.MAX_IMAGE_PIXELS = None; t0 = time.time(); torch.manual_seed(1); rng = np.random.default_rng(1)
+open("/content/bare.tif", "wb").write(b"".join(open(f, "rb").read() for f in sorted(glob.glob("/content/part_*"))))
 X = np.asarray(Image.open("/content/bare.tif").convert("RGB"), np.float32) / 255; Y = np.asarray(Image.open("/content/labels.png"))
 X = (X - X.mean((0, 1))) / X.std((0, 1)); H, WW = Y.shape; X = torch.from_numpy(X).permute(2, 0, 1); Y = torch.from_numpy(Y.copy())
 def block(a, b): return nn.Sequential(nn.Conv2d(a, b, 3, padding=1, bias=False), nn.BatchNorm2d(b), nn.ReLU(True), nn.Conv2d(b, b, 3, padding=1, bias=False), nn.BatchNorm2d(b), nn.ReLU(True))

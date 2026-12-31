@@ -7,7 +7,7 @@ from kab import *
 N = S / "net"; N.mkdir(exist_ok=True)
 FLY = {i for i, t, p in ways() if kind(t)[0].split("_")[0] in ("trunk", "primary") and t.get("bridge") and t.get("layer") == "1" and lengths(p)[-1] > 300}
 KEEP = MAIN | SIDE
-def lanes_of(m): return max(1, round(m["w"] / 3.3)) if m["oneway"] else max(2 if m["w"] >= 5.5 else 1, round(m["w"] / 3.3))
+def lanes_of(m): return max(1 if m["oneway"] else 2 if m["w"] >= 5.5 else 1, m.get("lanes") or round((m["w"] - 1.5) / 3.6))
 
 def make(measured):
     root = ET.parse(D / "roads.osm").getroot(); n = 0
