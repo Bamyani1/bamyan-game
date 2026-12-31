@@ -398,6 +398,7 @@ export class World {
     v.digs = c.sarais?.map(digOf);
     v.byhand = c.byhand?.filter((o) => !o.wild);
     v.wild = c.byhand?.filter((o) => o.wild);
+    v.farmless = c.farmless;
     if (v.decks) {
       const D = (this.decks = new Decks(v.decks));
       this.floors.push((x, z, y) => D.floor(x, z, y));

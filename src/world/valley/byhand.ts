@@ -1,6 +1,7 @@
 /** Places somebody builds by hand in a city of tiles (city/<id>/byhand.ts): inside their outlines the map's own houses, walls, trees, poles and lamps are left out, near and far. Pure: workers use it too. */
 import { edgeOf, middleOf, N, PAD, STEP, TILE, type TileData, type ValleyJson } from './format';
 import type { Light } from './light';
+import { KIND } from '../plots';
 import type { Sarai } from '../../city/types';
 export interface ByHand {
   id: string;
@@ -177,6 +178,20 @@ function sow(d: TileData, p: number[], kind: number, built: boolean) {
       d.P[q + 1] = 0;
       d.P[q + 2] = kind && 128;
     }
+}
+/** A city without farms: clover and what stands under trees are the lawns of its parks, schools and gardens, all other crops are bare ground. */
+export function fallow(d: TileData) {
+  for (let q = 0; q < d.A.length; q += 4) {
+    const kind = d.P[q] >> 4,
+      lawn = kind === KIND.clover || kind === KIND.alfalfa || kind === KIND.orchard || kind === KIND.lawn;
+    if (!kind && !d.A[q]) continue;
+    if (!lawn) d.A[q] = 0;
+    d.E[q] = lawn ? KIND.clover * 40 : 0;
+    d.E[q + 1] = 255;
+    d.P[q] = lawn ? KIND.lawn << 4 : 0;
+    d.P[q + 1] = 0;
+    d.P[q + 2] = lawn ? 128 : 0;
+  }
 }
 /** A tile as it was read. */
 export function clearTile(d: TileData, L: ByHand[] | undefined, wild?: ByHand[], digs?: ValleyJson['digs']) {

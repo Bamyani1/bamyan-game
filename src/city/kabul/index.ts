@@ -20,6 +20,7 @@ export default tileCity({
   season: 'spring',
   /* so that the east side of Ghazi Stadium and the road along it can be reached */ margin: 240,
   lamps: true,
+  farmless: true,
   byhand: BYHAND,
   pale: PALE,
   sarais: SARAIS,

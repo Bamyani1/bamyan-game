@@ -5,7 +5,7 @@ import { World, type Road } from '../world';
 import { folder, ROW } from '../amir/data';
 import { crust } from '../amir/flats';
 import { survey } from '../../ui/survey';
-import { clearTile, inside, within } from './byhand';
+import { clearTile, fallow, inside, within } from './byhand';
 import { Decks, sink } from '../decks';
 import { clearWalk, GREEN, layWalk, readWalk, SLAB, TAR, topAt, topsOf } from './walk';
 import { gone, layOut, pavingOf } from './yard';
@@ -244,6 +244,7 @@ async function load(i: number, k: number) {
     cx = middleOf(i),
     cz = middleOf(k),
     lime = feet && k >= ROW ? crust(d, feet) : null;
+  if (J.farmless) fallow(d);
   clearTile(d, J.byhand, J.wild, J.digs);
   if (decks) sink(decks, d.h, N, STEP, edgeOf(i) - PAD, edgeOf(k) - PAD);
   layOut(d, J.yards);

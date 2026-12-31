@@ -1,3 +1,4 @@
+import { here } from '../city';
 import type { Game } from '../core/types';
 import type { Soul } from './ambient';
 import type { Day } from './day';
@@ -58,7 +59,7 @@ export function remark(g: Game, s: Soul, D: Day): Pair | null {
     ],
     [!W.school && !W.friday && child, ['No school until the snow is gone.', 'تا برف آب نشود، مکتب نیست.']],
     [
-      digs && W.digging && !child,
+      digs && !here.farmless && W.digging && !child,
       ['We dug potatoes all day. My back hurts.', 'تمام روز کچالو کشیدیم. کمرم درد می‌کند.'],
       ["It's a good year for potatoes.", 'امسال حاصل کچالو خوب است.'],
     ],

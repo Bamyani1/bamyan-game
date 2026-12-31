@@ -304,6 +304,7 @@ export class Ambience {
   }
   /** Distant sound in a random direction. */
   far(name: string, lo: number, hi: number, vol: number, up = 1.5, delay = 0) {
+    if (here.farmless && /^(sheep|cow|horse|donkey|hen|rooster|frog)$/.test(name)) return;
     this.at(name, Math.random() * 6.2832, lo + Math.random() * (hi - lo), vol, up, delay);
   }
   private due(k: keyof Ambience['next'], dt: number, mean: number) {

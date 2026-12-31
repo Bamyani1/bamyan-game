@@ -4,6 +4,8 @@ import type { Person } from '../actors/person';
 import { shared } from '../actors/shared';
 import type { Game } from '../core/types';
 import { get } from '../core/get';
+import { here } from '../city';
+import { RURAL } from '../actors/lines';
 import type { Ambience } from './ambience';
 import type { Mixer } from './mixer';
 import { ALOUD, AT_HOME, CALLS, KIDS, LANES, TALK, WORK, type Bit } from './chatter_lines';
@@ -254,6 +256,7 @@ export class Chatter {
         (b) =>
           b.say.length <= (who.length > 1 ? 9 : 1) &&
           (this.after.get(b.say[0]) ?? 0) < now &&
+          !(here.farmless && b.say.some((t) => RURAL.test(t))) &&
           (!b.when || b.when({ h: this.g.sky.time, rain: this.g.sky.rain, snow: this.g.sky.lie, cold: k.cold, week: this.street!.folk.week })) &&
           b.say.every((t, i) => this.file(t, this.kind(who[i % who.length]))),
       );
