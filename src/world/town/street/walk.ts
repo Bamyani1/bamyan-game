@@ -42,7 +42,7 @@ function kerb(m: MB, v: Float32Array, a: number, b: number, ox: number, oz: numb
     dz = v[b + 2] - v[a + 2],
     l = Math.hypot(dx, dz),
     tone = (x: number, z: number, k: number) => m.mat(L.TOP, dirty(GREY, 0.1 + 0.3 * Math.min(1, 1.5 * noise3((x + ox) * 0.21, 3, (z + oz) * 0.21))), k);
-  tone(v[a], v[a + 2], stones ? 0.5 : 0.74);
+  tone(v[a], v[a + 2], stones ? 0.5 : 0.58);
   m.tq(v[a], v[a + 1] - 0.4, v[a + 2], v[b], v[b + 1] - 0.4, v[b + 2], v[b], v[b + 1], v[b + 2], v[a], v[a + 1], v[a + 2]);
   if (!stones || l < 0.3) return;
   const ux = dx / l,
@@ -84,14 +84,14 @@ function lumps(m: MB, v: Float32Array, a: number, b: number, ox: number, oz: num
   m.cast = 1;
   for (let s = 0, i = 0; s < l - 0.1; i++) {
     const r = (k: number) => rnd(seed[0] + i * 3.7, seed[1] - i * 1.3, k),
-      w = 0.2 + 0.36 * r(0) * r(0) + (r(1) < 0.12 ? 0.18 : 0),
+      w = 0.26 + 0.34 * r(0) * r(0) + (r(1) < 0.14 ? 0.22 : 0),
       twin = r(2) < 0.08;
     for (let e = 0; e < (twin ? 2 : 1); e++) {
       const side = (r(3) - 0.5) * 0.14 + (twin ? (e ? 0.2 : -0.16) : 0),
         x = v[a] + ux * (s + w / 2) - uz * side,
         z = v[a + 2] + uz * (s + w / 2) + ux * side,
-        y = v[a + 1] + (v[b + 1] - v[a + 1]) * (s / l) - 0.03,
-        high = w * (0.55 + 0.5 * r(4 + e)),
+        y = v[a + 1] + (v[b + 1] - v[a + 1]) * (s / l) - 0.02,
+        high = Math.min(0.56, w * (0.6 + 0.5 * r(4 + e))),
         d = w * (0.6 + 0.5 * r(6 + e)),
         yaw = r(8 + e) * 6.283,
         C = Math.cos(yaw),
@@ -103,7 +103,7 @@ function lumps(m: MB, v: Float32Array, a: number, b: number, ox: number, oz: num
             pz = (q & 2 ? 1 : -1) * (d / 2) * k * (0.8 + 0.3 * r(40 + q + e * 8));
           return [x + px * C - pz * S, y + (top ? high * (0.72 + 0.28 * r(50 + q + e * 8)) : 0), z + px * S + pz * C];
         });
-      m.mat(L.TOP, dirty(GREY, 0.25 * r(60 + e)), 0.6 + 0.34 * r(61 + e));
+      m.mat(L.TOP, dirty(GREY, 0.14 * r(60 + e)), 0.6 + 0.3 * r(61 + e));
       m.tq(...P[0], ...P[1], ...P[5], ...P[4]);
       m.tq(...P[1], ...P[3], ...P[7], ...P[5]);
       m.tq(...P[3], ...P[2], ...P[6], ...P[7]);
