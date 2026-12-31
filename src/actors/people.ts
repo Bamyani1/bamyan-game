@@ -20,6 +20,7 @@ const be = (look: number, model: NpcModel, name: string, is: Look, how?: How, ha
 export const SOOT = 0x33322e,
   INK = 0x4a3090,
   INK_PALE = 0x30265a;
+/** the same ink on the shawl, whose cloth is dark by itself */ const INK_WOOL = 0x7850e6;
 const old: How = { walk: 'walk_old', swing: 0.7 },
   calm: How = { idle: 'idle_b', hands: 1, swing: 0.7 },
   lady: How = { idle: 'idle_f', hands: 2 };
@@ -376,7 +377,7 @@ export const FOLK = {
     { hands: 1, swing: 0.8 },
   ),
 };
-/** The Dark Army by rank, looks 40 to 59 and 92 to 96. No uniform: each man in the clothes he came in, from any province. */
+/** The Dark Army by rank, looks 40 to 59, 92 to 99, 1401 and 1402. No uniform: each man in the clothes he came in, from any province. */
 export const ARMY = {
   /** forced, 19 to 20: bare head, no ink, a coat too big */
   recruit: [
@@ -419,8 +420,37 @@ export const ARMY = {
   ],
   /** on the gun trucks and the hill guns: broad, the scarf up against the dust */
   gunner: [
-    be(48, 'looter_b', 'Gunner', { m: 'looter_b', shirt: 0x55524c, legs: 0x8a8c94, wrap: INK, build: [1.02, 1.14] }),
-    be(49, 'looter_b', 'Gunner', { m: 'looter_b', shirt: 0x6a6048, legs: 0x70747c, wrap: INK, skin: 0xe6d0be, build: [1, 1.15] }),
+    be(48, 'looter_b', 'Gunner', { m: 'looter_b', shirt: 0x55524c, legs: 0x8a8c94, wrap: INK, build: [1.02, 1.14] }, undefined, ['rounds']),
+    be(49, 'looter_b', 'Gunner', { m: 'looter_b', shirt: 0x6a6048, legs: 0x70747c, wrap: INK, skin: 0xe6d0be, build: [1, 1.15] }, undefined, ['rounds']),
+  ],
+  /** the sharpshooter: lean, a long dark coat, ink on the head, over one shoulder and on the chest */
+  marksman: [
+    be(1401, 'looter_a', 'Marksman', {
+      m: 'man_a+enemy/c_chapan_long',
+      shirt: 0x55524c,
+      legs: 0x33343a,
+      over: SOOT,
+      wrap: INK_WOOL,
+      hat: INK,
+      knit: 0x41297e,
+      skin: 0xe6d0be,
+      stubble: 0.7,
+      age: 0.55,
+      dust: 0.4,
+      build: [1.04, 0.91],
+    }),
+    be(1402, 'looter_b', 'Marksman', {
+      m: 'man_c+enemy/c_chapan_long',
+      shirt: 0x4a4438,
+      legs: 0x3c3a36,
+      over: 0x3a352c,
+      wrap: INK_WOOL,
+      hat: INK,
+      knit: 0x41297e,
+      age: 0.25,
+      dust: 0.5,
+      build: [1.06, 0.92],
+    }),
   ],
   /** the guard of every post: an ink pakol, broad in a short soot coat, two clear legs under it */
   soldier: [

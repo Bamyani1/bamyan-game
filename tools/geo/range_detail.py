@@ -1,4 +1,4 @@
-"""Rock and snow of the ranges round the valley, for the far ground (public/data/range.jpg): above the range behind the cliff, below the Koh-e Baba in the south.
+"""Rock and snow of the ranges round the valley, for the far ground (public/data/range.avif): above the range behind the cliff, below the Koh-e Baba in the south.
 Red: how much brighter or darker each spot is than the land round it (Sentinel-2, October 2020, low sun, no snow). Green: how long snow lies there, from clear pictures of 31 May, 15 June and 5 July 2020: 255 still there in July.
 python -I tools/geo/range_detail.py <public/data>   (numpy, scipy, rasterio, pillow; reads about 250 MB from the open archive on AWS)"""
 import math, sys
@@ -9,6 +9,8 @@ from PIL import Image
 from rasterio.warp import transform
 from rasterio.windows import Window
 from scipy.ndimage import gaussian_filter, map_coordinates
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "pack"))
+import closest
 LAT0, LON0 = 34.8230, 67.8290; MX, MZ = 111320 * math.cos(math.radians(LAT0)), 110940
 W, H = 2048, 1024; BOXES = ((-16384., 16384., -17920., -3072.), (-22528., 26624., 5632., 23552.))   # the same boxes as RANGE in src/world/terrain.ts
 URL = "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/42/S/{0}/2020/{1}/{2}_42S{0}_2020{3}_1_L2A/{4}.tif"
@@ -33,4 +35,4 @@ def make(box):
     s = got[AUTUMN, "B04"] + got[AUTUMN, "B03"]; print("covered", (s > 0).mean().round(4)); s[s <= 0] = np.median(s[s > 0]); lum = np.log(s); mark = half(lum - gaussian_filter(lum, 22)); snow = 0
     for day in THAW: g, i = got[day, "B03"], got[day, "B11"]; f = half(step(.25, .55, (g - i) / np.maximum(g + i, 1)) * step(1200, 2600, g)); print(day[2], "snow", f.mean().round(4)); snow = snow + f / len(THAW)
     return np.stack([(128 * np.exp(np.clip(mark, -.9, .65))).clip(1, 255), snow * 255, np.zeros((H, W))], -1).astype(np.uint8)
-if __name__ == "__main__": Image.fromarray(np.concatenate([make(b) for b in BOXES])).save(Path(sys.argv[1]) / "range.jpg", quality=86, subsampling=0)
+if __name__ == "__main__": (Path(sys.argv[1]) / "range.avif").write_bytes(closest.pack(Image.fromarray(np.concatenate([make(b) for b in BOXES])), "iq", 88))
