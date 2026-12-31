@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { Hero } from '../actors/player';
 import type { Game, LoopHandle, Npc, System, Vehicle, VehicleKind, VehicleSpawn, VehiclesApi } from '../core/types';
 import { next } from '../core/next';
+import { chosen, later } from '../core/later';
 import { inSteps } from '../core/steps';
 import { G, SOLID, groups, RAPIER } from '../core/physics';
 import { Brain } from './ai';
@@ -18,7 +19,7 @@ import { Roads } from './roads';
 import { KEEP } from './parked';
 import { DRIVERS, Police, Traffic } from './traffic';
 import { placeNear } from './near';
-import { BASE, SPECS, clamp, type Look } from './specs';
+import { AFTER, BASE, SPECS, clamp, type Look } from './specs';
 const LOOKS: Partial<Record<Look, string>> = {
   wagon: 'Corolla estate',
   hiace: 'shared taxi',
@@ -569,6 +570,10 @@ export function create(g: Game): System {
       KEEP.push([px, pz, r]);
       traffic?.rows.free(px, pz, r);
     },
+    need(looks = AFTER) {
+      const l = looks.map((k) => SPECS[k as Look].file).filter((f) => !x.models.map.has(f));
+      return l.length ? Promise.all(l.map((f) => x.models.load(f))) : null;
+    },
     soon: (look) => x.models.load(SPECS[look as Look].file, true).then(() => void dials(look as Look)),
     async bring(look) {
       const l = look as Look,
@@ -884,10 +889,26 @@ export function create(g: Game): System {
       g.physics.trimesh(geo, new THREE.Matrix4());
     }
   }
+  /** Fetches a body after the title and gets it ready for the first car and the first row that needs it. */
+  async function arrive(l: Look) {
+    await x.models.load(SPECS[l].file, true);
+    const m = x.models.get(l);
+    if (!x.models.has(l)) return;
+    if (!x.pool.has(m)) x.pool.set(m, [new Visual(m, x.models)]);
+    for (const q of x.pool.get(m)!) g.engine.gate.early(q.root);
+    traffic.rows.prepare(l);
+  }
+  /** The bodies that may come after the title: none in a page that begins by itself, and never one of his own vehicles, which stand where he left them. */
+  function after() {
+    if (!chosen(g.q)) return [];
+    const own = (g.missions as unknown as { life?: { wheels?: { rides?: { look: string }[] } } }).life?.wheels?.rides;
+    return AFTER.filter((l) => !Array.isArray(own) || !own.some((r) => r.look === l));
+  }
   return {
     name: 'vehicles',
     async init() {
-      await x.models.init();
+      const rest = after();
+      await x.models.init(rest);
       await g.world.stands;
       x.roads = new Roads(g);
       x.fx = new Fx(g);
@@ -984,6 +1005,7 @@ export function create(g: Game): System {
       dash = new Dash((m) => g.engine.adoptMaterial(m));
       tank = x.tank = new Tank(x);
       ready = true;
+      for (const l of rest) void later(() => arrive(l));
     },
     /** one of each kind, kept for the first car that needs it */
     warm() {

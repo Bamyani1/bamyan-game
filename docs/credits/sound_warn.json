@@ -1,13 +1,5 @@
 [
  {
-  "what": "audio/warn_back.m4a",
-  "title": "Short Loud Whistle.wav",
-  "author": "kirmm",
-  "link": "https://freesound.org/s/617012/",
-  "licence": "CC0 1.0",
-  "changes": "cut out, filtered, compressed, tone and loudness matched"
- },
- {
   "what": "audio/warn_clear.m4a",
   "title": "Sigh_3_Male_Deep",
   "author": "Drkvixn91",
@@ -24,22 +16,6 @@
   "changes": "cut out, filtered, compressed, tone and loudness matched"
  },
  {
-  "what": "audio/warn_close_b.m4a",
-  "title": "Battle cry scream 04 - male screaming - before the battle, warcry",
-  "author": "Simonus18",
-  "link": "https://freesound.org/s/866009/",
-  "licence": "CC0 1.0",
-  "changes": "cut out, filtered, compressed, tone and loudness matched"
- },
- {
-  "what": "audio/warn_covers.m4a",
-  "title": "Male Yell Ha",
-  "author": "jorickhoofd",
-  "link": "https://freesound.org/s/179327/",
-  "licence": "CC BY 4.0",
-  "changes": "cut out, filtered, compressed, tone and loudness matched"
- },
- {
   "what": "audio/warn_down.m4a",
   "title": "Short scared scream 2",
   "author": "jorickhoofd",
@@ -49,74 +25,98 @@
  },
  {
   "what": "audio/warn_flank.m4a",
-  "title": "Whistle, Finger, Long, A.wav",
+  "title": "Whistle, Finger, Short, A.wav",
   "author": "InspectorJ",
-  "link": "https://freesound.org/s/423287/",
-  "licence": "CC BY 4.0",
-  "changes": "cut out, filtered, compressed, tone and loudness matched"
- },
- {
-  "what": "audio/warn_flank.m4a",
-  "title": "Whistle, Finger, Medium, A.wav",
-  "author": "InspectorJ",
-  "link": "https://freesound.org/s/423286/",
+  "link": "https://freesound.org/s/423285/",
   "licence": "CC BY 4.0",
   "changes": "cut out, filtered, compressed, tone and loudness matched"
  },
  {
   "what": "audio/warn_grenade.m4a",
-  "title": "Grenade pin pull.flac",
-  "author": "CGEffex",
-  "link": "https://freesound.org/s/93837/",
+  "title": "Male yells \"Hüh, Ha!\"",
+  "author": "jorickhoofd",
+  "link": "https://freesound.org/s/179329/",
   "licence": "CC BY 4.0",
   "changes": "cut out, filtered, compressed, tone and loudness matched"
  },
  {
   "what": "audio/warn_grenade.m4a",
-  "title": "Male Attack Cry 1.wav",
-  "author": "F.M.Audio",
-  "link": "https://freesound.org/s/695376/",
-  "licence": "CC BY 4.0",
-  "changes": "cut out, filtered, compressed, tone and loudness matched"
- },
- {
-  "what": "audio/warn_grenade.m4a",
-  "title": "Male Attack Grunt 4.wav",
-  "author": "F.M.Audio",
-  "link": "https://freesound.org/s/695381/",
-  "licence": "CC BY 4.0",
-  "changes": "cut out, filtered, compressed, tone and loudness matched"
- },
- {
-  "what": "audio/warn_grenade.m4a",
-  "title": "Male Attack Grunt 7.wav",
-  "author": "F.M.Audio",
-  "link": "https://freesound.org/s/695382/",
-  "licence": "CC BY 4.0",
-  "changes": "cut out, filtered, compressed, tone and loudness matched"
- },
- {
-  "what": "audio/warn_grenade.m4a",
-  "title": "Male Attack Grunt 8.wav",
-  "author": "F.M.Audio",
-  "link": "https://freesound.org/s/695383/",
-  "licence": "CC BY 4.0",
-  "changes": "cut out, filtered, compressed, tone and loudness matched"
- },
- {
-  "what": "audio/warn_help.m4a",
-  "title": "Cry of fear - Man.wav",
-  "author": "guamorims",
-  "link": "https://freesound.org/s/391362/",
+  "title": "SFX_MetalPing-01",
+  "author": "Wavewire",
+  "link": "https://freesound.org/s/837452/",
   "licence": "CC0 1.0",
   "changes": "cut out, filtered, compressed, tone and loudness matched"
  },
  {
-  "what": "audio/warn_hold.m4a",
-  "title": "Male yells \"Ooooh!\"",
-  "author": "jorickhoofd",
-  "link": "https://freesound.org/s/179334/",
-  "licence": "CC BY 4.0",
+  "what": "audio/warn_grenade.m4a",
+  "title": "zippoopen.wav",
+  "author": "DeezSoundzTho",
+  "link": "https://freesound.org/s/407428/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, compressed, tone and loudness matched"
+ },
+ {
+  "what": "audio/warn_help.m4a",
+  "title": "End radio transmission",
+  "author": "ReadeOnly",
+  "link": "https://freesound.org/s/47646/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, compressed, tone and loudness matched"
+ },
+ {
+  "what": "audio/warn_help.m4a",
+  "title": "End radio transmission",
+  "author": "ReadeOnly",
+  "link": "https://freesound.org/s/47646/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, compressed, tone and loudness matched"
+ },
+ {
+  "what": "audio/warn_help.m4a",
+  "title": "Radio Sign Off / Squelch",
+  "author": "JovianSounds",
+  "link": "https://freesound.org/s/524205/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, compressed, tone and loudness matched"
+ },
+ {
+  "what": "audio/warn_help.m4a",
+  "title": "Radio Sign Off / Squelch",
+  "author": "JovianSounds",
+  "link": "https://freesound.org/s/524205/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, compressed, tone and loudness matched"
+ },
+ {
+  "what": "audio/warn_help.m4a",
+  "title": "Walkie Talkie Beep",
+  "author": "SoundBiterSFX",
+  "link": "https://freesound.org/s/732209/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, compressed, tone and loudness matched"
+ },
+ {
+  "what": "audio/warn_help.m4a",
+  "title": "Walkie Talkie Beep",
+  "author": "SoundBiterSFX",
+  "link": "https://freesound.org/s/732209/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, compressed, tone and loudness matched"
+ },
+ {
+  "what": "audio/warn_help.m4a",
+  "title": "Walkie-talkie end of transmission",
+  "author": "LukaCafuka",
+  "link": "https://freesound.org/s/760245/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, compressed, tone and loudness matched"
+ },
+ {
+  "what": "audio/warn_help.m4a",
+  "title": "Walkie-talkie end of transmission",
+  "author": "LukaCafuka",
+  "link": "https://freesound.org/s/760245/",
+  "licence": "CC0 1.0",
   "changes": "cut out, filtered, compressed, tone and loudness matched"
  },
  {
@@ -352,14 +352,6 @@
   "changes": "cut out, filtered, compressed, tone and loudness matched"
  },
  {
-  "what": "audio/warn_near.m4a",
-  "title": "Male yells \"Hüh, Ha!\"",
-  "author": "jorickhoofd",
-  "link": "https://freesound.org/s/179329/",
-  "licence": "CC BY 4.0",
-  "changes": "cut out, filtered, compressed, tone and loudness matched"
- },
- {
   "what": "audio/warn_quit.m4a",
   "title": "A heavy battle rifle being dropped on the floor; 4 takes",
   "author": "serøutōnin--deprivəd",
@@ -377,33 +369,33 @@
  },
  {
   "what": "audio/warn_run.m4a",
-  "title": "Scream_Male_03.wav",
-  "author": "LittleRobotSoundFactory",
-  "link": "https://freesound.org/s/270474/",
+  "title": "Screaming, startled, falling 1",
+  "author": "AtoMediaDesign",
+  "link": "https://freesound.org/s/648981/",
   "licence": "CC BY 4.0",
   "changes": "cut out, filtered, compressed, tone and loudness matched"
  },
  {
   "what": "audio/warn_run.m4a",
-  "title": "Scream_Male_04.wav",
-  "author": "LittleRobotSoundFactory",
-  "link": "https://freesound.org/s/270473/",
+  "title": "Screaming, startled, falling 2",
+  "author": "AtoMediaDesign",
+  "link": "https://freesound.org/s/648980/",
   "licence": "CC BY 4.0",
   "changes": "cut out, filtered, compressed, tone and loudness matched"
  },
  {
   "what": "audio/warn_search.m4a",
-  "title": "\"Hm?\" / \"Huh?\" type sound - Bewildered Male",
-  "author": "Iceofdoom",
-  "link": "https://freesound.org/s/411086/",
+  "title": "\"Hmm\" 02",
+  "author": "Alba_Mac",
+  "link": "https://freesound.org/s/650214/",
   "licence": "CC BY 4.0",
   "changes": "cut out, filtered, compressed, tone and loudness matched"
  },
  {
   "what": "audio/warn_search.m4a",
-  "title": "OneHmm-question.wav",
-  "author": "esperar",
-  "link": "https://freesound.org/s/170779/",
+  "title": "Confused - Hmmm",
+  "author": "Sadiquecat",
+  "link": "https://freesound.org/s/801302/",
   "licence": "CC0 1.0",
   "changes": "cut out, filtered, compressed, tone and loudness matched"
  },
@@ -413,14 +405,6 @@
   "author": "jorickhoofd",
   "link": "https://freesound.org/s/179328/",
   "licence": "CC BY 4.0",
-  "changes": "cut out, filtered, compressed, tone and loudness matched"
- },
- {
-  "what": "audio/warn_seen_b.m4a",
-  "title": "\"HA!\" - NO reverb.wav",
-  "author": "WelvynZPorterSamples",
-  "link": "https://freesound.org/s/623441/",
-  "licence": "CC0 1.0",
   "changes": "cut out, filtered, compressed, tone and loudness matched"
  },
  {

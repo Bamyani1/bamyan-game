@@ -4,8 +4,9 @@ import fs from 'fs';
 import path from 'path';
 import { packGlb } from './glb.mjs';
 import { packGrid, packPlain, packRows } from './bytes.mjs';
-/** Rows that are longer than the packer tries by itself. */
-const ROWS = { 'assets/characters/steps.bin': [132] };
+/** Rows that are longer than the packer tries by itself: the recorded steps have two kinds, the other movements of people one. */
+const WALK = 'assets/characters/steps.bin',
+  rows = (n) => (n === WALK ? [132, 27] : /^assets\/characters\/\w+\.bin$/.test(n) ? [182] : undefined);
 /** The turns of the bones in the recorded steps, to a fiftieth of a degree: finer than that is only noise from the studio. The last bit is a mark (src/actors/steps.ts). */
 const calm = (b) => {
   const j = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, '../../public/assets/characters/steps.json'), 'utf8')),
@@ -60,7 +61,7 @@ export async function pack(dist) {
     now = n;
     if (n.endsWith('.glb')) to = packPlain(Buffer.from(await packGlb(b, models.includes(f) ? outside : undefined)));
     else if (/height\.bin$/.test(n) && Number.isInteger(side)) to = packGrid(b, side);
-    else if (n.endsWith('.bin') && loose(b)) to = packRows(n in ROWS ? calm(b) : b, ROWS[n]);
+    else if (n.endsWith('.bin') && (rows(n) || loose(b))) to = packRows(n === WALK ? calm(b) : b, rows(n));
     else if (/\.(json|wasm)$/.test(n) && b.length > 2000) to = packPlain(b);
     if (!to || to.length > b.length * 0.97) continue;
     fs.writeFileSync(f, to);

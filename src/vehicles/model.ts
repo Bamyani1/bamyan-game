@@ -8,6 +8,7 @@ import { Ids } from '../core/bare';
 import { picture } from '../core/picture';
 import { atOnce, inSteps, pause, type Steps } from '../core/steps';
 import { blank, level } from '../core/plain';
+import { stands } from '../core/later';
 import { ajar, cutDoors, DOORS, hinge, REAR, TURN_NORMAL, TURN_PLACE } from './doors';
 import { LINK, link } from './links';
 import { Move, MOVES, pose } from './moves';
@@ -15,6 +16,7 @@ import { plates } from './plates';
 import type { Sway } from './cabin';
 import { Riders } from './riders';
 import { SPECS, VARY, type Look, type Spec } from './specs';
+import { here } from '../city';
 /** Each vehicle is drawn with a few merged meshes. Paint, dust, damage and lamps are per-instance attributes, so all vehicles of a kind share materials. */
 export interface WheelInfo {
   pos: THREE.Vector3;
@@ -182,11 +184,15 @@ export class Models {
   driver!: THREE.BufferGeometry;
   plain!: THREE.MeshStandardMaterial;
   /** picture sheet shared by all: rugs, painted boards, sacks */ private kit: THREE.Texture | null = null;
-  constructor(private g: Game) {}
+  /** the title stands: from here on models are built in small steps */ private up = false;
+  constructor(private g: Game) {
+    void stands.then(() => (this.up = true));
+  }
   get view() {
     return this.g.engine.view;
   }
-  async init() {
+  /** All bodies but those that come `after` the title. */
+  async init(after: Look[] = []) {
     this.riders = new Riders(this.g);
     const roof = this.loads.init(this.g);
     void this.riders.init();
@@ -208,7 +214,8 @@ export class Models {
       },
       () => blank(),
     );
-    await Promise.all([...new Set(Object.values(SPECS).flatMap((s) => (s.late ? [] : [s.file])))].map((f) => this.load(f)));
+    const files = Object.entries(SPECS).flatMap(([l, s]) => (s.late || after.includes(l as Look) ? [] : [s.file]));
+    await Promise.all([...new Set(files)].map((f) => this.load(f)));
     await roof;
   }
   private busy = new Map<string, Promise<void>>();
@@ -225,7 +232,7 @@ export class Models {
   private async fetch(f: string) {
     const spec = Object.values(SPECS).find((s) => s.file === f)!;
     const m = await this.g.assets.model(`vehicles/${f}.glb`),
-      make = (o: THREE.Object3D) => (this.g.started ? inSteps(this.build(o, spec), () => (this.asked.has(f) ? 0.45 : 0.25)) : atOnce(this.build(o, spec)));
+      make = (o: THREE.Object3D) => (this.g.started || this.up ? inSteps(this.build(o, spec), () => (this.asked.has(f) ? 0.45 : 0.25)) : atOnce(this.build(o, spec)));
     const mine = this.line.then(async () => {
       try {
         this.map.set(f, await make(m ? m.scene : standIn(spec)));
@@ -238,13 +245,17 @@ export class Models {
     this.line = mine.catch(() => {});
     await mine;
   }
-  /** Another body for the same type now and then, only where its file is there. */
+  /** Another body for the same type now and then. It may not be there yet: see `worn`. */
   vary(k: VehicleKind, r = Math.random()): Look {
     let t = r;
     for (const [l, w] of VARY[k] ?? []) {
-      if ((t -= w) < 0) return this.has(l) ? l : k;
+      if ((t -= w) < 0) return here.farmless && l === 'tractor' ? k : l;
     }
     return k;
+  }
+  /** This body where its file is there, else the plain one of its type. */
+  worn(l: Look, k: VehicleKind): Look {
+    return this.has(l) ? l : k;
   }
   has(k: Look) {
     return this.ok.has(SPECS[k].file);

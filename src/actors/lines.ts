@@ -1,5 +1,7 @@
 /** Short street talk: English, Dari. Phrases from docs/research.md section 7; the ones marked C there still need a native check. */
+import { here } from '../city';
 type L = [string, string];
+/** not said in a city without farms */ export const RURAL = /goat|sheep|donkey|fields|potatoes[!.]|dug|to Kabul/;
 export const LINES: Record<string, L[]> = {
   any: [
     ['Peace be upon you.', 'سلام علیکم.'],
@@ -63,7 +65,7 @@ const AGAIN = 9e5;
 export function pickLine(role: string): L {
   const child = role === 'boy' || role === 'girl',
     own = LINES[child ? 'boy' : role] ?? [],
-    pool = role === 'any' || !own.length || (Math.random() < 0.25 && !child) ? LINES.any : own,
+    pool = (role === 'any' || !own.length || (Math.random() < 0.25 && !child) ? LINES.any : own).filter((l) => !here.farmless || !RURAL.test(l[0])),
     now = Date.now(),
     ago = (l: L) => now - (heard.get(l[0]) ?? -AGAIN),
     fresh = pool.filter((l) => ago(l) >= AGAIN),
