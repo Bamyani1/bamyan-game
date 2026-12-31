@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { elements } from '../../combat/elements';
 import type { Occupation } from './index';
 import { flat, type Soldier } from './soldier';
 import { SAY } from './words';
@@ -45,6 +46,7 @@ export abstract class Party {
     const T = this.T,
       g = T.g,
       P = g.player,
+      E = elements(g),
       men = this.up;
     if (!men.length) return;
     this.t += dt;
@@ -64,7 +66,7 @@ export abstract class Party {
           this.sus = 0;
           break;
         }
-        this.sus = Math.max(0, this.sus + (sees ? 1.5 - d / range : T.pace > 3.4 && d < 9 ? 0.5 : -0.35) * dt);
+        this.sus = Math.max(0, this.sus + (sees ? 1.5 - d / range : T.pace > 3.4 && d < 9 * E.hush(P.position, men[0].pos) ? 0.5 : -0.35) * dt);
         if (this.sus > 0.35)
           for (const m of men)
             if (m.sees || d < 9) m.n.faceTo(P.position);

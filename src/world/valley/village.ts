@@ -9,7 +9,7 @@ import { DROP0, DROP1, REACH, SPAN, townTex } from '../town';
 import { nightPoints, toGeometry, townDepth, townMaterial, wireMaterial, wireMesh } from '../town/material';
 import type { Ramp } from '../town/layout';
 import { GOODS } from '../town/faces';
-import { lampSpills } from '../town/lamps';
+import { lampShine, lampSpills } from '../town/lamps';
 import { through } from './through';
 import { sparse } from '../town/yards/hotel';
 import { TILE, edgeOf, middleOf, tileAt, tileKey, type ValleyJson } from './format';
@@ -89,6 +89,12 @@ export class Village {
     M.needsUpdate = true;
     this.root.name = 'villages';
     g.scene.add(this.root);
+    /* its street lamps show whoever walks under them */ w.shines.add((p, from) => {
+      const nt = w.blackout ? 0 : g.engine.uniforms.gNight.value;
+      let k = 0;
+      if (nt > 0.05) for (const t of this.tiles.values()) if (t.spill?.visible) k = lampShine(t.L!.street, p, from, 17, k);
+      return k * nt;
+    });
     g.engine.adoptMaterial(this.wireMat);
     const rim = (p: number[], n: number) => p.some((v, q) => (q % n === 0 || q % n === n - 1) && Math.abs(v) > 2048 - 130),
       hello: In = {

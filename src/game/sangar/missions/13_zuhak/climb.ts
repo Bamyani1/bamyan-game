@@ -116,7 +116,6 @@ export class Ascent {
       most: 1,
       quiet: () => (g.player.crouching ? 0.5 : 1),
     }));
-    S.gloom = 0.8;
     S.reach = () => 34;
     S.onRaise = (_p, _by, seen) => {
       g.audio.music('chase');
@@ -193,7 +192,6 @@ export class Ascent {
     /* the arm sign of the bazaar means nothing here */ O.cool.dark = 99;
     if (free && g.input.pressed('Digit1')) this.send();
     O.update(dt, free);
-    S.gloom = 0.8;
     if (g.ui.titled) combat(g).calm(0.5);
     S.update(dt);
     g.ui.meter(S.sus > 0.05 && !S.angry && free ? this.sees : null, S.sus, 1);

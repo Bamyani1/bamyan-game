@@ -1,4 +1,5 @@
 import type { Person } from '../../../../actors/person';
+import { combat } from '../../../../combat';
 import type { Rig } from '../../../../actors/rig';
 import type { Vehicle } from '../../../../core/types';
 import type { Run } from '../../../run';
@@ -143,7 +144,7 @@ export class Convoy {
     he.act = (r: Rig) => hold(r, gun, aim);
     says(m, '3.3', '3.4');
     this.tells();
-    const torch = (this.torch = new Torch(m, he, gun, aim, this.glow, (p) => n.bright(p)));
+    const torch = (this.torch = new Torch(m, he, gun, aim, this.glow, () => combat(m.g).me.lit));
     torch.found = () => {
       this.out = true;
       m.tip = torch.bright > 0.55 ? TIP.lit : TIP.close;

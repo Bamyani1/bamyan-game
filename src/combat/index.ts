@@ -6,6 +6,7 @@ import type { Game, System, V3, Vehicle } from '../core/types';
 import { bodies } from './bodies';
 import { meet } from './body';
 import { Drops } from './drop';
+import { elements } from './elements';
 import { Frags, RADIUS } from './frag';
 import { Fx } from './fx';
 import { reach } from './guns';
@@ -110,6 +111,7 @@ class War implements Combat {
       drift = s?.riding ? _drift.set(Math.sin(s.yaw), 0, Math.cos(s.yaw)).multiplyScalar(s.speed) : this.g.player.velocity;
     }
     this.fx.flash(at, dir, gun, by === this.me && !this.g.player.vehicle, drift);
+    if (by) elements(this.g).shot(by);
     this.g.emit('combat:shot', { by, at, gun: gun ?? null, loud: gun?.loud ?? 150 });
     for (const f of this.ears) f(at, gun?.loud ?? 150, by);
   }
@@ -404,7 +406,7 @@ class War implements Combat {
     this.fighters.list.splice(1);
     this.me.safe = 0;
     this.me.saved = null;
-    this.me.light(null);
+    elements(this.g).clear();
     this.held = null;
     this.guns.clear();
     this.drops.clear();

@@ -1,5 +1,6 @@
 import type { Person } from '../../../../actors/person';
 import { combat, type Soldier } from '../../../../combat';
+import { elements } from '../../../../combat/elements';
 import { minds, type Stop } from '../../../../combat/mind';
 import { soldier } from '../../../../combat/soldier';
 import { GunTruck, type Fate } from '../../../../combat/truck';
@@ -97,7 +98,7 @@ export class Ambush {
         e = Math.sin(v.yaw);
       care(m).lay({ x: v.position.x + c * 1.9 + e * 2.4, z: v.position.z - e * 1.9 + c * 2.4 });
     }
-    w.me.light(null);
+    elements(g).ambient = null;
     minds(g).set(RULES, m.tries);
     this.rifle = new Rifle(g, () => {
       keep.shots = this.rifle.shots;

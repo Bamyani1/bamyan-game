@@ -1,5 +1,6 @@
 /** Is there a house here? For a city of tiles alone, whose houses are not in World.buildings: from the boxes of the light layer. */
 import type { World } from '../world';
+import { inside } from './byhand';
 import { middleOf, tileAt, tileKey } from './format';
 const CELL = 16,
   /* the longest reach of a house over the edge of its tile */ OVER = 40,
@@ -45,6 +46,7 @@ export class Footprints {
   }
   /** Inside a house or closer than `pad` (1 m at most) to one. */
   has(x: number, z: number, pad = 0) {
+    if (this.w.valley?.byhand?.some((o) => !o.walk && inside(o.p, x, z))) return true;
     const i0 = tileAt(x - OVER),
       i1 = tileAt(x + OVER),
       k0 = tileAt(z - OVER),

@@ -184,6 +184,11 @@ export class Light {
   get full() {
     return this.p.reach ?? REACH;
   }
+  /** Is somebody there in the beam? A wall between them is asked for by whoever wants to know. */
+  shines(p: { x: number; z: number }) {
+    const l = flat(p, this.pos);
+    return !this.cut && l < this.reach && l > 2.2 && Math.abs(wrap(Math.atan2(p.x - this.pos.x, p.z - this.pos.z) - this.yaw)) < HALF;
+  }
   update(dt: number) {
     const g = this.s.m.g,
       P = g.player;
@@ -286,8 +291,23 @@ export class Lights {
   /** the fight is on: nobody has time for cables */ over = false;
   onCut: (h: Light, shot: boolean) => void = () => {};
   onFound: (h: Light, p: V3, twice: boolean) => void = () => {};
+  /** they burn, but whom they show is not seen yet */ blind = false;
   private last = -99;
-  constructor(public m: Run) {}
+  constructor(public m: Run) {
+    const s = m.g.world.shines,
+      f = (p: V3, from: V3) => {
+        if (this.blind) return 0;
+        /* for him it is known already */ if (p === m.g.player.position) {
+          from.copy(p).y += 1.3;
+          return +this.lit;
+        }
+        const h = this.list.find((q) => q.shines(p));
+        if (h) from.copy(h.lens);
+        return +!!h;
+      };
+    s.add(f);
+    m.after(() => s.delete(f));
+  }
   add(p: Site, cut = false) {
     const h = new Light(this, p, cut);
     this.list.push(h);

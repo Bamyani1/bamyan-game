@@ -146,6 +146,7 @@ export class Fires {
     this.mesh.name = 'fire';
     this.root.add(this.mesh);
     g.scene.add(this.root);
+    g.world.shines.add(this.shine);
     const town = g.scene.getObjectByName('town');
     if (town && lends)
       for (const o of town.children) {
@@ -166,6 +167,23 @@ export class Fires {
     this.bursts.push({ at: at.clone(), size, t: this.g.engine.uniforms.gTime.value as number });
     this.dirty = true;
   }
+  /** How much of their light falls on somebody there, 0..1, and where the strongest of them burns. */
+  shine = (p: V3, from: V3) => {
+    let k = 0,
+      most = 0;
+    for (const f of this.list) {
+      const r = 6 + 3 * f.b.size,
+        l = Math.hypot(p.x - f.at.x, p.z - f.at.z);
+      if (l >= r) continue;
+      const q = f.k * f.glow * (1 - l / r) ** 1.5;
+      k += q;
+      if (q > most) {
+        most = q;
+        from.copy(f.at).y += 0.6 * f.b.size;
+      }
+    }
+    return Math.min(1, k);
+  };
   /** How hot it is here: 1 in the flames, 0 outside. */
   heat(p: { x: number; z: number }) {
     let h = 0;
@@ -357,6 +375,7 @@ export class Fires {
     }
     this.list = [];
     this.bursts = [];
+    this.g.world.shines.delete(this.shine);
     this.spill?.geometry.dispose();
     this.root.removeFromParent();
     this.geo.dispose();

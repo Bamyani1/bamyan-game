@@ -191,7 +191,7 @@ export class Hunters {
       /* the morning waits for him: while he only looks at them from where the fog has left him, nobody finds him */ this.off ||=
         flat(P, from) > 2 || this.S.angry;
       /* whoever has seen him once does not lose him to the light again */ t = this.S.angry ? BLINK : this.off ? t + dt : 0;
-      this.S.gloom = t < BLINK ? 0.2 + 0.8 * (t / BLINK) ** 2 : 1;
+      this.S.gloom = t < BLINK ? 0.2 + 0.8 * (t / BLINK) ** 2 : null;
     });
     for (const [k, j] of this.does) if (j.why === 'wait') this.let(k);
   }

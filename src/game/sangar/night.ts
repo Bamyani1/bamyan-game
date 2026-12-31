@@ -601,7 +601,6 @@ export class Night {
     this.orders.update(dt, free);
     if (!scene) {
       this.lights.update(dt);
-      this.squad.lit = this.lights.lit;
       this.squad.update(dt);
       this.hide();
       if (this.clock !== null) {

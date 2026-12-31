@@ -12,6 +12,7 @@ import { Bite } from './bite';
 import { senses } from '../../actors/mind';
 import { halves } from '../../actors/shared';
 import { combat } from '../../combat';
+import { elements } from '../../combat/elements';
 import { link } from '../../combat/view/link';
 import { next } from '../../core/next';
 import { beasts } from '../../actors/view_clear';
@@ -409,7 +410,7 @@ export class Gorgak {
       }
       const d = f.position.distanceTo(p);
       if (d > SEES) continue;
-      let ok = d < NOSE;
+      let ok = d < NOSE * elements(g).scent(f.position, p);
       if (!ok) {
         a.copy(p).setY(p.y + 0.8);
         b.copy(f.position)

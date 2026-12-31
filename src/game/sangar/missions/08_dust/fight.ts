@@ -52,7 +52,6 @@ export class Patrol {
   /** The fight itself; it is over when nobody of them stands any more. */
   async fight() {
     this.on = true;
-    this.squad.gloom = 0.16;
     combat(this.m.g).calm(1.5);
     this.rifle.take();
     const F = combat(this.m.g).guns.frag;
