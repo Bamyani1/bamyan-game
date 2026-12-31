@@ -11,7 +11,7 @@ function picture() {
     c = new OffscreenCanvas(S * 2, S),
     g = c.getContext('2d')!,
     r = dice(3);
-  for (let k = 0; k < 46; k++) {
+  for (let k = 0; k < 40; k++) {
     const q = Math.sqrt(r()) * 82,
       a = r() * 6.28,
       x = 128 + Math.cos(a) * q,
@@ -21,8 +21,8 @@ function picture() {
       const b = (i / 26) * 6.28 + r() * 0.3,
         n = 22 + r() * 18,
         k2 = l * (0.75 + r() * 0.5);
-      g.strokeStyle = `rgb(${88 * k2 + 20},${104 * k2 + 20},${62 * k2 + 14})`;
-      g.lineWidth = 2.2;
+      g.strokeStyle = `rgb(${70 * k2 + 14},${82 * k2 + 14},${56 * k2 + 12})`;
+      g.lineWidth = 1.9;
       g.beginPath();
       g.moveTo(x, y);
       g.lineTo(x + Math.cos(b) * n, y + Math.sin(b) * n);
@@ -101,16 +101,16 @@ function shape(seed: number, fine: boolean) {
       );
     }
   };
-  const boughs = 19;
+  const boughs = 22;
   for (let i = 0; i < boughs; i++) {
     const h = 2.6 + (i / (boughs - 1)) * 6.4,
       a = i * 2.4 + r(),
-      far = (1 - ((h - 2.6) / 7.6) ** 1.6) * (2.1 + r() * 1.1) + 0.35,
+      far = (1 - ((h - 2.6) / 7.6) ** 1.6) * (1.7 + r() * 1.7) + 0.35,
       s = stem(h),
       e = [s[0] + Math.cos(a) * far, h + 0.35 + r() * 0.7, s[2] + Math.sin(a) * far];
     if (fine) limb(s, e, 0.07, 0.03, 3);
     if (fine) {
-      tuft(e, 0.75 + r() * 0.3);
+      tuft(e, 0.6 + r() * 0.45);
       tuft([s[0] + (e[0] - s[0]) * 0.58 + (r() - 0.5) * 0.9, e[1] + 0.25, s[2] + (e[2] - s[2]) * 0.58 + (r() - 0.5) * 0.9], 0.8 + r() * 0.25);
     } else tuft([s[0] + (e[0] - s[0]) * 0.72, e[1] + 0.1, s[2] + (e[2] - s[2]) * 0.72], 1.25);
   }
@@ -128,7 +128,7 @@ export function pineMaterial() {
   m.onBeforeCompile = (s) => {
     /* both sides are lit like the crown's outside; far off the thin needles would vanish */ s.fragmentShader = s.fragmentShader
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize(vNormal);')
-      .replace('#include <alphatest_fragment>', 'diffuseColor.a*=1.+.35*max(0.,log2(max(length(dFdx(vMapUv)),length(dFdy(vMapUv)))*512.)); if(vMapUv.x<.505&&diffuseColor.a<alphaTest) discard; diffuseColor.a=1.;');
+      .replace('#include <alphatest_fragment>', 'diffuseColor.rgb/=max(diffuseColor.a,.1); diffuseColor.a*=1.+.35*max(0.,log2(max(length(dFdx(vMapUv)),length(dFdy(vMapUv)))*512.)); if(vMapUv.x<.505&&diffuseColor.a<alphaTest) discard; diffuseColor.a=1.;');
   };
   return m;
 }

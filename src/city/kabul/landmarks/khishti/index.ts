@@ -21,14 +21,14 @@ function rows() {
       l = Math.hypot(b[0] - a[0], b[1] - a[1]),
       u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
     let s = left;
-    for (; s < l; s += 6.4 + ((n * 37) % 10) / 6) {
+    for (; s < l; s += 7 + ((n * 37) % 10) / 2.5) {
       n++;
-      const deep = 2.6 + ((n * 53) % 10) / 9,
+      const deep = 3 + ((n * 53) % 10) / 9,
         /* clockwise on the map: the court lies to the right */ x = a[0] + u[0] * s - u[1] * deep,
         z = a[1] + u[1] * s + u[0] * deep;
       if (Math.abs(z - DOOR.z) < 6 && x > 55) continue;
       const [X, Z] = toWorld(x, z);
-      out.push([X, AT.y - 0.05, Z, 8.5 + ((n * 71) % 10) * 0.42]);
+      out.push([X, AT.y - 0.05, Z, 10.5 + ((n * 71) % 10) * 0.45]);
     }
     left = s - l;
   }

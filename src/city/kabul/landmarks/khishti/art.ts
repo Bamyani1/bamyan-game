@@ -88,7 +88,7 @@ function arch(g: Pen, x0: number, x1: number, foot: number, spring: number, top:
   g.closePath();
 }
 const PAINT: ((g: Pen) => void)[] = [
-  /* slabs of pale stone */ (g) => slabs(g, 3, 4, 8, [0xe3d8c0, 0xdccfb4, 0xe8dfcb, 0xd6c7aa, 0xe1d3b8], 0xa99a7e, 3, 0.5),
+  /* slabs of pale stone */ (g) => slabs(g, 3, 4, 8, [0xd5ccb8, 0xcdc3ad, 0xdad2c1, 0xc6bba4, 0xd2c7b1], 0xa99a7e, 3, 0.5),
   /* turquoise squares, yellow crossings on olive */ (g) => {
     fill(g, 0x7e8d52);
     const n = 3,
@@ -139,7 +139,7 @@ const PAINT: ((g: Pen) => void)[] = [
     star(g, 256, 256, 150, 8, 0.6, 0x27407a);
     star(g, 256, 256, 80, 8, 0.6, 0xe4dcbb);
   },
-  /* white marble under foot */ (g) => slabs(g, 21, 8, 8, [0xe6e3dc, 0xdedbd3, 0xebe8e2, 0xd8d4ca], 0xaaa598, 2.5, 0),
+  /* white marble under foot */ (g) => slabs(g, 21, 8, 8, [0xd2cec4, 0xcac5ba, 0xd8d4cb, 0xc3beb1], 0xaaa598, 2.5, 0),
   /* sky-blue paint in plates */ (g) => {
     const q = dice(5);
     fill(g, 0x5fa9d6);
