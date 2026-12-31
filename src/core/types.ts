@@ -121,6 +121,8 @@ export interface Npc {
   health: number;
   down: boolean;
   hostile: boolean;
+  /** A boy or a girl: nothing in the game can harm them. */ readonly child?: boolean;
+  /** This car comes at him and he has no way out to either side. */ penned?(v: Vehicle): boolean;
   play(clip: string | null, opts?: { loop?: boolean; speed?: number }): Promise<void>;
   /** Walks there on the ground, avoiding walls. false if it was interrupted. */
   walkTo(x: number, z: number, opts?: { run?: boolean; stop?: number }): Promise<boolean>;

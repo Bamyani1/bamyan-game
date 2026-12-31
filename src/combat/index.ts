@@ -118,7 +118,7 @@ class War implements Combat {
     let m = max,
       r = null;
     for (const n of this.g.npcs.list as unknown as Person[]) {
-      if (!n.hostile || n.down || n.foe || n.model === 'boy' || !n.rig) continue;
+      if (!n.hostile || n.down || n.foe || n.child || !n.rig) continue;
       const h = meet(n.rig, n.position, o, d, m);
       if (h) {
         m = h.dist;
@@ -270,7 +270,7 @@ class War implements Combat {
       if (f.alive) hurt(f.chest(V()), (n, d) => f.take({ at: f.chest(V()), dir: d, zone: 'chest', bone: 'Spine2', damage: n, power: 3.5 * (n / damage), by }));
     for (const v of [...g.vehicles.list]) if (!v.dead) hurt(v.position.clone().setY(v.position.y + 0.8), (n) => v.damage(n * 0.8));
     for (const p of [...g.npcs.list] as unknown as Person[])
-      if (p.hostile && !p.foe && !p.down && p.model !== 'boy')
+      if (p.hostile && !p.foe && !p.down && !p.child)
         hurt(p.position.clone().setY(p.position.y + 1), (n, d) => bodies(g).by({ dir: d, power: 3.5 * (n / damage) }, () => p.struck(n, at, true)));
   }
   private step(n: Flying, dt: number) {
