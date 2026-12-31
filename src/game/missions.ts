@@ -493,7 +493,7 @@ class Missions implements MissionsApi {
     };
     /* one after the other: of two bodies loading at once only the last stays */ await this.free.dress(m.tale ? this.tale.wears(m) : {});
     await this.lead.lead(r.data.hero ?? 'jan');
-    if (m.cars) await g.vehicles.need(m.cars);
+    /* a mission may put any vehicle there by its name */ await g.vehicles.need();
     if (me !== this.token) return;
     g.sky.scene(m.sky ?? null);
     if (!g.q.get('t')) {

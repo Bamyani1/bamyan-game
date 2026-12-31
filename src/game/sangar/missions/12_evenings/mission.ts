@@ -426,7 +426,6 @@ const M: TaleMission = {
   ambient: 0,
   heat: false,
   kids: false,
-  cars: ['jeep', 'minibus'],
   pay: 0,
   sky: { season: 'autumn', weather: 'clear' },
   tale: 'sangar',

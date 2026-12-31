@@ -466,7 +466,6 @@ export const hot: Mission = {
   traffic: 0,
   ambient: 0.35,
   heat: false,
-  cars: ['jingle'],
   sky: { season: 'autumn', weather: 'clear' },
   pay: 0,
   paid: ['from the people of the upper village, for their potatoes', 'از مردم قریه بالا، برای کچالوی‌شان'],

@@ -213,12 +213,9 @@ export class LakeRace extends Offroad {
   label(): Pair {
     return [this.track.ask];
   }
-  protected get against() {
-    return this.track.cars;
-  }
   protected rivals(run: Run, c: Course) {
     this.fans = this.base ? [] : crowd(run, c);
-    return new Rivals(run, c, this.grid, this.won).cars(this.against, this.track.wide, this.track.ease);
+    return new Rivals(run, c, this.grid, this.won).cars(this.track.cars, this.track.wide, this.track.ease);
   }
   protected away() {
     if (this.fans.length) this.g.audio.play('cheer', { pos: this.fans[3].position });

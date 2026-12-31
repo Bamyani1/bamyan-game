@@ -570,7 +570,7 @@ export function create(g: Game): System {
       KEEP.push([px, pz, r]);
       traffic?.rows.free(px, pz, r);
     },
-    need(looks) {
+    need(looks = AFTER) {
       const l = looks.map((k) => SPECS[k as Look].file).filter((f) => !x.models.map.has(f));
       return l.length ? Promise.all(l.map((f) => x.models.load(f))) : null;
     },

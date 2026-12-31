@@ -198,7 +198,6 @@ export const guest: Mission = {
   traffic: 0.35,
   ambient: 0.8,
   heat: false,
-  cars: ['jingle', 'surf'],
   sky: { season: 'autumn', weather: 'clear' },
   pay: 400,
   paid: ['from Ustad Zahra, for your work and your petrol', 'از استاد زهرا، برای کار و تیلت'],

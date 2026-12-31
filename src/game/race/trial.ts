@@ -10,7 +10,7 @@ import { Act } from '../life/act';
 import type { Best } from '../free';
 import { Lap, type Course } from './course';
 import type { Body } from './field';
-import { Rivals, type Entry, type Grid } from './rivals';
+import { Rivals, type Grid } from './rivals';
 /** 83.42 is 1:23.4 */
 export const clock = (t: number) => {
   const n = Math.round(t * 10);
@@ -48,9 +48,6 @@ export abstract class Trial extends Act {
     return null;
   }
   /** Puts him in the saddle at the start. */ protected abstract saddle(run: Run, c: Course): Promise<Mount> | Mount;
-  /** The cars of the others: they are loaded before the race. */ protected get against(): Entry[] {
-    return [];
-  }
   /** Who races against him. */ protected rivals(_run: Run, _c: Course): Rivals | null {
     return null;
   }
@@ -176,7 +173,7 @@ export abstract class Trial extends Act {
     P.heal(100);
     const wait = this.bring();
     if (wait) await run.guard(wait);
-    const cars = g.vehicles.need(this.against.map(([look]) => look));
+    /* the others may drive any kind */ const cars = g.vehicles.need();
     if (cars) await run.guard(cars);
     const c = (this.course = this.lay(run));
     this.foes = this.rivals(run, c);

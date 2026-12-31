@@ -6,7 +6,7 @@ import type { Info } from '../life/act';
 import type { Run } from '../run';
 import type { Course, Lap } from './course';
 import { Offroad } from './offroad';
-import { Rivals, type Entry } from './rivals';
+import { Rivals } from './rivals';
 import { clock } from './trial';
 /** The ridge behind the airport: up its front, along the top, down the far side to the valley road. Laid on the middle of the crest, 14 m clear of the farms up there. */
 // prettier-ignore
@@ -53,15 +53,15 @@ export class Climb extends Offroad {
   protected get aim(): Pair {
     return [this.record ? `Beat your best: ${this.record}` : `Over the mountain in under ${short(PRIZES[2][0])}`];
   }
-  protected get against(): Entry[] {
-    return [
-      ['surf', 0x1c6f7d, -1],
-      ['hilux', 0x7d1f1d, 1],
-      ['jeep', 0x3c4a3e, 0],
-    ];
-  }
   protected rivals(run: Run, c: Course) {
-    return new Rivals(run, c, this.grid, this.won).cars(this.against, 2.6);
+    return new Rivals(run, c, this.grid, this.won).cars(
+      [
+        ['surf', 0x1c6f7d, -1],
+        ['hilux', 0x7d1f1d, 1],
+        ['jeep', 0x3c4a3e, 0],
+      ],
+      2.6,
+    );
   }
   label(): Pair {
     return ['Drive the mountain climb'];
