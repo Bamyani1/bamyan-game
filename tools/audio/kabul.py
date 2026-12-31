@@ -41,7 +41,9 @@ def k_kids(): bed('k_kids', 26, -26, [(even(even(span('kids_hill', 169.7, 30.5, 
 
 
 # ---------- from one spot ----------
-def k_gen(): bed('k_gen', 24, -25, [(span('gen_genset', 2, 28.5, 90), 0)], xf=4, spot=True)
+def k_gen():
+    """The small petrol generator of a shop, bright, since it is mostly heard across a street."""
+    x = span('gen_genset', 2, 28.5, 110); bed('k_gen', 24, -25, [(x + 1.6 * flt(x, 'high', 1100), 0)], xf=4, spot=True)
 def k_gen_big(): bed('k_gen_big', 20, -26, [(span('gen_big', 3, 24.5, 35), 0)], xf=4, spot=True)
 def k_loft(): bed('k_loft', 24, -27, [(even(span('loft', 74, 28.5, 170), .3, .4), 0)], xf=4, spot=True)
 def k_cage(): bed('k_cage', 26, -26, [(even(span('finches', 23, 30.5, 700), .3, .4), 0), (even(span('canary', 3, 30.5, 900), .3, .3), -3)], xf=4, spot=True)

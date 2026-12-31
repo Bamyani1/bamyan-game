@@ -271,7 +271,10 @@ export class Chatter {
     /* in a city that he crosses in minutes, first what he has not heard for long */ const t0 = performance.now() - 9e5,
       rare = this.amb.city ? fits.filter((b) => b.say.every((t) => (heard.get(t) ?? -1e9) < t0)) : [],
       bit = pick(rare.length ? rare : fits);
-    for (const t of bit.say) this.after.set(t, now + (this.amb.city ? AGAIN : (bit.again ?? AGAIN)));
+    for (const t of bit.say) {
+      this.after.set(t, now + (this.amb.city ? AGAIN : (bit.again ?? AGAIN)));
+      heard.set(t, performance.now());
+    }
     for (const w of who) if (isMan(w)) this.rest.set(w.p.id, now + REST);
     if (this.rest.size > 200) this.rest.clear();
     bit.say.forEach((t, i) => void this.clip(this.file(t, this.kind(who[i % who.length]))!));
@@ -382,7 +385,6 @@ export class Chatter {
     src.start();
     s.now = n;
     if (this.log.length > 400) this.log.splice(0, 200);
-    heard.set(text, performance.now());
     this.log.push({ t: this.g.time, text, file, d: Math.round(m.dist(at.x, at.y, at.z)), in: s.in });
   }
   private air(s: Scene, n: Playing, at: THREE.Vector3, first = false) {
