@@ -212,13 +212,12 @@ export const fight: Step = {
       armed = spare(m),
       calm = m.tries ? AGAIN : n.keep.unread ? CAUGHT : CALM,
       shots = n.rifle.shots;
-    const die = burns(m),
-      /** he has set out and still stands */ runner = () => n.squad.alive.some((k) => k.s.kind === 'runner' && (k.going || !k.s.resting));
-    let ran = 0;
+    const die = burns(m);
+    /* s since the runner has set out */ let ran = 0;
     m.each((dt) => {
-      const on = runner();
-      if (on || ran) ran += on ? dt : WARNS;
-      m.tip = on ? LOST.runner : LOST.men;
+      const r = n.squad.men.find((k) => k.s.kind === 'runner');
+      if (r && (ran || r.going || !r.s.resting)) ran += r.down ? WARNS : dt;
+      m.tip = ran && !r?.down ? LOST.runner : LOST.men;
     });
     g.audio.music('tense');
     void said(m)
