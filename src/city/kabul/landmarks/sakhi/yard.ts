@@ -192,7 +192,7 @@ function ring(m: Mesh) {
           face(out, T, r, [o1 + 1.5, o0 + 1.5], [t1, t0], MINT);
         } else face(out, T, r, [o1 - 2.5, o0 - 2.5], [t1, t0], 0xffffff);
         m.poly([w.at(s0, t0, 0.05), w.at(s1, t1, 0.05), w.at(s1, t1, -T - 0.05), w.at(s0, t0, -T - 0.05)], [0, 0, 4, 0, 4, 0.2, 0, 0.2], STONE, { tint: green ? 0x8fbfae : CAP });
-        /* the ground of the map falls towards the cut behind the wall: earth hides that */ if (o0 > G0 + 0.2 || o1 > G1 + 0.2)
+        /* the ground of the map falls towards the cut behind the wall: earth hides that */ if (i < 28 && i > 0 && (o0 > G0 + 0.2 || o1 > G1 + 0.2))
           m.lie([w.at(s0, o0 + 0.1, -T + 0.05), w.at(s1, o1 + 0.1, -T + 0.05), w.at(s1, o1 - 0.12, -T - 3), w.at(s0, o0 - 0.12, -T - 3)], EARTH);
       };
     if (i === GATE.from) {

@@ -170,9 +170,9 @@ export const SAKHI: ByHand[] = [
   { id: 'sakhi yard north', p: [1316.5, 388, 1326.5, 373.5, 1333, 379, 1333, 392], walk: true, level: 32.6, tilt: [0.125, 0], soft: 1 },
   { id: 'sakhi yard', p: [LOW, 440, ...clip(inset(3), (q) => MID - q[0]).flat()], walk: true, level: 33.75, tilt: [0.125, 0], soft: 1 },
 ];
-/** The street before the wall: tar right up to it (photographs 1, 8 and 9). First the wall from south to north, then the edge of the road's own tar. */
+/** The street before the wall: tar right up to it (photographs 1, 8 and 9). First the wall from south to north, then a line inside the road's own tar, whose edge is worn. */
 const WALL_FOOT = [28, 29, 30, 31, 32, 33, 34, 0].map((i) => [RING[i].x, RING[i].z]),
-  TAR = [[1253.8, 466], [1264.9, 454.7], [1275, 443.1], [1286.1, 428.6], [1294.1, 416.3], [1304.2, 398.8], [1312.7, 384.2], [1321.6, 368.5]];
+  TAR = [[1252.7, 464.8], [1263.7, 453.6], [1273.8, 442.1], [1284.8, 427.6], [1292.7, 415.5], [1302.8, 398.0], [1311.3, 383.4], [1320.2, 367.7]];
 /** Line of the blue rails along that road, a point every 6 m with the height of the street. */
 const KERB = [[1271, 449.4, 26.93], [1275.1, 444.6, 27.39], [1278.8, 439.8, 27.85], [1282.5, 435, 28.37], [1286.1, 430.2, 28.87], [1289.7, 425.2, 29.58], [1293.2, 419.8, 30.39], [1296.2, 414.6, 30.46], [1299.2, 409.4, 30.91], [1302.2, 404.2, 31.34], [1305.2, 399, 31.86], [1308.3, 393.8, 32.37], [1311.3, 388.6, 32.95]],
   along = (m: number) => {
