@@ -12,7 +12,7 @@ export interface Shared {
   nor: THREE.DataArrayTexture;
   mean: { value: THREE.Vector3[] };
 }
-/** dark, iron, glass, white, red and grey sheet roofs, cream paint: colour in linear light, roughness */
+/** dark, iron, glass, white, red and grey sheet roofs, cream paint, clipped hedge: colour in linear light, roughness */
 const PLAIN = [
   [0.012, 0.011, 0.01, 0.95],
   [0.56, 0.5, 0.38, 0.45],
@@ -21,6 +21,7 @@ const PLAIN = [
   [0.36, 0.055, 0.045, 0.5],
   [0.36, 0.4, 0.43, 0.5],
   [0.6, 0.5, 0.33, 0.85],
+  [0.034, 0.066, 0.02, 0.95],
 ];
 const GLASS = LAYERS + 2,
   RED = LAYERS + 4;
@@ -48,11 +49,11 @@ const PAINT = /* glsl */ `float cd=length(vViewPosition); { float zn=fract(52.98
     if(bId<2||(bId>3&&bId<7)||bId>8){ /* a second cut of the same bricks takes over in patches, so nothing repeats */ float q=smoothstep(.47,.53,bns(vBu*vec2(.23,.31)+vK.z*37.)); vec4 a=textureGrad(tBc,vec3(u,bId),gx,gy),na=textureGrad(tBn,vec3(u,bId),gx,gy); vec2 u2=u+vec2(.37,.35); vec4 b=textureGrad(tBc,vec3(u2,bId),gx,gy),nb=textureGrad(tBn,vec3(u2,bId),gx,gy); bc=mix(a.rgb,b.rgb,q); bn=mix(na,nb,q); }
     else { bc=textureGrad(tBc,vec3(u,bId),gx,gy).rgb; bn=textureGrad(tBn,vec3(u,bId),gx,gy); } bc=mix(bc,bMean[bId],blur);
     float along=dot(bp.xz,vec2(.7,.71)), m1=bns(vec2(along*.19,bp.y*.23)+bp.xz*.05), m2=bns(vec2(along*.9,bp.y*1.1)+vK.z*17.), m3=bns(bp.xz*.33+bp.y*.27);
-    if(bId<2||bId==8||bId==6||bId==9){ bc*=.84+.32*m1; bc=mix(bc,bc*vec3(1.06,.95,.84),smoothstep(.5,.8,m3)*.6); /* newer courses beside old ones */ bc*=.93+.14*bns(vec2(along*.05,bp.y*3.3));
+    if(bId<2||bId==8||bId==6||bId==9){ bc*=.84+.32*m1; if(bId!=9) bc=mix(bc,bc*vec3(1.06,.95,.84),smoothstep(.5,.8,m3)*.6); else bc*=mix(vec3(.8,.85,.93),vec3(1.12,1.1,1.05),smoothstep(.3,.7,m2*.55+m3*.45)); /* newer courses beside old ones */ bc*=.93+.14*bns(vec2(along*.05,bp.y*3.3));
       float run=smoothstep(.5,.85,bns(vec2(along*3.1,bp.y*.13+vK.z*9.))*.6+bns(vec2(along*.8,3.))*.45)*smoothstep(4.5,.1,vW.y); bc*=1.-.3*run; float damp=smoothstep(1.5,-.4,vW.x-m2*1.1); bc=mix(bc,bc*vec3(.72,.68,.63),damp*.75); }
     else if(bId==5){ float far=bns(bp.xz*.07); bc*=mix(vec3(1.12,.98,.92),vec3(.74,.96,.72),smoothstep(.35,.65,m3*.45+far*.55)); bc*=.8+.4*m2; }
     else if(bId<9){ bc*=.82+.36*m3; bc*=.9+.2*m2; } else bc*=.9+.2*m2; }
-  else { bc=bPlain[bId-${LAYERS}].rgb; if(bId==${GLASS}){ vec2 g=abs(fract(vBu*vec2(4.,6.))-.5); float f=max(g.x,g.y), w=fwidth(vBu.x)*4.; bc=mix(bc,vec3(.09,.045,.022),smoothstep(.4-w,.42+w,f)); bn.z=mix(.12,.7,step(.41,f)); } if(bId>=${RED}){ bc*=.8+.4*bns(vBu*vec2(1.7,.35)+vK.z); if(bId<${RED + 2}){ /* seams of the sheets */ float g=abs(fract(vBu.x/.62)-.5), w=fwidth(vBu.x)/.62; bc*=1.-.45*smoothstep(.44-w,.47+w,g)*clamp(.12/max(w,.01),0.,1.); } } }
+  else { bc=bPlain[bId-${LAYERS}].rgb; if(bId==${GLASS}){ vec2 g=abs(fract(vBu*vec2(4.,6.))-.5); float f=max(g.x,g.y), w=fwidth(vBu.x)*4.; bc=mix(bc,vec3(.09,.045,.022),smoothstep(.4-w,.42+w,f)); bn.z=mix(.12,.7,step(.41,f)); } if(bId==${RED + 3}) bc*=.45+1.5*bns(vBu*vec2(7.,8.)+vK.z*9.)*(.35+bns(vBu*21.)); else if(bId>=${RED}){ bc*=.8+.4*bns(vBu*vec2(1.7,.35)+vK.z); if(bId<${RED + 2}){ /* seams of the sheets */ float g=abs(fract(vBu.x/.62)-.5), w=fwidth(vBu.x)/.62; bc*=1.-.45*smoothstep(.44-w,.47+w,g)*clamp(.12/max(w,.01),0.,1.); } } }
   diffuseColor.rgb=bc;`;
 export function brickMaterial(s: Shared, r: Range): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });

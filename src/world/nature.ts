@@ -1077,6 +1077,7 @@ export function create(g: Game): System {
             }
           } else if (cr === KIND.wheat) put(id.wheat[r < 0.5 ? 0 : 1], x, z, 0.92 + r * 0.25, 0.2, 1, 0.86 + pr * 0.22);
           else if (cr === KIND.clover) put(id.clover, x, z, 0.8 + r * 0.5);
+          else if (cr === KIND.lawn) put(id.grass[r < 0.5 ? 0 : 1], x, z, 0.2 + 0.12 * r, 0.1, 0.8, 0.9);
           else if (cr === KIND.alfalfa) put(id.alfalfa, x, z, 0.8 + r * 0.45, 0.2, 1, 0.95);
           else if (cr === KIND.orchard) {
             const tr = plot.wood / 255;

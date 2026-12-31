@@ -1,6 +1,8 @@
 /** The Arg of Kabul: where its walls, towers and gates stand, in the city's metres. Lines and circles are those of the open map (ways 1337110271, 570273634, 93807814, 1494767316, 1494767346); heights are measured on two photos of 2013 (2.5 m or so off at most). Pure: the city's list and the worker use it. */
 import type { ByHand } from '../../../../world/valley/byhand';
+import type { Rise, Yard } from '../../../../world/valley/yard';
 import type { P } from '../../../brick/mesh';
+import GROWN from './trees.json';
 /** Straight walls against the clock, first point and last; ground at both ends. */
 export const WALLS: { id: 'north' | 'west' | 'south' | 'east'; a: P; b: P; g: [number, number] }[] = [
   { id: 'north', a: [4522.1, -53.8], b: [4427.3, -102.8], g: [8, 9.3] },
@@ -116,3 +118,143 @@ export const ARG: ByHand[] = [
     ]),
   },
 ];
+/** The two gardens before the gate and the way between them, in the outer gate's own axes: read off the satellite picture of 2022 (Satellogic EarthView, 1 m, CC BY 4.0). Their ground is made even; the height map holds the crowns of the trees. */
+export const GARDEN: Rise = {
+  at: OUTER.c,
+  way: OUTER.u,
+  y: [-119, 9.65, -60, 9.5, -25, 9.05, -6, 8.95, 6, 9, 22, 9.1, 60, 8.65, 90, 8.15, 122, 8],
+};
+const quad = (s0: number, s1: number, d0: number, d1: number): P[] => [
+    [s0, d0],
+    [s1, d0],
+    [s1, d1],
+    [s0, d1],
+  ],
+  lay = (s: 'tar' | 'slab', ...l: P[][]) => l.map((q) => ({ s, p: poly(OUTER, q) }));
+export const YARDS: Yard[] = [
+  {
+    p: poly(OUTER, [
+      [-119, -84],
+      [112, -84],
+      [121, -78],
+      [121.5, 4.5],
+      [46, 4.5],
+      [37.4, -4.5],
+      [6, -5],
+      [6, 8],
+      [-6, 8],
+      [-6, -6],
+      [-26, -8],
+      [-119, -12],
+    ]),
+    roads: 'gone',
+    lawn: true,
+    rise: GARDEN,
+    lay: [
+      ...lay(
+        'tar',
+        quad(-10.6, 7, -76, 7.9),
+        quad(-24, 24, -84, -72.5),
+        quad(-119, -24, -84, -76.8),
+        quad(-118, -109, -76.8, -18.5),
+        quad(-109, -10.6, -23.5, -18.7),
+      ),
+      ...lay(
+        'slab',
+        quad(24, 112, -84, -78.2),
+        quad(17.6, 19.9, -72.5, -11),
+        quad(35, 109, -71, -68.6),
+        quad(39, 42.4, -68.6, -42),
+        quad(51, 109, -34, -29.6),
+        [
+          [109, -78.2],
+          [112, -84],
+          [121, -78],
+          [121, 4],
+          [109, 4],
+        ],
+        quad(-109, -106.6, -76.8, -23.5),
+        quad(-63, -60.4, -76.8, -23.5),
+        quad(-106.6, -18, -49.6, -47.2),
+        quad(-18.4, -14.4, -18.7, -8),
+      ),
+    ],
+    trees: GROWN.trees,
+  },
+  {
+    /* the way from the north tower to the street */ p: poly(OUTER, [
+      [121, -78],
+      [142, -82],
+      [163, -91],
+      [160, -58],
+      [142, -65],
+      [121, -69],
+    ]),
+    roads: 'gone',
+    lay: lay(
+      'slab',
+      [
+        [121, -78],
+        [142, -82],
+        [142, -65],
+        [121, -69],
+      ],
+      [
+        [142, -82],
+        [163, -91],
+        [160, -58],
+        [142, -65],
+      ],
+    ),
+  },
+  {
+    /* the square before the outer gate */ p: poly(OUTER, [
+      [-6, 8],
+      [6, 8],
+      [17, 13],
+      [28, 38],
+      [30, 56],
+      [-34, 56],
+      [-31, 30],
+      [-18, 17],
+    ]),
+    roads: 'gone',
+    lay: lay('tar', [
+      [-6, 8],
+      [6, 8],
+      [17, 13],
+      [28, 38],
+      [30, 56],
+      [-34, 56],
+      [-31, 30],
+      [-18, 17],
+    ]),
+  },
+  {
+    /* inside the walls; its drives are those of the open map */ p: [
+      4522.1, -53.8, 4302, -162, 4177, 67.8, 4406.8, 195.3, 4465.5, 97.8, 4456, 61.3, 4485.9, 61.7,
+    ],
+    roads: 'tar',
+    lawn: true,
+    lay: [{ s: 'slab', p: [4431.7, -40, 4473.3, -16.7, 4453.3, 11.7, 4416, -10] }],
+    trees: [],
+  },
+  {
+    /* the double row of old trees east of the garden */ p: poly(OUTER, [
+      [40, 6],
+      [95, 6],
+      [95, 26],
+      [175, 26],
+      [175, 62],
+      [31, 62],
+      [28, 30],
+      [38, 26],
+    ]),
+    trees: [],
+  },
+];
+/** Dark pines: x, y, z, height. */
+export const PINES = Array.from(
+  { length: GROWN.pines.length / 4 },
+  (_, i) => (GROWN.pines as number[]).slice(i * 4, i * 4 + 4) as [number, number, number, number],
+);

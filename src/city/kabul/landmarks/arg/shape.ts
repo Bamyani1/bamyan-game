@@ -6,7 +6,6 @@ import {
   mix,
   plane,
   prism,
-  rail,
   type Built,
   type Edge,
   type Face,
@@ -16,12 +15,13 @@ import {
   type Skin,
   type V,
 } from '../../../brick/mesh';
-import { at, BASTIONS, DRUM, FOOT, GATE, LOBE, OUTER, THICK, TOWERS, WALLS, type Axes } from './plan';
-export const BLOCKS = ['north', 'west', 'south', 'east', 'gate', 'outer'] as const;
+import { rising } from '../../../../world/valley/yard';
+import { at, BASTIONS, DRUM, FOOT, GARDEN, GATE, LOBE, OUTER, THICK, TOWERS, WALLS, type Axes } from './plan';
+export const BLOCKS = ['north', 'west', 'south', 'east', 'gate', 'outer', 'garden'] as const;
 export const MID: P = [4360, 20];
 /** Metres above the ground: foot of the merlons, walk behind them. */
-const EDGE = 8.2,
-  WALK = 7;
+const EDGE = 7.6,
+  WALK = 6.4;
 /** Pointed merlons along a face, their feet at y(a). */
 function merlons(m: Mesh, F: Face, len: number, y: (a: number) => number, s: Skin = 'stone', size = 1) {
   if (m.lod > 2) return;
@@ -475,6 +475,114 @@ const at3 = (A: Axes, s: number, d: number, y: number): V => {
   const q = at(A, s, d);
   return [q[0], y, q[1]];
 };
+/** Black iron bars with spear heads between two feet; thicker and fewer far away, so that they stay as dense. */
+function grille(m: Mesh, a: V, b: V, h: number) {
+  const len = Math.hypot(b[0] - a[0], b[2] - a[2]),
+    ux = (b[0] - a[0]) / len,
+    uz = (b[2] - a[2]) / len,
+    [gap, w] = [
+      [0.16, 0.022],
+      [0.16, 0.022],
+      [0.4, 0.06],
+      [0.8, 0.12],
+    ][m.lod],
+    /* a flat piece seen from both sides, and at close range one across it */ flat = (
+      s0: number,
+      y0: number,
+      s1: number,
+      y1: number,
+      cross = false,
+    ) => {
+      const c = (s: number, y: number, o = 0): V => [a[0] + ux * s - uz * o, a[1] + y, a[2] + uz * s + ux * o],
+        t = (s1 - s0) / 2,
+        q: V[][] = [[c(s0, y0), c(s1, y0), c(s1, y1), c(s0, y1)]];
+      if (cross) q.push([c(s0 + t, y0, -t), c(s0 + t, y0, t), c(s0 + t, y1, t), c(s0 + t, y1, -t)]);
+      for (const [d, e, f, g] of q)
+        for (const v of [
+          [d, e, f, g],
+          [e, d, g, f],
+        ])
+          m.quad(v as [V, V, V, V], [0, 0, 0, 0, 0, 0, 0, 0], 'dark');
+    };
+  const n = Math.max(2, Math.round(len / gap));
+  for (let i = 0; i <= n; i++) {
+    const s = (i * len) / n,
+      post = i === 0 || i === n;
+    flat(s - (post ? 0.04 : w), 0.05, s + (post ? 0.04 : w), h - (post ? 0 : 0.12), m.lod < 2);
+    if (m.lod < 2 && !post) flat(s - 0.04, h - 0.16, s + 0.04, h);
+  }
+  for (const y of [0.15, 1.15, h - 0.4]) flat(0, y, len, y + 0.07);
+}
+/** What stands in the two gardens: kerbs, hedges, the white platform. Places from the picture of 2022; what the platform carries can't be seen there, so it is left plain. */
+function garden(m: Mesh) {
+  const L = m.lod,
+    A = OUTER,
+    slope = (x: number, z: number) => rising(GARDEN, x, z),
+    y = (s: number) => slope(...at(A, s, 0)),
+    /* a low box over the even ground, in pieces that climb with it */ low = (
+      s0: number,
+      s1: number,
+      d0: number,
+      d1: number,
+      h: number,
+      skin: Skin,
+      top: Skin = skin,
+    ) => {
+      const n = L > 1 ? 1 : Math.max(1, Math.round((s1 - s0) / 12));
+      for (let i = 0; i < n; i++) {
+        const a = mix(s0, s1, i / n),
+          b = mix(s0, s1, (i + 1) / n);
+        prism(m, box(A, a, b, d0, d1), { y0: Math.min(y(a), y(b)) - 0.3, roof: y((a + b) / 2) + h, skin, roofSkin: top });
+      }
+    },
+    hedge = (s0: number, s1: number, d0: number, d1: number, h = 0.75) => {
+      if (L > 2) return;
+      low(s0, s1, d0, d1, h - 0.12, 'hedge');
+      if (!L) low(s0 + 0.12, s1 - 0.12, d0 + 0.12, d1 - 0.12, h, 'hedge');
+    },
+    /* clipped bushes in a row along the avenue */ bushes = (s: number, d0: number, d1: number) => {
+      const n = L > 1 ? 1 : Math.round((d1 - d0) / 2.6),
+        e = (d1 - d0) / n;
+      for (let i = 0; i < n; i++) hedge(s - 0.55, s + 0.55, d0 + i * e, d0 + (i + 1) * e - (L > 1 ? 0 : 0.7), 0.95);
+    };
+  /* pavements beside the avenue, the strip between its two ways */
+  low(7, 11, -70, -9, 0.14, 'slab');
+  low(-12.6, -10.6, -70, -28, 0.14, 'slab');
+  low(-3, 0.4, -62, -14, 0.2, 'slab', 'grass');
+  hedge(-2.1, -0.5, -60.5, -52.5);
+  hedge(-2.1, -0.5, -47.5, -29.5);
+  hedge(-2.1, -0.5, -24.5, -15.5);
+  bushes(12.4, -70, -10);
+  bushes(-13.6, -70, -28);
+  /* round the lawns, open where a path begins */
+  for (const [a, b] of [
+    [-105.5, -64],
+    [-59.5, -19.5],
+  ]) {
+    hedge(a, b, -25.3, -24.6);
+    hedge(a, b, -75.6, -74.9);
+  }
+  for (const [a, b] of [
+    [-74, -50.6],
+    [-46.2, -26],
+  ])
+    hedge(-105.6, -104.9, a, b);
+  hedge(107.6, 108.3, -67.6, -39.5);
+  hedge(107.6, 108.3, -24.5, 3.5);
+  hedge(44, 108, -72.3, -71.7);
+  /* the platform in two steps, four small squares round it, the end of the long path */
+  low(-69.8, -53.2, -54.6, -40.8, 0.3, 'slab');
+  low(-66.4, -56.6, -51.2, -44.2, 0.75, 'white');
+  if (L < 3)
+    for (const [s, d] of [
+      [-84, -60],
+      [-39.3, -57.6],
+      [-83.6, -37],
+      [-40.5, -34.6],
+    ])
+      low(s - 2, s + 2, d - 2, d + 2, 0.12, 'slab');
+  low(102.6, 108.9, -38.6, -25.2, 0.12, 'slab');
+}
 /** Two stone wings with pillars and tall end houses, iron gates between them that stand open. */
 function outer(m: Mesh) {
   const A = OUTER,
@@ -619,23 +727,9 @@ function outer(m: Mesh) {
             'cream',
           );
       }
-    /* railing beside it, and the open leaf */
-    for (const [s0, d0, s1, d1] of [
-      [4.5, 0.8, 6.4, 0.8],
-      [2.75, 0.2, 2.75, -2.5],
-    ])
-      for (let y = 0; y < 2; y++) rail(m, at3(A, s0 * k, d0, g + 0.1 + y * 1.55), at3(A, s1 * k, d1, g + 0.1 + y * 1.55), 1.5);
-    if (L === 2)
-      for (const [s0, d0, s1, d1] of [
-        [4.5, 0.8, 6.4, 0.8],
-        [2.75, 0.2, 2.75, -2.5],
-      ]) {
-        const a = at3(A, s0 * k, d0, g),
-          b = at3(A, s1 * k, d1, g),
-          up = (v: V): V => [v[0], g + 3.1, v[2]];
-        m.quad([a, b, up(b), up(a)], [0, 0, 1, 0, 1, 1, 0, 1], 'iron', 0.5);
-        m.quad([b, a, up(a), up(b)], [0, 0, 1, 0, 1, 1, 0, 1], 'iron', 0.5);
-      }
+    /* the fence beside it, and the open leaf */
+    grille(m, at3(A, 4.45 * k, 0.8, g), at3(A, 6.5 * k, 0.8, g), 3.5);
+    grille(m, at3(A, 2.72 * k, 0.1, g), at3(A, 1.75 * k, -2.45, g), 3.5);
   }
 }
 /** Straight walls run on over the bank and end inside the drum of the tower. */
@@ -651,6 +745,7 @@ export function build(b: (typeof BLOCKS)[number], lod: Lod): Built {
   m.cap = 'slab';
   if (b === 'gate') gate(m);
   else if (b === 'outer') outer(m);
+  else if (b === 'garden') garden(m);
   for (const w of WALLS) {
     if (w.id !== b) continue;
     const l = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]),

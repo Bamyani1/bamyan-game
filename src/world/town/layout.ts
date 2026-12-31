@@ -466,6 +466,7 @@ export class Town {
     }
     return o;
   }
+  /** Grounds laid out by hand: no walled yards there. */ tended: ((x: number, z: number) => boolean) | null = null;
   /** Yards and what stands about keep off the edge of a hand-built place (x, z pairs). */
   keepOff(p: number[]) {
     for (let a = 0, b = p.length - 2; a < p.length; b = a, a += 2) {
@@ -1873,7 +1874,7 @@ export class Town {
           const cu = (u0 - sl + u1 + sr) / 2,
             [x, z] = at(cu, v1 + f / 2 + 0.15);
           const q: Rect = { x, z, ax, az, hw: (u1 - u0 + sl + sr) / 2, hd: f / 2 };
-          if (!this.free(q, i, 0.7) || this.fronts.some((c) => overlap(c, q))) continue;
+          if (this.tended?.(x + this.ox, z + this.oz) || !this.free(q, i, 0.7) || this.fronts.some((c) => overlap(c, q))) continue;
           let ok = true,
             lo = 1e9,
             hi = -1e9;
