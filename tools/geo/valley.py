@@ -42,14 +42,14 @@ def unpack(f: Path, t: tuple[int, int]) -> tuple[list[int], list[bytes]]:
     h = (lo + (hi << 8)).cumsum(0).cumsum(1) % 65536 + j["base"] * 100; q = [b[o + a * m:o + e * m] for a, e in ((0, 2), (2, 4), (4, 5), (5, 6), (6, 7))]; return [*t, j["base"], math.floor(h.min() / 100), math.ceil(h.max() / 100)], [*q[:2], low(h, q, j["base"]), *q[2:]]
 
 def light(g: Grid, done: dict[tuple[int, int], tuple[list[int], list[bytes]]], cm: np.ndarray, B: list[dict], where: np.ndarray) -> bytes:
-    """the whole valley far away: a height every 32 m, houses as boxes, all trees in the order of the tile files"""
-    head, body = [], []
+    """the whole valley far away: a height every 32 m, houses as boxes (with "roof": the colour of the roof too), all trees in the order of the tile files"""
+    head, body, look = [], [], any("r" in q for q in B)
     for (i, k), (v, tr) in sorted(done.items()):
         b = v[2]; x, z = -HALF + T * (i + .5), -HALF + T * (k + .5); h = cm[g.tile(i, k, 0)][::16, ::16].astype(np.int64) - b * 100; hs = []
         for n in np.flatnonzero((where[:, 0] == i) & (where[:, 1] == k)):
             q = B[n]; r = np.array(Polygon(np.array(q["p"]).reshape(-1, 2)).minimum_rotated_rectangle.exterior.coords)[:4]; a, c = r[1] - r[0], r[2] - r[1]; a, c = (c, a) if np.hypot(*a) < np.hypot(*c) else (a, c); m = r.mean(0); turn = math.atan2(a[1], a[0]) / (2 * math.pi) % .5
-            hs.append([(m[0] - x) * 16, (m[1] - z) * 16, np.hypot(*a) * 8, np.hypot(*c) * 8, turn * 10000, (q["y"] - b) * 16, q["h"] * 16])
-        ht = np.rint(np.array(hs).reshape(-1, 7)).astype("<i2"); head.append(dict(i=i, k=k, houses=len(ht), trees=len(tr[-1]))); body += [h.astype("<u2").tobytes(), ht.tobytes(), *tr]
+            hs.append([(m[0] - x) * 16, (m[1] - z) * 16, np.hypot(*a) * 8, np.hypot(*c) * 8, turn * 10000, (q["y"] - b) * 16, q["h"] * 16] + ([q.get("r", 0)] if look else []))
+        ht = np.rint(np.array(hs).reshape(-1, 8 if look else 7)).astype("<i2"); head.append(dict(i=i, k=k, houses=len(ht), trees=len(tr[-1])) | ({"roof": 1} if look else {})); body += [h.astype("<u2").tobytes(), ht.tobytes(), *tr]
     j = text(dict(tiles=head)); return zlib.compress(b"".join([struct.pack("<I", len(j)), j, *body]), 9)
 
 def names(d: Path, P: list[dict], tiles: Tiles) -> list[dict]:
