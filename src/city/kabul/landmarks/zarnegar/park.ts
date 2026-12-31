@@ -28,13 +28,31 @@ const SIDES = [[0], [1, 2, 3, 4], [5, 6, 7, 8], [9, 10]];
 export const BAYS: Bay[][] = SIDES.map((l) =>
   l.flatMap((s) => {
     const [a, b] = [FENCE.p[s], FENCE.p[s + 1]],
-      n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / FENCE.bay)),
-      at = (i: number): P2 => [a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n];
-    return Array.from({ length: n }, (_, i) => {
-      const [p, q] = [at(i), at(i + 1)],
-        c: P2 = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
-      return { p, q, y: ground(...c) - AT.y, gate: GATES.some((g) => Math.hypot(g[0] - c[0], g[1] - c[1]) < FENCE.bay * 0.52) };
-    });
+      l = Math.hypot(b[0] - a[0], b[1] - a[1]),
+      [u, v] = [(b[0] - a[0]) / l, (b[1] - a[1]) / l],
+      half = FENCE.bay / 2,
+      out: Bay[] = [];
+    let from = 0;
+    const bay = (s: number, e: number, gate: boolean) => {
+      const c = (s + e) / 2;
+      out.push({ p: [a[0] + u * s, a[1] + v * s], q: [a[0] + u * e, a[1] + v * e], y: ground(a[0] + u * c, a[1] + v * c) - AT.y, gate });
+    };
+    const rest = (to: number) => {
+      const n = Math.max(1, Math.round((to - from) / FENCE.bay));
+      for (let i = 0; i < n; i++) bay(from + ((to - from) * i) / n, from + ((to - from) * (i + 1)) / n, false);
+    };
+    /* the gates first, the bays share what lies between them */ const mine = GATES.filter(([x, z]) => Math.abs((x - a[0]) * v - (z - a[1]) * u) < 1.5)
+      .map(([x, z]) => (x - a[0]) * u + (z - a[1]) * v)
+      .filter((t) => t > 0 && t < l)
+      .sort((x, y) => x - y);
+    for (const t of mine) {
+      const lo = t - half - from < 1 ? from : t - half;
+      if (lo > from) rest(lo);
+      bay(lo, t + half, true);
+      from = t + half;
+    }
+    rest(l);
+    return out;
   }),
 );
 /** One stretch of the fence: a low wall, posts, iron bars between them, higher posts with open leaves at the gates. */

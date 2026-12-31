@@ -16,6 +16,7 @@ const KHISHTI: ByHand = {
   id: 'khishti',
   p: Array.from({ length: COURT.length / 2 }, (_, i) => toWorld(COURT[i * 2], COURT[i * 2 + 1])).flat(),
   walk: true,
+  holy: 0.2,
   level: AT.y - 0.12,
   trees: 6,
 };
@@ -43,12 +44,13 @@ const ID_GAH: ByHand[] = [
     ...SQUARES.map(([x, z]) => box(x - SQUARE.x, x + SQUARE.x, z - SQUARE.z, z + SQUARE.z)),
     ...[-1, 1].flatMap((s) => [...ACROSS.map(([z, t]) => box(13, PARK.far(s * z), s * z - t, s * z + t)), ...ALONG.map(([x, a, b]) => box(x - NARROW, x + NARROW, Math.min(s * a, s * b), Math.max(s * a, s * b)))]),
   ].map((p, i) => ({ id: `idgah bare ${i}`, p, walk: true, grow: 0 })),
-  { id: 'idgah', p: [[-15.5, -END - 0.7], [NOTCH, -END - 0.7], [NOTCH, -IDGAH.FRONT - 0.7], [0.6, -IDGAH.FRONT - 0.7], [0.6, -FROM], [1.7, -FROM], [3.2, -8], [3.2, 8], [1.7, FROM], [0.6, FROM], [0.6, IDGAH.FRONT + 0.7], [NOTCH, IDGAH.FRONT + 0.7], [NOTCH, END + 0.7], [-15.5, END + 0.7]].flatMap(([x, z]) => IDGAH.toWorld(x, z)) },
+  { id: 'idgah', holy: 0.6, p: [[-15.5, -END - 0.7], [NOTCH, -END - 0.7], [NOTCH, -IDGAH.FRONT - 0.7], [0.6, -IDGAH.FRONT - 0.7], [0.6, -FROM], [1.7, -FROM], [3.2, -8], [3.2, 8], [1.7, FROM], [0.6, FROM], [0.6, IDGAH.FRONT + 0.7], [NOTCH, IDGAH.FRONT + 0.7], [NOTCH, END + 0.7], [-15.5, END + 0.7]].flatMap(([x, z]) => IDGAH.toWorld(x, z)) },
 ];
 /** Abdul Rahman mosque: lawn up to the park, bare earth under all that is paved, then the house itself */
 const ABDUL_RAHMAN: ByHand[] = [
   { id: 'rahman grounds', p: RAHMAN.world(RAHMAN.GROUND), walk: true, level: RAHMAN.AT.y, soft: 6, grow: KIND.lawn, trees: 3 },
   ...[...RAHMAN.PAVED.map((q) => RAHMAN.box(...q)), ...RAHMAN.LANES.map((l) => RAHMAN.world(RAHMAN.lane(l).flat()))].map((p, i) => ({ id: `rahman bare ${i}`, p, walk: true, grow: 0 })),
   { id: 'rahman', p: RAHMAN.world(RAHMAN.HOUSE) },
+  { id: 'rahman fence', p: RAHMAN.world(RAHMAN.FENCE.slice(0, -2)), walk: true, holy: 0 },
 ];
 export const BYHAND: ByHand[] = [...ARG, ...SHAMSHIRA, KHISHTI, HALL_OF_IT, ...ASMAI, ...HISSAR, ...ID_GAH, ...SAKHI, ...ABDUL_RAHMAN, ...TIMUR, ...ZARNEGAR];

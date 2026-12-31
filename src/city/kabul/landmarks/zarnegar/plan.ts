@@ -41,7 +41,7 @@ export type P2 = [number, number];
 export const WAYS: { w: number; p: P2[] }[] = [
   { w: 1.3, p: [[3977, 265], [3985, 277], [3991.5, 288], [3995.5, 299], [3997, 311]] },
   { w: 1.3, p: [[3983.5, 306], [3987.5, 320], [3987, 333], [3985.5, 347], [3983.5, 366], [3982, 380], [3981, 394]] },
-  { w: 1, p: [[3964, 342.5], [3972, 356], [3982, 376]] },
+  /* its upper end lies along the mosque's fence, up to the white way before the shut gate */ { w: 1, p: [[3957.8, 320.6], [3973, 348.3], [3976, 362], [3982, 376]] },
   { w: 1.5, p: [[4027.5, 194.5], [4027, 206], [4028.5, 220], [4035, 233], [4037, 247]] },
   { w: 1.2, p: [[4061, 350], [4068, 358], [4092, 362], [4098, 372], [4101, 382]] },
   { w: 1.3, p: [[4059, 334], [4070, 330], [4084, 316], [4101, 304]] },
@@ -67,7 +67,7 @@ export const TERRACE: P2[] = [[4076, 239], [4096, 246], [4092, 262], [4081, 260]
 export const HILL = { x: 4021, z: 296, a: 21, b: 9, turn: 0.52 };
 /** The fence stands so far inside the outline; its gates by the middle of their openings. */
 export const FENCE = { p: [[4001.5, 183.3], [4153, 266], [4157.6, 270.6], [4160.8, 279], [4161.4, 285.4], [4130.1, 411.4], [4125.5, 417.8], [4121.8, 420.8], [4115.8, 421.4], [4003.1, 398.2], [3975.7, 391.6], [3954, 386.8]] as P2[], bay: 3.1 },
-  GATES: P2[] = [[4027.6, 197.5], [4079.3, 225.8], [4154.4, 267.3], [4148.8, 336.2], [4059.2, 409.8], [3981, 392.8]];
+  GATES: P2[] = [[4027.4, 197.4], [4080.3, 226.3], [4154.4, 267.3], [4148.4, 337.6], [4058.8, 409.7], [3981.1, 392.9]];
 /** Lines that bulge everywhere, for the paving: a piece of a way. */
 export const strip = ([a, b]: P2, [c, d]: P2, w: number, more = 0.5): number[] => {
   const l = Math.hypot(c - a, d - b),
@@ -158,6 +158,6 @@ export const BENCHES: [number, number, number][] = [
 ];
 export const LAMPS = beside(27, 3, 0.55, 1);
 /** For yards.ts. */
-export const GROUNDS: Yard[] = [{ p: PARK, lawn: true, lay: PAVED.map((p) => ({ s: 'slab', p })), trees: TREES }, /* pavement and the edge of the street outside the fence */ { p: [...along(0.3), ...along(null, 1.4).reverse()].flat(), lay: [...between(along(0.1), along(3.7)).map((p) => ({ s: 'slab' as const, p })), ...between(along(3.6), along(null)).map((p) => ({ s: 'tar' as const, p }))] }];
+export const GROUNDS: Yard[] = [{ p: PARK, lawn: true, lay: PAVED.map((p) => ({ s: 'slab', p })), trees: TREES }, /* pavement and the edge of the street outside the fence */ { p: [...along(0.3), ...along(3.65).reverse()].flat(), lay: between(along(0.1), along(3.7)).map((p) => ({ s: 'slab', p })) }, { p: [...along(3.6), ...along(null, 1.4).reverse()].flat(), lay: between(along(3.6), along(null)).map((p) => ({ s: 'tar', p })), trees: [] }];
 /** For byhand.ts. */
-export const HANDS: ByHand[] = [...EVEN.map((e, i): ByHand => ({ id: `zarnegar even ${i}`, ...e, walk: true })), { id: 'zarnegar', p: WALLS }];
+export const HANDS: ByHand[] = [...EVEN.map((e, i): ByHand => ({ id: `zarnegar even ${i}`, ...e, walk: true })), { id: 'zarnegar', holy: 0.3, p: WALLS }];

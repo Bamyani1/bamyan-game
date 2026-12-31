@@ -157,7 +157,7 @@ function inset(d: number) {
 const rect = (x0: number, z0: number, x1: number, z1: number) => [x0, z0, x1, z0, x1, z1, x0, z1];
 /** For byhand.ts: the whole place, what one can't walk through, and the ground of the map brought under the paving, the high parts first. */
 export const SAKHI: ByHand[] = [
-  { id: 'sakhi', p: RING.flatMap((q) => [q.x, q.z]), walk: true, gate: true },
+  { id: 'sakhi', p: RING.flatMap((q) => [q.x, q.z]), walk: true, gate: true, holy: -0.2 },
   { id: 'sakhi shrine', p: rect(AT.x - 0.3, AT.z - HALF - 0.6, AT.x + DEEP + 0.3, AT.z + HALF + 0.6) },
   { id: 'sakhi hall', p: rect(HALL.x0, HALL.z0, HALL.x1, HALL.z1) },
   ...[...SLOPE].reverse().map(([x, y], i, l) => ({ id: `sakhi slope ${i}`, p: rect(x, 384, l[i - 1]?.[0] ?? 1419.5, 499), walk: true, level: y - 0.6, soft: 1 })),
