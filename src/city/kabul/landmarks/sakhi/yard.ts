@@ -194,6 +194,10 @@ function ring(m: Mesh) {
         m.poly([w.at(s0, t0, 0.05), w.at(s1, t1, 0.05), w.at(s1, t1, -T - 0.05), w.at(s0, t0, -T - 0.05)], [0, 0, 4, 0, 4, 0.2, 0, 0.2], STONE, { tint: green ? 0x8fbfae : CAP });
         /* the ground of the map falls towards the cut behind the wall: earth hides that */ if (i < 28 && i > 0 && (o0 > G0 + 0.2 || o1 > G1 + 0.2))
           m.lie([w.at(s0, o0 + 0.1, -T + 0.05), w.at(s1, o1 + 0.1, -T + 0.05), w.at(s1, o1 - 0.12, -T - 3), w.at(s0, o0 - 0.12, -T - 3)], EARTH);
+        /* and at the north end of the street, tar */ if (i > 32) {
+          const [h, d] = i === 33 ? [0.46, 2.1] : [0.28, 2.6];
+          m.lie([w.at(s0, o0 - h, -T + 0.05), w.at(s1, o1 - h, -T + 0.05), w.at(s1, o1 - h - 0.1, -T - d), w.at(s0, o0 - h - 0.1, -T - d)], STONE, { tint: 0x6d6a65 });
+        }
       };
     if (i === GATE.from) {
       part(0, GATE.at - GATE.half - 0.9);
