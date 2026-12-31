@@ -1,11 +1,13 @@
 /** Loads one tile of the valleys, unpacks it and works out everything the main thread only has to hand to the graphics card. */
-import { hidden, joinRivers, layRoads, pack, pave, riverStrip, roadStrips, type StripGeo } from '../strips';
+import { Strip, hidden, joinRivers, layRoads, pack, pave, riverStrip, roadStrips, type StripGeo, type Way } from '../strips';
 import { sheaves, type Harvest } from '../sheaves';
 import { World, type Road } from '../world';
 import { folder, ROW } from '../amir/data';
 import { crust } from '../amir/flats';
 import { survey } from '../../ui/survey';
-import { clearTile } from './byhand';
+import { clearTile, inside, within } from './byhand';
+import { clearWalk, GREEN, layWalk, readWalk, SLAB, TAR, topAt, topsOf } from './walk';
+import { gone, layOut, pavingOf } from './yard';
 import { bare, edgeOf, HALF, inflate, middleOf, N, PAD, STEP, TILE, unpack, type TileData, type ValleyJson } from './format';
 import { get } from '../../core/get';
 /** normal: normals and hollows; mac: colour from above; draw: heights as they are drawn, a little lower under the roads; wood: how thick the trees stand, every 4 m; low: half floats every 4 m for the light code; map: the tile as on the survey map; harvest: its sheaves and straw stacks. */
@@ -47,6 +49,7 @@ let busy = false;
   r: Road;
   len: Float64Array;
   box: [number, number, number, number];
+  joined: number;
 }[] = [],
   tracks: typeof roads = [];
 const post = (d: GroundOut, t: Transferable[] = []) => (self as unknown as Worker).postMessage(d, t);
@@ -75,17 +78,18 @@ function normals(h: Float32Array) {
 /** The pieces of the roads that touch the tile, with room for their neighbours, counted from its middle. */
 function roadsIn(cx: number, cz: number, from = roads) {
   const R = HALF - 4,
-    out: (Road & { from: number })[] = [];
-  for (const { r, len, box } of from) {
+    out: Way[] = [];
+  for (const { r, len, box, joined } of from) {
     if (box[0] > cx + R || box[1] < cx - R || box[2] > cz + R || box[3] < cz - R) continue;
     const n = r.p.length / 3,
-      inside = (i: number) => Math.abs(r.p[i * 3] - cx) < R && Math.abs(r.p[i * 3 + 2] - cz) < R;
+      inside = (i: number) =>
+        Math.abs(r.p[i * 3] - cx) < R && Math.abs(r.p[i * 3 + 2] - cz) < R && !gone(J.yards, r.p[i * 3], r.p[i * 3 + 2]);
     for (let i = 0; i < n; i++) {
       if (!inside(i)) continue;
       const a = i,
         p: number[] = [];
       for (; i < n && inside(i); i++) p.push(r.p[i * 3] - cx, r.p[i * 3 + 1], r.p[i * 3 + 2] - cz);
-      if (p.length > 3) out.push({ ...r, p, from: len[a] });
+      if (p.length > 3) out.push({ ...r, p, from: len[a], joined: (a ? 0 : joined & 1) + (i < n ? 0 : joined & 2) });
     }
   }
   return out;
@@ -188,28 +192,72 @@ function straw(d: TileData, w: World): Harvest {
     },
   });
 }
+/** Tar beside the strips, in the corners of the junctions: goes with the asphalt of its square of 256 m. */
+function corners(L: ReturnType<typeof readWalk>, w: World, strips: Map<string, Strip>) {
+  for (const { cell, v, f } of layWalk(L, (x, z) => w.heightAt(x, z), 0.012)) {
+    const key = `${((cell & 15) >> 2) - 2},${(cell >> 6) - 2},1`,
+      s = strips.get(key) ?? new Strip(),
+      o = s.p.length / 3;
+    strips.set(key, s);
+    for (let q = 0; q < v.length; q += 3) {
+      s.p.push(v[q], v[q + 1], v[q + 2]);
+      /* far from any middle line and any edge */ s.uv.push(v[q] + 700, v[q + 2]);
+      s.a.push(1, 0.05);
+    }
+    for (const q of f) s.ix.push(o + q);
+  }
+}
+/** Nothing is sown and nothing grows under main streets and their pavements, however wide they were measured. */
+function weed(d: TileData, L: ReturnType<typeof readWalk>, roads: Way[]) {
+  const { A } = d,
+    clear = (q: number) => ((A[q * 4] = 0), (A[q * 4 + 1] = 255)),
+    T = topsOf(layWalk(L.filter((g) => g.kind !== GREEN).map((g) => (g.kind === TAR ? { ...g, kind: SLAB } : g)), () => 0, 0)),
+    at = (v: number) => Math.max(0, Math.min(N - 1, Math.round((v + HALF) / STEP)));
+  for (let q = 0; q < S; q++) if (topAt(T, (q % N) * STEP - HALF, ((q / N) | 0) * STEP - HALF) !== null) clear(q);
+  for (const { p, w, lanes } of roads)
+    if (lanes)
+      for (let e = 0; e + 5 < p.length; e += 3) {
+        const [x, , z, X, , Z] = p.slice(e, e + 6),
+          h = w / 2 + 0.7,
+          l = (X - x) ** 2 + (Z - z) ** 2 || 1;
+        for (let b = at(Math.min(z, Z) - h); b <= at(Math.max(z, Z) + h); b++)
+          for (let a = at(Math.min(x, X) - h); a <= at(Math.max(x, X) + h); a++) {
+            const u = a * STEP - HALF - x,
+              v = b * STEP - HALF - z,
+              t = Math.max(0, Math.min(1, (u * (X - x) + v * (Z - z)) / l));
+            if (Math.hypot(u - (X - x) * t, v - (Z - z) * t) < h) clear(b * N + a);
+          }
+      }
+}
 async function load(i: number, k: number) {
-  const r = await get(`${base}data/${city ?? folder(k)}/${i}_${k}.bin`);
+  const walks = J.form ? get(`${base}data/${city}/walk_${i}_${k}.bin`) : null,
+    r = await get(`${base}data/${city ?? folder(k)}/${i}_${k}.bin`);
   if (!r.ok || !r.body) throw new Error(String(r.status));
   const raw = await inflate(r),
+    way = await walks,
+    pieces = way?.ok ? readWalk(await inflate(way)) : [],
     t0 = performance.now(),
     d = unpack(raw),
     cx = middleOf(i),
     cz = middleOf(k),
     lime = feet && k >= ROW ? crust(d, feet) : null;
-  clearTile(d, J.byhand, J.wild);
+  clearTile(d, J.byhand, J.wild, J.digs);
+  layOut(d, J.yards);
+  const walk = clearWalk(pieces, (x, z) => within(J.byhand, x + cx, z + cz) || !!J.yards?.some((y) => (y.lay || y.lawn) && inside(y.p, x + cx, z + cz)));
+  const main = roadsIn(cx, cz);
+  if (J.form) weed(d, walk, main);
   if (port) {
     const h = d.h.slice(),
       field = new Uint8Array(S);
     for (let q = 0; q < S; q++) field[q] = d.A[q * 4];
-    port.postMessage({ t: 'tile', i, k, h, field, own: d.own, near: d.near }, [h.buffer, field.buffer]);
+    port.postMessage({ t: 'tile', i, k, h, field, own: d.own, near: d.near, walk: walk.filter((g) => g.kind !== TAR) }, [h.buffer, field.buffer]);
   }
   const w = new World();
   w.res = N;
   w.half = HALF;
   w.cell = STEP;
   w.h = d.h;
-  const mine = [...roadsIn(cx, cz), ...roadsIn(cx, cz, tracks)];
+  const mine = [...main, ...roadsIn(cx, cz, tracks)];
   w.setRoads(mine);
   pave(d.A, N, STEP, -HALF, -HALF, mine);
   const own = (x: number, z: number) => x >= -TILE / 2 && x < TILE / 2 && z >= -TILE / 2 && z < TILE / 2;
@@ -217,12 +265,27 @@ async function load(i: number, k: number) {
     strips: StripGeo[] = [];
   const laid = layRoads(w, mine, bridges, true);
   /* four square metres to a texel: which of them lie under a road, for the shader of the ground */
-  hidden(laid, (x, z) => {
-    const X = x + HALF,
-      Z = z + HALF;
+  const hide = (X: number, Z: number) => {
     if (X >= 0 && Z >= 0 && X < 2 * N && Z < 2 * N) d.E[((Z >> 1) * N + (X >> 1)) * 4 + 3] &= ~(1 << ((X & 1) + 2 * (Z & 1)));
-  });
-  for (const [key, s] of roadStrips(laid, own)) if (s.ix.length) strips.push(pack(s, key.endsWith('1') ? 'asphalt' : 'dirt'));
+  };
+  hidden(laid, (x, z) => hide(x + HALF, z + HALF));
+  const wide = walk.length ? topsOf(layWalk(walk.filter((g) => g.kind === TAR).map((g) => ({ ...g, kind: SLAB })), () => 0, 0)) : null,
+    onRoad = (x: number, z: number, not: Way) => {
+      for (const r of main)
+        if (r.lanes && r !== not)
+          for (let e = 0; e + 5 < r.p.length; e += 3) {
+            const dx = r.p[e + 3] - r.p[e],
+              dz = r.p[e + 5] - r.p[e + 2],
+              u = x - r.p[e],
+              v = z - r.p[e + 2],
+              t = Math.max(0, Math.min(1, (u * dx + v * dz) / (dx * dx + dz * dz || 1)));
+            if (Math.hypot(u - dx * t, v - dz * t) < r.w / 2) return true;
+          }
+      return false;
+    };
+  const flat = roadStrips(laid, own, wide ? (x, z, not) => topAt(wide, x, z) !== null || onRoad(x, z, not) : undefined);
+  corners(walk.filter((g) => g.kind === TAR), w, flat);
+  for (const [key, s] of flat) if (s.ix.length) strips.push(pack(s, key.endsWith('1') ? 'asphalt' : 'dirt'));
   for (const q of joined) {
     let near = false;
     for (let a = 0; a < q.p.length && !near; a += 2) near = Math.abs(q.p[a] - cx) < HALF && Math.abs(q.p[a + 1] - cz) < HALF;
@@ -231,18 +294,24 @@ async function load(i: number, k: number) {
     if (s.ix.length) strips.push(pack(s, q.jui ? 'calm' : 'river'));
   }
   // the road surface lies at the true height, the ground under it a little lower
-  const draw = d.h.slice();
+  const draw = d.h.slice(),
+    floor = pavingOf(d, J.yards, hide, (q) => (draw[q] = d.h[q] - 0.06));
+  if (floor.ix.length) strips.push(pack(floor, 'asphalt'));
   for (let q = 0; q < S; q++)
     if (d.A[q * 4 + 1] > 76) {
       const n = w.nearestRoad((q % N) * STEP - HALF, ((q / N) | 0) * STEP - HALF, 8, 3);
       if (n && n.dist < n.road.w / 2 - 0.2) draw[q] -= 0.06;
     }
+  if (walk.length) {
+    const T = topsOf(layWalk(walk.map((g) => (g.kind === TAR ? { ...g, kind: SLAB } : g)), () => 0, 0));
+    for (let q = 0; q < S; q++) if (topAt(T, (q % N) * STEP - HALF, ((q / N) | 0) * STEP - HALF) !== null) draw[q] = Math.min(draw[q], d.h[q] - 0.08);
+  }
   const wood = new Uint8Array(WOOD * WOOD),
     T = d.trees,
     x0 = edgeOf(i) - PAD,
     z0 = edgeOf(k) - PAD;
   for (let q = 0; q < T.length; q += 6) {
-    if (T[q + 3] === 3) continue;
+    if (T[q + 3] === 3 || T[q + 1] < -400) continue;
     const a = Math.floor((T[q] - x0) / 4),
       b = Math.floor((T[q + 2] - z0) / 4);
     for (let e = -1; e <= 1; e++)
@@ -288,6 +357,9 @@ self.onmessage = (e: MessageEvent<GroundIn>) => {
     city = d.city;
     if (city) bare();
     joined = joinRivers(J.rivers);
+    const n = new Map<number, number>(),
+      meet = (r: Road) => (r.lanes ? (n.get(r.a)! > 1 ? 1 : 0) + (n.get(r.b)! > 1 ? 2 : 0) : 0);
+    for (const r of J.roads) if (r.lanes) for (const e of [r.a, r.b]) n.set(e, (n.get(e) ?? 0) + 1);
     [roads, tracks] = [J.roads, J.tracks ?? []].map((l) => l.map((r) => {
       const n = r.p.length / 3,
         len = new Float64Array(n),
@@ -301,7 +373,7 @@ self.onmessage = (e: MessageEvent<GroundIn>) => {
         box[2] = Math.min(box[2], z);
         box[3] = Math.max(box[3], z);
       }
-      return { r, len, box };
+      return { r, len, box, joined: meet(r) };
     }));
   } else if (d.t === 'load') {
     queue.push([d.i, d.k]);

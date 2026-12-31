@@ -4,7 +4,10 @@ import { SIZES, type Commerce } from '../../../city/types';
 import { inPoly, Town, type House, type Unit } from '../layout';
 import { floorsOf, isTall } from '../yards/hotel';
 import { pick, rng, type Rnd } from '../mb';
+import { dariOf } from './dari';
 import { ABOVE, KINDS } from './kinds';
+import { saraiOf } from './sarai_plan';
+import { tents } from './tents_plan';
 import type { Sign } from './upstairs';
 export interface Business {
   /** key of KINDS */ kind: string;
@@ -48,17 +51,37 @@ const draw = (C: Commerce, m: number[], r: Rnd) => {
   for (let q = 0; q < m.length; q += 2) if ((s -= m[q + 1]) <= 0) return C.kinds[m[q]];
   return C.kinds[m[0]];
 };
-const nobody = (kind: string, r: Rnd): Omit<Business, 'step'> => ({ kind, name: pick(r, KINDS[kind].say), line: '', real: false });
+type Board = Omit<Business, 'step'>;
+/** A front whose owner nobody knows: it writes what it sells, in other words than its neighbours do. */
+function nobody(kind: string, r: Rnd, near: Set<string> = new Set()): Board {
+  const say = KINDS[kind].say,
+    other = say.filter((q) => !near.has(q)),
+    name = pick(r, other.length ? other : say);
+  return { kind, name, line: '', dari: dariOf(name, say[0]), real: false };
+}
+/** Words of a name that tell what the place is. */
+const TELLS =
+  /\b(hotel|inn|house|restaurant|kitchens?|burger|pizza|pizzeria|grill|steak\w*|noodles|biryani|kebab|kabab|chicken|food|cafe|coffee|bak\w+|pastry|sweets|cream|juice|stores?|shop\w*|market|mart|bazaa?r|mall|plaza|tower|cent(re|er)|gallery|studio|photo\w*|academy|institute|schools?|university|faculty|courses?|clinics?|hospital|dr|dental|dentist|medical|polyclinic|pharma\w*|lab|laborator\w+|radiology|travels?|tours?|air\w*|cargo|logistics?|express|consult\w+|engineering|construction|insurance|tech\w*|solutions?|services?|company|group|trading|ltd|bank|exchange|mobiles?|telecom|phones?|comput\w+|electr\w+|solar|carpets?|jewel\w*|gem\w*|flowers?|florist|plants|furniture|decor\w*|tailor\w*|fashion|boutique|cloth\w*|wear|honey|almonds|super\w*|hyper\w*|grocery|fuel|petrol|oil|tyres|batteries|parts|pump|steel|iron|metal|workshop|print\w*|advertising|sign|book\w*|stationery|gym|bowling|pool|saunas?|yoga|sports?|snooker|hair\w*|barber|salon|laundry|optics?|curtains|houseware|embroidery|paints?|pvc|tools|hardware)\b/i;
 /** The word under a name, unless the name says it already. */
 export function wordOf(kind: string, name: string) {
   const w = KINDS[kind].say[0],
     stem = (s: string) => s.toLowerCase().slice(0, 5);
-  return name.split(/[^a-z]+/i).some((n) => n.length > 3 && w.split(' ').some((q) => stem(n) === stem(q))) ? '' : w;
+  return TELLS.test(name) || name.split(/[^a-z]+/i).some((n) => n.length > 3 && w.split(' ').some((q) => stem(n) === stem(q))) ? '' : w;
 }
-const known = (C: Commerce, [, , k, , name, dari]: At, r: Rnd): Omit<Business, 'step'> => {
+const known = (C: Commerce, [, , k, , name, dari]: At, r: Rnd, near?: Set<string>): Board => {
   const kind = C.kinds[k];
-  return name ? { kind, name, dari, line: wordOf(kind, name), real: true } : { ...nobody(kind, r), real: true };
+  if (name) return { kind, name, dari, line: wordOf(kind, name), real: true };
+  const b = nobody(kind, r, near);
+  return { ...b, dari: dari || b.dari, real: true };
 };
+/** What the boards within a few steps say. */
+const saidNear = (T: Town, x: number, z: number) => new Set(T.shops.filter((u) => u.biz && Math.abs(u.x - x) < 13 && Math.abs(u.z - z) < 13).map((u) => u.biz!.name));
+/** One more shop of the street's mix; if its neighbours have used up all its words, it sells something else. */
+function another(C: Commerce, m: number[], r: Rnd, near: Set<string>) {
+  let k = draw(C, m, r);
+  for (let i = 0; i < 4 && KINDS[k].say.every((q) => near.has(q)); i++) k = draw(C, m, r);
+  return nobody(k, r, near);
+}
 /** Metres of free ground before a wall, up to the road; 0 if there is none or something stands between. */
 function room(T: Town, f: { x: number; z: number; ax: number; az: number }, l: number, id: number): [number, string] {
   let road = '';
@@ -79,15 +102,27 @@ function room(T: Town, f: { x: number; z: number; ax: number; az: number }, l: n
     w = Math.min(way(0.2), way(0.5), way(0.8));
   return [w, road];
 }
+/** Hands the stalls and the lanes of a roofed market to the cells they lie in. */
+function market(T: Town, H: House) {
+  const I = H.sarai!;
+  T.stalls.push(...I.stalls);
+  for (const u of I.stalls) T.cellAt(...Town.pt(u, u.w / 2, -0.5)).units.push(u);
+  I.parts.forEach(([a, b, c, d], q) => {
+    const [x, z] = Town.pt(I.f, (a + c) / 2, -(b + d) / 2);
+    T.add('sarai', x, z, 0, H.s, I.y, q).of = I;
+  });
+}
 export function commerce(T: Town, X: number, Z: number) {
   const C = here!.commerce!;
   T.out.stats.known = T.out.stats.fronts = T.out.stats.carts = 0;
   T.houses.forEach((H, id) => {
     if (H.k === 'ruined' || H.k === 'mosque' || H.k === 'construction') return;
     T.who = H;
+    if (here!.sarais && (H.sarai = saraiOf(T, H, here!.sarais, X, Z) ?? undefined)) market(T, H);
     house(T, C, H, id, X, Z);
   });
   T.who = null;
+  if (here!.bazaars) tents(T, X, Z);
 }
 function house(T: Town, C: Commerce, H: House, id: number, X: number, Z: number) {
   const p = H.p,
@@ -170,29 +205,34 @@ function house(T: Town, C: Commerce, H: House, id: number, X: number, Z: number)
         put({ x, f: Math.min(1, floors - 1), w: 2.8, b: known(C, q, r) });
       });
     const free = own.map((_, i) => i).filter((i) => own[i] === null && i > 0 && i < c - 1),
+      hole = H.sarai?.holes.find((h) => h.e === e),
+      way = hole ? Math.floor(((hole.x0 + hole.x1) / 2 - 0.2) / w) : -1,
+      front = hole && H.sarai!.steps.find((q) => q.out > 0),
       door = floors > 1 && !H.shops && free.length ? free[Math.floor(r() * free.length)] : -1,
       bays: Unit[] = [],
       mix = mixAt(C, at(l / 2)[0] + X, at(l / 2)[1] + Z, road);
+    if (front) front.walk = walk;
     let prev: Unit | null = null;
     for (let i = 0, N = 1; i < c; i += N) {
       const who = own[i];
       N = 1;
-      if (who !== null) while (i + N < c && own[i + N] === who) N++;
+      if (who !== null) while (i + N < c && own[i + N] === who && i + N !== way) N++;
       const seed = [r(), r(), r(), r(), r()],
         fy = flat ? hi : Math.max(...G.slice(i, i + N)),
         h1 = tall(i) - (flat ? 0 : fy - G[i]),
         W = w * N;
       let d = 0.6;
       while (d < 4.6 && [0.1, 0.5, 0.9].every((a) => inPoly(...Town.pt(f, 0.2 + i * w + a * W, -d - 0.4), p))) d += 0.4;
-      if ((who === null && (!row || i === door)) || !fits(i) || d < 1.4) {
+      if (i === way || (who === null && (!row || i === door)) || !fits(i) || d < 1.4) {
         if (who !== null) put({ x: 0.2 + i * w + W / 2, f: 0, w: Math.min(W - 0.3, 4), b: known(C, low[who][1], r) });
         if (prev) prev.last = true;
         prev = null;
         continue;
       }
       const size = who === null ? 'shop' : SIZES[low[who][1][3]],
+        near = saidNear(T, ...at(0.2 + i * w)),
         biz: Business = {
-          ...(who === null ? nobody(draw(C, mix, r), r) : known(C, low[who][1], r)),
+          ...(who === null ? another(C, mix, r, near) : known(C, low[who][1], r, near)),
           step,
           gate: size === 'market' || size === 'mall' || size === 'house' ? size : undefined,
         },
@@ -302,8 +342,9 @@ function above(H: House, floors: number, l: number, w: number, c: number, r: Rnd
   const busy = floors < 2 ? 0 : (0.1 + 0.5 * r() ** 2) * (H.t === 'T11' ? 0.6 : 1);
   for (let f = 1; f < Math.min(floors, 5); f++)
     for (let i = 0; i < c; i++) {
-      const x = 0.2 + (i + 0.5) * w;
+      const x = 0.2 + (i + 0.5) * w,
+        said = new Set(H.boards?.map((b) => b.b.name));
       if (r() > busy * (f === 1 ? 1.2 : 0.8) || x < 1.4 || x > l - 1.4 || H.boards?.some((b) => b.f === f && Math.abs(b.x - x) < b.w / 2 + 1.5)) continue;
-      put({ x, f, w: 1.7 + r() * 1.1, b: nobody(pick(r, ABOVE), r) });
+      put({ x, f, w: 1.7 + r() * 1.1, b: nobody(pick(r, ABOVE), r, said) });
     }
 }

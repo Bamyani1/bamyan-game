@@ -66,8 +66,16 @@ const LEADER = ([h, all]) => {
   /* the game counts as loaded once he is there */ let ready = window.__ready, going = false; Object.defineProperty(window, '__ready', { configurable: true, get: () => ready, set: (v) => { if (!v) ready = v; else if (!going) { going = true; void begin().finally(() => (ready = v)); } } });
 };
 async function hurry(p) { await p.addInitScript(HURRY); const wait = p.waitForTimeout.bind(p); p.waitForTimeout = (ms) => p.evaluate((ms) => (window.__ready && window.__pass ? window.__pass(ms).then(() => true) : false), ms).catch(() => false).then((ok) => (ok ? undefined : wait(ms))); }
+const ARGS = (args) => [...(MAC ? ['--use-angle=metal', '--enable-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--ignore-gpu-blocklist', '--mute-audio', ...(process.env.BLIND ? ['--disable-accelerated-2d-canvas'] : []) /* else the little map fills the queue of the graphics part, and the game stands still for a minute */, ...(process.getuid?.() === 0 ? ['--no-sandbox'] : []), '--autoplay-policy=no-user-gesture-required', ...args];
+/** A browser that keeps on disk what it fetched, in the folder `dir`, as a player's own does: the pages of launch() forget everything when they close. For the second visit (second.mjs). Returns its one context; BLIND and DARK as with launch(). */
+export async function lasting(dir, args = []) {
+  const free = await slot('browser'), c = await chromium.launchPersistentContext(dir, { headless: true, timeout: 45000, executablePath: CHROME, args: ARGS(args) }).catch((e) => { free(); throw e; });
+  const end = setTimeout(() => { console.log('STOPPED: over the time limit, result not complete'); process.exitCode = 1; c.close().catch(() => {}); }, (+process.env.LONG || 8) * 60000); end.unref();
+  if (process.env.BLIND) { await c.addInitScript(BLINDFOLD); if (process.env.DARK && !process.env.SHOTS) await c.addInitScript(DARKNESS); }
+  c.on('close', () => { clearTimeout(end); free(); }); return c;
+}
 export async function launch(args = [], more = {}) {
-  const free = await slot('browser'); const b = await chromium.launch({ headless: true, timeout: 45000, executablePath: CHROME, args: [...(MAC ? ['--use-angle=metal', '--enable-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--ignore-gpu-blocklist', '--mute-audio', ...(process.env.BLIND ? ['--disable-accelerated-2d-canvas'] : []) /* else the little map fills the queue of the graphics part, and the game stands still for a minute */, ...(process.getuid?.() === 0 ? ['--no-sandbox'] : []), '--autoplay-policy=no-user-gesture-required', ...args], ...more }).catch((e) => { free(); throw e; });
+  const free = await slot('browser'); const b = await chromium.launch({ headless: true, timeout: 45000, executablePath: CHROME, args: ARGS(args), ...more }).catch((e) => { free(); throw e; });
   // A hung run must not keep its slot: closed after 8 minutes (LONG=<minutes> for the whole story).
   const end = setTimeout(() => { console.log('STOPPED: over the time limit, result not complete'); process.exitCode = 1; b.close().catch(() => {}); }, (+process.env.LONG || 8) * 60000); end.unref();
   if (process.env.LEAD) { const np = b.newPage.bind(b); b.newPage = async (o) => { const p = await np(o); await p.addInitScript(LEADER, [process.env.LEAD, fs.readdirSync(path.resolve(import.meta.dirname, '../../src/game/sangar/missions')).filter((f) => /^\d/.test(f)).map((f) => 's' + f)]); return p; }; }

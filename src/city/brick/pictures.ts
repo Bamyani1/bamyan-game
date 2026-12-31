@@ -1,8 +1,8 @@
 /** Bricks, paving, stones, earth and grass drawn by rule in the colours of the photos of Herat and Kabul and of squared stone. Runs in a worker. */
 export const S = 512,
-  LAYERS = 12;
+  LAYERS = 16;
 /** Metres one repeat covers. */
-export const SIZE = [1.5, 1.5, 1.5, 1.6, 2.4, 1.8, 2.2, 1.2, 1.16, 3.2, 3.2, 3.6];
+export const SIZE = [1.5, 1.5, 1.5, 1.6, 2.4, 1.8, 2.2, 1.2, 1.16, 3.2, 3.2, 3.6, 2.6, 2.8, 0.42, 3];
 const N = S * S,
   hash = (a: number, b: number, c = 0) => {
     let h = Math.imul(a, 374761393) ^ Math.imul(b, 668265263) ^ Math.imul(c, 1274126177);
@@ -97,7 +97,7 @@ export function draw(): Pictures {
         R[i] = o[4];
       }
     mean.push(...m.map((v) => v / N));
-    if (l < 7 || l > 8) even(b);
+    if ((l < 7 || l > 8) && l !== 14) even(b);
     for (let y = 0, i = 0; y < S; y++)
       for (let x = 0; x < S; x++, i++) {
         const X = (k: number) => y * S + ((x + k + S) & (S - 1)),
@@ -315,12 +315,13 @@ export function draw(): Pictures {
         o[1] = 142 + id * 18;
         o[2] = 140 + id * 14;
       } else {
-        const g = 139 + id * 28;
-        o[0] = g * (1 + u * 0.05);
-        o[1] = g * (0.965 + u * 0.02);
-        o[2] = g * (0.915 - u * 0.05);
+        /* no two blocks alike: blue-grey ones, dark and pale, and here and there a sandy one */ const g = 130 + id * 50,
+          warm = u > 0.88 ? 0.8 : 0.1 + u * 0.35;
+        o[0] = g * (0.975 + warm * 0.12);
+        o[1] = g * (0.985 + warm * 0.02);
+        o[2] = g * (0.98 - warm * 0.18);
       }
-      const m = slab ? [122, 120, 114] : [172, 165, 151];
+      const m = slab ? [122, 120, 114] : [160, 160, 156];
       for (let c = 0; c < 3; c++) o[c] = m[c] + (o[c] - m[c]) * f;
       lit(o, 0.82 + 0.24 * B[i] + 0.2 * (C[i] - 0.4));
       o[3] = slab ? f * 0.35 + (C[i] - 0.5) * 0.2 : f * (0.8 + B[i] * 1.6 + id * 0.5) + (C[i] - 0.5) * 0.7;
@@ -368,5 +369,116 @@ export function draw(): Pictures {
       o[4] = 0.97;
     });
   }
+  /** Grey-white marble in large slabs with drifting veins: the mosque and the tomb of Babur's Gardens. */
+  {
+    const V = field(3, 5, 91);
+    layer(12, (i, x, y, o) => {
+      const h = S / 4,
+        r = Math.floor(y / h),
+        q = (x + hash(r, 1, 93) * S) % S,
+        k = Math.floor(q / (S / 3)),
+        d = Math.min(q - (k * S) / 3, ((k + 1) * S) / 3 - q, y - r * h, h - (y - r * h)) * (260 / S),
+        id = hash(r, k, 94),
+        w = Math.abs(Math.sin((V[i] * 9 + W[i] * 1.6 + id * 7 + (x + y) / S) * 3.1)),
+        vein = step(0.22, 0, w) * (0.4 + 0.6 * A[i]),
+        e = step(0.1, 0.5, d);
+      o[0] = 210 + id * 16;
+      o[1] = 209 + id * 14;
+      o[2] = 202 + id * 14;
+      lit(o, 0.88 + 0.16 * V[i] + 0.07 * (B[i] - 0.5) - vein * 0.2 - (1 - e) * 0.26);
+      o[3] = e * 0.12;
+      o[4] = 0.55 + 0.2 * B[i];
+    });
+  }
+  /** Broken field stone laid close, grey, tan and brown: the terraces of Babur's Gardens. */
+  {
+    const nx = 6,
+      ny = 17,
+      at = (gx: number, gy: number) => {
+        const q = (((gy % ny) + ny) % ny) * nx + (((gx % nx) + nx) % nx);
+        return [(gx + (gy & 1) * 0.5 + 0.1 + 0.8 * hash(q, 41)) / nx, (gy + 0.25 + 0.5 * hash(q, 42)) / ny, hash(q, 43), hash(q, 44)];
+      };
+    layer(13, (i, x, y, o) => {
+      const u = x / S + (B[i] - 0.5) * 0.016,
+        v = y / S + (W[i] - 0.5) * 0.016,
+        cx = Math.floor(u * nx),
+        cy = Math.floor(v * ny);
+      let a = 9,
+        b = 9,
+        id = 0,
+        t = 0;
+      for (let j = -1; j < 2; j++)
+        for (let k = -2; k < 2; k++) {
+          const p = at(cx + k, cy + j),
+            d = Math.max(Math.abs(u - p[0]) * nx * 0.9, Math.abs(v - p[1]) * ny) * 0.6 + Math.hypot((u - p[0]) * nx * 0.9, (v - p[1]) * ny) * 0.4;
+          if (d < a) {
+            b = a;
+            a = d;
+            id = p[2];
+            t = p[3];
+          } else if (d < b) b = d;
+        }
+      const e = step(0.03, 0.15, b - a + (C[i] - 0.5) * 0.08),
+        g = 122 + id * 58,
+        warm = t > 0.6 ? (t - 0.6) * 2 : 0;
+      o[0] = g * (1 + warm * 0.1);
+      o[1] = g * (0.985 - warm * 0.03);
+      o[2] = g * (0.945 - warm * 0.18);
+      const m = [139, 131, 116];
+      for (let c = 0; c < 3; c++) o[c] = m[c] + (o[c] - m[c]) * e;
+      lit(o, 0.78 + 0.3 * B[i] + 0.22 * (C[i] - 0.4) - (1 - e) * 0.16);
+      o[3] = e * (1.4 + id * 1.6) + B[i] * 1.1 + (C[i] - 0.5) * 0.6;
+      o[4] = 0.95;
+    });
+  }
+  /** Paving of split stone in uneven courses, as on the paths of Babur's Gardens. */
+  {
+    const n = 13,
+      edge = [0];
+    for (let r = 0; r < n; r++) edge.push(edge[r] + 0.6 + 0.8 * hash(r, 5, 101));
+    const cut = Array.from({ length: n }, (_, r) => {
+      const e = [0];
+      for (let k = 0; k < 5; k++) e.push(e[k] + 0.5 + hash(r, k, 103));
+      return e.map((v) => (v / e[5]) * S);
+    });
+    layer(15, (i, x, y, o) => {
+      const wy = (y + (W[i] - 0.5) * 14 + S) % S,
+        q = (wy / S) * edge[n];
+      let r = 0;
+      while (r < n - 1 && q > edge[r + 1]) r++;
+      const wx = (x + hash(r, 1, 107) * S + (B[i] - 0.5) * 12 + S) % S,
+        e = cut[r];
+      let k = 0;
+      while (k < 4 && wx > e[k + 1]) k++;
+      const px = 300 / S,
+        d = Math.min((Math.min(q - edge[r], edge[r + 1] - q) * S) / edge[n], wx - e[k], e[k + 1] - wx) * px,
+        id = hash(r, k, 109),
+        f = step(0.3, 1.5, d + (C[i] - 0.5) * 1.2),
+        g = 158 + id * 34,
+        m = [126, 117, 101];
+      o[0] = g * (1.01 + 0.04 * hash(r, k, 111));
+      o[1] = g * 0.975;
+      o[2] = g * (0.93 - 0.05 * hash(r, k, 113));
+      for (let c = 0; c < 3; c++) o[c] = m[c] + (o[c] - m[c]) * f;
+      lit(o, 0.82 + 0.22 * B[i] + 0.18 * (C[i] - 0.4));
+      o[3] = f * (0.7 + id * 0.5) + (C[i] - 0.5) * 0.5;
+      o[4] = 0.9;
+    });
+  }
+  /** A marble screen, its openings painted dark. */
+  layer(14, (_i, x, y, o) => {
+    const n = 6,
+      r = Math.floor((y / S) * n),
+      u = (((x / S) * n + (r & 1) * 0.5) % 1) - 0.5,
+      v = (((y / S) * n) % 1) - 0.5,
+      d = Math.max(Math.abs(u) * 0.87 + Math.abs(v) * 0.5, Math.abs(v)),
+      e = step(0.33, 0.38, d);
+    o[0] = 74 + 122 * e;
+    o[1] = 71 + 124 * e;
+    o[2] = 64 + 124 * e;
+    lit(o, 0.96 + 0.08 * (B[_i] - 0.5));
+    o[3] = e;
+    o[4] = 0.7;
+  });
   return { col, nor, mean };
 }

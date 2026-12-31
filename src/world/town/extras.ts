@@ -3,7 +3,7 @@ import { K, L, TILE, hex, mound, noise3, pick, rng, type Daylight, type MB, type
 import { METALS, PIPE, fill, item, openSack, sack, wallGrid, reveal, type Op } from './house';
 import { barrel, bench, bulb, crate, cup, cylinder, samovar, signBoard, takht, teapot, tyre } from './shop';
 import type { Misc, Pole } from './layout';
-import { SIGN_V, TRADES, Town } from './layout';
+import { railing, SIGN_V, TRADES, Town } from './layout';
 import { G } from './rooms/atlas';
 import { CAL, FRUIT, LAND, openBag, pic } from './rooms/kit';
 import { daylight, type Open } from './rooms/daylight';
@@ -669,11 +669,12 @@ export function misc(m: MB, o: Misc, T: Town, lod: number, parked: number[]) {
 }
 /** Worn, dusty road surface on concrete. */
 const ASPHALT: RGB = [150, 147, 142],
+  /** as grey as the tar of main streets */ GREY: RGB = [168, 173, 183],
   FILM: RGB = [212, 200, 180];
 /** The earth heaped up at the ends of a bridge that carries a dirt road. */
 const HEAPED: RGB = [255, 236, 204];
-/** Colour of a bridge deck x metres from its middle and z along it: wheel paths, earth gathered along the kerbs and, towards the end of a ramp (end 0 to 1), more and more of it. */
-function worn(m: MB, x: number, z: number, hw: number, end: number) {
+/** Colour of a bridge deck x metres from its middle and z along it: wheel paths, earth gathered along the kerbs and, towards the end of a ramp (end 0 to 1), more and more of it. film: how much earth there is. */
+function worn(m: MB, x: number, z: number, hw: number, end: number, film = 1) {
   const S = (a: number, b: number, v: number) => {
       const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
       return t * t * (3 - 2 * t);
@@ -682,17 +683,16 @@ function worn(m: MB, x: number, z: number, hw: number, end: number) {
     n = noise3(x * 0.7 + 40, z * 0.23, 3.3),
     f = noise3(x * 1.9, z * 0.9 + 60, 8.1),
     track = Math.exp(-(((a - 1) / 0.45) ** 2)) + (hw > 3 ? Math.exp(-(((a - 2.7) / 0.45) ** 2)) : 0);
-  const k = Math.min(0.95, S(0.6, 1, a / hw + (n - 0.5) * 0.5) * 0.8 + (0.12 + 0.3 * n + 0.15 * f) * (1 - 0.6 * track) + end * 0.75),
+  const k = film * Math.min(0.95, S(0.6, 1, a / hw + (n - 0.5) * 0.5) * 0.8 + (0.12 + 0.3 * n + 0.15 * f) * (1 - 0.6 * track) + end * 0.75),
     t = 0.84 + 0.24 * f - 0.14 * track;
-  const c = (i: 0 | 1 | 2) => ASPHALT[i] * t * (1 - k) + FILM[i] * (0.88 + 0.2 * n) * k;
+  const c = (i: 0 | 1 | 2) => (film < 1 ? GREY : ASPHALT)[i] * t * (1 - k) + FILM[i] * (0.88 + 0.2 * n) * k;
   m.mat(L.CONCRETE, [c(0), c(1), c(2)]);
 }
 function bridge(m: MB, o: Misc, T: Town, lod: number) {
   const w = o.a!,
     l = o.b!,
     h = l / 2,
-    s = w / 2,
-    cut = o.cut ?? [0, 0, 0, 0];
+    s = w / 2;
   m.mat(L.CONCRETE, [245, 240, 230]);
   m.box(-s, -0.45, -h, s, -0.06, h, 63 - 4);
   {
@@ -705,7 +705,7 @@ function bridge(m: MB, o: Misc, T: Town, lod: number) {
       for (let i = 0; i <= nx; i++) {
         const x = -hw + (2 * hw * i) / nx,
           z = -h + (l * j) / nz;
-        worn(m, x, z, hw, o.dirt ? 0.8 : 0);
+        worn(m, x, z, hw, o.dirt ? 0.8 : 0, o.swept ? 0.2 : 1);
         /* cars carry the sand of a dirt road onto it */ const q = pt(m.f, x, 0, z);
         m.v(x, 0, z, 0, 1, 0, q[0] * k, q[2] * k);
       }
@@ -720,16 +720,15 @@ function bridge(m: MB, o: Misc, T: Town, lod: number) {
   m.mat(L.CONCRETE, [245, 240, 230]);
   for (const x of [-1, 1]) {
     const a = x < 0 ? -s : s - 0.35,
-      z0 = -h + cut[x + 1],
-      z1 = h - cut[x + 2];
-    if (z1 - z0 > 0.6) m.box(a, -0.06, z0, a + 0.35, 0.2, z1);
+      R = railing(l, o, x);
+    for (const [z0, z1] of R) m.box(a, -0.06, z0, a + 0.35, 0.2, z1);
   }
   for (const x of [-s + 1, 0, s - 1]) m.box(x - 0.2, -1.1, -h, x + 0.2, -0.45, h, 63 - 4);
   for (const e of [-1, 1]) {
     m.mat(L.STONE).weather(o.y - 3, 1e9);
     m.box(-s - 0.3, -5, e > 0 ? h - 0.6 : -h - 0.6, s + 0.3, -0.46, e > 0 ? h + 0.6 : -h + 0.6);
     for (const x of [-1, 1]) {
-      if (cut[x + 1 + (e > 0 ? 1 : 0)]) continue;
+      /* nothing stands at the corner where a road joins */ if (!railing(l, o, x).some(([a, b]) => (e > 0 ? b > h - 0.1 : a < 0.1 - h))) continue;
       m.push()
         .move(x * s, 0, e * h)
         .ry(x * e * 0.5);
@@ -759,7 +758,7 @@ function bridge(m: MB, o: Misc, T: Town, lod: number) {
         nl = Math.hypot(g, 1),
         X = R.p[q] - o.x,
         Z = R.p[q + 1] - o.z;
-      if (!o.dirt) worn(m, X * Math.cos(o.yaw) - Z * Math.sin(o.yaw), X * Math.sin(o.yaw) + Z * Math.cos(o.yaw), s - 0.35, Math.min(1, row / R.nv) ** 1.5);
+      if (!o.dirt) worn(m, X * Math.cos(o.yaw) - Z * Math.sin(o.yaw), X * Math.sin(o.yaw) + Z * Math.cos(o.yaw), s - 0.35, o.swept ? 0 : Math.min(1, row / R.nv) ** 1.5, o.swept ? 0.2 : 1);
       m.v(R.p[q], R.p[q + 2] + up, R.p[q + 1], (-g * dx) / nl, 1 / nl, (-g * dz) / nl, R.p[q] * k, R.p[q + 1] * k);
     }
     for (let c = 0; c <= R.nv; c++)
@@ -793,22 +792,21 @@ function bridge(m: MB, o: Misc, T: Town, lod: number) {
     m.mat(L.STONE).box(-s + 0.3, -7, -0.55, s - 0.3, -1.1, 0.55);
   }
   for (const v of [-1, 1]) {
-    const x = v * (s - 0.17),
-      z0 = -h + cut[v + 1],
-      z1 = h - cut[v + 2];
-    if (z1 - z0 < 0.6) continue;
-    const n = Math.max(1, Math.round((z1 - z0) / 2.5));
-    m.mat(L.CONCRETE, [250, 245, 235]);
-    for (let i = 0; i <= n; i++) {
-      const z = z0 + 0.15 + ((z1 - z0 - 0.3) * i) / n;
-      m.mat(L.CONCRETE, i % 2 ? [250, 245, 235] : [190, 70, 55]).box(x - 0.09, 0.2, z - 0.09, x + 0.09, 1.1, z + 0.09);
+    const x = v * (s - 0.17);
+    for (const [z0, z1] of railing(l, o, v)) {
+      const n = Math.max(1, Math.round((z1 - z0) / 2.5));
+      m.mat(L.CONCRETE, [250, 245, 235]);
+      for (let i = 0; i <= n; i++) {
+        const z = z0 + 0.15 + ((z1 - z0 - 0.3) * i) / n;
+        m.mat(L.CONCRETE, i % 2 ? [250, 245, 235] : [190, 70, 55]).box(x - 0.09, 0.2, z - 0.09, x + 0.09, 1.1, z + 0.09);
+      }
+      m.mat(L.METAL, w > 12 ? [232, 230, 222] : [120, 150, 170]);
+      if (lod) {
+        m.box(x - 0.03, 0.55, z0, x + 0.03, 0.98, z1);
+        continue;
+      }
+      for (const y of [0.5, 0.78, 1.02]) m.rod(x, y, z0, x, y, z1, 0.032, 7);
     }
-    m.mat(L.METAL, w > 12 ? [232, 230, 222] : [120, 150, 170]);
-    if (lod) {
-      m.box(x - 0.03, 0.55, z0, x + 0.03, 0.98, z1);
-      continue;
-    }
-    for (const y of [0.5, 0.78, 1.02]) m.rod(x, y, z0, x, y, z1, 0.032, 7);
   }
 }
 /** Building shell with an open front; returns with the frame at the front line, floor level. */

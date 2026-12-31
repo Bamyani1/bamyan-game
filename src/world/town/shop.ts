@@ -1,4 +1,5 @@
 /** Bazaar shops: structure, awnings, signs, interiors and goods. */
+import { topAt } from '../valley/walk';
 import { K, L, TILE, hex, mound, pick, rng, tyre, type MB, type Prop, type RGB, type Rnd } from './mb';
 import { BARS, FRAMES, METALS, PAINT, PIPE, grille, fill, flue, item, openSack, reveal, roofStuff, sack, wallGrid, type Op } from './house';
 import { Town, type Unit } from './layout';
@@ -418,7 +419,7 @@ export function pavement(m: MB, u: Unit, T: Town, lod: number, from = 2.04) {
   const R = Math.min(u.walk! - 0.35, 9),
     n = lod ? 1 : 3,
     y = (x: number, z: number) => T.height(...Town.pt(u, x, z)) - u.fy + 0.05;
-  if (R < from + 0.56) return;
+  if (R < from + 0.56 || (T.tops && topAt(T.tops, ...Town.pt(u, u.w / 2, from + 0.5)) !== null)) return;
   m.weather();
   m.cast = 0;
   m.mat(L.CONCRETE, [226, 216, 200], 0.86 + u.s * 0.1);

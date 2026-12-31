@@ -4,12 +4,12 @@ import fs from 'fs';
 import { launch } from './browser.mjs';
 // name, x, z, metres above the ground, hour, what must be heard, what must not
 const PLACES = [
-  ['Jada-e Maiwand, morning', 4300, 1142, 0, 10, 'k_traffic k_bazaar k_horn k_seller', 'k_night'],
+  ['Jada-e Maiwand, morning', 4300, 1142, 0, 10, 'k_traffic k_bazaar k_horn', 'k_night'],
   ['Jada-e Maiwand, evening without power', 4300, 1142, 0, 19, 'k_traffic k_gen', 'k_kids'],
-  ['Jada-e Maiwand, 2 at night', 4300, 1142, 0, 2, 'k_night', 'k_bazaar k_seller k_gen k_horn k_ice k_speaker k_myna'],
-  ['Mandawi', 4141, 852, 0, 11, 'k_bazaar k_seller', 'k_kids'],
+  ['Jada-e Maiwand, 2 at night', 4300, 1142, 0, 2, 'k_night', 'k_bazaar k_gen k_horn k_ice k_myna'],
+  ['Mandawi', 4141, 852, 0, 11, 'k_bazaar', 'k_kids'],
   ['Bird market', 4390, 992, 0, 11, 'k_cage k_loft', ''],
-  ['Smiths of Murad Khani', 4640, 612, 0, 11, 'k_smiths', ''],
+  ['Smiths of Murad Khani', 4640, 612, 0, 11, 'k_smiths hammer', ''],
   ['Kote Sangi', -1270, 1252, 0, 8, 'k_traffic k_horn', ''],
   ['Lanes of Chindawol, afternoon', 3890, 1632, 0, 16.5, 'k_kids k_whistle k_myna', ''],
   ['Quiet lane in the west, noon', -430, 1512, 0, 13.5, 'k_city k_myna', ''],
@@ -18,7 +18,7 @@ const PLACES = [
   ['Where Bamyan has its bazaar', 500, -245, 0, 10, 'k_city', ''],
   ['Where Bamyan has its great niche', 0, 0, 0, 10, 'k_city', ''],
 ];
-const HOME = /^(bazaar|sewing|generator|broom_shop|sizzle|tandoor|school_bell|plane|kids_far|hammer|snips|shutter_roll|swifts|wind_holes)$/;
+const HOME = /^(bazaar|sewing|generator|broom_shop|sizzle|tandoor|school_bell|plane|kids_far|snips|shutter_roll|swifts|wind_holes)$/;
 const b = await launch(),
   out = [],
   bad = [],

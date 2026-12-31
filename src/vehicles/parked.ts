@@ -123,6 +123,12 @@ export class ParkedRows {
           const s = this.waiting(v);
           if (s) s.tile = key;
         }
+    for (const { cars } of W.valley?.byhand ?? [])
+      for (const [x, z, yaw, kind] of cars ?? [])
+        if (Math.abs(x - X) < 512 && Math.abs(z - Z) < 512) {
+          const s = this.put(x, z, yaw, kind as VehicleKind, 0, 0.4, undefined, true);
+          if (s) s.tile = key;
+        }
     if (!H) return;
     const seed = this.seed;
     this.seed = 1 + Math.abs((i * 7919 + k * 104729) % 1e6);
@@ -155,15 +161,52 @@ export class ParkedRows {
         dz = p[o + 5] - p[o + 2],
         l = Math.hypot(dx, dz) || 1,
         side = Math.sign((hz - p[o + 2]) * dx - (hx - p[o]) * dz) || 1;
+      /* a main street with measured sides: see below */ if (n.road.lanes) continue;
       const kind: VehicleKind = life ? mixed(life.parked, v) : v < 0.42 ? 'motorbike' : v < 0.68 ? 'corolla' : v < 0.86 ? 'hilux' : 'zarang',
         w = n.road.w / 2 + SPECS[kind].size[0] / 2 + 0.25,
         x = p[o] - (dz / l) * side * w,
         z = p[o + 2] + (dx / l) * side * w;
+      /* no car gets into a bazaar road (City.bazaars) */ if (n.road.cls === 'pedestrian' && kind !== 'motorbike') continue;
       if (inside(x, z, SPECS[kind].size[2] / 2)) continue;
       const s = this.put(x, z, Math.atan2(dx, dz) + turn + (v - 0.5) * 0.12, kind, 0.4);
       if (s) s.tile = key;
     }
+    this.rows(X, Z, key);
     this.seed = seed;
+  }
+  /** The rows of parked cars that were measured along the main streets of a city of tiles: their places are real, the cars and the gaps are not. */
+  private rows(X: number, Z: number, key: number) {
+    for (const r of this.x.g.world.roads) {
+      if (!r.park) continue;
+      const p = r.p,
+        n = p.length;
+      if (Math.abs(p[0] - X) > 2000 || Math.abs(p[2] - Z) > 2000) continue;
+      const end = [p[0], p[2], p[n - 3], p[n - 1]];
+      for (const side of [-1, 1]) {
+        const w = r.park[side > 0 ? 1 : 0];
+        if (!w) continue;
+        let next = 9;
+        for (let q = 0, s = 0; q + 5 < n; q += 3) {
+          const dx = p[q + 3] - p[q],
+            dz = p[q + 5] - p[q + 2],
+            l = Math.hypot(dx, dz) || 1;
+          for (; next < s + l; next += 5.6 + this.rnd()) {
+            const t = (next - s) / l,
+              u = this.rnd(),
+              v = this.rnd(),
+              o = r.w / 2 - w / 2 - 0.1,
+              x = p[q] + dx * t - (dz / l) * side * o,
+              z = p[q + 2] + dz * t + (dx / l) * side * o;
+            if (u > 0.5 || Math.abs(x - X) > 512 || Math.abs(z - Z) > 512) continue;
+            /* the crossings stay free */ if (Math.hypot(x - end[0], z - end[1]) < 9 || Math.hypot(x - end[2], z - end[3]) < 9) continue;
+            const kind: VehicleKind = life ? mixed(life.parked, v) : 'corolla',
+              e = this.put(x, z, Math.atan2(dx, dz) + (r.oneway || side > 0 ? 0 : Math.PI) + (v - 0.5) * 0.08, kind, w + 0.3);
+            if (e) e.tile = key;
+          }
+          s += l;
+        }
+      }
+    }
   }
   /** The minivans of the trips. The other rows keep their places. */
   private waiting(v: { x: number; z: number; yaw: number }) {

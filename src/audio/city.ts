@@ -75,9 +75,9 @@ export class CitySound {
   private road: { p: number[]; k: number; near: number } | null = null;
   private quarter = [0, 0, 0.6];
   private town = 0;
-  /** A cart on its way through the lanes: with a loudspeaker, or with ice cream. */
-  private cart: { p: number[]; k: number; dir: number; at: THREE.Vector3; t: number; call: number; h: LoopHandle | null } | null = null;
-  private next = { horn: 3, bus: 40, seller: 4, cart: 50, ice: 90, keeper: 20, myna: 5, dove: 8, hawk: 25, shutter: 4 };
+  /** An ice cream cart on its way through the lanes. */
+  private cart: { p: number[]; k: number; dir: number; at: THREE.Vector3; t: number; h: LoopHandle } | null = null;
+  private next = { horn: 3, bus: 40, smith: 2, dogs: 6, ice: 60, keeper: 20, myna: 5, dove: 8, hawk: 25, shutter: 4 };
   constructor(
     private g: Game,
     private m: Mixer,
@@ -107,6 +107,11 @@ export class CitySound {
   market(x: number, z: number, H: number, quiet: boolean, high: number) {
     if (!this.place || !life) return 0;
     return step(0.3, 0.85, life.town(x, z)) * this.place.trade(H) * (quiet ? 0.6 : 1) * (1 - step(0.2, 0.7, high));
+  }
+  /** Hard ground: beside a tarred main road, and in the roofed lanes of the bazaar. */
+  paved(x: number, z: number) {
+    const r = this.g.world.nearestRoad(x, z, 16, 6.5);
+    return (!!r?.road.paved && r.dist < r.road.w / 2 + 7) || !!this.place?.roofed(x, z);
   }
   private set(b: Bed, v: number, e: number) {
     this.lev[b] += (clamp(v, 0, 1.2) - this.lev[b]) * Math.min(1, e * 1.2);
@@ -164,17 +169,15 @@ export class CitySound {
     for (const q of this.fixed) this.tend(q, x, z, n.H);
   }
   /** Along the lane he stands near, from one side to the other. */
-  private send(n: Now, ice: boolean) {
+  private send(n: Now) {
     const r = this.g.world.nearestRoad(n.x, n.z, 70, 3);
     if (!r || this.cart || this.m.live > CAP - 6) return;
     const p = r.road.p,
       dir = rnd() < 0.5 ? 3 : -3;
     let k = r.k;
     while (p[k - dir] !== undefined && Math.hypot(p[k] - n.x, p[k + 2] - n.z) < 85) k -= dir;
-    this.cart = { p, k, dir, at: new THREE.Vector3(p[k], 0, p[k + 2]), t: 150, call: 0, h: null };
-    this.push(this.cart, 0);
-    const c = this.cart;
-    if (ice) c.h = this.m.loop('k_ice', { pos: c.at, vol: 0.55, ref: 7 });
+    const at = new THREE.Vector3(p[k], this.g.world.heightAt(p[k], p[k + 2]) + 1.4, p[k + 2]);
+    this.cart = { p, k, dir, at, t: 150, h: this.m.loop('k_ice', { pos: at, vol: 0.55, ref: 7 }) };
   }
   private push(c: NonNullable<CitySound['cart']>, e: number) {
     const X = c.p[c.k + c.dir],
@@ -209,7 +212,7 @@ export class CitySound {
       roofed = this.place.roofed(x, z) ? step(0.4, 0.8, n.lane) : 0,
       day = hours(H, 6, 19);
     this.set('k_traffic', 0.8 * street * out, e);
-    this.set('k_city', (0.5 + 0.5 * n.high) * hum * step(0.15, 0.6, cars) * (1 - 0.65 * street) * out, e);
+    this.set('k_city', (0.5 + 0.3 * n.high) * hum * step(0.15, 0.6, cars) * (1 - 0.65 * street) * out, e);
     this.set('k_night', 0.8 * hum * (1 - step(0.15, 0.6, cars)) * out, e);
     this.set('k_bazaar', 0.95 * market * (1 - 0.85 * roofed) * out, e);
     this.set('k_lane', market * roofed * out, e);
@@ -226,12 +229,11 @@ export class CitySound {
     } else if (street <= 0.1 && cars > 0.3 && this.due('horn', e, 14)) A.far('k_horn', 90, 260, 0.8 * out, 1);
     if (cars > 0.3 && this.due('bus', e, 95)) A.far('k_horn_bus', 80, 240, out, 2);
 
-    if (market > 0.25 && this.due('seller', e, 9 / market)) {
-      const l = this.shops(x, z, 48).filter((s) => Math.hypot(s.x - x, s.z - z) > 9),
-        s = l[Math.floor(rnd() * l.length)];
-      if (s) m.shot('k_seller', out, 0.95 + 0.1 * rnd(), true, s.x, s.fy + 1.6, s.z);
-      else A.far('k_seller', 22, 55, out, 1.6);
-    }
+    /* over the ringing of the thin metal, the blows on the anvil of the nearest workshop */ const forge = this.fixed.find((q) => q.name === 'k_smiths' && q.h && Math.hypot(q.x - x, q.z - z) < 90);
+    if (forge && this.due('smith', e, 2.6))
+      m.shot('hammer', 1.2, 0.86 + 0.14 * rnd(), true, forge.x + 5 * (rnd() - 0.5), w.heightAt(forge.x, forge.z) + 0.8, forge.z + 5 * (rnd() - 0.5), 14);
+    if (cars < 0.3 && n.easy > 0.4 && this.due('dogs', e, 9)) A.far('dog', 40, 120, 0.9 * out, 6);
+
     const opening = hours(H, 7, 8.8, 0.3) + hours(H, 18, 20, 0.3);
     if (this.town > 0.4 && opening > 0.3 && this.due('shutter', e, 9)) {
       const l = this.shops(x, z, 45),
@@ -243,18 +245,11 @@ export class CitySound {
     if (c) {
       this.push(c, e);
       c.t -= e;
-      if (c.t <= 0 || Math.hypot(c.at.x - x, c.at.z - z) > 170 || (c.h && n.quiet)) {
-        c.h?.stop(2);
+      if (c.t <= 0 || Math.hypot(c.at.x - x, c.at.z - z) > 170 || n.quiet) {
+        c.h.stop(2);
         this.cart = null;
-      } else if (c.h) c.h.set({ pos: c.at, vol: 0.55 * out });
-      else if ((c.call -= e) < 0) {
-        c.call = 13 + 9 * rnd();
-        m.shot('k_speaker', out, 1, true, c.at.x, c.at.y, c.at.z);
-      }
-    } else if (n.free && n.calm > 0.5) {
-      if (homes > 0.45 && hours(H, 8.5, 17.5) > 0.5 && this.due('cart', e, 210)) this.send(n, false);
-      else if (!n.quiet && n.cold < 0.35 && homes + market > 0.35 && hours(H, 12, 19) > 0.5 && this.due('ice', e, 260)) this.send(n, true);
-    }
+      } else c.h.set({ pos: c.at, vol: 0.55 * out });
+    } else if (n.free && n.calm > 0.5 && !n.quiet && n.cold < 0.35 && homes + market > 0.35 && hours(H, 12, 19) > 0.5 && this.due('ice', e, 200)) this.send(n);
 
     if (n.easy < 0.4) return;
     if (roofs > 0.35 && hours(H, 6.8, 8.6, 0.4) + hours(H, 15.8, 18.4, 0.4) > 0.5 && this.due('keeper', e, 38 / roofs)) {
@@ -275,7 +270,7 @@ export class CitySound {
       ...Object.fromEntries(BEDS.map((b) => [b, +this.lev[b].toFixed(2)])),
       quarter: this.quarter.map((v) => +v.toFixed(2)),
       loops: [...this.fixed, ...this.small.values()].filter((q) => q.h).map((q) => q.name),
-      cart: this.cart ? (this.cart.h ? 'ice' : 'speaker') : null,
+      cart: !!this.cart,
     };
   }
 }

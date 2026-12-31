@@ -14,9 +14,10 @@ import { bench, bulb, hung, pavement, frameOf } from '../shop';
 import { shopSeed } from '../lamps';
 import { hoursOf } from '../hours';
 import { METALS } from '../yards/palette';
-import { board, goods, letters, openOf, pairOf, plain, topOf } from './board';
+import { FACES, board, goods, letters, openOf, pairOf, plain, topOf } from './board';
 import { dressed, lookOf } from './facade';
 import { KINDS } from './kinds';
+import { stall } from './sarai';
 const ALU: RGB[] = [
     [196, 198, 196],
     [92, 80, 66],
@@ -66,7 +67,9 @@ function glass(m: MB, u: Unit, oh: number, r: Rnd) {
   m.pop();
   // what is stuck on the panes: goods, the trade, papers
   const p = pairOf(b, u.s),
-    word = plain(b.line || KINDS[b.kind].say[0]),
+    /* other words than the board's */ more = KINDS[b.kind].say.filter((s) => s !== b.name && s !== b.line).slice(0, 5),
+    word = more.length ? plain(pick(r, more)) : '',
+    pane = word ? (r() * n * 2.5) | 0 : -1,
     cw = (X - 0.24) / n,
     gl = m.glow;
   m.cast = 0;
@@ -77,11 +80,11 @@ function glass(m: MB, u: Unit, oh: number, r: Rnd) {
       k = r();
     m.mat(L.SIGN, [255, 255, 255], 0.92);
     if (k < 0.34 && !/office|clinic/.test(u.trade)) goods(m, b.kind, x, low + 0.04, Math.min(e, x + 0.75), low + 0.04 + Math.min(0.75, e - x), z + 0.035);
-    else if (k < 0.62) letters(m, word, (x + e) / 2, oh - 0.75 - r() * 0.1, 0.13, e - x, z + 0.036, p, (r() * 4) | 0);
+    else if (i === pane) letters(m, word, (x + e) / 2, oh - 0.75 - r() * 0.1, 0.13, e - x, z + 0.036, p, (r() * FACES) | 0);
     else if (k < 0.74) pic(m, G.PAPERS, x + 0.1, 1.2, x + 0.38, 1.6, z + 0.034, 0.012, 0.016, 0.488, 0.984, 0.95);
   }
   m.mat(L.SIGN, [255, 255, 255], 0.95);
-  letters(m, word, (0.2 + W) / 2, oh - 0.26, 0.17, W - 0.6, z + 0.036, p, 0);
+  if (word && pane >= n && r() < 0.5) letters(m, word, (0.2 + W) / 2, oh - 0.26, 0.17, W - 0.9, z + 0.036, p, 0);
   m.glow = gl;
   m.cast = 2;
   m.glow = 0;
@@ -173,6 +176,7 @@ function gate(m: MB, u: Unit, oh: number, D: number, r: Rnd, lod: number) {
 }
 /** Shop front, board and what stands before it. */
 export function cityUnit(m: MB, u: Unit, T: Town, lod: number) {
+  if (u.inside) return stall(m, u, lod);
   const b = u.biz!,
     K2 = KINDS[b.kind],
     w = u.w,

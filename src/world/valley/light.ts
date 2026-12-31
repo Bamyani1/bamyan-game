@@ -109,11 +109,12 @@ export function lightMeshes(g: Game, L: Light, far: THREE.Material, ground: Set<
     root = new THREE.Group();
   root.name = 'light';
   const keys = T.map((t) => tileKey(t.i, t.k)),
-    Q = 4;
-  const add = (p: Float32Array, ix: number[], key: number[], n: number, mat: THREE.Material, off: Set<number>, name: string, to = 1e9) => {
+    Q = 4,
+    /** a house part by part: walls by the way they look, in eighths of the compass, then the roof */ WAYS = 9;
+  const add = (p: Float32Array, ix: number[], key: number[], n: number, mat: THREE.Material, off: Set<number>, name: string, to = 1e9, ways = 1) => {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(p, 3));
-    const r = divide(p, ix, [ix.length], Uint16Array.from(key), n * Q);
+    const r = divide(p, ix, [ix.length], Uint16Array.from(key), n * Q * ways);
     geo.setIndex(new THREE.BufferAttribute(r.i, 1));
     geo.userData.parts = r.parts;
     geo.computeBoundingSphere();
@@ -123,13 +124,27 @@ export function lightMeshes(g: Game, L: Light, far: THREE.Material, ground: Set<
     m.receiveShadow = false;
     const c = g.camera.position,
       W = edgeOf(1) - edgeOf(0),
-      at = (k: number, i: number, bit: number) => middleOf(i) + (k & bit ? W : -W) / 4;
+      at = (k: number, i: number, bit: number) => middleOf(i) + (k & bit ? W : -W) / 4,
+      B = r.parts.box,
+      of = new Map(Array.from(r.parts.key, (k, i) => [k, i * 6])),
+      /** can the eye be before a wall that looks this way and stands somewhere in the box? */ before = (b: number, way: number) => {
+        const a = (way * Math.PI) / 4,
+          x = Math.cos(a),
+          z = Math.sin(a);
+        return x * c.x + z * c.z - Math.min(x * B[b], x * B[b + 3]) - Math.min(z * B[b + 2], z * B[b + 5]) > -0.5;
+      },
+      /** Walls that look away from the eye and roofs above it are never seen: half of all there is. */ turned = (key: number) => {
+        const b = of.get(key)!,
+          way = key % ways;
+        return way === ways - 1 ? c.y > B[b + 1] - 0.5 : before(b, way) || before(b, way + 1);
+      };
     g.engine.view.divide(
       m,
-      (k) => {
-        const n = (k / Q) | 0,
+      (key) => {
+        const k = (key / ways) | 0,
+          n = (k / Q) | 0,
           t = T[n];
-        return !off.has(keys[n]) && (to > 1e8 || Math.hypot(at(k, t.i, 1) - c.x, at(k, t.k, 2) - c.z) < to + W / 3);
+        return !off.has(keys[n]) && (to > 1e8 || Math.hypot(at(k, t.i, 1) - c.x, at(k, t.k, 2) - c.z) < to + W / 3) && (ways === 1 || turned(key));
       },
       false,
     );
@@ -240,14 +255,15 @@ export function lightMeshes(g: Game, L: Light, far: THREE.Material, ground: Set<
             col[z4 + 3] = 255;
           }
           ix.push(v, v + 1, v + 2, v, v + 2, v + 3);
-          key.push(q, q);
+          const way = f < 4 ? Math.floor((Math.atan2(nz, nx) / Math.PI + 2) * 4) % 8 : 8;
+          key.push(q * WAYS + way, q * WAYS + way);
         }
       }
     });
     if (N) {
       const m = new THREE.MeshStandardMaterial({ name: 'valley_far_houses', vertexColors: true, roughness: 0.96 });
       m.userData.snow = true;
-      const geo = add(p, ix, key, T.length, m, houses, 'far_houses', 4500 /* a house is less than a point high from there on */);
+      const geo = add(p, ix, key, T.length, m, houses, 'far_houses', 4500 /* a house is less than a point high from there on */, WAYS);
       geo.setAttribute('normal', new THREE.BufferAttribute(nm, 4, true));
       geo.setAttribute('color', new THREE.BufferAttribute(col, 4, true));
     }

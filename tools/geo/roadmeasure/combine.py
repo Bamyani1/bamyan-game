@@ -9,7 +9,13 @@ LIMIT = dict(residential=(2.5, 9.0), unclassified=(3.0, 10.0), living_street=(2.
 TRUST = dict(high=1.0, medium=0.8, low=0.35); MASK = 0.8      # cut at houses and the other carriageway the mask is as good as Neon (30 stretches read blind)
 load = lambda f: json.load(open(W / f)) if (W / f).exists() else {}
 A, K, MAINS, SIDES = answers(), load("mask_widths.json"), load("stretches.json"), load("stretches_side.json")
-P = {i: p for i, t, p in ways()}; R = {r["id"]: r for r in MAINS + SIDES}
+P = {i: p for i, t, p in ways()}
+def once(rows, size):
+    """each metre of a way once: the pieces that cut() gives, no older ones"""
+    want = {w: {(round(float(a), 1), round(float(b), 1)) for a, b in cut(P[w], size)} for w in {r["way"] for r in rows}}
+    return list({(r["way"], r["frm"], r["to"]): r for r in rows if (r["frm"], r["to"]) in want[r["way"]]}.values())
+n = len(MAINS), len(SIDES); MAINS, SIDES = once(MAINS, 50), once(SIDES, 100); print("cut twice, left out:", n[0] - len(MAINS), "main,", n[1] - len(SIDES), "side")
+R = {r["id"]: r for r in MAINS + SIDES}
 base = lambda r: r["cls"].split("_")[0]
 oneway = lambda r: r["tags"].get("oneway") == "yes" or r["tags"].get("junction") in ("roundabout", "circular")
 

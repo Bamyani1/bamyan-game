@@ -161,6 +161,10 @@ export function plan(H: House, T: Town): Plan {
       }
     }
   }
+  if (H.pale && H.k !== 'construction' && !dressed(H)) {
+    wall = front = L.PLASTER;
+    tint = ftint = tone(H);
+  }
   const P: Plan = {
     edges,
     top,
@@ -334,6 +338,12 @@ export function plan(H: House, T: Town): Plan {
     edges[H.fe].ops = I.front;
     if (I.wing.length) edges[(H.fe + n - 2) % n].ops = I.wing;
     if (P.door === L.CLOTH || P.door === L.DOORMETAL) P.door = L.DOORPLANK;
+  }
+  for (const { e, x0, x1 } of H.sarai?.holes ?? []) {
+    const { y } = H.sarai!,
+      w = edges[e];
+    w.ops = w.ops.filter((o) => o.x1 < x0 - 0.05 || o.x0 > x1 + 0.05 || o.y0 > y + 2.7);
+    w.ops.push({ x0, x1, y0: y, y1: y + 2.6, t: 'o', lit: 0 });
   }
   if (H.nodoor && H.walk === undefined) edges[H.fe].ops = edges[H.fe].ops.filter((o) => o.t !== 'd');
   return P;

@@ -1,16 +1,24 @@
 /** Outlines of Kabul's hand-built places, in the city's metres: the map's own houses, walls, trees, poles and lamps are left out inside them (world/valley/byhand.ts). */
+import { KIND } from '../../world/plots';
 import type { ByHand } from '../../world/valley/byhand';
 import { ARG } from './landmarks/arg/plan';
+import { BABUR } from './landmarks/babur/plan';
+import * as IDGAH from './landmarks/idgah/plan';
+import { GATES } from './landmarks/gates/plan';
 import { HISSAR } from './landmarks/hissar/plan';
 import { ASMAI } from './landmarks/asmai/plan';
+import * as RAHMAN from './landmarks/rahman/plan';
 import { AT, COURT, FRONT, HALL, toWorld } from './landmarks/khishti/plan';
-/** with its stone yard towards the river; the place is in landmarks/shamshira */
-const SHAMSHIRA: ByHand = { id: 'shamshira', p: [3638.6, 891.8, 3661.5, 881.6, 3663.4, 886, 3671.5, 882.4, 3678.2, 897.6, 3647.3, 911.3] };
+import { SAKHI } from './landmarks/sakhi/plan';
+import { HANDS as ZARNEGAR } from './landmarks/zarnegar/plan';
+import { SHAMSHIRA } from './landmarks/shamshira/plan';
+import { TIMUR } from './landmarks/timur/plan';
 /** the mosque and its court: even marble */
 const KHISHTI: ByHand = {
   id: 'khishti',
   p: Array.from({ length: COURT.length / 2 }, (_, i) => toWorld(COURT[i * 2], COURT[i * 2 + 1])).flat(),
   walk: true,
+  holy: 0.2,
   level: AT.y - 0.12,
   trees: 6,
 };
@@ -18,4 +26,33 @@ const HALL_OF_IT: ByHand = {
   id: 'khishti hall',
   p: [[0, 0], [HALL.x, 0], [HALL.x, FRONT.z0], [FRONT.x, FRONT.z0], [FRONT.x, FRONT.z1], [HALL.x, FRONT.z1], [HALL.x, HALL.z], [0, HALL.z]].flatMap(([x, z]) => toWorld(x, z)),
 };
-export const BYHAND: ByHand[] = [...ARG, SHAMSHIRA, KHISHTI, HALL_OF_IT, ...ASMAI, ...HISSAR];
+/** The palace grounds and the offices round them: white, cream and light grey on the photos of 2013 from the clock tower's side. */
+export const PALE = [[4085, -250, 4330, -290, 4700, -110, 4700, 330, 4420, 330, 4085, 150]];
+/** Id Gah: its park as one even lawn, bare earth under terrace, drive and paved squares, then the house itself */
+const { PARK, TERRACE, DRIVE, END, FROM, NOTCH, SQUARES, SQUARE, ACROSS, ALONG, NARROW, box } = IDGAH;
+const ID_GAH: ByHand[] = [
+  {
+    id: 'idgah park',
+    p: [[-6, -118.5], [-6, 118.5], [13.5, 118.5], [13.5, PARK.z1], [PARK.far(PARK.z1), PARK.z1], [PARK.far(PARK.z0), PARK.z0], [13.5, PARK.z0], [13.5, -118.5]].flatMap(([x, z]) => IDGAH.toWorld(x, z)),
+    walk: true,
+    level: IDGAH.AT.y + IDGAH.LAWN,
+    soft: 1.7,
+    grow: KIND.lawn,
+  },
+  ...[
+    box(-6, 14.3, -TERRACE.z, TERRACE.z),
+    box(12, 21, -13.5, 13.5),
+    box(12, PARK.far(0), -DRIVE.z, DRIVE.z),
+    ...SQUARES.map(([x, z]) => box(x - SQUARE.x, x + SQUARE.x, z - SQUARE.z, z + SQUARE.z)),
+    ...[-1, 1].flatMap((s) => [...ACROSS.map(([z, t]) => box(13, PARK.far(s * z), s * z - t, s * z + t)), ...ALONG.map(([x, a, b]) => box(x - NARROW, x + NARROW, Math.min(s * a, s * b), Math.max(s * a, s * b)))]),
+  ].map((p, i) => ({ id: `idgah bare ${i}`, p, walk: true, grow: 0 })),
+  { id: 'idgah', holy: 0.6, p: [[-15.5, -END - 0.7], [NOTCH, -END - 0.7], [NOTCH, -IDGAH.FRONT - 0.7], [0.6, -IDGAH.FRONT - 0.7], [0.6, -FROM], [1.7, -FROM], [3.2, -8], [3.2, 8], [1.7, FROM], [0.6, FROM], [0.6, IDGAH.FRONT + 0.7], [NOTCH, IDGAH.FRONT + 0.7], [NOTCH, END + 0.7], [-15.5, END + 0.7]].flatMap(([x, z]) => IDGAH.toWorld(x, z)) },
+];
+/** Abdul Rahman mosque: lawn up to the park, bare earth under all that is paved, then the house itself */
+const ABDUL_RAHMAN: ByHand[] = [
+  { id: 'rahman grounds', p: RAHMAN.world(RAHMAN.GROUND), walk: true, level: RAHMAN.AT.y, soft: 6, grow: KIND.lawn, trees: 3 },
+  ...[...RAHMAN.PAVED.map((q) => RAHMAN.box(...q)), ...RAHMAN.LANES.map((l) => RAHMAN.world(RAHMAN.lane(l).flat()))].map((p, i) => ({ id: `rahman bare ${i}`, p, walk: true, grow: 0 })),
+  { id: 'rahman', p: RAHMAN.world(RAHMAN.HOUSE) },
+  { id: 'rahman fence', p: RAHMAN.world(RAHMAN.FENCE.slice(0, -2)), walk: true, holy: 0 },
+];
+export const BYHAND: ByHand[] = [...ARG, ...SHAMSHIRA, KHISHTI, HALL_OF_IT, ...ASMAI, ...HISSAR, ...ID_GAH, ...SAKHI, ...ABDUL_RAHMAN, ...TIMUR, ...BABUR, ...ZARNEGAR, ...GATES];

@@ -1,8 +1,11 @@
 /** Kabul, 8 by 6 tiles from Pul-e Sokhta to Bala Hissar. */
 import { levelOf, tileCity } from '../tiles';
-import { BYHAND } from './byhand';
+import { BYHAND, PALE } from './byhand';
+import { BAZAARS, SARAIS } from './sarais';
+import { YARDS } from './yards';
 import L from './level.json';
 import shops from './shops.json';
+import signs from './streets.json';
 import type { Commerce } from '../types';
 const frame = { lat: 34.54224, lon: 69.10934, i: 0, k: 0 };
 export default tileCity({
@@ -12,10 +15,15 @@ export default tileCity({
   base: 1790,
   size: [8, 6],
   commerce: shops as unknown as Commerce,
+  signs,
   /* where the minivan from Bamyan lets people out, before Kote Sangi (world/amir/stops.ts) */ start: { x: -1477, z: 1090, yaw: 0.95 },
   season: 'spring',
   lamps: true,
   byhand: BYHAND,
+  pale: PALE,
+  sarais: SARAIS,
+  bazaars: BAZAARS,
+  yards: YARDS,
   rivers: [[1937, 6144, 'Kabul River', '', 12, 50]],
   ...levelOf(frame, L),
 });

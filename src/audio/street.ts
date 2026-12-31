@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Game, V3, VoiceWay } from '../core/types';
 import type { Person } from '../actors/person';
+import { here } from '../city';
 import { get } from '../core/get';
 /** What people say outside missions: public/assets/audio/voice/free/, listed in lines.json (docs/voices.md). */
 export async function streetVoices(g: Game) {
@@ -28,6 +29,7 @@ export async function streetVoices(g: Game) {
     base,
     lines,
     lazy: true,
+    din: here.core ? undefined : 0.36,
     when: () => typeof g.missions?.active !== 'string',
     as(file, who) {
       const p = find(who);

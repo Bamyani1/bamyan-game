@@ -25,10 +25,10 @@ export function look(domeAt: number) {
         float big=mix(mn(sp*.55+7.),.5,smoothstep(.4,1.2,pm)), mid=mix(mn(sp*2.7),.5,smoothstep(.1,.3,pm)), fin=mix(mn(sp*23.),.5,smoothstep(.012,.04,pm));
         float run=mix(mn(vec2(sp.x*3.1,sp.y*.31+2.))*.65+mn(vec2(sp.x*9.,sp.y*.5))*.35,.5,smoothstep(.08,.3,pm))*up;
         if(mk<.5||(mk>3.5&&mk<4.5)){
-          sc*=.88+.17*big+.1*mid; sc=mix(sc,sc*vec3(.70,.64,.56),.55*smoothstep(.52,.86,run)); sc*=.95+.1*fin;
-          sc=mix(sc,vec3(.33,.27,.19),.38*smoothstep(1.5,.1,vP.y)*(.5+mid)*up); gRo=.86+.1*fin;
+          sc*=.88+.17*big+.1*mid; sc=mix(sc,sc*vec3(.70,.64,.56),.72*smoothstep(.46,.8,run)); sc*=.95+.1*fin;
+          sc=mix(sc,vec3(.33,.27,.19),.5*smoothstep(1.9,.1,vP.y)*(.5+mid)*up); gRo=.86+.1*fin;
           if(mk>3.5){ vec2 q=vec2(sp.x+sp.y,sp.x-sp.y)*3.9, f=abs(fract(q)-.5); float l=smoothstep(.30,.36,max(f.x,f.y)), dot4=1.-smoothstep(.09,.13,length(fract(q)-.5)); sc=mix(sc*.93,vec3(.71,.66,.55),mix(max(l,dot4),.55,smoothstep(.05,.14,pm))); }
-        } else if(mk<1.5){ sc*=.9+.12*big+.08*mid; sc=mix(sc,sc*vec3(.62,.58,.52),.6*smoothstep(.5,.84,run)); sc*=.96+.08*fin; sc=mix(sc,vec3(.33,.28,.21),.35*smoothstep(1.2,.1,vP.y)*up); }
+        } else if(mk<1.5){ sc*=.9+.12*big+.08*mid; sc=mix(sc,sc*vec3(.62,.58,.52),.75*smoothstep(.44,.78,run)); sc*=.96+.08*fin; sc=mix(sc,vec3(.33,.28,.21),.35*smoothstep(1.2,.1,vP.y)*up); }
         else if(mk<2.5||mk>6.5&&mk<7.5){
           /* sheets half a metre wide, their seams run down the slope */ vec2 dm=vP.xz-vec2(${domeAt.toFixed(2)},0.); float ac=mk>6.5?atan(dm.y,dm.x)*48./6.2831853:(an.x>an.z?vP.z:vP.x)/.52, wd=mk>6.5?length(dm)*.131:.52;
           float f=abs(fract(ac)-.5)*wd, px=max(pm,.002), seam=1.-smoothstep(.014,.014+px*1.4,wd*.5-f); float n=mh(vec2(floor(ac),floor(mk)));
