@@ -44,6 +44,7 @@ export interface City {
   /** the streets whose houses have shops by now, all if absent */ shops?: string[];
   /** burnt brick is yellow-grey there, not red */ buff?: boolean;
   /** the time of the year there, unless a mission or the player asks for another; none: as in Bamyan */ season?: SeasonName;
+  /** street lamps stand along its main roads */ lamps?: boolean;
   /** names of its rivers on the map: between which x, name, the same in Dari, narrowest and widest piece in metres */ rivers?: [
     number,
     number,

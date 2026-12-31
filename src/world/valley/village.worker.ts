@@ -30,7 +30,7 @@ let J: ValleyJson,
   boxOf: Line[] = [],
   riverBox: Line[] = [],
   lines: Spot[][] = [],
-  /** only in a city of tiles */ lampsOf: Spot[][] = [],
+  /** only in a city that has them (City.lamps) */ lampsOf: Spot[][] = [],
   list = new Set<number>();
 let walls: ValleyJson['walls'] = [];
 const towns = new Map<number, Town>(),
@@ -419,7 +419,7 @@ self.onmessage = (e: MessageEvent<In>) => {
     boxOf = J.roads.map((r) => reach(r.p, 3));
     riverBox = J.rivers.map((r) => reach(r.p, 2));
     lines = J.roads.map(poleLine).filter((l) => l.length > 1);
-    if (d.city && !d.city.core) lampsOf = J.roads.map(lampLine).filter((l) => l.length);
+    if (d.city?.lamps) lampsOf = J.roads.map(lampLine).filter((l) => l.length);
     // walls in pieces of 6 m, so that their joints do not depend on the tile
     walls = J.walls.flatMap((w) => {
       const o: ValleyJson['walls'] = [];

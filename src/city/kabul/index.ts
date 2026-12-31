@@ -10,6 +10,7 @@ export default tileCity({
   size: [8, 6],
   shops: ['R5'],
   season: 'spring',
+  lamps: true,
   rivers: [[1937, 6144, 'Kabul River', '', 12, 50]],
   start: { x: -1328, z: 1560, yaw: Math.PI },
   ...levelOf(frame, L),
