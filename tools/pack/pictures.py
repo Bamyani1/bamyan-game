@@ -1,4 +1,4 @@
-"""Smaller copies of pictures for the download. Run it again after a maker script has written one of them anew: python3 tools/pack/pictures.py [cover fumes gun], or for ground and walls: pictures.py sets <folder of lossless pictures> [find] [names] (needs Pillow 13).
+"""Smaller copies of pictures for the download. Run it again after a maker script has written one of them anew: python3 tools/pack/pictures.py [cover fumes gun], or for ground and walls: pictures.py sets <folder of lossless pictures> [find] [names], for models: pictures.py model <folder of lossless pictures> <model.glb> ... (needs Pillow 13).
 What is made here from a file of the repository keeps that file beside it, it is the source."""
 import io, json, os, struct, sys
 import numpy as np
@@ -46,39 +46,86 @@ def cover():
         print(n, os.path.getsize(f'{P}data/{n}.png') // 1000, '->', os.path.getsize(f'{P}data/{n}.webp') // 1000, 'kB')
 
 
-def inside(f):
-    """PNG pictures in a model become AVIF."""
+def swap(f, new):
+    """Puts new pictures (AVIF) into a model: {number of the picture: bytes}."""
     b = open(f, 'rb').read()
     n = struct.unpack('<I', b[12:16])[0]
     j, data = json.loads(b[20 : 20 + n]), b[28 + n :]
-    png = {i for i, m in enumerate(j['images']) if m['mimeType'] == 'image/png'}
-    if not png:
-        return
-    of = {j['images'][i]['bufferView']: i for i in png}
+    of = {j['images'][i]['bufferView']: i for i in new}
     out = bytearray()
     for k, v in enumerate(j['bufferViews']):
-        raw = data[v.get('byteOffset', 0) :][: v['byteLength']]
+        packed = v.get('extensions', {}).get('EXT_meshopt_compression')
+        at = packed or v
+        raw = data[at.get('byteOffset', 0) :][: at['byteLength']]
         if k in of:
-            im, w = Image.open(io.BytesIO(raw)).convert('RGB'), io.BytesIO()
-            im.save(w, 'AVIF', quality=92, subsampling='4:4:4', speed=3)
-            print(os.path.basename(f), len(raw) // 1000, '->', len(w.getvalue()) // 1000, f'kB, {off(im, Image.open(w).convert("RGB")):.1f} dB')
-            raw = w.getvalue()
+            raw = new[of[k]]
             j['images'][of[k]]['mimeType'] = 'image/avif'
         out += b'\0' * (-len(out) % 4)
-        v.update(byteOffset=len(out), byteLength=len(raw))
+        at.update(byteOffset=len(out), byteLength=len(raw))
         out += raw
     for t in j['textures']:
-        if t.get('source') in png:
-            t['extensions'] = {'EXT_texture_avif': {'source': t.pop('source')}}
+        i = source(t)
+        if i in new:
+            t.pop('source', None)
+            t['extensions'] = {'EXT_texture_avif': {'source': i}}
+    webp = any('EXT_texture_webp' in t.get('extensions', {}) for t in j['textures'])
     for k in ('extensionsUsed', 'extensionsRequired'):
-        j[k] = [*j.get(k, []), 'EXT_texture_avif']
+        j[k] = [e for e in j.get(k, []) if e != 'EXT_texture_avif' and (webp or e != 'EXT_texture_webp')] + ['EXT_texture_avif']
     out += b'\0' * (-len(out) % 4)
-    j['buffers'] = [{'byteLength': len(out)}]
+    j['buffers'][0]['byteLength'] = len(out)
     head = json.dumps(j, separators=(',', ':')).encode()
     head += b' ' * (-len(head) % 4)
     with open(f, 'wb') as o:
         o.write(b'glTF' + struct.pack('<II', 2, 28 + len(head) + len(out)) + struct.pack('<I', len(head)) + b'JSON' + head)
         o.write(struct.pack('<I', len(out)) + b'BIN\0' + out)
+
+
+def source(t):
+    return next((e['source'] for e in t.get('extensions', {}).values() if 'source' in e), t.get('source'))
+
+
+def pictures_of(f):
+    """Number, name, what it is for and the picture itself, for each picture of a model."""
+    b = open(f, 'rb').read()
+    n = struct.unpack('<I', b[12:16])[0]
+    j, use = json.loads(b[20 : 20 + n]), {}
+    for m in j.get('materials', []):
+        p = m.get('pbrMetallicRoughness', {})
+        for kind, t in (('col', p.get('baseColorTexture')), ('arm', p.get('metallicRoughnessTexture')), ('nor', m.get('normalTexture'))):
+            if t:
+                use[source(j['textures'][t['index']])] = kind
+    for i, m in enumerate(j.get('images', [])):
+        v = j['bufferViews'][m['bufferView']]
+        at = 28 + n + v.get('byteOffset', 0)
+        yield i, m.get('name', ''), use.get(i), Image.open(io.BytesIO(b[at : at + v['byteLength']]))
+
+
+def model(src, *files):
+    """Pictures inside models, made anew from the lossless <folder>/<name of the picture>.png."""
+    for f in files:
+        new = {}
+        for i, name, kind, today in pictures_of(f):
+            if kind and today.mode == 'RGB' and os.path.exists(f'{src}/{name}.png'):
+                b, tune, q = closest.find(kind, Image.open(f'{src}/{name}.png'), today)
+                new[i] = b
+                print(os.path.basename(f), name, today.size, tune, q, len(b) // 1000, 'kB')
+        was = os.path.getsize(f)
+        if new:
+            swap(f, new)
+        print(os.path.basename(f), was // 1000, '->', os.path.getsize(f) // 1000, 'kB')
+
+
+def inside(f):
+    """PNG pictures in a model become AVIF."""
+    new = {}
+    for i, name, _, im in pictures_of(f):
+        if im.format == 'PNG':
+            im, w = im.convert('RGB'), io.BytesIO()
+            im.save(w, 'AVIF', quality=92, subsampling='4:4:4', speed=3)
+            new[i] = w.getvalue()
+            print(os.path.basename(f), name, len(new[i]) // 1000, f'kB, {off(im, Image.open(w).convert("RGB")):.1f} dB')
+    if new:
+        swap(f, new)
 
 
 def fumes():
@@ -94,8 +141,8 @@ def fumes():
 
 if __name__ == '__main__':
     parts = {'cover': cover, 'fumes': fumes, 'gun': lambda: inside(P + 'assets/arms/demo_ak.glb')}
-    if sys.argv[1:2] == ['sets']:
-        sets(*sys.argv[2:])
+    if sys.argv[1:2] in (['sets'], ['model']):
+        {'sets': sets, 'model': model}[sys.argv[1]](*sys.argv[2:])
     else:
         for p in sys.argv[1:] or parts:
             parts[p]()
