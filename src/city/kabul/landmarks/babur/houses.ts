@@ -142,8 +142,8 @@ export function palace(m: Mesh) {
     low: Row = { y: yard - 0.3, h: 2.2, rise: 0.7, w: 0.85, pitch: 2.65, win: (k) => k % 5 === 3 };
   const inA: Q = [276.4, 75.16],
     inJ: Q = [273.9, 94.5];
-  /* north front with its white gate, 23 to 29 m from the corner */ const N = front(m, b, inA, ground, eave, [high, low], 'mud', [[21.8, 29.6]]);
-  front(m, inA, a, ground, up, [low], 'mud');
+  /* north front with its white gate, 23 to 29 m from the corner */ const N = front(m, b, inA, ground, eave, [high, low], 'plaster', [[21.8, 29.6]]);
+  front(m, inA, a, ground, up, [low], 'plaster');
   const gate = { a: 25.7, y: ground(298, 78) + 0.05, w: 1.35, h: 2.1, rise: 1.2 };
   {
     const G: Face = (x, y, q) => N(x, y, q + 0.55),
@@ -160,26 +160,29 @@ export function palace(m: Mesh) {
       for (const x of [22.2, 23.1, 28, 28.9]) band(m, G, x - 0.09, x + 0.29, gate.y, eave, 0.1, 'white');
     }
   }
-  front(m, c, b, hill, eave, [high], 'mud');
-  front(m, d, c, hill, eave, [high], 'mud');
-  front(m, e, d, hill, eave, [high], 'mud');
-  front(m, f, e, hill, eave, [high, low], 'mud');
+  front(m, c, b, hill, eave, [high], 'plaster');
+  front(m, d, c, hill, eave, [high], 'plaster');
+  front(m, e, d, hill, eave, [high], 'plaster');
+  front(m, f, e, hill, eave, [high, low], 'plaster');
   const two: Row = { ...high, win: (k) => k % 2 === 1 };
-  front(m, g, f, () => 39, eave, [{ ...two, pitch: 2.4 }, { ...low, pitch: 2.4 }], 'mud');
-  /* west end of the north wing: a balcony over a dark door, the room behind it */ const w = front(m, a, j, () => 39.6, up, [low], 'mud', [[6, 13.4]]);
-  m.sheet((x, y, q) => w(x, y, q + 0.04), 7.6, 11.8, 39.2, up, { skin: 'mud', holes: [{ a: 9.7, y: 39.75, w: 1.25, h: 2, rise: 0.7, deep: 0.3, back: 'wood' }], foot: 40 });
-  front(m, inA, inJ, () => up - 0.5, eave, [two], 'mud');
-  m.flat([a, inA, inJ, j] as P[], up, 'slab');
+  front(m, g, f, () => 39, eave, [{ ...two, pitch: 2.4 }, { ...low, pitch: 2.4 }], 'plaster');
+  /* west end of the north wing: a balcony over a dark door, the room behind it */ const w = front(m, a, j, () => 39.6, up, [low], 'plaster', [[6, 13.4]]);
+  if (m.lod < 3) {
+    leaf(m, w, { a: 9.7, y: 39.2, w: 1.5, h: 2.5, rise: 0.85 }, 0.03, 'white');
+    leaf(m, w, { a: 9.7, y: 39.2, w: 1.25, h: 2.4, rise: 0.7 }, 0.05, 'wood');
+  }
+  front(m, inA, inJ, () => up - 0.5, eave, [two], 'plaster');
+  m.flat([a, inA, inJ, j] as P[], up, 'flag');
   if (m.lod < 3) {
     for (const [A, B] of [[a, j], [inA, a], [j, inJ]]) {
       const F = plane(A as P, B as P);
-      band(m, F, 0, F.len, up + 0.72, up + 0.88, 0.1, 'mud');
-      band(m, F, 0, F.len, up - 0.1, up + 0.1, 0.14, 'mud');
+      band(m, F, 0, F.len, up + 0.72, up + 0.88, 0.1, 'plaster');
+      band(m, F, 0, F.len, up - 0.1, up + 0.1, 0.14, 'plaster');
       if (m.lod < 2) for (let x = 0.2; x < F.len; x += 0.42) {
         const p = F(x, 0, -0.1);
-        turned(m, p[0], p[2], up, [[0.1, 0.1], [0.06, 0.25], [0.12, 0.45], [0.06, 0.65], [0.1, 0.74]], 'mud', 5);
+        turned(m, p[0], p[2], up, [[0.1, 0.1], [0.06, 0.25], [0.12, 0.45], [0.06, 0.65], [0.1, 0.74]], 'plaster', 5);
       }
-      m.sheet(plane(B as P, A as P, 0.2), 0, F.len, up + 0.72, up + 0.88, { skin: 'mud' });
+      m.sheet(plane(B as P, A as P, 0.2), 0, F.len, up + 0.72, up + 0.88, { skin: 'plaster' });
     }
   }
   /* round the court: arches with stone behind below, a veranda on slim columns above */ const deep = 3.1,
@@ -200,11 +203,11 @@ export function palace(m: Mesh) {
       to = L;
     /* below */ const n = Math.round((to - from) / 3);
     m.sheet(F, from, to, yard - 0.6, up, {
-      skin: 'mud',
+      skin: 'plaster',
       foot: yard,
       holes: m.lod < 3 ? Array.from({ length: n }, (_, q) => ({ a: from + ((q + 0.5) * (to - from)) / n, y: yard + 0.1, w: 1.05, h: 1.5, rise: 0.6, deep: 0.35, back: q % 4 === 2 ? ('glass' as const) : ('rubble' as const) })) : [],
     });
-    if (from > 0) front(m, at(0), at(from), () => yard, eave, [{ ...two, pitch: 2.4 }, { ...low, pitch: 2.4 }], 'mud');
+    if (from > 0) front(m, at(0), at(from), () => yard, eave, [{ ...two, pitch: 2.4 }, { ...low, pitch: 2.4 }], 'plaster');
     const [p, q] = [[bg, bh], [bh, bi], [bi, bj]][k],
       I = plane(q as P, p as P),
       /* the same stretch on the wall behind */ off = (t: number) => {
@@ -225,16 +228,16 @@ export function palace(m: Mesh) {
     }
     const z0 = at(from),
       z1 = at(to);
-    m.flat([z0, z1, [P1[0], P1[2]], [P0[0], P0[2]]] as P[], up, 'slab', 0.85);
+    m.flat([z0, z1, [P1[0], P1[2]], [P0[0], P0[2]]] as P[], up, 'flag', 0.85);
     arcade(m, plane(z0 as P, z1 as P), 0.15, to - from - 0.15, Math.round((to - from) / 2.6), up, up + 2.55, eave, 'tin', { r: 0.085, thick: 0.1 });
     bars(m, plane(z0 as P, z1 as P, -0.12), 0.2, to - from - 0.2, up, 0.92, 'iron');
-    band(m, plane(z0 as P, z1 as P), 0, to - from, up - 0.16, up + 0.02, 0.1, 'slab');
+    band(m, plane(z0 as P, z1 as P), 0, to - from, up - 0.16, up + 0.02, 0.1, 'flag');
   }
   /* stairs from the court to the veranda */ {
     const F = plane(i as P, h as P),
       p = F(20, 0, 4.6),
       q = F(20, 0, 0);
-    stair(m, [p[0], p[2]], [q[0], q[2]], 3, yard + 0.02, up, { skin: 'slab', side: 'dry', foot: yard - 0.3 });
+    stair(m, [p[0], p[2]], [q[0], q[2]], 3, yard + 0.02, up, { skin: 'flag', side: 'dry', foot: yard - 0.3 });
   }
   hipped(m, [inA, b, c, d, e, f, g, h, i, inJ], eave, 0.9, 8, 2.35, 'tin');
   /* the pierced wall between court and promenade */ const A: Q = j,
@@ -245,10 +248,10 @@ export function palace(m: Mesh) {
     top = yard + 2.5,
     windows = Array.from({ length: n }, (_, k) => (k + 0.5) * pitch);
   const pierced = (G: Face, len: number, flip: boolean) => {
-    m.sheet(G, 0, len, flip ? yard - 0.5 : 38.4, top, { skin: 'mud', foot: flip ? yard : 39, holes: windows.map((x) => ({ a: x, y: yard + 0.55, w: 0.5, h: 0.75, rise: 0.75, deep: flip ? 0.02 : 0.55, foil: 5, back: null })) });
+    m.sheet(G, 0, len, flip ? yard - 0.5 : 38.4, top, { skin: 'plaster', foot: flip ? yard : 39, holes: windows.map((x) => ({ a: x, y: yard + 0.55, w: 0.5, h: 0.75, rise: 0.75, deep: flip ? 0.02 : 0.55, foil: 5, back: null })) });
     if (m.lod < 2)
-      for (let k = 0; k <= n; k++) band(m, G, Math.max(0, k * pitch - 0.24), Math.min(len, k * pitch + 0.24), flip ? yard : 39, top, 0.1, 'mud');
-    if (m.lod < 2) band(m, G, 0, len, top - 0.3, top, 0.1, 'mud');
+      for (let k = 0; k <= n; k++) band(m, G, Math.max(0, k * pitch - 0.24), Math.min(len, k * pitch + 0.24), flip ? yard : 39, top, 0.1, 'plaster');
+    if (m.lod < 2) band(m, G, 0, len, top - 0.3, top, 0.1, 'plaster');
   };
   pierced(F, F.len, false);
   pierced(plane(B as P, A as P, 0.55), F.len, true);

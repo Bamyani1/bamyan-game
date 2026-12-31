@@ -12,7 +12,7 @@ export interface Shared {
   nor: THREE.DataArrayTexture;
   mean: { value: THREE.Vector3[] };
 }
-/** dark, iron, glass, white, red and grey sheet roofs, cream paint, bare rock, plain cement, orange and bright blue paint, clipped hedge, pink plaster, faded red sheet roof: colour in linear light, roughness */
+/** dark, iron, glass, white, red and grey sheet roofs, cream paint, bare rock, plain cement, orange and bright blue paint, clipped hedge, pink plaster, faded red sheet roof, pinkish tan plaster: colour in linear light, roughness */
 const PLAIN = [
   [0.012, 0.011, 0.01, 0.95],
   [0.56, 0.5, 0.38, 0.45],
@@ -28,6 +28,7 @@ const PLAIN = [
   [0.034, 0.066, 0.02, 0.95],
   [0.54, 0.35, 0.265, 0.9],
   [0.42, 0.27, 0.25, 0.55],
+  [0.45, 0.345, 0.262, 0.9],
 ];
 const ROCK = LAYERS + 7,
   HEDGE = LAYERS + 11,
@@ -56,7 +57,7 @@ export function shared(p: Pictures): Shared {
 const PAINT = /* glsl */ `float cd=length(vViewPosition); { float zn=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); if(cd<zLo*(.88+.12*zn)||cd>=zHi*(.88+.12*zn)) discard; }
   bId=int(vK.x*255.+.5); bool brown=bId==${BROWN}; if(brown) bId=1; vec3 bp=vBp, bc; bn=vec4(.5,.5,.9,1.); bGx=dFdx(vBu); bGy=dFdy(vBu);
   if(bId<${LAYERS}){ float sz=bSize[bId]; vec2 u=vec2(vBu.x,-vBu.y)/sz; vec2 gx=bGx/sz,gy=bGy/sz; gx.y=-gx.y; gy.y=-gy.y; float blur=smoothstep(.12,.45,max(length(gx),length(gy)));
-    if(bId<2||(bId>3&&bId<7)||(bId>8&&bId<12)||bId==13){ /* a second cut of the same bricks takes over in patches, so nothing repeats */ float q=smoothstep(.47,.53,bns(vBu*vec2(.23,.31)+vK.z*37.)); vec4 a=textureGrad(tBc,vec3(u,bId),gx,gy),na=textureGrad(tBn,vec3(u,bId),gx,gy); vec2 u2=u+vec2(.37,.35); vec4 b=textureGrad(tBc,vec3(u2,bId),gx,gy),nb=textureGrad(tBn,vec3(u2,bId),gx,gy); bc=mix(a.rgb,b.rgb,q); bn=mix(na,nb,q); }
+    if(bId<2||(bId>3&&bId<7)||(bId>8&&bId<12)||bId==13||bId==15){ /* a second cut of the same bricks takes over in patches, so nothing repeats */ float q=smoothstep(.47,.53,bns(vBu*vec2(.23,.31)+vK.z*37.)); vec4 a=textureGrad(tBc,vec3(u,bId),gx,gy),na=textureGrad(tBn,vec3(u,bId),gx,gy); vec2 u2=u+vec2(.37,.35); vec4 b=textureGrad(tBc,vec3(u2,bId),gx,gy),nb=textureGrad(tBn,vec3(u2,bId),gx,gy); bc=mix(a.rgb,b.rgb,q); bn=mix(na,nb,q); }
     else { bc=textureGrad(tBc,vec3(u,bId),gx,gy).rgb; bn=textureGrad(tBn,vec3(u,bId),gx,gy); } bc=mix(bc,bMean[bId],blur);
     if(brown) bc=mix(bc,vec3(dot(bc,vec3(.3,.6,.1))),.42)*vec3(.98,.88,.82);
     float along=dot(bp.xz,vec2(.7,.71)), m1=bns(vec2(along*.19,bp.y*.23)+bp.xz*.05), m2=bns(vec2(along*.9,bp.y*1.1)+vK.z*17.), m3=bns(bp.xz*.33+bp.y*.27);

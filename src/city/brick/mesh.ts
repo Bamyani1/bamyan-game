@@ -57,6 +57,7 @@ export const SKINS = [
   'marble',
   'dry',
   'lattice',
+  'flag',
   'dark',
   'iron',
   'glass',
@@ -71,6 +72,7 @@ export const SKINS = [
   'hedge',
   'pink',
   'rose',
+  'plaster',
   'brown',
 ] as const;
 export type Skin = (typeof SKINS)[number];

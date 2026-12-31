@@ -120,7 +120,7 @@ export function layOut(d: TileData, L: Yard[] | undefined) {
     for (const { p, s } of y.lay ?? [])
       each(d, p, 1, (q, x, z) => {
         if (s === 'bare') {
-          if (depth(p, x, z) > 0) ((A[q * 4] = 0), (E[q * 4] = 0), (E[q * 4 + 1] = E[q * 4 + 2] = 255), P.fill(0, q * 4, q * 4 + 3));
+          if (!narrow(p) && depth(p, x, z) > 0) ((A[q * 4] = 0), (E[q * 4] = 0), (E[q * 4 + 1] = E[q * 4 + 2] = 255), P.fill(0, q * 4, q * 4 + 3));
           return;
         }
         if (narrow(p) || depth(p, x, z) < 0.3) return;

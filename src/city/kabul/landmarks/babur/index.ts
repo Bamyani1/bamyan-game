@@ -103,7 +103,8 @@ function beds() {
   row(322.4, 11, 41, 1.3, () => 46.03, 0.2, 0.8, (v) => v > 14);
   /* at the foot of the walls round the mosque, in the court, below the south wall */ row(318.2, -19, 44, 1.5, () => 43.2, 0.15, 0.9, (v) => path(v) && (v < -10 || v > 11));
   row(299.8, -14, 10, 1.4, (s) => upper(s, 0), 0.1, 0.8, () => true);
-  for (const s of [274.2, 283.4]) row(s, 101, 136, 1.7, () => 40.7, 0.8, 0.9);
+  for (let v = 97; v < 136; v += 1.5) put(269 - (v - 94) * 0.125 + 1.8, v, 40.75, 0.75 + 0.4 * chance(v, 2), chance(v, 9) < 0.75 ? 'rose' : 'bush');
+  for (const [a, b] of [[101, 111.5], [126, 138]]) for (const s of [282.4, 292.6]) row(s, a, b, 1.5, () => 40.7, 0.8, 0.85);
   for (let i = 3; i < 13; i++) for (let s = TERRACES[i][0] + 6; s < TERRACES[i + 1][0] - 1; s += 2) put(s, southAt(s) - 1.7, lower(s, 150) + 0.04, 0.8 + 0.4 * chance(s, 1), chance(s, 5) < 0.4 ? 'rose' : 'bush');
   /* the flower field in the lower garden */ for (let v = 29; v < 59; v += 2.6) for (let s = 29; s < 60; s += 1.5) if (Math.abs(s - 44.5) > 3.5 && chance(s, v) > 0.25) put(s, v, level(s, v) + 0.02, 0.5 + 0.3 * chance(v, s), chance(v, s) < 0.6 ? 'rose' : 'bush');
   for (let i = 0; i < JUDAS.length; i += 3) put(JUDAS[i], JUDAS[i + 1], level(JUDAS[i], JUDAS[i + 1]) + 0.03, JUDAS[i + 2], 'judas');

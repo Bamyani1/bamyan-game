@@ -62,7 +62,7 @@ function picture() {
       g.stroke();
       for (let k = 0; k < 6; k++) {
         const b = 0.75 + r() * 0.4;
-        g.fillStyle = `rgb(${190 * b},${66 * b},${134 * b})`;
+        g.fillStyle = `rgb(${158 * b},${72 * b},${116 * b})`;
         g.beginPath();
         g.arc(u + (r() - 0.5) * 13, v + (r() - 0.5) * 13, 2.6 + r() * 3, 0, 6.28);
         g.fill();
@@ -188,7 +188,7 @@ export function shrubs(g: Game, at: [number, number, number, number, ShrubKind][
         if (d > FAR[k]) return;
         const l = d < NEAR ? 0 : 1,
           q = 0.82 + ((i * 0.618) % 1) * 0.36;
-        o.position.set(x, y, z);
+        o.position.set(x, y - (k === 'judas' ? 0 : 0.1 * h), z);
         o.rotation.y = i * 2.4;
         o.scale.setScalar(h / (k === 'judas' ? 3 : 1));
         o.updateMatrix();

@@ -68,17 +68,17 @@ export const TERRACES: [number, number, number][] = [
   [193, 33.1, -0.011],
   [211.7, 34.8, -0.011],
   [230.5, 36.4, -0.011],
-  [249, 39, -0.005],
+  [249, 39, 0],
 ];
 /** So far behind a wall's face the ground's own samples reach the upper height; the wall's deck covers what lies between. */
 export const LATE = 2.4,
   DECK = 4.9;
 type Knot = [s: number, y: number, side: number];
-const LOWER: Knot[] = [[-60, 17.6, 0.001], [-36, 17.9, 0.002], [-28, 18.1, 0.002], ...steps([-28, 18.1, 0.002], TERRACES), [264, 39.2, -0.005]];
+const LOWER: Knot[] = [[-60, 17.6, 0.001], [-36, 17.9, 0.002], [-28, 18.1, 0.002], ...steps([-28, 18.1, 0.002], TERRACES), [264, 39.05, 0]];
 /** from the promenade to the wall below the hill */
 const UPPER: Knot[] = [
-  [264, 39.2, -0.005],
-  [270, 39.3, -0.005],
+  [264, 39.05, 0],
+  [270, 39.3, -0.002],
   [270, 40.4, -0.005],
   [288, 40.6, -0.003],
   [288, 41.9, -0.002],
@@ -111,7 +111,7 @@ export const POOL = { s0: 292.7, s1: 322, v0: -48.3, v1: -22.5, water: 43.95, ri
 export const REGIONS: Region[] = [
   { p: [[-59, -31], [-58.5, -49.2], [-56.2, -149.4], [20, -146.4], [40, -146.6], [194.6, -140.8], [266, -137], [266, 154.2], [-37.4, 149.2], [-36, 19.4], [-33.8, -31]], k: LOWER },
   { p: [[264, -52], [302.9, -56.2], [371.1, -60.5], [376, 55.2], [331, 55.4], [327, 90], [264, 90]], k: UPPER },
-  /* the grove above the promenade, not in terraces */ { p: [[264, -137.1], [297.3, -135.4], [302.8, -53], [264, -52]], k: [[264, 39.2, -0.005], [268, 39.6, -0.008], [284, 41, -0.03], [300, 42.6, -0.04]] },
+  /* the grove above the promenade, not in terraces */ { p: [[264, -137.1], [297.3, -135.4], [302.8, -53], [264, -52]], k: [[264, 39.05, 0], [268, 39.4, -0.004], [284, 41, -0.03], [300, 42.6, -0.04]] },
   { p: quad(290.6, 326.6, -51, -20.4), k: flat(43) },
   { p: [[303, 45.6], [333, 45.6], [331, 55.4], [327, 90], [303, 90]], k: [[303, 43.2, 0], [325, 44, 0], [335, 44, 0]] },
   /* behind the palace */ { p: [[322, 81], [338, 100], [328.6, 163], [262.4, 163], [262.4, 154]], k: [[262, 39, 0], [326, 45.5, 0]] },
@@ -180,16 +180,15 @@ export const northAt = (s: number) => (s < 194.6 ? -147.9 + ((s + 54.7) / 249.3)
   southAt = (s: number) => 149.1 + ((s + 37.5) / 293.8) * 5.2;
 const ends = [...TERRACES.map((t) => t[0])];
 const strips = PATHS.flatMap(([v, w], j) => {
-  const o: { s: 'slab'; p: number[] }[] = [];
+  const o: Q[][] = [];
   let a = -30.5;
   for (const e of ends) {
-    if (j % 3 === 0 || e < 240) o.push({ s: 'slab', p: world(quad(a, e - 0.02, v - w, v + w)) });
+    if (j % 3 === 0 || e < 240) o.push(quad(a, e - 0.02, v - w, v + w));
     a = e + DECK;
   }
   return o;
 });
-const slab = (...l: Q[][]) => l.map((p) => ({ s: 'slab' as const, p: world(p) })),
-  bare = (...l: Q[][]) => l.map((p) => ({ s: 'bare' as const, p: world(p) }));
+const bare = (...l: Q[][]) => l.map((p) => ({ s: 'bare' as const, p: world(p) }));
 /** A path along a line, one convex piece for each part. */
 const way = (w: number, ...l: Q[]) =>
   l.slice(1).map((b, i) => {
@@ -207,6 +206,43 @@ export const WINDING: Q[] = [
   [307.2, 64],
   [306.4, 76],
 ];
+/** Outlines paved with split stone, and with marble; the mesh draws them (terraces.ts). */
+export const PAVED: Q[][] = [
+  ...strips,
+  /* the lower square with its rows of trees */ quad(-10, -3.2, -12.2, 12.2),
+  quad(-25.6, -23.4, -12.2, 12.2),
+  quad(-19.4, -17.4, -12.2, 12.2),
+  quad(-14.6, -12.8, -12.2, 12.2),
+  quad(-33, -28.6, -64, 84),
+  quad(-28, -19, 22, 34),
+  quad(-28.6, -22, 35, 80),
+  /* promenade, square of the pavilion, paths of the upper garden */ quad(253.9, 262, 18.6, 153),
+  quad(262.9, 267, -20.3, 18.4),
+  quad(253.9, 262.9, -20.3, -16.7),
+  quad(253.9, 262.9, 15.6, 18.4),
+  ...way(1, [263, -20.3], [259.6, -69], [257.4, -100], [256, -124]),
+  quad(267, 269.98, 10.4, 12.4),
+  quad(274.9, 287.98, 10.4, 12.4),
+  quad(292.9, 318.98, 10.4, 12.4),
+  ...way(0.8, ...WINDING),
+  ...way(1.5, [262, 49.6], [269.9, 50.6]),
+  ...way(1.3, [277.2, 53], [275.6, 70.4], [300, 74.2], [322, 77.6]),
+  /* court of the palace, court of the inn, round the pool */ quad(273.5, 281.5, 96.4, 137.6),
+  quad(281.5, 299, 98.8, 101.4),
+  quad(281.5, 293.5, 112, 125),
+  quad(293.5, 298, 101.4, 139),
+  quad(-69.8, -35.4, -22, 9.9),
+  quad(-69, -63.5, 85, 140.8),
+  quad(-47.1, -41, 85, 142),
+  quad(-63.5, -47.1, 85, 98.5),
+  quad(-63.5, -47.1, 134, 142),
+];
+export const MARBLE: Q[][] = [
+  /* marble floors round the mosque and below the tomb */ quad(303.4, 319, -9.6, -8.3),
+  quad(312.1, 317.4, -8.3, 9.4),
+  quad(303.4, 312.1, 4, 9.4),
+  quad(325, 333, 11.4, 40),
+];
 const LAWN: Q[] = [...NORTH.slice(0, 7), [324.6, 82], [272.2, 74.6], [260, 90], [260, 157], [247.4, 154.1], [-37.5, 149.1], [-36, 19.4], [-33.5, -29.5], [-57.5, -30.4], [-57, -49.2]];
 export const YARDS: Yard[] = [
   /* two yards for one region: the first makes the ground, the last paves and plants it */ ...REGIONS.map((r, i) => ({ p: world(r.p), rise: RISES[i], roads: 'gone' as const })),
@@ -215,7 +251,6 @@ export const YARDS: Yard[] = [
     roads: 'gone',
     lawn: true,
     lay: [
-      ...strips,
       ...bare(
         ...TERRACES.map(([s]) => quad(s - 0.3, s + DECK, northAt(s), southAt(s))),
         ...[270, 288].map((s) => quad(s - 0.3, s + DECK, -52, 71)),
@@ -230,41 +265,18 @@ export const YARDS: Yard[] = [
         quad(-28, 3, 90, 146),
         quad(-50, -34, -140, -60),
       ),
-      ...slab(
-        /* the lower square with its rows of trees */ quad(-10, -3.2, -12.2, 12.2),
-        quad(-25.6, -23.4, -12.2, 12.2),
-        quad(-19.4, -17.4, -12.2, 12.2),
-        quad(-14.6, -12.8, -12.2, 12.2),
-        quad(-33, -28.6, -64, 84),
-        quad(-28, -19, 22, 34),
-        quad(-28.6, -22, 35, 80),
-        /* promenade, square of the pavilion, paths of the upper garden */ quad(253.9, 262, 18.6, 153),
-        quad(262.9, 267, -20.3, 18.4),
-        quad(253.9, 262.9, -20.3, -16.7),
-        quad(253.9, 262.9, 15.6, 18.4),
-        ...way(1, [263, -20.3], [259.6, -69], [257.4, -100], [256, -124]),
-        quad(267, 269.98, 10.4, 12.4),
-        quad(274.9, 287.98, 10.4, 12.4),
-        quad(292.9, 318.98, 10.4, 12.4),
-        ...way(0.8, ...WINDING),
-        ...way(1.5, [262, 49.6], [269.9, 50.6]),
-        ...way(1.3, [277.2, 53], [275.6, 70.4], [300, 74.2], [322, 77.6]),
-        /* marble floors round the mosque and below the tomb */ quad(303.4, 319, -9.6, -8.3),
-        quad(312.1, 317.4, -8.3, 9.4),
-        quad(303.4, 312.1, 4, 9.4),
-        quad(325, 333, 11.4, 40),
-      ),
+      ...bare(...PAVED, ...MARBLE),
     ],
     trees: GROWN.trees,
   },
   {
     /* the court of the palace */ p: world(REGIONS[7].p),
     lawn: true,
-    lay: slab(quad(273.5, 281.5, 95.6, 139), quad(281.5, 299, 95.6, 100.2), quad(281.5, 297, 112, 125), quad(293.5, 298.4, 100.2, 139)).concat(bare([[271, 94.4], [274, 94.8], [268.6, 137.8], [265.6, 137.4]]) as never[]),
+    lay: bare(...PAVED.filter((p) => p[0][1] > 95 && p[0][0] > 270), [[271, 94.4], [274, 94.8], [268.6, 137.8], [265.6, 137.4]]),
     trees: [],
   },
-  { p: world(REGIONS[8].p), roads: 'gone', lay: slab(quad(-69, -36.4, -21.8, 9.6)), trees: [] },
-  { p: world(REGIONS[9].p), lawn: true, roads: 'gone', lay: slab(quad(-69, -41, 85, 142)), trees: [] },
+  { p: world(REGIONS[8].p), roads: 'gone', lay: bare(quad(-69.8, -35.4, -22, 9.9)), trees: [] },
+  { p: world(REGIONS[9].p), lawn: true, roads: 'gone', lay: bare(quad(-69, -41, 85, 142)), trees: [] },
   { p: world(REGIONS[10].p), roads: 'gone', lay: bare(quad(-81, -39, 21, 50.5)), trees: [] },
 ];
 /** Judas trees in bloom: s, v, height. */

@@ -3,7 +3,7 @@ import { Mesh, type Built, type Lod, type P } from '../../../brick/mesh';
 import { bath, inn, palace, pavilion, sheds } from './houses';
 import { mosque, tomb } from './marble';
 import { O, U } from './plan';
-import { lowerPart, upperPart } from './terraces';
+import { lowerPart, paving, upperPart } from './terraces';
 import { north, south, street } from './walls';
 export const MID: P = [O[0], O[1]];
 const PARTS = {
@@ -13,7 +13,7 @@ const PARTS = {
   north: (m: Mesh) => (north(m, 0, 2), sheds(m)),
   south,
   east: (m: Mesh) => north(m, 2, 7),
-  upper: upperPart,
+  upper: (m: Mesh) => (upperPart(m), paving(m)),
   pavilion,
   palace,
   marble: (m: Mesh) => (mosque(m), tomb(m)),

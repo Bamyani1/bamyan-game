@@ -1,7 +1,7 @@
 /** The terraces of Babur's Gardens: stone walls with slab tops, the beds and slab paths on their edge, stairs, the marble water channel with its pools, the reservoir. */
 import { plane, stair, type Mesh, type P, type Skin } from '../../../brick/mesh';
 import { band, block, floor, type Height } from './kit';
-import { DECK, level, lower, northAt, PATHS, POOL, slabs, southAt, TERRACES, upper } from './plan';
+import { DECK, level, lower, MARBLE, northAt, PATHS, PAVED, POOL, slabs, southAt, TERRACES, upper } from './plan';
 /** what the mesh lies above the ground, so that the two never fight */
 const UP = 0.05,
   COPE = 0.12;
@@ -28,18 +28,19 @@ function terrace(m: Mesh, s: number, lo: (s: number, v: number) => number, hi: (
     retain(m, s, v0, v1, lo, hi);
     cope(m, s, v0, v1, hi);
     const y = (_: number, v: number) => hi(s, v) + UP;
-    if (kind !== 'bed') floor(m, s + 0.5, s + DECK + 0.02, v0, v1, (_, v) => hi(s, v) + UP + 0.02, 'slab');
+    if (kind !== 'bed') floor(m, s + 0.5, s + DECK + 0.02, v0, v1, (_, v) => hi(s, v) + UP + 0.02, 'flag');
     else {
       const e = paved ? s + 2.9 : s + 0.5;
-      if (paved) floor(m, s + 0.5, e, v0, v1, (_, v) => hi(s, v) + UP + 0.02, 'slab');
+      if (paved) floor(m, s + 0.5, e, v0, v1, (_, v) => hi(s, v) + UP + 0.02, 'flag');
       floor(m, e, s + DECK, v0, v1, y, 'earth');
+      /* a low hedge where bed and lawn meet */ if (m.lod < 3) block(m, s + DECK - 0.42, s + DECK + 0.06, v0 + 0.15, v1 - 0.15, (_, v) => hi(s, v) - 0.1, (_, v) => hi(s, v) + 0.42, 'hedge');
     }
     if (kind === 'stairs') {
       const v = (v0 + v1) / 2,
         a = lo(s, v) + 0.06,
         b = hi(s, v) + COPE,
         run = Math.round((b - a) / 0.165) * 0.31;
-      stair(m, [s - run, v] as P, [s, v] as P, v1 - v0 - 0.1, a, b, { skin: 'slab', side: 'dry', foot: a - 0.4 });
+      stair(m, [s - run, v] as P, [s, v] as P, v1 - v0 - 0.1, a, b, { skin: 'flag', side: 'dry', foot: a - 0.4 });
     }
   }
 }
@@ -140,7 +141,7 @@ export function upperPart(m: Mesh) {
     terrace(m, s, (_, v) => upper(s - 0.01, v), (_, v) => upper(s + 0.01, v), cutsAt(v0, v1, stairs, more), s === 319);
   at(270, -52, 70.4, [[11.4, 1]], [{ v0: 49, v1: 52.2, kind: 'slab' }]);
   at(288, -52, 70, [[11.4, 1]]);
-  at(319, -20.4, 48, [[11.4, 1.5]]);
+  at(319, -20.4, 48, [[11.4, 1.5]], [{ v0: -3.3, v1: -1, kind: 'slab' }]);
   at(345, -56.4, 52.6, [[11.4, 1]]);
   at(358, -57.2, 52.6, [[11.4, 1]]);
   /* beside the reservoir and above the palace's lawn */ terrace(m, 324, () => 43.6, () => 46, [{ v0: -51.6, v1: -20.4, kind: 'bed' }], false);
@@ -159,4 +160,8 @@ export function upperPart(m: Mesh) {
   floor(m, s0, s1, v0, v1, 43.03, 'cement', 0.5);
   /* what the ground dips between the rim and the walls round it */ floor(m, 288 + DECK, s0 - r, -51, v1 + r, (s, v) => upper(s, v) + 0.03, 'earth');
   floor(m, 288 + DECK - 0.2, 326.6, v1 + r, -18.6, (s, v) => (s > 318.9 ? 43.24 : level(s, -18) + 0.04), 'earth');
+}
+/** Every path, square and court. */
+export function paving(m: Mesh) {
+  for (const [l, skin] of [[PAVED, 'flag'], [MARBLE, 'marble']] as const) for (const p of l) m.flat(p as P[], (s, v) => level(s, v) + 0.055, skin);
 }

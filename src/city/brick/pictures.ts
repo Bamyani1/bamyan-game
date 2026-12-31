@@ -1,8 +1,8 @@
 /** Bricks, paving, stones, earth and grass drawn by rule in the colours of the photos of Herat and Kabul and of squared stone. Runs in a worker. */
 export const S = 512,
-  LAYERS = 15;
+  LAYERS = 16;
 /** Metres one repeat covers. */
-export const SIZE = [1.5, 1.5, 1.5, 1.6, 2.4, 1.8, 2.2, 1.2, 1.16, 3.2, 3.2, 3.6, 2.6, 2.8, 0.42];
+export const SIZE = [1.5, 1.5, 1.5, 1.6, 2.4, 1.8, 2.2, 1.2, 1.16, 3.2, 3.2, 3.6, 2.6, 2.8, 0.42, 3];
 const N = S * S,
   hash = (a: number, b: number, c = 0) => {
     let h = Math.imul(a, 374761393) ^ Math.imul(b, 668265263) ^ Math.imul(c, 1274126177);
@@ -392,8 +392,8 @@ export function draw(): Pictures {
   }
   /** Broken field stone laid close, grey, tan and brown: the terraces of Babur's Gardens. */
   {
-    const nx = 7,
-      ny = 15,
+    const nx = 6,
+      ny = 17,
       at = (gx: number, gy: number) => {
         const q = (((gy % ny) + ny) % ny) * nx + (((gx % nx) + nx) % nx);
         return [(gx + (gy & 1) * 0.5 + 0.1 + 0.8 * hash(q, 41)) / nx, (gy + 0.25 + 0.5 * hash(q, 42)) / ny, hash(q, 43), hash(q, 44)];
@@ -424,11 +424,45 @@ export function draw(): Pictures {
       o[0] = g * (1 + warm * 0.1);
       o[1] = g * (0.985 - warm * 0.03);
       o[2] = g * (0.945 - warm * 0.18);
-      const m = [116, 108, 94];
+      const m = [139, 131, 116];
       for (let c = 0; c < 3; c++) o[c] = m[c] + (o[c] - m[c]) * e;
-      lit(o, 0.78 + 0.3 * B[i] + 0.22 * (C[i] - 0.4) - (1 - e) * 0.22);
+      lit(o, 0.78 + 0.3 * B[i] + 0.22 * (C[i] - 0.4) - (1 - e) * 0.16);
       o[3] = e * (1.4 + id * 1.6) + B[i] * 1.1 + (C[i] - 0.5) * 0.6;
       o[4] = 0.95;
+    });
+  }
+  /** Paving of split stone in uneven courses, as on the paths of Babur's Gardens. */
+  {
+    const n = 13,
+      edge = [0];
+    for (let r = 0; r < n; r++) edge.push(edge[r] + 0.6 + 0.8 * hash(r, 5, 101));
+    const cut = Array.from({ length: n }, (_, r) => {
+      const e = [0];
+      for (let k = 0; k < 5; k++) e.push(e[k] + 0.5 + hash(r, k, 103));
+      return e.map((v) => (v / e[5]) * S);
+    });
+    layer(15, (i, x, y, o) => {
+      const wy = (y + (W[i] - 0.5) * 14 + S) % S,
+        q = (wy / S) * edge[n];
+      let r = 0;
+      while (r < n - 1 && q > edge[r + 1]) r++;
+      const wx = (x + hash(r, 1, 107) * S + (B[i] - 0.5) * 12 + S) % S,
+        e = cut[r];
+      let k = 0;
+      while (k < 4 && wx > e[k + 1]) k++;
+      const px = 300 / S,
+        d = Math.min((Math.min(q - edge[r], edge[r + 1] - q) * S) / edge[n], wx - e[k], e[k + 1] - wx) * px,
+        id = hash(r, k, 109),
+        f = step(0.3, 1.5, d + (C[i] - 0.5) * 1.2),
+        g = 158 + id * 34,
+        m = [126, 117, 101];
+      o[0] = g * (1.01 + 0.04 * hash(r, k, 111));
+      o[1] = g * 0.975;
+      o[2] = g * (0.93 - 0.05 * hash(r, k, 113));
+      for (let c = 0; c < 3; c++) o[c] = m[c] + (o[c] - m[c]) * f;
+      lit(o, 0.82 + 0.22 * B[i] + 0.18 * (C[i] - 0.4));
+      o[3] = f * (0.7 + id * 0.5) + (C[i] - 0.5) * 0.5;
+      o[4] = 0.9;
     });
   }
   /** A marble screen, its openings painted dark. */

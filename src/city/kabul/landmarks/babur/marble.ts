@@ -1,8 +1,23 @@
 /** Shah Jahan's marble mosque and the enclosures round Babur's grave. Measured off photos: mosque 12.3 by 6.4 m, cornice at 4.1 m, tops of its little towers at 6.3 m. Ornament stands where the real stone has writing. Holy ground and a grave: closed, and no fight belongs here. */
-import { every, plane, type Hole, type Mesh, type P } from '../../../brick/mesh';
+import { bow, every, lobes, plane, type Face, type Hole, type Mesh, type P } from '../../../brick/mesh';
 import { band, block, floor, leaf, turned } from './kit';
 import { level, MOSQUE as M, SCREEN, TOMB } from './plan';
-const rows = (m: Mesh) => m.lod < 2;
+/** A shut gate of iron bars in an arch, d behind its face: one sees in, nobody gets in. */
+function grille(m: Mesh, F: Face, h: Hole, d: number) {
+  if (m.lod > 1) return;
+  const n = Math.round((h.w * 2) / (m.lod ? 0.34 : 0.17)),
+    up = (a: number) => h.y + h.h + (h.rise ?? 0) * bow((a - h.a) / h.w) * (h.foil ? lobes((a - h.a) / h.w, h.foil) : 1),
+    bar = (a0: number, a1: number, y0: number, y1: number) => {
+      m.quad([F(a0, y0, -d), F(a1, y0, -d), F(a1, y1, -d), F(a0, y1, -d)], [0, 0, 1, 0, 1, 1, 0, 1], 'dark');
+      m.quad([F(a1, y0, -d - 0.02), F(a0, y0, -d - 0.02), F(a0, y1, -d - 0.02), F(a1, y1, -d - 0.02)], [0, 0, 1, 0, 1, 1, 0, 1], 'dark');
+    };
+  for (let i = 1; i < n; i++) {
+    const a = h.a - h.w + (i / n) * h.w * 2,
+      t = i * 2 === n || i * 2 === n + 1 ? 0.028 : 0.011;
+    bar(a - t, a + t, h.y, up(a));
+  }
+  for (const y of [0.12, 1.05, h.h]) bar(h.a - h.w, h.a + h.w, h.y + y, h.y + y + 0.045);
+}
 export function mosque(m: Mesh) {
   const y = 43.55,
     g = level(309, 0),
@@ -37,6 +52,7 @@ export function mosque(m: Mesh) {
       band(m, F, -0.12, L + 0.12, top, top + 0.1, 0.12, 'marble');
       band(m, F, -0.2, L + 0.2, top + 0.1, top + 0.2, 0.2, 'marble');
       /* spandrel frames and rosettes over the arches */ for (const h of holes) {
+        grille(m, F, h, 0.3);
         const e = h.w + 0.28,
           f = h.y + h.h + h.rise! + 0.2;
         band(m, F, h.a - e, h.a + e, f, f + 0.09, 0.05, 'marble');
@@ -58,7 +74,7 @@ export function mosque(m: Mesh) {
     }
     if (m.lod < 3) m.sheet(plane(B, A, 0.35), 0.3, L - 0.3, y + 3.95, lid, { skin: 'marble', ao: 0.8 });
   }
-  /* inside */ if (rows(m)) {
+  /* inside */ if (m.lod < 2) {
     const t = 0.75;
     m.sheet(plane([s0 + 0.4, v1 - t], [s0 + 0.4, v0 + t]), 0, 10.8, y, top - 0.1, {
       skin: 'marble',
@@ -92,8 +108,8 @@ export function tomb(m: Mesh) {
     top = y + 3.55,
     t = 0.95,
     ring: [P, P][] = [[[s0, v0], [s0, v1]], [[s0, v1], [s1, v1]], [[s1, v1], [s1, v0]], [[s1, v0], [s0, v0]]],
-    mid = (SCREEN.v0 + SCREEN.v1) / 2,
-    gate = mid - v0;
+    gate = (v1 - v0) / 2,
+    mid = v0 + gate;
   for (const [i, [A, B]] of ring.entries()) {
     const F = plane(A, B),
       L = F.len,
@@ -101,12 +117,13 @@ export function tomb(m: Mesh) {
       pitch = L / n,
       door = (a: number) => i === 0 && Math.abs(a - gate) < pitch / 2,
       arch = (a: number, y0: number, deep: number): Hole => ({ a, y: y0 + 0.85, w: 0.5, h: 1.05, rise: 0.62, deep, foil: 5, back: 'pink' }),
-      open: Hole = { a: gate, y: y + 0.05, w: 0.72, h: 1.75, rise: 0.75, deep: t, foil: 5, back: null, door: true },
+      open: Hole = { a: gate, y: y + 0.05, w: 0.72, h: 1.75, rise: 0.75, deep: t, foil: 5, back: null },
       at = Array.from({ length: n }, (_, k) => (k + 0.5) * pitch);
     m.seed += 5;
     m.sheet(F, 0, L, y - 0.3, top, { skin: 'pink', holes: [...at.filter((a) => !door(a)).map((a) => arch(a, y, 0.38)), ...(i ? [] : [open])], reveal: 'pink' });
     const I = plane(B, A, t);
     m.sheet(I, t, L - t, y - 0.1, top, { skin: 'pink', ao: 0.95, holes: [...at.slice(1, -1).filter((a) => !door(a)).map((a) => arch(L - a, y, 0.38)), ...(i ? [] : [{ ...open, a: L - gate, deep: 0.01 }])] });
+    if (!i) grille(m, F, open, 0.4);
     if (m.lod < 2) {
       for (let k = 0; k <= n; k++) for (const [G, a] of [[F, k * pitch], [I, L - k * pitch]] as const) if (G === F || (k && k < n)) band(m, G, Math.max(0, a - 0.17), Math.min(L, a + 0.17), y, top, 0.07, 'pink');
       band(m, F, 0, L, y, y + 0.4, 0.06, 'pink');
