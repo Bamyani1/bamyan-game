@@ -243,7 +243,7 @@ async function load(i: number, k: number) {
     lime = feet && k >= ROW ? crust(d, feet) : null;
   clearTile(d, J.byhand, J.wild, J.digs);
   layOut(d, J.yards);
-  const walk = clearWalk(pieces, (x, z) => within(J.byhand, x + cx, z + cz) || !!J.yards?.some((y) => inside(y.p, x + cx, z + cz)));
+  const walk = clearWalk(pieces, (x, z) => within(J.byhand, x + cx, z + cz) || !!J.yards?.some((y) => (y.lay || y.lawn) && inside(y.p, x + cx, z + cz)));
   const main = roadsIn(cx, cz);
   if (J.form) weed(d, walk, main);
   if (port) {
