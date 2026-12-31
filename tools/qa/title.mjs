@@ -74,6 +74,7 @@ try {
     await shot('early');
     await tap('play');
     ok('Play waits for the world, with a way back', (await has('#hold [data-id=back]', 20)) && !(await state()).started);
+    ok('and the menu does not look through behind it', await ev(() => [...document.querySelectorAll('#ui .b-menu')].every((m) => m.id === 'hold' || getComputedStyle(m).visibility === 'hidden')));
     letIn();
     ok('the game takes the menu over', await until(() => !document.getElementById('front') && !!document.querySelector('.b-items [data-id=play]'), null, 240));
     const late = await lines(),
