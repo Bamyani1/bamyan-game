@@ -9,6 +9,7 @@ const SIGHTS: Partial<Record<CityId, Record<string, Sight>>> = {
     khishti: () => import('./kabul/landmarks/khishti/index'),
     shamshira: () => import('./kabul/landmarks/shamshira/index'),
     arg: () => import('./kabul/landmarks/arg/index'),
+    idgah: () => import('./kabul/landmarks/idgah/index'),
     hissar: () => import('./kabul/landmarks/hissar/index'),
     asmai: () => import('./kabul/landmarks/asmai/index'),
   },
