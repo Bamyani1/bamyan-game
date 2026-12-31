@@ -4,6 +4,7 @@ export const GUN: Row[] = [
   [['Right click'], 'Aim the rifle', ['LT']],
   [['Left click'], 'Shoot', ['RT']],
   [['R'], 'Reload', ['RB']],
+  [['R'], 'While reloading, on the mark: ready sooner, steadier first shots', ['RB']],
   [['V'], 'While aiming: sights or shoulder view', ['R3']],
   [['Q'], 'While aiming: switch shoulder', ['LB']],
   [['Hold Q', 'E'], 'Lean out to the left or the right', ['Hold LB']],
