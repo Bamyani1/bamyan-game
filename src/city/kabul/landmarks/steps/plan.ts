@@ -6,7 +6,7 @@
  * site.json: landings (x, z, height, steps up to it), spots (corners with the ground there), boulders; measured on the ground of the tiles.
  */
 import type { ByHand } from '../../../../world/valley/byhand';
-import type { P } from '../../../brick/mesh';
+import type { P, V } from '../../../brick/mesh';
 import type { ShrubKind } from '../../../shrub';
 import site from './site.json';
 export const ROUTE = site.route as [number, number, number, number][],
@@ -25,6 +25,17 @@ export function flight(i: number) {
   return { x, z, y, n, u, len: n * TREAD, top: [x + u[0] * n * TREAD, z + u[1] * n * TREAD] as P };
 }
 const LAST = ROUTE.length - 2;
+/** The railing beside flight i and its landing, on one side. */
+export const rails = (i: number, e: 1 | -1): [V, V][] => {
+  const { x, z, y, n, u, top } = flight(i),
+    v = i < LAST ? flight(i + 1).u : u,
+    Y = y + n * RISE,
+    at = (p: P, w: P, h: number): V => [p[0] - w[1] * e * (HALF - 0.07), h, p[1] + w[0] * e * (HALF - 0.07)];
+  return [
+    [at([x, z], u, y + RISE), at(top, u, Y)],
+    [at(top, u, Y), at([ROUTE[i + 1][0], ROUTE[i + 1][1]], v, Y)],
+  ];
+};
 export const STEPS: ByHand[] = [
   ...SPOTS.map((s, i): ByHand => ({ id: `asmai green ${i}`, p: s.p.flatMap(([x, z]) => [x, z]), walk: true, trees: 1 })),
   ...ROUTE.slice(1).map((_, i): ByHand => {

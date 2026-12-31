@@ -39,7 +39,7 @@ const at = (k: Cut, d: number, y: number): V => [k.p[0] + k.n[0] * d, y, k.p[1] 
 /** A strip from cut to cut between two lines of each. flip: seen from the other side. */
 function strip(m: Mesh, a: Cut, b: Cut, lo: [number, number], hi: [number, number], hj: [number, number], lj: [number, number], s: Skin, flip: boolean, ao = 1) {
   const w = Math.hypot(hi[0] - lo[0], hi[1] - lo[1]),
-    v = (y: number, d: number) => (Math.abs(hi[1] - lo[1]) > 0.02 ? y : d),
+    v = (y: number, d: number) => (Math.abs(hi[1] - lo[1]) > Math.abs(hi[0] - lo[0]) ? y : d),
     q: V[] = [at(a, ...lo), at(b, ...lj), at(b, ...hj), at(a, ...hi)],
     uv: P[] = [[a.s, v(lo[1], 0)], [b.s, v(lj[1], 0)], [b.s, v(hj[1], w)], [a.s, v(hi[1], w)]];
   if (flip) {

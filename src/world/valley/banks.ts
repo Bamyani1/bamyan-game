@@ -112,10 +112,8 @@ export function carve(d: TileData, b: Banks | undefined) {
       /* the banks of the first and last stations run out into the mapped river */ d.h[q] = y;
       wet(q, e.d < e.wide + 1 ? 190 : 118);
     } else if (e.s < FADE && e.room > 0) {
-      if (e.s < e.room - 0.3) {
-        const up = e.top - d.h[q];
-        d.h[q] += e.s < LID ? up : Math.max(0, up) * (1 - ease((e.s - LID) / (FADE - LID)));
-      }
+      /* a little under the slab, and one step of the grid further, or the ground cuts into its edge */
+      if (e.s < e.room - 0.3) d.h[q] += (e.top - 0.1 - d.h[q]) * (1 - ease((e.s - LID - STEP) / (FADE - LID - STEP)));
       d.A[q * 4 + 2] = 0;
     }
   }
@@ -128,8 +126,20 @@ export function narrow(v: ValleyJson) {
   const n = 6,
     m = b.at.length - 1;
   /* pieces, as each has one width */ for (let i = 0; i < m; i += n) {
-    const s = b.at.slice(i, Math.min(m, i + n) + 1);
-    v.rivers.push({ w: +(2 * half(b, i + n / 2)).toFixed(1), p: s.flatMap((q) => [q[8], q[9]]), y: s.map((q) => q[10]) });
+    const s = b.at.slice(i, Math.min(m, i + n) + 1),
+      a = v.rivers[b.first - 1],
+      z = v.rivers[b.last + 1],
+      r = { w: +(2 * half(b, i + n / 2)).toFixed(1), p: s.flatMap((q) => [q[8], q[9]]), y: s.map((q) => q[10]) };
+    /* on to the water of the map at both ends */
+    if (!i && a) {
+      r.p.unshift(...a.p.slice(-2));
+      r.y.unshift(a.y[a.y.length - 1]);
+    }
+    if (i + n >= m && z) {
+      r.p.push(z.p[0], z.p[1]);
+      r.y.push(z.y[0]);
+    }
+    v.rivers.push(r);
   }
   /* nothing of the map stands between the walls or on the slab behind them; what goes over it stays */
   const out: NonNullable<ValleyJson['byhand']> = [];

@@ -1,8 +1,8 @@
 /** Stone steps up the side of Koh-e Asmai, with walled beds and red railings. Pure: runs in the worker. */
-import { Mesh, plane, rail, stair, type Built, type Lod, type P, type V } from '../../../brick/mesh';
+import { Mesh, plane, rail, stair, type Built, type Lod, type P } from '../../../brick/mesh';
 import { slab } from '../../../brick/bits';
 import { boulder } from '../hissar/shape';
-import { flight, HALF, MID, RISE, ROCKS, ROUTE, SPOTS } from './plan';
+import { flight, HALF, MID, rails, RISE, ROCKS, ROUTE, SPOTS } from './plan';
 export { MID };
 export const BLOCKS = ['low', 'middle', 'high'] as const;
 const N = ROUTE.length - 1,
@@ -25,11 +25,8 @@ export function build(b: string, lod: Lod): Built {
       const F = plane(p, q);
       m.sheet(F, 0, F.len, Y - 2.2, Y, { skin: 'rubble' });
     }
-    /* parapet stones with a railing, on the side that falls away; a plain railing on the other */
     for (const e of [1, -1]) {
-      const at = (p: P, w: P, h: number): V => [p[0] - w[1] * e * (HALF - 0.07), h, p[1] + w[0] * e * (HALF - 0.07)];
-      rail(m, at([x, z], u, y + RISE), at(top, u, Y), 1, 'red', 0.4);
-      rail(m, at(top, u, Y), at(next, v, Y), 1, 'red', 0.4);
+      for (const [p, q] of rails(i, e as 1 | -1)) rail(m, p, q, 1, 'red', 0.4);
     }
   }
   SPOTS.forEach(({ y, p }, i) => {
