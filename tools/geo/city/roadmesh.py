@@ -11,6 +11,7 @@ from shapely.ops import unary_union
 MAIN = {"primary", "secondary", "tertiary"}; TILE, CELL, GRID = 1024, 64, 4
 DEEP = dict(primary=4.5, secondary=4., tertiary=3.)   # a pavement, where the walls stand further off than
 WALL = 14.
+ALLEY = 4                                             # rays of 3 m from wall to wall: over a gap this narrow the pavement keeps to the line of the houses
 FILL = 1.7                                            # holes between it and the walls up to twice this are paved too
 STRIP = 14.                                           # carriageways further apart have ground of their own between them
 KERB = .28
@@ -97,7 +98,8 @@ class Shapes:
             r = self.C.R[i]; L = LineString(self.C.P[i]); n = max(2, round(L.length / 3) + 1); p = shapely.get_coordinates(shapely.line_interpolate_point(L, np.linspace(0, L.length, n))); o = right(p); h = r["w"] / 2; deep = DEEP[r["cls"]]
             for sg in (-1, 1):
                 ray = shapely.linestrings(np.stack([p + o * sg * h * .6, p + o * sg * (h + 30)], 1)); a, b = tree.query(ray, predicate="intersects"); d = np.full(n, 99.); np.minimum.at(d, a, shapely.distance(shapely.points(p + o * sg * h)[a], shapely.intersection(ray[a], wall[b]))); near = lambda v, k: np.array([v[max(0, q - k):q + k + 1].min() for q in range(n)])
-                town = near(d, 14) < 28; m = near(d, 3); d = np.where(d <= WALL, d + .5, np.where(m <= WALL, np.minimum(m, deep), deep)); a, b = p + o * sg * (h - .3), p + o * sg * (h + np.maximum(d, .4))[:, None]
+                town = near(d, 14) < 28; m = near(d, 3); hit = np.flatnonzero(d <= WALL); line = np.interp(np.arange(n), hit, d[hit]) if len(hit) else d; l, e = np.searchsorted(hit, np.arange(n), "right") - 1, np.searchsorted(hit, np.arange(n)); alley = (l >= 0) & (e < len(hit)); alley[alley] = hit[e[alley]] - hit[l[alley]] <= ALLEY
+                d = np.where(alley, line + .5, np.where(m <= WALL, np.minimum(m, deep), deep)); a, b = p + o * sg * (h - .3), p + o * sg * (h + np.maximum(d, .4))[:, None]
                 for q in np.flatnonzero(town[:-1] & town[1:]): out.append(Polygon([a[q], a[q + 1], b[q + 1], b[q]]))
         return list(shapely.make_valid(np.array(out, object)))
 
