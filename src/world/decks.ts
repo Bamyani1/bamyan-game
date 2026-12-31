@@ -161,12 +161,13 @@ export function lampPosts(d: Deck) {
   if (d.k === 'fly') for (let i = 4; i < d.p.length / ROW - 4; i += 7) o.push(i);
   return o;
 }
+/** Concrete blocks reach so many stations down the ramps; below them bushes grow. */ export const BLOCKS = 8;
 /** Rows of concrete blocks in the middle, where it lies high: x, y, z, half sizes, heading. */
 export function blocks(d: Deck, i0 = 0, i1 = d.p.length / ROW - 1) {
   const o: [number, number, number, number, number, number, number][] = [],
     posts = new Set(lampPosts(d));
   if (d.k !== 'fly') return o;
-  for (let i = Math.max(i0, d.open[0] - 8); i < Math.min(i1, d.open[1] + 8); i++) {
+  for (let i = Math.max(i0, d.open[0] - BLOCKS); i < Math.min(i1, d.open[1] + BLOCKS); i++) {
     if (posts.has(i)) continue;
     const [ax, az] = side(d, i),
       [x, y, z] = point(d, i, 0, KERB + 0.3);

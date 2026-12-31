@@ -1,14 +1,14 @@
 /** Draws a flyover (world/decks.ts) in pieces of two stations, with its columns. The shape is measured; the look of rails, blocks and lamps is from street video, the columns are a guess (tools/geo/cities/kabul_decks.json). */
 import { L, noise3, rng, type MB, type RGB } from '../mb';
 import type { Misc, Town } from '../layout';
-import { BEAM, COLUMN, KERB, ROW, blocks, lampAt, lampPosts, point, side, type Deck } from '../../decks';
+import { BEAM, BLOCKS, COLUMN, KERB, ROW, blocks, lampAt, lampPosts, point, side, type Deck } from '../../decks';
 const TAR: RGB = [104, 102, 99],
   FACE: RGB = [206, 202, 194],
   CAP: RGB = [228, 224, 214],
   PIPE: RGB = [198, 200, 198],
   YELLOW: RGB = [226, 178, 44],
   BLACK: RGB = [44, 43, 42],
-  GREEN: RGB = [84, 104, 62];
+  GREEN: RGB = [74, 84, 58];
 /** Tubes above the pavement: middle height, half thickness. */
 const TUBES = [
   [1.02, 0.055],
@@ -69,7 +69,7 @@ export function deck(m: MB, o: Misc, T: Town, lod: number) {
     m.mat(over ? L.TOP : L.PAVE, over ? [186, 182, 174] : [176, 168, 158], 0.86);
     strip(i, j, [[-H, a], [-W, a]], [[-H, b], [-W, b]]);
     strip(i, j, [[W, a], [H, a]], [[W, b], [H, b]]);
-    m.mat(L.TOP, over ? [186, 182, 174] : [138, 128, 100], 0.8);
+    m.mat(L.TOP, over ? [186, 182, 174] : [142, 130, 110], 0.8);
     strip(i, j, [[-M + 0.2, a], [M - 0.2, a]], [[-M + 0.2, b], [M - 0.2, b]]);
     m.mat(L.CONCRETE, CAP, 0.94);
     strip(i, j, [[-W, a], [-W, -0.05]], [[-W, b], [-W, -0.05]]);
@@ -77,7 +77,7 @@ export function deck(m: MB, o: Misc, T: Town, lod: number) {
     strip(i, j, [[-M, -0.05], [-M, a], [-M + 0.2, a]], [[-M, -0.05], [-M, b], [-M + 0.2, b]]);
     strip(i, j, [[M - 0.2, a], [M, a], [M, -0.05]], [[M - 0.2, b], [M, b], [M, -0.05]]);
     if (D.railed(d, i) && D.railed(d, j)) rail(m, d, at, strip, i, over, lod);
-    if (!over && D.ease(d, i) === 1 && D.ease(d, j) === 1) bushes(m, at, i, S[i], lod);
+    if ((i < d.open[0] - BLOCKS || i >= d.open[1] + BLOCKS) && D.ease(d, i) === 1 && D.ease(d, j) === 1) bushes(m, at, i, S[i], lod);
   }
   m.mat(L.CONCRETE, FACE, 0.8);
   const wall = (i: number, f: number) => {
@@ -115,12 +115,12 @@ function rail(m: MB, d: Deck, at: At, strip: (a: number, b: number, l: number[][
 /** Trimmed evergreens in the middle of the ramps. */
 function bushes(m: MB, at: At, i: number, far: number, lod: number) {
   const r = rng((far * 0.0137) % 1);
-  for (const h of [0.15, 0.48, 0.81]) {
-    const [x, y, z] = at(i + h, (r() - 0.5) * 0.5, KERB),
-      s = 0.8 + r() * 0.35;
+  for (const h of [0.12, 0.37, 0.62, 0.87]) {
+    const [x, y, z] = at(i + h, (r() - 0.5) * 0.9, KERB),
+      s = 0.55 + r() * 0.5;
     if (r() < 0.12) continue;
-    m.mat(L.TOP, GREEN, 0.62 + 0.3 * r() + 0.12 * noise3(x, 0, z));
-    m.lathe(x, y - 0.05, z, [0.34 * s, 0, 0.56 * s, 0.3 * s, 0.44 * s, 0.68 * s, 0.02, 0.86 * s], lod ? 4 : 7);
+    m.mat(L.TOP, GREEN, 0.5 + 0.3 * r() + 0.15 * noise3(x, 0, z));
+    m.lathe(x, y - 0.05, z, [0.4 * s, 0, 0.6 * s, 0.32 * s, 0.46 * s, 0.72 * s, 0.02, 0.92 * s], lod ? 4 : 6, 1, 0.75 + r() * 0.4);
   }
 }
 function lamp(m: MB, d: Deck, i: number, X: number, Z: number, lod: number) {
