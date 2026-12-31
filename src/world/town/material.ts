@@ -118,6 +118,8 @@ export function townMaterial(t: TownTex, lv: number) {
         if(hangs){ vec3 nH=(viewMatrix*vec4(gHim.xyz,1.)).xyz; float nT=vViewPosition.z/-nH.z; if(nT>0.&&vViewPosition.z<-nH.z+.15) nK=max(nK,1.-smoothstep(.85,1.1,length((-vViewPosition.xy/nT-nH.xy)/vec2(.31,gHim.w)))); }
         if(nK>0.&&1.-nK<=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))) discard; }
       if(fc>0.){ vec4 gk=textureLod(tCol,vec3(.5,.5,${L.WINALU}.),9.); tcol=mix(tcol,gk.rgb*.5,fc); tn=mix(tn,textureLod(tNor,vec3(.5,.5,${L.WINALU}.),9.),fc); }
+      { /* the wear of a city (core/wear.ts): none on goods and lamps, half on cloth, a film on glass */ bool gd=tL==${L.EMIT}.||tL==${L.CARPET}.||(tL>15.5&&tL<25.5)||tL==${L.MEAT}.||(tL>32.5&&tL<35.5)||(tL>43.5&&tL<49.5), gl=tL==${L.GLASS}.||tL==${L.WINWOOD}.||tL==${L.WINALU}.||tL==${L.WINCASE}.||tL==${L.WINPLAST}.||tL==${L.SOLAR}.;
+        gWearK=vec4(vD.y<250.5?vD.y/40.:-1.,vD.z<250.5?vD.z/40.:-1.,gd?0.:tL==${L.CLOTH}.?.5:1.,gl?1.:0.); }
       diffuseColor.rgb*=tcol;`,
       )
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(tn.z,.06,1.);')

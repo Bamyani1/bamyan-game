@@ -1031,7 +1031,9 @@ export function create(g: Game): System {
               rnd(Math.floor(x / 2.7 + 0.4 * r), Math.floor(z / 2.7 + 0.4 * r), 17) <
                 (wet > 0.37 && wet < 0.47 ? 0.1 : 0.62) /* in tufts and patches, hardly any on gravel */
             )
-              put(id.grass[r < 0.4 ? 0 : 1], x, z, 0.7 + r);
+              /* thin sedge without wild flowers in the bed of a city's river */ W.valley?.banks
+                ? r < 0.09 && put(id.reed, x, z, 0.25 + r * 3, 0.2)
+                : put(id.grass[r < 0.4 ? 0 : 1], x, z, 0.7 + r);
             continue;
           }
           if (kept.length && trod(x, z)) continue;

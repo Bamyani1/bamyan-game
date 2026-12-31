@@ -1,11 +1,11 @@
 /** Round the mosque: grey paving down to the street, poles with wires, sellers of seed with their umbrellas, a kiosk. Places in plan.ts; which seller stands where is made up, that they stand there is not. */
-import { FLAGS, Mesh, PLAIN, STONE, type Face, type Paint, type V } from './mesh';
+import { FLAGS, Mesh, PLAIN, type Face, type Paint, type V } from './mesh';
 import { bank, EAST, END, KIOSK, north, POLES, south, street, TABLES, WEST } from './plan';
 import { YARD } from './shape';
 import { RISE } from '../../../../world/valley/walk';
 const plain = (c: number, ao = 1): Paint => ({ c, k: PLAIN, ao });
 type Ground = (u: number, v: number) => number;
-/** The paving, and the low parapet of stone along the river. Also what stops his feet. */
+/** The paving. */
 export function paving(lod: 0 | 1, ground: Ground, m = new Mesh(lod)) {
   const flags = { c: 0x85837d, k: FLAGS },
     patch = (u0: number, u1: number, from: (u: number) => number, to: (u: number) => number, n: number) => {
@@ -23,24 +23,6 @@ export function paving(lod: 0 | 1, ground: Ground, m = new Mesh(lod)) {
   patch(9.4, YARD.u1, street, to(YARD.v0), lod ? 4 : 8);
   patch(YARD.u1, EAST, street, bank, lod ? 5 : 10);
   patch(WEST, -9.2, to(-8.7), to(11), lod ? 8 : 18);
-  const step = lod ? 3 : 1.5,
-    stone = { c: 0x918c81, k: STONE },
-    pipe = plain(0x59605f);
-  for (let u = YARD.u1; u < EAST - 1; u += step) {
-    const at = (x: number): V => [x, ground(x, bank(x)) + RISE, bank(x)],
-      [a, b] = [at(u), at(Math.min(u + step, EAST))],
-      F =
-        (s: 1 | -1): Face =>
-        (t, y, d) => {
-          const [p, q] = s > 0 ? [a, b] : [b, a];
-          return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t + y, p[2] + (q[2] - p[2]) * t + s * d];
-        };
-    m.slab(F(1), 0, 1, -1.2, 0.5, 0, 0.35, stone);
-    m.slab(F(-1), 0, 1, -0.2, 0.5, -0.35, 0, stone);
-    const over = (p: V, y: number): V => [p[0], p[1] + y, p[2] + 0.17];
-    if (!lod) m.bar(over(a, 0.5), over(a, 0.98), 0.025, pipe);
-    m.bar(over(a, 0.96), over(b, 0.96), 0.03, pipe);
-  }
   return m;
 }
 /** ground: height over the mosque's floor at u, v. */

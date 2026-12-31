@@ -3,6 +3,7 @@ import { levelOf, tileCity } from '../tiles';
 import { BYHAND, GLAZED, PALE } from './byhand';
 import { BAZAARS, SARAIS } from './sarais';
 import { YARDS } from './yards';
+import { RIVER } from './landmarks/river/plan';
 import L from './level.json';
 import shops from './shops.json';
 import signs from './streets.json';
@@ -20,12 +21,14 @@ export default tileCity({
   season: 'spring',
   /* so that the east side of Ghazi Stadium and the road along it can be reached */ margin: 240,
   lamps: true,
+  wear: 1,
   byhand: BYHAND,
   pale: PALE,
   glazed: GLAZED,
   sarais: SARAIS,
   bazaars: BAZAARS,
   yards: YARDS,
+  banks: RIVER,
   rivers: [[1937, 6144, 'Kabul River', '', 12, 50]],
   ...levelOf(frame, L),
 });
