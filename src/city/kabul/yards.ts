@@ -2,7 +2,8 @@
 import type { Yard } from '../../world/valley/yard';
 import { YARDS as ARG } from './landmarks/arg/plan';
 import { YARDS as BABUR } from './landmarks/babur/plan';
+import { GATE_YARDS } from './landmarks/gates/plan';
 import { GROUNDS as SAKHI } from './landmarks/sakhi/plan';
 import { GROUNDS as ZARNEGAR } from './landmarks/zarnegar/plan';
 import { PARK as TIMUR } from './landmarks/timur/plan';
-export const YARDS: Yard[] = [...ARG, ...SAKHI, TIMUR, ...BABUR, ...ZARNEGAR];
+export const YARDS: Yard[] = [...ARG, ...SAKHI, TIMUR, ...BABUR, ...ZARNEGAR, ...GATE_YARDS];
