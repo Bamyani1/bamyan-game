@@ -184,6 +184,7 @@ function fill(d: TileData, p: number[]) {
     get = (x: number, z: number) => sample(h, x - x0, z - z0);
   for (const [q, [, x, z, u, v, side]] of near) {
     const t = 0.5 + Math.min(1, Math.max(-1, side / BED)) / 2;
+    /* no gravel, no reeds */ d.A[q * 4 + 2] = 0;
     d.h[q] = get(x + v * BED, z - u * BED) * (1 - t) + get(x - v * BED, z + u * BED) * t;
   }
 }

@@ -1,8 +1,8 @@
 /** The tower on Jada-e Maiwand, the white pillar and the rocks of Pashtunistan Square. Pure: runs in the worker. */
 import { lathe } from '../../../brick/bits';
-import { dome, Mesh, type Built, type Lod } from '../../../brick/mesh';
-import { MID, PILLAR, ROCKS, TOWER, Y } from './plan';
-export const BLOCKS = ['tower', 'pillar', 'rocks'] as const;
+import { dome, every, Mesh, prism, type Built, type Lod, type P } from '../../../brick/mesh';
+import { LOW, MID, PILLAR, ROCKS, TOWER, Y } from './plan';
+export const BLOCKS = ['tower', 'pillar', 'rocks', 'low'] as const;
 export function build(b: (typeof BLOCKS)[number], lod: Lod): Built {
   const m = new Mesh(lod, MID),
     n = [40, 24, 14, 8][lod],
@@ -30,10 +30,15 @@ export function build(b: (typeof BLOCKS)[number], lod: Lod): Built {
       y = Y.pillar;
     lathe(m, at, y, [[r, -0.4], [r, 0.45], [r - 0.5, 0.5], [r - 0.5, 0.9], [2.4, 1]], 'white', n);
     lathe(m, at, y, [[2.2, 0.95], [2, 1.6], [1.75, 4.5], [1.8, h - 1.6], [1.6, h - 0.8], [1, h - 0.2], [0, h]], 'white', few);
-  } else
+  } else if (b === 'low')
+    for (const { at, a, b: d, h, y } of LOW) {
+      const p = [[-a, -d], [-a, d], [a, d], [a, -d]].map(([u, v]): P => [at[0] + u * 0.853 + v * 0.522, at[1] - u * 0.522 + v * 0.853]);
+      prism(m, p, { y0: y - 0.5, roof: y + h, skin: 'white', roofSkin: 'cement', holes: (_, l) => (lod > 1 ? [] : every(l, 2.8, (x) => ({ a: x, y: y + 0.9, w: 0.7, h: 1.3, deep: 0.14, back: 'glass' }))) });
+    }
+  else
     ROCKS.forEach(([x, z, r, h], i) => {
       m.seed = i * 40;
-      lathe(m, [x, z], Y.rocks, [[r, -0.3], [r * 0.86, h * 0.55], [r * 0.5, h * 0.92], [0, h]], 'rock', [9, 8, 7, 5][lod]);
+      lathe(m, [x, z], Y.rocks, [[r, -0.3], [r * 0.94, h * 0.2], [r * 0.72, h * 0.46], [r * 0.4, h * 0.63], [0, h * 0.7]], 'rock', [17, 13, 9, 6][lod]);
     });
   return m.data();
 }

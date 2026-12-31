@@ -4,7 +4,7 @@
  * licence was found, so its bands, balcony and steps are guesses; its writing is left out.
  * The square 1.7 km east and 1.1 km north of the middle of the map (34.5338 N, 69.1502 E): a white round pillar, 8.6 m by its shadow; what it looks like from the ground is a guess.
  * Pashtunistan Square: a green island with pale rocks.
- * Deh Mazang: the park between the two roads, two pale walks with small squares on the covered canal, trees on both sides.
+ * Deh Mazang: the park between the two roads, its low houses (walls and doors are guesses), two pale walks with small squares on the covered canal, trees on both sides.
  */
 import type { ByHand } from '../../../../world/valley/byhand';
 import type { Yard } from '../../../../world/valley/yard';
@@ -23,12 +23,20 @@ export const ROCKS: [number, number, number, number][] = [
   [4426, 402.8, 2.6, 0.9],
 ];
 export const circle = ([x, z]: P, r: number, n = 24) => Array.from({ length: n }, (_, i) => [x + Math.sin((i / n) * 2 * Math.PI) * r, z + Math.cos((i / n) * 2 * Math.PI) * r]).flat();
+const PARK = [2612, 1457.5, 2645, 1436, 2732, 1381.5, 2811, 1331.5, 2838, 1309.5, 2845, 1304, 2889, 1304, 2888, 1321, 2879, 1333, 2857, 1348.5, 2790, 1391, 2747, 1418, 2649, 1479.5, 2630, 1481];
+/** Low houses in the park at Deh Mazang (their shadows are short): middle, half length along the park, half depth, height of the roof over the floor, ground. */
+export const LOW: { at: P; a: number; b: number; h: number; y: number }[] = [
+  { at: [2681.5, 1435.5], a: 6.5, b: 4.5, h: 3.2, y: 17.15 },
+  { at: [2795.5, 1351], a: 10.5, b: 5.5, h: 3.6, y: 16.95 },
+  { at: [2633.5, 1465], a: 7, b: 3.4, h: 3, y: 17 },
+];
 const on = { walk: true, over: true } as const;
 export const SQUARES: ByHand[] = [
   { id: 'pashtunistan', p: circle(GREEN.at, GREEN.r), lay: 'green', ...on },
   { id: 'maiwand', p: circle(TOWER.at, TOWER.r + 0.9), lay: 'stone', ...on },
   { id: 'white pillar', p: [1650, -1135, 1690, -1160, 1730, -1140, 1752, -1106, 1742, -1080, 1705, -1068, 1668, -1078, 1650, -1100], lay: 'tar', ...on },
   /* the map took stalls in the street from Maiwand to the river for houses */ { id: 'maiwand north', p: [4540, 960, 4561, 960, 4565, 1040, 4545, 1040], lay: 'free', ...on },
+  { id: 'promenade', p: PARK, lay: 'free', ...on },
 ];
 /** A walk or a square of it: from, to, width. */
 const strip = ([x, z]: P, [X, Z]: P, w: number) => {
@@ -38,7 +46,7 @@ const strip = ([x, z]: P, [X, Z]: P, w: number) => {
   return { s: 'slab' as const, p: [x + b, z - a, X + b, Z - a, X - b, Z + a, x - b, z + a] };
 };
 const PROMENADE: Yard = {
-  p: [2612, 1457.5, 2645, 1436, 2732, 1381.5, 2811, 1331.5, 2838, 1309.5, 2845, 1304, 2889, 1304, 2888, 1321, 2879, 1333, 2857, 1348.5, 2790, 1391, 2747, 1418, 2649, 1479.5, 2630, 1481],
+  p: PARK,
   lawn: true,
   lay: [
     strip([2687.3, 1423.2], [2695.8, 1436.8], 11),
