@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { Game, System } from '../../../../core/types';
 import { pigeons, type Flock, type V3 } from '../../../pigeons';
 import { look } from './look';
-import { D, L, PORCH, YARD, build } from './shape';
+import { D, L, PORCH, STEPS, YARD, build } from './shape';
 /** Middle of the main building, its floor above the city's zero, and the turn of its long axis from the east towards the north. */
 export const AT = { x: 3652.9, z: 896.8, y: 12, turn: (24 * Math.PI) / 180 };
 /** Metres from its middle up to which the finer shapes are drawn. */
@@ -27,6 +27,8 @@ function floor(u: number, v: number) {
   const { u0, u1, v: w, floor: high } = PORCH;
   if (u > u0 - 0.2 && u < u1 + 0.2 && Math.abs(v) < w + 0.2) return high;
   if (Math.abs(v) < 1.9 && u >= u1 && u < u1 + 1.4) return high * Math.min(1, Math.max(0, 1 - (u - u1 - 0.1) / 1.28));
+  const step = Math.ceil((YARD.v0 - v) / STEPS.deep);
+  if (u > STEPS.u0 && u < STEPS.u1 && step >= 1 && step <= STEPS.n) return -step * STEPS.high;
   return u > YARD.u0 && u < YARD.u1 && v < YARD.v1 && (v > D - 0.5 || (u > L && v > YARD.v0)) ? 0 : null;
 }
 /** The pigeons that everybody feeds here: on the square before the porch, on the ledges and gables, and in the air. */
@@ -95,6 +97,7 @@ export function create(g: Game): System {
         ])
           solid(a - 0.27, a + 0.27, s * (v - b) - 0.27, s * (v - b) + 0.27, high, 4.4);
       for (let j = 0; j < 4; j++) solid(u1, u1 + 0.1 + (4 - j) * 0.32, -1.9, 1.9, -1, (high * (j + 1)) / 4);
+      for (let j = 1; j <= STEPS.n; j++) solid(STEPS.u0, STEPS.u1, Y.v0 - j * STEPS.deep, Y.v0 + 0.1, -1.5, -j * STEPS.high);
       solid(Y.u0, Y.u1, D - 0.5, Y.v1, Y.foot, 0);
       solid(L - 0.5, Y.u1, Y.v0, D, Y.foot, 0);
       solid(Y.u0, Y.u1, Y.v1 - 0.36, Y.v1, 0, 1.95);

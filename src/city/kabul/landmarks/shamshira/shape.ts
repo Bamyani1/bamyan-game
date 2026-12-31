@@ -6,6 +6,7 @@ export const L = 9.25,
   D = 8.75;
 /** the porch: from, to, half its width */ export const PORCH = { u0: 14.2, u1: 18.6, v: 3.7, floor: 0.75 };
 /** the paved ground by the river */ export const YARD = { u0: -10.6, u1: 22.4, v0: -5.2, v1: 10.6, foot: -4.6 };
+/** two steps up to it from the square, each so high and so deep */ export const STEPS = { u0: 15.6, u1: 21.4, n: 2, high: 0.17, deep: 0.34 };
 const OCHRE = 0xcfb57f,
   DEEP = 0xc0a067,
   WHITE = 0xdad2c0,
@@ -1165,6 +1166,8 @@ function yard(m: Mesh) {
   flags(u0, u1, D - 0.5, v1);
   flags(L - 0.5, u1, v0, D - 0.5);
   for (const [F, w] of W) m.quad([F(0, foot, 0), F(w, foot, 0), F(w, 0, 0), F(0, 0, 0)], stone);
+  /* up from the square */ for (let j = 1; j <= STEPS.n; j++)
+    m.slab(W[2][0], u1 - STEPS.u1, u1 - STEPS.u0, -1.1, -j * STEPS.high, -0.1, j * STEPS.deep, { c: 0x9d968a, k: STONE });
   /* kerb and fence on the two sides over the water */ for (const [F, w] of [W[0], [W[1][0], 9.2] as [Face, number]]) {
     m.slab(F, 0, w, 0, 0.32, -0.36, 0.04, { c: 0xa49a8a, k: STONE });
     m.slab(F, 0, w, 0, 0.32, 0.04, -0.36, { c: 0xa49a8a, k: STONE });
