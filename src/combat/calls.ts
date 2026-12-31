@@ -25,10 +25,11 @@ const CALLS: Record<string, Call[]> = {
     { v: 'S', text: 'Quiet. Listen.', all: true },
   ],
   seen: [
-    { v: 'Y', text: 'There! By the [name]!' },
+    { v: 'Y', text: 'There! By the [name]!', sound: 'warn_seen_b' },
     { v: 'D', text: 'Enemy! Right there!' },
     { v: 'S', text: 'There! Spread out!', all: true },
-    { v: 'Y', text: "Enemy! That's him!" },
+    { v: 'Y', text: 'Look! Over there!', sound: 'warn_seen_b' },
+    { v: 'S', text: 'Look there! Spread out!', sound: 'warn_seen_c', all: true },
   ],
   lost_him: [
     { v: 'Y', text: 'Where did he go?' },
@@ -45,7 +46,7 @@ const CALLS: Record<string, Call[]> = {
   ],
   run: [
     { v: 'Y', text: 'Take cover! Grenade!' },
-    { v: 'S', text: 'Take cover! Get out!' },
+    { v: 'S', text: 'Take cover! Get out!', sound: 'warn_run_b' },
   ],
   down: [
     { v: 'Y', text: "He's down! He's down!", led: false },
@@ -55,23 +56,24 @@ const CALLS: Record<string, Call[]> = {
   ],
   flank: [
     { v: 'S', text: 'Go! Round his left!', side: -1 },
-    { v: 'Y', text: 'Go! Take his left!', side: -1 },
+    { v: 'Y', text: 'Go! Take his left!', side: -1, sound: 'warn_flank_b' },
     { v: 'D', text: 'Go left, the [name]!', side: -1 },
     { v: 'S', text: 'Go! Round his right!', side: 1 },
-    { v: 'Y', text: 'Go! Take his right!', side: 1 },
+    { v: 'Y', text: 'Go! Take his right!', side: 1, sound: 'warn_flank_b' },
     { v: 'D', text: 'Go right, the [name]!', side: 1 },
   ],
   cover_me: [
     { v: 'D', text: 'Hit him! Go!', gun: true },
-    { v: 'S', text: 'Hit him! Keep shooting!', gun: true },
+    { v: 'S', text: 'Shoot him! Go!', gun: true, sound: 'warn_covers_b' },
+    { v: 'Y', text: 'Keep firing! Go!', gun: true, sound: 'warn_covers_c' },
   ],
   near: [
     { v: 'Y', text: 'Covering fire!', gun: true },
-    { v: 'S', text: "Covering fire! I'm moving!", gun: true },
+    { v: 'S', text: "Cover me! I'm moving!", gun: true, sound: 'warn_near_b' },
   ],
   close: [
     { v: 'Y', text: "Charge! I'm going in!" },
-    { v: 'D', text: 'Charge! Get him!' },
+    { v: 'D', text: 'Stop right there!', sound: 'warn_close_b' },
     { v: 'S', text: 'Charge! Watch me!', all: true },
   ],
   hold: [
@@ -87,6 +89,9 @@ const CALLS: Record<string, Call[]> = {
   ],
   help: [{ v: 'S', text: "We're cut off! Ring the Commander!", back: ['Y', 'You ring him!'] }],
   search: [
+    { v: 'Y', text: 'Where are you?' },
+    { v: 'S', text: 'Where are you? Come out!' },
+    { v: 'D', text: "Who's there?", sound: 'warn_search_b' },
     { v: 'D', text: 'Look under the truck.', car: true, back: ['Y', 'You look under the truck.'] },
     { v: 'D', text: 'My boots are wet, and he sits somewhere dry.' },
     { v: 'Y', text: 'They said pay comes on Thursday. Which Thursday?', all: true },
@@ -104,8 +109,8 @@ const CALLS: Record<string, Call[]> = {
     { v: 'S', text: 'The wolf! Get it off him!', all: true },
   ],
   give_up: [
-    { v: 'Y', text: "No! No! I'm done!" },
-    { v: 'D', text: "No! I'm going home!" },
+    { v: 'Y', text: "That's it! I quit!" },
+    { v: 'D', text: "That's it! I'm done!" },
   ],
 };
 const FAR = 45,
@@ -184,7 +189,10 @@ class Voices {
       l = by.position.distanceTo(P.position);
     if (t < this.lastT) this.reset();
     if (by.side !== 'them' || !by.alive || l > FAR) return;
-    if (!this.speech(by, cry, t, l, to) && ATTACK.includes(cry)) g.emit('combat:call', { by, cry, text: '', hot: true });
+    if (!this.speech(by, cry, t, l, to) && ATTACK.includes(cry)) {
+      const v = this.voice(by);
+      g.emit('combat:call', { by, cry, text: '', hot: true, sound: CALLS[cry].find((c) => c.v === v)?.sound });
+    }
   }
   /** Whether he got words. */
   private speech(by: Soldier, cry: string, t: number, l: number, to?: V3): boolean {

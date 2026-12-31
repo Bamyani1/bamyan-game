@@ -1,6 +1,6 @@
 /** Kabul, 8 by 6 tiles from Pul-e Sokhta to Bala Hissar. */
 import { levelOf, tileCity } from '../tiles';
-import { BYHAND, PALE } from './byhand';
+import { BYHAND, GLAZED, PALE } from './byhand';
 import { BAZAARS, SARAIS } from './sarais';
 import { YARDS } from './yards';
 import L from './level.json';
@@ -16,11 +16,13 @@ export default tileCity({
   size: [8, 6],
   commerce: shops as unknown as Commerce,
   signs,
-  /* where the minivan from Bamyan lets people out, before Kote Sangi (world/amir/stops.ts) */ start: { x: -1477, z: 1090, yaw: 0.95 },
+  /* where the minivan from Bamyan lets people out, before Kote Sangi (world/amir/stops.ts) */ start: { x: -1483, z: 1109, yaw: 0.95 },
   season: 'spring',
+  /* so that the east side of Ghazi Stadium and the road along it can be reached */ margin: 240,
   lamps: true,
   byhand: BYHAND,
   pale: PALE,
+  glazed: GLAZED,
   sarais: SARAIS,
   bazaars: BAZAARS,
   yards: YARDS,

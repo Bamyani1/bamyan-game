@@ -1,5 +1,5 @@
 /** Places somebody builds by hand in a city of tiles (city/<id>/byhand.ts): inside their outlines the map's own houses, walls, trees, poles and lamps are left out, near and far. Pure: workers use it too. */
-import { edgeOf, middleOf, N, PAD, STEP, TILE, type TileData, type ValleyJson } from './format';
+import { edgeOf, middleOf, N, PAD, sample, STEP, TILE, type TileData, type ValleyJson } from './format';
 import type { Light } from './light';
 import type { Sarai } from '../../city/types';
 export interface ByHand {
@@ -7,11 +7,18 @@ export interface ByHand {
   /** outline as x, z pairs in the city's metres */ p: number[];
   /** people may walk in there, as in a court; else they keep out as of a house */ walk?: boolean;
   /** a mosque, a shrine or a grave behind this outline: nobody gets in, on foot or by car, and nothing in there comes to harm (city/holy.ts). A wall with shut gates must be drawn along it, so many metres inside the outline */ holy?: number;
-  /** nothing is cleared but the fields that the map draws on this ground by mistake */ wild?: boolean;
+  /** the foot of a flyover, or (over) what hangs above the ground: the pavements below it stay */ deck?: boolean;
+  over?: boolean;
+  /** nothing is cleared but the fields that the map draws on this ground by mistake, and it is trodden earth: hardly any grass, fading out over so many metres outside */ wild?: number;
+  /** on wild ground: a hill round x, z, then pairs of metres from there and the height; goes over into the ground of the map outside, over `soft` metres */ hill?: number[];
+  /** on wild ground: a cut bank becomes one slope from edge to edge of the outline */ bank?: boolean;
+  /** on wild ground: no gravel of the river above this level */ dry?: number;
+  /** houses the map draws wrong, built after the pictures instead */ homes?: TileData['own'];
   /** height of its ground in the city's metres, even all over; outside, over `soft` metres (4), it goes back to the ground of the map */ level?: number;
   soft?: number;
   /** its ground slopes: metres up for each metre to the east and to the south, `level` is the height at the first corner */ tilt?: [number, number];
   /** a road of the map that ends inside ends at the outline instead: it is paved by hand there */ gate?: boolean;
+  /** an island in a road, or a square of tar: laid by the road tools (tools/geo/city/roadmesh.py), only the map's houses and trees go here; free: nothing is laid */ lay?: 'green' | 'stone' | 'tar' | 'free';
   /** what grows on its ground instead of the map's fields: a KIND of world/plots.ts, 0 for bare earth; later places win */ grow?: number;
   /** so many metres outside the map's trees go too: its canopy map also saw the crowns of the trees that stand in here */ trees?: number;
   /** a wall of the open map that its list of walls lacks, x and z pairs; it ends at roads and outlines */ wall?: number[];
@@ -153,6 +160,38 @@ function dig(d: TileData, p: number[], level: number) {
   for (let k = box[2]; k <= box[3]; k++)
     for (let i = box[0]; i <= box[1]; i++) if (inside(p, x0 + i * STEP, z0 + k * STEP)) d.h[k * N + i] = Math.min(d.h[k * N + i], level);
 }
+/** Half the width in which the bed of a covered stream is filled, as in tools/geo/city/roadform.py. */
+const BED = 7;
+/** A stream that runs under the ground today: its bed level with both banks. */
+function fill(d: TileData, p: number[]) {
+  const x0 = edgeOf(d.i) - PAD,
+    z0 = edgeOf(d.k) - PAD,
+    at = (v: number) => Math.min(N - 1, Math.max(0, v)),
+    near = new Map<number, number[]>();
+  for (let e = 0; e + 3 < p.length; e += 2) {
+    const [a, b, c, f] = p.slice(e, e + 4),
+      l = Math.hypot(c - a, f - b);
+    if (!l) continue;
+    const u = (c - a) / l,
+      v = (f - b) / l;
+    for (let k = at(Math.ceil((Math.min(b, f) - BED - z0) / STEP)); k <= at(Math.floor((Math.max(b, f) + BED - z0) / STEP)); k++)
+      for (let i = at(Math.ceil((Math.min(a, c) - BED - x0) / STEP)); i <= at(Math.floor((Math.max(a, c) + BED - x0) / STEP)); i++) {
+        const x = x0 + i * STEP - a,
+          z = z0 + k * STEP - b,
+          s = Math.min(l, Math.max(0, x * u + z * v)),
+          off = Math.hypot(x - u * s, z - v * s),
+          q = k * N + i;
+        if (off < BED && off < (near.get(q)?.[0] ?? BED)) near.set(q, [off, a + u * s, b + v * s, u, v, z * u - x * v]);
+      }
+  }
+  const h = d.h.slice(),
+    get = (x: number, z: number) => sample(h, x - x0, z - z0);
+  for (const [q, [, x, z, u, v, side]] of near) {
+    const t = 0.5 + Math.min(1, Math.max(-1, side / BED)) / 2;
+    /* no gravel, no reeds */ d.A[q * 4 + 2] = 0;
+    d.h[q] = get(x + v * BED, z - u * BED) * (1 - t) + get(x - v * BED, z + u * BED) * t;
+  }
+}
 /** Lawn (a KIND of plots.ts) or bare earth (0) instead of the map's fields; weeds keep off ground that counts as `built`. */
 function sow(d: TileData, p: number[], kind: number, built: boolean) {
   const x0 = edgeOf(d.i) - PAD,
@@ -176,9 +215,56 @@ function sow(d: TileData, p: number[], kind: number, built: boolean) {
       d.P[q + 2] = kind && 128;
     }
 }
+/** The samples of a tile round an outline: first and last column, first and last row, x and z of the first sample. */
+function reach(d: TileData, p: number[], more: number) {
+  const o = [edgeOf(d.i) - PAD, edgeOf(d.k) - PAD],
+    span = (c: number) => {
+      const v = p.filter((_, q) => (q & 1) === c);
+      return [Math.max(0, Math.ceil((Math.min(...v) - more - o[c]) / STEP)), Math.min(N - 1, Math.floor((Math.max(...v) + more - o[c]) / STEP))];
+    };
+  return [...span(0), ...span(1), ...o];
+}
+function shapeWild(d: TileData, o: ByHand) {
+  const fade = o.wild!,
+    more = Math.max(fade, o.hill ? (o.soft ?? 4) : 0),
+    [a0, a1, b0, b1, x0, z0] = reach(d, o.p, more),
+    wide = a1 - a0 + 1,
+    mine = new Uint8Array(Math.max(0, wide) * Math.max(0, b1 - b0 + 1)),
+    each = (f: (q: number, a: number, b: number) => void) => {
+      for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) f(b * N + a, a, b);
+    };
+  each((q, a, b) => {
+    const x = x0 + a * STEP,
+      z = z0 + b * STEP,
+      far = off(o.p, x, z);
+    if (!far) mine[(b - b0) * wide + a - a0] = 1;
+    if (far < fade) d.E[q * 4 + 2] = Math.max(d.E[q * 4 + 2], 255 * (1 - far / fade));
+    if (!o.hill || far >= (o.soft ?? 4)) return;
+    const [cx, cz, ...H] = o.hill,
+      r = Math.hypot(x - cx, z - cz),
+      w = 1 - far / (o.soft ?? 4);
+    let e = 0;
+    while (e < H.length - 4 && r > H[e + 2]) e += 2;
+    const y = H[e + 1] + (H[e + 3] - H[e + 1]) * Math.min(1, (r - H[e]) / (H[e + 2] - H[e]));
+    d.h[q] += (y - d.h[q]) * w * w * (3 - 2 * w);
+  });
+  /* the slope that is as even as can be between the heights on the edge */
+  for (let n = o.bank ? 400 : 0; n; n--)
+    each((q, a, b) => {
+      if (mine[(b - b0) * wide + a - a0] && a && b && a < N - 1 && b < N - 1) d.h[q] += 1.85 * ((d.h[q - 1] + d.h[q + 1] + d.h[q - N] + d.h[q + N]) / 4 - d.h[q]);
+    });
+  if (o.dry !== undefined)
+    each((q, a, b) => {
+      if (mine[(b - b0) * wide + a - a0]) d.A[q * 4 + 2] *= 1 - Math.min(1, Math.max(0, (d.h[q] - o.dry!) / 0.35));
+    });
+}
 /** A tile as it was read. */
-export function clearTile(d: TileData, L: ByHand[] | undefined, wild?: ByHand[], digs?: ValleyJson['digs']) {
-  for (const { p } of wild ?? []) sow(d, p, 0, false);
+export function clearTile(d: TileData, L: ByHand[] | undefined, wild?: ByHand[], digs?: ValleyJson['digs'], dry?: number[][]) {
+  for (const p of dry ?? []) fill(d, p);
+  for (const o of wild ?? []) {
+    sow(d, o.p, 0, false);
+    shapeWild(d, o);
+  }
   for (const o of digs ?? []) dig(d, o.p, o.level);
   if (!L) return;
   for (const o of L) {
@@ -188,6 +274,7 @@ export function clearTile(d: TileData, L: ByHand[] | undefined, wild?: ByHand[],
   const free = (b: TileData['own'][number]) => share(L, b.p) < MOST;
   d.own = d.own.filter(free);
   d.near = d.near.filter(free);
+  for (const { homes } of L) d.own.push(...(homes ?? []).filter(({ p }) => Math.abs(p[0] - middleOf(d.i)) <= TILE / 2 && Math.abs(p[1] - middleOf(d.k)) <= TILE / 2));
   /* no trunk stands there any more; the row stays, for the light layer has the same order */ const T = d.trees;
   for (let e = 0; e < T.length; e += 6) if (bare(L, T[e], T[e + 2])) T[e + 3] = 3;
 }

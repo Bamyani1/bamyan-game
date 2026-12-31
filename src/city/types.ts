@@ -65,6 +65,7 @@ export interface City {
   /** streets that have signs at their crossings: English name on the map, and the Dari or Pashto one, '' if nobody knows it */ signs?: Record<string, string>;
   /** burnt brick is yellow-grey there, not red */ buff?: boolean;
   /** the time of the year there, unless a mission or the player asks for another; none: as in Bamyan */ season?: SeasonName;
+  /** metres that the player is kept from the end of its last tiles, if not 350 (world/end.ts) */ margin?: number;
   /** street lamps stand along its main roads */ lamps?: boolean;
   /** names of its rivers on the map: between which x, name, the same in Dari, narrowest and widest piece in metres */ rivers?: [
     number,
@@ -75,6 +76,7 @@ export interface City {
     number,
   ][];
   /** outlines (x, z pairs in its metres) of quarters where photos show every house in pale render */ pale?: number[][];
+  /** houses that pictures show in coloured glass on all sides: a point near the middle of each, the glass */ glazed?: { x: number; z: number; tint: number }[];
   /** outlines of its hand-built places: the map's own houses are left out there */ byhand?: ByHand[];
   /** roofed markets one can walk through, inside houses of the map: see world/town/street/sarai.ts */ sarais?: Sarai[];
   /** roads that stalls fill and no car takes, by their ends: x, z, x, z */ bazaars?: [number, number, number, number][];

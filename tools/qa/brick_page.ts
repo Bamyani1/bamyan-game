@@ -7,6 +7,7 @@ import { noisePicture } from '../../src/core/noise';
 import type { Built, Lod, P } from '../../src/city/brick/mesh';
 const SIGHTS: Record<string, () => Promise<{ BLOCKS: readonly string[]; MID: P; build(b: never, l: Lod): Built }>> = {
   arg: () => import('../../src/city/kabul/landmarks/arg/shape'),
+  ghazi: () => import('../../src/city/kabul/landmarks/ghazi/shape'),
   hissar: () => import('../../src/city/kabul/landmarks/hissar/shape'),
   babur: () => import('../../src/city/kabul/landmarks/babur/shape'),
   timur: () => import('../../src/city/kabul/landmarks/timur/shape'),

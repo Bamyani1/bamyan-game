@@ -88,6 +88,25 @@ try {
     ok('free play in Bamyan as Arman, no mission', s.started && !s.active && s.me === 'jan' && s.kept === 'bamyan' && s.last === 'free', JSON.stringify(s));
     await shot('plays');
   }
+  if (what === 'guns') {
+    /* in free play guns and arms come after the title; a start with guns must wait for them: here they are kept at the door until asked for */ let letIn = () => {};
+    const held = new Promise((f) => (letIn = f));
+    await p.route(/\/assets\/(guns\/guns|arms\/jan|arms\/demo_ak)\.glb/, async (r) => {
+      await held;
+      await r.continue().catch(() => {});
+    });
+    await open();
+    await ready();
+    ok('the world stands without the guns', await ev(() => !window.__got.files.some((f) => /guns\.glb|arms\/jan\.glb/.test(f))));
+    await has('.b-items [data-id=range]', 30);
+    await tap('range');
+    ok('the shooting range waits for them, with a way back', (await has('#hold [data-id=back]', 20)) && !(await state()).started);
+    await shot('waits');
+    letIn();
+    ok('and they come', await until(() => !document.getElementById('hold') || !!document.querySelector('#hold [data-id=start]'), null, 90));
+    if (await ev(() => !!document.querySelector('#hold [data-id=start]'))) await tap('start');
+    ok('then it begins, gun in hand', await until(() => window.__game?.started === true && window.__got.files.some((f) => /guns\.glb/.test(f)), null, 90), JSON.stringify(await state()));
+  }
   if (what === 'free') {
     const letIn = await door();
     await open();

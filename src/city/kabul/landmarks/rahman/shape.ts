@@ -306,6 +306,7 @@ function minaret(m: Mesh, z: number) {
   ring([1.4, 52.5, 1.68, 52.75, 1.68, 54.4, 1.5, 54.65, 1.12, 54.7], STONE, CLAY);
   ring([1.12, 54.65, 1.1, 55.5], STONE, WHITE);
   ring([1.1, 55.45, 1.43, 55.65, 1.43, 56.5, 1.15, 57.1, 0.6, 57.42, 0, 57.5], STONE, CLAY);
+  /* on the photo of 2018 only */ ring([0.4, 57.4, 0.4, 57.95, 0.3, 58.3, 0.05, 58.4, 0.04, 59.3, 0, 59.35], STONE, WHITE);
 }
 /** One stretch of the arcade: marble half columns in pairs under the domes, arched windows between them. */
 function arcade(w: Wall, pairs: number[], windows: number[], base = FOOT) {

@@ -3,6 +3,7 @@
 # middle strips, islands and the tar between the arms of junctions, cut into the squares of a 4 m grid. The roads as they were lie in <name>_graph.json.gz, so it can run again, after new measurements or new houses.
 import argparse, gzip, json, math, struct, subprocess, sys, zlib
 from collections import Counter, defaultdict
+from itertools import chain
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent)); sys.path.insert(1, str(Path(__file__).resolve().parents[1]))
 import numpy as np, shapely
@@ -10,12 +11,13 @@ from scipy.ndimage import gaussian_filter1d
 from shapely import STRtree
 from shapely.geometry import LineString, MultiPolygon, Point, Polygon
 from shapely.ops import unary_union
-import roadmesh
+import decks, roadmesh
 
 CITIES = Path(__file__).resolve().parents[1] / "cities"; TILE, PAD, N = 1024, 64, 577
 MAIN = {"primary", "secondary", "tertiary"}; RANK = dict(primary=3, secondary=2, tertiary=1)
 BIN = 25.; LEAST = 40.; STEP = .7                     # a street is looked at every 25 m and changes its width by 0.7 m or not at all
 DIVIDE = .9                                           # two carriageways side by side keep at least this between them
+BED = 7.                                              # half the width in which a covered stream's bed is filled
 ROW = 2.4                                             # a row of parked cars
 
 def right(p: np.ndarray) -> np.ndarray:
@@ -26,14 +28,25 @@ def run(p: np.ndarray) -> np.ndarray: return np.r_[0, np.cumsum(np.hypot(*np.dif
 class Tiles:
     """heights and house outlines of the finished tiles"""
     def __init__(self, D: Path, name: str) -> None:
-        self.h, self.houses = {}, []
+        self.h, self.houses = {}, []; self.dry: list[np.ndarray] = []
         for f in sorted(D.glob("*_*.bin")):
             if not f.stem.replace("_", "").isdigit(): continue
             b = zlib.decompress(f.read_bytes()); n = struct.unpack("<I", b[4:8])[0]; j = json.loads(b[8:8 + n]); q = np.frombuffer(b, np.uint8, 2 * N * N, 8 + n).astype(np.int64); v = (q[:N * N] + (q[N * N:] << 8)).reshape(N, N)
             self.h[j["i"], j["k"]] = j["base"] + (np.cumsum(np.cumsum(v, 0), 1) & 0xffff) / 100; self.houses += [Polygon(np.array(o["p"]).reshape(-1, 2)) for o in j["own"] if len(o["p"]) > 5]
-        L = [(o, shapely.make_valid(Polygon(np.array(o["p"]).reshape(-1, 2)))) for o in json.loads(subprocess.run(["node", str(Path(__file__).parent / "byhand.mjs"), name], capture_output=True, check=True).stdout)]; self.yards = [q for o, q in L if o.get("yard")]
+        L = [(o, shapely.make_valid(Polygon(np.array(o["p"]).reshape(-1, 2)))) for o in json.loads(subprocess.run(["node", str(Path(__file__).parent / "byhand.mjs"), name], capture_output=True, check=True).stdout)]; self.yards = [q for o, q in L if o.get("yard")]; self.lay = [(o["lay"], q) for o, q in L if o.get("lay")]
         # hand-built places stand for the map's houses in them, as in the game (valley/byhand.ts): a sixth inside is enough
-        self.hand = [q for q in shapely.get_parts(unary_union([q for o, q in L if not o.get("yard")])) if q.area > 1]; H = np.array([shapely.make_valid(q) for q in self.houses], object); a, b = STRtree(H).query(self.hand, predicate="intersects"); gone = [e for q, e in zip(a, b) if shapely.intersection(H[e], self.hand[q]).area > H[e].area / 6]; self.houses = np.concatenate([np.delete(H, gone), np.array(self.hand, object)]); print("hand-built places", len(self.hand), "for", len(set(gone)), "houses")
+        self.hand = [q for q in shapely.get_parts(unary_union([q for o, q in L if not o.get("yard") and not o.get("lay")])) if q.area > 1]; H = np.array([shapely.make_valid(q) for q in self.houses], object); a, b = STRtree(H).query(clear := self.hand + [q for _, q in self.lay], predicate="intersects"); gone = [e for q, e in zip(a, b) if shapely.intersection(H[e], clear[q]).area > H[e].area / 6]; self.houses = np.concatenate([np.delete(H, gone), np.array(self.hand, object)]); print("hand-built places", len(self.hand), "for", len(set(gone)), "houses")
+    def fill(self, p: np.ndarray) -> None:
+        """a stream that runs under the ground today: its bed level with both banks, as in the game (valley/byhand.ts, `fill`)"""
+        L = LineString(p); x0, z0, x1, z1 = L.bounds; new = []
+        for (i, k), h in self.h.items():
+            ox, oz = i * TILE - 2048 - PAD, k * TILE - 2048 - PAD; a, b = np.meshgrid(np.arange(max(0, math.ceil((x0 - BED - ox) / 2)), min(N, (x1 + BED - ox) / 2 + 1), dtype=int), np.arange(max(0, math.ceil((z0 - BED - oz) / 2)), min(N, (z1 + BED - oz) / 2 + 1), dtype=int))
+            if not a.size: continue
+            a, b = a.ravel(), b.ravel(); q = np.c_[ox + 2 * a, oz + 2 * b]; P = shapely.points(q); on = shapely.distance(P, L) < BED; a, b, q, P = a[on], b[on], q[on], P[on]
+            if not len(a): continue
+            s = shapely.line_locate_point(L, P); c = shapely.get_coordinates(shapely.line_interpolate_point(L, s)); u = shapely.get_coordinates(shapely.line_interpolate_point(L, np.minimum(s + 1, L.length))) - shapely.get_coordinates(shapely.line_interpolate_point(L, np.maximum(s - 1, 0))); u /= np.hypot(*u.T)[:, None]; n = np.c_[-u[:, 1], u[:, 0]]; t = np.clip(((q - c) * n).sum(1) / BED, -1, 1) / 2 + .5
+            new.append((h, b, a, self.y(c - n * BED) * (1 - t) + self.y(c + n * BED) * t))
+        for h, b, a, y in new: h[b, a] = y
     def y(self, p: np.ndarray) -> np.ndarray:
         out = np.zeros(len(p))
         for t, (x, z) in enumerate(p):
@@ -54,11 +67,18 @@ class City:
         self.T = Tiles(D, name); W = json.loads(gzip.decompress((CITIES / f"{name}_ways.json.gz").read_bytes())); self.ways = {int(k): (c, r, self.xz(p)) for k, (c, r, p) in W["ways"].items()}
         self.areas = [(k, Polygon(self.xz(o), [self.xz(i) for i in inner])) for k, o, inner in W["areas"]]; self.points = [(k, *self.xz([a, b])[0]) for k, a, b in W["points"]]
         self.S = defaultdict(list); [self.S[s["way"]].append(s) for s in json.loads((CITIES / f"{name}_roads.json").read_text())["stretches"]]
+        for s in chain(*self.S.values()):
+            if s["cls"].endswith("_link") and s["w"] > max(12, s["b"] - s["a"]): s["w"], s["off"] = 8., 0            # a gap to turn in between two carriageways: what was read is the square around it
         f = CITIES / f"{name}_roads_hand.json"; self.hand = json.loads(f.read_text()) if f.exists() else {}
         for h in self.hand.get("ways", []):
             for w in h["ways"]:
-                for s in self.S[w]: s |= h["set"]
-        self.R = J["roads"]; self.N = [list(n) for n in J["nodes"]]; self.P = [np.array(r["p"]).reshape(-1, 3)[:, ::2] for r in self.R]; self.B = J["bridges"]; self.first = len(self.R)
+                for s in self.S[w]: s |= h["set"] if s["w"] < h.get("under", 99) else {}
+        self.R = J["roads"]; dry = J.setdefault("dry", [])
+        for d in self.hand.get("dry", []):
+            for r in [r for r in J["rivers"] if math.dist(r["p"][:2], d["from"]) < 5]: J["rivers"].remove(r); dry.append(r["p"])
+        for p in dry: q = np.array(p).reshape(-1, 2); self.T.fill(q); line = LineString(q); J["bridges"] = [b for b in J["bridges"] if b["len"] > 12 or line.distance(Point(b["x"], b["z"])) > 6]
+        if not dry: del J["dry"]
+        self.N = [list(n) for n in J["nodes"]]; self.P = [np.array(r["p"]).reshape(-1, 3)[:, ::2] for r in self.R]; self.B = J["bridges"]; self.first = len(self.R); decks.cut(self)
     def xz(self, flat: list[int]) -> np.ndarray: q = np.cumsum(np.array(flat, float).reshape(-1, 2), 0) / 1e6; return np.c_[(q[:, 0] - self.lo) * self.mx - 2048, (self.la - q[:, 1]) * self.mz - 2048]
 
     def join(self) -> None:
@@ -77,7 +97,7 @@ class City:
 
     def chains(self) -> list[list[tuple[int, bool]]]:
         """main roads that go on in each other, as (piece, in its own direction)"""
-        at = defaultdict(list); main = [i for i, r in enumerate(self.R) if r["cls"] in MAIN and r["paved"] is not None]
+        at = defaultdict(list); main = [i for i, r in enumerate(self.R) if r["cls"] in MAIN and r["paved"] is not None and "dk" not in r]
         for i in main: at[self.R[i]["a"]].append((i, 0)); at[self.R[i]["b"]].append((i, 1))
         def out(i: int, e: int) -> np.ndarray: p = self.P[i] if not e else self.P[i][::-1]; k = min(len(p) - 1, 3); v = p[k] - p[0]; return v / max(np.hypot(*v), 1e-6)
         nxt = {}
@@ -159,6 +179,7 @@ class City:
             n = right(self.P[i]); at[self.R[i]["a"]].append((n[0], f["o"][0])); at[self.R[i]["b"]].append((n[-1], f["o"][-1]))
         D = {}
         for node, q in at.items(): A = np.array([v for v, _ in q]); b = np.array([v for _, v in q]); D[node] = np.clip(np.linalg.solve(A.T @ A + .05 * np.eye(2), A.T @ b), -3.5, 3.5)
+        for k in self.decks: D |= {v: np.zeros(2) for v in k.nodes}
         for v, d in D.items(): self.N[v][0] = round(self.N[v][0] + float(d[0]), 1); self.N[v][-1] = round(self.N[v][-1] + float(d[1]), 1)
         for i, r in enumerate(self.R):
             p = self.P[i]; s = run(p); da, db = (D.get(r[e], np.zeros(2)) for e in "ab"); o = right(p) * self.form[i]["o"][:, None] if i in self.form else np.zeros_like(p); reach = min(25., s[-1] / 2) if i in self.form else min(40., s[-1])
@@ -169,9 +190,11 @@ class City:
         n = len(self.R); stat = Counter()
         for i in range(n):
             r = self.R[i]
+            if "dk" in r: continue
             if i not in self.form:
                 m = self.M[i]; r["src"] = "c"
                 if r["w"] >= 3 and m and r["cls"] not in MAIN and any(q["src"] == "m" for q in m): r["w"], r["src"] = self.side(i, m), "m"
+                if m and r["cls"] not in MAIN and sum(q.get("sby") == "colour" for q in m) > .5 * len(m): r["paved"] = True
                 continue
             f = self.form[i]; w = np.minimum(f["w"], np.array([np.percentile(f["fit"][max(0, q - 4):q + 5], 25) for q in range(len(f["w"]))])); s = run(self.P[i]); plate, a = [], 0
             for q in range(1, len(w) + 1):
@@ -186,7 +209,19 @@ class City:
                 was = j
             whole, M = self.P[i], self.M[i]
             for t, (a, e) in enumerate(plate): j = i if not t else len(self.R) - len(plate) + t; self.P[j] = whole[a:e + 1]; self.M[j] = M[a:e + 1] if M else None
+        for h in self.hand.get("roads", []): way = unary_union([LineString(self.ways[w][2]) for w in h["ways"]]); self.by_hand(h, [i for i, p in enumerate(self.P) if self.R[i]["cls"] not in MAIN and "dk" not in self.R[i] and way.distance(Point(p[len(p) // 2])) < 60 and float(shapely.distance(shapely.points(p[[len(p) // 4, len(p) // 2, 3 * len(p) // 4]]), way).max()) < 3])
         print(dict(stat), "roads now", len(self.R))
+
+    def by_hand(self, h: dict, ids: list[int]) -> None:
+        """side streets that the map holds for footpaths or lanes: kind, width and middle read off the pictures by eye"""
+        L = shapely.line_merge(unary_union([LineString(self.P[i]) for i in ids])); assert ids and L.geom_type == "LineString", h; own = np.array(L.coords); flip = LineString(self.P[ids[0]]); flip = L.project(Point(flip.coords[0])) > L.project(Point(flip.coords[-1])); L = LineString(own[::-1]) if flip else L; own = np.array(L.coords); n = right(own); at = run(own)
+        def by(p: np.ndarray) -> np.ndarray: s = np.array([L.project(Point(q)) for q in p]); u = np.clip(np.minimum(s, L.length - s) / 12, 0, 1); return np.c_[np.interp(s, at, n[:, 0]), np.interp(s, at, n[:, 1])] * (h.get("off", 0) * u * u * (3 - 2 * u))[:, None]
+        move = {v: by(np.array([[self.N[v][0], self.N[v][-1]]]))[0] for i in ids for v in (self.R[i]["a"], self.R[i]["b"])}
+        for i in ids: self.P[i] = self.P[i] + by(self.P[i]); self.R[i] |= h["set"]; self.R[i]["src"] = "h"
+        for i, r in enumerate(self.R):
+            for e, k in (("a", 0), ("b", -1)):
+                if i not in ids and "dk" not in r and r[e] in move: s = run(self.P[i]); s = s if not k else s[-1] - s; self.P[i] = self.P[i] + move[r[e]] * np.clip(1 - s / min(20, s.max()), 0, 1)[:, None]
+        for v, d in move.items(): self.N[v][0] = round(self.N[v][0] + float(d[0]), 1); self.N[v][-1] = round(self.N[v][-1] + float(d[1]), 1)
 
     def side(self, i: int, m: list[dict]) -> float:
         """a side street: the measured width, within what the walls leave"""
@@ -204,14 +239,24 @@ class City:
 
     def bridges(self) -> None:
         """as wide as their road now, in its middle"""
-        L = [LineString(p) for p in self.P]; tree = STRtree(L)
+        L = [LineString(p) for p in self.P]; tree = STRtree(L); cut = 0.
         for b in self.B:
             q = Point(b["x"], b["z"]); near = [j for j in tree.query(q.buffer(9)) if abs(self.R[j]["w"] + (1.4 if self.R[j]["w"] >= 3 else .8) - b["w"]) < 9]; best, d = None, 8
             for j in near:
                 s = L[j].project(q); u, v = L[j].interpolate(max(0, s - 3)), L[j].interpolate(min(L[j].length, s + 3)); a = math.atan2(v.x - u.x, v.y - u.y); e = L[j].distance(q) + 6 * abs(math.sin(a - b["yaw"])) + (0 if (self.R[j]["w"] < 3) == (b["w"] < 3) else 6)
                 if e < d: best, d = int(j), e
             if best is None: print("bridge without a road", b); continue
-            r = self.R[best]; x = L[best].interpolate(L[best].project(q)); b["x"], b["z"], b["w"] = round(x.x, 1), round(x.y, 1), round(r["w"] + (1.4 if r["w"] >= 3 else .8), 1); b["road"] = best
+            r = self.R[best]; x = L[best].interpolate(L[best].project(q)); b["x"], b["z"], b["w"] = round(x.x, 1), round(x.y, 1), round(r["w"] + (1.4 if r["w"] >= 3 else .8), 1); b["road"] = best; cut += self.trim(b)
+        print("bridge decks made shorter by", round(cut), "m")
+
+    def trim(self, b: dict) -> float:
+        """the map's bridges go on over level ground: the deck ends 3 m behind the bank, or it shuts the lanes that pass there"""
+        h = b["len"] / 2; s, c = math.sin(b["yaw"]), math.cos(b["yaw"]); v = np.linspace(-h, h, max(8, round(b["len"]) + 1)); u = np.linspace(-b["w"] / 2, b["w"] / 2, 7); U, V = np.meshgrid(u, v)
+        low = (self.T.y(np.c_[(b["x"] + c * U + s * V).ravel(), (b["z"] - s * U + c * V).ravel()]).reshape(U.shape) < b["y"] - .8).any(1)
+        if not low.any(): return 0
+        p, q = v[low][[0, -1]] + (-3, 3); p, q = max(-h, p), min(h, q); gone = b["len"] - (q - p)
+        if gone < 3: return 0
+        m = (p + q) / 2; b["x"], b["z"], b["len"] = round(b["x"] + s * m, 1), round(b["z"] + c * m, 1), round(q - p, 1); b.pop("cut", None); return gone
 
     def rails(self) -> None:
         """other streets run through the railings of a bridge, or beside it over the same deck: those stretches stay open"""
@@ -247,6 +292,7 @@ class City:
     def write(self) -> None:
         J = self.J; bridge = STRtree([Point(b["x"], b["z"]).buffer(b["len"] / 2 + 12) for b in self.B])
         for i, (r, p) in enumerate(zip(self.R, self.P)):
+            if "dk" in r: continue
             old = np.array(r["p"]).reshape(-1, 3); y = self.T.y(p); keep = np.zeros(len(p), bool); keep[np.unique(bridge.query(shapely.points(p), predicate="intersects")[0])] = True
             if keep.any(): k = [int(np.argmin(np.hypot(old[:, 0] - a, old[:, 2] - b))) for a, b in p[keep]]; y[keep] = old[k, 1]
             r["p"] = np.c_[p[:, 0], y, p[:, 1]].round(2).ravel().tolist()
@@ -259,7 +305,7 @@ class City:
 
 def main() -> None:
     a = argparse.ArgumentParser(); a.add_argument("name"); a.add_argument("data", type=Path); a.add_argument("--look", type=Path); a = a.parse_args(); C = City(a.name, a.data / a.name); C.htree = STRtree(C.T.houses)
-    C.join(); C.smooth(); C.house_room(); C.move(); C.split(); C.bridges(); C.rails(); C.stairs(); C.write(); mesh = roadmesh.build(C); [(C.D / f"walk_{i}_{k}.bin").write_bytes(b) for (i, k), b in mesh.items()]
+    C.join(); C.smooth(); C.house_room(); C.move(); C.split(); C.bridges(); C.rails(); C.stairs(); C.write(); decks.finish(C); mesh = roadmesh.build(C); [(C.D / f"walk_{i}_{k}.bin").write_bytes(b) for (i, k), b in mesh.items()]
     C.J["points"] = roadmesh.points(C); b = json.dumps(C.J, ensure_ascii=False, separators=(",", ":")).encode(); (C.D / "valley.json").write_bytes(b); print("valley.json", round(len(b) / 1e6, 2), "MB")
     if a.look: roadmesh.look(C, a.look)
 

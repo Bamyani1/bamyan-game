@@ -61,9 +61,10 @@ def cut(p, size):
     for part in getattr(inside, "geoms", [inside]):
         if part.geom_type != "LineString" or part.length < 4: continue
         a, b = sorted(line.project(shapely.geometry.Point(part.coords[i])) for i in (0, -1))
-        if b - a < 4: a, b = 0, cum[-1]          # a closed way projects both ends to one spot
+        if b - a < 4: return [(cum[-1] * i / m, cum[-1] * (i + 1) / m) for m in [max(1, round(cum[-1] / size))] for i in range(m)]      # a loop projects both ends to one spot: take the whole way, once
         n = max(1, round((b - a) / size))
         got += [(a + (b - a) * i / n, a + (b - a) * (i + 1) / n) for i in range(n)]
+    if any(y[0] < x[1] - 0.3 for x, y in zip(sorted(got), sorted(got)[1:])): m = max(1, round(cum[-1] / size)); return [(cum[-1] * i / m, cum[-1] * (i + 1) / m) for i in range(m)]      # a way that crosses itself
     return got
 
 def samples(p, cum, a, b, step=5.0):

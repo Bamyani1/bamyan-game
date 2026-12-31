@@ -5,6 +5,7 @@ import osmium
 
 CLS = {"trunk", "primary", "secondary", "tertiary", "residential", "unclassified", "living_street", "service", "steps", "pedestrian", "footway"}
 POINT = {("highway", "crossing"): "cross", ("traffic_calming", "bump"): "bump", ("traffic_calming", "hump"): "bump", ("highway", "bus_stop"): "stop"}
+# a road or path that closes in a ring is no square: only with area=yes
 PAVED = {("place", "square"), ("highway", "pedestrian"), ("highway", "footway"), ("man_made", "courtyard")}
 PARK = {("amenity", "parking")}
 TAR = {("highway", "service"), ("highway", "secondary"), ("highway", "tertiary"), ("highway", "trunk")}
@@ -26,7 +27,7 @@ def main(roads, pbf, out):
             for (k, v), n in POINT.items():
                 if t.get(k) == v: points.append([n, round(o.location.lon * 1e6), round(o.location.lat * 1e6)])
         elif o.is_area():
-            got = {(k, v) for k, v in t.items()}; kind = "paved" if got & PAVED else "park" if got & PARK and t.get("parking", "surface") == "surface" else "tar" if got & TAR else None
+            got = {(k, v) for k, v in t.items() if k != "highway" or t.get("area") == "yes"}; kind = "paved" if got & PAVED else "park" if got & PARK and t.get("parking", "surface") == "surface" else "tar" if got & TAR else None
             if kind:
                 for ring in o.outer_rings(): areas.append([kind, flat([(n.lon, n.lat) for n in ring]), [flat([(n.lon, n.lat) for n in r]) for r in o.inner_rings(ring)]])
     with open(out, "wb") as f: f.write(gzip.compress(json.dumps(dict(credit="(c) OpenStreetMap contributors, ODbL", ways=ways, areas=areas, points=points), separators=(",", ":")).encode(), 9, mtime=0))

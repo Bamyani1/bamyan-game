@@ -13,6 +13,7 @@ import type { Wash } from './amir/wash';
 import { carveRavines } from './ravines';
 import { raise } from './range';
 import { bare } from './valley/format';
+import { Decks, type Spot } from './decks';
 import type { City } from '../city/types';
 import { mainRoads } from '../city';
 import { Live } from './live';
@@ -33,6 +34,7 @@ export interface Road {
   /** rows of parked cars on the left and on the right, metres inside `w` */ park?: [number, number];
   /** lanes for traffic, without those rows */ lanes?: number;
   /** stairs up a hillside, see valley/stairs.ts */ steps?: number;
+  /** it runs on this deck (world/decks.ts), above the ground */ dk?: number;
 }
 export interface Building {
   /** mud | shop | modern | civic | mosque | construction */ k: string;
@@ -394,8 +396,16 @@ export class World {
     this.far = un(f, far.min, far.max);
     this.farSeen = new Uint16Array(f);
     v.digs = c.sarais?.map(digOf);
-    v.byhand = c.byhand?.filter((o) => !o.wild);
-    v.wild = c.byhand?.filter((o) => o.wild);
+    v.byhand = c.byhand?.filter((o) => o.wild === undefined);
+    v.wild = c.byhand?.filter((o) => o.wild !== undefined);
+    if (v.decks) {
+      const D = (this.decks = new Decks(v.decks));
+      this.floors.push((x, z, y) => D.floor(x, z, y));
+      /* nothing of the map stands where a ramp lies or a deck hangs over it */ v.byhand = [
+        ...(v.byhand ?? []),
+        ...v.decks.flatMap((d) => D.outlines(d).map(({ p, over }) => ({ id: d.en, p, walk: over, deck: true, /* a flight of stairs leaves the pavement below it */ over: over || d.k === 'foot' }))),
+      ];
+    }
     v.yards = c.yards;
     clearList(v);
     tarred(v);
@@ -404,7 +414,7 @@ export class World {
     planted(this.light, v.yards);
     this.prints = new Footprints(this);
     this.valley = v;
-    this.end = new End(v.tiles);
+    this.end = new End(v.tiles, c.margin);
     this.nodes = v.nodes;
     this.rivers = v.rivers;
     this.bridges = v.bridges;
@@ -550,17 +560,24 @@ export class World {
   urbanAt(x: number, z: number) {
     return this.px(this.splatB, x, z, 2);
   }
-  nearestRoad(x: number, z: number, max = 40, minW = 0): { road: Road; index: number; k: number; dist: number } | null {
+  /** Roads above roads; null in a place without any. */ decks: Decks | null = null;
+  /** The deck under somebody at this height: see Decks.on. */
+  onDeck(x: number, z: number, y?: number): Spot | null {
+    return this.decks && this.decks.on(x, z, y);
+  }
+  /** y: the height of who asks. Roads on decks count only for those who are up there, and the ground's then don't. */
+  nearestRoad(x: number, z: number, max = 40, minW = 0, y?: number): { road: Road; index: number; k: number; dist: number } | null {
     let b = max,
       r: { road: Road; index: number; k: number; dist: number } | null = null;
-    const n = Math.ceil(max / 32);
+    const n = Math.ceil(max / 32),
+      up = y !== undefined && !!this.decks && !!this.decks.on(x, z, y);
     for (let i = -n; i <= n; i++)
       for (let j = -n; j <= n; j++) {
         const q = this.rg.get(this.key(x + i * 32, z + j * 32));
         if (q)
           for (let m = 0; m < q.length; m += 2) {
             const rd = this.roads[q[m]];
-            if (rd.w < minW) continue;
+            if (rd.w < minW || (rd.dk !== undefined) !== up) continue;
             const p = rd.p,
               k = q[m + 1];
             const d = Math.hypot(p[k] - x, p[k + 2] - z);
@@ -579,7 +596,7 @@ export class World {
         const q = this.rg.get(this.key(x + i * 32, z + j * 32));
         if (q)
           for (let m = 0; m < q.length; m += 2) {
-            if (q[m] === not) continue;
+            if (q[m] === not || this.roads[q[m]].dk !== undefined) continue;
             const { p, w } = this.roads[q[m]],
               k = q[m + 1];
             if (k + 5 >= p.length || Math.abs(p[k] - x) > 14 + w || Math.abs(p[k + 2] - z) > 14 + w) continue;
@@ -597,8 +614,10 @@ export class World {
     return this.tracks.some((t) => t.near(x, z));
   }
   /** the lakes carry a man */ frozen = false;
-  surfaceAt(x: number, z: number): Surface {
+  surfaceAt(x: number, z: number, y?: number): Surface {
     if (this.below) return this.below;
+    const d = this.onDeck(x, z, y);
+    if (d) return this.decks!.tar(d) ? 'asphalt' : 'rock';
     if (this.frozen && this.atLakes && this.lakeDepth && this.lakeDepth(x, z) > 0.02) return 'rock';
     if (this.wetAt(x, z) > 0.98) return 'water';
     const l = this.valley?.yards && laid(this.valley.yards, x, z);
