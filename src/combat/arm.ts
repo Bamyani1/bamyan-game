@@ -224,6 +224,16 @@ export class Held {
     this.fills = kind !== 'work';
     this.cross = 1;
   }
+  /** Seconds until the last sound before the rounds are in, the click he listens for; below 0 after it, NaN without one. */ get click() {
+    const A = this.act;
+    if (!A || !this.fills) return NaN;
+    let at = NaN;
+    for (const [t] of A.s.sounds ?? []) if (t <= (A.s.full ?? 1)) at = t;
+    return (at - A.t) * A.dur;
+  }
+  /** What is left of it goes so many times as fast. */ hurry(k: number) {
+    if (this.act) this.act.dur /= k;
+  }
   /** Leaves off; hands go back by themselves. */ stop() {
     if (this.act) {
       this.act = null;

@@ -199,9 +199,9 @@ export class Arms {
   play(c: Clip, fade?: number, rate?: number) {
     this.take.play(c, fade, rate);
   }
-  /** One shot. `more`: how many right before it. */
-  shot(more: number) {
-    const f = (more ? 0.72 : 1) * this.view.kick,
+  /** One shot. `more`: how many right before it; `firm`: × its kick. */
+  shot(more: number, firm = 1) {
+    const f = (more ? 0.72 : 1) * this.view.kick * (0.4 + 0.6 * firm),
       s = soft(this.k),
       side = (Math.random() * 2 - 1) * (1 - 0.5 * s);
     this.back.v += ((1.05 - 0.2 * s) * f) / Math.sqrt(this.view.heavy);

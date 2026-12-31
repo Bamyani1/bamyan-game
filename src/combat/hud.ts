@@ -6,6 +6,7 @@ import { C } from '../ui/kilim';
 import { keyed } from '../ui/keys';
 import type { War } from './index';
 import { minds } from './mind';
+import { SNAP } from './snap';
 /** What a man with a gun sees on the screen: the cross, the sign for a hit, the glass of a scope, his ammunition, and where he was hit from. */
 const CSS = `
 .b-mini{transition:opacity .25s}.b-hud.c-aim .b-mini{opacity:.12}.c-hud{position:absolute;inset:0;transition:opacity .2s}.c-hud.off{opacity:0}
@@ -15,7 +16,7 @@ const CSS = `
 .c-air{position:absolute;left:50%;top:calc(50% + 30vh);width:9rem;height:.28rem;margin-left:-4.5rem;background:rgba(20,16,12,.5);opacity:0;transition:opacity .25s}.c-air i{display:block;height:100%;background:${C.turq};transform-origin:left}.c-air.no i{background:#ff8f73}
 .c-stop{position:absolute;left:0;top:0;width:1rem;height:1rem;margin:-.5rem;opacity:0}.c-stop::before,.c-stop::after{content:'';position:absolute;left:.42rem;top:0;width:.16rem;height:1rem;background:#ff8f73;box-shadow:0 0 .12rem rgba(18,12,6,.9);transform:rotate(45deg)}.c-stop::after{transform:rotate(-45deg)}
 .c-gun{position:absolute;right:2.2rem;bottom:2rem;text-align:right;text-shadow:var(--sh);font:500 1.15rem/1.25 Kufi;word-spacing:.14em}.c-gun::before{content:'';position:absolute;inset:-2rem -2.2rem -2rem -4rem;z-index:-1;background:radial-gradient(closest-side,rgba(18,12,6,.45),rgba(18,12,6,.2) 55%,rgba(18,12,6,0))}
-.c-gun b{font:500 2.7rem/1 Kufi;font-variant-numeric:tabular-nums}.c-gun b.few{color:#ffd592}.c-gun b.no{color:#ff8f73}.c-gun u{text-decoration:none;font:500 1.35rem/1 Kufi;font-variant-numeric:tabular-nums;opacity:.8;margin-left:.55rem}.c-gun s{display:block;text-decoration:none;font-size:.95rem;letter-spacing:.3rem;line-height:1.1rem;margin-right:-.3rem;color:#b9c08a}.c-gun p{margin:0 0 .2rem}.c-gun p span+span{margin-left:.6rem;opacity:.8}.c-gun em{display:block;font-style:normal;height:1.6rem;color:#ffd592}
+.c-gun b{font:500 2.7rem/1 Kufi;font-variant-numeric:tabular-nums}.c-gun b.few{color:#ffd592}.c-gun b.no{color:#ff8f73}.c-gun b.sure{color:#8fe0d0}.c-gun u{text-decoration:none;font:500 1.35rem/1 Kufi;font-variant-numeric:tabular-nums;opacity:.8;margin-left:.55rem}.c-gun s{display:block;text-decoration:none;font-size:.95rem;letter-spacing:.3rem;line-height:1.1rem;margin-right:-.3rem;color:#b9c08a}.c-gun p{margin:0 0 .2rem}.c-gun p span+span{margin-left:.6rem;opacity:.8}.c-gun em{display:block;font-style:normal;height:1.6rem;color:#ffd592}
 `;
 /** Fine lines of the scope: thick outside, thin inside, and dots to judge how far it is. */
 const GLASS = (() => {
@@ -55,7 +56,12 @@ const PLUS = [
 const WARM = '#ffa432',
   /** seconds the sign of a blow stands */ BLOW = 1.2;
 const LOAD: Pair = ['{R} loads', '{R} پر می‌کند'],
+  MARK: Pair = ['{R} again on the mark'],
   NONE: Pair = ['No ammunition', 'مرمی خلاص است'];
+const ray = (x: CanvasRenderingContext2D, m: number, a: number, from: number, to: number) => {
+  x.moveTo(m + Math.cos(a) * from, m + Math.sin(a) * from);
+  x.lineTo(m + Math.cos(a) * to, m + Math.sin(a) * to);
+};
 export class Sign {
   private root = el('div', 'c-hud');
   private css = el('style');
@@ -158,18 +164,18 @@ export class Sign {
     if ((this.t -= dt) > 0) return;
     this.t = 0.06;
     const pad = g.input.usingPad,
-      k = `${w.gun.id}|${w.rounds}|${w.spare}|${G.load >= 0}|${G.frag.count}|${pad}|${g.settings.dari}`;
+      k = `${w.gun.id}|${w.rounds}|${w.spare}|${G.loading > 0}|${!!w.sure}|${G.snap.wins}|${G.frag.count}|${pad}|${g.settings.dari}`;
     if (k === this.last) return;
     this.last = k;
     this.corner([15, 9]);
     this.names.textContent = '';
     this.both(this.names, w.gun.name);
     this.n.textContent = String(w.rounds);
-    this.n.className = !w.rounds ? 'no' : w.rounds <= Math.max(1, w.gun.mag * 0.25) ? 'few' : '';
+    this.n.className = !w.rounds ? 'no' : w.sure ? 'sure' : w.rounds <= Math.max(1, w.gun.mag * 0.25) ? 'few' : '';
     this.spare.textContent = String(w.spare);
     this.eggs.textContent = G.frag.count ? '●'.repeat(Math.min(6, G.frag.count)) : '';
     this.say.textContent = '';
-    const tell = G.load >= 0 || w.rounds > w.gun.mag * 0.25 ? null : w.spare ? LOAD : w.rounds ? null : NONE;
+    const tell = G.loading > 0 ? (G.snap.wins < SNAP.learn ? MARK : null) : w.rounds > w.gun.mag * 0.25 ? null : w.spare ? LOAD : w.rounds ? null : NONE;
     if (tell) this.both(this.say, tell, pad);
   }
   private both(e: Element, t: Pair, pad?: boolean) {
@@ -218,6 +224,7 @@ export class Sign {
           x.stroke();
         }
       };
+    this.beat(r, m, line);
     if (next.on) this.own(r, m, line);
     /* the sights do it themselves */ const seen =
       next.on && G.e > 0.5 ? 0 : (g.player.camera as unknown as { view: number }).view === 2 ? 1 - G.k : 1 - Math.min(1, G.e * 2);
@@ -328,6 +335,32 @@ export class Sign {
       if (G.hitHead) line(() => x.arc(m, m, u + l + r * 0.12, 0, 7), 0.08, G.hitDown ? '#ff5a3c' : '#fff');
     }
     this.danger(dt);
+  }
+  /** While he loads a point runs round the middle to a mark and is there when the magazine clicks in; hit, the mark jumps out and goes. */
+  private beat(r: number, m: number, line: (f: () => void, w: number, c: string, edge?: number, dark?: number) => void) {
+    const G = this.war.guns,
+      x = this.x,
+      S = G.snap,
+      R = r * 1.55,
+      /* seconds as angles: the click is at the top */ at = (s: number) => -Math.PI / 2 - s * 5.2,
+      ago = G.t - S.at,
+      mark = (R: number, w: number, c: string) => line(() => x.arc(m, m, R, at(SNAP.before), at(-SNAP.after)), w, c, 0.12, 0.7);
+    if (S.state === 'won' && ago < 0.4) {
+      const k = 1 - (1 - ago / 0.4) ** 3;
+      x.globalAlpha = 1 - (ago / 0.4) ** 2;
+      line(() => x.arc(m, m, R + r * 0.75 * k, 0, 7), 0.16 * (1 - 0.6 * k), '#8fe0d0', 0.12, 0.7);
+      mark(R, 0.34, '#eafff9');
+    } else if (S.state === 'lost' && ago < 0.25) {
+      x.globalAlpha = 0.5 * (1 - ago / 0.25);
+      mark(R, 0.2, '#b9ae95');
+    } else if (G.loading > 0 && S.state === 'open' && S.left < SNAP.show) {
+      x.globalAlpha = Math.min(1, (SNAP.show - S.left) / 0.12);
+      line(() => x.arc(m, m, R, at(SNAP.show), at(SNAP.before)), 0.045, '#fbf6ea', 0.1, 0.45);
+      mark(R, 0.24, '#8fe0d0');
+      const a = at(S.left);
+      line(() => ray(x, m, a, R - r * 0.28, R + r * 0.28), 0.13, '#fff');
+    }
+    x.globalAlpha = 1;
   }
   /** The new version: a fine cross in his eyes while he aims from the hip; a hit is four thin strokes that stand still; when he goes down they are wider, warmer and stay longer. */
   private own(r: number, m: number, line: (f: () => void, w: number, c: string, edge?: number, dark?: number) => void) {
