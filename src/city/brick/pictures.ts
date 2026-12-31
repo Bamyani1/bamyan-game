@@ -315,11 +315,11 @@ export function draw(): Pictures {
         o[1] = 142 + id * 18;
         o[2] = 140 + id * 14;
       } else {
-        /* no two blocks alike: blue-grey ones, dark and pale, and here and there a sandy one */ const g = 98 + id * 62,
-          warm = u > 0.8 ? 1 : u * 0.3;
+        /* no two blocks alike: blue-grey ones, dark and pale, and here and there a sandy one */ const g = 104 + id * 52,
+          warm = u > 0.88 ? 0.8 : 0.1 + u * 0.35;
         o[0] = g * (0.96 + warm * 0.12);
         o[1] = g * (0.99 + warm * 0.02);
-        o[2] = g * (1.05 - warm * 0.19);
+        o[2] = g * (0.995 - warm * 0.18);
       }
       const m = slab ? [122, 120, 114] : [160, 160, 156];
       for (let c = 0; c < 3; c++) o[c] = m[c] + (o[c] - m[c]) * f;
