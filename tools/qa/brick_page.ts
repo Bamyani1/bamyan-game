@@ -7,6 +7,7 @@ import { noisePicture } from '../../src/core/noise';
 import type { Built, Lod, P } from '../../src/city/brick/mesh';
 const SIGHTS: Record<string, () => Promise<{ BLOCKS: readonly string[]; MID: P; build(b: never, l: Lod): Built }>> = {
   arg: () => import('../../src/city/kabul/landmarks/arg/shape'),
+  hissar: () => import('../../src/city/kabul/landmarks/hissar/shape'),
   asmai: () => import('../../src/city/kabul/landmarks/asmai/shape'),
 };
 const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });

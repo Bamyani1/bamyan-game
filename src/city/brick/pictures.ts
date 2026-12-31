@@ -1,8 +1,8 @@
 /** Bricks, paving, stones, earth and grass drawn by rule in the colours of the photos of Herat and Kabul and of squared stone. Runs in a worker. */
 export const S = 512,
-  LAYERS = 11;
+  LAYERS = 12;
 /** Metres one repeat covers. */
-export const SIZE = [1.5, 1.5, 1.5, 1.6, 2.4, 1.8, 2.2, 1.2, 1.16, 3.2, 3.2];
+export const SIZE = [1.5, 1.5, 1.5, 1.6, 2.4, 1.8, 2.2, 1.2, 1.16, 3.2, 3.2, 3.6];
 const N = S * S,
   hash = (a: number, b: number, c = 0) => {
     let h = Math.imul(a, 374761393) ^ Math.imul(b, 668265263) ^ Math.imul(c, 1274126177);
@@ -325,6 +325,47 @@ export function draw(): Pictures {
       lit(o, 0.82 + 0.24 * B[i] + 0.2 * (C[i] - 0.4));
       o[3] = slab ? f * 0.35 + (C[i] - 0.5) * 0.2 : f * (0.8 + B[i] * 1.6 + id * 0.5) + (C[i] - 0.5) * 0.7;
       o[4] = slab ? 0.8 : 0.94;
+    });
+  }
+  /** Field stones as they come, laid flat in rows in much mud: Bala Hissar. */
+  {
+    const nx = 13,
+      ny = 24,
+      at = (gx: number, gy: number) => {
+        const q = (((gy % ny) + ny) % ny) * nx + (((gx % nx) + nx) % nx);
+        return [(gx + (gy & 1) * 0.5 + 0.12 + 0.76 * hash(q, 21)) / nx, (gy + 0.3 + 0.4 * hash(q, 22)) / ny, hash(q, 23), hash(q, 24)];
+      };
+    layer(11, (i, x, y, o) => {
+      const u = x / S + (B[i] - 0.5) * 0.022,
+        v = y / S + (W[i] - 0.5) * 0.02,
+        cx = Math.floor(u * nx),
+        cy = Math.floor(v * ny);
+      let a = 9,
+        b = 9,
+        id = 0,
+        t = 0;
+      for (let j = -1; j < 2; j++)
+        for (let k = -2; k < 2; k++) {
+          const p = at(cx + k, cy + j),
+            d = Math.hypot((u - p[0]) * nx, (v - p[1]) * ny * 0.92);
+          if (d < a) {
+            b = a;
+            a = d;
+            id = p[2];
+            t = p[3];
+          } else if (d < b) b = d;
+        }
+      /* some stones lie deep in the mud, some are gone */
+      const e = step(0.1, 0.34, b - a + (C[i] - 0.5) * 0.16) * step(0.12, 0.3, t + (A[i] - 0.5) * 0.5),
+        g = 146 + id * 42,
+        m = [181, 154, 118];
+      o[0] = g * 1.05;
+      o[1] = g * (0.925 + t * 0.035);
+      o[2] = g * (0.78 + t * 0.11);
+      for (let c = 0; c < 3; c++) o[c] = m[c] + (o[c] - m[c]) * e;
+      lit(o, 0.8 + 0.24 * B[i] + 0.22 * (C[i] - 0.4) - (1 - e) * 0.07);
+      o[3] = e * (1.6 + id * 2.2) + B[i] * 1.4 + (C[i] - 0.5) * 0.9;
+      o[4] = 0.97;
     });
   }
   return { col, nor, mean };
