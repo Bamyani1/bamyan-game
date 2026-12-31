@@ -9,6 +9,8 @@ export interface ByHand {
   /** nothing is cleared but the fields that the map draws on this ground by mistake */ wild?: boolean;
   /** height of its ground in the city's metres, even all over; outside, over `soft` metres (4), it goes back to the ground of the map */ level?: number;
   soft?: number;
+  /** its ground slopes: metres up for each metre to the east and to the south, `level` is the height at the first corner */ tilt?: [number, number];
+  /** a road of the map that ends inside ends at the outline instead: it is paved by hand there */ gate?: boolean;
   /** what grows on its ground instead of the map's fields: a KIND of world/plots.ts, 0 for bare earth; later places win */ grow?: number;
   /** so many metres outside the map's trees go too: its canopy map also saw the crowns of the trees that stand in here */ trees?: number;
   /** vehicles left there: x, z, heading, kind */ cars?: [number, number, number, string][];
@@ -69,6 +71,17 @@ const MOST = 1 / 6;
 export function clearList(v: ValleyJson) {
   const L = [...(v.byhand ?? []), ...(v.yards ?? []).filter((y) => y.lawn)];
   if (!L.length) return;
+  for (const o of v.byhand?.filter((q) => q.gate) ?? [])
+    for (const r of v.roads)
+      for (const start of [true, false]) {
+        const end = () => (start ? 0 : r.p.length - 3);
+        let cut = false;
+        while (r.p.length > 6 && inside(o.p, r.p[end()], r.p[end() + 2])) {
+          r.p.splice(end(), 3);
+          cut = true;
+        }
+        if (cut) v.nodes[start ? r.a : r.b] = r.p.slice(end(), end() + 3) as (typeof v.nodes)[number];
+      }
   v.walls = v.walls.flatMap((w) => {
     const out: typeof v.walls = [];
     let run: number[] = [],
@@ -101,7 +114,7 @@ export function clearList(v: ValleyJson) {
 }
 /** Even ground: the height map holds the old roofs. */
 function even(d: TileData, o: ByHand) {
-  const y = o.level!,
+  const [e, s] = o.tilt ?? [0, 0],
     soft = o.soft ?? 4,
     x0 = middleOf(d.i) - TILE / 2 - PAD,
     z0 = middleOf(d.k) - TILE / 2 - PAD,
@@ -114,7 +127,8 @@ function even(d: TileData, o: ByHand) {
         z = z0 + k * STEP;
       /* the first samples outside are even too, so that no slope begins inside */ const w =
           1 - Math.min(1, Math.max(0, (off(o.p, x, z) - 1.5 * STEP) / soft)),
-        q = k * N + i;
+        q = k * N + i,
+        y = o.level! + e * (x - o.p[0]) + s * (z - o.p[1]);
       if (w > 0) d.h[q] += (y - d.h[q]) * w * w * (3 - 2 * w);
     }
 }

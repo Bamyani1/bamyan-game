@@ -1,4 +1,4 @@
-// Pictures of the mosque of Pul-e Khishti (or with SIGHT=idgah of Id Gah) without the game: node tools/qa/khishti.mjs <outdir> name '{"at":[x,y,z],"to":[x,y,z],"fov":50,"w":1280,"h":720,"lod":0,"sun":[165,42]}' [name json ...]
+// Pictures of the mosque of Pul-e Khishti (with SIGHT=idgah of Id Gah, with SIGHT=sakhi of the Sakhi shrine) without the game: node tools/qa/khishti.mjs <outdir> name '{"at":[x,y,z],"to":[x,y,z],"fov":50,"w":1280,"h":720,"lod":0,"sun":[165,42]}' [name json ...]
 import fs from 'fs';
 import path from 'path';
 import { createServer } from 'vite';
@@ -13,7 +13,7 @@ try {
   p.on('pageerror', (e) => console.log('PAGEERROR', e.message));
   p.on('console', (m) => m.text().includes('GPU stall') || console.log(m.text().slice(0, 1500)));
   await p.goto(`${srv.resolvedUrls.local[0]}tools/qa/khishti.html?${process.env.SIGHT ?? ''}`);
-  await p.waitForFunction('document.title === "ready"', null, { timeout: 60000 });
+  await p.waitForFunction('document.title === "ready"', null, { timeout: 90000 });
   for (let i = 0; i < l.length; i += 2) {
     const d = await p.evaluate((o) => __pic(o), { w: 1280, h: 720, fov: 50, ...JSON.parse(l[i + 1]) });
     fs.writeFileSync(`${out}/${l[i]}.png`, Buffer.from(d.split(',')[1], 'base64'));
