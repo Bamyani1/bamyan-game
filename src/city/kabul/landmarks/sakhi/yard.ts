@@ -5,7 +5,7 @@ import { ART, mesh } from './art';
 import { AT, clip, EAST, FAR, FLIGHTS, GATE, ground, HALL, LOW, MID, PEN, RING, SLOPE, SOUTH, TERRACE, WAY } from './plan';
 import { box, EDGE, GLAZE, rim } from './shape';
 const { FRIEZE, SCROLL, MARBLE, EARTH, STONE, PANE, PAVE, RUBBLE, BLUE, GREY, MEDAL } = ART;
-const MINT = 0x6fd3ab,
+const MINT = 0x74bf9f,
   IRON = 0x4f97b8,
   CAP = 0xb3a78f,
   SLAB = 0x2e2f33;
@@ -195,14 +195,20 @@ function ring(m: Mesh) {
     if (i === GATE.from) {
       part(0, GATE.at - GATE.half - 0.9);
       part(GATE.at + GATE.half + 0.9, L);
+      sill(m, w, GATE.at - GATE.half, GATE.at + GATE.half, inn(a, GATE.at - GATE.half), inn(a, GATE.at + GATE.half));
       gate(m, w, g(a.x + u[0] * GATE.at - u[1], a.z + u[1] * GATE.at + u[0]));
     } else if (i === GATE.from + 1) {
       const y = ga;
       part(4.9, L);
       part(0, 0.7);
+      sill(m, w, 0.7, 4.9, inn(a, 0.7), inn(a, 4.9));
       leaf(m, w, 0.7, 4.9, y - 0.2, y + 3.1, -0.15);
     } else part(0, L);
   }
+}
+/** Paving that runs out in front of an opening, down into the ground of the street. */
+function sill(m: Mesh, w: Wall, a0: number, a1: number, y0: number, y1: number) {
+  m.lie([w.at(a0, y0), w.at(a1, y1), w.at(a1, y1 - 0.75, -3.4), w.at(a0, y0 - 0.75, -3.4)], PAVE);
 }
 /** A leaf of iron bars, blue. */
 function leaf(m: Mesh, w: Wall, a0: number, a1: number, y0: number, y1: number, d: number) {
@@ -242,7 +248,7 @@ function gate(m: Mesh, w: Wall, y: number) {
       L = f.len,
       M = L / 2,
       k = { ...hole, c: M, spring: y + 3.5, top: y + 5.2, y },
-      n = [12, 8, 5][m.lod],
+      n = [22, 12, 6][m.lod],
       line = f.curve(k, n);
     f.rect(0, M - h, y - 1, y + 5.5, 0, SCROLL);
     f.rect(M + h, L, y - 1, y + 5.5, 0, SCROLL);

@@ -39,8 +39,8 @@ function birds(g: Game) {
   return pigeons(
     g,
     [
-      { kind: 'walk', at: at(c[0], ground(c[0], c[1]), c[1]), r: 5.2, n: 230 },
-      { kind: 'walk', at: at(1320, ground(1320, 486), 486), r: 3.2, n: 22 },
+      { kind: 'walk', at: at(c[0], ground(c[0], c[1]), c[1]), r: 5.2, n: 280, floor: ground },
+      { kind: 'walk', at: at(1320, ground(1320, 486), 486), r: 3.2, n: 22, floor: ground },
       { kind: 'sit', at: at(HALL.x0, HALL.y + HALL.top, 485), r: 12, n: spots.length, spots },
       { kind: 'fly', at: at(1322, HALL.y + 13, 455), r: 21, n: 24 },
     ],
