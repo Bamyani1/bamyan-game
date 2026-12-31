@@ -45,10 +45,8 @@ export class Journey {
     const at = new THREE.Vector3(),
       q = KABUL.stop(g.world),
       drop = kabulIn(g.world);
-    for (const s of [q, drop]) {
-      g.vehicles.keepClear(s.x, s.z, 7);
-      g.vehicles.keepClear(s.foot.x, s.foot.z, 4);
-    }
+    g.vehicles.keepClear(drop.x, drop.z, 7);
+    /* the lane alone: the minivan waits beside it */ g.vehicles.keepClear(q.x, q.z, 1);
     const why = () =>
       heldBack(g) ??
       (Math.abs(g.player.vehicle?.speed ?? 0) > 3 ? ([['slow down'], ['Drive slower to start the trip.']] as [Pair, Pair]) : null);

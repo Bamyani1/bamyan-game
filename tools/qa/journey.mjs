@@ -34,7 +34,7 @@ try {
   };
   if (how === 'hurt') {
     await p.goto(`${url}/?qa&city=kabul`); await ready();
-    const s = await now(); ok('he stands in Kabul', fine(s, false), JSON.stringify(s));
+    const s = await now(); ok('he stands in Kabul', fine(s, false), JSON.stringify(s)); ok('a minivan waits', await until(() => { const g = window.__game, v = g.missions.journey.stop.van; return g.vehicles.parkedAt(v.x, v.z, 6) !== null; }, null, 9000));
     await ev(() => window.__game.player.damage(999)); await until(() => window.__game.player.state === 'foot' && +getComputedStyle(window.__game.ui.fadeEl).opacity < 0.05 && window.__game.player.health > 1, null, 60000);
     const e = await now(); ok('down, and up again at the stop', fine(e, false) && /trip-home/.test(e.offer), JSON.stringify(e)); throw 0;
   }
