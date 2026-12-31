@@ -17,6 +17,7 @@ import { Arms } from './arms';
 import type { GunView } from './gun';
 import { later } from '../../core/later';
 import { KAKA } from './kaka';
+import { wears } from './layer';
 import { link } from './link';
 /** The gun of the new version (core/next.ts): when it is in his hands, when the view belongs in his eyes, shots, loading, and what the body does meanwhile for its shadow. */
 const V = () => new THREE.Vector3(),
@@ -671,6 +672,7 @@ export class Play {
     /* he is seen from outside until the view is about to enter his head */ const r = this.P.rig,
       inside = !A && !!w && foot && !s.busy && C.into > 0 && this.g.camera.position.distanceTo(_a.copy(c.own.eye).add(link.gun.lean)) < 0.5;
     if (r) s.strip(r, inside, s.glass <= 0.45);
+    wears(this.P.who);
     this.show(w && foot && !s.busy && (c.tight || c.first) ? w : null);
     if (this.due && w) this.shoot(w, show);
     this.due = 0;
