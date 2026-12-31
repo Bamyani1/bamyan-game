@@ -743,8 +743,10 @@ const M: TaleMission = {
           }
         };
         m.each(make);
+        m.nearTo(P3(R.at(VIEW, 2.2)), ['Above the gate']);
         await m.reach(...GOAL.gate, P3(R.at(VIEW, 2.2)), { r: 11, stop: true, car, label: MARK.gate, nudge: NUDGE.drive });
         m.chat([GATE.stop]);
+        m.nearness.end();
         await m.leave();
         const n = m.people.get('pal') as unknown as Person;
         void n.getOut().then(() => n.follow(P.position, 1.6));

@@ -9,7 +9,7 @@ await p.goto(`${process.env.URL_BASE ?? 'http://localhost:5199'}/?qa&mission=${i
 const steps = await p.evaluate(async (id) => (await import('/src/game/sangar/index.ts')).SANGAR.find((m) => m.id === id).steps.map((s, i) => [i, s.id]), id);
 /** In the page. `secs`: how long he plays before each loss; `left`: shares of the whole that are still to do, by hand. */
 const lose = async ([id, i, tries]) => {
-  const g = __game, M = g.missions, F = document.querySelector('.b-fade'), B = document.querySelector('.b-banner'), frame = () => new Promise((r) => requestAnimationFrame(r)), out = [];
+  const g = __game, M = g.missions, F = document.querySelector('.b-fade'), B = document.querySelector('.b-banner'), frame = () => (window.__pass ? __pass(50) : new Promise((r) => requestAnimationFrame(r))), out = [];
   const plays = async (old) => { const w = performance.now(); while ((M.run === old || M.run.over || M.run.dark || +F.style.opacity > 0) && performance.now() - w < 90000) await frame(); return M.run !== old && !M.run.over; };
   const first = M.run; M.start(id, i); if (!(await plays(first))) return ['did not begin'];
   for (const secs of tries) {

@@ -108,8 +108,9 @@ export class Nearness {
       past = !!best?.through.includes(p.id),
       same = best?.id === p.id,
       top = past || (same && best!.k >= k) ? best! : now,
-      nearest = !!best && (now.through.includes(best.id) || (same && best.k < k)),
-      line = past ? { k: 1, say: ['got past this'] as Pair } : same && !nearest ? { k: best!.k, say: best!.say } : undefined;
+      /* as far as before, in the number he reads: neither better nor worse */ even = same && best.say[0] === say[0],
+      nearest = !!best && !even && (now.through.includes(best.id) || (same && best.k < k)),
+      line = past ? { k: 1, say: ['got past this'] as Pair } : same && !even && !nearest ? { k: best.k, say: best.say } : undefined;
     /* it began beside the goal: that says nothing */ if (FAR.has(p.unit) && p.all < SHORT) return { best: top };
     return { close: { k, now: say, end: p.end, best: line, first: nearest }, best: top };
   }
