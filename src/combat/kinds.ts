@@ -54,11 +54,11 @@ export const KINDS: Record<Kind, Row> = {
     goes: 'first',
     pace: 1.2,
     stay: [4, 7],
-    side: [11, 20, 2.5],
+    side: [6, 11, 2.5],
     shy: 22,
     rest: 0.5,
     row: [4, 7],
-    wound: 17,
+    wound: 20,
   },
   /** holds the open ground; loads for 5.6 s, walks slowly and cannot follow who runs across him close by */
   gunner: {

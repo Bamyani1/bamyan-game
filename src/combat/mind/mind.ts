@@ -62,6 +62,7 @@ export class Mind {
   private sawT = -99;
   /** when he leaves the place he has, even if it is a good one */ private leaveT = 0;
   /** where the other one was when he had come round his side */ private besides: V3 | null = null;
+  /** his place at the side when nothing covers him there */ private wide: Spot | null = null;
   /** the way his barrel points, and how far it is behind him: only with `turn` */ private bear = 0;
   private lag = 0;
   /** he walks sideways or backwards */ private faced = false;
@@ -452,7 +453,7 @@ export class Mind {
     if (r === 'flank') {
       const [best, far, fear] = this.ways.side ?? [15, 32, 3.5],
         alone = this.ways.side && this.squad.up.length === 1;
-      Object.assign(o, { round: { from: alone ? Math.atan2(s.position.x - k.at.x, s.position.z - k.at.z) : this.squad.bearing(k), least: 0.95 }, reach: 190, fear, best, far });
+      Object.assign(o, { round: { from: alone ? Math.atan2(s.position.x - k.at.x, s.position.z - k.at.z) : this.squad.bearing(k), least: 0.95 }, reach: 190, fear, best, far, ...(this.ways.side && { near: best - 1.5 }) });
     }
     return o;
   }
@@ -560,13 +561,13 @@ export class Mind {
     )
       return false;
     const h = this.w.ground.holds(q, k.view);
-    this.bareT = h.hidden ? 0 : this.bareT + 1;
-    if (this.bareT >= 2 || flat(q, k.at) < 6) return false;
+    this.bareT = h.hidden || (q === this.wide && this.nerve > 0.5 && this.there(k)) ? 0 : this.bareT + 1;
+    if (this.bareT >= 2 || flat(q, k.at) < (this.ways.side && this.there(k) ? 3 : 6)) return false;
     this.blindT = h.shoots ? now : this.blindT || now;
     if (this.ways.stay && now > this.leaveT && this.nerve > 0.5 && !this.there(k)) {
-      /* he does not sit still: nearer, or beside it if he is near */ this.leaveT = now + this.ways.stay[1];
+      /* he does not sit still: beside it, and nearer when he is alone; else his way there leads round the side */ this.leaveT = now + this.ways.stay[1];
       this.bad.push({ x: q.x, z: q.z, r: 2.5, t: now + 10 });
-      if (flat(q, k.at) > this.best + 2 && now > this.stayT) this.role = 'near';
+      if (flat(q, k.at) > this.best + 2 && now > this.stayT && this.squad.up.length === 1) this.role = 'near';
       return false;
     }
     if (now - this.blindT > 7 && this.role === 'hold' && this.noCover < now) {
@@ -594,7 +595,8 @@ export class Mind {
       else yield* this.wait(0.5);
       return;
     }
-    const q = yield* this.answer(w.ground.cover(s.position, this.want(k)));
+    let q = yield* this.answer(w.ground.cover(s.position, this.want(k)));
+    if (r === 'flank' && this.ways.side && (!q || q.kind === 'hide')) q = yield* this.bare(k);
     this.role = r === 'back' ? 'back' : 'hold';
     this.bareT = 0;
     this.blindT = 0;
@@ -661,6 +663,26 @@ export class Mind {
     this.rest = Math.max(this.rest, w.time() + 0.3 + w.random() * 0.7);
     if (r === 'flank') this.besides = k.at.clone();
     if (this.ways.stay) this.leaveT = w.time() + this.ways.stay[0] + w.random() * (this.ways.stay[1] - this.ways.stay[0]);
+  }
+  /** Nothing to hide behind at his side: a runner comes all the same, and kneels in the open where he sees him. */
+  private *bare(k: Known): Deed<Spot | null> {
+    const { round, reach, near, best, far, fear, taken, post } = this.want(k),
+      p = k.at,
+      q = (yield* this.answer(
+        this.w.ground.places(
+          this.s.position,
+          reach,
+          1,
+          (x, y, z, c) => {
+            const l = Math.hypot(x - p.x, z - p.z);
+            if (l < near || l > far || Squad.off({ x, z }, k, round!.from) < round!.least || (post && flat(post, { x, z }) > post.r)) return -1e9;
+            if (taken!.some((o) => flat(o, { x, z }) < o.r) || !k.view.clear(x, y + LOW, z)) return -1e9;
+            return -Math.abs(l - best) * 0.11 - c * 0.1;
+          },
+          { foes: [k.view], fear },
+        ),
+      ))?.[0];
+    return (this.wide = q ? { ...q, kind: 'over', peek: null, side: 0 } : null);
   }
   /** Two or three at a time go round the houses until they see him. */
   private *close(k: Known): Deed<boolean> {

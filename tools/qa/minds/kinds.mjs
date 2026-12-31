@@ -29,6 +29,9 @@ const HABITS = [
   ['sharp', 'open', 'zig', 50],
   ['sharp', 'watch', 'zig', 50],
 ];
+/** The runner among others: does he still count where three guards punish the habit too? Four times as many fights, for the difference is smaller. */
+const MIXED = ['runner, 2 guards', 'gunner, runner, guard'],
+  MORE = 4;
 /** One gun of each sort he may carry. With the AK he meets every squad, with the others those of three. */
 const GUNS = ['ak', 'enfield', 'mp5', 'makarov', 'pump'],
   squads = (gun) => Object.keys(MEN).filter((k) => (gun === 'ak' ? MEN[k].length !== 2 : MEN[k].length === 3));
@@ -38,6 +41,7 @@ const KNOWN = 'gunner, sharp, guard | cover | 28 | pump';
 const L = {
   /** the habit: so many more of 100 fights lost than against guards, and × the health lost in the first minute */ lost: 10,
   worse: 1,
+  /** the same for the runner among others: so many more of 100 lost within the first minute. Over a whole fight three guards beat this player nearly always, and then only how soon it happens can tell them apart */ quick: 10,
   /** what helps: × that health at most, and so many fewer of 100 lost */ better: 0.8,
   spared: 8,
   /** × the health he loses a minute against a guard while he runs round the gunner or the sharpshooter close by */ slow: 0.7,
@@ -68,9 +72,10 @@ export async function kinds({ n, opt, has, one, fan }) {
       return id;
     };
   for (const [kind, bad, good, far] of HABITS) for (const w of [bad, good, 'cover']) for (const men of [kind + ', guard', 'two guards']) cell(men, w, far);
+  for (const men of [...MIXED, 'three guards']) for (const w of ['sit', 'watch']) cells.get(cell(men, w)).more = MORE;
   for (const kind of ['guard', 'gunner', 'sharp']) cell(kind, 'circle');
   for (const gun of GUNS) for (const men of squads(gun)) cell(men, 'cover', 28, gun);
-  const jobs = [...cells.values()].flatMap((c) => Array.from({ length: n }, (_, i) => ({ ...c, seed: i + 1, place: PLACES[i % 3] }))),
+  const jobs = [...cells.values()].flatMap(({ more = 1, ...c }) => Array.from({ length: n * more }, (_, i) => ({ ...c, seed: i + 1, place: PLACES[i % 3] }))),
     old = ['still', 'run', 'cover', 'hide', 'slip'].flatMap((play) =>
       Array.from({ length: Math.ceil(n / 3) }, (_, i) =>
         [false, true].map((named) => ({ id: `${play} ${named}`, seed: i + 1, place: /hide|slip/.test(play) ? 'corner' : PLACES[i % 3], men: [], play, named, secs: /hide|slip/.test(play) ? 180 : 90 })),
@@ -89,6 +94,7 @@ export async function kinds({ n, opt, has, one, fan }) {
           died: (100 * l.filter((r) => r.died !== null).length) / l.length,
           secs: mid(l.map((r) => r.won)),
           soon: sum(l, (r) => r.soon) / l.length,
+          minute: (100 * l.filter((r) => r.died !== null && r.died < 60).length) / l.length,
           rate: (60 * sum(l, (r) => r.lost)) / sum(l, (r) => r.secs),
           first: mid(l.map((r) => r.died), 0.1),
         };
@@ -131,6 +137,19 @@ export async function kinds({ n, opt, has, one, fan }) {
       b = show(cell(type, good, far)),
       p = show(cell(type, 'cover', far));
     line(a.died >= g.died + L.lost && a.soon >= g.soon * L.worse, `2. bites: ${r0(a.died)} of 100 lost, against guards ${r0(g.died)} (at least ${L.lost} more); health lost × ${(a.soon / g.soon).toFixed(2)} (at least ${L.worse})`);
+    line(b.died <= a.died - L.spared && b.soon <= a.soon * L.better, `3. helps: ${r0(b.died)} of 100 lost instead of ${r0(a.died)} (at least ${L.spared} fewer); health lost × ${(b.soon / a.soon).toFixed(2)} (at most ${L.better})`);
+    line(p.secs <= b.secs * L.fast, `4. the plain way takes ${r0(p.secs)} s, the right one ${r0(b.secs)} s: × ${(p.secs / b.secs).toFixed(2)} (at most ${L.fast})`);
+  }
+  console.log('\nrunner among others: the same habit, the same help');
+  const t = show(cell('three guards', 'sit'));
+  for (const men of MIXED) {
+    const a = show(cell(men, 'sit')),
+      b = show(cell(men, 'watch')),
+      p = show(cell(men, 'cover'));
+    line(
+      a.minute >= t.minute + L.quick && a.died >= t.died && a.soon >= t.soon * L.worse,
+      `2. ${men} bite: ${r0(a.minute)} of 100 lost within a minute, against three guards ${r0(t.minute)} (at least ${L.quick} more); in the end ${r0(a.died)}, against guards ${r0(t.died)} (not fewer); health lost × ${(a.soon / t.soon).toFixed(2)} (at least ${L.worse})`,
+    );
     line(b.died <= a.died - L.spared && b.soon <= a.soon * L.better, `3. helps: ${r0(b.died)} of 100 lost instead of ${r0(a.died)} (at least ${L.spared} fewer); health lost × ${(b.soon / a.soon).toFixed(2)} (at most ${L.better})`);
     line(p.secs <= b.secs * L.fast, `4. the plain way takes ${r0(p.secs)} s, the right one ${r0(b.secs)} s: × ${(p.secs / b.secs).toFixed(2)} (at most ${L.fast})`);
   }

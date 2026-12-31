@@ -288,7 +288,7 @@ export class Squad {
     }
     const from = this.bearing(k),
       quick = free.some(first),
-      round = l.filter((m) => m.role === 'flank' || m.off(k, from) > 0.95).length;
+      /* a guard who stands at his side already does not keep the runner from going */ round = l.filter((m) => (!quick || first(m)) && (m.role === 'flank' || m.off(k, from) > 0.95)).length;
     /* with a runner it comes sooner, and he goes alone too */ if (
       w.rules.flank &&
       (n >= 3 || quick) &&
@@ -308,7 +308,7 @@ export class Squad {
     }
     if (now > this.pushT && !count('near') && (this.retreated || quick || (n >= 2 && w.fair.aiming(k.foe) > 0))) {
       const m = free
-        .filter((q) => q.s.press > 0.25 && goes(q) && (n >= 2 || this.retreated || first(q)) && flat(q.s.position, k.at) > q.best + (this.retreated ? 0 : first(q) ? 3 : 7))
+        .filter((q) => q.s.press > 0.25 && goes(q) && (first(q) ? n === 1 : n >= 2 || this.retreated) && flat(q.s.position, k.at) > q.best + (this.retreated ? 0 : first(q) ? 3 : 7))
         .sort((p, q) => ahead(p, q) || flat(q.s.position, k.at) - flat(p.s.position, k.at))[0];
       if (m) {
         this.pushT = now + 4 + w.random() * 4;
