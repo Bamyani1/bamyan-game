@@ -1,9 +1,11 @@
 /** Dari and Pashto on the boards: letters in their joined forms, laid side by side from right to left. The browser shapes each form once (signs_city.ts); this says which form stands where. Runs in the worker too. */
 import WIDTHS from './dari_letters.json';
 import WORDS from './dari_words.json';
-/** Trade words in Dari, by the English on the board. Written by Bamyani; an empty one leaves the board English. */
+/** Trade words in Dari, by the English on the board. Approved by Bamyani; an empty one leaves the board English. */
 const words = WORDS as Record<string, string>;
-export const dariOf = (word: string, first: string) => words[word] || words[first] || undefined;
+/** They sell or do something else than the first word of their kind says: English until they have a word of their own. */
+const OWN = /JUICE|SHEER YAKH|PHONE REPAIR/;
+export const dariOf = (word: string, first: string) => words[word] || (OWN.test(word) ? undefined : words[first] || undefined);
 /** A form is written with the line of the letter it hangs on (ـ) before or after it: ـبـ stands in the middle of a word. */
 const TIE = 'ـ',
   /** letters that never reach the next one */ END = 'اآأإٱدذډڈرړزژږوؤةۀۃ',
