@@ -26,8 +26,8 @@ const REACH = 95,
   R = Math.random;
 /** Front doors that people of the street come out of and go home to. */
 export class Doors {
-  private known = new Map<number, Home | null>();
-  private todo: number[] = [];
+  /** the doors of the town, or of each tile that is loaded */ private lists: { d: Float32Array; s?: Float32Array; known: Map<number, Home | null> }[] = [];
+  private todo: [list: number, door: number][] = [];
   list: Home[] = [];
   private lx = 1e9;
   private lz = 1e9;
@@ -47,6 +47,19 @@ export class Doors {
       g.scene.add(o);
       this.ways.push({ o, home: null, k: 0, to: 0, s: null, t: 0 });
     }
+  }
+  private find() {
+    const w = this.g.world;
+    if (!w.prints) {
+      const D = this.D;
+      if (D.doors && this.lists[0]?.d !== D.doors) this.lists = [{ d: D.doors, s: D.doorSize, known: new Map() }];
+      return;
+    }
+    const all = w.live.all('doors'),
+      sizes = w.live.all('doorSize');
+    if (all.length === this.lists.length && all.every((d, i) => d === this.lists[i].d)) return;
+    this.lists = all.map((d) => this.lists.find((l) => l.d === d) ?? { d, s: sizes.find((s) => s.length === d.length / 2), known: new Map() });
+    this.lx = 1e9;
   }
   kit() {
     return [this.ways[0].o.clone()].map((o) => {
@@ -81,10 +94,10 @@ export class Doors {
     return [q.x + Math.sin(q.yaw) * d, q.z + Math.cos(q.yaw) * d];
   }
   /** Usable: on level ground beside a road, nothing between. */
-  private test(i: number): Home | null {
-    const { doors: D, doorSize: S } = this.D,
+  private test(row: number, i: number): Home | null {
+    const { d: D, s: S } = this.lists[row],
       w = this.g.world;
-    if (!D || w.leaves?.at(D[i * 4], D[i * 4 + 2])) return null;
+    if (w.leaves?.at(D[i * 4], D[i * 4 + 2])) return null;
     /* the hero can walk in there and would see them vanish */ const k = i * 4,
       q: Home = { i, x: D[k], y: D[k + 1], z: D[k + 2], yaw: D[k + 3], w: S?.[i * 2] ?? 1.05, h: S?.[i * 2 + 1] ?? 1.95, bad: 0, busy: 0, road: -1 },
       [fx, fz] = this.at(q, 1.2);
@@ -245,24 +258,25 @@ export class Doors {
   }
   /** Twice a second: learns the doors round here, a few at a time, and sends people home when it gets late. */
   tick(h: number, P: THREE.Vector3) {
-    const D = this.D.doors;
-    if (!D) return;
+    this.find();
+    if (!this.lists.length) return;
     if (Math.hypot(P.x - this.lx, P.z - this.lz) > 25) {
       this.lx = P.x;
       this.lz = P.z;
       this.todo = [];
       this.list = [];
-      for (let k = 0; k < D.length; k += 4)
-        if (Math.abs(D[k] - P.x) < REACH && Math.abs(D[k + 2] - P.z) < REACH && Math.hypot(D[k] - P.x, D[k + 2] - P.z) < REACH) {
-          const q = this.known.get(k / 4);
-          if (q === undefined) this.todo.push(k / 4);
-          else if (q) this.list.push(q);
-        }
+      for (const [l, { d: D, known }] of this.lists.entries())
+        for (let k = 0; k < D.length; k += 4)
+          if (Math.abs(D[k] - P.x) < REACH && Math.abs(D[k + 2] - P.z) < REACH && Math.hypot(D[k] - P.x, D[k + 2] - P.z) < REACH) {
+            const q = known.get(k / 4);
+            if (q === undefined) this.todo.push([l, k / 4]);
+            else if (q) this.list.push(q);
+          }
     }
     for (let n = 0; n < 5 && this.todo.length; n++) {
-      const i = this.todo.pop()!,
-        q = this.test(i);
-      this.known.set(i, q);
+      const [l, i] = this.todo.pop()!,
+        q = this.test(l, i);
+      this.lists[l].known.set(i, q);
       if (q) this.list.push(q);
     }
     /* pupils on their way home */ if (h > 11.6 && h < 14)

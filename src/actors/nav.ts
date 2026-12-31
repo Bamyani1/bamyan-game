@@ -34,6 +34,8 @@ export class Nav {
   }
   /** Inside a footprint or closer than `pad` to one. */
   inBuilding(x: number, z: number, pad = 0.35) {
+    const F = this.g.world.prints;
+    if (F) return F.has(x, z, pad);
     const q = this.buildingsAt(x, z);
     if (!q) return false;
     for (const i of q) {

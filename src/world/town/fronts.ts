@@ -10,6 +10,8 @@ import { L, TILE } from './mb';
 import { hoursOf, inHours, isClothes } from './hours';
 export interface Front {
   i: number;
+  /** among all shops people keep: i in the town, else counted on from tile to tile */ id: number;
+  row: Fronts;
   /** its place in g.world.shops; in a tile its number in takenIn, -1: none */ no: number;
   /** what hangs before it: 0 outside, 1 taken in */ n: number;
   u: ShopAt;
@@ -174,6 +176,7 @@ export class Fronts {
     private g: Game,
     shops: ShopAt[],
     private base: number | null = null,
+    ids = 0,
   ) {
     if (base === null) g.world.shopDark = (x, z) => this.dark(x, z);
     else this.free = true;
@@ -182,6 +185,8 @@ export class Fronts {
       .filter((q) => !isClothes(q.u))
       .map(({ u, no }, i) => ({
         i,
+        id: ids + i,
+        row: this,
         no: base === null ? no : base < 0 ? -1 : base + no,
         n: 0,
         u,
@@ -230,6 +235,9 @@ export class Fronts {
       return o;
     });
     return l;
+  }
+  of(id: number): Front | null {
+    return this.list[id] ?? null;
   }
   /** Shop frame to world. */
   at(u: ShopAt, x: number, z: number): [number, number] {

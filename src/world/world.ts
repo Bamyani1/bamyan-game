@@ -2,7 +2,7 @@ import { rows, slabs, taller } from './avenue';
 import type { Surface, V3 } from '../core/types';
 import type { Harvest } from './sheaves';
 import { inflate, type ValleyJson } from './valley/format';
-import { lightHeight, readLight, type Light } from './valley/light';
+import { clearTrees, lightHeight, readLight, type Light } from './valley/light';
 import { End } from './end';
 import { Track } from './racetrack';
 import { join, joinLight, type AmirJson } from './amir/data';
@@ -14,6 +14,7 @@ import { bare } from './valley/format';
 import type { City } from '../city/types';
 import { mainRoads } from '../city';
 import { Live } from './live';
+import { Footprints } from './valley/footprints';
 import { get } from '../core/get';
 export interface Road {
   cls: string;
@@ -22,6 +23,7 @@ export interface Road {
   /** what it is made of, where the map says so */ s?: string;
   oneway: boolean;
   name: string;
+  /** in a city of tiles: the name as the map shows it */ en?: string;
   a: number;
   b: number;
   /** x,y,z triples every ~5 m */ p: number[];
@@ -173,6 +175,7 @@ export class World {
     ((b: { x: number; y: number; z: number; yaw: number; hour: number }) => Promise<void>) | null = null;
   /** the valleys around the square: what they hold, and their loaded ground */ valley: ValleyJson | null = null;
   light: Light | null = null;
+  /** where the houses stand, in a city of tiles alone; else see buildings */ prints: Footprints | null = null;
   /** Band-e Amir (world/amir): its lakes and dams */ amir: AmirJson | null = null;
   /** the swan boats, once the lakes are loaded */ swans: SwanBoats | null = null;
   /** the player is there and not in the valley of Bamyan */ atLakes = false;
@@ -216,6 +219,7 @@ export class World {
     away(x: number, z: number): boolean;
   };
   /** The open door leaves of a shop (number in the town) are solid, or folded away. */ leaf?: (no: number, shut: boolean) => void;
+  /** The shops of the tiles and their shutters; set by valley/village.ts. */ evening: import('./valley/evening').Evening | null = null;
   /** doors, shops, rooms and seats of the town and of each loaded tile */ live = new Live();
   /** Tops of the stovepipes on the roofs, x,y,z triples per town cell. */ flues = new Map<number, number[]>();
   /** Power poles of the town: x, z pairs. */ poles: Float32Array = new Float32Array(0);
@@ -381,6 +385,7 @@ export class World {
     this.far = un(f, far.min, far.max);
     this.farSeen = new Uint16Array(f);
     this.light = readLight(q, v);
+    this.prints = new Footprints(this);
     this.valley = v;
     this.end = new End(v.tiles);
     this.nodes = v.nodes;
@@ -388,6 +393,7 @@ export class World {
     this.bridges = v.bridges;
     this.places = v.places;
     this.setRoads(v.roads);
+    clearTrees(this.light, v.roads, v.rivers);
     mainRoads(v.roads);
     this.setAnchor('home', c.start.x, c.start.z, c.start.yaw); /* where he stands when the city is loaded */
   }
@@ -542,6 +548,25 @@ export class World {
           }
       }
     return r;
+  }
+  /** Another road than `not` whose tar covers this point, else -1. */
+  tarAt(x: number, z: number, not = -1): number {
+    for (let i = -1; i <= 1; i++)
+      for (let j = -1; j <= 1; j++) {
+        const q = this.rg.get(this.key(x + i * 32, z + j * 32));
+        if (q)
+          for (let m = 0; m < q.length; m += 2) {
+            if (q[m] === not) continue;
+            const { p, w } = this.roads[q[m]],
+              k = q[m + 1];
+            if (k + 5 >= p.length || Math.abs(p[k] - x) > 14 + w || Math.abs(p[k + 2] - z) > 14 + w) continue;
+            const ex = p[k + 3] - p[k],
+              ez = p[k + 5] - p[k + 2],
+              t = Math.max(0, Math.min(1, ((x - p[k]) * ex + (z - p[k + 2]) * ez) / (ex * ex + ez * ez || 1)));
+            if (Math.hypot(p[k] + ex * t - x, p[k + 2] + ez * t - z) < w / 2) return q[m];
+          }
+      }
+    return -1;
   }
   /** Race tracks (tools/geo/race_track.py). */ tracks: Track[] = [];
   /** On a race track: nobody walks or drives there while he races round it. */
