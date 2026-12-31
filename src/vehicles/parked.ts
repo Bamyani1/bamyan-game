@@ -123,6 +123,12 @@ export class ParkedRows {
           const s = this.waiting(v);
           if (s) s.tile = key;
         }
+    for (const { cars } of W.valley?.byhand ?? [])
+      for (const [x, z, yaw, kind] of cars ?? [])
+        if (Math.abs(x - X) < 512 && Math.abs(z - Z) < 512) {
+          const s = this.put(x, z, yaw, kind as VehicleKind, 0, 0.4, undefined, true);
+          if (s) s.tile = key;
+        }
     if (!H) return;
     const seed = this.seed;
     this.seed = 1 + Math.abs((i * 7919 + k * 104729) % 1e6);

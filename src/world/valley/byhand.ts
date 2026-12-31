@@ -10,6 +10,7 @@ export interface ByHand {
   soft?: number;
   /** what grows on its ground instead of the map's fields: a KIND of world/plots.ts, 0 for bare earth; later places win */ grow?: number;
   /** so many metres outside the map's trees go too: its canopy map also saw the crowns of the trees that stand in here */ trees?: number;
+  /** vehicles left there: x, z, heading, kind */ cars?: [number, number, number, string][];
 }
 export const inside = (p: number[], x: number, z: number) => {
   let c = false;

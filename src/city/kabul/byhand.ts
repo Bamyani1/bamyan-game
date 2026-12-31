@@ -5,8 +5,7 @@ import * as IDGAH from './landmarks/idgah/plan';
 import { HISSAR } from './landmarks/hissar/plan';
 import { ASMAI } from './landmarks/asmai/plan';
 import { AT, COURT, FRONT, HALL, toWorld } from './landmarks/khishti/plan';
-/** with its stone yard towards the river; the place is in landmarks/shamshira */
-const SHAMSHIRA: ByHand = { id: 'shamshira', p: [3638.6, 891.8, 3661.5, 881.6, 3663.4, 886, 3671.5, 882.4, 3678.2, 897.6, 3647.3, 911.3] };
+import { SHAMSHIRA } from './landmarks/shamshira/plan';
 /** the mosque and its court: even marble */
 const KHISHTI: ByHand = {
   id: 'khishti',
@@ -39,4 +38,4 @@ const ID_GAH: ByHand[] = [
   ].map((p, i) => ({ id: `idgah bare ${i}`, p, walk: true, grow: 0 })),
   { id: 'idgah', p: [[-15.5, -END - 0.7], [NOTCH, -END - 0.7], [NOTCH, -IDGAH.FRONT - 0.7], [0.6, -IDGAH.FRONT - 0.7], [0.6, -FROM], [1.7, -FROM], [3.2, -8], [3.2, 8], [1.7, FROM], [0.6, FROM], [0.6, IDGAH.FRONT + 0.7], [NOTCH, IDGAH.FRONT + 0.7], [NOTCH, END + 0.7], [-15.5, END + 0.7]].flatMap(([x, z]) => IDGAH.toWorld(x, z)) },
 ];
-export const BYHAND: ByHand[] = [...ARG, SHAMSHIRA, KHISHTI, HALL_OF_IT, ...ASMAI, ...HISSAR, ...ID_GAH];
+export const BYHAND: ByHand[] = [...ARG, ...SHAMSHIRA, KHISHTI, HALL_OF_IT, ...ASMAI, ...HISSAR, ...ID_GAH];
