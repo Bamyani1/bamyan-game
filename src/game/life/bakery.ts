@@ -133,6 +133,8 @@ export function ovenware() {
   g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3));
   return [...[clay(), rugMap()].map((map) => mesh(note(), std(0xffffff, 1, { map }))), mesh(g, glow), mesh(twoFaced(g), glow)];
 }
+/** The swing that puts a loaf on perfectly: such a loaf earns double. */
+const BEST: [number, number] = [0.69, 0.81];
 /** Shape the dough, slap it on the tandoor wall, hook it out when it is golden, sell it. */
 export class Bakery extends Act {
   info: Info = {
@@ -551,7 +553,7 @@ export class Bakery extends Act {
     } else if (this.mode === 'aim') {
       this.aim = 0.5 + 0.5 * Math.sin(this.t * 3.1 - 1.5);
       if (i.pressed('KeyE')) {
-        this.luck = this.aim > 0.62 && this.aim < 0.88 ? 1 : 0.6;
+        this.luck = this.perfect(this.aim, BEST) ? 2 : this.aim > 0.62 && this.aim < 0.88 ? 1 : 0.6;
         this.slot = slot;
         this.go('slap');
       }
@@ -696,8 +698,11 @@ export class Bakery extends Act {
         v = top.b / 1.6;
       }
     } else if (this.mode === 'aim') {
-      p.main = ['E', ['Press in the green to slap it on the wall', 'در رنگ سبز بزن تا به دیوار بچسبد']];
-      p.gauge = { t: ['Swing', 'تاب'], lo: 0.62, hi: 0.88 };
+      p.main = ['E', ['Press in the green to slap it on the wall, best on the gold', 'در رنگ سبز بزن تا به دیوار بچسبد']];
+      p.gauge = { t: ['Swing', 'تاب'], lo: 0.62, hi: 0.88, best: BEST };
+      v = this.aim;
+    } else if (this.mode === 'slap' && this.luck > 1) {
+      p.gauge = { t: ['Perfect, this loaf pays double'], lo: 0.62, hi: 0.88, best: BEST, hit: true };
       v = this.aim;
     }
     this.L.ui.panel(p, v);
