@@ -273,7 +273,7 @@ export function taken() {
   return r;
 }
 let up = false,
-  held: { e: HTMLElement; p: Promise<boolean>; done: (ok: boolean) => void; at: number; key: (e: KeyboardEvent) => void } | null = null;
+  held: { e: HTMLElement; p: Promise<boolean>; done: (ok: boolean) => void; at: number; key: (e: KeyboardEvent) => void; late: number } | null = null;
 /** A start is being held back until the world stands. */
 export const holding = () => !!held;
 const end = (ok: boolean) => {
@@ -281,7 +281,9 @@ const end = (ok: boolean) => {
   if (!h) return;
   held = null;
   h.e.remove();
+  clearTimeout(h.late);
   removeEventListener('keydown', h.key, true);
+  document.getElementById('ui')?.classList.remove('held');
   document.getElementById('load')?.classList.remove('wait');
   h.done(ok);
 };
@@ -320,13 +322,16 @@ export function hold(what: string, line = ''): Promise<boolean> {
   const a = el('div', 'b-ask', inn);
   el('b', '', a, what);
   if (line) el('span', '', a, line);
-  el('p', '', a, 'It begins as soon as everything is here.').style.cssText = 'margin:1rem 0 0;color:#d8cdb5';
+  const says = el('p', '', a, 'It begins as soon as everything is here.');
+  says.style.cssText = 'margin:1rem 0 0;color:#d8cdb5';
+  /* from now on it will not begin by itself (ripe): the words say so before the button comes */ const late = window.setTimeout(() => (says.textContent = 'When everything is here, Start shows. Press it to begin.'), SOON);
   const list = el('div', 'b-items', inn),
     b = el('button', 'b-item', list, 'Back');
   b.dataset.id = 'back';
   b.onclick = () => end(false);
   b.onpointerenter = () => b.focus({ preventScroll: true });
   b.focus({ preventScroll: true });
+  /* the page he chose on must not look through beside the rug (index.html) */ ui.classList.add('held');
   document.getElementById('load')?.classList.add('wait');
   let done = (_: boolean) => {};
   const key = (k: KeyboardEvent) => {
@@ -337,6 +342,6 @@ export function hold(what: string, line = ''): Promise<boolean> {
     k.stopImmediatePropagation();
   };
   addEventListener('keydown', key, true);
-  held = { e, at: performance.now(), key, done: (ok) => done(ok), p: new Promise<boolean>((f) => (done = f)) };
+  held = { e, at: performance.now(), key, late, done: (ok) => done(ok), p: new Promise<boolean>((f) => (done = f)) };
   return held.p;
 }
