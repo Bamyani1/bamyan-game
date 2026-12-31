@@ -25,14 +25,14 @@ export const ART = {
   CLOCK: 19,
   MEDAL: 20,
 };
-const METRES = [1.9, 1.5, 1, 1.3, 1.5, 1.3, 2.4, 6, 5, 2, 1, 1, 3, 3.2, 1, 1, 1.7, 1.6, 1, 1, 2];
+const METRES = [1.9, 1.5, 1, 1.3, 1.5, 1.3, 2.4, 6, 5, 2, 1, 1, 3, 2.2, 1, 1, 1.7, 1.6, 1, 1, 2];
 export const ROUGH = [0.32, 0.32, 0.3, 0.32, 0.32, 0.3, 0.5, 0.3, 0.97, 0.75, 0.5, 0.4, 0.82, 0.95, 0.4, 0.32, 0.4, 0.42, 0.55, 0.6, 0.32];
 export const mesh = (lod: Lod) => new Mesh(lod, METRES, { [ART.FRIEZE]: 1.9, [ART.MEDAL]: 1 });
 const WHITE = 0xdedbd6,
   NAVY = 0x3b4687,
   VIOLET = 0x6a5f9e,
   TURQ = 0x4d9fae,
-  GREEN = 0x1f7763,
+  GREEN = 0x1c6a5d,
   RED = 0x9c4450,
   YELLOW = 0xd6ad3c,
   CREAM = 0xd9cdb8;
@@ -205,20 +205,21 @@ const LIST: ((g: Pen) => void)[] = [
   },
   /* walls of field stones in broad joints */ (g) => {
     const q = dice(51);
-    fill(g, 0x8f8068);
+    fill(g, 0x7d705b);
     for (let j = 0; j < 7; j++) {
       let x = -((q() * 50) | 0);
       const first = x;
       while (x < S + first) {
-        const w = 46 + q() * 62,
-          y = j * 73 + 6 + q() * 5,
-          h = 58 + q() * 8,
-          c = [0x9c8764, 0xa8916b, 0x85745c, 0xb09a77, 0x92836d][(q() * 5) | 0],
-          k = 0.88 + q() * 0.2;
+        const w = 40 + q() * 74,
+          h = 42 + q() * 25,
+          y = j * 73 + 4 + q() * (66 - h),
+          c = [0x8a785c, 0x968363, 0x74664f, 0x9d8a6b, 0x7f7362][(q() * 5) | 0],
+          k = 0.8 + q() * 0.3,
+          r = [q() * 26, q() * 26, q() * 26, q() * 26];
         for (const o of [0, S]) {
           g.fillStyle = rgb(c, k);
           g.beginPath();
-          g.roundRect(x + o, y, Math.min(w, S + first - x) - 7, h, 16 + q() * 8);
+          g.roundRect(x + o, y, Math.min(w, S + first - x) - 7, h, r);
           g.fill();
         }
         x += w;

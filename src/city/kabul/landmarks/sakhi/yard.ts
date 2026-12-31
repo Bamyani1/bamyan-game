@@ -67,7 +67,7 @@ function hold(m: Mesh, x: number, z0: number, z1: number, art = RUBBLE, more = 0
       [l0, l1, h0, h1] = [g(x - 0.05, a + 0.05, true), g(x - 0.05, b - 0.05, true), g(x + 0.05, a + 0.05, true), g(x + 0.05, b - 0.05, true)].map((v, k) => (k < 2 ? v - 0.3 : v + more)),
       L = w.len,
       d = 0.02;
-    m.poly([w.at(0, l0, d), w.at(L, l1, d), w.at(L, h1, d), w.at(0, h0, d)], [a / 3.2, l0 / 3.2, b / 3.2, l1 / 3.2, b / 3.2, h1 / 3.2, a / 3.2, h0 / 3.2], art);
+    m.poly([w.at(0, l0, d), w.at(L, l1, d), w.at(L, h1, d), w.at(0, h0, d)], [a / 2.2, l0 / 2.2, b / 2.2, l1 / 2.2, b / 2.2, h1 / 2.2, a / 2.2, h0 / 2.2], art);
     m.poly([w.at(0, h0, 0.06), w.at(L, h1, 0.06), w.at(L, h1, -0.42), w.at(0, h0, -0.42)], [0, 0, 4, 0, 4, 0.2, 0, 0.2], STONE, { tint: CAP });
     if (m.lod) continue;
     m.poly([w.at(0, h0 - 0.14, 0.06), w.at(L, h1 - 0.14, 0.06), w.at(L, h1, 0.06), w.at(0, h0, 0.06)], [0, 0, 4, 0, 4, 0.06, 0, 0.06], STONE, { tint: CAP });
@@ -93,8 +93,8 @@ function terraces(m: Mesh) {
       [p, q] = south ? [x0 + 0.05, x1 - 0.05] : [x1 - 0.05, x0 + 0.05],
       [a, b] = [g(p, z + e) - 0.3, g(q, z + e) - 0.3],
       [c, d] = [g(p, z - e) + extra, g(q, z - e) + extra],
-      u = w.len / 3.2;
-    m.poly([w.at(0, a, 0.02), w.at(w.len, b, 0.02), w.at(w.len, d, 0.02), w.at(0, c, 0.02)], [0, a / 3.2, u, b / 3.2, u, d / 3.2, 0, c / 3.2], RUBBLE);
+      u = w.len / 2.2;
+    m.poly([w.at(0, a, 0.02), w.at(w.len, b, 0.02), w.at(w.len, d, 0.02), w.at(0, c, 0.02)], [0, a / 2.2, u, b / 2.2, u, d / 2.2, 0, c / 2.2], RUBBLE);
   };
   across(LOW, MID, WAY.z0, true);
   across(LOW, MID, WAY.z1, false);
@@ -173,7 +173,7 @@ function ring(m: Mesh) {
       [ta, tb] = [Math.max(ga + 1.7, oa + over), Math.max(gb + 1.7, ob + over)],
       part = (s0: number, s1: number) => {
         const f = (p: number, q: number, s: number) => p + ((q - p) * s) / L,
-          e = art === RUBBLE ? 3.2 : 2,
+          e = art === RUBBLE ? 2.2 : 2,
           face = (v: Wall, d: number, s: [number, number], foot: [number, number], top: [number, number], tint: number) =>
             m.poly([v.at(s[0], foot[0], d), v.at(s[1], foot[1], d), v.at(s[1], top[1], d), v.at(s[0], top[0], d)], [s[0] / e, foot[0] / e, s[1] / e, foot[1] / e, s[1] / e, top[1] / e, s[0] / e, top[0] / e], art, { tint });
         const t0 = f(ta, tb, s0),
@@ -323,7 +323,7 @@ function rows(m: Mesh) {
       const a = q[i],
         b = q[(i + 1) % 4],
         w = wall(m, a[0], a[1], b[0], b[1]),
-        n = Math.max(1, Math.round(w.len / 3.2)),
+        n = Math.max(1, Math.round(w.len / 2.2)),
         s = w.len / n;
       const sill = top - (fancy ? 2.9 : 2.4);
       w.field(0, w.len, lo - 0.6, top - 0.8, i % 2 ? [] : Array.from({ length: n }, (_, k) => ({ c: (k + 0.5) * s, w: fancy ? 0.95 : 0.7, y: sill, spring: top - (fancy ? 1.9 : 1.5), top: top - 1.1, deep: 0.15, back: PANE })), STONE, { tint });
