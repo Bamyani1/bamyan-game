@@ -20,6 +20,8 @@ const OWN: Record<Own, Cry | null> = { near: 'cover_me', close: 'cover_me', run:
 const FIRST = 0.5;
 /** A man who can give up: his gun falls, his hands go up, and he walks this way. */
 type Tired = Soldier & { surrender?(way: { x: number; z: number }[], from: Fighter): void };
+/** So often he waits for one of his own to leave his line of fire. */
+const SHUT = 3;
 /** rad: so near to him a slow barrel must lie before he aims through his glass. */
 const ON = 0.05;
 /** Metres from which each kind of gun likes to work. */
@@ -54,6 +56,7 @@ export class Mind {
   private bad: { x: number; z: number; r: number; t: number }[] = [];
   private heard: V3 | null = null;
   private stuck = 0;
+  /** how often in a row one of his own stood in his line of fire */ private shut = 0;
   /** no other place for him before then */ stayT = -9;
   /** the stop of his round he goes to or stands at, and until when he stays there */ i = 0;
   until = 0;
@@ -507,6 +510,10 @@ export class Mind {
         yield* this.press(k);
         continue;
       }
+      if (this.shut >= SHUT) {
+        yield* this.shift(k);
+        continue;
+      }
       if (this.role !== 'hold' || !this.good(k, now)) {
         yield* this.settle(k);
         continue;
@@ -741,6 +748,7 @@ export class Mind {
           yield* this.load();
         } else if (w.time() > this.rest && s.fire === 'free' && !s.loading && w.fair.ask(s, f)) {
           yield* this.shoot(k);
+          if (this.shut >= SHUT) yield* this.shift(k);
           room = Math.max(3.5, room - 1.5);
           this.rest = w.time() + 0.3 + w.random() * 0.6;
         } else yield;
@@ -832,6 +840,29 @@ export class Mind {
     if (q) yield* this.walk(q.way, { until: () => !k.foe.alive });
     else yield* this.wait(0.5);
     s.low(true);
+    s.look(k.at);
+  }
+  /** One of his own has stood in his line of fire again and again: a few steps aside, to where it is free. Otherwise two who have the player between them would wait for each other for ever. */
+  private *shift(k: Known): Deed {
+    const w = this.w,
+      s = this.s,
+      p = s.position,
+      l = flat(p, k.at),
+      post = s.post,
+      to = V(k.at.x, k.at.y + 1.05, k.at.z);
+    this.shut = 0;
+    const q = (yield* this.answer(
+      w.ground.places(p, Math.min(20, Math.max(9, l)), 1, (x, y, z, c) => {
+        const e = Math.hypot(x - k.at.x, z - k.at.z);
+        if (c < 1 || e < 3 || (post && Math.hypot(x - post.x, z - post.z) > post.r) || !k.view.clear(x, y + TALL, z) || !this.lane(V(x, y + TALL, z), to)) return -1e9;
+        return -c * 0.3 - Math.abs(e - l) * 0.2;
+      }),
+    ))?.[0];
+    if (!q) return void (yield* this.wait(0.5));
+    s.aim(null);
+    yield* this.walk(q.way, { until: () => !k.foe.alive });
+    this.spot = null;
+    this.noCover = w.time() + 3;
     s.look(k.at);
   }
   /** Is there anything to shoot at? Him, or the wall he went behind a moment ago. */
@@ -935,6 +966,7 @@ export class Mind {
       const seen = this.sees(f);
       if (!seen && (G || w.time() - k.t > (this.ours ? 2.5 : pin || 7) || (n > 0 && !pin))) break;
       if (!this.lane(a, this.mark)) {
+        this.shut++;
         yield* this.wait(0.5);
         if (n) break;
         continue;
@@ -965,6 +997,7 @@ export class Mind {
         if (!this.lane(s.eyes(a), this.mark) || this.stray(a, f) || (G && s.glint! < 1)) break;
         const l = s.shoot(this.trails ? 0 : this.sees(f) ? w.fair.shot(s, f, G && this.sure(G, f, was), this.ways.free) : w.fair.wild(s), me && w.fair.warns);
         shotT = w.time();
+        this.shut = 0;
         if (me && l?.who === f && l.struck) w.fair.from = { kind: 'hit', who: s, at: V().copy(s.position), k: 1, till: w.time() + 1.6 };
         if (i < shots - 1) yield* this.wait(gap);
       }

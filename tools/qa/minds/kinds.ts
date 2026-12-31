@@ -7,8 +7,8 @@ import type { GunId } from '../../../src/combat/types';
 import type { Place } from './place';
 import { DT, flat, hands, Sim, V, visible, wrap, type Body, type Grunt } from './sim';
 
-/** cover: the plain way, as `cover` in sim.ts. sit: always the same corner, and eyes only for what is ahead; watch: the same corner, but who comes by the side is shot first. open: upright where nothing covers him; round: behind the gunner's back. zig: another corner after every look and as soon as a scope glints, each one nearer. circle: runs round the nearest of them, 7 to 12 m off, and does not shoot. */
-export type Way = 'cover' | 'sit' | 'watch' | 'open' | 'round' | 'zig' | 'circle';
+/** cover: the plain way, as `cover` in sim.ts. sit: always the same corner, and eyes only for what is ahead; watch: the same corner, but who comes by the side is shot first. open: upright where nothing covers him; round: behind the gunner's back. zig: another corner after every look and as soon as a scope glints, each one nearer. circle: runs round the nearest of them, 7 to 12 m off, and does not shoot. between: stands still with one of them 2.5 m before him and one 6 m behind him, each in the other's line of fire. */
+export type Way = 'between' | 'cover' | 'sit' | 'watch' | 'open' | 'round' | 'zig' | 'circle';
 export interface Duel {
   seed: number;
   men: Kind[];
@@ -202,6 +202,21 @@ export function duel(place: Place, o: Duel): Score {
   if (!a) return again();
   s.look.set(a.x - me.position.x, 0, a.z - me.position.z).normalize();
   const men: Grunt[] = [];
+  if (o.way === 'between') {
+    let two: { x: number; z: number }[] | null = null;
+    for (let i = 0; i < 4000 && !two; i++) {
+      const c = s.spot(me.position, 0, 25);
+      if (!c) break;
+      const w = s.rnd() * 6.283,
+        l = [2.5, -6].map((r) => ({ x: c.x + Math.cos(w) * r, z: c.z + Math.sin(w) * r })),
+        y = place.height(c.x, c.z) + 1.2;
+      if (!l.every((p) => place.free(p.x, p.z)) || s.ground.wall(l[0].x, y, l[0].z, l[1].x, y, l[1].z)) continue;
+      me.position.set(c.x, y - 1.2, c.z);
+      two = l;
+    }
+    if (!two) return again();
+    o.men.forEach((kind, i) => men.push(s.grunt('them', two![i].x, two![i].z, KINDS[kind].gun, `${kind}${i + 1}`, {}, kind)));
+  } else
   o.men.forEach((kind, i) => {
     const q = (far > 60 ? afar : s.spot.bind(s))(V(a.x, 0, a.z), 0, 9, (p) => men.every((m) => flat(m.position, p) > 1.2) && flat(p, me.position) > 14) ?? a,
       m = s.grunt('them', q.x, q.z, KINDS[kind].gun, `${kind}${i + 1}`, {}, kind);
@@ -209,7 +224,7 @@ export function duel(place: Place, o: Duel): Score {
     men.push(m);
   });
   const ahead = Math.atan2(a.x - me.position.x, a.z - me.position.z),
-    play = o.way === 'cover' ? hands(s, 'cover') : habit(s, o.way, far < 40),
+    play = o.way === 'between' ? () => {} : o.way === 'cover' ? hands(s, 'cover') : habit(s, o.way, far < 40),
     was = new Map<Grunt, { x: number; z: number; t: number }>(),
     stuck = new Set<Grunt>(),
     fired = new Map<Grunt, { n: number; glint: number }>(),

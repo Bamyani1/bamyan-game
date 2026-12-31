@@ -5,7 +5,7 @@
 //   node tools/qa/minds.mjs --space <file> [--name POST] [100]    the fights of a mission, wave after wave, as its *.space.ts has them: against somebody careful, one who runs at them and one who stays and shoots
 //     --how cover,charge,stand  --kind HOT,KIND (from pieces/aim.ts; else the rules of the file)  --cloth 1 (bandages he has; else wounds close by themselves)  --walls post  --there (the men stand at their places at once)  --bare (without what others set down there)  --log <seed>
 //   node tools/qa/minds.mjs --kinds [60]    runner, machine gunner and sharpshooter: does each punish what it should, does the right way help, and is no fight decided before it starts
-//     --log <seed> --men sharp,guard --way cover,sit,watch,open,round,zig,circle (one)  --far 28  --gun ak  --place post    one of these fights, line by line
+//     --log <seed> --men sharp,guard --way cover,sit,watch,open,round,zig,circle,between (one)  --far 28  --gun ak  --place post    one of these fights, line by line
 //   node tools/qa/minds.mjs --take x,z <name>    takes a new piece of the town out of the running game (BLIND=1)
 // It ends with an error when somebody gets stuck, too many aim at once, hits follow each other without a pause, or a fight is over too soon.
 import { fork } from 'child_process'; import { availableParallelism } from 'os'; import fs from 'fs'; import path from 'path'; import { gzipSync } from 'zlib'; import { createServer } from 'vite';

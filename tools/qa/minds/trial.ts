@@ -76,7 +76,12 @@ function charge(s: Sim) {
       f.take({ at: f.chest(V()), dir: s.look.clone(), zone: 'chest', bone: 'Spine1', damage: 18 * 0.6, power: 0.4, by: me });
       return;
     }
-    if (d < 5 && !s.ground.wall(me.position.x, me.position.y + 0.6, me.position.z, f.position.x, f.position.y + 0.6, f.position.z)) {
+    /* straight at him only where he gets past with both shoulders, else he pushes against the corner of a heap of tyres for ever */ const free = (side: number) => {
+      const x = side * s.look.z * 0.36,
+        z = -side * s.look.x * 0.36;
+      return !s.ground.wall(me.position.x + x, me.position.y + 0.6, me.position.z + z, f.position.x + x, f.position.y + 0.6, f.position.z + z);
+    };
+    if (d < 5 && free(0) && free(-1) && free(1)) {
       me.way = [{ x: f.position.x, z: f.position.z }];
       return;
     }

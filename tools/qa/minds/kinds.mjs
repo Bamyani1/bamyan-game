@@ -77,6 +77,7 @@ export async function kinds({ n, opt, has, one, fan }) {
   for (const [kind, bad, good, far] of HABITS) for (const w of [bad, good, 'cover']) for (const men of [kind + ', guard', 'two guards']) cell(men, w, far);
   for (const men of [...MIXED, 'three guards']) for (const w of ['sit', 'watch']) cells.get(cell(men, w)).more = MORE;
   for (const men of ['sharp, guard', 'two guards']) cell(men, 'open', FAR);
+  for (const men of ['two guards', 'runner, guard']) cell(men, 'between', 6);
   for (const kind of ['guard', 'gunner', 'sharp']) cell(kind, 'circle');
   for (const gun of GUNS) for (const men of squads(gun)) cell(men, 'cover', 28, gun);
   const jobs = [...cells.values()].flatMap(({ more = 1, ...c }) => Array.from({ length: n * more }, (_, i) => ({ ...c, seed: i + 1, place: PLACES[i % 3] }))),
@@ -187,6 +188,11 @@ export async function kinds({ n, opt, has, one, fan }) {
   const duels = all.filter((r) => r.lost !== undefined),
     hits = sum(duels, (r) => r.hits),
     rash = Math.max(sum(duels, (r) => r.fast), sum(duels, (r) => r.early));
+  console.log('\nHe stands between two of them, each in the other one\'s line of fire');
+  for (const men of ['two guards', 'runner, guard']) {
+    const s = show(cell(men, 'between', 6));
+    line(s.died === 100, `${men}: one steps aside and shoots, ${r0(s.died)} of 100 lost (all)`);
+  }
   console.log('\n5. The rules for all of them');
   line(rash <= hits * 0.03, `hits right after another or just as he came out: ${rash} of ${hits} (at most 3 of 100)`);
   const blind = sum(duels, (r) => r.blind);
