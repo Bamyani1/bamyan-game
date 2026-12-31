@@ -41,9 +41,11 @@ export function rampLength(
 }
 /** Metres in which a road takes its new width, see Road.wa. */
 export const TAPER = 10;
+/** from: metres of this road that lie before its first point; joined: another main street goes on at its start (1), at its end (2). */
+export type Way = Road & { from?: number; joined?: number };
 /** A road as rows of seven points across it, `off` metres from its middle, at height Y + up. */
 export interface Laid {
-  r: Road & { from?: number };
+  r: Way;
   P: [number, number][];
   off: number[];
   /** how wide each row is, 1 = as `off` says */ wide: number[];
@@ -53,7 +55,7 @@ export interface Laid {
   /** how solid it is at each row; 1 = nothing shows through between its second and its sixth point */ a: number[];
 }
 /** short: see rampLength(), for the valleys. */
-export function layRoads(w: Ground, roads: (Road & { from?: number })[], bridges: Bridge[], short = false) {
+export function layRoads(w: Ground, roads: Way[], bridges: Bridge[], short = false) {
   const all: Laid[] = [];
   const near = (x: number, z: number) => {
     for (const b of bridges) {
@@ -104,7 +106,8 @@ export function layRoads(w: Ground, roads: (Road & { from?: number })[], bridges
       }
       P.splice(i, 0, ...add);
     }
-    const wide = P.map(() => 1);
+    const on = (r.lanes && r.joined) || 0,
+      wide = P.map(() => 1);
     if (r.wa && (r.from ?? 0) < TAPER) {
       let L = r.from ?? 0;
       for (let i = 0; i < P.length && L < TAPER; i++) {
@@ -117,14 +120,17 @@ export function layRoads(w: Ground, roads: (Road & { from?: number })[], bridges
     if (r.paved && P.length > 1) {
       const past = (a: [number, number], b: [number, number]): [number, number] => {
         const l = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1;
-        return [a[0] + ((a[0] - b[0]) / l) * hw * 0.7, a[1] + ((a[1] - b[1]) / l) * hw * 0.7];
+        return [a[0] + ((a[0] - b[0]) / l) * o, a[1] + ((a[1] - b[1]) / l) * o];
       };
+      /* the corners between main streets are filled (valley/walk.ts) */ let o = on & 1 ? 0.2 : hw * 0.7;
       P.unshift(past(P[0], P[1]));
+      o = on & 2 ? 0.2 : hw * 0.7;
       P.push(past(P[P.length - 1], P[P.length - 2]));
       wide.unshift(wide[0]);
       wide.push(1);
     }
-    const off = [-hw - 0.9, -hw + 0.15, -hw * 0.45, 0, hw * 0.45, hw - 0.15, hw + 0.9];
+    const rim = r.lanes ? 0.35 : 0.9 /* under the kerb, or into the dust */,
+      off = [-hw - rim, -hw + 0.15, -hw * 0.45, 0, hw * 0.45, hw - 0.15, hw + rim];
     // Raise the road over bumps that lie between its points, by at most 30 cm.
     const side = P.map((_, i) => {
       const a = P[Math.max(0, i - 1)],
@@ -169,7 +175,7 @@ export function layRoads(w: Ground, roads: (Road & { from?: number })[], bridges
       Y,
       up,
       a: P.map(
-        (p, i) => (near(...p) ? 0 : ends[i] && r.paved ? 0.73 : 1) * Math.min(1, Math.min(i, P.length - 1 - i) / (r.paved ? 1 : 1.5) + (r.paved ? 0 : 0.4)),
+        (p, i) => (near(...p) ? 0 : ends[i] && r.paved ? 0.73 : 1) * Math.min(1, Math.min(on & 1 ? 9 : i, on & 2 ? 9 : P.length - 1 - i) / (r.paved ? 1 : 1.5) + (r.paved ? 0 : 0.4)),
       ),
     });
   }
@@ -179,7 +185,7 @@ export function layRoads(w: Ground, roads: (Road & { from?: number })[], bridges
 export function roadStrips(all: Laid[], own?: Own) {
   const cells = new Map<string, Strip>();
   for (const { r, P, off, wide, side, Y, up, a } of all) {
-    const hw = r.w / 2;
+    const hw = r.w / 2 + (r.lanes ? 0.9 : 0) /* a kerb holds the tar: no broken edge */;
     let L = r.from ?? 0,
       key = '',
       s!: Strip,

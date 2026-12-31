@@ -1,5 +1,5 @@
 /** Loads one tile of the valleys, unpacks it and works out everything the main thread only has to hand to the graphics card. */
-import { Strip, hidden, joinRivers, layRoads, pack, pave, riverStrip, roadStrips, type StripGeo } from '../strips';
+import { Strip, hidden, joinRivers, layRoads, pack, pave, riverStrip, roadStrips, type StripGeo, type Way } from '../strips';
 import { sheaves, type Harvest } from '../sheaves';
 import { World, type Road } from '../world';
 import { folder, ROW } from '../amir/data';
@@ -48,6 +48,7 @@ let busy = false;
   r: Road;
   len: Float64Array;
   box: [number, number, number, number];
+  joined: number;
 }[] = [],
   tracks: typeof roads = [];
 const post = (d: GroundOut, t: Transferable[] = []) => (self as unknown as Worker).postMessage(d, t);
@@ -76,8 +77,8 @@ function normals(h: Float32Array) {
 /** The pieces of the roads that touch the tile, with room for their neighbours, counted from its middle. */
 function roadsIn(cx: number, cz: number, from = roads) {
   const R = HALF - 4,
-    out: (Road & { from: number })[] = [];
-  for (const { r, len, box } of from) {
+    out: Way[] = [];
+  for (const { r, len, box, joined } of from) {
     if (box[0] > cx + R || box[1] < cx - R || box[2] > cz + R || box[3] < cz - R) continue;
     const n = r.p.length / 3,
       inside = (i: number) => Math.abs(r.p[i * 3] - cx) < R && Math.abs(r.p[i * 3 + 2] - cz) < R;
@@ -86,7 +87,7 @@ function roadsIn(cx: number, cz: number, from = roads) {
       const a = i,
         p: number[] = [];
       for (; i < n && inside(i); i++) p.push(r.p[i * 3] - cx, r.p[i * 3 + 1], r.p[i * 3 + 2] - cz);
-      if (p.length > 3) out.push({ ...r, p, from: len[a] });
+      if (p.length > 3) out.push({ ...r, p, from: len[a], joined: (a ? 0 : joined & 1) + (i < n ? 0 : joined & 2) });
     }
   }
   return out;
@@ -314,6 +315,9 @@ self.onmessage = (e: MessageEvent<GroundIn>) => {
     city = d.city;
     if (city) bare();
     joined = joinRivers(J.rivers);
+    const n = new Map<number, number>(),
+      meet = (r: Road) => (r.lanes ? (n.get(r.a)! > 1 ? 1 : 0) + (n.get(r.b)! > 1 ? 2 : 0) : 0);
+    for (const r of J.roads) if (r.lanes) for (const e of [r.a, r.b]) n.set(e, (n.get(e) ?? 0) + 1);
     [roads, tracks] = [J.roads, J.tracks ?? []].map((l) => l.map((r) => {
       const n = r.p.length / 3,
         len = new Float64Array(n),
@@ -327,7 +331,7 @@ self.onmessage = (e: MessageEvent<GroundIn>) => {
         box[2] = Math.min(box[2], z);
         box[3] = Math.max(box[3], z);
       }
-      return { r, len, box };
+      return { r, len, box, joined: meet(r) };
     }));
   } else if (d.t === 'load') {
     queue.push([d.i, d.k]);
