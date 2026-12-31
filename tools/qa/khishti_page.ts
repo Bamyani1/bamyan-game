@@ -42,7 +42,7 @@ const floor = new THREE.Mesh(new THREE.PlaneGeometry(900, 900).rotateX(-Math.PI 
 floor.position.y = SAKHI ? -14 : RA || ZA ? 0 : ID ? -1.05 : -0.7;
 floor.receiveShadow = true;
 S.add(sun, sun.target, sky, floor);
-const parts = SAKHI ? sakhi.PARTS : ZA ? (location.search.includes('park') ? [park.basin, park.things, ...[0, 1, 2, 3].map(park.fence)] : [zarnegar.tomb]) : RA ? [rahman.mosque, rahman.yard] : ID ? [idgah.mosque, idgah.park] : [mosque, court],
+const parts = SAKHI ? sakhi.PARTS : ZA ? (location.search.includes('park') ? [park.basin, park.pavers, park.things, ...[0, 1, 2, 3].map(park.fence)] : [zarnegar.tomb]) : RA ? [rahman.mosque, rahman.yard] : ID ? [idgah.mosque, idgah.park] : [mosque, court],
   mat = SAKHI ? await sakhi.material() : ZA ? look(await paint(Z.PAINT), Z.KIT) : RA ? look(await paint(A.PAINT), A.KIT) : ID ? look(await paint(I.PAINT), I.KIT) : look(await paint()),
   shader = mat.onBeforeCompile,
   P = new THREE.PMREMGenerator(R),
