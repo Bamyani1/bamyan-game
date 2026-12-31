@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { Assets } from '../../src/core/assets';
 import { shadePass } from '../../src/core/shade';
 import type { Game } from '../../src/core/types';
-import { Rig, character, dyed, type KeyBone } from '../../src/actors/rig';
+import { blows } from '../../src/fight/clips';
+import { Rig, THUMB, character, dyed, type KeyBone } from '../../src/actors/rig';
 
 THREE.ShaderChunk.common += '\nuniform vec4 uGSnow;'; // the game's own light brings it; here no snow lies
 const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -43,8 +44,9 @@ const POSES: Record<string, { at: KeyBone; from: [number, number, number]; far: 
   hip_back: { at: 'L_Thigh', from: [0.7, 0.2, -1], far: 2.6, does: [['L_Thigh', 'x', -95], ['R_Thigh', 'x', -95], ['L_Calf', 'x', 90], ['R_Calf', 'x', 90]] },
   ankle: { at: 'L_Foot', from: [1, 0.3, 0.4], far: 1.5, does: [['L_Foot', 'x', 40]] },
   neck: { at: 'Neck', from: [0.2, 0.05, 1], far: 1.7, does: [['Head', 'y', 65]] },
-  fist: { at: 'L_Hand', from: [0.7, 0.35, 1], far: 1.0, does: [], clip: 'b_ready' },
-  fist_back: { at: 'L_Hand', from: [0.9, 0.6, -0.5], far: 1.0, does: [], clip: 'b_ready' },
+  fist: { at: 'L_Hand', from: [0.2, 0.35, 1], far: 0.6, does: [], clip: 'b_ready' },
+  fist_low: { at: 'L_Hand', from: [0.5, -1, 0.5], far: 0.6, does: [], clip: 'b_ready' },
+  fist_back: { at: 'L_Hand', from: [-1, 0.2, 0.1], far: 0.6, does: [], clip: 'b_ready' },
 };
 let rig: Rig,
   now: Turn[] = [];
@@ -72,10 +74,46 @@ function turn([k, about, deg]: Turn) {
     s.fromArray(mq, n * 4).premultiply(q).toArray(mq, n * 4);
   }
 }
+const rod = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.3, 24), new THREE.MeshStandardMaterial({ color: 0x3a5a90, transparent: true, opacity: 0.35, depthWrite: false }));
+rod.visible = rod.castShadow = false;
+scene.add(rod);
 Object.assign(window, {
+  THUMB,
+  /** The left hand before him, closed so far, round a rod of this radius (0: none), seen from there. */
+  __hand(grip: number, radius: number, from: [number, number, number], w: number, h: number) {
+    const P = rig.palms[0];
+    now = [];
+    rig.stop(undefined, 0.01);
+    void rig.play('idle', { fade: 0.01, from: 0.1, speed: 0, hold: true, loop: false });
+    P.p.set(0.24, 1.2, 0.42);
+    P.f.set(0, 0, 1);
+    P.n.set(-1, 0, 0);
+    P.grip = grip;
+    P.w = P.dir = 1;
+    for (let i = 0; i < 4; i++) rig.update(1 / 30);
+    rig.root.updateMatrixWorld(true);
+    rod.visible = radius > 0;
+    rod.scale.set(radius, 1, radius);
+    rod.position.copy(P.p).addScaledVector(P.n, Math.max(0, radius - 0.012));
+    a.copy(P.p);
+    a.z += 0.02;
+    a.x -= 0.02;
+    r.setSize(w, h);
+    cam.aspect = w / h;
+    cam.position.set(...from).setLength(0.42).add(a);
+    cam.lookAt(a);
+    cam.updateProjectionMatrix();
+    sun.target.position.copy(a);
+    sun.position.copy(cam.position).add(b.set(1, 3, 1));
+    r.render(scene, cam);
+    P.w = P.dir = 0;
+    rod.visible = false;
+    return r.domElement.toDataURL('image/jpeg', 0.9);
+  },
   poses: Object.keys(POSES),
   /** plain: blended as three.js does it, to compare */ async __load(model: string, plain: boolean) {
     const { def, lib } = await character(g, model);
+    await blows(g, lib, def.bones);
     if (rig) scene.remove(rig.root);
     if (plain) for (const m of def.meshes) for (let i = 0, p = m.geo.attributes.aPivot; i < p.count; i++) p.setW(i, 1);
     rig = new Rig(def, lib);

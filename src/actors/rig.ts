@@ -156,7 +156,31 @@ interface HandFrame {
   palm: THREE.Vector3;
   /** the turns `to` are for this grip */ grip: number;
   index: number;
-  joints: { j: number; ax: THREE.Vector3; bind: THREE.Quaternion; to: THREE.Quaternion }[];
+  joints: { j: number; k: number; t: number; bind: THREE.Quaternion; to: THREE.Quaternion }[];
+}
+/** Radians each joint of a finger is bent more than in the bind pose: with an open hand, and so much more in a fist. The middle joint bends most, the last one least. */
+const BENT = [
+    [0.08, 1.08],
+    [0.1, 1.4],
+    [0.05, 0.8],
+  ],
+  MORE = [0, 0.95, 1, 1, 0.9];
+/** The thumb round a handle and on a fist, radians: it comes round before the palm, back at its root, about its own length, then its two joints. Worked out from the bones: it touches what the fingers hold, or the fingers. */
+export const THUMB = [
+  [1.06, -0.34, -0.07, 0.15, 0.42],
+  [0.9, -0.3, -0.2, 0.35, 0.6],
+];
+/** Joint t of finger k (0: the thumb), closed so far, 0..1. All of them are hinges about their own z, x runs along the finger. s: 1 left, -1 right. */
+export function finger(q: THREE.Quaternion, k: number, t: number, grip: number, s: number) {
+  if (k) return q.multiply(qb.setFromAxisAngle(Z, (BENT[t][0] + BENT[t][1] * grip) * MORE[k]));
+  /* it is there before the fingers are */ const u = smooth(grip / 0.4),
+    v = smooth((grip - 0.55) / 0.3),
+    at = (i: number) => u * (THUMB[0][i] + (THUMB[1][i] - THUMB[0][i]) * v);
+  if (t) return q.multiply(qb.setFromAxisAngle(Z, 0.06 + at(t + 2)));
+  return q
+    .premultiply(qb.setFromAxisAngle(X, s * at(0)))
+    .multiply(qb.setFromAxisAngle(Z, at(1)))
+    .multiply(qb.setFromAxisAngle(X, s * at(2)));
 }
 const SPINE = ['Spine1', 'Spine2'] as const,
   UPRIGHT = 0.13,
@@ -2710,16 +2734,11 @@ export class Rig {
     const n = i ? a.clone().cross(f) : f.clone().cross(a);
     const inv = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(f, n, f.clone().cross(n))).invert();
     const joints: HandFrame['joints'] = [];
-    const curl = f.clone().cross(n);
-    for (const k of [1, 2, 3, 4]) {
-      const ax = curl.clone();
-      for (const t of ['', '1', '2']) {
-        const j = at('Finger' + k + t);
-        if (j < 0) break;
-        joints.push({ j, ax: ax.clone(), bind: bn[j].quat.clone(), to: new THREE.Quaternion() });
-        ax.applyQuaternion(qa.copy(bn[j].quat).invert());
+    for (const k of [0, 1, 2, 3, 4])
+      for (const [t, name] of ['', '1', '2'].entries()) {
+        const j = at('Finger' + k + name);
+        if (j >= 0) joints.push({ j, k, t, bind: bn[j].quat.clone(), to: new THREE.Quaternion() });
       }
-    }
     return (this.hf[i] = { h, inv, palm: bn[f2].pos.clone().multiplyScalar(0.9).addScaledVector(n, 0.025), grip: NaN, index: NaN, joints });
   }
   /** How far the collar bone follows a reach; without it the sleeve is pulled out of the waistcoat. */ shrug = 1;
@@ -2757,16 +2776,14 @@ export class Rig {
       if (!F || this.palms[i].w > 0.999) continue;
       /* no two fingers alike, no two hands alike, and never quite still */ const side = i ? 1.1 : 0.92,
         t = this.ft;
-      F.joints.forEach((k, n) => {
-        const f = (n / 3) | 0;
-        qa.setFromAxisAngle(
-          k.ax,
-          c * side * (f ? 0.72 + 0.17 * f : 0.6) * (n % 3 === 1 ? 1.25 : 0.9) * (1 + 0.14 * Math.sin(t * 0.43 + i * 2.1 + f * 1.3)),
-        ).multiply(k.bind);
-        qb.fromArray(this.lq, k.j * 4)
+      for (const { j, k, t: n, bind } of F.joints) {
+        const breath = 1 + 0.14 * Math.sin(t * 0.43 + i * 2.1 + k * 1.3 - 1.3);
+        if (k) qa.copy(bind).multiply(qb.setFromAxisAngle(Z, c * side * (k > 1 ? 0.55 + 0.17 * k : 0.6) * (n === 1 ? 1.25 : 0.9) * breath));
+        else finger(qa.copy(bind), 0, n, 0.55 * c * breath, i ? -1 : 1);
+        qb.fromArray(this.lq, j * 4)
           .slerp(qa, w)
-          .toArray(this.lq, k.j * 4);
-      });
+          .toArray(this.lq, j * 4);
+      }
       this.refk(F.h, -1);
     }
   }
@@ -2892,7 +2909,7 @@ export class Rig {
     if (F.grip !== o.grip || F.index !== first) {
       F.grip = o.grip;
       F.index = first;
-      F.joints.forEach((k, n) => k.to.setFromAxisAngle(k.ax, 0.12 + (n < 3 ? first : o.grip) * 1.05).multiply(k.bind));
+      for (const { k, t, bind, to } of F.joints) finger(to.copy(bind), k, t, k === 1 ? first : o.grip, i ? -1 : 1);
     }
     for (const k of F.joints)
       if (held > 0.999) k.to.toArray(lq, k.j * 4);

@@ -10,8 +10,8 @@ export function create(g: Game): System {
   return {
     name: 'fight',
     init: async () => {
-      const l = (g.player as unknown as Hero).rig?.lib;
-      if (l) await blows(g, l);
+      const r = (g.player as unknown as Hero).rig;
+      if (r) await blows(g, r.lib, r.def.bones);
       d.init();
       c.init();
     },
