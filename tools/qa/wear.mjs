@@ -1,13 +1,13 @@
-// A city with and without its wear (core/wear.ts), whole screen, in one loading: node tools/qa/wear.mjs <outdir> "x,y,z,tx,ty,tz ...@17" [--city kabul] [--amount 1]
-// each place as for cam= in shot.mjs, @ hour. Writes <n>_clean.jpg and <n>_worn.jpg. Needs a server (URL_BASE, default http://localhost:5199). WAIT: seconds at each place (default 25).
+// A city with and without its wear (core/wear.ts), whole screen, in one loading: node tools/qa/wear.mjs <outdir> "x,y,z,tx,ty,tz ...@17" [--city kabul] [--amount 1] [--wait 25]
+// each place as for cam= in shot.mjs, @ hour. Writes <n>_clean.jpg and <n>_worn.jpg. Needs a server (URL_BASE, default http://localhost:5199). --wait: seconds at each place.
 import fs from 'fs';
 import { launch } from './browser.mjs';
 const a = process.argv.slice(2),
   opt = (k, d) => (a.includes(k) ? a.splice(a.indexOf(k), 2)[1] : d),
   city = opt('--city', 'kabul'),
   amount = +opt('--amount', 1),
-  [out = 'out', spots = '3574,2,1212,3620,4,1215'] = a,
-  wait = +(process.env.WAIT ?? 25);
+  wait = +opt('--wait', process.env.WAIT ?? 25),
+  [out = 'out', spots = '3574,2,1212,3620,4,1215'] = a;
 fs.mkdirSync(out, { recursive: true });
 const b = await launch();
 try {
