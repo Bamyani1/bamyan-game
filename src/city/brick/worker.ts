@@ -3,11 +3,15 @@ import { draw } from './pictures';
 import type { Built, Lod } from './mesh';
 import { divide, type Parts } from '../../core/parts';
 export type Cut = Built & { parts: Parts };
-export type SightId = 'arg' | 'asmai' | 'hissar';
+export type SightId = 'arg' | 'asmai' | 'babur' | 'hissar' | 'timur' | 'zoo' | 'campus';
 const SIGHTS: Record<SightId, () => Promise<{ build(b: never, l: Lod): Built }>> = {
   arg: () => import('../kabul/landmarks/arg/shape'),
   asmai: () => import('../kabul/landmarks/asmai/shape'),
+  babur: () => import('../kabul/landmarks/babur/shape'),
   hissar: () => import('../kabul/landmarks/hissar/shape'),
+  timur: () => import('../kabul/landmarks/timur/shape'),
+  zoo: () => import('../kabul/landmarks/gates/zoo'),
+  campus: () => import('../kabul/landmarks/gates/campus'),
 };
 export type Ask = { id: number; job: 'pictures' } | { id: number; job: 'build'; sight: SightId; block: string; lod: Lod };
 /** Metres of a square; only squares in view and at the right distance are drawn. */
@@ -25,7 +29,8 @@ function squares(d: Built): Cut {
       x += d.pos[v] / 3;
       z += d.pos[v + 2] / 3;
     }
-    key[t] = Math.floor((z - d.box[2]) / CELL) * w + Math.floor((x - d.box[0]) / CELL);
+    /* a face right on the edge of the box comes out a hair before it */ key[t] =
+      Math.max(0, Math.floor((z - d.box[2]) / CELL)) * w + Math.max(0, Math.floor((x - d.box[0]) / CELL));
   }
   const r = divide(d.pos, d.idx, [d.idx.length], key, w * h);
   return { ...d, idx: r.i, parts: r.parts };

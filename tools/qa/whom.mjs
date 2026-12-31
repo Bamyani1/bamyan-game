@@ -22,6 +22,7 @@ const open = async () => {
     await p.goto(BASE + '/');
     await p.waitForFunction(() => window.__ready, null, { timeout: 420000 });
     await p.click('[data-id=free]');
+    await p.click('[data-id=city-bamyan]');
     await p.waitForSelector('[data-id=lead-roya]');
     await nap(0.5);
     return p.evaluate(() => document.activeElement?.dataset.id);

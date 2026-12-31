@@ -50,9 +50,10 @@ export const LANES: [number, number, number, number, number][] = [
   [79, 9.5, 84.4, 25, 1],
   [84.4, 25, 84.6, 36, 0.8],
 ];
-/** Fence along the streets, x and z pairs; the gate in its first piece. */
-export const FENCE = [-10.6, -27.5, -10.6, 19, -1.5, 29.5, 13, 38.5, 28, 46],
-  DOOR = [0.4, 6.6];
+/** Fence round the grounds, x and z pairs, back to its first corner. The part along the streets is on the photos; the part towards the park is made up, for nobody enters. Shut gates: between the z of DOOR in its first piece, and all of piece PARK_GATE over the white way. */
+export const FENCE = [-10.6, -27.5, -10.6, 19, -1.5, 29.5, 13, 38.5, 28, 46, 60, 46, 89, 36, 89, 4.8, 89, -4.8, 89, -27.5, -10.6, -27.5],
+  DOOR = [0.4, 6.6],
+  PARK_GATE = 7;
 /** The outline of the house itself, stair included. */
 export const HOUSE = ring([[0, -7.2], [2.8, -7.2], [2.8, -15.8], [6.6, -15.8], [6.6, -18.2], [30.4, -18.2], [30.4, -24.8], [45.5, -24.8], [45.5, -20.8], [73.5, -20.8], [73.5, -7.6], [81.6, -7.6]]);
 /** All of its ground. */

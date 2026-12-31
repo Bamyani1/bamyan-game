@@ -4,7 +4,8 @@ Usage: python3 tools/geo/city/business.py <data folder of the open pull> [--revi
 The data folder holds osm/places.geojson, osm/roads.osm and overture/overture_places.geojson (Kabul: the project folder kabul/data).
 Reads kabul_business_fix.csv (decisions by hand, id = first 13 characters) and kabul_trades.json (areas); writes kabul_business.csv:
 kind, the game trade that can draw it (draw, empty: needs a new front), size, board (the English name on it, empty: the trade word),
-name_local (as the source wrote it), name_from, game x/z, lat/lon, nearest named road, area of kabul_trades.json, why a name was blanked.
+dari (the same for its Dari line, letter for letter from the source, empty if it has none; set "dari" in the fix file only takes one away),
+name_local (all Arabic letters the source has), name_from, game x/z, lat/lon, nearest named road, area of kabul_trades.json, why a name was blanked.
 A list with data of OpenStreetMap is itself under the ODbL."""
 import collections, csv, difflib, json, math, re, sys
 import xml.etree.ElementTree as ET
@@ -147,12 +148,24 @@ def arabic(s):
     return out
 
 
+def sign(p):
+    """the name in Dari or Pashto letters for the sign over the door, letter for letter as the source has it: its longest piece where English stands beside it; never cut"""
+    for s in p:
+        s = s or ""
+        cut = r"[|/^]+" if not re.search("[A-Za-z]", s) else r"[^\u0600-\u06ff\u200c\s0-9.]+|\.{2,}"
+        runs = [re.sub(r"^[0-9]+\s+", "", r).strip(" .،:؛ـ-") for r in re.split(cut, s) if AR.search(r)]
+        if runs:
+            r = " ".join(max(runs, key=len).split())
+            return "" if len(r) > 60 or "صفحه رسمی" in r else r
+    return ""
+
+
 def same_name(a, b):
     a, b = norm(a), norm(b)
     if not a or not b:
         return False
     generic = {"hotel", "restaurant", "hospital", "school", "university", "institute", "clinic", "pharmacy", "kabul", "afghanistan", "afghan", "center", "centre",
-               "medical", "private", "company", "ltd", "the", "and", "shop", "store", "market", "bakery", "travel", "tours", "bank", "of", "high"}
+               "medical", "private", "company", "ltd", "the", "and", "shop", "store", "market", "bakery", "travel", "tours", "bank", "of", "high", "shahr", "e", "naw"}
     A, B = set(a.split()) - generic, set(b.split()) - generic
     if not A or not B:
         return a == b
@@ -161,7 +174,7 @@ def same_name(a, b):
 
 def short(s, limit=44):
     """cut a long name between words"""
-    s = s.strip()
+    s = re.sub(r"\s*(\([A-Z]{2,6}\)|- ?[A-Z]{2,6})$", "", re.sub(r"\s*&\s*", " & ", s.strip()))
     return s if len(s) <= limit else s[:limit + 1].rsplit(" ", 1)[0].rstrip(" -&,/(")
 
 
@@ -220,7 +233,7 @@ def from_osm(path, drop):
         name = t.get("name") or t.get("name:en") or ""
         names = " | ".join(x for x in (t.get("name:en"), name) if x)
         lon, lat = f["geometry"]["coordinates"]
-        yield dict(id=p["osm"], source="OSM", kind=kind, name=name, name_en=t.get("name:en") or "", names=names, lon=lon, lat=lat,
+        yield dict(id=p["osm"], source="OSM", dari=[name] + [t.get(k) for k in ("name:fa", "name:prs", "name:ps", "name:en")], kind=kind, name=name, name_en=t.get("name:en") or "", names=names, lon=lon, lat=lat,
                    confidence="", updated=p["edited"], address=t.get("addr:full", ""), category=f"{p['key']}={p['kind']}", phones=[t.get("phone")] if t.get("phone") else [])
 
 
@@ -246,7 +259,7 @@ def from_overture(path, drop):
             continue
         lon, lat = f["geometry"]["coordinates"]
         name = p.get("name") or ""
-        yield dict(id=p["id"], source="Overture", kind=kind or "?", name=name, name_en="", names=name, lon=lon, lat=lat, confidence=round(p["confidence"], 2),
+        yield dict(id=p["id"], source="Overture", dari=[name], kind=kind or "?", name=name, name_en="", names=name, lon=lon, lat=lat, confidence=round(p["confidence"], 2),
                    updated=max((s.get("update_time") or "")[:10] for s in p["sources"] if s.get("property") == ""), address=((p.get("addresses") or [{}])[0].get("freeform") or ""),
                    category=fine or "", phones=p.get("phones") or [])
 
@@ -293,7 +306,9 @@ def main(data: Path, out: Path):
         why = f.get("why", why)
         if why:
             board, local = "", ""
-        r["board"], r["local"], r["why"] = short(board), short(local), why
+        r["board"], r["local"], r["why"] = short(board), local, why
+        dari = f["dari"] if "dari" in f else sign(r["dari"])
+        r["dari"] = "" if why or ("board" in f and not f["board"]) or any(re.search(pat, norm(dari)) for _, pat in BOARD_BAN) or re.search(HIDDEN, dari) else dari
         kept.append(r)
 
     # one business, one row: the OSM point wins (mapped by hand), then the surer Overture record
@@ -319,6 +334,7 @@ def main(data: Path, out: Path):
             drop["same business twice"] += 1
             twin["board"] = twin["board"] or ("" if twin["why"] else r["board"])
             twin["local"] = twin["local"] or ("" if twin["why"] else r["local"])
+            twin["dari"] = twin["dari"] or ("" if twin["why"] else r["dari"])
             if twin["source"] != r["source"]:
                 twin["both"] = True
             continue
@@ -345,12 +361,12 @@ def main(data: Path, out: Path):
         r["size"] = "upstairs" if UPSTAIRS.search(r["address"] + " " + r["name"]) and SIZE.get(r["kind"]) != "building" else SIZE.get(r["kind"], "shop")
 
     out_rows.sort(key=lambda r: (int((r["x"] + 2048) // 1024), int((r["z"] + 2048) // 1024), r["x"], r["z"]))
-    cols = ["id", "source", "kind", "draw", "size", "board", "name_local", "name_from", "x", "z", "lat", "lon", "street", "area", "confidence", "updated", "why"]
+    cols = ["id", "source", "kind", "draw", "size", "board", "dari", "name_local", "name_from", "x", "z", "lat", "lon", "street", "area", "confidence", "updated", "why"]
     with out.open("w", encoding="utf-8", newline="") as fh:
         w = csv.writer(fh, lineterminator="\n")
         w.writerow(cols)
         for r in out_rows:
-            w.writerow([r["id"][:13] if r["source"] == "Overture" else r["id"], "OSM+Overture" if r.get("both") else r["source"], r["kind"], DRAW.get(r["kind"], ""), r["size"], r["board"], r["local"],
+            w.writerow([r["id"][:13] if r["source"] == "Overture" else r["id"], "OSM+Overture" if r.get("both") else r["source"], r["kind"], DRAW.get(r["kind"], ""), r["size"], r["board"], r["dari"], r["local"],
                         "" if not r["board"] else ("hand" if "board" in fixes.get(r["id"][:13], {}) else "source"),
                         round(r["x"], 1), round(r["z"], 1), round(r["lat"], 6), round(r["lon"], 6), r["street"], r["area"], r["confidence"], r["updated"], r["why"]])
     print("OSM rows", n_osm, "all candidate rows", len(rows), "written", len(out_rows))

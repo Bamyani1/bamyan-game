@@ -23,6 +23,7 @@ let n = 0;
 const nap = (s) => p.waitForTimeout(s * 1000),
   /** free play, as Arman */ roam = async () => {
     await p.click('[data-id=free]');
+    await p.click('[data-id=city-bamyan]');
     await p.click('[data-id=lead-jan]');
   },
   shot = async (name) => {

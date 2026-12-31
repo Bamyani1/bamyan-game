@@ -47,7 +47,7 @@ export class Footprints {
   }
   /** Inside a house or closer than `pad` (1 m at most) to one. */
   has(x: number, z: number, pad = 0) {
-    if (this.w.valley?.byhand?.some((o) => !o.walk && inside(o.p, x, z)) || shutAt(this.w.valley?.yards, x, z)) return true;
+    if (this.w.valley?.byhand?.some((o) => (!o.walk || o.holy !== undefined) && inside(o.p, x, z)) || shutAt(this.w.valley?.yards, x, z)) return true;
     const i0 = tileAt(x - OVER),
       i1 = tileAt(x + OVER),
       k0 = tileAt(z - OVER),
