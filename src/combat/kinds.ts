@@ -6,11 +6,13 @@ export type Kind = 'guard' | 'runner' | 'gunner' | 'sharp';
 export interface Ways {
   /** Who goes round, near and up to him. first: he before the others, sooner, also alone; last: only when nobody else is left; never */ goes?: 'first' | 'last' | 'never';
   /** × pace when he runs */ pace?: number;
-  /** s behind the same piece of cover at most, from .. to */ stay?: [number, number];
+  /** s behind the same piece of cover at most, from .. to, but where he has come to the side */ stay?: [number, number];
   /** m from the player where he ends when he goes round: best, at most; and how much he minds being seen on the way */ side?: [number, number, number];
+  /** m: further off than this he keeps down as long as others shoot */ shy?: number;
   /** m: nearer than this he does not come to find him */ least?: number;
   /** s he goes on shooting at the place where he lost him; × the pause between two bursts */ pin?: number;
   rest?: number;
+  /** shots in a row, from .. to */ row?: [number, number];
   /** rad/s: no faster does his barrel come round */ turn?: number;
   /** health a hit of his takes from the player, wherever it goes in; never more than MOST */ wound?: number;
   glass?: Glass;
@@ -44,13 +46,17 @@ export const KINDS: Record<Kind, Row> = {
     rank: 'raider',
     gun: 'mp5',
     health: 60,
-    skill: 0.5,
+    skill: 0.6,
     press: 0.9,
     grenades: 0,
     goes: 'first',
-    pace: 1.15,
+    pace: 1.2,
     stay: [4, 7],
-    side: [11, 20, 2],
+    side: [11, 20, 2.5],
+    shy: 22,
+    rest: 0.5,
+    row: [4, 7],
+    wound: 17,
   },
   /** holds the open ground; loads for 5.6 s, walks slowly and cannot follow who runs across him close by */
   gunner: {

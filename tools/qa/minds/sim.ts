@@ -5,9 +5,9 @@ import { COVER, Ground, LOW, View, type Job, type Spot } from '../../../src/comb
 import { Minds, type Join } from '../../../src/combat/mind';
 import type { Mind } from '../../../src/combat/mind/mind';
 import type { Rules } from '../../../src/combat/mind/stage';
-import { GUNS } from '../../../src/combat/guns';
+import { GUNS, reach } from '../../../src/combat/guns';
 import { KINDS, ways, type Kind } from '../../../src/combat/kinds';
-import type { Blow, Combat, Cry, Fighter, Fighters, Gun, Hit, Landed, Lob, Shot, Side, Soldier, Struck } from '../../../src/combat/types';
+import type { Blow, Combat, Cry, Fighter, Fighters, Gun, GunId, Hit, Landed, Lob, Shot, Side, Soldier, Struck } from '../../../src/combat/types';
 import type { Place } from './place';
 
 type V3 = THREE.Vector3;
@@ -56,7 +56,7 @@ export class Grunt extends Body implements Soldier {
 export type Play = 'still' | 'run' | 'cover' | 'hide' | 'slip';
 /** The road before the post in Latif's Roof: his six guards on their rounds (night.ts), and a man without a gun in the corner of a shop. `hide`: he stays there, badly hidden; `slip`: he is seen and gets away behind the houses. */
 const ROOF = { me: [61, -208], near: [77, -214], rounds: [[[109, -208, 12], [104, -213.5, 2]], [[185, -224], [140, -219, 4]], [[122, -251], [180, -255, 5]], [[246, -233.5], [277, -236.5, 4]], [[251, -235.3]], [[240, -181], [212, -186, 5]]].map((r) => r.map(([x, z, wait]) => ({ x, z, wait }))), rules: { sight: 17, hunt: 17, grenades: false } };
-export interface Setup { seed: number; play: Play; men?: number; friends?: number; far?: number; secs?: number; rules?: Partial<Rules>; tries?: number; level?: Level; guns?: string[]; log?: boolean; /** they do not know yet that he is there */ calm?: boolean; /** all of them are called guards, which must change nothing */ named?: boolean }
+export interface Setup { seed: number; play: Play; men?: number; friends?: number; far?: number; secs?: number; rules?: Partial<Rules>; tries?: number; level?: Level; guns?: string[]; /** the gun of the player; else an AK that is never empty */ gun?: GunId; log?: boolean; /** they do not know yet that he is there */ calm?: boolean; /** all of them are called guards, which must change nothing */ named?: boolean }
 export interface Report { place: string; seed: number; play: Play; /** seconds until he died, null if he lived */ died: number | null; /** how many of them he could see on average while he looked out */ shown: number; /** seconds until the last enemy was down */ won: number | null; left: number; flanked: number; stuck: number; most: number; first: number | null; hits: number; shots: number; offscreen: number; tossed: number; cries: Record<string, number>; ms: number; worst: number; gone: number; rushed: number; friends: number; /** his own shots and hits, bursts that reached him */ mine: number; mineHit: number; burnt: number; /** men he brought down, and his friends; friends' shots through his place */ kills: number; pals: number; /** friends' shots and hits */ palShots: number; palHits: number; inLine: number; fast: number; early: number; /** metres a friend was from him at most */ away: number; /** hide and slip: when it was over (he is down, or they gave up), and the longest time in which nobody hit him, came nearer or went round */ over: number | null; idle: number }
 
 export class Sim implements Combat {
@@ -81,10 +81,15 @@ export class Sim implements Combat {
   lob(l: Lob) { this.tossed++; const p = l.from.clone(); this.flying.push({ p, at: p, age: 0, left: l.fuse ?? 0, vel: l.vel.clone(), t: 0, fuse: l.fuse, radius: l.radius, damage: l.damage, by: l.by }); } tossed = 0;
   blast(at: V3, r: number, dmg: number, by: Fighter | null) { for (const f of [...this.list]) { const l = f.position.distanceTo(at); if (f.alive && l < r && !this.ground.wall(at.x, at.y + 0.3, at.z, f.position.x, f.position.y + 0.8, f.position.z)) f.take({ at, dir: V(0, 1, 0), zone: 'chest', bone: 'Spine1', damage: dmg * (1 - (l / r) ** 1.5), power: 3, by }); } for (const f of this.ears) f(at, 260, by); }
   grunt(side: Side, x: number, z: number, gun: keyof typeof GUNS, id: string, join: Join = {}, /** the whole row of kinds.ts; `plain`: only its name */ kind?: Kind | 'plain') { const s = new Grunt(this, side, x, z, id, GUNS[gun]); if (kind === 'plain') s.kind = 'guard'; else if (kind) { const { health, skill, press, grenades } = KINDS[kind]; Object.assign(s, { kind, health, skill, press, grenades }); } this.list.push(s); this.all.push(s); this.minds.add(s, join); return s; }
+  /** One shot of the player with the gun he has (Setup.gun), a new magazine when it is empty; seconds until the next. */
+  pull(target: Body) {
+    const g = GUNS[this.o.gun ?? 'ak'], auto = g.fire === 'auto' || g.fire === 'burst'; if (this.rounds <= 0) { this.rounds = g.mag; return g.load.each ? g.load.time * g.mag : g.load.empty; }
+    if (this.rounds > g.mag) this.rounds = g.mag; this.rounds--; this.row = (this.row + 1) % 3; this.fire(target, auto && !this.row, { ...g, damage: g.damage * (g.pellets ? g.pellets * 0.6 : 1) * reach(g, flat(this.me.position, target.position)) }); return auto ? (this.row ? g.gap : 0.4) : Math.max(0.35, g.gap);
+  } private rounds = 1e9; private row = 0;
   /** One shot of the player at this one, as well as somebody shoots who has played before. */
-  fire(target: Body, third: boolean) {
+  fire(target: Body, third: boolean, gun: Gun = GUNS.ak) {
     const me = this.me, from = me.eyes(V()), at = target.chest(V()), d = flat(me.position, target.position), p = (target.velocity.lengthSq() > 2 ? 0.5 : 1) * Math.max(0.08, 0.66 - d * 0.013) * (third ? 0.7 : 1), off = this.rnd() < p ? 0 : 0.4 + this.rnd() * 0.6; if (target.crouching) at.y = target.position.y + target.tall - 0.2;
-    const u = at.clone().sub(from).normalize(); at.x += u.z * off; at.z -= u.x * off; u.copy(at).sub(from).normalize(); this.flash(from, u, GUNS.ak, me); this.mine++; if (this.shoot({ from, dir: u, gun: GUNS.ak, by: me }).who) this.mineHit++;
+    const u = at.clone().sub(from).normalize(); at.x += u.z * off; at.z -= u.x * off; u.copy(at).sub(from).normalize(); this.flash(from, u, gun, me); this.mine++; if (this.shoot({ from, dir: u, gun, by: me }).who) this.mineHit++;
   }
   /** A free spot at about this distance from him, joined to him by a way. */
   spot(c: V3, lo: number, hi: number, ok: (p: { x: number; z: number }) => boolean = () => true) { for (let i = 0; i < 4000; i++) { const w = this.rnd() * 6.283, l = lo + this.rnd() * (hi - lo), q = { x: c.x + Math.cos(w) * l, z: c.z + Math.sin(w) * l }; if (Math.hypot(q.x - this.place.x, q.z - this.place.z) < 58 && this.place.free(q.x, q.z) && this.ground.stands(V(q.x, this.place.height(q.x, q.z), q.z)) && ok(q)) return q; } return null; }
@@ -110,7 +115,7 @@ export function hands(s: Sim, play: Play, care: Care | null = null) {
     if (job?.done) { const q = job.out as Spot | null; job = null; bare = 0; if (q) { spot = q; me.way = q.way.map((p) => ({ ...p })); up = false; t = 1; return; } bare = -3; }
     if (care) { if (care.t > 0 && last >= care.t0!) care.t = 0; if (!up && !care.t && care.cloth && me.health < 60 && s.t - last > 0.8) { care.t = 1e-6; care.t0 = s.t; } if (care.t > 0) { care.t += dt; t = Math.max(t, 0.3); if (care.t > care.secs) { care.t = 0; care.cloth--; care.used++; me.health = Math.min(100, me.health + care.gives); } me.crouching = true; return; } } if (t <= 0) { up = !up; t = up ? 3.2 : 1.3 + s.rnd(); aimT = 0; target = null; } if (up && s.t - last < 0.4 && me.health < 60) { up = false; t = 2.5; } me.crouching = !up; if (spot?.peek && !up && flat(me.position, spot) > 0.2) { me.position.x = spot.x; me.position.z = spot.z; } if (!up) return; if (spot?.peek && flat(me.position, spot.peek) > 0.3) { me.position.x = spot.peek.x; me.position.z = spot.peek.z; }
     if (!target?.alive || s.ground.wall(me.position.x, me.position.y + 1.55, me.position.z, target.position.x, target.position.y + target.tall - 0.15, target.position.z)) { const was = target; target = nearest(); if (target !== was) { aimT = 0; burst = 0; } } if (!target) { idle += dt; if (idle > 5) { idle = 0; spot = null; bare = 9; eager = Math.max(12, eager - 5); } return; } idle = 0;
-    s.look.copy(target.position).sub(me.position).setY(0).normalize(); aimT += dt; if (aimT < 0.5 || cool > 0) return; burst = (burst + 1) % 3; cool = burst ? 0.1 : 0.4;
+    s.look.copy(target.position).sub(me.position).setY(0).normalize(); aimT += dt; if (aimT < 0.5 || cool > 0) return; if (s.o.gun) { cool = s.pull(target); return; } burst = (burst + 1) % 3; cool = burst ? 0.1 : 0.4;
     s.fire(target, burst === 0);
   };
 }

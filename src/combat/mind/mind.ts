@@ -61,6 +61,7 @@ export class Mind {
   /** bullets are flying round him: no aiming before then */ private duckT = -9;
   private sawT = -99;
   /** when he leaves the place he has, even if it is a good one */ private leaveT = 0;
+  /** where the other one was when he had come round his side */ private besides: V3 | null = null;
   /** the way his barrel points, and how far it is behind him: only with `turn` */ private bear = 0;
   private lag = 0;
   /** he walks sideways or backwards */ private faced = false;
@@ -562,7 +563,7 @@ export class Mind {
     this.bareT = h.hidden ? 0 : this.bareT + 1;
     if (this.bareT >= 2 || flat(q, k.at) < 6) return false;
     this.blindT = h.shoots ? now : this.blindT || now;
-    if (this.ways.stay && now > this.leaveT && this.nerve > 0.5) {
+    if (this.ways.stay && now > this.leaveT && this.nerve > 0.5 && !this.there(k)) {
       /* he does not sit still: nearer, or beside it if he is near */ this.leaveT = now + this.ways.stay[1];
       this.bad.push({ x: q.x, z: q.z, r: 2.5, t: now + 10 });
       if (flat(q, k.at) > this.best + 2 && now > this.stayT) this.role = 'near';
@@ -573,6 +574,10 @@ export class Mind {
       return false;
     }
     return true;
+  }
+  /** Round the side and near him: that is where he wanted to be, until the other one goes elsewhere. */
+  there(k: Known) {
+    return !!this.besides && flat(this.besides, k.at) < 5 && flat(this.s.position, k.at) < this.best + 8;
   }
   /** Behind something, by the way they see least of. */
   private *settle(k: Known): Deed {
@@ -654,6 +659,7 @@ export class Mind {
     s.low(true);
     s.look(k.at);
     this.rest = Math.max(this.rest, w.time() + 0.3 + w.random() * 0.7);
+    if (r === 'flank') this.besides = k.at.clone();
     if (this.ways.stay) this.leaveT = w.time() + this.ways.stay[0] + w.random() * (this.ways.stay[1] - this.ways.stay[0]);
   }
   /** Two or three at a time go round the houses until they see him. */
@@ -802,6 +808,7 @@ export class Mind {
   /** Is there anything to shoot at? Him, or the wall he went behind a moment ago. */
   private chance(k: Known, now: number) {
     const p = this.spot;
+    if (this.ways.shy && flat(this.s.position, k.at) > this.ways.shy && this.squad.up.length > 1) return false;
     if (this.sees(k.foe)) return true;
     if (now - k.t > 7) return false;
     if (!p) return k.seen;
@@ -914,6 +921,8 @@ export class Mind {
             ? 1
             : g.fire === 'single'
               ? 1 + Math.floor(w.random() * 2)
+              : this.ways.row
+                ? this.ways.row[0] + Math.floor(w.random() * (this.ways.row[1] - this.ways.row[0] + 1))
               : g.kind === 'machine'
                 ? 5 + Math.floor(w.random() * 5)
                 : 2 + Math.floor(w.random() * 3),
@@ -1112,6 +1121,7 @@ export class Mind {
       while (this.squad.phase === 'search') yield;
       return;
     }
+    if (this.ways.goes === 'never') return yield* this.watch();
     yield* this.wait(0.3 + w.random() * 2.2);
     while (this.squad.phase === 'search') {
       const j = this.squad.next(this),
@@ -1128,6 +1138,23 @@ export class Mind {
         s.look(V(s.position.x + Math.sin(y + o) * 6, s.position.y + 1.4, s.position.z + Math.cos(y + o) * 6));
         if (yield* this.wait(0.9, () => this.squad.phase !== 'search')) break;
       }
+    }
+  }
+  /** He leaves the searching to the others and keeps his eyes on the place; after a while he goes where he can see it from afar, if nobody has given him a post. */
+  private *watch(): Deed {
+    const w = this.w,
+      s = this.s,
+      least = this.ways.least ?? 0,
+      over = () => this.squad.phase !== 'search';
+    s.low(false);
+    while (!over()) {
+      const k = this.squad.main;
+      if (k) s.look(k.at);
+      if (yield* this.wait(7 + w.random() * 5, over)) return;
+      if (!k || s.post || flat(s.position, k.at) < least) continue;
+      const r = yield* this.answer(w.ground.way(s.position, k.at)),
+        eye = V(k.at.x, k.at.y + TALL, k.at.z);
+      if (r?.way.length) yield* this.walk(r.way, { run: false, until: () => over() || flat(s.position, k.at) < least || !w.wall(s.eyes(a), eye) });
     }
   }
   /** Something was there: he looks, goes there, looks round, and goes back. */

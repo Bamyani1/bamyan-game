@@ -37,6 +37,11 @@ async function trials({ file, jobs }) {
     }
   } finally { await srv.close(); }
 }
+/** Fights against the types of src/combat/kinds.ts; what they must show stands in minds/kinds.mjs. */
+async function duels(jobs) {
+  const srv = await createServer({ root: ROOT, logLevel: 'error', server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', optimizeDeps: { noDiscovery: true } });
+  try { const { Place } = await srv.ssrLoadModule('/tools/qa/minds/place.ts'), { duel } = await srv.ssrLoadModule('/tools/qa/minds/kinds.ts'), { fight } = await srv.ssrLoadModule('/tools/qa/minds/sim.ts'), places = {}; for (const { id, ...j } of jobs) { places[j.place] ??= await new Place(j.place, DIR).build(); const r = { ...(j.men.length ? duel : fight)(places[j.place], j.men.length ? j : { ...j, men: 6 }), id, seed: j.seed }; if (process.send) process.send(r); else console.log(r); } } finally { await srv.close(); }
+}
 const fan = async (jobs, pack) => { const cores = Math.min(jobs.length, availableParallelism()), all = []; await Promise.all(Array.from({ length: cores }, (_, c) => new Promise((ok, no) => { const k = fork(import.meta.filename, { stdio: 'inherit' }); k.on('message', (r) => all.push(r)); k.on('exit', (e) => (e ? no(new Error('a worker stopped')) : ok())); k.send(pack(jobs.filter((_, i) => i % cores === c))); }))); return all; };
 async function spaces() {
   const file = path.relative(ROOT, path.resolve(opt('space'))), text = fs.readFileSync(path.join(ROOT, file), 'utf8'), names = opt('name')?.split(',') ?? [...text.matchAll(/^(?:\/\*\*.*?\*\/ )?export const ([A-Z_]+) =/gm)].map((m) => m[1]);
@@ -60,8 +65,9 @@ async function spaces() {
   console.log(`\n${((Date.now() - t0) / 1000).toFixed(0)} s. ${bad ? bad + ' FAILED' : 'ALL PASS'}`); process.exit(bad ? 1 : 0);
 }
 
-if (process.send) process.on('message', async (jobs) => { await (jobs.file ? trials(jobs) : work(jobs)); process.exit(0); });
+if (process.send) process.on('message', async (jobs) => { await (jobs.duels ? duels(jobs.duels) : jobs.file ? trials(jobs) : work(jobs)); process.exit(0); });
 else if (has('space')) await spaces();
+else if (has('kinds')) { const { kinds } = await import('./minds/kinds.mjs'); process.exit(await kinds({ n: +(av.find((a, i) => /^\d+$/.test(a) && !av[i - 1]?.startsWith('--')) ?? 60), opt, has, one: duels, fan: (jobs) => fan(jobs, (duels) => ({ duels })) })); }
 else if (has('take')) { await take(opt('take'), av.at(-1)); process.exit(0); }
 else {
   const n = +(av.find((a, i) => /^\d+$/.test(a) && !av[i - 1]?.startsWith('--')) ?? 100), plays = opt('play', 'still,run,cover,hide,slip').split(','), places = opt('place', 'post,bazaar,village').split(','), more = { men: +opt('men', 6), friends: +opt('friends', 0), tries: +opt('tries', 0), level: opt('level', 'normal'), secs: +opt('secs', 90), calm: has('calm') };

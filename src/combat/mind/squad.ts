@@ -298,7 +298,7 @@ export class Squad {
       now > this.flankT
     ) {
       /* the outermost one, for he has the shortest way */ const m = free
-        .filter((q) => q.s.press > 0.15 && (first(q) || (n >= 3 && q !== this.leader)) && q.off(k, from) < 0.95 && goes(q))
+        .filter((q) => q.s.press > 0.15 && (first(q) || (n >= 3 && q !== this.leader)) && q.off(k, from) < 0.95 && goes(q) && !(first(q) && q.there(k)))
         .sort((p, q) => ahead(p, q) || q.off(k, from) - p.off(k, from))[0];
       if (m) {
         this.flankT = now + (first(m) ? 8 : 11);
