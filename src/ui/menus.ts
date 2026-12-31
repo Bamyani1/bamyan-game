@@ -355,8 +355,10 @@ export class Menus {
     if (f?.go) this.press(f.go);
   }
   /** A line that was chosen before this menu stood. */
+  /** the line of the title that was chosen last, for the way back from a start that waits */ private row = '';
   private press(go: Go) {
     if (go.me) this.story.me = go.me;
+    this.row = go.row;
     if (go.row === 'play' || (go.row === 'free' && go.me)) return this.begin('free');
     this.root.querySelector<HTMLElement>(`.b-items [data-id="${go.row}"]`)?.click();
   }
@@ -433,6 +435,7 @@ export class Menus {
     const go = async () => {
       /* chosen while the game still loads: it begins when the world stands, or he goes back to the menu. Until then the mouse stays his, for Back */ if (!(await hold(...this.called(fresh, id)))) {
         this.leaving = false;
+        /* the line he came from has the focus again */ this.draw(this.row || (fresh === 'free' ? 'free' : fresh === 'tale' || fresh === 'tale-free' ? 'sangar' : fresh === 'range' ? 'range' : fresh ? 'new' : 'continue'));
         return;
       }
       g.input.lock();
@@ -782,7 +785,10 @@ export class Menus {
         el(by ? 'span' : 'small', 'fa', by ? (s as HTMLElement) : b, i.sfa);
       }
       b.disabled = !!i.off;
-      b.onclick = i.f;
+      b.onclick = () => {
+        if (title) this.row = i.id;
+        i.f();
+      };
       b.onpointerenter = () => {
         if (!i.off && !this.sheet) b.focus({ preventScroll: true });
       };
