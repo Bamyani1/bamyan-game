@@ -800,7 +800,7 @@ export async function createTrees(g: Game) {
   };
   glide(true);
   /** Metres from one picture to the next that nobody walks or drives: the view was cut. */ const CUT = 10;
-  /* parks of a city are as dense as a grove, with houses and people beside them: fewer full trees, and lists made more often, so that fewer stand in them for nothing */ const [STEP, FULL, MIDDLE] = here.core === 0 ? [1.5, 3, 34] : [3, 5, 44];
+  /* parks of a city are as dense as a grove, with houses and people beside them: fewer full trees, and lists made more often, so that fewer stand in them for nothing */ const [STEP, FULL] = here.core === 0 ? [1.5, 3] : [3, 5];
   /** Meshes only for trees in view (with room for STEP metres of walking and 6 degrees of turning); shadows for all trees around. */
   const place = () => {
     const cam = g.camera,
@@ -825,7 +825,7 @@ export async function createTrees(g: Game) {
       return 1e9;
     };
     want.near = THREE.MathUtils.clamp(upTo(FULL), Math.min(7, D.near), D.near);
-    want.mid = THREE.MathUtils.clamp(upTo(MIDDLE), Math.min(18, D.mid), D.mid);
+    want.mid = THREE.MathUtils.clamp(upTo(44), Math.min(18, D.mid), D.mid);
     const cr = THREE.MathUtils.clamp(Math.ceil(upTo(13) / 6) * 6, 12, want.mid);
     /* leaf shadows beyond the first trees come from flat pictures */ if (cr !== want.cast) {
       want.cast = cr;
