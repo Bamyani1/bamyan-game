@@ -57,6 +57,7 @@ export function tileCity(
     lamps: c.lamps,
     rivers: c.rivers,
     byhand: c.byhand,
+    pale: c.pale,
     yards: c.yards,
     core: 0,
     data: d + '/',
