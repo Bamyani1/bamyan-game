@@ -8,7 +8,7 @@ try {
   for (const [n, s] of list.entries()) {
     const at = await p.evaluate(({ x, z, y, t }) => {
       const g = window.__game, c = window.__cam, w = g.world, tiles = window.__valley; g.sky.set(t); void tiles; let d = 1e9, r = null;
-      const look = () => { for (const q of w.roads?.list ?? w.j.roads) { const P = q.p; for (let i = 0; i + 5 < P.length; i += 3) { const ax = P[i + 3] - P[i], az = P[i + 4] - P[i + 1], l = Math.hypot(ax, az) || 1, k = Math.max(0, Math.min(1, ((x - P[i]) * ax + (z - P[i + 1]) * az) / l / l)), X = P[i] + ax * k, Z = P[i + 1] + az * k, e = Math.hypot(X - x, Z - z); if (e < d) { d = e; r = [X, Z, ax / l, az / l, q.w ?? 6]; } } } };
+      const look = () => { for (const q of w.roads) { const P = q.p; for (let i = 0; i + 5 < P.length; i += 3) { const ax = P[i + 3] - P[i], az = P[i + 4] - P[i + 1], l = Math.hypot(ax, az) || 1, k = Math.max(0, Math.min(1, ((x - P[i]) * ax + (z - P[i + 1]) * az) / l / l)), X = P[i] + ax * k, Z = P[i + 1] + az * k, e = Math.hypot(X - x, Z - z); if (e < d) { d = e; r = [X, Z, ax / l, az / l, q.w ?? 6]; } } } };
       look(); if (!r || d > 60) r = [x, z, 1, 0, 0]; const [X, Z, ax, az] = r, h = w.heightAt(X, Z), side = Math.sign((x - X) * -az + (z - Z) * ax) || 1; [X - az * side * 1.5, y, Z + ax * side * 1.5].forEach((v, i) => (c[i] = v)); const tx = X + ax * 14 - az * side * 7, tz = Z + az * 14 + ax * side * 7; [tx, h + y + 0.8 - w.heightAt(tx, tz), tz].forEach((v, i) => (c[i + 3] = v)); return [Math.round(X), Math.round(Z), Math.round(d)];
     }, s);
     await p.waitForTimeout(wait * 1000); await p.screenshot({ path: `${out}/${n}.jpg`, type: 'jpeg', quality: 88 }); console.log(n, JSON.stringify(s), 'street at', JSON.stringify(at));
