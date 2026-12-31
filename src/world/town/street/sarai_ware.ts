@@ -128,8 +128,8 @@ const saw = (m: MB, x: number, y: number, z: number) => {
 };
 /** A string of beads from y down over l, with a tassel. */
 export const beads = (m: MB, x: number, y: number, z: number, l: number, c: RGB, r: Rnd) => {
-  const R = 0.007 + r() * 0.005,
-    n = Math.min(6, Math.round(l / (R * 4))),
+  const R = 0.011 + r() * 0.005,
+    n = Math.min(10, Math.round(l / (R * 2.4))),
     pr: number[] = [];
   for (let i = 0; i <= n; i++) pr.push(R * 0.3, (i * l) / n, ...(i < n ? [R, ((i + 0.5) * l) / n] : []));
   m.mat(L.PLAIN, c).lathe(x, y - l, z, pr, 3);
@@ -303,7 +303,7 @@ export const CELLS: Record<string, Cell[]> = {
     (m, r, w, h, d) => along(w, 0.13, (x) => jar(m, x, 0, d - 0.08, 0.052, Math.min(0.2, h * 0.62), pick(r, BEAD), r() < 0.5 ? STEEL : [170, 44, 40])),
     (m, r, w, h, d) => {
       m.mat(L.METAL, STEEL).rod(0.01, h * 0.94, d - 0.06, w - 0.01, h * 0.94, d - 0.06, 0.006, 4);
-      along(w, 0.075, (x) => beads(m, x, h * 0.93, d - 0.06, h * (0.5 + r() * 0.22), pick(r, BEAD), r));
+      along(w, 0.09, (x) => beads(m, x, h * 0.93, d - 0.06, h * (0.5 + r() * 0.2), pick(r, BEAD), r));
     },
     (m, r, w, h, d) => {
       const o = ((r() * 4) | 0) / 4,
@@ -389,7 +389,7 @@ export function onHooks(m: MB, kind: string, x0: number, x1: number, y: number, 
   switch (kind) {
     case 'beads':
     case 'jewel':
-      along(w, 0.075, (x) => beads(m, x, y, 0.05, 0.34 + r() * 0.3, pick(r, kind === 'jewel' ? GOLD : BEAD), r));
+      along(w, 0.08, (x) => beads(m, x, y, 0.05, 0.2 + r() * 0.14, pick(r, kind === 'jewel' ? GOLD : BEAD), r));
       break;
     case 'tools':
       along(w, 0.13, (x) => (r() < 0.4 ? saw(m, x, y - 0.46, 0.03) : r() < 0.6 ? hammer(m, x, y - 0.3, 0.05) : coil(m, x, y - 0.12, 0.01, 0.075, pick(r, THREAD))));
