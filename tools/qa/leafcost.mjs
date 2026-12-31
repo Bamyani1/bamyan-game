@@ -1,12 +1,12 @@
 // What the leaves cost, and which part of the work behind a leaf dot costs it. One page draws the same standing picture with one thing changed, then as it was, many times over: nothing else can differ, and a warm computer changes nothing.
-// node tools/qa/leafcost.mjs <outdir> <kabul|bamyan> [--build dir | --url address of a running game] [--spots a,b@90 (turned by 90 degrees)] [--time] [--pics: how many dots each change alters, and pictures] [--only words] [--rounds 10] [--size 1440x812x2]
+// node tools/qa/leafcost.mjs <outdir> <kabul|bamyan> [--build dir | --url address of a running game] [--spots a,b@90 (turned by 90 degrees)] [--time] [--pics: how many dots each change alters, and pictures] [--only words] [--rounds 8] [--size 1440x812x2]
 // --time needs a graphics chip and a computer that does nothing else: about a minute a spot. Every change is undone in the page, nothing is written to the game.
 import fs from 'fs'; import path from 'path'; import { preview } from 'vite';
 const A = process.argv.slice(2), opt = (k, d) => (A.includes(k) ? A[A.indexOf(k) + 1] : d), has = (k) => A.includes(k), [out, city] = A, time = has('--time'); if (time) process.env.QUIET_OK = '1';
 const { launch, alone } = await import('./browser.mjs'), ROOT = path.resolve(import.meta.dirname, '../..'), dist = path.resolve(ROOT, opt('--build', 'dist')), [w, h, dpr] = opt('--size', time ? '1440x812x2' : '1280x720x1').split('x').map(Number); fs.mkdirSync(out, { recursive: true });
 /** hour, eye x, height, z, direction in degrees (0 = south, 90 = east) */
 const SPOTS = { kabul: { timur: [10, 3985, 2.2, 792, 0], zarnegar: [10, 4112, 2.2, 303, 0], arg: [10, 4425, 2.2, 51, 0], babur: [10, 2461, 2.2, 2340, 0], darulaman: [10, 1190, 2.2, 2745, 0] }, bamyan: { grove: [10, -300, 2.6, -110, 183], cliffroad: [10, -350, 2.6, -668, 278], foladi: [10, -2875, 2.9, 1725, 300], kakrak: [10, 1612, 2.6, 2496, 348], wild: [10, 560, 2.2, 700, 45] } }[city];
-const names = opt('--spots', Object.keys(SPOTS).join()).split(','), only = opt('--only')?.split(','), rounds = +opt('--rounds', 10), server = opt('--url') ? null : await preview({ root: ROOT, logLevel: 'error', build: { outDir: dist }, preview: { port: 5330 + Math.floor(Math.random() * 60), host: 'localhost' } }), url = opt('--url') ?? server.resolvedUrls.local[0]; const free = time ? await alone('leafcost.mjs') : () => {}; let b;
+const names = opt('--spots', Object.keys(SPOTS).join()).split(','), only = opt('--only')?.split(','), rounds = +opt('--rounds', 8), server = opt('--url') ? null : await preview({ root: ROOT, logLevel: 'error', build: { outDir: dist }, preview: { port: 5330 + Math.floor(Math.random() * 60), host: 'localhost' } }), url = opt('--url') ?? server.resolvedUrls.local[0]; const free = time ? await alone('leafcost.mjs') : () => {}; let b;
 /** In the page: the changes, each a function that takes true (changed) or false (as it was). */
 const SETUP = () => {
   const g = window.__game, e = g.engine, T = window.THREE, R = e.renderer, gl = R.getContext(); e.dynamic = false; e.gate.on = false;
@@ -34,7 +34,7 @@ const SETUP = () => {
     'nearest trees without bump picture': swap(near, as('nonrm', { set: { normalMap: flat } })),
     'nearest trees in the plain shape': (on) => [lit, first].forEach((l) => l.forEach((o, i) => { if (!(i & 1)) { o.__g ??= o.geometry; o.geometry = on ? l[i + 1].geometry : o.__g; } })),
   });
-  const end = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); window.__time = (k = 8) => { end(); const a = performance.now(); for (let i = 0; i < k; i++) e.render(0); end(); return (performance.now() - a) / k; };
+  const end = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); window.__time = (k = 12 /* standing still the three shadow maps are drawn every 1, 4 and 12 pictures: one whole round */) => { end(); const a = performance.now(); for (let i = 0; i < k; i++) e.render(0); end(); return (performance.now() - a) / k; };
   window.__size = (k) => { e.scale = k; e.resize(); };
   /** what stands in the picture now */ window.__state = () => ({ near: near.reduce((s, o) => s + (o.visible ? o.count : 0), 0), middle: mid.reduce((s, o) => s + (o.visible ? o.count : 0), 0), firstOn: first.some((o) => o.visible), scale: e.scale, holeTests: Object.fromEntries([...made].map(([k, m]) => { const p = R.properties.get(m).currentProgram; return [k.slice(0, 5), p ? (gl.getShaderSource(p.fragmentShader).match(/\bdiscard\b/g) ?? []).length : 'not drawn']; })) });
   return Object.keys(L);
