@@ -161,7 +161,7 @@ function bowl(m: Mesh, p: Piece) {
       return [u, y, v];
     },
     t0 = 1.3,
-    rim = all - 1.55,
+    rim = all - 1.95,
     run = (rim - t0) / D.ROWS,
     slots = p.slots ?? [],
     w = D.SLOT + D.CHEEK;
