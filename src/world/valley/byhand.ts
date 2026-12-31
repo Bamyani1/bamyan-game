@@ -19,7 +19,7 @@ export const inside = (p: number[], x: number, z: number) => {
   return c;
 };
 /** Metres from the outline, 0 inside. */
-function off(p: number[], x: number, z: number) {
+export function off(p: number[], x: number, z: number) {
   if (inside(p, x, z)) return 0;
   let far = 1e9;
   for (let a = 0, b = p.length - 2; a < p.length; b = a, a += 2) {
@@ -31,7 +31,7 @@ function off(p: number[], x: number, z: number) {
   return far;
 }
 const bare = (L: ByHand[], x: number, z: number) => L.some((o) => (o.trees ? off(o.p, x, z) <= o.trees : inside(o.p, x, z)));
-export const within = (L: ByHand[] | undefined, x: number, z: number) => !!L?.some((o) => inside(o.p, x, z));
+export const within = (L: { p: number[] }[] | undefined, x: number, z: number) => !!L?.some((o) => inside(o.p, x, z));
 /** How much of a footprint (x, z pairs) lies in the outlines, 0 to 1, felt at 7 by 7 points of it. */
 function share(L: ByHand[], p: number[]) {
   let x0 = 1e9,
@@ -64,10 +64,10 @@ function share(L: ByHand[], p: number[]) {
 }
 /** A house goes when a sixth of it or more would stand in the hand-built place. */
 const MOST = 1 / 6;
-/** The list of the city: walls end where an outline begins. */
+/** The list of the city: walls end where an outline or a laid out garden begins. */
 export function clearList(v: ValleyJson) {
-  const L = v.byhand;
-  if (!L) return;
+  const L = [...(v.byhand ?? []), ...(v.yards ?? []).filter((y) => y.lawn)];
+  if (!L.length) return;
   v.walls = v.walls.flatMap((w) => {
     const out: typeof v.walls = [];
     let run: number[] = [],
@@ -111,7 +111,8 @@ function even(d: TileData, o: ByHand) {
     for (let i = cut(Math.floor((Math.min(...X) - soft - 3 - x0) / STEP)); i <= cut(Math.ceil((Math.max(...X) + soft + 3 - x0) / STEP)); i++) {
       const x = x0 + i * STEP,
         z = z0 + k * STEP;
-      /* the first samples outside are even too, so that no slope begins inside */ const w = 1 - Math.min(1, Math.max(0, (off(o.p, x, z) - 1.5 * STEP) / soft)),
+      /* the first samples outside are even too, so that no slope begins inside */ const w =
+          1 - Math.min(1, Math.max(0, (off(o.p, x, z) - 1.5 * STEP) / soft)),
         q = k * N + i;
       if (w > 0) d.h[q] += (y - d.h[q]) * w * w * (3 - 2 * w);
     }
@@ -159,12 +160,8 @@ export function clearTile(d: TileData, L: ByHand[] | undefined, wild?: ByHand[],
   const free = (b: TileData['own'][number]) => share(L, b.p) < MOST;
   d.own = d.own.filter(free);
   d.near = d.near.filter(free);
-  const T = d.trees,
-    keep: number[] = [];
-  for (let e = 0; e < T.length; e += 6) if (!bare(L, T[e], T[e + 2])) keep.push(e);
-  if (keep.length * 6 === T.length) return;
-  d.trees = new Float32Array(keep.length * 6);
-  keep.forEach((e, q) => d.trees.set(T.subarray(e, e + 6), q * 6));
+  /* no trunk stands there any more; the row stays, for the light layer has the same order */ const T = d.trees;
+  for (let e = 0; e < T.length; e += 6) if (bare(L, T[e], T[e + 2])) T[e + 3] = 3;
 }
 /** The light layer: its boxes far away, and its trees, which go down like those of clearTrees. */
 export function clearLight(l: Light, L: ByHand[] | undefined) {

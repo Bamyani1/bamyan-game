@@ -2,6 +2,7 @@
 import { levelOf, tileCity } from '../tiles';
 import { BYHAND } from './byhand';
 import { BAZAARS, SARAIS } from './sarais';
+import { YARDS } from './yards';
 import L from './level.json';
 import shops from './shops.json';
 import type { Commerce } from '../types';
@@ -19,6 +20,7 @@ export default tileCity({
   byhand: BYHAND,
   sarais: SARAIS,
   bazaars: BAZAARS,
+  yards: YARDS,
   rivers: [[1937, 6144, 'Kabul River', '', 12, 50]],
   ...levelOf(frame, L),
 });

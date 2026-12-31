@@ -2,6 +2,7 @@
 import type { Pair } from '../core/read';
 import type { SeasonName } from '../core/types';
 import type { ByHand } from '../world/valley/byhand';
+import type { Yard } from '../world/valley/yard';
 /** grey: the speed test's Kabul; malan: a small place a mission plays in */
 export type CityId = 'bamyan' | 'mazar' | 'works' | 'rail' | 'balkh' | 'gorge' | 'herat' | 'malan' | 'road' | 'kabul' | 'grey';
 /** How much life a spot has. road: traffic only. quiet: houses and lanes. */
@@ -75,6 +76,7 @@ export interface City {
   /** outlines of its hand-built places: the map's own houses are left out there */ byhand?: ByHand[];
   /** roofed markets one can walk through, inside houses of the map: see world/town/street/sarai.ts */ sarais?: Sarai[];
   /** roads that stalls fill and no car takes, by their ends: x, z, x, z */ bazaars?: [number, number, number, number][];
+  /** its grounds laid out by hand: paving, lawns, trees */ yards?: Yard[];
   /** main roads closed at the edge */ edges: { id: string; x: number; z: number }[];
 }
 /** A roofed market in the ground floor of a house of the map. Its lanes and doors are measured from the left end of the front, as one looks at it: metres along the front, metres into the house. */
