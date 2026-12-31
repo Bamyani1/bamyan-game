@@ -93,6 +93,15 @@ const pixels = async (u: string) => {
   x.drawImage(b, 0, 0);
   return x.getImageData(0, 0, b.width, b.height);
 };
+/** Three numbers a dot that have nothing to do with each other: as one grey picture each they are a quarter smaller. */
+const apart = async (n: string) => {
+  const [r, g, b] = await Promise.all([0, 1, 2].map((i) => pixels(`${n}_${i}.webp`)));
+  for (let i = 0; i < r.data.length; i += 4) {
+    r.data[i + 1] = g.data[i];
+    r.data[i + 2] = b.data[i];
+  }
+  return r;
+};
 /** Size and height range of far_height.bin as tools/geo/height3.py writes it. */
 const FAR = { res: 2049, half: 40960, min: -1100, max: 2600 };
 /** Heights packed as 16 bits between lo and hi. */
@@ -303,7 +312,7 @@ export class World {
       load('height.bin').then((r) => r.arrayBuffer()),
       load('far_height.bin').then((r) => r.arrayBuffer()),
       pixels('splat_a.webp'),
-      pixels('splat_b.webp'),
+      apart('splat_b'),
       load('trees.bin').then((r) => r.arrayBuffer()),
       load('amir/amir.json')
         .then((r) => r.json())

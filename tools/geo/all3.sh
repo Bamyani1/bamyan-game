@@ -15,5 +15,5 @@ step trees3 $GEO $OUT
 step jui4 $OUT
 step riverbed4 $OUT
 step channels5 $OUT
-[ $OUT != public/data ] || py tools/pack/pictures.py cover   # splat_a.webp and splat_b.webp are what the game loads
+[ $OUT != public/data ] || py tools/pack/pictures.py cover   # splat_a.webp and splat_b_0..2.webp are what the game loads
 (cd $OUT && shasum height.bin far_height.bin far_color.jpg world.json buildings.json splat_a.png splat_b.png macro.jpg trees.bin)
