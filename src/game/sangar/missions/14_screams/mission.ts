@@ -17,6 +17,7 @@ import { glowSample } from '../../glow';
 import type { TaleMission } from '../../info';
 import { GUN } from '../../keys';
 import { Cellars, DEEP } from '../../pieces/cellar';
+import { care } from '../../pieces/mend';
 import { desk, handset, samples } from '../../props';
 import { B, COUNT, HERO, K, LEADS, MATE } from '../../words';
 import { crate, place } from '../05_cellars/things';
@@ -696,6 +697,7 @@ const M: TaleMission = {
         }, true);
         const E = I.map((k) => beside(H, k - 1));
         I.forEach((k, j) => bags(m, H.on(k - 1, E[j] * 2.4), H.yaw(k - 1), 6));
+        /* behind their second wall of sacks */ care(m).lay(H.on(I[1] + 1, E[1] * 2.4));
         let n = HILL.gate;
         if (!west) n = ceil(n / 2);
         if (lied(past(m))) n = max(3, n - 2);

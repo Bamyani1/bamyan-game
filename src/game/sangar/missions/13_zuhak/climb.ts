@@ -200,7 +200,6 @@ export class Ascent {
     if (free) this.caught(dt);
     if (P.health < this.hp - 0.5) this.calm = 0;
     else this.calm += dt;
-    if (this.calm > 4 && P.state !== 'dead' && P.health < P.maxHealth) P.heal(12 * dt);
     this.hp = P.health;
     if (this.calm > 8 && !S.angry && g.audio.mood === 'chase') g.audio.music('tense');
     const l = this.glow;
