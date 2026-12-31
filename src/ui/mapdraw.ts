@@ -1,6 +1,7 @@
 /** The survey map: relief painted once from the real terrain, everything else as lines and shapes that stay sharp at any zoom. */
 import type { World } from '../world/world';
 import { ValleyMap } from './valleymap';
+import { here } from '../city';
 export const M = {
   water: '#3a78b4',
   road: '#fffaf0',
@@ -157,7 +158,7 @@ export class MapArt {
         z0 = Math.min(z0, b);
         z1 = Math.max(z1, b);
       }
-      this.roads.push({ p, pts, x0, x1, z0, z1, w: r.w, cls: WAY[r.cls] ? r.cls : 'residential', name: r.name, track });
+      this.roads.push({ p, pts, x0, x1, z0, z1, w: r.w, cls: WAY[r.cls] ? r.cls : 'residential', name: here.core ? r.name : (r.en ?? ''), track });
     }
     this.roads.sort((a, b) => WAY[a.cls][2] - WAY[b.cls][2] || a.w - b.w);
     for (const b of this.w.buildings) {
@@ -319,13 +320,12 @@ export class MapArt {
     return best;
   }
   /** Point and angle on the wide river near the middle of the view, between x0 and x1. */
-  onRiver(x0: number, x1: number, v: View): [number, number, number] | null {
-    const wide = Math.max(...this.rivers.map((r) => r.w));
+  onRiver(x0: number, x1: number, v: View, from = Math.max(...this.rivers.map((r) => r.w)), to = from): [number, number, number] | null {
     let b = 1e18,
       bi = -1,
       r = this.rivers[0];
     for (const q of this.rivers)
-      if (q.w === wide)
+      if (q.w >= from && q.w <= to)
         for (let i = 0; i < q.pts.length; i += 2) {
           if (q.pts[i] < x0 || q.pts[i] > x1) continue;
           const d = (q.pts[i] - v.cx) ** 2 + (q.pts[i + 1] - v.cz) ** 2;

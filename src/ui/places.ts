@@ -828,8 +828,8 @@ export const STREETS: Record<string, [string, string]> = {
 };
 /** Places in the valleys around the town (valleymap.ts), known once the world is loaded. */
 export const FAR: Place[] = [];
-/** Every place the map knows. They are Bamyan's: another city has none of its own yet (src/city). */ export const everywhere = () =>
-  city.core ? [...PLACES, ...FAR] : [];
+/** Every place the map knows: those of Bamyan, or those another city brings in its valley.json. */ export const everywhere = () =>
+  city.core ? [...PLACES, ...FAR] : FAR;
 type Spot = { x: number; z: number };
 /** In the other land: a place at the lakes seen from Bamyan, or the other way round. */
 export const away = (p: { z: number }, w: World) => !!w.amir && atLakes(p.z) !== w.atLakes;
@@ -851,10 +851,9 @@ export interface Here {
 }
 /** Where the player is: a place, else the street, and the quarter. */
 export function here(x: number, z: number, street: (x: number, z: number) => string): Here {
-  if (!city.core) return { name: city.name[0], fa: city.name[1], sub: '', place: null };
   let p: Place | null = null,
     b = 1;
-  for (const l of [PLACES, FAR])
+  for (const l of city.core ? [PLACES, FAR] : [FAR])
     for (const q of l) {
       const d = Math.hypot(q.x - x, q.z - z) / q.r;
       if (d < b) {
@@ -862,6 +861,10 @@ export function here(x: number, z: number, street: (x: number, z: number) => str
         p = q;
       }
     }
+  if (!city.core) {
+    const n = p?.en ?? street(x, z);
+    return n ? { name: n, fa: p?.fa, sub: city.name[0], place: null } : { name: city.name[0], fa: city.name[1], sub: '', place: null };
+  }
   let quarter = ['', ''];
   b = 1;
   for (const q of QUARTERS) {

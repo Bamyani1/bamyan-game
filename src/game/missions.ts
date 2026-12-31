@@ -1,3 +1,4 @@
+import type { Day } from '../actors/day';
 import { later } from '../core/later';
 import { GLOVES } from '../actors/look/shade';
 import { reading, digits, outOf, readTime, took, type Fact, type Pair } from '../core/read';
@@ -762,6 +763,13 @@ class Missions implements MissionsApi {
     g.engine.rush = false;
     if (me === this.token) await g.ui.fade(0, 0.9);
   }
+  /** People with their hours, homes and shops in a city that has no free play of its own yet. What they think of him lasts as long as the page. */
+  private crowd(on: boolean) {
+    const day = (this.g.npcs as unknown as { ambient?: { day: Day } }).ambient?.day;
+    if (here.core || !day || day.on === on) return;
+    if (on) day.start({});
+    else day.end();
+  }
   /** Free roam with the next story marker. */
   roam(fade: boolean) {
     const g = this.g;
@@ -770,6 +778,7 @@ class Missions implements MissionsApi {
     /* the same view and steps as in Sangar's missions; the old missions keep theirs, see go() */ next.use(g, true);
     g.sky.rate = 0.5;
     if (!here.core) {
+      this.crowd(true);
       if (fade) this.lit = this.opens();
       return;
     }
