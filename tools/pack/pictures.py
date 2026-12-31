@@ -1,8 +1,10 @@
-"""Smaller copies of pictures for the download. Run it again after a maker script has written one of them anew: python3 tools/pack/pictures.py [cover fumes gun], or for ground and walls: pictures.py sets <folder of lossless pictures> [find] [names], for models: pictures.py model <folder of lossless pictures> <model.glb> ... (needs Pillow 13).
+"""Smaller copies of pictures for the download. Run it again after a maker script has written one of them anew: python3 tools/pack/pictures.py [cover fumes gun], or for ground and walls: pictures.py sets <folder of lossless pictures> [find] [names], for models: pictures.py model <folder of lossless pictures> <model.glb> ..., for the pictures of models whose originals are gone: pictures.py edges <model.glb> ... (needs Pillow 13, scipy).
 What is made here from a file of the repository keeps that file beside it, it is the source."""
-import io, json, os, struct, sys
+import io, json, os, struct, subprocess, sys, tempfile
+from concurrent.futures import ProcessPoolExecutor
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
+from scipy.ndimage import binary_dilation, binary_erosion
 import closest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -30,7 +32,7 @@ def sets(src, *names):
             b, tune, q = closest.find(n.rsplit('_', 1)[1], im, Image.open(to))
             how[k] = [side, tune, q]
         else:
-            b = closest.pack(im, tune, q)
+            b = closest.even(im, tune, q) if n.endswith('_col') else closest.pack(im, tune, q)
         print(k, os.path.getsize(to) // 1000, '->', len(b) // 1000, 'kB')
         open(to, 'wb').write(b)
     if new:
@@ -48,7 +50,8 @@ def cover():
 
 
 def swap(f, new):
-    """Puts new pictures (AVIF) into a model: {number of the picture: bytes}."""
+    """Puts new pictures (AVIF or WebP) into a model: {number of the picture: bytes}."""
+    form = lambda raw: 'avif' if raw[4:12] == b'ftypavif' else 'webp'
     b = open(f, 'rb').read()
     n = struct.unpack('<I', b[12:16])[0]
     j, data = json.loads(b[20 : 20 + n]), b[28 + n :]
@@ -60,7 +63,7 @@ def swap(f, new):
         raw = data[at.get('byteOffset', 0) :][: at['byteLength']]
         if k in of:
             raw = new[of[k]]
-            j['images'][of[k]]['mimeType'] = 'image/avif'
+            j['images'][of[k]]['mimeType'] = 'image/' + form(raw)
         out += b'\0' * (-len(out) % 4)
         at.update(byteOffset=len(out), byteLength=len(raw))
         out += raw
@@ -68,10 +71,10 @@ def swap(f, new):
         i = source(t)
         if i in new:
             t.pop('source', None)
-            t['extensions'] = {'EXT_texture_avif': {'source': i}}
-    webp = any('EXT_texture_webp' in t.get('extensions', {}) for t in j['textures'])
+            t['extensions'] = {'EXT_texture_' + form(new[i]): {'source': i}}
+    forms = ('EXT_texture_webp', 'EXT_texture_avif')
     for k in ('extensionsUsed', 'extensionsRequired'):
-        j[k] = [e for e in j.get(k, []) if e != 'EXT_texture_avif' and (webp or e != 'EXT_texture_webp')] + ['EXT_texture_avif']
+        j[k] = [e for e in j.get(k, []) if e not in forms] + [e for e in forms if any(e in t.get('extensions', {}) for t in j['textures'])]
     out += b'\0' * (-len(out) % 4)
     j['buffers'][0]['byteLength'] = len(out)
     head = json.dumps(j, separators=(',', ':')).encode()
@@ -98,22 +101,91 @@ def pictures_of(f):
     for i, m in enumerate(j.get('images', [])):
         v = j['bufferViews'][m['bufferView']]
         at = 28 + n + v.get('byteOffset', 0)
-        yield i, m.get('name', ''), use.get(i), Image.open(io.BytesIO(b[at : at + v['byteLength']]))
+        raw = b[at : at + v['byteLength']]
+        im = Image.open(io.BytesIO(raw))
+        im.raw = raw
+        yield i, m.get('name', ''), use.get(i), im
+
+
+def worn(files):
+    """Which dots of its pictures each model shows, by used.mjs: {model: {number: mask}}."""
+    out = {}
+    with tempfile.TemporaryDirectory() as d:
+        subprocess.run(['node', f'{HERE}/used.mjs', d, *files], check=True)
+        for n, f in enumerate(files):
+            out[f] = {}
+            for i, _, _, im in pictures_of(f):
+                corners = f'{d}/{n}.{i}.uv'
+                if os.path.exists(corners):
+                    out[f][i] = mask(np.fromfile(corners, '<f4').reshape(-1, 3, 2), *im.size)
+    return out
+
+
+def mask(uv, w, h):
+    im = Image.new('L', (w, h))
+    d = ImageDraw.Draw(im)
+    uv = uv - np.floor(uv.min(1, keepdims=True) + 1e-4)
+    if uv.max() > 1.01:
+        return np.ones((h, w), bool)  # laid out more than once
+    for t in (uv * (w, h)).tolist():
+        d.polygon([tuple(p) for p in t], fill=1)
+    return np.asarray(im) > 0
+
+
+def soft(im, m):
+    """Unused parts drawn softly on from the used ones, which keep a rim."""
+    m = binary_dilation(m, iterations=max(2, im.width // 512))
+    return Image.fromarray((closest.fill(closest.arr(im), m) + 0.5).clip(0, 255).astype('u1'))
 
 
 def model(src, *files):
     """Pictures inside models, made anew from the lossless <folder>/<name of the picture>.png."""
+    shown = worn(files)
     for f in files:
         new = {}
         for i, name, kind, today in pictures_of(f):
             if kind and today.mode == 'RGB' and os.path.exists(f'{src}/{name}.png'):
-                b, tune, q = closest.find(kind, Image.open(f'{src}/{name}.png'), today)
-                new[i] = b
-                print(os.path.basename(f), name, today.size, tune, q, len(b) // 1000, 'kB')
-        was = os.path.getsize(f)
-        if new:
-            swap(f, new)
-        print(os.path.basename(f), was // 1000, '->', os.path.getsize(f) // 1000, 'kB')
+                m = shown[f].get(i, np.ones(today.size[::-1], bool))
+                b, tune, q = closest.find(kind, soft(Image.open(f'{src}/{name}.png').convert('RGB'), m), today, binary_erosion(m))
+                print(os.path.basename(f), name, today.size, tune, q, len(today.raw) // 1000, '->', len(b) // 1000, 'kB')
+                if len(b) < len(today.raw):
+                    new[i] = b
+        change(f, new)
+
+
+def change(f, new):
+    was = os.path.getsize(f)
+    if new:
+        swap(f, new)
+    print(os.path.basename(f), was // 1000, '->', os.path.getsize(f) // 1000, 'kB')
+
+
+def one(job):
+    raw, kind, m = job
+    today = Image.open(io.BytesIO(raw)).convert('RGB')
+    return closest.again(kind, today, m, soft(today, m))
+
+
+def edges(*files):
+    """Pictures of models whose originals are gone, with soft unused parts. A picture that several models hold stays the same in all of them, so name them all."""
+    shown, held, jobs = worn(files), {}, {}
+    for f in files:
+        for i, _, kind, im in pictures_of(f):
+            if kind and im.format == 'WEBP' and im.mode == 'RGB':
+                raw = im.raw
+                held.setdefault(raw, []).append((f, i))
+                m = shown[f].get(i, np.ones(im.size[::-1], bool))
+                jobs[raw] = (raw, kind, m | jobs[raw][2] if raw in jobs else m)
+    raws = [r for r in sorted(jobs, key=len, reverse=True) if len(r) > 6000 and jobs[r][2].mean() < 0.97]
+    new = {}
+    with ProcessPoolExecutor(4) as p:
+        for raw, b in zip(raws, p.map(one, [jobs[r] for r in raws])):
+            if b and len(b[0]) < 0.9 * len(raw):
+                print(len(raw) // 1000, '->', len(b[0]) // 1000, 'kB', *b[1:], *(f'{os.path.basename(f)}#{i}' for f, i in held[raw][:4]), flush=True)
+                for f, i in held[raw]:
+                    new.setdefault(f, {})[i] = b[0]
+    for f, n in new.items():
+        change(f, n)
 
 
 def inside(f):
@@ -142,8 +214,8 @@ def fumes():
 
 if __name__ == '__main__':
     parts = {'cover': cover, 'fumes': fumes, 'gun': lambda: inside(P + 'assets/arms/demo_ak.glb')}
-    if sys.argv[1:2] in (['sets'], ['model']):
-        {'sets': sets, 'model': model}[sys.argv[1]](*sys.argv[2:])
+    if sys.argv[1:2] in (['sets'], ['model'], ['edges']):
+        {'sets': sets, 'model': model, 'edges': edges}[sys.argv[1]](*sys.argv[2:])
     else:
         for p in sys.argv[1:] or parts:
             parts[p]()
