@@ -6,6 +6,7 @@ export interface ByHand {
   id: string;
   /** outline as x, z pairs in the city's metres */ p: number[];
   /** people may walk in there, as in a court; else they keep out as of a house */ walk?: boolean;
+  /** a mosque, a shrine or a grave behind this outline: nobody gets in, on foot or by car, and nothing in there comes to harm (city/holy.ts). A wall with shut gates must be drawn along it, so many metres inside the outline */ holy?: number;
   /** nothing is cleared but the fields that the map draws on this ground by mistake */ wild?: boolean;
   /** height of its ground in the city's metres, even all over; outside, over `soft` metres (4), it goes back to the ground of the map */ level?: number;
   soft?: number;
@@ -22,8 +23,9 @@ export const inside = (p: number[], x: number, z: number) => {
   return c;
 };
 /** Metres from the outline, 0 inside. */
-export function off(p: number[], x: number, z: number) {
-  if (inside(p, x, z)) return 0;
+export const off = (p: number[], x: number, z: number) => (inside(p, x, z) ? 0 : edge(p, x, z));
+/** Metres from its line, on both sides. */
+export function edge(p: number[], x: number, z: number) {
   let far = 1e9;
   for (let a = 0, b = p.length - 2; a < p.length; b = a, a += 2) {
     const dx = p[a] - p[b],

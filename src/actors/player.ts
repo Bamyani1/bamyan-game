@@ -797,7 +797,7 @@ export class Hero implements PlayerApi {
     const want = this.wish.m > 0.2 ? Math.atan2(this.wish.x, this.wish.z) : this.yaw;
     for (const n of this.foes()) {
       const hot = n.hostile || !!Hero.close?.foe(n);
-      if (n.floored || n.child || (hostileOnly && !hot)) continue;
+      if (n.floored || n.kept || (hostileOnly && !hot)) continue;
       const dx = n.position.x - this.p.x,
         dz = n.position.z - this.p.z,
         d = Math.hypot(dx, dz);
@@ -812,13 +812,13 @@ export class Hero implements PlayerApi {
     }
     return b;
   }
-  /** A child stands where the blow would go: he doesn't raise his hand, and the child runs. */
+  /** A child, or somebody on holy ground, stands where the blow would go: he doesn't raise his hand, and they run. */
   private holdsBack() {
     let c = false;
     for (const n of this.foes()) {
       const dx = n.position.x - this.p.x,
         dz = n.position.z - this.p.z;
-      if (!n.child || Math.hypot(dx, dz) > 1.7 || Math.abs(n.position.y - this.p.y) > 1.6 || Math.abs(wrap(Math.atan2(dx, dz) - this.yaw)) > 1) continue;
+      if (!n.kept || Math.hypot(dx, dz) > 1.7 || Math.abs(n.position.y - this.p.y) > 1.6 || Math.abs(wrap(Math.atan2(dx, dz) - this.yaw)) > 1) continue;
       c = true;
       n.hit(0, this.position);
     }
@@ -916,7 +916,7 @@ export class Hero implements PlayerApi {
       let h: FighterNpc | null = null,
         bd = a.reach;
       for (const n of this.foes()) {
-        if (n.floored || n.child) continue; /* a blow never picks a child */
+        if (n.floored || n.kept) continue; /* a blow never picks a child, nor anybody on holy ground */
         const dx = n.position.x - this.p.x,
           dz = n.position.z - this.p.z,
           d = Math.hypot(dx, dz);
