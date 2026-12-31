@@ -8,6 +8,7 @@ import { ASMAI } from './landmarks/asmai/plan';
 import * as RAHMAN from './landmarks/rahman/plan';
 import { AT, COURT, FRONT, HALL, toWorld } from './landmarks/khishti/plan';
 import { SAKHI } from './landmarks/sakhi/plan';
+import { HANDS as ZARNEGAR } from './landmarks/zarnegar/plan';
 import { SHAMSHIRA } from './landmarks/shamshira/plan';
 /** the mosque and its court: even marble */
 const KHISHTI: ByHand = {
@@ -49,4 +50,4 @@ const ABDUL_RAHMAN: ByHand[] = [
   ...[...RAHMAN.PAVED.map((q) => RAHMAN.box(...q)), ...RAHMAN.LANES.map((l) => RAHMAN.world(RAHMAN.lane(l).flat()))].map((p, i) => ({ id: `rahman bare ${i}`, p, walk: true, grow: 0 })),
   { id: 'rahman', p: RAHMAN.world(RAHMAN.HOUSE) },
 ];
-export const BYHAND: ByHand[] = [...ARG, ...SHAMSHIRA, KHISHTI, HALL_OF_IT, ...ASMAI, ...HISSAR, ...ID_GAH, ...SAKHI, ...ABDUL_RAHMAN];
+export const BYHAND: ByHand[] = [...ARG, ...SHAMSHIRA, KHISHTI, HALL_OF_IT, ...ASMAI, ...HISSAR, ...ID_GAH, ...SAKHI, ...ABDUL_RAHMAN, ...ZARNEGAR];
