@@ -366,7 +366,7 @@ self.onmessage = (e: MessageEvent<GroundIn>) => {
     if (city) bare();
     joined = joinRivers(J.rivers);
     decks = J.decks ? new Decks(J.decks) : null;
-    ours = J.byhand?.filter((o) => !o.over);
+    ours = J.byhand?.filter((o) => !o.over && !o.razed);
     const n = new Map<number, number>(),
       meet = (r: Road) => (r.lanes ? (n.get(r.a)! > 1 ? 1 : 0) + (n.get(r.b)! > 1 ? 2 : 0) : 0);
     for (const r of J.roads) if (r.lanes) for (const e of [r.a, r.b]) n.set(e, (n.get(e) ?? 0) + 1);

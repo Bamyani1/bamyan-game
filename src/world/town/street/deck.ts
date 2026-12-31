@@ -1,14 +1,16 @@
 /** Draws a flyover (world/decks.ts) in pieces of two stations, with its columns. The shape is measured; the look of rails, blocks and lamps is from street video, the columns are a guess (tools/geo/cities/kabul_decks.json). */
 import { L, noise3, rng, type MB, type RGB } from '../mb';
 import type { Misc, Town } from '../layout';
-import { BEAM, BLOCKS, COLUMN, KERB, ROW, blocks, lampAt, lampPosts, point, side, type Deck } from '../../decks';
+import { BEAM, BLOCKS, COLUMN, KERB, PIER, ROW, beamOut, blocks, lampAt, lampPosts, point, side, type Deck } from '../../decks';
 const TAR: RGB = [104, 102, 99],
   FACE: RGB = [206, 202, 194],
   CAP: RGB = [228, 224, 214],
   PIPE: RGB = [198, 200, 198],
   YELLOW: RGB = [226, 178, 44],
   BLACK: RGB = [44, 43, 42],
-  GREEN: RGB = [74, 84, 58];
+  GREEN: RGB = [74, 84, 58],
+  /* the new flyover on the photos of November 2026 */ FRESH: RGB = [74, 74, 76],
+  GREY: RGB = [186, 182, 174];
 /** Tubes above the pavement: middle height, half thickness. */
 const TUBES = [
   [1.02, 0.055],
@@ -28,7 +30,9 @@ export function deck(m: MB, o: Misc, T: Town, lod: number) {
     i1 = o.c!,
     over = i0 >= d.open[0] && i0 < d.open[1],
     { half: H, middle: M } = d,
-    W = M + d.tar;
+    W = M + d.tar,
+    plain = !!d.look,
+    [tar, face] = plain ? [FRESH, GREY] : [TAR, FACE];
   m.world().weather();
   const at: At = (s, u, up) => {
     const i = Math.min(last - 1, Math.floor(s)),
@@ -49,37 +53,45 @@ export function deck(m: MB, o: Misc, T: Town, lod: number) {
   for (let i = i0; i < i1; i += lod > 1 ? i1 - i0 : 1) {
     const j = lod > 1 ? i1 : i + 1,
       [a, b, la, lb] = [k(i), k(j), low(i), low(j)];
-    m.mat(L.CONCRETE, FACE).weather(over ? -1e9 : d.p[i * ROW + 4], 1e9);
-    strip(i, j, [[-H, la], [-H, lod ? a : -0.55]], [[-H, lb], [-H, lod ? b : -0.55]]);
-    strip(i, j, [[H, lod ? a : -0.55], [H, la]], [[H, lod ? b : -0.55], [H, lb]]);
+    m.mat(L.CONCRETE, face).weather(over ? -1e9 : d.p[i * ROW + 4], 1e9);
+    /* where another deck runs into it there is no side */ const [gl, gr] = [-1, 1].map((e) => D.gap(d, e, i));
+    if (!gl) strip(i, j, [[-H, la], [-H, lod ? a : -0.55]], [[-H, lb], [-H, lod ? b : -0.55]]);
+    if (!gr) strip(i, j, [[H, lod ? a : -0.55], [H, la]], [[H, lod ? b : -0.55], [H, lb]]);
     m.weather();
     if (over) strip(i, j, [[H, -d.slab], [-H, -d.slab]]);
     if (lod > 1) {
-      m.mat(L.CONCRETE, TAR);
+      m.mat(L.CONCRETE, tar);
       strip(i, j, [[-H, a], [H, a]], [[-H, b], [H, b]]);
+      if (plain && D.railed(d, i) && D.railed(d, j)) parapet(m, d, strip, i, j, gl, gr, true);
       continue;
     }
     if (!lod) {
-      m.mat(L.CONCRETE, CAP);
-      strip(i, j, [[-H, -0.55], [-H, a]], [[-H, -0.55], [-H, b]]);
-      strip(i, j, [[H, a], [H, -0.55]], [[H, b], [H, -0.55]]);
+      m.mat(L.CONCRETE, plain ? face : CAP);
+      if (!gl) strip(i, j, [[-H, -0.55], [-H, a]], [[-H, -0.55], [-H, b]]);
+      if (!gr) strip(i, j, [[H, a], [H, -0.55]], [[H, b], [H, -0.55]]);
     }
-    m.mat(L.CONCRETE, TAR);
+    m.mat(L.CONCRETE, tar);
     for (const e of [-W, M]) strip(i, j, [[e, -0.03], [e + d.tar, -0.03]]);
-    m.mat(over ? L.TOP : L.PAVE, over ? [186, 182, 174] : [176, 168, 158], 0.86);
-    strip(i, j, [[-H, a], [-W, a]], [[-H, b], [-W, b]]);
-    strip(i, j, [[W, a], [H, a]], [[W, b], [H, b]]);
-    m.mat(L.TOP, over ? [186, 182, 174] : [142, 130, 110], 0.8);
-    strip(i, j, [[-M + 0.2, a], [M - 0.2, a]], [[-M + 0.2, b], [M - 0.2, b]]);
-    m.mat(L.CONCRETE, CAP, 0.94);
-    strip(i, j, [[-W, a], [-W, -0.05]], [[-W, b], [-W, -0.05]]);
-    strip(i, j, [[W, -0.05], [W, a]], [[W, -0.05], [W, b]]);
-    strip(i, j, [[-M, -0.05], [-M, a], [-M + 0.2, a]], [[-M, -0.05], [-M, b], [-M + 0.2, b]]);
-    strip(i, j, [[M - 0.2, a], [M, a], [M, -0.05]], [[M - 0.2, b], [M, b], [M, -0.05]]);
-    if (D.railed(d, i) && D.railed(d, j)) rail(m, d, at, strip, i, over, lod);
-    if ((i < d.open[0] - BLOCKS || i >= d.open[1] + BLOCKS) && D.ease(d, i) === 1 && D.ease(d, j) === 1) bushes(m, at, i, S[i], lod);
+    if (gl) strip(i, j, [[-H, -0.03], [-W, -0.03]]);
+    if (gr) strip(i, j, [[W, -0.03], [H, -0.03]]);
+    m.mat(over || plain ? L.TOP : L.PAVE, over || plain ? [186, 182, 174] : [176, 168, 158], 0.86);
+    if (!gl) strip(i, j, [[-H, a], [-W, a]], [[-H, b], [-W, b]]);
+    if (!gr) strip(i, j, [[W, a], [H, a]], [[W, b], [H, b]]);
+    if (M) {
+      m.mat(L.TOP, over || plain ? [186, 182, 174] : [142, 130, 110], 0.8);
+      strip(i, j, [[-M + 0.2, a], [M - 0.2, a]], [[-M + 0.2, b], [M - 0.2, b]]);
+    }
+    m.mat(L.CONCRETE, plain ? face : CAP, 0.94);
+    if (!gl) strip(i, j, [[-W, a], [-W, -0.05]], [[-W, b], [-W, -0.05]]);
+    if (!gr) strip(i, j, [[W, -0.05], [W, a]], [[W, -0.05], [W, b]]);
+    if (M) {
+      strip(i, j, [[-M, -0.05], [-M, a], [-M + 0.2, a]], [[-M, -0.05], [-M, b], [-M + 0.2, b]]);
+      strip(i, j, [[M - 0.2, a], [M, a], [M, -0.05]], [[M - 0.2, b], [M, b], [M, -0.05]]);
+    }
+    if (D.railed(d, i) && D.railed(d, j)) plain ? parapet(m, d, strip, i, j, gl, gr) : rail(m, d, at, strip, i, over, lod);
+    if (!plain && (i < d.open[0] - BLOCKS || i >= d.open[1] + BLOCKS) && D.ease(d, i) === 1 && D.ease(d, j) === 1) bushes(m, at, i, S[i], lod);
   }
-  m.mat(L.CONCRETE, FACE, 0.8);
+  m.mat(L.CONCRETE, face, 0.8);
   const wall = (i: number, f: number) => {
     const y = d.p[i * ROW + 4] - 0.6 - d.p[i * ROW + 2];
     m.tq(...at(i, -H * f, y), ...at(i, H * f, y), ...at(i, H * f, -d.slab), ...at(i, -H * f, -d.slab));
@@ -95,7 +107,18 @@ export function deck(m: MB, o: Misc, T: Town, lod: number) {
   for (const i of lampPosts(d)) if (i >= i0 && i < i1) lamp(m, d, i, X, Z, lod);
   m.world();
 }
-function rail(m: MB, d: Deck, at: At, strip: (a: number, b: number, l: number[][]) => void, i: number, over: boolean, lod: number) {
+type Strip = (a: number, b: number, l: number[][], r?: number[][]) => void;
+/** A low wall of concrete along both edges. */
+function parapet(m: MB, d: Deck, strip: Strip, i: number, j: number, gl: boolean, gr: boolean, far = false) {
+  const [a, b, up] = [d.half - 0.28, d.half, KERB + d.rail];
+  m.mat(L.CONCRETE, GREY, 1.06);
+  for (const [skip, e0, e1] of [
+    [gl, -b, -a],
+    [gr, a, b],
+  ] as const)
+    if (!skip) strip(i, j, far ? [[(e0 + e1) / 2, 0], [(e0 + e1) / 2, up], [(e0 + e1) / 2, 0]] : [[e0, 0], [e0, up], [e1, up], [e1, 0]]);
+}
+function rail(m: MB, d: Deck, at: At, strip: Strip, i: number, over: boolean, lod: number) {
   const H = d.half - 0.22,
     near = !lod;
   for (const h of [0, 0.5]) {
@@ -150,18 +173,23 @@ export function pier(m: MB, o: Misc, T: Town, lod: number) {
     l = Math.hypot(r[n] - r[0], r[n + 1] - r[1]),
     ax = (r[n] - r[0]) / l,
     az = (r[n + 1] - r[1]) / l,
+    out = beamOut(d),
     top = (x: number, z: number) => (D.at(x, z, 4)?.y ?? o.y) - d.slab;
   m.world();
-  m.mat(L.CONCRETE, FACE, 0.92);
+  m.mat(L.CONCRETE, d.look ? GREY : FACE, 0.92);
   for (let q = 0; q < r.length; q += 2) {
     const x = r[q] - X,
       z = r[q + 1] - Z,
       y = T.height(x, z) - 0.6;
     m.weather(y + 0.6, 1e9);
-    m.lathe(x, y, z, [COLUMN, 0, COLUMN, top(r[q], r[q + 1]) - BEAM - y + 0.1], lod ? (lod > 1 ? 5 : 8) : 14);
+    if (d.look) {
+      m.yawFrame(x, y, z, Math.atan2(-az, ax));
+      m.box(-PIER[0], 0, -PIER[1], PIER[0], top(r[q], r[q + 1]) - BEAM - y + 0.1, PIER[1]);
+      m.world();
+    } else m.lathe(x, y, z, [COLUMN, 0, COLUMN, top(r[q], r[q + 1]) - BEAM - y + 0.1], lod ? (lod > 1 ? 5 : 8) : 14);
   }
   m.weather();
-  const c = (e: number, w: number): [number, number] => [r[e ? n : 0] + ax * (e ? 1.7 : -1.7) - az * w, r[(e ? n : 0) + 1] + az * (e ? 1.7 : -1.7) + ax * w],
+  const c = (e: number, w: number): [number, number] => [r[e ? n : 0] + ax * (e ? out : -out) - az * w, r[(e ? n : 0) + 1] + az * (e ? out : -out) + ax * w],
     p = (e: number, w: number, h: number): [number, number, number] => {
       const [x, z] = c(e, w);
       return [x - X, top(x, z) - h, z - Z];

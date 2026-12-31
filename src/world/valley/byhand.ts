@@ -9,6 +9,7 @@ export interface ByHand {
   /** a mosque, a shrine or a grave behind this outline: nobody gets in, on foot or by car, and nothing in there comes to harm (city/holy.ts). A wall with shut gates must be drawn along it, so many metres inside the outline */ holy?: number;
   /** the foot of a flyover, or (over) what hangs above the ground: the pavements below it stay */ deck?: boolean;
   over?: boolean;
+  /** houses pulled down since the map was made: they are gone, streets and pavements stay */ razed?: boolean;
   /** nothing is cleared but the fields that the map draws on this ground by mistake */ wild?: boolean;
   /** height of its ground in the city's metres, even all over; outside, over `soft` metres (4), it goes back to the ground of the map */ level?: number;
   soft?: number;

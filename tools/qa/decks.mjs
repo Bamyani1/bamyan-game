@@ -1,4 +1,4 @@
-// Roads above roads: the hero walks and drives over and under every flyover of a city, and the traffic is watched on both levels. Nothing may fall through, float or hit its head. Usage: URL_BASE=http://localhost:PORT node tools/qa/decks.mjs [city] [--minutes 3] [--only walk,drive,traffic,foot]
+// Roads above roads: the hero walks and drives over and under every flyover of a city, and the traffic is watched on both levels. Nothing may fall through, float or hit its head. Usage: URL_BASE=http://localhost:PORT node tools/qa/decks.mjs [city] [--minutes 3] [--only walk,drive,traffic,foot] [--deck 1]
 import { launch } from './browser.mjs';
 process.env.BLIND ??= '1';
 const args = process.argv.slice(2), opt = (n, d) => (args.includes(n) ? args[args.indexOf(n) + 1] : d), city = args[0]?.startsWith('--') || !args[0] ? 'kabul' : args[0], only = opt('--only', 'walk,drive,traffic').split(',');
@@ -32,18 +32,20 @@ try {
     const rail = await p.evaluate(async (i) => { const T = __T, d = __game.world.decks.list[i], a = T.at(d, 2), c = T.at(d, 2, 5), r = await T.walk(a, c, true, 5); return { ...r, drop: +(a.y - __game.player.position.y).toFixed(2) }; }, d.i); ok(`${d.en} ${q + 1}: the railing holds him`, Math.abs(rail.drop) < 0.3, rail);
   }
   for (const d of decks) {
-    if (d.k === 'foot') continue;
-    const m = (d.open[0] + d.open[1]) / 2, lane = d.middle + d.tar / 2, pave = d.half - 0.9;
+    if (d.k === 'foot' || opt('--deck', `${d.i}`) !== `${d.i}`) continue;
+    /* a ramp that leaves another deck: one way, nothing below it */ const ramp = d.open[0] === d.open[1], m = ramp ? d.n / 2 : (d.open[0] + d.open[1]) / 2, lane = d.middle ? d.middle + d.tar / 2 : 0, pave = d.half - 0.9;
     if (only.includes('walk')) {
-      const walk = (n, a, c, up) => p.evaluate(([i, a, c, up]) => { const T = __T, d = __game.world.decks.list[i]; return T.walk(T.at(d, ...a), T.at(d, ...c), up); }, [d.i, a, c, up]).then((r) => ok(`${d.en}: ${n}`, r.left < 1.2 && r.off[0] > -0.15 && r.off[1] < 0.35, r));
+      const walk = (n, a, c, up, secs = 22) => p.evaluate(([i, a, c, up, secs]) => { const T = __T, d = __game.world.decks.list[i]; return T.walk(T.at(d, ...a), T.at(d, ...c), up, secs); }, [d.i, a, c, up, secs]).then((r) => ok(`${d.en}: ${n}`, r.left < 1.2 && r.off[0] > -0.15 && r.off[1] < 0.35, r));
+      if (ramp) { await walk('on foot from the flyover down', [0, -lane], [d.n, -lane], true, 60); await walk('along its pavement', [d.n - 8, pave], [d.n - 3, pave], true); } else {
       await walk('on foot from the street onto the ramp', [0, -lane], [7, -lane], true);
       await walk('along the pavement where the span begins', [d.open[0] - 3, pave], [d.open[0] + 4, pave], true);
       await walk('across the middle strip', [m + 0.5, -lane], [m + 0.5, lane], true);
       await walk('over the other end of the span', [d.open[1] - 3, -lane], [d.open[1] + 4, -lane], true);
       for (const s of [d.open[0] + 3, d.open[1] - 4]) await walk(`below it, from side to side at ${s}`, [s, d.half + 6], [s, -d.half - 6], false);
+      }
       const rail = await p.evaluate(async ([i, s, u]) => { const T = __T, g = __game, d = g.world.decks.list[i], a = T.at(d, s, u), c = T.at(d, s, u + 6), r = await T.walk(a, c, true, 6); return { ...r, y: g.player.position.y - a.y }; }, [d.i, m, pave - 1]); ok(`${d.en}: the railing holds him`, rail.y > -0.3, rail);
     }
-    if (only.includes('drive')) for (const [n, a, c, u] of [['north to south', 0, d.n, lane], ['south to north', d.n, 0, -lane]]) {
+    if (only.includes('drive')) for (const [n, a, c, u] of [['north to south', 0, d.n, lane], ...(ramp ? [] : [['south to north', d.n, 0, -lane]])]) {
       const r = await p.evaluate(async ([i, a, c, u]) => {
         const T = __T, g = __game, W = g.world, d = W.decks.list[i], sg = Math.sign(c - a), A = T.at(d, a, u), yaw = A.yaw + (sg < 0 ? Math.PI : 0); g.vehicles.setTraffic(0); for (const q of [...g.vehicles.ctx.list]) q.remove(); g.player.teleport(A.x + Math.cos(yaw) * 2, A.z - Math.sin(yaw) * 2, yaw, A.y + 0.2); await T.near(); const v = g.vehicles.spawn('corolla', { x: A.x, z: A.z, yaw, id: 'deck' + a }); g.vehicles.enter(v); g.player.camera.yaw = yaw; await T.run(60); let crash = 0; const off = g.on('vehicle:crash', (e) => e.v === v && (crash = Math.max(crash, e.power))); const o = { gap: [9, -9], tilt: 1, top: 0, surf: {} }; let s = a;
         const n = await T.run(75 * 60, (n) => { const P = v.position; for (let k = 0; k < 3; k++) { const x = s + sg * 0.25, q = T.at(d, Math.min(d.p.length / 5 - 1, Math.max(0, x)), u); if ((q.x - P.x) * Math.sin(yaw) + (q.z - P.z) * Math.cos(yaw) < 0) s = x; } if ((c - s) * sg < 1.5) return false; const t = T.at(d, Math.max(0, Math.min(d.p.length / 5 - 1, s + sg * 3)), u); let e = Math.atan2(t.x - P.x, t.z - P.z) - v.yaw; e = Math.atan2(Math.sin(e), Math.cos(e)); const w = Math.max(-1, Math.min(1, e * 5)), ph = (n % 6) / 6; T.key('KeyA', w > 0 && w > ph + 0.05); T.key('KeyD', w < 0 && -w > ph + 0.05); T.key('KeyW', v.speed < 14); T.key('Space', false); const y = W.decks.at(P.x, P.z)?.y; if (y !== undefined && n > 60) { o.gap[0] = Math.min(o.gap[0], P.y - y); o.gap[1] = Math.max(o.gap[1], P.y - y); } o.tilt = Math.min(o.tilt, v.up.y); o.top = Math.max(o.top, v.speed); o.surf[v.surface] = 1; });
@@ -56,8 +58,8 @@ try {
         const T = __T, g = __game, W = g.world, d = W.decks.list[i], x = g.vehicles.ctx, A = T.at(d, m, up ? u : d.half + 5); g.player.teleport(A.x, A.z, 0, up ? A.y + 0.2 : undefined); await T.near(); g.vehicles.setTraffic(1); const st = new Map(), R = { seen: 0, over: 0, under: 0, wrong: [], still: [], crash: 0, people: 0, high: 0 }, on = new Set(), below = new Set(), all = new Set(), wrong = new Set(); g.on('vehicle:crash', (e) => e.power > 3 && R.crash++);
         await T.run(mins * 3600, (n) => { if (n % 15) return; for (const c of x.list) { if (c.parked || !c.brain?.path) continue; all.add(c); const P = c.position, q = W.decks.at(P.x, P.z); let h = null; if (q) { const o = c.brain.path.at(c.brain.s, [], 0), open = q.i >= d.open[0] && q.i < d.open[1], want = o[6] || !open ? q.y : W.floorAt(P.x, P.z, W.heightAt(P.x, P.z) + 0.4); h = P.y - want; (o[6] || !open ? on : below).add(c); if ((h < -0.5 || h > 1.3) && !wrong.has(c)) { wrong.add(c); R.wrong.push([c.look, Math.round(P.x), Math.round(P.z), +h.toFixed(1), o[6], c.kin]); } } const e = st.get(c) ?? { t: 0 }; st.set(c, e); if (Math.abs(c.speed) < 0.3) e.t += 0.25; else e.t = 0; if (e.t === 25 && q) R.still.push([c.look, Math.round(P.x), Math.round(P.y), Math.round(P.z), c.brain.path.at(c.brain.s, [], 0)[6], c.brain.blocker?.look ?? typeof c.brain.blocker, c.brain.halt]); } for (const n of g.npcs.list) { const P = n.position, q = W.decks.at(P.x, P.z); if (q) { R.people++; if (P.y > q.y - 2 && q.i >= d.open[0] && q.i < d.open[1]) R.high++; } } });
         R.seen = all.size; R.over = on.size; R.under = below.size; R.me = +(g.player.position.y - W.floorAt(A.x, A.z, up ? A.y + 0.5 : W.heightAt(A.x, A.z) + 0.4)).toFixed(2); return R;
-      }, [d.i, m, lane + 6.2, up, +opt('--minutes', 3)]);
-      ok(`${d.en}: traffic, seen ${where}`, !r.wrong.length && !r.still.length && r.over > 1 && r.under > 1 && Math.abs(r.me) < 0.4, r);
+      }, [d.i, m, pave, up, +opt('--minutes', 3)]);
+      ok(`${d.en}: traffic, seen ${where}`, !r.wrong.length && !r.still.length && r.over > 1 && (ramp || r.under > 1) && Math.abs(r.me) < 0.4, r);
     }
   }
   console.log(bad ? `${bad} FAILED` : 'ALL PASS');
