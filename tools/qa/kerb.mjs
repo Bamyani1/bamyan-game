@@ -8,7 +8,7 @@ try {
   const ready = async (x, z, yaw) => { for (let i = 0; i < 2; i++) { await p.evaluate(([x, z, yaw]) => __game.player.teleport(x, z, yaw), [x, z, yaw]); await p.waitForTimeout(2500); await p.waitForFunction(() => !window.__valley?.busy, null, { timeout: 60000 }).catch(() => {}); } };
   /** goes from a to c and notes every 50 ms how high he stands over the bare ground and over the floor */
   const go = (a, c, ms) => p.evaluate(async ([a, c, ms]) => {
-    const g = __game, q = g.player, w = g.world, out = [], t = performance.now(); g.input.sim('KeyW', true);
+    const g = __game, q = g.player, w = g.world, out = [], t = performance.now(); /* the start is a driving lane: a car that has stopped against him would hold him */ for (const v of [...(g.vehicles.list ?? [])]) if (v !== q.vehicle && Math.hypot(v.position.x - a[0], v.position.z - a[1]) < 6) v.remove(); g.input.sim('KeyW', true);
     while (performance.now() - t < ms && Math.hypot(c[0] - q.position.x, c[1] - q.position.z) > 1.2) {
       if (!q.vehicle) q.camera.yaw = Math.atan2(c[0] - q.position.x, c[1] - q.position.z);
       const { x, y, z } = q.position; out.push([+x.toFixed(2), +z.toFixed(2), +(y - w.heightAt(x, z)).toFixed(3), +(y - w.floorAt(x, z, y + 0.5)).toFixed(3)]); await new Promise((r) => setTimeout(r, 50));
