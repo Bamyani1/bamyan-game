@@ -174,7 +174,7 @@ export class Gullies {
   }
 }
 /** Bumps of the far mountains smaller than this angle, seen from the town, are left to their picture. */ const BUMP = 0.0024;
-/** The two halves of range.jpg, the range behind the cliff and the Koh-e Baba: west and north edge, width and depth in metres (tools/geo/range_detail.py). */
+/** The two halves of range.avif, the range behind the cliff and the Koh-e Baba: west and north edge, width and depth in metres (tools/geo/range_detail.py). */
 const RANGE = ['-16384.,-17920.,32768.,14848.', '-22528.,5632.,49152.,17920.'];
 /** How far fine ground reaches. */ const FINE = { low: 0.55, medium: 0.75, high: 1, ultra: 1 };
 const S = 1024,
@@ -907,7 +907,7 @@ export class Terrain {
     squares(g2, back);
     const [nd, marks, ct] = await Promise.all([
       this.around,
-      town ? picture(import.meta.env.BASE_URL + 'data/range.jpg', false).catch(() => undefined) : undefined,
+      town ? picture(import.meta.env.BASE_URL + 'data/range.avif', false).catch(() => undefined) : undefined,
       picture(import.meta.env.BASE_URL + 'data/' + here.data + 'far_color.jpg', false).catch((e: unknown) => {
         if (town) throw e;
         /* a city whose colours from above are not made yet: plain earth */ const t: THREE.Texture = new THREE.DataTexture(

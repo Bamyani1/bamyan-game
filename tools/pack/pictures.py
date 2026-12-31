@@ -39,11 +39,12 @@ def sets(src, *names):
 
 def cover():
     """The cover of the ground, not a bit of it changed."""
-    for n in ('splat_a', 'splat_b'):
-        im = Image.open(f'{P}data/{n}.png').convert('RGB')
-        im.save(f'{P}data/{n}.webp', 'WEBP', lossless=True, quality=100, method=6, exact=True)
-        assert (np.asarray(Image.open(f'{P}data/{n}.webp').convert('RGB')) == np.asarray(im)).all()
-        print(n, os.path.getsize(f'{P}data/{n}.png') // 1000, '->', os.path.getsize(f'{P}data/{n}.webp') // 1000, 'kB')
+    a, b = (Image.open(f'{P}data/{n}.png').convert('RGB') for n in ('splat_a', 'splat_b'))
+    for n, im in {'splat_a': a, **{f'splat_b_{i}': Image.merge('RGB', [c] * 3) for i, c in enumerate(b.split())}}.items():
+        to = f'{P}data/{n}.webp'
+        im.save(to, 'WEBP', lossless=True, quality=100, method=6, exact=True)
+        assert (np.asarray(Image.open(to).convert('RGB')) == np.asarray(im)).all()
+        print(n, os.path.getsize(to) // 1000, 'kB')
 
 
 def swap(f, new):

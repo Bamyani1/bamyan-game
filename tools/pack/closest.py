@@ -5,8 +5,8 @@ import numpy as np
 from PIL import Image
 
 YUV = np.array([[0.299, 0.587, 0.114], [-0.169, -0.331, 0.5], [0.5, -0.419, -0.081]], 'f4').T
-# of 255; less than this nobody sees: brightness, colour
-UNSEEN = (0.6, 1.6)
+# of 255; less than this nobody sees: brightness and colour, or roughness and shade
+UNSEEN = {'col': (0.6, 1.6), 'arm': (1, 1)}
 
 
 def halves(a, n=4):
@@ -53,8 +53,8 @@ opened = lambda b: arr(Image.open(io.BytesIO(b)).convert('RGB'))
 
 def good(kind, a, today, b):
     (far, grain), (most, had) = off(kind, a, b), off(kind, a, today)
-    if kind == 'col':
-        most = np.maximum(most, np.tile(UNSEEN, len(most) // 2))
+    if kind in UNSEEN:
+        most = np.maximum(most, np.tile(UNSEEN[kind], len(most) // 2))
     return bool((far <= most + 0.05).all() and grain >= 0.97 * min(had, 1))
 
 
