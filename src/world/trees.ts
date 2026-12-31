@@ -40,6 +40,9 @@ interface Group {
   dense: number;
 }
 
+/** A kind of tree beside the map's four, for hand-laid gardens: a broad dark crown without blossom. */
+export const MULBERRY = 5;
+const NO_BLOSSOM = (dye: string) => `${dye}.g > 1.37 * ${dye}.r`;
 const AZ = 12; // pictures around the tree
 const EL = [0, 18, 45].map((d) => (d * Math.PI) / 180); // camera heights the pictures were taken from
 const MAXV = 18;
@@ -114,7 +117,11 @@ function meshMaterial(src: THREE.MeshStandardMaterial, shared: Shared, fade: THR
       .replace(
         '#include <begin_vertex>',
         /* glsl */ `#include <begin_vertex>
-      vTree = vec2(position.y, 0.); vIn = vec4(position, 0.); vC = aCrown; vL = vec3(0., 1., 0.); vH0 = 0.;
+      vTree = vec2(position.y, 0.); vIn = vec4(position, 0.); vC = aCrown;
+      #ifdef USE_INSTANCING_COLOR
+      if (${NO_BLOSSOM('instanceColor')}) vC.x = -vC.x; /* a sign that sunIn does not see */
+      #endif
+      vL = vec3(0., 1., 0.); vH0 = 0.;
       #ifdef USE_INSTANCING
       { vec3 root = (modelMatrix * instanceMatrix[3]).xyz; vH0 = fract(sin(dot(floor(root.xz * 4.), vec2(12.9898, 78.233))) * 43758.5453); vDist = distance(uEye.xz, root.xz); mat3 iM = mat3(instanceMatrix); vL = uLight * iM / vec3(dot(iM[0], iM[0]), dot(iM[1], iM[1]), dot(iM[2], iM[2])); { float h = .5 + .42 * sin(position.x * 2.3 + position.y * 1.9 + 1.5 * sin(position.z * 2.1)); vIn.w = smoothstep(h - .08, h + .08, (vDist - uCast.x) / (uCast.y - uCast.x)); } /* lump by lump: half of each kind of shade would be no shade */ vec2 w = sway(root, position.y); w += sin(uTime * 6. + position.x * 5. + position.y * 4. + root.x) * .012 * min(1., length(position.xz)); transformed += vec3(w.x, 0., w.y) * iM / dot(iM[0], iM[0]); float tq = dot(position, vec3(23., 17., 29.)); vTree.y = sin(uTime * (6. + 3. * fract(tq)) + tq * 3. + root.x) * min(.3, .09 + .14 * length(uWind)); }
       if (vDist < uFade.x || vDist > uFade.w) transformed = vec3(0.); /* another version stands here: no dots */
@@ -136,12 +143,12 @@ function meshMaterial(src: THREE.MeshStandardMaterial, shared: Shared, fade: THR
     s.fragmentShader = s.fragmentShader
       .replace(
         '#include <common>',
-        `#include <common>\n#define SHADOW_SHIFT (uLight * vIn.w * vC.x * 1.5 / (length(vL) * max(.35, length(uLight.xz))))\nuniform vec3 uLight;\n${IGN}\n${CROWN}\n${SEASON}\nflat varying float vH0; float leafy = 1.; varying float vDist; varying vec2 vTree; uniform vec4 uFade; uniform vec3 uSelf; varying vec4 vIn; flat varying vec3 vL; flat varying vec2 vC;`,
+        `#include <common>\n#define SHADOW_SHIFT (uLight * vIn.w * abs(vC.x) * 1.5 / (length(vL) * max(.35, length(uLight.xz))))\nuniform vec3 uLight;\n${IGN}\n${CROWN}\n${SEASON}\nflat varying float vH0; float leafy = 1.; varying float vDist; varying vec2 vTree; uniform vec4 uFade; uniform vec3 uSelf; varying vec4 vIn; flat varying vec3 vL; flat varying vec2 vC;`,
       )
       // Small mips turn a twig into a solid blob. Read a sharper mip, and past it let noise decide, so leaves stay leaves and sky shows through.
       .replace(
         '#include <map_fragment>',
-        /* glsl */ `diffuseColor *= texture2D(map, vMapUv, -1.); bool fruit = ${FRUIT('vC.y')}; if (vMapUv.x >= .25) leafy = seas(vIn.xyz, bareOf(vH0, fruit), vDist * .0011) - 1.; if (leafy < .5) discard;
+        /* glsl */ `diffuseColor *= texture2D(map, vMapUv, -1.); bool fruit = vC.x > 0. && ${FRUIT('vC.y')}; if (vMapUv.x >= .25) leafy = seas(vIn.xyz, bareOf(vH0, fruit), vDist * .0011) - 1.; if (leafy < .5) discard;
         { vec2 tx = vMapUv * vec2(textureSize(map, 0)); vec2 a = dFdx(tx), b = dFdy(tx); float lod = max(0., .5 * log2(max(dot(a, a), dot(b, b)))); float am = vMapUv.x < .25 ? 1. : 0., cut = mix(.45, .24 + .44 * ign(gl_FragCoord.xy + 17.), smoothstep(1.2, 3.2, lod) * .85); if (leafy < .5) diffuseColor.a = textureLod(map, vMapUv, 4.5).a > .16 ? 1. : 0.; else diffuseColor.a = am > .5 ? 1. : clamp((diffuseColor.a - cut) * max(2.5, 7. - 1.5 * lod) + .5, 0., 1.);
           #ifdef ALPHA_TO_COVERAGE
           if (diffuseColor.a < .05) discard;
@@ -242,6 +249,9 @@ const CARD_VERT = /* glsl */ `
   vec3 q = r * position.x * tr.x + u * position.y * (.5 * tr.y * ce0 + tr.x * se0); vCard = vec2(position.x * tr.x, position.y * (.5 * tr.y * ce0 + tr.x * se0));
   float fa = fract(atan(v.x, v.z) / 6.2831853) * AZ; float ec = clamp(el, ELV[0], ELV[2]); int ie = ec < ELV[1] ? 0 : 1; float fe = (ec - ELV[ie]) / (ELV[ie + 1] - ELV[ie]);
   vV = v; vWay = vec4(fa, min(float(ie) + fe, 1.9999), float(kd), fract(sin(dot(floor(iW[3].xz * 4.), vec2(12.9898, 78.233))) * 43758.5453));
+  #ifdef FAR_ROWS
+  if (${NO_BLOSSOM('tDye')}) vWay.z += .25;
+  #endif
   float dist = distance(uEye.xz, wMid.xz); vFar = vec2(dist, float(gl_VertexID >> 2)); vec3 transformed = mid + q; vec2 sw = sway(iW[3].xyz, max(0., transformed.y)); transformed += (vec3(sw.x, 0., sw.y) * M) / sc2;
   if (projectionMatrix[2][3] == 0.) transformed -= v * tr.x; // shadow card sits behind the crown, so a tree never shades its own picture
   if (dist < uFade.x || dist > uFade.w) transformed = vec3(0.); // not needed at this distance: no pixels
@@ -278,7 +288,7 @@ const CARD_FRAG = /* glsl */ `
     vec2 t = s; float dp = 0.; for (int i = 0; i < 2; i++) { float d = textureLod(tNrm, c + clamp(inPic(t), e, 1. - e) * uPic, lod).a * 2. - 1.; t = s + p * d; dp = d; }
     vec2 o = inPic(t); if (o.x < 0. || o.y < 0. || o.x > 1. || o.y > 1.) discard; vec2 at = c + clamp(o, e, 1. - e) * uPic; vec4 tx = textureLod(tCol, at, lod); cardN = textureLod(tNrm, at, lod).xyz * 2. - 1.;
     cardLeaf = 1. - smoothstep(.5, .68, tx.b / max(tx.g, 1e-3)); float stems = 1. - pow(1. - min(tx.a, 1.), 1.5); /* how much of this pixel the stems of a clump cover: from afar the ground shows between them */ if (tx.a > .12) tx.a = mix(min(1., tx.a * 2.2), tx.a, cardLeaf); /* thin stems stay whole */
-    fruit = ${FRUIT('tr.y')}; bool twig = false; float haze = 1.; { float b = bareOf(vWay.w, fruit); if (b > .01 && (tx.a < .3 || sh3(floor(vec3(vCard, vWay.w * 9.) * 7. / exp2(floor(lod))) + 50.) <= b * 1.01)) { /* the bare tree behind the fallen leaves */ vec4 bt = textureLod(tBare, c + clamp(inPic(s), e, 1. - e) * uPic, max(0., lod + log2(float(textureSize(tBare, 0).x) / float(textureSize(tCol, 0).x)))); bt = vec4(bt.r * vec3(1.16, .99, .72), bt.g); float solid = smoothstep(.72, .97, bt.a); bt.rgb *= mix(mix(.95, 1.45, smoothstep(0., 1.5, lod)), 1., solid) /* close by as dark as the twigs of the near trees */; /* bt.a: how much of this pixel twigs cover. Far away that much of the crown is laid over what lies behind it, as a thin haze: drawing some pixels and leaving others out broke the crown into flecks. The shadow keeps an even pattern of pixels. */ haze = 1. - pow(1. - min(bt.a, 1.), 2.1) /* denser than one crown is: the nearest one hides those behind it, and in a belt they add up */; if (haze < .06) discard;
+    fruit = fract(vWay.z) < .1 && ${FRUIT('tr.y')}; bool twig = false; float haze = 1.; { float b = bareOf(vWay.w, fruit); if (b > .01 && (tx.a < .3 || sh3(floor(vec3(vCard, vWay.w * 9.) * 7. / exp2(floor(lod))) + 50.) <= b * 1.01)) { /* the bare tree behind the fallen leaves */ vec4 bt = textureLod(tBare, c + clamp(inPic(s), e, 1. - e) * uPic, max(0., lod + log2(float(textureSize(tBare, 0).x) / float(textureSize(tCol, 0).x)))); bt = vec4(bt.r * vec3(1.16, .99, .72), bt.g); float solid = smoothstep(.72, .97, bt.a); bt.rgb *= mix(mix(.95, 1.45, smoothstep(0., 1.5, lod)), 1., solid) /* close by as dark as the twigs of the near trees */; /* bt.a: how much of this pixel twigs cover. Far away that much of the crown is laid over what lies behind it, as a thin haze: drawing some pixels and leaving others out broke the crown into flecks. The shadow keeps an even pattern of pixels. */ haze = 1. - pow(1. - min(bt.a, 1.), 2.1) /* denser than one crown is: the nearest one hides those behind it, and in a belt they add up */; if (haze < .06) discard;
       #ifndef STANDARD
       if (haze < ign(gl_FragCoord.xy + vec2(37., 11.))) discard;
       #endif
@@ -959,6 +969,7 @@ export async function createTrees(g: Game) {
     /* crowns that touch */ o.scale.set(f * wide, f * (0.86 + rnd(i, 4) * 0.28), f * wide);
     /* the map only says fruit tree: a third stays apricot, a third becomes a low broad apple, a third a full dark mulberry */ const fr =
       T[e + 3] === 2 ? Math.floor(rnd(i, 12) * 2.999) : 0;
+    if (T[e + 3] === MULBERRY) o.scale.multiply(new THREE.Vector3(1.15, 1, 1.15));
     if (fr === 1) o.scale.multiply(new THREE.Vector3(1.05, 0.78, 1.05));
     else if (fr === 2) o.scale.multiply(new THREE.Vector3(1.1, 1.18, 1.1));
     o.updateMatrix();
@@ -969,6 +980,7 @@ export async function createTrees(g: Game) {
     if (T[e + 3] === 3 && atLakes(z)) c.multiply(willow); /* the willows on the dams are yellow-green */
     if (fr === 1) c.multiply(new THREE.Color(0.9, 1.04, 0.95));
     else if (fr === 2) c.multiply(new THREE.Color(0.66, 0.84, 0.62));
+    if (T[e + 3] === MULBERRY) c.setRGB(0.7 * v, v, 0.66 * v); /* NO_BLOSSOM reads it off the green */
     c.toArray(C, i * 3);
     const key = cellOf(Math.floor(x / CELL), Math.floor(z / CELL)),
       have = cells.get(key);
