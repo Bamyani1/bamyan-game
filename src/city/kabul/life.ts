@@ -3,7 +3,7 @@ import { level } from '../index';
 import { curve, type Life, type Mix } from '../life';
 import Z from './zones.json';
 type Hours = [number, number][];
-const TRADE: Hours = [[0, 0.02], [4.5, 0.04], [6, 0.25], [7.5, 0.6], [9, 0.95], [11, 1], [13, 0.85], [16, 1], [17.5, 0.9], [19, 0.45], [20.5, 0.18], [22, 0.05], [24, 0.02]];
+export const TRADE: Hours = [[0, 0.02], [4.5, 0.04], [6, 0.25], [7.5, 0.6], [9, 0.95], [11, 1], [13, 0.85], [16, 1], [17.5, 0.9], [19, 0.45], [20.5, 0.18], [22, 0.05], [24, 0.02]];
 const HOMES: Hours = [[0, 0.02], [4.5, 0.08], [6, 0.5], [7.5, 0.95], [9, 0.65], [12, 0.75], [14, 0.6], [16.5, 1], [18.5, 0.85], [20, 0.35], [22, 0.06], [24, 0.02]];
 const OFFICE: Hours = [[0, 0.03], [6, 0.2], [7.5, 1], [9, 0.7], [12.5, 0.9], [14, 0.6], [16, 1], [17.5, 0.5], [20, 0.12], [24, 0.03]];
 /** people at the best hour within 95 m, 0..1 town, hours, share of motorbikes and bicycles in the traffic */
