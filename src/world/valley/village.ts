@@ -62,6 +62,7 @@ export class Village {
   private pending = new Map<number, Slot>();
   private inbox: { s: Slot; d: CellOut }[] = [];
   private solids: Tile[] = [];
+  /** their lights are still to come */ private unlit: Tile[] = [];
   private want: Slot[] = [];
   private busy = 0;
   private n = 0;
@@ -147,6 +148,7 @@ export class Village {
     for (const [key, s] of this.pending) if (s.t === t) this.pending.delete(key);
     this.inbox = this.inbox.filter((d) => d.s.t !== t);
     this.solids = this.solids.filter((d) => d !== t);
+    this.unlit = this.unlit.filter((d) => d !== t);
     for (const [key, L] of this.floors) {
       const r = L.filter((f) => f.t !== t);
       if (r.length) this.floors.set(key, r);
@@ -196,6 +198,8 @@ export class Village {
     }
     const t = this.solids[0];
     if (t && this.harden(t)) this.solids.shift();
+    const dark = this.unlit.findIndex((q) => this.g.world.beyond?.has(middleOf(q.i), middleOf(q.k)));
+    if (dark >= 0) this.lamps(this.unlit.splice(dark, 1)[0]);
     const e = this.g.engine;
     this.acc += dt;
     if (this.acc > 0.15) {
@@ -223,6 +227,7 @@ export class Village {
     if (t.L) return;
     t.L = L;
     this.solids.push(t);
+    this.unlit.push(t);
     this.acc = 1;
     if (L.flues.length) this.g.world.flues.set(-2 - q, L.flues);
     if (L.fires.length) this.g.world.fires.set(-2 - q, L.fires);
@@ -306,7 +311,38 @@ export class Village {
       return (P[o] * (1 - s) + P[o + 3] * s) * (1 - u) + (P[o + w] * (1 - s) + P[o + w + 3] * s) * u;
     });
   }
-  /** Hands some of the colliders to the physics, then wires and lights. True when all is done. */
+  /** Its lights, which do not wait for the thousands of colliders of the tiles before it. */
+  private lamps(t: Tile) {
+    const L = t.L!;
+    if (L.night.length) {
+      const o = nightPoints(L.night);
+      if (this.lightMat) {
+        (o.material as THREE.Material).dispose();
+        o.material = this.lightMat;
+      } else {
+        this.lightMat = o.material as THREE.PointsMaterial;
+        this.g.engine.adoptMaterial(this.lightMat);
+      }
+      o.renderOrder = 3;
+      o.matrixAutoUpdate = false;
+      o.geometry.computeBoundingSphere();
+      o.frustumCulled = true;
+      this.root.add(o);
+      t.lights = o;
+    }
+    if (L.street.length) {
+      const w = this.g.world,
+        o = lampSpills(new Float32Array(0), L.street, (x, z) => w.heightAt(x, z));
+      if (this.spillMat) {
+        (o.material as THREE.Material).dispose();
+        o.material = this.spillMat;
+      } else this.g.engine.adoptMaterial((this.spillMat = o.material));
+      o.visible = false;
+      this.root.add(o);
+      t.spill = o;
+    }
+  }
+  /** Hands some of the colliders to the physics, then the wires. True when all is done. */
   private harden(t: Tile) {
     const L = t.L!,
       B = L.boxes,
@@ -359,33 +395,6 @@ export class Village {
       m.visible = false;
       this.root.add(m);
       t.wires = m;
-    }
-    if (L.night.length) {
-      const o = nightPoints(L.night);
-      if (this.lightMat) {
-        (o.material as THREE.Material).dispose();
-        o.material = this.lightMat;
-      } else {
-        this.lightMat = o.material as THREE.PointsMaterial;
-        this.g.engine.adoptMaterial(this.lightMat);
-      }
-      o.renderOrder = 3;
-      o.matrixAutoUpdate = false;
-      o.geometry.computeBoundingSphere();
-      o.frustumCulled = true;
-      this.root.add(o);
-      t.lights = o;
-    }
-    if (L.street.length) {
-      const w = this.g.world,
-        o = lampSpills(new Float32Array(0), L.street, (x, z) => w.heightAt(x, z));
-      if (this.spillMat) {
-        (o.material as THREE.Material).dispose();
-        o.material = this.spillMat;
-      } else this.g.engine.adoptMaterial((this.spillMat = o.material));
-      o.visible = false;
-      this.root.add(o);
-      t.spill = o;
     }
     return true;
   }
