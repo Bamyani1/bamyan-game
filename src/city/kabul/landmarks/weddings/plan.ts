@@ -5,7 +5,7 @@
  */
 import type { ByHand } from '../../../../world/valley/byhand';
 import type { Yard } from '../../../../world/valley/yard';
-import type { HUE, P, Skin } from '../../../brick/mesh';
+import type { HUE, P, Skin, V } from '../../../brick/mesh';
 import { pairs, way } from '../kit';
 type Hue = keyof typeof HUE;
 export interface Hall {
@@ -22,6 +22,7 @@ export interface Hall {
   edge: Hue;
   crown: 'domes' | 'ring' | 'arches';
   /** how far the portal comes out, 4.6 m if not given */ out?: number;
+  /** a car park as on the picture of 2022: its two walls from the house round to the gate on the road, x, ground, z */ yard?: [V[], V[]];
   /** metres between the light trees of the forecourt, and how far out it goes */ court: [number, number];
 }
 export const HALLS: Hall[] = [
@@ -41,6 +42,10 @@ export const HALLS: Hall[] = [
     edge: 'white',
     crown: 'domes',
     court: [9, 20],
+    yard: [
+      [[1068.5, 4.53, -1555.8], [1110, 4.98, -1560.5], [1114.6, 4.95, -1572.2]],
+      [[1085.8, 3.7, -1604.2], [1121, 4.72, -1588], [1117.6, 4.86, -1579.5]],
+    ],
   },
   {
     id: 'shahrnaw',
@@ -58,6 +63,8 @@ export const HALLS: Hall[] = [
   },
   { id: 'dubai', name: 'KABUL DUBAI', body: [[1263.1, 2586.2, 1254.7, 2581.1, 1268, 2559.1, 1276.5, 2564.2, 1280.6, 2557.4, 1236, 2530.4, 1214.3, 2566.2, 1258.9, 2593.2]], front: [[1254.7, 2581.1], [1268, 2559.1]], y: 18.9, h: 14, stone: 'white', hue: 'red', edge: 'gold', crown: 'ring', court: [7, 14] },
 ];
+/** The outline of a walled car park. */
+const lot = ([a, b]: [V[], V[]]) => [...a, ...[...b].reverse()].flatMap(([x, , z]) => [x, z]);
 /** Metres along the front and out of it. */
 export const before = (h: Hall) => {
   const [a, b] = h.front,
@@ -72,6 +79,7 @@ const parked = (h: Hall): NonNullable<ByHand['cars']> => {
     [a, b] = [f(0, 0), f(0, 1)],
     l: NonNullable<ByHand['cars']> = [];
   if (h.court[1] < 13) return l;
+  if (h.yard) return [0, 1, 2, 3].map((i) => [1083 + i * 3.1 + (i === 3 ? 6 : 0), -1561.2 - i * 0.35 - (i === 3 ? 0.7 : 0), 0.1 + i * 0.03, KINDS[i]]);
   for (let i = 0; i < 7; i++) {
     const u = 2.2 + (i * (f.l - 4.4)) / 6;
     if (Math.abs(u - f.l / 2) < 5 || i === 5) continue;
@@ -87,10 +95,11 @@ export const HANDS: ByHand[] = HALLS.flatMap((h): ByHand[] => {
   return [
     ...h.body.map((p, i) => ({ id: `hall ${h.id} ${i}`, p })),
     { id: `hall ${h.id} front`, p: [f(0, -(h.deep ?? 2)), f(0, 1), f(m - 8, 1), f(m - 8, o), f(m + 8, o), f(m + 8, 1), f(f.l, 1), f(f.l, -(h.deep ?? 2))].flat() },
-    /* guests' cars, square to the front */ { id: `hall ${h.id} court`, walk: true, over: true, trees: 1, cars: parked(h), p: [f(0.5, 1), f(0.5, c), f(f.l - 0.5, c), f(f.l - 0.5, 1)].flat() },
+    /* guests' cars, square to the front */ { id: `hall ${h.id} court`, walk: true, over: true, trees: 1, cars: parked(h), p: h.yard ? lot(h.yard) : [f(0.5, 1), f(0.5, c), f(f.l - 0.5, c), f(f.l - 0.5, 1)].flat() },
   ];
 });
 export const GROUNDS: Yard[] = HALLS.map((h) => {
+  if (h.yard) return { p: lot(h.yard), lay: [{ s: 'tar', p: lot(h.yard) }], trees: [] };
   const f = before(h),
     c = h.court[1];
   return { p: [f(0, 0.2), f(0, c + 1), f(f.l, c + 1), f(f.l, 0.2)].flat(), lay: [{ s: 'slab', p: way(...f(f.l / 2, 0), ...f(f.l / 2, c), f.l - 1) }], trees: [] };

@@ -1,7 +1,7 @@
 /** Shahrara tower and the wall of the Women's Garden: plan.ts. Pure: runs in the worker. */
 import { lathe, slab } from '../../../brick/bits';
 import { Mesh, every, plane, type Built, type Hole, type Lod, type P, type Skin, type V } from '../../../brick/mesh';
-import { letters, wide } from '../kit';
+import { letters, run, wide } from '../kit';
 import { GROUND, MID as AT, PALE, R, RED, WALL } from './plan';
 export { GROUND };
 export const MID = AT;
@@ -95,23 +95,6 @@ function tower(m: Mesh) {
   m.flat(Array.from({ length: 8 }, (_, i) => corner(i, a - 1.15)), G + 9.1, BR, 0.5);
   run(m, RED, 3, 'red', 'cement', 3.6);
   run(m, PALE, 2.6, 'cream', 'cement', 3.6);
-}
-/** A wall along points on the ground, with piers and a coping. */
-function run(m: Mesh, l: V[], h: number, s: Skin, cap: Skin, gap: number) {
-  for (let i = 0; i + 1 < l.length; i++) {
-    const [A, B] = [l[i], l[i + 1]],
-      f = plane([A[0], A[2]], [B[0], B[2]]),
-      L = f.len,
-      g = (a: number) => A[1] + ((B[1] - A[1]) * a) / L,
-      F = (a: number, y: number, d: number): V => f(a, y + g(a), d),
-      K = (a: number, y: number, d: number): V => F(L - a, y, -d);
-    m.seed += 13;
-    for (const q of [F, K]) m.sheet((a, y, d) => q(a, y, d + 0.14), -0.1, L + 0.1, -1.3, h, { skin: s, foot: 0 });
-    slab(m, F, -0.2, L + 0.2, h, h + 0.12, -0.24, 0.24, cap);
-    if (m.lod > 1) continue;
-    const n = Math.max(1, Math.round(L / gap));
-    for (let j = 0; j <= n; j++) slab(m, F, (j * L) / n - 0.2, (j * L) / n + 0.2, -1, h + 0.22, -0.23, 0.23, s);
-  }
 }
 function garden(m: Mesh) {
   run(m, WALL, 3.3, 'cream', 'white', 5);

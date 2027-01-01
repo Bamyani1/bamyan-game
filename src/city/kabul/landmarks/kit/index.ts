@@ -299,3 +299,20 @@ export function lightTree(m: Mesh, [x, z]: P, y: number, h: number, hue: keyof t
   }
   m.seed = k;
 }
+/** A wall along points on the ground, with piers and a coping. */
+export function run(m: Mesh, l: V[], h: number, s: Skin, cap: Skin, gap: number) {
+  for (let i = 0; i + 1 < l.length; i++) {
+    const [A, B] = [l[i], l[i + 1]],
+      f = plane([A[0], A[2]], [B[0], B[2]]),
+      L = f.len,
+      g = (a: number) => A[1] + ((B[1] - A[1]) * a) / L,
+      F = (a: number, y: number, d: number): V => f(a, y + g(a), d),
+      K = (a: number, y: number, d: number): V => F(L - a, y, -d);
+    m.seed += 13;
+    for (const q of [F, K]) m.sheet((a, y, d) => q(a, y, d + 0.14), -0.1, L + 0.1, -1.3, h, { skin: s, foot: 0 });
+    slab(m, F, -0.2, L + 0.2, h, h + 0.12, -0.24, 0.24, cap);
+    if (m.lod > 1) continue;
+    const n = Math.max(1, Math.round(L / gap));
+    for (let j = 0; j <= n; j++) slab(m, F, (j * L) / n - 0.2, (j * L) / n + 0.2, -1, h + 0.22, -0.23, 0.23, s);
+  }
+}

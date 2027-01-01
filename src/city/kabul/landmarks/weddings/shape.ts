@@ -1,7 +1,7 @@
 /** One kit for the wedding halls of plan.ts: a front of mirror glass hung with light between stone piers, a portal on columns, letters on the roof. Backs are plain. Pure: runs in the worker. */
 import { lathe, slab } from '../../../brick/bits';
 import { HUE, Mesh, plane, prism, type Built, type Lod, type P, type V } from '../../../brick/mesh';
-import { arch, glass, letters, lightTree, pairs, post, rows, sides, slope, strip, wide } from '../kit';
+import { arch, glass, letters, lightTree, pairs, post, rows, run, sides, slope, strip, wide } from '../kit';
 import { before, HALLS, type Hall } from './plan';
 export const BLOCKS = HALLS.map((h) => h.id);
 /** far from each other: each hall is a sight of its own block, all round one middle */ export const MID: P = [1400, 300];
@@ -124,6 +124,14 @@ function hall(m: Mesh, h: Hall) {
   if (m.lod < 2) for (let a = c - W / 2; a <= c + W / 2; a += W / Math.round(W / 2.4)) slab(m, G, a - 0.04, a + 0.04, top - 0.1, top + size + 0.6, 0, 0.07, 'iron', false);
   /* the forecourt: trees of light in two rows, strings of bulbs from post to post */ const f = before(h),
     [gap, deep] = h.court;
+  if (h.yard) {
+    /* walls of 2.5 m, the one in the north lower; an open gate on the road under arches of light */ const [a, b] = h.yard.map((l) => l[l.length - 1]);
+    run(m, h.yard[0], 2.5, 'cream', 'white', 4);
+    run(m, h.yard[1], 2.1, 'cream', 'white', 4);
+    const W = plane([a[0], a[2]], [b[0], b[2]]);
+    for (const e of [-0.5, W.len - 0.5]) lathe(m, [W(e + 0.5, 0, 0)[0], W(e + 0.5, 0, 0)[2]], a[1], [[0.6, -1], [0.6, 3], [0.75, 3], [0.75, 3.2], [0, 3.5]], 'white', 4);
+    arch(m, W, W.len / 2, W.len / 2 - 0.1, a[1] + 3, 0.4, [h.hue, h.edge]);
+  }
   for (const u of [-1, 1]) for (let d = 6.4; d < deep - 0.3; d += gap) for (const e of L > 40 ? [w + 2.5, w + 13] : [Math.min(w + 2, c - 1.2)]) lightTree(m, f(c + u * e, d), g, 4.6, (d / gap) % 2 > 1.2 ? h.hue : h.edge);
 }
 export function build(b: string, lod: Lod): Built {
