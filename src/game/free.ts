@@ -171,7 +171,7 @@ export class Free {
       this.hide(i);
     });
     g.on('player:dead', () => {
-      if (this.active || here.id === 'kabul') void this.hospital();
+      /* a loss in a mission is the mission's own: nobody carries him off */ if (this.active || (here.id === 'kabul' && !g.missions.active)) void this.hospital();
     });
   }
   /** The clothes of this save, and over them what the story has put on him. */
