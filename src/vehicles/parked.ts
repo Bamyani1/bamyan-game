@@ -563,7 +563,9 @@ export class ParkedRows {
       one = new THREE.Vector3(1, 1, 1),
       grid = this.grid,
       /* a taxi is yellow whatever its body */ paint = kind === 'taxi' ? SPECS.taxi.colors : paints(look, S.colors),
-      hex = paint[(rnd() * paint.length) | 0],
+      c0 = (rnd() * paint.length) | 0,
+      /* in a city no two alike side by side */ row = here.core ? [] : this.near(x, z).filter((n) => n.look === look && Math.hypot(n.x - x, n.z - z) < 14),
+      hex = paint.map((_, i) => paint[(c0 + i) % paint.length]).find((h) => !row.some((n) => n.hex === h)) ?? paint[c0],
       e: Spot = {
         x,
         z,

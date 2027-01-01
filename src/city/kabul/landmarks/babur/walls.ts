@@ -1,7 +1,7 @@
 /** The outer wall of Babur's Gardens: tan mud plaster in stepped lengths under round copings, tall blind arches inside, half-round towers, the gate at the end of the promenade. */
 import { bow, mix, plane, round, type Face, type Hole, type Mesh, type V } from '../../../brick/mesh';
 import { along, band, block, leaf } from './kit';
-import { COURT, level, NORTH, OUT, SOUTH, WEST, type Q } from './plan';
+import { BELOW, COURT, level, NORTH, OUT, SOUTH, WEST, type Q } from './plan';
 const THICK = 1.1;
 /** A coping of mud, rounded, over a face whose top runs from ya to yb. */
 function coping(m: Mesh, F: Face, a0: number, a1: number, ya: number, yb: number, th: number) {
@@ -42,6 +42,7 @@ function coping(m: Mesh, F: Face, a0: number, a1: number, ya: number, yb: number
 interface Part {
   /** height above the ground inside */ high: number;
   out?: number[];
+  /** the same where the ground outside lies lower: the wall reaches down to it */ below?: number[];
   niches?: boolean;
   towers?: [number, number][];
 }
@@ -52,10 +53,11 @@ function line(m: Mesh, A: Q, B: Q, o: Part) {
     len = F.len,
     n = Math.max(1, Math.round(len / 20)),
     outer = (a: number) => {
-      if (!o.out) return null;
-      const t = (Math.min(len, Math.max(0, a)) / len) * (o.out.length - 1),
-        i = Math.min(o.out.length - 2, Math.floor(t));
-      return mix(o.out[i], o.out[i + 1], t - i);
+      const G = o.out ?? o.below;
+      if (!G) return null;
+      const t = (Math.min(len, Math.max(0, a)) / len) * (G.length - 1),
+        i = Math.min(G.length - 2, Math.floor(t));
+      return mix(G[i], G[i + 1], t - i);
     },
     inn = (a: number) => {
       const q = F(Math.min(len - 0.6, Math.max(0.6, a)), 0, 2.2);
@@ -158,7 +160,7 @@ export function street(m: Mesh) {
   for (let i = 0; i + 1 < COURT.length; i++) line(m, COURT[i], COURT[i + 1], { high: 4.2, niches: i > 6 && i !== 8 });
 }
 export function south(m: Mesh) {
-  line(m, SOUTH[0], SOUTH[1], { high: 5.4 });
+  line(m, SOUTH[0], SOUTH[1], { high: 5.4, below: BELOW });
   line(m, SOUTH[1], SOUTH[2], { high: 4.6 });
   line(m, SOUTH[2], SOUTH[3], { high: 4.6 });
   gate(m);
