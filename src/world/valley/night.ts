@@ -295,7 +295,7 @@ export class CityNight {
     this.near = new Float32Array(near);
     g.camera.getWorldDirection(this.look);
     const { x, z } = this.look,
-      lists = new Set(this.v.street()),
+      lists = new Set([...this.v.street(), ...(g.sky.time < 23 && g.sky.time > 5 ? g.world.live.all('lamps') : [])]),
       lamps: Lamp[] = [];
     for (const a of this.street.keys()) if (!lists.has(a)) this.street.delete(a);
     for (const a of lists) {
