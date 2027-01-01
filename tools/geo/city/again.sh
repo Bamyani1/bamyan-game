@@ -13,3 +13,5 @@ rm -r "$tmp"
 node tools/geo/city/shops.mjs "$name"
 $p tools/geo/city/riverbed.py "$name"
 $p tools/geo/city/green.py "$name" public/data "$data"
+# goals and bushes of Chaman-e Hozori stand on that ground
+if [ "$name" = kabul ]; then node tools/geo/city/hozori.mjs; fi
