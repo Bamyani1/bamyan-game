@@ -10,7 +10,7 @@ import { DROP0, DROP1, REACH, SPAN, townTex } from '../town';
 import { nightPoints, toGeometry, townDepth, townMaterial, wireMaterial, wireMesh } from '../town/material';
 import type { Ramp } from '../town/layout';
 import { GOODS } from '../town/faces';
-import { lampShine, lampSpills } from '../town/lamps';
+import { lampShine, spillMesh } from '../town/lamps';
 import { through } from './through';
 import { sparse } from '../town/yards/hotel';
 import { topAt, type Tops } from './walk';
@@ -28,6 +28,7 @@ interface Slot {
   x0: number;
   z0: number;
   state: 0 | 1 | 2;
+  /** the look of the streets it was asked for with */ look?: number;
   mesh: THREE.Mesh | null;
   /** kind, x, y, z, yaw, tint of parked bikes, in the world */ parked: number[];
   p: number;
@@ -68,6 +69,8 @@ export class Village {
   /** their lights are still to come */ private unlit: Tile[] = [];
   private want: Slot[] = [];
   private busy = 0;
+  /** the streets are built clean; look counts the changes, so that cells of the other look are built again */ private clean = false;
+  private look = 0;
   private n = 0;
   private broken = false;
   private acc = 1;
@@ -181,12 +184,20 @@ export class Village {
   /** The far houses of the tile are in the scene: the light layer may go. True as well for a tile without houses. */
   shown(i: number, k: number) {
     const t = this.tiles.get(tileKey(i, k));
-    return !!t?.L && t.slots[2].every((s) => s.state === 2 && (!s.mesh || through(this.g, s.mesh)));
+    return !!t?.L && t.slots[2].every((s) => s.state === 2 && (!s.mesh || s.mesh.visible));
   }
   /** Its colliders are all known to the physics. */
   solid(i: number, k: number) {
     const t = this.tiles.get(tileKey(i, k));
     return !!t?.L && t.solid >= t.L.boxes.length / 7 + t.L.hulls.length + t.L.ramps.length;
+  }
+  /** Heads of the street lamps of every tile that is here. */
+  *street() {
+    for (const t of this.tiles.values()) if (t.L) yield t.L.street;
+  }
+  /** Its own street lamps are in the scene. */
+  litAt(i: number, k: number) {
+    return !!this.tiles.get(tileKey(i, k))?.lights;
   }
   /** Doors, lamps and what else the plan of a tile holds: for people, lights and props to come. */
   layout(i: number, k: number) {
@@ -363,11 +374,12 @@ export class Village {
       return (P[o] * (1 - s) + P[o + 3] * s) * (1 - u) + (P[o + w] * (1 - s) + P[o + w + 3] * s) * u;
     });
   }
-  /** Its lights, which do not wait for the thousands of colliders of the tiles before it. */
+  /** Its lights and wires, which do not wait for the thousands of colliders of the tiles before it. */
   private lamps(t: Tile) {
     const L = t.L!;
-    if (L.night.length) {
-      const o = nightPoints(L.night);
+    /* there the houses' lights are in night.ts, for the whole city at once */ const night = here.night ? L.night.filter((_, q, a) => a[q | 3] > 0.9) : L.night;
+    if (night.length) {
+      const o = nightPoints(night);
       if (this.lightMat) {
         (o.material as THREE.Material).dispose();
         o.material = this.lightMat;
@@ -382,9 +394,8 @@ export class Village {
       this.root.add(o);
       t.lights = o;
     }
-    if (L.street.length) {
-      const w = this.g.world,
-        o = lampSpills(new Float32Array(0), L.street, (x, z, y) => (w.onDeck(x, z, y - 5) && w.decks!.floor(x, z, y)) || w.heightAt(x, z), 0.95, 12 /* no real lights stand under these, as in the bazaar */);
+    if (L.spill) {
+      const o = spillMesh(L.spill, !!here.night);
       if (this.spillMat) {
         (o.material as THREE.Material).dispose();
         o.material = this.spillMat;
@@ -393,8 +404,16 @@ export class Village {
       this.root.add(o);
       t.spill = o;
     }
+    if (L.wires.length) {
+      const m = new THREE.Mesh(wireMesh(Array.from(L.wires)), this.wireMat);
+      m.renderOrder = 2;
+      m.matrixAutoUpdate = false;
+      m.visible = false;
+      this.root.add(m);
+      t.wires = m;
+    }
   }
-  /** Hands some of the colliders to the physics, then the wires. True when all is done. */
+  /** Hands some of the colliders to the physics. True when all is done. */
   private harden(t: Tile) {
     const L = t.L!,
       B = L.boxes,
@@ -439,16 +458,7 @@ export class Village {
         );
       }
     }
-    if (t.solid < all) return false;
-    if (L.wires.length) {
-      const m = new THREE.Mesh(wireMesh(Array.from(L.wires)), this.wireMat);
-      m.renderOrder = 2;
-      m.matrixAutoUpdate = false;
-      m.visible = false;
-      this.root.add(m);
-      t.wires = m;
-    }
-    return true;
+    return t.solid >= all;
   }
   /** Eight corners, or a footprint between two heights, cut into triangles. */
   private hull(t: Tile, h: number[]) {
@@ -523,7 +533,13 @@ export class Village {
       this.oz = z;
     }
     const fast = (this.fast = this.vx * this.vx + this.vz * this.vz > 16),
-      hy = (this.hy = Math.max(0, c.y - this.g.world.heightAt(x, z) - 40));
+      hy = (this.hy = Math.max(0, c.y - this.g.world.heightAt(x, z) - 40)),
+      clean = this.g.engine.uniforms.gTidy.value > 0.5;
+    if (clean !== this.clean) {
+      const q: In = { t: 'look', clean: (this.clean = clean) };
+      this.W.postMessage(q);
+      this.look++;
+    }
     let ch = false,
       lack = 0;
     W.length = 0;
@@ -542,7 +558,7 @@ export class Village {
             s.p = 0;
             W.push(s);
           }
-        }
+        } else if (s.mesh && !s.mesh.visible && through(this.g, s.mesh)) s.mesh.visible = true; /* it came during play and waited for its shaders */
       if (far > DROP1) {
         if (t.live) {
           t.live = false;
@@ -599,6 +615,12 @@ export class Village {
           }
         } else lack++;
       }
+      /* built for the other look: asked for again, and shown until the new one is there */ for (let l = 0; l < 2; l++)
+        for (const s of t.slots[l])
+          if (s.state === 2 && s.look !== this.look) {
+            s.p = 20 + this.dist(s, x, z) * 0.1;
+            W.push(s);
+          }
     }
     this.lack = lack;
     if (ch) this.refresh();
@@ -611,6 +633,7 @@ export class Village {
   }
   private request(s: Slot) {
     s.state = 1;
+    s.look = this.look;
     if (s.lod < 2) s.t.live = true;
     this.busy++;
     const key = ++this.n,
@@ -620,10 +643,17 @@ export class Village {
   }
   private show(s: Slot, d: CellOut) {
     if (d.gone) {
-      s.state = 0;
+      this.drop(s);
       return;
     }
-    const c = d.g;
+    const c = d.g,
+      /* built again for another look: the shaders are the same, so it need not wait at the gate */ was = s.mesh,
+      seen = !!was && (was as { gateOk?: unknown }).gateOk === was.material;
+    if (was) {
+      this.root.remove(was);
+      was.geometry.dispose();
+      s.mesh = null;
+    }
     s.state = 2;
     s.parked = d.parked;
     if (d.faces) {
@@ -656,6 +686,7 @@ export class Village {
         },
       );
       m.customDepthMaterial = this.deps[s.lod];
+      if (seen) (m as { gateOk?: unknown }).gateOk = m.material;
       m.visible = this.due(s, cam.x, cam.z) && through(this.g, m);
       this.root.add(m);
       m.updateMatrixWorld(true);

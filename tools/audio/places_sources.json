@@ -687,5 +687,19 @@
   "author": "CapsLok",
   "link": "https://freesound.org/s/204946/",
   "licence": "CC0 1.0"
+ },
+ "violin_scratch": {
+  "url": "https://cdn.freesound.org/previews/159/159161_2018306-hq.mp3",
+  "title": "Violin scratch.wav",
+  "author": "cms4f",
+  "link": "https://freesound.org/s/159161/",
+  "licence": "CC0 1.0"
+ },
+ "string_paper": {
+  "url": "https://cdn.freesound.org/previews/809/809153_5287430-hq.mp3",
+  "title": "Bass string paper rubbing",
+  "author": "Sadiquecat",
+  "link": "https://freesound.org/s/809153/",
+  "licence": "CC0 1.0"
  }
 }

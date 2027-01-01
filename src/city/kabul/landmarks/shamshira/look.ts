@@ -36,10 +36,11 @@ export function look(domeAt: number) {
           float f=abs(fract(ac)-.5)*wd, px=max(pm,.002), seam=1.-smoothstep(.014,.014+px*1.4,wd*.5-f); float n=mh(vec2(floor(ac),floor(mk)));
           sc*=.8+.25*n*(1.-smoothstep(.2,.5,pm))+.25*mid; sc=mix(sc,sc*.5,.6*seam*(1.-smoothstep(.1,.3,pm)));
           sc=mix(sc,vec3(.30,.27,.23),.38*smoothstep(.45,.8,mn(sp*.9+3.))+.14*mid); gRo=.5+.25*mid; }
-        else if(mk<3.5){ sc*=.6+.8*mn(sp*.6+vec2(vP.y*.1,3.)); gRo=.14; }
+        else if(mk<3.5){ sc*=.6+.8*mn(sp*.6+vec2(vP.y*.1,3.)); gRo=.14; gWearK.w=1.; /* glass: only a film of the city's wear */ }
         else if(mk<5.5){ vec2 q=laid(sp,vec2(.74,.36),pm); sc*=(.72+.34*q.y+.14*mid)*mix(.55,1.,q.x)*(.95+.1*fin); sc=mix(sc,sc*vec3(.6,.6,.52),.5*smoothstep(-2.,-4.4,vP.y)); }
         else if(mk>7.5){ vec2 q=laid(sp,vec2(.6,.6),pm); sc*=(.8+.22*q.y+.12*mid)*mix(.62,1.,q.x)*(.94+.12*fin); }
         else { sc*=.9+.14*mid; gRo=.62; }
+        if(mk<1.5||(mk>3.5&&mk<4.5)) gWearK.z=.35; /* plaster and trim carry stains of their own: little of the city's wear on top */
         diffuseColor.rgb*=sc*mix(.35,1.,mo);`,
       )
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gRo;');

@@ -1,6 +1,7 @@
 /** One city: where it lies on the earth, which files hold it and which parts of the game run in it. */
 import type { Pair } from '../core/read';
 import type { SeasonName } from '../core/types';
+import type { Banks } from '../world/valley/banks';
 import type { ByHand } from '../world/valley/byhand';
 import type { Yard } from '../world/valley/yard';
 /** grey: the speed test's Kabul; malan: a small place a mission plays in */
@@ -66,7 +67,13 @@ export interface City {
   /** burnt brick is yellow-grey there, not red */ buff?: boolean;
   /** the time of the year there, unless a mission or the player asks for another; none: as in Bamyan */ season?: SeasonName;
   /** metres that the player is kept from the end of its last tiles, if not 350 (world/end.ts) */ margin?: number;
+  /** and boxes where he gets nearer to it */ nearer?: { x0: number; z0: number; x1: number; z1: number; margin: number }[];
   /** street lamps stand along its main roads */ lamps?: boolean;
+  /** how strongly its own lights brighten the air over it at night, 0 to 1. Where it is set, the nearest lamps and open shops throw real light, every house shows a light from afar, and food and clothes are sold late (valley/night.ts) */ night?: number;
+  /** no three-wheeled motorbikes (zarang) there, driving or standing about */ zarangless?: boolean;
+  /** nobody farms or keeps beasts there: no animals but birds, no work in fields, and what the map takes for fields is lawn where it stays green and bare ground elsewhere */ farmless?: boolean;
+  /** picture of what is really green there and of its kinds of trees, below public/ (world/valley/green.ts) */ green?: string;
+  /** how worn and dusty its walls and floors are, 0 to 1 (core/wear.ts); none: clean */ wear?: number;
   /** names of its rivers on the map: between which x, name, the same in Dari, narrowest and widest piece in metres */ rivers?: [
     number,
     number,
@@ -78,10 +85,32 @@ export interface City {
   /** outlines (x, z pairs in its metres) of quarters where photos show every house in pale render */ pale?: number[][];
   /** houses that pictures show in coloured glass on all sides: a point near the middle of each, the glass */ glazed?: { x: number; z: number; tint: number }[];
   /** outlines of its hand-built places: the map's own houses are left out there */ byhand?: ByHand[];
+  /** its river between walls, nearly dry */ banks?: Banks;
   /** roofed markets one can walk through, inside houses of the map: see world/town/street/sarai.ts */ sarais?: Sarai[];
   /** roads that stalls fill and no car takes, by their ends: x, z, x, z */ bazaars?: [number, number, number, number][];
+  /** streets whose pavements sellers take up with tables under umbrellas, by the name the map shows */ hawkers?: string[];
+  /** rows of market stalls on open ground, see tents_plan.ts */ markets?: Market[];
+  /** names on the map screen for hand-built places that valley.json lacks; k: a badge of ui/mapdraw.ts */ marks?: { n: string; x: number; z: number; k: string; r: number }[];
+  /** its fuel stations, see station_plan.ts */ stations?: Station[];
   /** its grounds laid out by hand: paving, lawns, trees */ yards?: Yard[];
   /** main roads closed at the edge */ edges: { id: string; x: number; z: number }[];
+}
+/** A fuel station: the middle of its roof, length and width of it, and how far its long side is turned from east to south. */
+export interface Station {
+  x: number;
+  z: number;
+  l: number;
+  w: number;
+  turn: number;
+  /** on its board */ name: string;
+}
+/** A row of stalls: its line as x, z pairs, on which side of it the customers walk (1: on the right), metres from one stall to the next, how many of the places are taken, and whether they are umbrellas and tarpaulins more than booths. */
+export interface Market {
+  p: number[];
+  side: 1 | -1;
+  every: number;
+  full: number;
+  loose?: boolean;
 }
 /** A roofed market in the ground floor of a house of the map. Its lanes and doors are measured from the left end of the front, as one looks at it: metres along the front, metres into the house. */
 export interface Sarai {

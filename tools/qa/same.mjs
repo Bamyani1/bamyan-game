@@ -27,8 +27,10 @@ function png(b) {
 globalThis.ImageData = class { constructor(w, h) { this.width = w; this.height = h; this.data = new Uint8ClampedArray(w * h * 4); } };
 globalThis.createImageBitmap = async (s) => { const b = s instanceof Blob ? Buffer.from(await s.arrayBuffer()) : null; return b && b[0] === 0x89 ? { ...png(b), close() {} } : { width: 1, height: 1, close() {} }; }; // other pictures are colour only
 globalThis.OffscreenCanvas = class { constructor(w, h) { this.width = w; this.height = h; } getContext() { let im = null; return { drawImage: (b) => (im = b.data ? b : null), getImageData: () => im ?? new ImageData(this.width, this.height), clearRect() {} }; } };
+/* core/unpack.worker.ts */ globalThis.Worker ??= class { postMessage({ id, bytes, type }) { createImageBitmap(new Blob([bytes], { type })).then((pic) => this.onmessage({ data: { id, pic } })); } };
 const vite = await createServer({ root: ROOT, configFile: false, logLevel: 'error', appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false, watch: null }, optimizeDeps: { noDiscovery: true } });
 const load = (f) => vite.ssrLoadModule('/src/' + f);
+/* core/unpack.ts unpacks pictures in a helper */ globalThis.Worker = class { constructor(u) { this.u = String(u); } async postMessage(d) { if (this.u.includes('unpack.worker')) this.onmessage({ data: { id: d.id, pic: await createImageBitmap(new Blob([d.bytes], { type: d.type })) } }); } terminate() {} };
 globalThis.fetch = async (u) => { const f = path.join(ROOT, 'public', String(u).replace(/^[./]+/, '')); return fs.existsSync(f) ? new Response(fs.readFileSync(f)) : new Response(null, { status: 404 }); };
 /** A worker of the game in this thread: say() hands it a message and gives back what it answers. */
 async function worker(file) {
@@ -119,7 +121,7 @@ const paved = once(async () => pave(w.splatA.data, w.splatA.width, (2 * w.half) 
 const town = once(async () => {
   await paved();
   let init = null; globalThis.location = { href: 'http://same/' };
-  globalThis.Worker = class { constructor(u) { this.u = String(u); } postMessage(d) { if (this.u.includes('cells.worker')) init = d; } terminate() {} };
+  globalThis.Worker = class extends globalThis.Worker { async postMessage(d) { if (this.u.includes('cells.worker')) init = d; else await super.postMessage(d); } };
   const T = await worker('world/town/cells.worker.ts'), index = await load('world/town/index.ts'); SPAN = index.SPAN;
   index.create({ world: w, scene: { add() {} }, camera: {}, assets: { base: './assets/' } });
   const lay = await T.say(init); return { T, lay, out: last.out };

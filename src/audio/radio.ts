@@ -43,6 +43,7 @@ const SETS: [string, string | [number, number], number, number, number][] = [
   ['chainak', [1010, -245], 2, 7, 21],
   ['charmaghz', 'teahouse_door', 2, 7, 21],
   ['chainak', 'teahouse2_seat', 1.2, 7, 16.5],
+  ...['stayesh', 'marriott', 'taj', 'shahrnaw', 'dubai'].map((h, i): [string, string, number, number, number] => [i % 2 ? 'charmaghz' : 'chainak', 'hall_' + h, 3, 18, 23]),
 ];
 /** Our own music is named when it is switched on, a guest's every time it begins. */
 const OWN = /same as the game/;

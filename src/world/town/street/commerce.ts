@@ -7,7 +7,8 @@ import { pick, rng, type Rnd } from '../mb';
 import { dariOf } from './dari';
 import { ABOVE, KINDS } from './kinds';
 import { saraiOf } from './sarai_plan';
-import { tents } from './tents_plan';
+import { stations } from './station_plan';
+import { kerbside, markets, tents } from './tents_plan';
 import type { Sign } from './upstairs';
 export interface Business {
   /** key of KINDS */ kind: string;
@@ -131,6 +132,21 @@ export function commerce(T: Town, X: number, Z: number) {
   });
   T.who = null;
   if (here!.bazaars) tents(T, X, Z);
+  if (here!.hawkers) kerbside(T, X, Z, here!.hawkers);
+  if (here!.markets) markets(T, X, Z, here!.markets);
+  if (here!.stations) stations(T, X, Z, here!.stations);
+}
+/** A tree of the map stands before these bays, near enough for its crown to reach an awning. */
+function shaded(T: Town, f: { x: number; z: number; ax: number; az: number }, x0: number, w: number) {
+  const t = T.trunks;
+  for (let q = 0; q < t.length; q += 2) {
+    const a = t[q] - f.x,
+      b = t[q + 1] - f.z,
+      out = b * f.ax - a * f.az,
+      x = a * f.ax + b * f.az;
+    if (out > 0 && out < 4.4 && x > x0 - 1.6 && x < x0 + w + 1.6) return true;
+  }
+  return false;
 }
 function house(T: Town, C: Commerce, H: House, id: number, X: number, Z: number) {
   const p = H.p,
@@ -267,7 +283,7 @@ function house(T: Town, C: Commerce, H: House, id: number, X: number, Z: number)
           sign: 0,
           open: !!biz.gate || seed[2] > (biz.real ? 0.04 : 0.09),
           lite: true,
-          awn: K.f === 'g' ? 5 : [0, 1, 4, 4, 5][Math.floor(seed[3] * 5)],
+          /* cloth, tarpaulin or sheets over most open shops, a cloth blind before a third of the glass fronts, none under a tree */ awn: shaded(T, f, 0.2 + i * w, W) ? 5 : K.f === 'g' ? (seed[3] < 0.32 ? 2 : 5) : [0, 1, 2, 2, 2, 4, 4, 5][Math.floor(seed[3] * 8)],
           s: seed[4],
           first: !prev || Math.abs(prev.fy - fy) > 0.12,
           last: i + N >= c,
@@ -291,7 +307,7 @@ function house(T: Town, C: Commerce, H: House, id: number, X: number, Z: number)
     if (!bays.length) continue;
     (H.shops ??= []).push({ e, bays, door: door < 0 ? -1 : 0.2 + (door + 0.5) * w });
     H.blind &= ~(1 << e);
-    carts(T, f, bays, walk, r);
+    carts(T, f, bays, walk, r, !!here!.hawkers?.includes(road));
     T.keep(f, 0.5, Math.min(walk, 9));
     if (l > most && (door >= 0 || !most)) {
       most = l;
@@ -326,14 +342,14 @@ function house(T: Town, C: Commerce, H: House, id: number, X: number, Z: number)
     bakery: ['bolani'],
   };
 /** Street sellers between the shops and the kerb, more of them where the shops sell to the crowd. The way along the shops and into them stays free. */
-function carts(T: Town, f: { x: number; z: number; ax: number; az: number }, bays: Unit[], walk: number, r: Rnd) {
+function carts(T: Town, f: { x: number; z: number; ax: number; az: number }, bays: Unit[], walk: number, r: Rnd, hawk = false) {
   for (const u of bays) {
     const by = BY[u.biz!.kind],
       p = r(),
       kind = r(),
       turn = (r() - 0.5) * 0.24,
       s = r();
-    if (p > (by ? 0.34 : 0.07)) continue;
+    if (p > (hawk ? (by ? 0.5 : 0.3) : by ? 0.34 : 0.07)) continue;
     const [t, q, hx, hz] = CARTS[pick(() => kind, by ?? ['bolani', 'juice', 'fruit', 'cards', 'cobbler'])],
       d = Math.min(walk - 0.95, u.biz!.step + 3.2),
       [x, z] = Town.pt(u, u.w, d),

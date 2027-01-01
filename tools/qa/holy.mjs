@@ -63,9 +63,11 @@ const words = new Set(places.map(([id]) => id.split(/[ _]/)[0]));
     const says = /mosque|shrine|tomb|grave|holy|prayer/i.test(['index.ts', 'plan.ts'].map((f) => (fs.existsSync(`src/city/kabul/landmarks/${n}/${f}`) ? fs.readFileSync(`src/city/kabul/landmarks/${n}/${f}`, 'utf8') : '')).join());
     ok(!says || words.has(n), `${n}: ${says ? 'holy, and shut' : 'no holy place'}`);
   }
-let first = true;
+let first = true,
+  hit = 0;
 for (const [name, line] of places) {
   if (only && !only.split(',').some((q) => name.startsWith(q))) continue;
+  hit++;
   const r = await play(
     async ([line, apart]) => {
       const g = window.__game,
@@ -214,7 +216,7 @@ for (const [name, line] of places) {
 /* what everybody may enter stays open */ const open = await play(async () => {
   const g = window.__game,
     r = {};
-  for (const n of ['khishti_gate', 'sakhi_gate', 'shamshira_front', 'idgah_gate', 'idgah_park', 'rahman_gate', 'rahman_street', 'timur_garden', 'timur_steps', 'babur_axis', 'babur_mosque', 'babur_tomb']) {
+  for (const n of ['khishti_gate', 'sakhi_gate', 'shamshira_front', 'idgah_gate', 'idgah_park', 'rahman_gate', 'rahman_street', 'timur_garden', 'timur_steps', 'babur_axis', 'babur_mosque', 'babur_tomb', 'khatam_gate', 'khatam_place', 'yaqub_front', 'wazir_gate', 'fazl_front', 'murad_lane', 'murad_court']) {
     const a = g.world.anchor(n);
     await go(a.x, a.z);
     r[n] = [+Math.hypot(g.player.position.x - a.x, g.player.position.z - a.z).toFixed(2), holy(a.x, a.z), g.player.state, ...g.npcs.list.filter((n) => Math.hypot(n.position.x - a.x, n.position.z - a.z) < 5).map((n) => n.id + ' ' + n.hostile)];
@@ -238,6 +240,7 @@ if (out) {
     await p.screenshot({ path: `${out}/${n}.png`, timeout: 120000 });
   }
 }
+if (!hit) ok(false, 'something was played: no holy place is called ' + only);
 console.log(bad ? `${bad} FAILED` : 'ALL PASS');
 await b.close();
 process.exit(bad ? 1 : 0);

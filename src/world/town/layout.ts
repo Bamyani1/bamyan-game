@@ -9,10 +9,11 @@ import { cornersOf, plan, rim, roomFor, wooden } from './house';
 import { noise3, pick, rng, type Rnd } from './mb';
 import { rampLength } from '../strips';
 import type { Building, Road, WorldJson } from '../world';
-import { extent, parts, towerSize, rectP } from './yards/shape';
+import { extent, parts, towerSize, rectP, trim } from './yards/shape';
 import { roofSolids } from './yards/dome';
 import { roomColliders } from './yards/rooms';
 import { flight, isTall, porch, sparse, tread } from './yards/hotel';
+import { onSlope } from './yards/slope';
 import { here } from '../../city';
 import { arcades } from './street/arcade';
 import { terraces, west } from './street/west';
@@ -20,7 +21,7 @@ import { front, HEAD, INN, OUT, PIER } from './rooms/arches';
 import { covers as lanes } from './street/cover';
 import { area, cutBack, fill } from './yards/cut';
 import { named } from './street/named';
-import { furnish } from './yards/place';
+import { FARM, furnish } from './yards/place';
 import { buildSites, nameHouses, sites, type Frame, type Site } from './sites';
 export interface InitMsg {
   h: Float32Array;
@@ -90,6 +91,7 @@ export interface House {
   /** no room to stand before its door: it is left out */ nodoor?: boolean;
   /** where its colliders start */ col?: [number, number];
   /** kind of house in a city of tiles */ t?: string;
+  /** counted floors, see Building.f */ floors?: number;
   /** its rooms lie under domes, see yards/dome.ts */ dome?: boolean;
   /** colour of its roof as seen from above, five bits each of red, green and blue */ roof?: number;
   /** pale render all round, see City.pale */ pale?: boolean;
@@ -155,8 +157,9 @@ export interface Gate {
   /** high enough for a rider, and both leaves stand wide open: cars go through it */ wide?: boolean;
   /** closed steel gate for cars between rendered posts, in a big city */ steel?: boolean;
 }
-/** House of a planned district of a big city: high rendered walls and a steel gate round its yard. */
-export const villa = (H: House) => H.k === 'modern' && /^T0[23]$/.test(H.t ?? '');
+/** House of a planned district of a big city, or of burnt brick in its old town: high rendered walls and a steel gate round its yard. */
+/** A house of mud brick in Kabul: its yard wall is straight, of brick, cement or smoothed mud. */ const poor = (H: House) => trim(H);
+export const villa = (H: House) => H.k === 'modern' && /^T(02|03|16)$/.test(H.t ?? '');
 /** Leaves, posts and arch of a yard gate, over its ground: as drawn, and as solid. */
 export const gateSize = (G: Gate) => {
   const h = G.wide ? G.h : Math.min(G.steel ? 2.6 : 2.25, G.h),
@@ -185,9 +188,11 @@ export interface Misc {
   c?: number;
   /** of a bridge: see WorldJson */ cut?: number[];
   open?: [[number, number][], [number, number][]];
+  /** kerbs between the lanes of a wide bridge: from, to, metres from its middle */ mid?: [number, number][];
   /** a bridge that carries a dirt road */ dirt?: boolean;
   /** or a main street with kerbs, as clean as the street */ swept?: boolean;
   /** its number when it goes home at night, see street/goes.ts */ no?: number;
+  /** a seller's table: the number of its goods, packed up in the evening, see goodsNo */ pack?: number;
   /** the market a piece of a roofed lane belongs to; a: which piece */ of?: import('./street/sarai_plan').Inside;
 }
 export interface Cell {
@@ -324,6 +329,7 @@ const slant = (p: number[], R: Rect) => {
   for (let k = 0; k < 8; k += 2) a += p[k] * p[(k + 3) % 8] - p[(k + 2) % 8] * p[k + 1];
   return Math.abs(a) / 2 < 3.88 * R.hw * R.hd;
 };
+/** A kerb on a wide bridge, as high as those of the streets. */ export const KERB = 0.13;
 /** Where the railing of a bridge stands on one side (s: -1 left, 1 right), metres from its middle: from, to. */
 export function railing(len: number, b: Pick<Misc, 'cut' | 'open'>, s: number) {
   let L: [number, number][] = [[-len / 2 + (b.cut?.[s + 1] ?? 0), len / 2 - (b.cut?.[s + 2] ?? 0)]];
@@ -335,6 +341,19 @@ export class Town {
   /** main streets of a city of tiles, 30 m wider on both sides than they are */ private mains = new Map<number, number[]>();
   /** Is this on or beside a main street of a city? Walls there are rendered or of brick, not of mud. */
   private grand = (x: number, z: number) => this.mains.size > 0 && this.edge(x, z, this.mains).d < 0;
+  /** How far the tar of a main street is, 99: none near by. */
+  private street = (x: number, z: number) => (this.mains.size ? Math.min(99, this.edge(x, z, this.mains).d + 30) : 99);
+  /** In Kabul no yard takes the walk beside a main street, and none lies between a row of shops and its street. */
+  private bare(c: [number, number][], H: House) {
+    if (!here?.commerce) return false;
+    let d = 99;
+    for (let k = 0; k < c.length; k++) for (let t = 0; t < 1; t += 0.25) d = Math.min(d, this.street(c[k][0] + (c[(k + 1) % c.length][0] - c[k][0]) * t, c[k][1] + (c[(k + 1) % c.length][1] - c[k][1]) * t));
+    if (d < 2.4) return true;
+    if (d > 14) return false;
+    let n = 0;
+    for (const q of this.houses) if (q.k === 'shop' && Math.abs(q.cx - H.cx) < 45 && Math.abs(q.cz - H.cz) < 45 && ++n > 3) return true;
+    return false;
+  }
   private rv = new Map<number, number[]>();
   out: Layout = {
     cells: new Map(),
@@ -378,6 +397,13 @@ export class Town {
   /** its pavements */ tops: Tops | null = null;
   /** What one stands on: the ground, or the pavement over it. */
   height = (x: number, z: number) => (this.tops && topAt(this.tops, x, z)) ?? this.ground(x, z);
+  /** Does a pavement of a city lie under this line? No yard wall may stand on one. */
+  paved(x0: number, z0: number, x1 = x0, z1 = z0) {
+    if (!this.tops) return false;
+    const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 0.6);
+    for (let i = 0; i <= n; i++) if (topAt(this.tops, x0 + ((x1 - x0) * i) / (n || 1), z0 + ((z1 - z0) * i) / (n || 1)) !== null) return true;
+    return false;
+  }
   ground = (x: number, z: number) => {
     const m = this.m,
       n = m.res,
@@ -445,6 +471,7 @@ export class Town {
     return c;
   }
   add(t: string, x: number, z: number, yaw = 0, s = 0.5, y?: number, a?: number, b?: number, c?: number) {
+    /* a hand cart stands there instead */ if (t === 'zarang' && here.zarangless) t = 'cart';
     const m: Misc = { t, x, z, y: y ?? this.height(x, z), yaw, s, a, b, c };
     this.cellAt(x, z).misc.push(m);
     return m;
@@ -490,6 +517,8 @@ export class Town {
   }
   /** flyovers of a city of tiles, and which spots of them this tile builds; see street/deck.ts */ decks: import('../decks').Decks | null = null;
   mine: (x: number, z: number) => boolean = () => true;
+  /** Poles and lamps that will stand along the roads of a city of tiles (x, z): what is laid out before them keeps off. */ posts: [number, number][] = [];
+  /** Where the map's trees stand in a city of tiles (x, z, ...): an awning keeps out of their crowns. */ trunks: number[] = [];
   /** Grounds laid out by hand: no walled yards or field walls there. */ tended: ((x: number, z: number) => boolean) | null = null;
   /** Yards and what stands about keep off the edge of a hand-built place (x, z pairs). */
   keepOff(p: number[]) {
@@ -1101,8 +1130,8 @@ export class Town {
     if (!wide && room < 0.4) return;
     if (this.edge(px, pz).d < 1 && wide) return;
     const c = this.add(t, px, pz, yaw + (t === 'cart' || t === 'stall' ? (r() - 0.5) * 0.5 : (r() - 0.5) * 1 + (t === 'zarang' ? 0.3 : 0)), r());
-    if (t === 'cart' || t === 'stall') this.box(px, c.y + 0.6, pz, 0.9, 0.6, 0.55, c.yaw);
-    if (t === 'zarang') this.box(px, c.y + 0.75, pz, 0.65, 0.75, 1.5, c.yaw);
+    if (c.t === 'cart' || c.t === 'stall') this.box(px, c.y + 0.6, pz, 0.9, 0.6, 0.55, c.yaw);
+    if (c.t === 'zarang') this.box(px, c.y + 0.75, pz, 0.65, 0.75, 1.5, c.yaw);
     if (t === 'barrels') this.box(px, c.y + 0.45, pz, 0.6, 0.45, 0.35, c.yaw);
   }
   private unitCol(u: Unit) {
@@ -1686,6 +1715,7 @@ export class Town {
         qala,
         raw: bk === 'ruined' && v < 0.013,
         t: b.t,
+        floors: b.f,
         open: b.open,
         roof: b.r,
         dome: (!!b.dome && bk === 'mud') || undefined,
@@ -1757,6 +1787,7 @@ export class Town {
       const street = H.k !== 'mud';
       const g = Math.abs(this.height(mx + nx, mz + nz) - H.y);
       let sc = Math.min(l, 14) + nz * (street ? 2 : 6) + (road ? (street ? 14 : 1) : 0) - (hit ? 30 : 0) - g * 5;
+      /* on a hillside the front looks down it, the way in lies a floor lower (yards/slope.ts) */ if (onSlope(H) && H.y - this.height(mx + nx, mz + nz) > 1.9) sc += g * 5 + 8;
       sc += Math.sin(H.s * 90 + i) * 1.5;
       if (sc > best) {
         best = sc;
@@ -1937,13 +1968,17 @@ export class Town {
             [x, z] = at(cu, v1 + f / 2 + 0.15);
           const q: Rect = { x, z, ax, az, hw: (u1 - u0 + sl + sr) / 2, hd: f / 2 };
           if (this.tended?.(x + this.ox, z + this.oz) || !this.free(q, i, 0.7) || this.fronts.some((c) => overlap(c, q))) continue;
+          const c4 = [at(u0 - sl, v1 - 0.3), at(u0 - sl, v1 + f), at(u1 + sr, v1 + f), at(u1 + sr, v1 - 0.3)];
+          if (c4.some((c, k) => k < 3 && this.paved(c[0], c[1], c4[k + 1][0], c4[k + 1][1])) || this.bare(c4, H)) continue;
           let ok = true,
             lo = 1e9,
             hi = -1e9;
-          for (let a = -4; a <= 4 && ok; a++)
-            for (let b = -2; b <= 2; b++) {
-              const px = x + (ax * q.hw * a) / 4 - (az * q.hd * b) / 2,
-                pz = z + (az * q.hw * a) / 4 + (ax * q.hd * b) / 2;
+          /* in Kabul close enough that no lane slips through a long yard */ const na = here?.commerce ? Math.max(4, Math.ceil(q.hw / 1.5)) : 4,
+            nb = here?.commerce ? Math.max(2, Math.ceil(q.hd / 1.5)) : 2;
+          for (let a = -na; a <= na && ok; a++)
+            for (let b = -nb; b <= nb; b++) {
+              const px = x + (ax * q.hw * a) / na - (az * q.hd * b) / nb,
+                pz = z + (az * q.hw * a) / na + (ax * q.hd * b) / nb;
               if (this.edge(px, pz).d < 0.9 || this.river(px, pz) < 3.4 || onWay(px + this.ox, pz + this.oz, 3)) {
                 ok = false;
                 break;
@@ -1975,10 +2010,10 @@ export class Town {
             }
             return v1 - 0.3;
           };
-        const steel = villa(H) || this.grand(R.x, R.z),
-          wh = (steel ? 2.5 : 1.9) + r() * 0.7,
+        const steel = villa(H) || !!here?.commerce || this.grand(R.x, R.z),
+          wh = (steel ? (poor(H) ? 2.1 : 2.5) : 1.9) + r() * 0.7,
           mk = r(),
-          kind0 = steel ? 7 : H.k === 'modern' ? (mk < 0.5 ? 3 : 2) : mk < 0.08 ? 1 : mk < 0.42 ? 5 : mk < 0.74 ? 6 : mk < 0.84 ? 3 : 0,
+          kind0 = steel ? (poor(H) ? 8 : 7) : H.k === 'modern' ? (mk < 0.5 ? 3 : 2) : mk < 0.08 ? 1 : mk < 0.42 ? 5 : mk < 0.74 ? 6 : mk < 0.84 ? 3 : 0,
           wt = (steel ? 0.24 : kind0 < 2 || kind0 > 4 ? 0.5 : 0.36) + r() * 0.16;
         const F = v1 + f;
         const bl = back(u0 + 0.4),
@@ -2029,7 +2064,7 @@ export class Town {
             seg(0, l);
             continue;
           }
-          const gw = steel ? 3.3 : r() < 0.7 || H.walk !== undefined ? 2.9 : 1.5,
+          const gw = steel && !(poor(H) && H.s < 0.55) ? 3.3 : r() < 0.7 || H.walk !== undefined ? 2.9 : 1.5,
             c = l * (0.3 + r() * 0.4),
             g0 = Math.max(0.6, c - gw / 2),
             g1 = Math.min(l - 0.6, g0 + gw);
@@ -2186,16 +2221,17 @@ export class Town {
           z = q.a[1] + ((q.b[1] - q.a[1]) * i) / 8;
         if (this.edge(x, z).d < 0.7 || this.river(x, z) < 3 || onWay(x, z, 3)) return false;
       }
+    if (runs.some((q) => this.paved(q.a[0], q.a[1], q.b[0], q.b[1]) || this.bare([q.a, q.b], H))) return false;
     const mid = E.at(cu, cv),
       R: Rect = { x: mid[0], z: mid[1], ax: E.ax, az: E.az, hw: W / 2, hd: D / 2 },
       G = runs.filter((q) => q.l > 2.8).sort((a, b) => a.d - b.d)[0];
     if (!G || this.fronts.some((c) => overlap(c, R))) return false;
     this.who = H;
     const b0 = this.out.boxes.length,
-      steel = villa(H) || this.grand(R.x, R.z),
-      wh = (steel ? 2.5 : 1.9) + r() * 0.7,
+      steel = villa(H) || !!here?.commerce || this.grand(R.x, R.z),
+      wh = (steel ? (poor(H) ? 2.1 : 2.5) : 1.9) + r() * 0.7,
       mk = r(),
-      kind = steel ? 7 : H.k === 'modern' ? 3 : mk < 0.1 ? 1 : mk < 0.5 ? 5 : mk < 0.85 ? 6 : 0,
+      kind = steel ? (poor(H) ? 8 : 7) : H.k === 'modern' ? 3 : mk < 0.1 ? 1 : mk < 0.5 ? 5 : mk < 0.85 ? 6 : 0,
       wt = (steel ? 0.24 : 0.42) + r() * 0.16;
     let gp: [number, number] | null = null;
     for (const q of runs) {
@@ -2258,8 +2294,12 @@ export class Town {
         /* the whole yard: a road may run between the wall and the house */ for (let v = q; v > 0 && ok; v -= 2)
           for (let t = 0; t <= n && ok; t++) {
             const [x, z] = E.at(E.u0 + (w * t) / n, E.v1 + v);
-            ok = this.edge(x, z).d > 0.6 && (v < q || (this.houseAt(x, z) < 0 && this.river(x, z) > 2));
+            ok = this.edge(x, z).d > 0.6 && (!here?.commerce || this.street(x, z) > 2.4) && (v < q || (this.houseAt(x, z) < 0 && this.river(x, z) > 2));
           }
+        ok &&= ![0, 1, 2].some((k) => {
+          const c = [E.at(E.u0, E.v1), E.at(E.u0, E.v1 + q), E.at(E.u1, E.v1 + q), E.at(E.u1, E.v1)];
+          return this.paved(c[k][0], c[k][1], c[k + 1][0], c[k + 1][1]);
+        });
         if (ok) {
           D = q;
           break;
@@ -2297,7 +2337,12 @@ export class Town {
             z = z0 + (z1 - z0) * t,
             ok = i < n && Math.abs(x) < 2040 && Math.abs(z) < 2040 && this.edge(x, z).d > 2.2 && this.river(x, z) > 1 && !this.solidAt(x, z, 0.3);
           if (ok && a < 0) a = i;
-          else if (!ok && a >= 0) {
+          else if (!ok && a >= 0 && here?.commerce) {
+            /* round the compounds of Kabul: rendered, man-high */ const u = a / n,
+              v = i / n;
+            this.wall(x0 + (x1 - x0) * u, z0 + (z1 - z0) * u, x0 + (x1 - x0) * v, z0 + (z1 - z0) * v, Math.max(w.h, 2.4), 0.26, 7, ((Math.abs(w.p[0]) * 0.37) % 1) * 0.99);
+            a = -1;
+          } else if (!ok && a >= 0) {
             this.wall(
               x0 + ((x1 - x0) * a) / n,
               z0 + ((z1 - z0) * a) / n,
@@ -2349,7 +2394,8 @@ export class Town {
       );
     }
   }
-  solidAt(x: number, z: number, pad = 0.4) {
+  /** kept: also where a place is only kept free, as before a shop. */
+  solidAt(x: number, z: number, pad = 0.4, kept = true) {
     for (const [a, b] of [
       [0, 0],
       [pad, 0],
@@ -2360,7 +2406,7 @@ export class Town {
       if (this.houseAt(x + a, z + b) >= 0) return true;
     const q: Rect = { x, z, ax: 1, az: 0, hw: pad, hd: pad };
     if (this.nearRow(q, 0)) return true;
-    for (const R of this.res) if (overlap(R, q)) return true;
+    if (kept) for (const R of this.res) if (overlap(R, q)) return true;
     for (const i of this.cg.get(this.k32(x, z)) ?? []) if (overlap(this.rects[i], q)) return true;
     return false;
   }
@@ -2551,12 +2597,16 @@ export class Town {
               z = a[1] + (b[1] - a[1]) * t;
             if (this.edge(x, z).d < 0.6 || this.river(x, z) < 3 || this.solidAt(x, z, 0.5) || Math.hypot(x + this.ox - 621, z + this.oz - 520) < 32) bad = true;
           }
-          if (bad) continue;
+          if (bad || this.paved(a[0], a[1], b[0], b[1])) continue;
           /* mud, loose field stones or a low bank of earth, each for a stretch of the way */ const wx = x0 + this.ox,
             wz = z0 + this.oz,
             q = noise3(wx * 0.02, side * 7 + 3, wz * 0.02),
             v = noise3(wx * 0.05, 3, wz * 0.05),
             s = r();
+          if (here?.commerce) {
+            /* in Kabul a straight wall round the lot, or none */ if (q < 0.52 && this.street((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) > 2.4) this.wall(a[0], a[1], b[0], b[1], 1.9 + v * 0.5, 0.26, 8, q * 1.9);
+            continue;
+          }
           /* rubble has no place beside a main street */ if (q >= 0.52 && this.grand(mx, mz)) continue;
           if (q < 0.52) this.wall(a[0], a[1], b[0], b[1], 1.05 + v * 0.7, 0.5, q < 0.36 ? 6 : q < 0.44 ? 5 : 0, s);
           else if (q < 0.7) this.wall(a[0], a[1], b[0], b[1], 0.4 + v * 0.5, 0.5, 4, s);
@@ -2626,6 +2676,7 @@ export class Town {
       const m = this.add('bridge', b.x, b.z, b.yaw, 0.5, b.y, b.w, b.len);
       m.cut = b.cut;
       m.open = b.open;
+      m.mid = b.mid;
       const road = this.m.tile && this.m.j.roads[this.edge(b.x, b.z).id];
       m.dirt = !!road && !road.paved;
       m.swept = !!road && !!road.lanes;
@@ -2641,6 +2692,11 @@ export class Town {
             l = (q - p) / 2;
           this.box(b.x + ax * s * (b.w / 2 - 0.15) + fx * o, b.y + 0.5, b.z + az * s * (b.w / 2 - 0.15) + fz * o, 0.14, 0.55, l, b.yaw);
         }
+      }
+      for (const [p, q] of b.mid ?? []) {
+        const o = (p + q) / 2;
+        this.floor(b.x + ax * o, b.z + az * o, ax, az, (q - p) / 2, b.len / 2 - 0.5, b.y + KERB);
+        this.box(b.x + ax * o, b.y + KERB / 2, b.z + az * o, (q - p) / 2, KERB / 2, b.len / 2 - 0.5, b.yaw);
       }
       for (const s of [-1, 1]) this.out.ramps.push(this.ramp(b.x, b.z, b.y, b.yaw, b.w, b.len, s));
     }
@@ -2664,7 +2720,7 @@ export class Town {
     this.channels();
     let r = rng(0.271);
     const tile = !!this.m.tile,
-      kinds = ['rubble', 'hay', 'woodpile', 'bricks', 'rubble', 'dung', 'cartold', 'barrel', 'sandpile'];
+      kinds = ['rubble', 'hay', 'woodpile', 'bricks', 'rubble', 'dung', 'cartold', 'barrel', 'sandpile'].filter((t) => !here.farmless || !FARM.has(t));
     let n = 0;
     this.m.j.roads.forEach((rd) => {
       if (rd.cls !== 'residential' && rd.cls !== 'unclassified') return;

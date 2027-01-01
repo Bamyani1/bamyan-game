@@ -37,11 +37,11 @@ export function look(art: THREE.DataArrayTexture, { name, rough, glass, smooth, 
     );
     put(
       '#include <map_fragment>',
-      /* glsl */ `kL=int(vK.x+.5); kC=texture(tArt,vec3(vU,float(kL))).rgb; diffuseColor.rgb=kC*vT;
+      /* glsl */ `kL=int(vK.x+.5); kC=texture(tArt,vec3(vU,float(kL))).rgb; diffuseColor.rgb=kC*vT; gWearK.w=kL==${glass[0]}||kL==${glass[1]}?1.:0.; /* glass takes only a film of the city's wear (core/wear.ts) */
       { vec2 kp=abs(normalize(cross(dFdx(vAt),dFdy(vAt))).y)>.6?vAt.xz:vec2(vAt.x+vAt.z,vAt.y);
         float big=kn(kp*.23), run=kn(vec2(kp.x*1.7,kp.y*.16)), fine=mix(kn(kp*5.),.5,smoothstep(30.,90.,length(vViewPosition)));
         float worn=kL==${smooth}?.5:1.; diffuseColor.rgb*=1.+worn*(.16*(big-.5)+.1*(fine-.5)-.16*smoothstep(.62,.9,run));
-        ${grime === undefined ? '' : `if((kL==${grime[0]}||kL==${grime[1]})&&vAt.y>.74&&vAt.y<6.2&&length(vAt.xz)<17.){ float foot=1.-smoothstep(.1,1.5,vAt.y-.7-.9*(kn(kp*vec2(1.1,.4))-.35)), drip=smoothstep(.45,.8,kn(vec2(kp.x*3.1,kp.y*.22)))*smoothstep(3.2,5.2,vAt.y); diffuseColor.rgb*=mix(vec3(1.),vec3(.62,.54,.42),clamp(.85*foot*(.55+.6*fine)+.4*drip,0.,.9)); }`} }`,
+        ${grime === undefined ? '' : `if((kL==${grime[0]}||kL==${grime[1]})&&vAt.y>.74&&vAt.y<6.2&&length(vAt.xz)<17.){ float foot=1.-smoothstep(.1,1.5,vAt.y-.7-.9*(kn(kp*vec2(1.1,.4))-.35)), drip=smoothstep(.45,.8,kn(vec2(kp.x*3.1,kp.y*.22)))*smoothstep(3.2,5.2,vAt.y); diffuseColor.rgb*=mix(vec3(1.),vec3(.62,.54,.42),clamp(.85*foot*(.55+.6*fine)+.4*drip,0.,.9)); gWearK.z=.4; /* its own grime: little of the city's wear on top */ }`} }`,
     );
     put('#include <roughnessmap_fragment>', `float roughnessFactor=uRough[kL]; if(kL==${glass[0]}||kL==${glass[1]}) roughnessFactor=mix(.12,.55,smoothstep(.1,.5,dot(kC,LUM)));`);
     put(

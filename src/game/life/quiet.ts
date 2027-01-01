@@ -13,7 +13,7 @@ const _v = new THREE.Vector3(),
   _m = new THREE.Matrix4();
 const hour = (h: number) => `${Math.floor(h)}:${String(Math.floor((h % 1) * 60)).padStart(2, '0')}`;
 /** Sitting down; time can run faster while the player rests. */
-abstract class Pause extends Act {
+export abstract class Pause extends Act {
   walks = true;
   protected until = -1;
   protected speed = 0;
@@ -90,7 +90,7 @@ export class Sit extends Pause {
     });
   }
 }
-/** When he wakes up: the first shops, the workshop and the day's work are open. */ const MORNING = 7;
+/** When he wakes up: the first shops, the workshop and the day's work are open. */ export const MORNING = 7;
 /** A mattress for the night. */
 let quiltMat: THREE.MeshStandardMaterial | null = null;
 /** Red cotton with small flowers, sewn through in diamonds. One for all beds. */

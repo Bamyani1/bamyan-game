@@ -5,6 +5,7 @@ import { Path, type Edge, type P2 } from './roads';
 import { Decks } from '../world/decks';
 import { clamp, wrap } from './specs';
 import type { Car, Ctx } from './car';
+import { crush, squareAt } from '../city/life';
 import { Beast, beasts, tame } from '../world/animals/crowd';
 /** Further from the player than this, bridges and walls may not be there to drive on: cars stay on their rails and touch nothing. */
 const BUILT = 100;
@@ -57,7 +58,7 @@ export class Brain {
     public ai: VehicleAi | null,
     private x: Ctx,
     edge?: Edge,
-    k = 0,
+    /** which lane he keeps to, see Roads.lane */ private lane = 0,
   ) {
     this.mode = ai ? ai.mode : 'traffic';
     if (edge) {
@@ -65,7 +66,6 @@ export class Brain {
       this.grow();
       this.s = Math.max(0, this.path!.project(c.position.x, c.position.z, 0, 1e9, pr));
       this.cruise = 0.85 + Math.random() * 0.25;
-      void k;
     }
     if (ai && (ai.mode === 'path' || ai.mode === 'flee') && ai.points?.length && c.trip?.points === ai.points && c.trip.path) {
       this.path = c.trip.path;
@@ -156,7 +156,7 @@ export class Brain {
     for (let i = 0; i < this.edges.length; i++) {
       const e = this.edges[i],
         pe = this.edges[i - 1];
-      let q = R.points(e);
+      let q = R.points(e, 0, 1e9, this.lane);
       if (pe?.i === e.i || this.edges[i + 1]?.i === e.i) {
         /* he turns round before the end of the map */ const u = q.filter((p) => !R.beyond(p[0], p[1], 26));
         if (u.length > 2) q = u;
@@ -536,6 +536,8 @@ export class Brain {
     }
     if (this.mode === 'traffic') {
       v = Math.min(v, this.turn(L));
+      this.full = squareAt(c.position.x, c.position.z, 15) && !this.x.g.world.onDeck(c.position.x, c.position.z, c.position.y) ? crush(this.x.g.sky.time) : 0;
+      if (this.full) v = Math.min(v, (13 - 8 * this.full) * this.cruise);
       if (c.mute) v = Math.min(v, 4.2 * this.cruise);
       else if (c.look === 'tractor') v = Math.min(v, 6);
       else if (v > 12) {
@@ -591,6 +593,7 @@ export class Brain {
   /** Shared taxis and vans pull over now and then: 0 driving, 1 pulling in, 2 standing, 3 pulling out. */ halt = 0;
   private haltT = 15 + Math.random() * 60;
   private haltS = 0;
+  /** how crowded the square is that he drives on */ private full = 0;
   /** other road users close to the lane */ private crowd = 0;
   private pullOver(T: number, v: number): number {
     const c = this.c,
@@ -608,7 +611,7 @@ export class Brain {
         return v;
       this.haltT = 4;
       L.at(this.s + 16, o);
-      if (o[6] || o[4] < 9 || this.x.g.world.nearestRoad(o[0], o[1], 8, 6.5) === null) return v;
+      if (o[6] || o[4] < (this.full ? 5 : 9) || this.x.g.world.nearestRoad(o[0], o[1], 8, 6.5) === null) return v;
       for (const r of this.x.roads.rings) if (Math.hypot(r.x - o[0], r.z - o[1]) < 45) return v;
       const side = 1 + c.model.hw,
         rows = (this.x.g.vehicles as unknown as { parkedAt(x: number, z: number, p: number): unknown }).parkedAt;
@@ -665,7 +668,7 @@ export class Brain {
       this.dodge = 0;
       if (this.haltT <= 0) {
         this.halt = 0;
-        this.haltT = 50 + Math.random() * 90;
+        this.haltT = (50 + Math.random() * 90) * (1 - 0.7 * this.full);
         c.blink = 0;
       }
     }

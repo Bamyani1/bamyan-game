@@ -12,13 +12,17 @@ import { Indoors } from './indoors';
 import { Guests } from './guests';
 import { Talks } from './talks';
 import { Visitors } from './visitors';
+import { Commons } from './commons';
+import { Overways, type Over } from './overway';
+import { Crossing } from './crossing';
 import type { Front } from '../world/town/fronts';
 import { ditchCells, ditchKey } from '../world/ground';
-import { life } from '../city/life';
+import { life, stripAt } from '../city/life';
+import { here } from '../city';
 import { Pave } from './pave';
 import { piled, solids, type ShopAt } from '../world/town/rooms/plan';
 
-type Job = 'walk' | 'chat' | 'shop' | 'sit' | 'farm' | 'kid' | 'carry' | 'stand' | 'wait' | 'task' | 'inside';
+type Job = 'walk' | 'chat' | 'shop' | 'sit' | 'farm' | 'kid' | 'carry' | 'stand' | 'wait' | 'task' | 'inside' | 'over';
 /** People standing together: one has the word, the others listen. */
 interface Talk {
   all: Person[];
@@ -51,6 +55,7 @@ export interface Soul {
   talk?: Talk;
   /** time to the next check for solid things */ look2?: number;
   goal?: { x: number; z: number };
+  /** on a footbridge or a flyover */ over?: Over;
   p: Person;
   job: Job;
   t: number;
@@ -90,6 +95,7 @@ interface Slot {
 export class Ambient {
   density = 1;
   /** people of a mission who take the place of some of the street, so that there are never more */ apart = 0;
+  /** places kept for people who are still to come to a park, out of the same number */ spare = 0;
   souls: Soul[] = [];
   private t = 0;
   private at: Map<number, [number, number][]> = new Map();
@@ -99,7 +105,7 @@ export class Ambient {
   private lastModel: NpcModel | null = null;
   private frus = new THREE.Frustum();
   private m = new THREE.Matrix4();
-  private want = 0;
+  want = 0;
   props: {
     spade: THREE.BufferGeometry;
     bundle: THREE.BufferGeometry;
@@ -119,6 +125,9 @@ export class Ambient {
   guests: Guests;
   talks: Talks;
   visitors: Visitors;
+  overways: Overways;
+  commons: Commons;
+  private crossing: Crossing;
   constructor(
     private g: Game,
     public nav: Nav,
@@ -237,6 +246,9 @@ export class Ambient {
     this.day = new Day(g, this, spawn);
     this.talks = new Talks(g, this);
     this.visitors = new Visitors(g, this);
+    this.overways = new Overways(g, this);
+    this.commons = new Commons(g, this);
+    this.crossing = new Crossing(g, this);
     const self = this;
     g.interact.add({
       id: 'npc_greet',
@@ -345,6 +357,7 @@ export class Ambient {
     for (const s of [...this.souls]) this.drop(s);
   }
   /** Inside a stall, a cart or another solid thing; only known near the player, where colliders exist. */
+  /** he is on a crowded street (`strips`): few keepers in the shops, the rest outside */ private outside = false;
   solid(x: number, z: number) {
     const w = this.g.world,
       h = w.floorAt(x, z, w.heightAt(x, z) + 0.6),
@@ -401,7 +414,7 @@ export class Ambient {
   private fromCar(s: Soul) {
     const p = s.p,
       q = p.position;
-    if (s.steps || s.b >= 0 || s.job === 'inside' || p.down || p.fleeing) return;
+    if (s.steps || s.b >= 0 || s.job === 'inside' || s.job === 'over' || p.down || p.fleeing) return;
     const c = this.parked(q.x, q.z, -0.12);
     if (!c) return;
     if (this.fill > 0) {
@@ -541,11 +554,11 @@ export class Ambient {
       );
       this.want += this.indoors.n;
       if (this.pave) this.want += this.souls.filter((s) => s.job === 'shop').length;
-      this.want = Math.min(this.busy > 1.1 ? 104 : 96, Math.round(this.want * (1 - 0.55 * this.rain)));
+      this.want = Math.min((this.busy > 1.1 ? 104 : 96) + /* a street full from end to end */ (L && stripAt(P.x, P.z, 20) ? 28 : 0), Math.round(this.want * (1 - 0.55 * this.rain)));
       this.want = g.player.vehicle && g.world.raced(P.x, P.z) ? -2 : Math.max(0, this.want - this.apart);
       const adults = this.adults,
         V = this.visitors,
-        /* the rest are visitors of a market */ all = Math.max(0, this.want - V.room - V.posts);
+        /* the rest are visitors of a market */ all = Math.max(0, this.want - V.room - V.posts - this.spare - this.commons.room);
       for (const s of [...this.souls]) {
         const d = Math.hypot(s.p.position.x - P.x, s.p.position.z - P.z);
         if (s.job === 'inside' || (d < 98 && this.talks.mine(s))) continue;
@@ -555,7 +568,7 @@ export class Ambient {
           ((d > 42 || (V.deep && d > 10 && !V.inner(s))) &&
             (this.souls.length > all + 2 || (this.day.on && shop > 7 && d > 98)) &&
             this.hidden(s.p.position.x, s.p.position.y, s.p.position.z, d)) ||
-          /* the shops of the place have only just come: room for their keepers */ (V.near && this.open > 0 && this.souls.length > all + 2 && !V.mine(s) && !s.steps) ||
+          /* the shops of the place have only just come: room for their keepers */ (V.near && this.open > 0 && this.souls.length > all + 2 && !V.mine(s) && !this.commons.mine(s) && !s.steps) ||
           (s.p.stuck > 6 && this.hidden(s.p.position.x, s.p.position.y, s.p.position.z, d))
         )
           this.drop(s);
@@ -584,6 +597,9 @@ export class Ambient {
     this.guests.update(dt);
     this.talks.update(dt);
     this.visitors.update(dt, this.want, this.day.on || typeof g.missions?.active !== 'string');
+    this.commons.update(dt, this.want, this.day.on || typeof g.missions?.active !== 'string');
+    this.overways.update(dt, this.want, this.day.on || typeof g.missions?.active !== 'string');
+    this.crossing.update(dt, this.want, this.day.on || typeof g.missions?.active !== 'string');
   }
   private rows = 0;
   private open = 0;
@@ -595,7 +611,9 @@ export class Ambient {
     this.open -= Math.max(dt, 0.3);
     const now = this.fill > 0 || this.open > 0;
     const V = this.visitors,
-      /* in a market those next to him come first, and leave room for the buyers */ few = V.near && this.souls.filter((s) => s.job === 'shop').length > (V.deep ? 46 : 40);
+      /* in a market those next to him come first, and leave room for the buyers */ strip = !!life && !!stripAt(P.x, P.z, 20),
+      /* on a crowded street the people are outside, between the tables */ few = (V.near || strip) && this.souls.filter((s) => s.job === 'shop').length > (V.deep ? 46 : strip ? 14 : 40);
+    this.outside = strip;
     for (let i = 0; n && !few && i < (now ? 12 : 1) && this.souls.length < 96 - V.room; i++) {
       const a = R() * 6.283,
         r = i || V.near ? R() * (V.near ? 24 : 48) : 0;
@@ -707,19 +725,27 @@ export class Ambient {
     };
     return [...mix(out), ...mix(far)];
   }
+  /** On a crowded street most come along the street itself, not from its side lanes: its direction, one way or the other. */
+  private along(P: THREE.Vector3) {
+    const L = life?.strips ?? [],
+      i = L.findIndex((s) => s === stripAt(P.x, P.z, 20)),
+      a = L[i],
+      b = L[i + 1] ?? L[i - 1];
+    return a && b ? Math.atan2(b.z - a.z, b.x - a.x) + (R() < 0.5 ? Math.PI : 0) + (R() - 0.5) * 0.2 : R() * 6.283;
+  }
   private birth(P: THREE.Vector3, bz: number, slot?: Slot) {
     const g = this.g,
       w = g.world;
     const wide = this.fill > 0;
     const lo = slot ? 5 : wide ? 7 : NEAR,
-      a = R() * 6.283,
+      a = this.outside && !slot && R() < 0.6 ? this.along(P) : R() * 6.283,
       /* half of them come from the ends of the street, where nobody sees them appear */ ends = !wide && bz > 0.5 && R() < 0.6,
       r = ends ? 85 + 9 * R() : lo + (FAR - lo) * (wide ? R() : Math.sqrt(R())) * (bz > 0.5 ? (this.day.on ? 0.58 : 0.8) : 1),
       x = P.x + Math.cos(a) * r,
       z = P.z + Math.sin(a) * r;
     const see = (x: number, z: number) => wide || this.hidden(x, w.heightAt(x, z), z, Math.hypot(x - P.x, z - P.z));
     const roll = R();
-    if (w.fieldAt(x, z) > 0.6 && w.urbanAt(x, z) < 0.3 && !(this.pave && bz > 0.2) && !this.nav.inBuilding(x, z, 1)) {
+    if (!here.farmless && w.fieldAt(x, z) > 0.6 && w.urbanAt(x, z) < 0.3 && !(this.pave && bz > 0.2) && !this.nav.inBuilding(x, z, 1)) {
       const farms = this.souls.filter((s) => s.job === 'farm').length;
       if (farms < 2 && roll < 0.55 && this.day.fields() && see(x, z) && w.wetAt(x, z) < 0.3) {
         const s = this.add('farm', this.model(['man_a', 'man_b', 'man_c', 'elder_man']), x, z, R() * 6);
@@ -787,7 +813,7 @@ export class Ambient {
     if (day?.birth(X, Z, dx, dz, off, q.index, k, rd.w, town)) return;
     if (town && day && this.folk.shelter.born(X, Z, see)) return;
     if (town && roll < 0.14 && !(day && day.late()) && this.folk.seller(X, Z, see)) return;
-    /* of the few in the bazaar most have a trade: first the shops get their keepers */ if (town && roll < 0.36 && !(day && day.late())) {
+    /* of the few in the bazaar most have a trade: first the shops get their keepers */ if (town && roll < 0.36 && !(day && day.late()) && !(this.outside && this.souls.filter((s) => s.job === 'shop').length > 14)) {
       if (this.keeper(X, Z, see)) return;
       if (roll > 0.22) return;
     }
@@ -1265,6 +1291,9 @@ export class Ambient {
     switch (s.job) {
       case 'task':
         this.folk.work(s, dt);
+        break;
+      case 'over':
+        this.overways.step(s, go);
         break;
       case 'walk':
       case 'carry': {

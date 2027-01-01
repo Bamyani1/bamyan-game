@@ -6,7 +6,8 @@ const EXT = 'EXT_meshopt_compression',
   SIZE = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT2: 4, MAT3: 9, MAT4: 16 },
   BYTES = { 5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4 },
   /* bits that a float keeps: directions need fewer than places */ KEEP = { NORMAL: 12, TANGENT: 12 },
-  BITS = 15;
+  BITS = 15,
+  /* bits for the two numbers a direction is folded into (octahedral): 10 keep it within a quarter of a degree */ OCT = 10;
 const pad = (n) => (n + 3) & ~3;
 /** Where the numbers of an accessor lie. */
 const width = (a) => SIZE[a.type] * BYTES[a.componentType];
@@ -71,6 +72,15 @@ export async function packGlb(file, outside = () => null) {
       tryOut(raw, 'ATTRIBUTES');
       if (use.every((a) => a.componentType === 5126 && a.type !== 'MAT4' && !(a.type === 'SCALAR' && a.min)))
         tryOut(E.encodeFilterExp(new Float32Array(raw.buffer, 0, raw.length / 4), count, step, Math.max(...use.map((a) => KEEP[named.get(a)] ?? BITS)), 'SharedVector'), 'ATTRIBUTES', 'EXPONENTIAL');
+    }
+    /* normals that the maker wrote as 16-bit whole numbers: folded, they pack a third smaller and move less than a quarter of a degree. 8-bit ones stay: folding them gains little and moves them a whole degree. */ if (!index && step === 8 && use.every((a) => named.get(a) === 'NORMAL' && a.type === 'VEC3' && a.normalized && a.componentType === 5122)) {
+      const t = new Int16Array(raw.buffer, raw.byteOffset, count * 4),
+        f = new Float32Array(count * 4);
+      for (let k = 0; k < count * 4; k += 4) {
+        const l = Math.hypot(t[k], t[k + 1], t[k + 2]) || 1;
+        for (let c = 0; c < 3; c++) f[k + c] = t[k + c] / l;
+      }
+      tryOut(E.encodeFilterOct(f, count, step, OCT), 'ATTRIBUTES', 'OCTAHEDRAL');
     }
     if (best.b.length > raw.length * 0.95) return plain();
     const { extensions: _, ...rest } = v;

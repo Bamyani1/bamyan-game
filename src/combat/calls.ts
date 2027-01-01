@@ -1,7 +1,6 @@
 import type { Game, V3 } from '../core/types';
 import { next } from '../core/next';
 import { bark } from '../ui/bark';
-import { SPOKEN } from './calls_spoken';
 import { minds } from './mind';
 import type { Soldier } from './types';
 /** What the enemies shout and when: the only gate for their voices. The mind says what a man does (`combat:shout`), here he gets words for it; `combat:call` hands them to the sound. */
@@ -17,7 +16,7 @@ interface Call {
   /** what another one answers */ back?: [Voice, string];
   /** these words have a recording of their own */ sound?: string;
 }
-/** Some have been spoken (calls_spoken.ts). The others get the recording of their kind (tools/audio/warn.py); where that one says words, the text begins with the same ones. */
+/** Nobody says these words: they stand on the screen, and he makes the sound of his warning (tools/audio/warn.py), until there are real Dari voices. */
 const CALLS: Record<string, Call[]> = {
   who: [
     { v: 'Y', text: "Who's there?" },
@@ -25,11 +24,11 @@ const CALLS: Record<string, Call[]> = {
     { v: 'S', text: 'Quiet. Listen.', all: true },
   ],
   seen: [
-    { v: 'Y', text: 'There! By the [name]!', sound: 'warn_seen_b' },
+    { v: 'Y', text: 'There! By the [name]!' },
     { v: 'D', text: 'Enemy! Right there!' },
     { v: 'S', text: 'There! Spread out!', all: true },
-    { v: 'Y', text: 'Look! Over there!', sound: 'warn_seen_b' },
-    { v: 'S', text: 'Look there! Spread out!', sound: 'warn_seen_c', all: true },
+    { v: 'Y', text: 'Look! Over there!' },
+    { v: 'S', text: 'Look there! Spread out!', all: true },
   ],
   lost_him: [
     { v: 'Y', text: 'Where did he go?' },
@@ -46,7 +45,7 @@ const CALLS: Record<string, Call[]> = {
   ],
   run: [
     { v: 'Y', text: 'Take cover! Grenade!' },
-    { v: 'S', text: 'Take cover! Get out!', sound: 'warn_run_b' },
+    { v: 'S', text: 'Take cover! Get out!' },
   ],
   down: [
     { v: 'Y', text: "He's down! He's down!", led: false },
@@ -56,24 +55,24 @@ const CALLS: Record<string, Call[]> = {
   ],
   flank: [
     { v: 'S', text: 'Go! Round his left!', side: -1 },
-    { v: 'Y', text: 'Go! Take his left!', side: -1, sound: 'warn_flank_b' },
+    { v: 'Y', text: 'Go! Take his left!', side: -1 },
     { v: 'D', text: 'Go left, the [name]!', side: -1 },
     { v: 'S', text: 'Go! Round his right!', side: 1 },
-    { v: 'Y', text: 'Go! Take his right!', side: 1, sound: 'warn_flank_b' },
+    { v: 'Y', text: 'Go! Take his right!', side: 1 },
     { v: 'D', text: 'Go right, the [name]!', side: 1 },
   ],
   cover_me: [
     { v: 'D', text: 'Hit him! Go!', gun: true },
-    { v: 'S', text: 'Shoot him! Go!', gun: true, sound: 'warn_covers_b' },
-    { v: 'Y', text: 'Keep firing! Go!', gun: true, sound: 'warn_covers_c' },
+    { v: 'S', text: 'Shoot him! Go!', gun: true },
+    { v: 'Y', text: 'Keep firing! Go!', gun: true },
   ],
   near: [
     { v: 'Y', text: 'Covering fire!', gun: true },
-    { v: 'S', text: "Cover me! I'm moving!", gun: true, sound: 'warn_near_b' },
+    { v: 'S', text: "Cover me! I'm moving!", gun: true },
   ],
   close: [
     { v: 'Y', text: "Charge! I'm going in!" },
-    { v: 'D', text: 'Stop right there!', sound: 'warn_close_b' },
+    { v: 'D', text: 'Stop right there!' },
     { v: 'S', text: 'Charge! Watch me!', all: true },
   ],
   hold: [
@@ -91,7 +90,7 @@ const CALLS: Record<string, Call[]> = {
   search: [
     { v: 'Y', text: 'Where are you?' },
     { v: 'S', text: 'Where are you? Come out!' },
-    { v: 'D', text: "Who's there?", sound: 'warn_search_b' },
+    { v: 'D', text: "Who's there?" },
     { v: 'D', text: 'Look under the truck.', car: true, back: ['Y', 'You look under the truck.'] },
     { v: 'D', text: 'My boots are wet, and he sits somewhere dry.' },
     { v: 'Y', text: 'They said pay comes on Thursday. Which Thursday?', all: true },
@@ -147,7 +146,6 @@ export function sideOf(from: V3, yaw: number, to: V3): -1 | 0 | 1 {
   return a > SIDE ? -1 : a < -SIDE ? 1 : 0;
 }
 class Voices {
-  private fetched = false;
   private lastT = -99;
   private spoke = new Map<string, number>();
   /** which words were called in this fight, and when */ private used = new Map<string, number>();
@@ -189,10 +187,7 @@ class Voices {
       l = by.position.distanceTo(P.position);
     if (t < this.lastT) this.reset();
     if (by.side !== 'them' || !by.alive || l > FAR) return;
-    if (!this.speech(by, cry, t, l, to) && ATTACK.includes(cry)) {
-      const v = this.voice(by);
-      g.emit('combat:call', { by, cry, text: '', hot: true, sound: CALLS[cry].find((c) => c.v === v)?.sound });
-    }
+    if (!this.speech(by, cry, t, l, to) && ATTACK.includes(cry)) g.emit('combat:call', { by, cry, text: '', hot: true });
   }
   /** Whether he got words. */
   private speech(by: Soldier, cry: string, t: number, l: number, to?: V3): boolean {
@@ -257,26 +252,13 @@ class Voices {
     g.emit('combat:call', { by, cry, text, hot: HOT.includes(cry), sound });
     return true;
   }
-  /** The spoken calls: the fight is there before the sound is. */
-  private fetch() {
-    const g = this.g;
-    if (this.fetched || !g.audio?.voices) return;
-    this.fetched = true;
-    void g.audio.voices.add('calls', {
-      base: g.assets.base + 'audio/voice/s01/',
-      lines: SPOKEN.map(([t, file, way]) => ['*', t, file, way]),
-      from: () => null,
-      lazy: true,
-    });
-  }
   /** The second man of a talk. */
   private answer() {
-    this.fetch();
     const t = this.g.time;
     if (!this.due.length) return;
     this.due = this.due.filter((d) => {
       if (t < d.t) return t > d.t - ANSWER - 1;
-      if (d.by.alive && (d.cry !== 'search' || !this.seen) && d.by.position.distanceTo(this.g.player.position) < FAR) this.speak(d.by, d.cry, d.text, 'call');
+      if (d.by.alive && (d.cry !== 'search' || !this.seen) && d.by.position.distanceTo(this.g.player.position) < FAR) this.speak(d.by, d.cry, d.text, 'warn_who');
       return false;
     });
   }

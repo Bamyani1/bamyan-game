@@ -1,6 +1,6 @@
 /** Grounds somebody lays out by hand in a city of tiles (city/<id>/yards.ts): paving, lawns and trees read off open pictures in place of what the map guesses there. Pure: workers use it too. */
 import { off, inside } from './byhand';
-import { HALF, middleOf, N, sample, STEP, tileAt, type TileData, type ValleyJson } from './format';
+import { edgeOf, HALF, middleOf, N, sample, STEP, TILE, tileAt, type TileData, type ValleyJson } from './format';
 import type { Light } from './light';
 import { KIND } from '../plots';
 import { Strip } from '../strips';
@@ -14,7 +14,8 @@ export interface Rise {
 }
 export interface Yard {
   /** outline as x, z pairs in the city's metres */ p: number[];
-  /** the map's own roads in it: not drawn (the yard has its own paving), tarred, or paved with slabs */ roads?: 'gone' | 'tar' | 'paved';
+  /** the map's own roads in it: not drawn (the yard has its own paving), tarred, tarred also where the map says concrete, or paved with slabs */ roads?: 'gone' | 'tar' | 'asphalt' | 'paved';
+  /** metres that the map's paved footways in it are wide; the map itself knows no width */ wide?: number;
   /** worn: thin and trodden in places */ lawn?: boolean | 'worn';
   rise?: Rise;
   /** outlines that bulge outwards everywhere; bare: earth, or something built that lies on it; under: something built hides the ground, which stays as it is round it */ lay?: {
@@ -85,13 +86,19 @@ export const gone = (L: Yard[] | undefined, x: number, z: number) => !!L?.some((
 /** The list of the city: roads that lie for the most part in a yard that paves them. */
 export function tarred(v: ValleyJson) {
   for (const y of v.yards ?? []) {
-    if (y.roads !== 'paved' && y.roads !== 'tar') continue;
+    /* their heights are those of the map's ground */ if (y.rise && !y.roads) for (const r of v.roads) for (let q = 0; q < r.p.length; q += 3) if (inside(y.p, r.p[q], r.p[q + 2])) r.p[q + 1] = rising(y.rise, r.p[q], r.p[q + 2]);
+    if (y.wide) for (const r of v.roads) if (r.cls === 'footway' && r.paved && inside(y.p, r.p[0], r.p[2])) r.w = y.wide;
+    if (!y.roads || y.roads === 'gone') continue;
+    const [x0, z0, x1, z1] = box(y.p);
     for (const r of v.roads) {
       let n = 0;
-      for (let q = 0; q < r.p.length; q += 3) if (inside(y.p, r.p[q], r.p[q + 2])) n++;
+      for (let q = 0; q < r.p.length; q += 3) if (r.p[q] > x0 && r.p[q] < x1 && r.p[q + 2] > z0 && r.p[q + 2] < z1 && inside(y.p, r.p[q], r.p[q + 2])) n++;
       if (n * 5 <= r.p.length) continue;
       r.paved = true;
-      if (y.roads === 'paved') r.s = 'concrete';
+      if (y.roads === 'asphalt') delete r.s;
+      if (y.roads !== 'paved') continue;
+      r.s = 'concrete';
+      if (y.wide && r.cls === 'footway') r.w = y.wide;
     }
   }
 }
@@ -140,6 +147,13 @@ export function layOut(d: TileData, L: Yard[] | undefined) {
         A[q * 4 + 1] = 255;
         A[q * 4 + 3] = 0;
       });
+    /* a lawn wears thin beside what people walk on: the ground shader reads that from the weight of the field */ for (const { p, s } of y.lay ?? [])
+      if (s === 'tar' || s === 'slab')
+        each(d, p, 2, (q, x, z) => {
+          const o = q * 4,
+            e = depth(p, x, z);
+          if (P[o] === 16 * KIND.lawn && A[o] > 0 && e > -1.9 && e < 0.3) A[o] = Math.min(A[o], e > -0.9 ? 128 : 180);
+        });
   }
   /* rows and order as in planted() */ const T = d.trees;
   for (let e = 0; e < T.length; e += 6) if (L.some((y) => y.trees && inside(y.p, T[e], T[e + 2]))) T[e + 3] = 3;
@@ -157,7 +171,16 @@ function rowsOf(L: Yard[], i: number, k: number) {
 export function planted(l: Light, L: Yard[] | undefined) {
   if (!L) return;
   const T = l.trees,
-    out: Float32Array[] = [];
+    out: Float32Array[] = [],
+    n = Math.sqrt(l.tiles.values().next().value!.h.length);
+  for (const y of L)
+    if (y.rise)
+      for (const t of l.tiles.values())
+        t.h.forEach((_, q) => {
+          const x = edgeOf(t.i) + ((q % n) * TILE) / (n - 1),
+            z = edgeOf(t.k) + (Math.floor(q / n) * TILE) / (n - 1);
+          if (inside(y.p, x, z)) t.h[q] = rising(y.rise!, x, z);
+        });
   for (let e = 0; e < T.length; e += 6) if (L.some((y) => y.trees && inside(y.p, T[e], T[e + 2]))) T[e + 1] = -500;
   let from = 0;
   for (const t of [...l.tiles.values()].sort((a, b) => a.from - b.from)) {
@@ -190,6 +213,38 @@ function cut(p: number[], i: 0 | 1 | 2, v: number, s: 1 | -1) {
   }
   return o;
 }
+/** The sides of such an outline as a point, the way inwards and its length; for the crumbling edge of the paving. */
+function sides(p: number[]) {
+  const o: number[][] = [];
+  let turn = 0;
+  for (let a = 0, n = p.length; a < n; a += 2) {
+    const dx = p[(a + 2) % n] - p[a],
+      dz = p[(a + 3) % n] - p[a + 1];
+    turn ||= Math.sign(dx * (p[(a + 5) % n] - p[(a + 3) % n]) - dz * (p[(a + 4) % n] - p[(a + 2) % n]));
+    o.push([p[a], p[a + 1], dx, dz]);
+  }
+  return o.map(([x, z, dx, dz]) => {
+    const l = Math.hypot(dx, dz) || 1;
+    return [x, z, (-dz / l) * turn, (dx / l) * turn, l];
+  });
+}
+/** Keeps what of a piece lies less (s = -1) or more than `v` metres inside the side `e`. */
+function slice(p: number[], e: number[], v: number, s: 1 | -1) {
+  const o: number[] = [],
+    of = (a: number) => ((p[a] - e[0]) * e[2] + (p[a + 1] - e[1]) * e[3] - v) * s;
+  for (let a = 0, n = p.length; a < n; a += 2) {
+    const b = (a + 2) % n,
+      u = of(a),
+      w = of(b);
+    if (u >= 0) o.push(p[a], p[a + 1]);
+    if (u * w < 0) {
+      const t = u / (u - w);
+      o.push(p[a] + (p[b] - p[a]) * t, p[a + 1] + (p[b + 1] - p[a + 1]) * t);
+    }
+  }
+  return o;
+}
+/** metres of a paving's edge that crumble into the earth beside it */ const EDGE = 0.6;
 /** A line of kerbstones over the ground; the tile lays the pieces that begin in it. */
 function kerb(s: Strip, d: TileData, p: number[]) {
   const X = middleOf(d.i),
@@ -236,6 +291,9 @@ export function pavingOf(d: TileData, L: Yard[] | undefined, hide: (x: number, z
         [ax, az] = y.rise?.at ?? y.p,
         [ux, uz] = y.rise?.way ?? [1, 0],
         up = narrow(p) ? 0.06 : 0.02;
+      /* a side that another paving goes on from is no edge */ const S = sides(p),
+        others = (L ?? []).flatMap((o) => (o.lay ?? []).filter((l) => l.p !== p && (l.s === 'tar' || l.s === 'slab')).map((l) => l.p)),
+        free = (e: number[], x: number, z: number) => !others.some((o) => depth(o, x - e[2] * 0.25, z - e[3] * 0.25) > 0.05);
       each(d, p, STEP, (_, x, z) => {
         /* one tile lays each square */ if (Math.abs(x + 1 - middleOf(d.i)) > 512 || Math.abs(z + 1 - middleOf(d.k)) > 512) return;
         if (x >= B[2] || z >= B[3] || x + STEP <= B[0] || z + STEP <= B[1]) return;
@@ -243,25 +301,51 @@ export function pavingOf(d: TileData, L: Yard[] | undefined, hide: (x: number, z
         if (square.length < 6) return;
         const at = (X: number, Z: number) => sample(d.h, X - x0, Z - z0);
         /* in the two halves the ground is drawn in (tile.ts), or it comes through on a bumpy slope */ for (const side of [-1, 1] as const) {
-          const c = cut(square, 2, x + z + STEP, side),
-            n = c.length / 2,
-            o = s.p.length / 3,
+          const half = cut(square, 2, x + z + STEP, side),
             e = side < 0 ? 0 : STEP,
             h = at(x + e, z + e);
-          if (n < 3) continue;
-          let area = 0;
-          for (let q = 0; q < n; q++) {
-            const X = c[q * 2],
-              Z = c[q * 2 + 1],
-              r = ((q + 1) % n) * 2,
-              a = (X - ax) * uz - (Z - az) * ux,
-              lie = h + ((at(x + STEP - e, z + e) - h) * Math.abs(X - x - e) + (at(x + e, z + STEP - e) - h) * Math.abs(Z - z - e)) / STEP;
-            area += X * c[r + 1] - c[r] * Z;
-            s.p.push(X - x0 - HALF, lie + up, Z - z0 - HALF);
-            /* far from the middle of any road: no wheel tracks, no broken edge */ s.uv.push(450 + a, (X - ax) * ux + (Z - az) * uz);
-            s.a.push(1, kind === 'slab' ? 4.4 : 0.4);
+          if (half.length < 6) continue;
+          /* the strip along each free side apart, so that the edge can crumble over a known width */ const parts: number[][] = [],
+            open: number[][] = [];
+          let rest = half;
+          for (const g of S) {
+            let least = 1e9,
+              mx = 0,
+              mz = 0;
+            for (let q = 0; q < rest.length; q += 2) {
+              least = Math.min(least, (rest[q] - g[0]) * g[2] + (rest[q + 1] - g[1]) * g[3]);
+              mx += (rest[q] * 2) / rest.length;
+              mz += (rest[q + 1] * 2) / rest.length;
+            }
+            if (least >= EDGE) continue;
+            const far = (mx - g[0]) * g[2] + (mz - g[1]) * g[3];
+            if (!free(g, mx - g[2] * far, mz - g[3] * far)) continue;
+            open.push(g);
+            const strip = slice(rest, g, EDGE, -1);
+            if (strip.length >= 6) parts.push(strip);
+            rest = slice(rest, g, EDGE, 1);
+            if (rest.length < 6) break;
           }
-          for (let q = 1; q < n - 1; q++) s.ix.push(o, ...(area > 0 ? [o + q + 1, o + q] : [o + q, o + q + 1]));
+          if (rest.length >= 6) parts.push(rest);
+          for (const c of parts) {
+            const n = c.length / 2,
+              o = s.p.length / 3;
+            let area = 0;
+            for (let q = 0; q < n; q++) {
+              const X = c[q * 2],
+                Z = c[q * 2 + 1],
+                r = ((q + 1) % n) * 2,
+                a = (X - ax) * uz - (Z - az) * ux,
+                lie = h + ((at(x + STEP - e, z + e) - h) * Math.abs(X - x - e) + (at(x + e, z + STEP - e) - h) * Math.abs(Z - z - e)) / STEP;
+              let deep = EDGE;
+              for (const g of open) deep = Math.min(deep, (X - g[0]) * g[2] + (Z - g[1]) * g[3]);
+              area += X * c[r + 1] - c[r] * Z;
+              s.p.push(X - x0 - HALF, lie + up, Z - z0 - HALF);
+              /* far from the middle of any road: no wheel tracks */ s.uv.push(450 + a, (X - ax) * ux + (Z - az) * uz);
+              /* 0 at a free edge, where the shader lets it crumble, 1 from EDGE inwards */ s.a.push(Math.min(1, Math.max(0, deep / EDGE)), kind === 'slab' ? 4.4 : 0.4);
+            }
+            for (let q = 1; q < n - 1; q++) s.ix.push(o, ...(area > 0 ? [o + q + 1, o + q] : [o + q, o + q + 1]));
+          }
         }
         for (const [a, b] of [
           [0, 0],

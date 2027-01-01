@@ -20,6 +20,7 @@ import { Trailer } from './trailer';
 import { ROOF, Special } from './special';
 import { Tyres } from './tyres';
 import { Drift } from './drift';
+import { paints } from '../city/life';
 export interface Ctx {
   g: Game;
   roads: Roads;
@@ -145,6 +146,7 @@ export class Car implements Vehicle {
   ) {
     const lk = o.look as Look;
     this.look = lk in BASE && x.models.has(lk) ? lk : kind;
+    if (lk in BASE && this.look !== lk) console.warn(`vehicle ${lk} is not loaded, a ${kind} takes its place`);
     this.mute = this.look === 'bicycle';
     const S = (this.spec = this.look === kind ? SPECS[kind] : { ...SPECS[this.look], colors: kind === 'taxi' ? SPECS.taxi.colors : SPECS[this.look].colors }),
       g = x.g;
@@ -160,7 +162,8 @@ export class Car implements Vehicle {
     this.root = this.vis.root;
     this.root.name = 'vehicle_' + kind;
     this.cargo = this.vis.cargo;
-    this.vis.paint(o.color ?? S.colors[(Math.random() * S.colors.length) | 0]);
+    const paint = kind === 'taxi' ? S.colors : paints(this.look, S.colors);
+    this.vis.paint(o.color ?? paint[(Math.random() * paint.length) | 0]);
     this.vis.dress(kind);
     g.scene.add(this.root);
     this.pose(o.x, o.z, o.yaw ?? 0, this.cp, this.cq, o.y);
@@ -1386,7 +1389,7 @@ export class Car implements Vehicle {
     const bare = this.mute && this.driver !== 'ai' && D < 30;
     const boy = this.mate && this.driver !== 'ai';
     this.vis.driver.visible = bare || (boy && D < 70) || (this.driver === 'ai' && D < (S.bike || this.kind === 'zarang' ? 260 : 70));
-    this.lights = (!!this.driver || this.beam) && (night > 0.12 || (this.x.g.sky.rain ?? 0) > 0.2) && !this.dead;
+    this.lights = (!!this.driver || this.beam) && (night > /* from sunset on */ 0.02 || (this.x.g.sky.rain ?? 0) > 0.2) && !this.dead;
     if (S.bike && D < 90) {
       prop(this.vis, !!this.driver);
       if (this.driver === 'player') {

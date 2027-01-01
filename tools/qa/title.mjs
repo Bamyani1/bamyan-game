@@ -4,6 +4,9 @@
 // free   Free play asks the city, then whom; Back at every step; nothing begins after Back; the choice is on the Play line next time
 // kabul  the other city has the same title; Play there is remembered; another city is another page that asks whom while it loads; a story line there goes home to Bamyan
 // fail   a file that does not come: the screen says that it tries again, then that it stopped, and Try again loads the game
+// guns   free play stands without guns and arms; a start that needs them waits and then begins, gun in hand
+// cars   free play stands without the five rarer car bodies; the common ones drive and stand; who needs one by name waits and gets it; nothing that stands changes
+// mission  a mission chosen on the title waits for those five on the waiting panel, with a way back, not on a black screen; it begins when they are there
 import fs from 'fs';
 import { launch } from './browser.mjs';
 const [, , what = 'new'] = process.argv,
@@ -16,9 +19,10 @@ const b = await launch(),
   p = await b.newPage({ viewport: { width: 1280, height: 720 } });
 await p.routeWebSocket(/.*/, () => {});
 let bad = 0,
+  ran = 0,
   pics = 0;
 const log = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1).padStart(6), ...a),
-  ok = (n, v, d = '') => (log(v ? 'PASS' : 'FAIL', n, v ? '' : d), (bad += v ? 0 : 1), !!v),
+  ok = (n, v, d = '') => (ran++, log(v ? 'PASS' : 'FAIL', n, v ? '' : d), (bad += v ? 0 : 1), !!v),
   ev = (f, a) => p.evaluate(f, a),
   nap = (s) => p.waitForTimeout(s * 1000),
   until = (f, a, s = 60) => p.waitForFunction(f, a, { timeout: s * 1000, polling: 100 }).then(() => true, () => false),
@@ -54,10 +58,8 @@ const log = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1).padStart
         key = (k) => localStorage.getItem(Object.keys(localStorage).find((n) => n.endsWith(k)) ?? k);
       return { city: new URLSearchParams(location.search).get('city') ?? 'bamyan', front: !!document.getElementById('front'), hold: !!document.getElementById('hold'), started: g?.started === true, me: g ? String(g.missions.me) : null, active: g?.missions.active ? String(g.missions.active) : null, kept: key('bamyan.city'), last: key('bamyan.last') };
     }),
-  /** the world stands: a start that waited begins by itself, or with its own button */ begins = async () => {
+  /** the world stands: a start that waited begins by itself, however long it waited */ begins = async () => {
     await ready();
-    await until(() => window.__game.started || !!document.querySelector('[data-id=start]'), null, 30);
-    await tap('start');
     const on = await until(() => window.__game.started && !document.getElementById('hold'), null, 90);
     await nap(2);
     return on;
@@ -103,9 +105,77 @@ try {
     ok('the shooting range waits for them, with a way back', (await has('#hold [data-id=back]', 20)) && !(await state()).started);
     await shot('waits');
     letIn();
-    ok('and they come', await until(() => !document.getElementById('hold') || !!document.querySelector('#hold [data-id=start]'), null, 90));
-    if (await ev(() => !!document.querySelector('#hold [data-id=start]'))) await tap('start');
+    ok('and they come', await until(() => !document.getElementById('hold'), null, 90));
     ok('then it begins, gun in hand', await until(() => window.__game?.started === true && window.__got.files.some((f) => /guns\.glb/.test(f)), null, 90), JSON.stringify(await state()));
+  }
+  if (what === 'cars') {
+    /* five rarer vehicle bodies come after the title; until then the common ones drive and stand, and who asks for one by its name gets that one: here they are kept at the door */ let letIn = () => {};
+    const held = new Promise((f) => (letIn = f)),
+      LATE = /vehicles\/(wagon|jeep|jingle|hatch|canter)\.glb/,
+      rare = (l) => l.filter((k) => /^(wagon|jeep|jingle|hatch|canter)$/.test(k)),
+      warns = [];
+    p.on('console', (m) => /is not loaded/.test(m.text()) && warns.push(m.text()));
+    await p.route(LATE, async (r) => {
+      await held;
+      await r.continue().catch(() => {});
+    });
+    await open();
+    await ready();
+    ok('the world stands without the rarer cars', await ev((s) => !window.__got.files.some((f) => new RegExp(s).test(f)), LATE.source));
+    await has('.b-items [data-id=play]', 30);
+    await tap('play');
+    ok('free play begins', await until(() => window.__game.started === true, null, 90));
+    await until(() => window.__game.vehicles.list.length > 2, null, 60);
+    const first = await ev(() => window.__game.vehicles.list.map((v) => String(v.look)));
+    ok('cars are there, all of the common kinds', first.length > 0 && !rare(first).length, first.join(' '));
+    await shot('common');
+    const asked = await ev(() => {
+      const w = window.__game.vehicles.need(['jingle']);
+      window.__asked = false;
+      void w?.then(() => (window.__asked = true));
+      return !!w;
+    });
+    await nap(3);
+    ok('who needs one by its name has to wait for it', asked && !(await ev(() => window.__asked)));
+    letIn();
+    ok('and gets it', await until(() => window.__asked === true, null, 180));
+    ok('then all of them come', await until(() => window.__game.vehicles.need() === null, null, 300));
+    const made = await ev(() => {
+      const g = window.__game,
+        P = g.player.position,
+        v = g.vehicles.spawn('truck', { x: P.x + 14, z: P.z + 14, look: 'jingle' }),
+        look = String(v.look);
+      v.remove();
+      return look;
+    });
+    ok('a painted truck asked for by name is a painted truck', made === 'jingle', made);
+    const then = await ev(() => window.__game.vehicles.list.map((v) => String(v.look)));
+    ok('no car that stood there has changed its body', first.every((l, i) => then[i] === l) || then.length < first.length, `${first.join(' ')} / ${then.join(' ')}`);
+    ok('and nobody got a stand-in for a name', !warns.length, warns.join(' | '));
+    await shot('all');
+  }
+  if (what === 'mission') {
+    /* a mission may put any of the five rarer cars somewhere by its name, so its start waits for them: on the panel, where he is told and can go back. Here they are kept at the door */ let letIn = () => {};
+    const held = new Promise((f) => (letIn = f));
+    await p.route(/vehicles\/(wagon|jeep|jingle|hatch|canter)\.glb/, async (r) => {
+      await held;
+      await r.continue().catch(() => {});
+    });
+    await open();
+    await ready();
+    await has('.b-items [data-id=new]', 30);
+    await tap('new');
+    ok('the first story waits on the panel, with a way back', (await has('#hold [data-id=back]', 20)) && !(await state()).started);
+    await nap(8);
+    const s = await state();
+    ok('and stays there while the cars are missing: nothing has begun', s.hold && !s.started && !s.active, JSON.stringify(s));
+    ok('the panel says what it waits for', /here/.test(await ev(() => document.querySelector('#hold p')?.textContent ?? '')));
+    await shot('waits');
+    letIn();
+    ok('they come', await until(() => !document.getElementById('hold'), null, 180));
+    ok('then the mission begins, all five there', await until(() => window.__game?.started === true && !!window.__game.missions.active && window.__game.vehicles.has(), null, 120), JSON.stringify(await state()));
+    await nap(4);
+    await shot('begins');
   }
   if (what === 'free') {
     const letIn = await door();
@@ -125,8 +195,14 @@ try {
     ok('Back: the cities again', await has('[data-id=city-kabul]', 20));
     await tap('city-bamyan');
     await has('[data-id=lead-roya]', 20);
-    await tap('lead-roya');
-    ok('Laila waits for the world', await has('#hold [data-id=back]', 20));
+    const twice = await ev(() => {
+      document.querySelector('[data-id=lead-roya]').click();
+      document.querySelector('#hold [data-id=back]')?.click();
+      return [!!document.getElementById('hold'), !document.activeElement?.closest?.('button')];
+    });
+    ok('Arezu waits for the world', await has('#hold [data-id=back]', 20));
+    ok('a second click at once does not lead back, and no button has the focus', twice[0] && twice[1], JSON.stringify(twice));
+    await nap(1);
     await tap('back');
     ok('Back: no start is waiting', await until(() => !document.getElementById('hold') && !!document.querySelector('.b-items [data-id=free]'), null, 20));
     letIn();
@@ -141,11 +217,11 @@ try {
     ok('chosen again, it begins at once', await until(() => window.__game.started && !document.getElementById('hold'), null, 90));
     await nap(2);
     let s = await state();
-    ok('as Laila', s.me === 'roya' && !s.active, JSON.stringify(s));
+    ok('as Arezu', s.me === 'roya' && !s.active, JSON.stringify(s));
     await ev(() => window.__game.ui.menus.quit());
     await until(() => !window.__game.started && !!document.querySelector('.b-items [data-id=play]'), null, 60);
     const line = (await lines())[0];
-    ok('Play names the city and her', /^play\|Play\|Bamyan, Laila/.test(line), line);
+    ok('Play names the city and her', /^play\|Play\|Bamyan, Arezu/.test(line), line);
     await open();
     await has('#front [data-id=play]', 30);
     ok('and on the next visit from the first moment', (await lines())[0] === line, (await lines())[0]);
@@ -207,6 +283,7 @@ try {
 } catch (e) {
   ok('the test ran to its end', false, e.stack ?? e.message);
 }
+if (!ran) ok('something was played: no part is called ' + what, false);
 log(bad ? `FAILED: ${bad}` : 'ALL PASS');
 await b.close();
 process.exit(bad ? 1 : 0);

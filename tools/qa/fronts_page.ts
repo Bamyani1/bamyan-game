@@ -5,11 +5,26 @@ import { Engine } from '../../src/core/engine';
 import type { Game } from '../../src/core/types';
 const E = new Engine(document.getElementById('c') as HTMLCanvasElement, { quality: 'low' } as never);
 E.dynamic = false;
-await pick(new URLSearchParams(location.search));
+const city = await pick(new URLSearchParams(location.search)),
+  Q = new URLSearchParams(location.search),
+  roads = Q.has('road');
+E.worn = roads && !!city.wear;
 /* they read the city and the light when they load */ const [{ create }, { townTex }, { townMaterial, toGeometry }] = await Promise.all([import('../../src/world/town/bare'), import('../../src/world/town/index'), import('../../src/world/town/material')]);
 const scene = E.scene,
   g = { engine: E, scene, camera: E.camera, assets: { base: '/assets/' }, world: {}, sky: { time: 12 } } as unknown as Game;
 void create(g).init!();
+if (E.worn) {
+  const { wear, tidy } = await import('../../src/core/wear');
+  await wear(E.uniforms, city.wear!);
+  tidy(E, Q.has('clean'));
+}
+const tar: Record<string, THREE.Material> = {};
+if (roads) {
+  const [{ Assets }, { roadMaterial }] = await Promise.all([import('../../src/core/assets'), import('../../src/world/ground')]),
+    a = { ...g, assets: new Assets() } as Game;
+  [tar.asphalt, tar.dirt] = await Promise.all([roadMaterial(a, 'cracked_asphalt', true), roadMaterial(a, 'dirt_road', false)]);
+  for (const m of Object.values(tar)) E.adoptMaterial(m);
+}
 const T = await townTex,
   mats = [0, 1, 2].map((l) => townMaterial(T, l)),
   root = new THREE.Group();
@@ -32,7 +47,7 @@ const pm = new THREE.PMREMGenerator(E.renderer),
   },
   DAY = sky([0.3, 0.62, 1.5], [1.5, 1.75, 2.0], [0.75, 0.6, 0.42]),
   NIGHT = sky([0.006, 0.009, 0.02], [0.016, 0.02, 0.032], [0.006, 0.006, 0.007]);
-type Pack = { parts: { lod: number; at: Record<string, [number, number]>; box: number[]; cast: number }[]; land: { n: number; s: number; x: number; z: number; at: [number, number] } };
+type Pack = { strips?: { kind: string; at: Record<string, [number, number]> }[]; parts: { lod: number; at: Record<string, [number, number]>; box: number[]; cast: number }[]; land: { n: number; s: number; x: number; z: number; at: [number, number] } };
 const KIND: Record<string, new (b: ArrayBuffer, o: number, n: number) => ArrayLike<number>> = { p: Float32Array, n: Int8Array, uv: Float32Array, c: Uint8Array, d: Uint8Array, e: Uint8Array, i: Uint32Array };
 Object.assign(window, {
   /** Puts what Node has built in the picture. */ async __load(name: string) {
@@ -42,6 +57,15 @@ Object.assign(window, {
       const geo = Object.fromEntries(Object.entries(q.at).map(([k, [o, n]]) => [k, new KIND[k](b, o, n)])) as never,
         o = new THREE.Mesh(toGeometry({ ...(geo as object), box: q.box } as never), mats[q.lod]);
       o.castShadow = o.receiveShadow = true;
+      root.add(o);
+    }
+    for (const q of j.strips ?? []) {
+      const geo = new THREE.BufferGeometry();
+      for (const [k, name, size] of [['p', 'position', 3], ['n', 'normal', 3], ['uv', 'uv', 2], ['a', 'aEdge', 2]] as const) geo.setAttribute(name, new THREE.BufferAttribute(new Float32Array(b, ...q.at[k]), size));
+      geo.setIndex(new THREE.BufferAttribute(new Uint32Array(b, ...q.at.ix), 1));
+      const o = new THREE.Mesh(geo, tar[q.kind]);
+      o.receiveShadow = true;
+      o.renderOrder = q.kind === 'asphalt' ? 2 : 1;
       root.add(o);
     }
     const { n, s, x, z, at } = j.land,

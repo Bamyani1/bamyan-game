@@ -2,6 +2,7 @@ import { digits, type Pair } from '../../core/read';
 import * as THREE from 'three';
 import type { Game, Vehicle } from '../../core/types';
 import { G } from '../../core/physics';
+import { here } from '../../city';
 import { BASE, type Look } from '../../vehicles/specs';
 import type { Save } from '../free';
 import {
@@ -106,8 +107,9 @@ export class Wheels {
     private save: Save,
     private store: () => void,
   ) {}
+  /** His vehicles in this city. They all stand in Bamyan: one he takes to Kabul waits at the bus station in the save until he is back (game/journey). */
   get rides(): Ride[] {
-    return this.save.own?.cars ?? [];
+    return here.core ? (this.save.own?.cars ?? []) : [];
   }
   car(r: Ride) {
     return this.g.vehicles.get(r.id) as Body | undefined;
@@ -338,8 +340,8 @@ export class Wheels {
     if (!now && (this.t -= dt) > 0) return;
     this.t = 0.5;
     const p = this.g.player.position,
-      seen = this.save.own?.cars;
-    if (!seen?.length) return;
+      seen = this.rides;
+    if (!seen.length) return;
     this.roll();
     for (const r of seen) {
       const v = this.car(r),
@@ -521,10 +523,20 @@ export class Seller extends Lot {
   private place(i: number) {
     return this.w((i - (MODELS.length - 1) / 2) * -Seller.GAP, 0, 5.6);
   }
-  build(_root: THREE.Group) {
+  build(root: THREE.Group) {
     this.dated = this.today;
-    const V = this.g.vehicles;
     this.person('man_c', this.who, 1.5, 1.2, Math.PI + 0.9);
+    const wait = this.g.vehicles.need(MODELS.map((m) => m.look));
+    if (!wait) return this.fill();
+    return wait.then(() => {
+      if (this.root === root) this.fill();
+    });
+  }
+  /** No trade before the row stands. */ can() {
+    return super.can() && !!this.stock.length;
+  }
+  private fill() {
+    const V = this.g.vehicles;
     this.stock = MODELS.map((m, i) => {
       const p = this.place(i),
         c = (i + this.dated) % m.colors.length;

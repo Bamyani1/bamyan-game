@@ -13,6 +13,10 @@ It cuts the silence, brings all lines to the same loudness and replaces only the
 
 Some lines of mission three have two or three versions, all of them in the folder. `PICK` in `03_bread/say.ts` says which one is spoken, `SET` the same for lines that belong together: change the number there, and the words on the screen change with the voice.
 
+## Soldiers in a fight
+
+Soldiers of the enemy say nothing in a fight, they only make sounds, until there are Dari voices. `LINES` in `tools/audio/warn.py` lists the shouts of missions one and two that were replaced; each file is as long as the spoken one was, because the words on the screen stand until the voice ends.
+
 ## Lines of mission one that rest
 
 Mission one shows some of its talks as short silent texts (`01_night/written.ts`). The lines nobody says any more are under `RESTING` in `01_night/script.ts`, and their recordings are kept. `4.9a` is the first half of the old `4.9`, `9.7b` the second half of the old `9.7`: whoever records these two again records only the half that is in `SCRIPT`.

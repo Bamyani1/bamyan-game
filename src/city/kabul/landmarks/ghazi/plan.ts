@@ -63,7 +63,7 @@ export const FACE = IN,
 export const SLOT = 1.3,
   CHEEK = 0.28;
 /** The main stand, its two flights of rows, the box in the middle, back wall, roof, house behind. */
-export const MAIN = { u0: -40.2, u1: 39.6, front: 42, low: 8, edge: 49.9, mid: 51.6, high: 6, back: 58.3, end: 74.4, wide: 34.2 },
+export const MAIN = { u0: -40.2, u1: 39.6, front: 42, low: 8, edge: 49.9, mid: 51.6, high: 6, back: 58.3, end: 74.4 },
   BOX = { u0: -12.6, u1: 8.8, y: 4.7, lid: 7.6, v: 50.8 },
   ROOF = { v0: 53.7, v1: 74.9, low: 10.4, top: 13.1, rear: 12.1 },
   PORCH = { u0: -4, u1: 1.4, v: 80.4, y: 3.9 };

@@ -18,6 +18,46 @@
    "licenceUrl": "https://ai.google.dev/gemini-api/terms",
    "source": "Google AI Studio, Gemini 3.8 Flash TTS and Flash-Lite TTS",
    "changes": "cut into single lines, silence trimmed, loudness matched, encoded as AAC (tools/audio/voices.py)"
+  },
+  {
+   "file": "audio/voice/s01/4.7.m4a",
+   "title": "Short scared scream 2",
+   "author": "jorickhoofd",
+   "licence": "CC BY 4.0",
+   "source": "https://freesound.org/s/180341/",
+   "changes": "wordless shouts of soldiers in fights, made with tools/audio/warn.py"
+  },
+  {
+   "file": "audio/voice/s01/7.x.m4a, s02/4.y.m4a, s02/7.2.m4a, s02/7.6.m4a",
+   "title": "Whistle, Finger, Long, A.wav",
+   "author": "InspectorJ",
+   "licence": "CC BY 4.0",
+   "source": "https://freesound.org/s/423287/",
+   "changes": "wordless shouts of soldiers in fights, made with tools/audio/warn.py"
+  },
+  {
+   "file": "audio/voice/s01/3.x.m4a, s01/4.x.m4a, s01/7.x.m4a, s02/4.x.m4a, s02/7.2.m4a, s02/7.4.m4a",
+   "title": "36_ah.aif",
+   "author": "Greencouch",
+   "licence": "CC BY 3.0",
+   "source": "https://freesound.org/s/124843/",
+   "changes": "wordless shouts of soldiers in fights, made with tools/audio/warn.py"
+  },
+  {
+   "file": "audio/voice/s01/4.6.m4a, s02/4.y.m4a, s02/7.3.m4a, s02/7.5.m4a",
+   "title": "Huh Eh Man",
+   "author": "dersuperanton",
+   "licence": "CC BY 4.0",
+   "source": "https://freesound.org/s/437649/",
+   "changes": "wordless shouts of soldiers in fights, made with tools/audio/warn.py"
+  },
+  {
+   "file": "audio/voice/s02/7.5.m4a",
+   "title": "Sigh_3_Male_Deep",
+   "author": "Drkvixn91",
+   "licence": "CC0 1.0",
+   "source": "https://freesound.org/s/318087/",
+   "changes": "wordless shouts of soldiers in fights, made with tools/audio/warn.py"
   }
  ]
 }

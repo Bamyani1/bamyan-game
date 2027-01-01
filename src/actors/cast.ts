@@ -108,7 +108,7 @@ export const CAST = {
     build: [0.99, 0.96],
     way: ALI,
   }),
-  /** Laila, ran a secret school in Kabul: a braid, black denim jacket, green hooded sweater, a hand radio (tools/characters/laila) */
+  /** Arezu, ran a secret school in Kabul: a braid, black denim jacket, green hooded sweater, a hand radio (tools/characters/laila, her name until January 2027) */
   roya: role(65, 'woman_a', { m: 'laila', build: [0.97, 0.97], way: ROYA }),
   /** the same when one meets her first in Mazar */
   roya_grey: role(1065, 'woman_a', { m: 'laila', build: [0.97, 0.97], way: ROYA }),

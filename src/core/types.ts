@@ -132,6 +132,7 @@ export interface Npc {
   getIn(v: Vehicle, seat?: number, opts?: { run?: boolean; now?: boolean }): Promise<boolean>;
   /** Gets out by his door as soon as the car stands. */ getOut(): Promise<void>;
   /** The car he sits in. */ readonly seated: Vehicle | null;
+  /** Something carries him: the bed of a truck, a horse. */ readonly aboard?: unknown;
   faceTo(p: V3 | null): void;
   setHostile(on: boolean, opts?: { damage?: number; reach?: number; aggro?: number }): void;
   flee(from: V3): void;
@@ -219,6 +220,8 @@ export interface VehiclesApi {
   keepClear(x: number, z: number, r: number): void;
   /** A free place to stand beside a car, metres to its left and to its front of its middle, or null. */
   stand(v: Vehicle, left: number, front: number): V3 | null;
+  /** Before a car is made by the name of its look: over when the files of these looks, or of all that come after the title, are there. null: they are already. */ need(looks?: readonly string[]): Promise<unknown> | null;
+  /** These looks, or all that come after the title, can be made now. Asks for nothing. */ has(looks?: readonly string[]): boolean;
   /** Somebody may want a car of this look in a moment: it is made ready beside the game. */ soon(look: string): Promise<void>;
   /** A new car of this look stands on a free place near the player, in the next colour of its list, and the one before it is gone. 'in': he sits in one, and it only changes colour. 'none': no room anywhere near. */ bring(look: string): Promise<'here' | 'in' | 'none'>;
   /** Fire and a loud bang at a place; hurts who stands near. With a vehicle: that one burns out. */ burst?(p: V3, v?: Vehicle): void;
@@ -380,6 +383,7 @@ export interface AudioApi {
   };
 
   play(name: string, o?: SoundOpts): void;
+  /** where and when strangers don't speak to him: on a hill above the city, in the empty street at night */ lone?(): boolean;
   /** is there such a sound */ has?(name: string): boolean;
   loop(name: string, o?: SoundOpts): LoopHandle;
   /** fetches these sounds and says whether all of them are here */ ready?(names: string[]): boolean;

@@ -3,6 +3,7 @@
 # Fields above "fields_below" of cities/<name>.json, where no water reaches, become open ground.
 # Moves the ground, the roads on it (level across, with even slopes), nodes, houses and the light layer. A second run finds nothing left to do; a city built with today's ground.py does not need it.
 import argparse, json, struct, sys, zlib
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent)); sys.path.insert(1, str(Path(__file__).resolve().parents[1]))
 import numpy as np
@@ -29,10 +30,12 @@ def keep(g: object, D: Path, J: dict, raw: dict, H: np.ndarray, moved: np.ndarra
         if not g.at(on, *e.T).any(): return b
         v = g.at(H, *e.T); return b | dict(y=round(max(float(v[:len(p)].mean()), float(v.max()) - b["h"] * .5), 2), lo=round(float(v.min()), 2))
     cm = np.rint(H * 100).astype(np.int64); done, B, where = {}, [], []
-    for t in g.tiles:
+    def tile(t: tuple[int, int]) -> tuple:
         s = g.tile(*t); j, rest = raw[t]; f = D / f"{t[0]}_{t[1]}.bin"; j = j | dict(own=[house(b) for b in j["own"]], near=[house(b) for b in j["near"]])
         if moved[s].any(): q = cm[s]; b = int(np.floor(q.min() / 100)); v = np.zeros((M + 1, M + 1), np.int64); v[1:, 1:] = q - b * 100; r = ((v[1:, 1:] - v[1:, :-1] - v[:-1, 1:] + v[:-1, :-1]) % 65536).astype("<u2"); n = valley.text(j | dict(base=b)); valley.put(f, zlib.compress(b"".join([struct.pack("<II", valley.MAGIC, len(n)), n, (r & 255).astype(np.uint8).tobytes(), (r >> 8).astype(np.uint8).tobytes(), rest]), 9)); say("tile", *t)
-        done[t] = valley.unpack(f, t); B += j["own"]; where += [t] * len(j["own"])
+        return t, valley.unpack(f, t), j["own"]
+    with ThreadPoolExecutor() as ex:      # packing takes seconds a tile
+        for t, v, own in ex.map(tile, g.tiles): done[t] = v; B += own; where += [t] * len(own)
     J["tiles"] = [done[t][0] for t in sorted(done)]; was = (D / "light.bin").read_bytes(); valley.put(D / "light.bin", valley.light(g, done, cm, B, np.array(where))); valley.put(D / "valley.json", json.dumps(J, ensure_ascii=False, separators=(",", ":")).encode()); say("light.bin", len(zlib.decompress(was)), "->", len(zlib.decompress((D / "light.bin").read_bytes())), "bytes unpacked")
 
 def main() -> None:

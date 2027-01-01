@@ -32,7 +32,7 @@ jobs:
           cp ../tool/tools/qa/all.mjs tools/qa/list.mjs; cp ../tool/tools/qa/touched.mjs tools/qa/reach.mjs
           if [ "$MISSIONS" = changed ]; then gh api "repos/$GITHUB_REPOSITORY/compare/next...$(git rev-parse HEAD)" --jq '.files[].filename' > ../files.txt; MISSIONS=$(node tools/qa/reach.mjs --files ../files.txt); echo "::notice::touched: ${MISSIONS:-no mission}"; fi
           read -ra NAMES <<< "$MISSIONS"; [ "$MISSIONS" = all ] && NAMES=()
-          LIST='[]'; [ -n "$MISSIONS" ] && LIST=$(node tools/qa/list.mjs --list "${NAMES[@]}"); rm tools/qa/list.mjs tools/qa/reach.mjs; echo "$LIST"
+          LIST='[]'; if [ -n "$MISSIONS" ]; then LIST=$(node tools/qa/list.mjs --list "${NAMES[@]}" 2> ../err.txt) || { echo "::error::$(head -c 600 ../err.txt | tr '\n' ' ')"; exit 1; }; fi; rm tools/qa/list.mjs tools/qa/reach.mjs; echo "$LIST"
           echo "jobs=$LIST" >> "$GITHUB_OUTPUT"; echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
   # beside the missions, which need not wait for it; if it fails, the whole run counts as failed
   check:
@@ -77,6 +77,9 @@ jobs:
           # one more try after a failure, said openly: these computers are shared and now and then slow
           for TRY in 1 2; do
             npm run replay -- "$JOB" | tee out.txt; CODE=${PIPESTATUS[0]}; LINE=$(grep -E '^(PASS|FAILED) ' out.txt | tr -s ' '); mkdir -p logs/$TRY; cp work/replay/*.txt logs/$TRY/
+            SECS=$(echo "$LINE" | grep -oE '[0-9]+ s$' | cut -d' ' -f1)
+            # no game loads in under 4 seconds: such a pass played nothing, mostly a name that does not exist
+            if [ $CODE = 0 ] && [ "${SECS:-9}" -lt 4 ]; then echo "::error::passed in $SECS s without playing anything, is the name right? $JOB"; exit 1; fi
             if [ $CODE = 0 ]; then echo "::notice::$LINE, try $TRY"; exit 0; fi
             echo "::error::try $TRY: $LINE $(grep -hE 'FAIL|Error|STOPPED' work/replay/*.txt | head -6 | cut -c1-250 | tr '\n' '|')"; tail -60 work/replay/*.txt
             grep -q STOPPED work/replay/*.txt && break # out of time: a second try would only take as long again

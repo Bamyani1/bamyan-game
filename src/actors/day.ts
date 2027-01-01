@@ -669,7 +669,7 @@ export class Day {
   }
   late() {
     const h = this.hour;
-    return h > 20 || h < 5.2;
+    return h > (here.night ? 21.6 : 20) || h < 5.2;
   }
   private satchel(s: Soul) {
     const p = s.p,
@@ -740,7 +740,7 @@ export class Day {
       }
     if (shared.engaged || this.quiet() || this.mood?.hush() || P.state !== 'foot' || g.ui.blocking || this.amb.talks.next) return;
     // somebody the player passes speaks first
-    if (this.said <= 0)
+    if (this.said <= 0 && !g.audio.lone?.())
       for (const s of near) {
         const q = s.p,
           d = q.position.distanceTo(p);
@@ -748,8 +748,8 @@ export class Day {
         if (d > 4.5 || (this.cool.get('g' + this.key(q)) ?? 0) > g.time) continue;
         this.cool.set('g' + this.key(q), g.time + 90);
         const f = this.feel(q);
-        if (f < 0 ? R() > 0.6 : f < 1 && R() > 0.55) continue;
-        this.said = 13 + R() * 11;
+        /* in a big city strangers seldom greet */ if (f < 0 ? R() > 0.6 : f < 1 && R() > (here.core ? 0.55 : 0.22)) continue;
+        this.said = (13 + R() * 11) * (here.core ? 1 : 2.5);
         q.said = this.name(q, s);
         const role = s.job === 'shop' ? 'shop' : q.model === 'boy' ? 'boy' : q.girl ? 'girl' : q.model.startsWith('woman') ? 'woman' : 'any';
         if (f < 0) {

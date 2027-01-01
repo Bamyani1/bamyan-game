@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 import type { Game, System } from '../../core/types';
 import { giveTex } from './index';
+import { here } from '../../city';
 import { evening } from './lamps';
 import { arrayTex } from './material';
 import { signAtlas } from './signs';
 import { get } from '../../core/get';
 import { both } from '../../core/blob';
+import { inTurns } from '../../core/steps';
 /** A city of tiles alone has no bazaar of Bamyan: only the wall and roof pictures, which the houses of the tiles wear. */
 export function create(g: Game): System {
   const X = new Worker(new URL('./textures.worker.ts', import.meta.url), { type: 'module' });
@@ -32,11 +34,12 @@ export function create(g: Game): System {
       const tx = await tex,
         mask = new THREE.DataTexture(new Uint8Array(1), 1, 1, THREE.RedFormat);
       mask.needsUpdate = true;
-      giveTex({ col: arrayTex(tx.col, tx.S, tx.NL, true), nor: arrayTex(tx.nor, tx.S, tx.NL, false), sign: signAtlas(), mask });
+      giveTex({ col: arrayTex(tx.col, tx.S, tx.NL, true), nor: arrayTex(tx.nor, tx.S, tx.NL, false), sign: await inTurns(signAtlas()), mask });
     },
     /* every shop puts its lamp out at its own hour and people go to bed, as the town tells its houses (town/index.ts) */ update() {
       const u = g.engine.uniforms;
-      u.gHour.value = u.gShop.value = g.world.blackout ? 200 : evening(g.sky.time);
+      u.gShop.value = g.world.blackout ? 200 : evening(g.sky.time);
+      /* in a big city people go to bed an hour later */ u.gHour.value = u.gShop.value - (here.night && !g.world.blackout ? 1 : 0);
     },
   };
 }

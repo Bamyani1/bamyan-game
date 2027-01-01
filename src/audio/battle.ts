@@ -28,23 +28,26 @@ const VOICE: Record<Cry, Voice> = {
   loading: ['call', 0.7],
   down: ['call', 0.7],
 };
-/** What only a call with a text says. */
-const MORE: Record<string, Voice> = { wolf: ['call_long', 1.1] };
-/** The enemy's warnings: one recording each, never used for anything else, and never for a friend. */
+/** What the enemy's soldiers call: a sound without words, never used for anything else, and never for a friend. Only few kinds, since they must be learned. '': nothing is heard, his sign and the text say it. */
 const WARN: Record<string, Voice> = {
-  seen: ['warn_seen', 1],
-  flank: ['warn_flank', 1],
-  near: ['warn_near', 1.1],
-  close: ['warn_close', 1],
-  cover_me: ['warn_covers', 1.1],
-  grenade: ['warn_grenade', 1.1],
+  grenade: ['warn_grenade', 1.7],
+  seen: ['warn_seen', 1.3],
+  flank: ['warn_flank', 1.25],
+  near: ['warn_flank', 1.25],
+  close: ['warn_close', 1.1],
+  loading: ['warn_load', 2.1],
   run: ['warn_run', 1.1],
-  hold: ['warn_hold', 1],
-  back: ['warn_back', 1],
-  loading: ['warn_load', 1.1],
-  help: ['warn_help', 1],
-  search: ['warn_search', 0.95],
-  give_up: ['warn_quit', 1.05],
+  help: ['warn_help', 1.3],
+  down: ['', 0],
+  give_up: ['warn_run', 1.1],
+  wolf: ['warn_run', 1.1],
+  who: ['warn_who', 0.8],
+  lost_him: ['warn_who', 0.7],
+  search: ['warn_search', 0.75],
+  clear: ['warn_clear', 0.8],
+  hold: ['', 0],
+  back: ['', 0],
+  cover_me: ['', 0],
 };
 const FAR = ['gun_auto', 'gun_machine', 'gun_m4'];
 type Body = Fighter & { person?: { model: string } };
@@ -68,16 +71,16 @@ export class Battle {
     private fresh: Fresh,
   ) {
     g.on('combat:cry', ({ by, cry }) => {
-      const v = (by.side === 'them' && WARN[cry]) || VOICE[cry];
-      if (v && !(this.called && by.side === 'them')) this.fresh.cry(by as Body, cry, v[0], v[1]);
+      const v = by.side === 'them' ? WARN[cry] : VOICE[cry];
+      if (v?.[0] && !(this.called && by.side === 'them')) this.fresh.cry(by as Body, cry, v[0], v[1]);
     });
     // the voice comes with the text; from the first one on the bare cries of the enemy are no longer spoken
     g.on('combat:call', ({ by, cry, sound }) => {
       /* a friend's shout does not hide an attack */ if (g.audio.voices?.busy(true) && !ATTACK.includes(cry)) return;
-      const w = WARN[cry] ?? VOICE[cry as Cry] ?? MORE[cry] ?? VOICE.who,
+      const w = WARN[cry] ?? WARN.who,
         v: Voice = sound ? [sound, w[1]] : w;
       this.called = true;
-      this.fresh.cry(by as Body, cry, v[0], v[1], true);
+      if (v[0]) this.fresh.cry(by as Body, cry, v[0], v[1], true);
     });
     g.on('combat:hurt', ({ who, struck }) => {
       if (who.id === 'player' || who.beast || g.time < this.painT || (struck !== 'down' && Math.random() < 0.4)) return;

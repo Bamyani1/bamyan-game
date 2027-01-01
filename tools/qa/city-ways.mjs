@@ -32,5 +32,5 @@ for (const [i, k] of w.valley.tiles) {
     } }
   await village.say({ t: 'drop', i, k }, 0);
 }
-const by = Object.groupBy(shut.values(), (v) => v.cls), n = (c) => by[c]?.length ?? 0; for (const c of ['with traffic', 'lanes']) for (const v of (by[c] ?? []).slice(0, process.env.ALL ? 9999 : 12)) console.log(`${c}: shut at (${v.x}, ${v.z}) ${v.name} ${v.w} m wide, ${v.what}`);
+const by = Object.groupBy(shut.values(), (v) => v.cls), n = (c) => by[c]?.length ?? 0; for (const c of ['with traffic', 'lanes', ...(process.env.ALL ? ['paths'] : [])]) for (const v of (by[c] ?? []).slice(0, process.env.ALL ? 9999 : 12)) console.log(`${c}: shut at (${v.x}, ${v.z}) ${v.name} ${v.w} m wide, ${v.what}`);
 console.log(`${id}: ${tiles} tiles, places where something solid stands in the middle of a way: roads with traffic ${n('with traffic')}, lanes ${n('lanes')}, paths ${n('paths')} (${Math.round((Date.now() - t0) / 1000)} s)`); await vite.close(); process.exit(n('with traffic') ? 1 : 0);

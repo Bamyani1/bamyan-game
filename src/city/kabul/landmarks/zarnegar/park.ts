@@ -146,25 +146,24 @@ export function pavers(lod: Lod) {
     }
   return m;
 }
+/** A bench; x, y, z from the middle of the mesh, a: the heading of who sits there. */
+export function bench(m: Mesh, lod: Lod, x: number, y: number, z: number, a: number) {
+  /* along the seat; who sits looks out of the wall */ const [c, s] = [Math.cos(a), -Math.sin(a)],
+    w = new Wall(m, x - c * 0.85, z - s * 0.85, x + c * 0.85, z + s * 0.85);
+  if (lod === 2) return w.slab(0, 1.7, y, y + 0.45, -0.25, 0.25, STONE, WOOD);
+  for (const e of [0.22, 1.48]) w.slab(e - 0.05, e + 0.05, y - 0.1, y + 0.4, -0.22, 0.2, STONE, POST);
+  for (let i = 0; i < 4; i++) w.slab(0, 1.7, y + 0.4, y + 0.44, -0.24 + i * 0.125, -0.14 + i * 0.125, STONE, WOOD);
+  for (let i = 0; i < 2; i++) bar(w, 0, 1.7, y + 0.58 + i * 0.17, y + 0.7 + i * 0.17, 0.025, WOOD);
+  for (const e of [0.22, 1.48]) bar(w, e - 0.03, e + 0.03, y + 0.4, y + 0.87, 0.02, POST);
+}
+export function lamp(m: Mesh, lod: Lod, x: number, y: number, z: number) {
+  m.turned(x, z, [0.14, y - 0.2, 0.14, y + 0.5, 0.07, y + 0.6, 0.05, y + 3.4, 0.11, y + 3.5, 0.11, y + 3.56], lod ? 5 : 9, STONE, IRON);
+  m.turned(x, z, [0.1, y + 3.56, 0.2, y + 3.68, 0.23, y + 3.82, 0.18, y + 3.98, 0, y + 4.06], lod ? 6 : 12, STONE, { tint: 0xeeece4 });
+}
 export function things(lod: Lod) {
   const m = new Mesh(lod, METRES);
-  BENCHES.forEach(([x, z, a]) => {
-    const y = ground(x, z) - AT.y,
-      /* along the seat; who sits looks out of the wall */ [c, s] = [Math.cos(a), -Math.sin(a)],
-      w = wall(m, x - c * 0.85, z - s * 0.85, x + c * 0.85, z + s * 0.85);
-    if (lod === 2) return w.slab(0, 1.7, y, y + 0.45, -0.25, 0.25, STONE, WOOD);
-    for (const e of [0.22, 1.48]) w.slab(e - 0.05, e + 0.05, y - 0.1, y + 0.4, -0.22, 0.2, STONE, POST);
-    for (let i = 0; i < 4; i++) w.slab(0, 1.7, y + 0.4, y + 0.44, -0.24 + i * 0.125, -0.14 + i * 0.125, STONE, WOOD);
-    for (let i = 0; i < 2; i++) bar(w, 0, 1.7, y + 0.58 + i * 0.17, y + 0.7 + i * 0.17, 0.025, WOOD);
-    for (const e of [0.22, 1.48]) bar(w, e - 0.03, e + 0.03, y + 0.4, y + 0.87, 0.02, POST);
-  });
-  if (lod < 2)
-    LAMPS.forEach(([x, z]) => {
-      const y = ground(x, z) - AT.y,
-        [X, Z] = [x - AT.x, z - AT.z];
-      m.turned(X, Z, [0.14, y - 0.2, 0.14, y + 0.5, 0.07, y + 0.6, 0.05, y + 3.4, 0.11, y + 3.5, 0.11, y + 3.56], lod ? 5 : 9, STONE, IRON);
-      m.turned(X, Z, [0.1, y + 3.56, 0.2, y + 3.68, 0.23, y + 3.82, 0.18, y + 3.98, 0, y + 4.06], lod ? 6 : 12, STONE, { tint: 0xeeece4 });
-    });
+  for (const [x, z, a] of BENCHES) bench(m, lod, x - AT.x, ground(x, z) - AT.y, z - AT.z, a);
+  if (lod < 2) for (const [x, z] of LAMPS) lamp(m, lod, x - AT.x, ground(x, z) - AT.y, z - AT.z);
   /* two clipped bushes before the mausoleum, from the photos of 2021 */ for (const [u, v, h] of [[-3.6, 13.6, 2.1], [-5.6, 13.8, 1.6], [3.7, 13.6, 1.9]]) {
     const [x, z] = toWorld(u, v),
       r = h * 0.36;

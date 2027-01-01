@@ -546,7 +546,144 @@ export function item(id: string): THREE.Object3D {
     );
     return o;
   }
+  if (g.shape === 'wrap') return wrap(g.color!);
+  if (g.shape === 'dish') return dish(id);
+  if (g.shape === 'cup') {
+    const o = new THREE.Group();
+    mesh(
+      lathe(
+        [
+          [0, 0.004],
+          [0.029, 0.004],
+          [0.036, 0.118],
+          [0, 0.118],
+        ],
+        20,
+      ),
+      fruitMat(g.color!),
+      0,
+      -0.07,
+      0,
+      o,
+    );
+    mesh(
+      lathe(
+        [
+          [0, 0],
+          [0.031, 0],
+          [0.04, 0.14],
+          [0.0385, 0.14],
+          [0.03, 0.006],
+          [0, 0.006],
+        ],
+        20,
+      ),
+      glassMat(),
+      0,
+      -0.07,
+      0,
+      o,
+    );
+    return o;
+  }
   return new THREE.Group();
+}
+/** Meat in a rolled loaf, long side on z; its front end is open. */
+function wrap(meat: number) {
+  const o = new THREE.Group();
+  mesh(wrapGeo(), naanMat(), 0, 0, 0, o);
+  for (let i = 0; i < 4; i++) {
+    const m = mesh(lumpGeo(), fruitMat(meat), (rnd(i) - 0.5) * 0.012, 0.006, 0.02 + i * 0.022, o);
+    m.scale.setScalar(0.9 + rnd(i, 3) * 0.25);
+  }
+  return o;
+}
+const wrapGeo = once(() => loafGeo(0.17, 0.2, 0.012, 0.031)),
+  lumpGeo = once(() => bumpy(new THREE.SphereGeometry(0.019, 10, 8), 0.16)),
+  /** a steamed dumpling, pinched at the top */ mantuGeo = once(() => {
+    const g = new THREE.SphereGeometry(0.021, 14, 10),
+      p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i),
+        y = p.getY(i),
+        z = p.getZ(i),
+        a = Math.atan2(z, x),
+        up = Math.max(0, y / 0.021),
+        k = (1 - 0.55 * up ** 2) * (1 + 0.1 * Math.cos(a * 4) * (0.3 + up));
+      p.setXYZ(i, x * k * 1.1, Math.max(-0.012, y * 0.95), z * k * 1.1);
+    }
+    g.computeVertexNormals();
+    return g;
+  });
+function bumpy(g: THREE.BufferGeometry, k: number) {
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const q = 1 + k * Math.sin(p.getX(i) * 260 + 1) * Math.cos(p.getZ(i) * 310 + p.getY(i) * 190);
+    p.setXYZ(i, p.getX(i) * q, p.getY(i) * q, p.getZ(i) * q);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+const DISH: Record<string, { piece: 'mantu' | 'scoop'; color: number; top: number }> = {
+  mantu: { piece: 'mantu', color: 0xeadfc8, top: 0xa9402a },
+  ashak: { piece: 'mantu', color: 0xdfe3c4, top: 0x5f7c3a },
+  sheeryakh: { piece: 'scoop', color: 0xf3ead2, top: 0x86a04e },
+  mangoice: { piece: 'scoop', color: 0xf0b548, top: 0xd98a2a },
+};
+/** A small steel plate or a paper bowl, and four mouthfuls on it; `eaten` says with which bite each one goes. */
+function dish(id: string) {
+  const d = DISH[id],
+    o = new THREE.Group(),
+    bowl = d.piece === 'scoop',
+    r = bowl ? 0.048 : 0.088;
+  mesh(
+    lathe(
+      bowl
+        ? [
+            [0, 0],
+            [0.034, 0],
+            [r, 0.046],
+            [r - 0.002, 0.046],
+            [0.032, 0.004],
+            [0, 0.004],
+          ]
+        : [
+            [0, 0],
+            [r * 0.8, 0],
+            [r, 0.016],
+            [r + 0.002, 0.018],
+            [r * 0.79, 0.004],
+            [0, 0.004],
+          ],
+      24,
+    ),
+    bowl ? fruitMat(0xf2efe8) : mats().steel,
+    0,
+    0,
+    0,
+    o,
+  );
+  for (let i = 0; i < 4; i++) {
+    const a = i * 1.571 + 0.5,
+      q = bowl ? 0.018 : 0.04,
+      m = mesh(bowl ? lumpGeo() : mantuGeo(), fruitMat(d.color), Math.cos(a) * q, bowl ? 0.042 : 0.015, Math.sin(a) * q, o);
+    if (bowl) m.scale.set(1.25, 1.1, 1.25);
+    const t = mesh(lumpGeo(), fruitMat(d.top), m.position.x, m.position.y + (bowl ? 0.02 : 0.017), m.position.z, o);
+    t.scale.set(bowl ? 0.35 : 0.55, 0.22, bowl ? 0.35 : 0.5);
+    m.userData.eaten = t.userData.eaten = i;
+  }
+  return o;
+}
+/** What he takes from a plate with his fingers, or from a bowl with a spoon. */
+export function morsel(id: string) {
+  const d = DISH[id];
+  if (d.piece === 'mantu') return mesh(mantuGeo(), fruitMat(d.color));
+  const o = new THREE.Group();
+  const s = mesh(rod(0.0028, 0.1, 6), mats().steel, 0, 0, -0.03, o);
+  s.rotation.x = Math.PI / 2;
+  const m = mesh(lumpGeo(), fruitMat(d.color), 0, 0.004, 0.025, o);
+  m.scale.set(0.7, 0.45, 0.8);
+  return o;
 }
 const waterMat = once(() => std(0xbfd6dc, 0.12, { transparent: true, opacity: 0.55 })),
   glassMat = once(() => std(0xeaf2ee, 0.06, { transparent: true, opacity: 0.3 })),

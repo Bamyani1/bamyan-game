@@ -11,9 +11,15 @@ import type { Building, Road, WorldJson } from '../world';
 import { Decks } from '../decks';
 import { inside, within } from './byhand';
 import { HALF, N, STEP, TILE, bare, edgeOf, inCore, middleOf, tileAt, tileKey, type ValleyJson } from './format';
-import { use } from '../../city';
-import { layWalk, RISE, topsOf } from './walk';
-import { stairs } from './stairs';
+import { here as city, use } from '../../city';
+import { kept } from '../../game/life/kabul/spots';
+import { layWalk, LUMP, RISE, topAt, topsOf } from './walk';
+import { street } from '../town/street/walk';
+import { beside, stairs } from './stairs';
+import { ARM, HEAD, lampLine, type Spot } from './lampline';
+import { goodsNo, groupOf, shopSeed, spillShape } from '../town/lamps';
+import { hoursOf } from '../town/hours';
+import type { ShopAt } from '../town/rooms/plan';
 import { CELLS, FIRST, WRAP, wrap, type CellOut, type Edge, type In, type LayoutOut, type TileIn } from './village.types';
 /** How far past its middle a tile looks for roads. */ const REACH = HALF + 24,
   IN = TILE / 2;
@@ -23,19 +29,13 @@ interface Line {
   x1: number;
   z1: number;
 }
-interface Spot {
-  x: number;
-  z: number;
-  /** along the road */ dx: number;
-  dz: number;
-  r: number;
-}
 let J: ValleyJson,
   side: Edge,
   boxOf: Line[] = [],
   riverBox: Line[] = [],
   lines: Spot[][] = [],
   /** only in a city that has them (City.lamps) */ lampsOf: Spot[][] = [],
+  /** names of the streets a city's commerce knows */ shopRoads = new Set<string>(),
   list = new Set<number>(),
   decks: Decks | null = null;
 let walls: ValleyJson['walls'] = [];
@@ -110,30 +110,83 @@ const middle = (p: number[]): [number, number] => {
   }
   return [(x * 2) / p.length, (z * 2) / p.length];
 };
-/** Where poles could stand: the whole road at once, so that a line goes on from tile to tile. */
-function poleLine(r: Road): Spot[] {
-  if (r.w < 4 || /path|foot|track|steps/.test(r.cls)) return [];
-  const p = r.p,
-    id = frac(p[0], p[2], 0.7);
-  if (id < 0.3) return [];
-  const s = (id * 77) % 1 < 0.5 ? 1 : -1,
-    off = r.w / 2 + 1.1,
-    out: Spot[] = [];
-  let left = 14 + ((id * 531) % 1) * 14;
-  for (let q = 0; q < p.length - 3; q += 3) {
-    const dx = p[q + 3] - p[q],
-      dz = p[q + 5] - p[q + 2],
-      l = Math.hypot(dx, dz);
-    if (l < 0.01) continue;
-    while (left < l) {
-      const x = p[q] + (dx / l) * left,
-        z = p[q + 2] + (dz / l) * left;
-      out.push({ x: x - (dz / l) * s * off, z: z + (dx / l) * s * off, dx: dx / l, dz: dz / l, r: frac(Math.round(x), Math.round(z), 3) });
-      left += 37;
+/** The pieces of each shopping street joined end to start: its poles go on in step from one piece to the next. All other roads stay alone. */
+function chains(L: Road[]): Road[][] {
+  const key = (r: Road, q: number) => `${r.en} ${Math.round(r.p.at(q)! * 2)} ${Math.round(r.p.at(q + 2)! * 2)}`,
+    busy = L.filter((r) => r.en && shopRoads.has(r.en)),
+    from = new Map(busy.map((r) => [key(r, 0), r])),
+    ends = new Set(busy.map((r) => key(r, -3))),
+    used = new Set<Road>(),
+    out: Road[][] = L.filter((r) => !busy.includes(r)).map((r) => [r]);
+  for (const head of [...busy.filter((r) => !ends.has(key(r, 0))), ...busy]) {
+    const C: Road[] = [];
+    for (let r: Road | undefined = head; r && !used.has(r); r = from.get(key(r, -3))) {
+      used.add(r);
+      C.push(r);
     }
-    left -= l;
+    if (C.length) out.push(C);
   }
   return out;
+}
+/** Where poles could stand: the whole road at once, so that a line goes on from tile to tile. A shopping street of a city has them every 27 m, on both sides unless it is one half of a wide street, and never where a lamp stands. */
+function poleLine(R: Road[]): Spot[][] {
+  const r0 = R[0];
+  if (r0.w < 4 || /path|foot|track|steps/.test(r0.cls)) return [];
+  const id = frac(r0.p[0], r0.p[2], 0.7),
+    busy = !!r0.en && shopRoads.has(r0.en);
+  if (id < 0.3 && !busy) return [];
+  const s = busy ? 1 : (id * 77) % 1 < 0.5 ? 1 : -1,
+    lit = busy ? R.flatMap(lampLine) : [],
+    out: Spot[] = [],
+    far: Spot[] = [];
+  let left = 14 + ((id * 531) % 1) * 14;
+  for (const r of R) {
+    const p = r.p,
+      off = r.w / 2 + 1.1;
+    for (let q = 0; q < p.length - 3; q += 3) {
+      const dx = p[q + 3] - p[q],
+        dz = p[q + 5] - p[q + 2],
+        l = Math.hypot(dx, dz);
+      if (l < 0.01) continue;
+      while (left < l) {
+        const x = p[q] + (dx / l) * left,
+          z = p[q + 2] + (dz / l) * left,
+          at = (s: number): Spot => ({ x: x - (dz / l) * s * off, z: z + (dx / l) * s * off, dx: dx / l, dz: dz / l, r: frac(Math.round(x), Math.round(z), busy ? 3 + s : 3), busy, half: busy && r.oneway });
+        const a = at(s),
+          m = busy && !r.oneway ? at(-s) : undefined;
+        if (lit.some((o) => Math.hypot(o.x - a.x, o.z - a.z) < 4 || (m && Math.hypot(o.x - m.x, o.z - m.z) < 4))) {
+          left += 5;
+          continue;
+        }
+        out.push(a);
+        if (m) far.push((a.mate = m));
+        left += busy ? 27 : 37;
+      }
+      left -= l;
+    }
+  }
+  return [out, far];
+}
+/** The two halves of a wide shopping street run side by side and against each other: a pole of one takes the nearest free pole of the other as its mate, for the wires across. */
+function pair(L: Spot[][]) {
+  const taken = new Set<Spot>();
+  for (const A of L)
+    for (const a of A) {
+      if (!a.half || taken.has(a)) continue;
+      let d = 45;
+      for (const B of L)
+        if (B !== A && B[0].half)
+          for (const b of B) {
+            const x = b.x - a.x,
+              z = b.z - a.z,
+              w = Math.hypot(x, z);
+            if (w < d && w > 8 && !taken.has(b) && !b.mate && a.dx * b.dx + a.dz * b.dz < -0.5 && Math.abs(x * a.dx + z * a.dz) < 14) {
+              d = w;
+              a.mate = b;
+            }
+          }
+      if (a.mate) taken.add(a).add(a.mate);
+    }
 }
 /** Thin poles where a road passes a group of houses, and only there: no line reaches the villages from outside. */
 function poles(T: Town, X: number, Z: number, me: number) {
@@ -141,20 +194,28 @@ function poles(T: Town, X: number, Z: number, me: number) {
     ok = (s: Spot) => {
       const x = s.x - X,
         z = s.z - Z;
-      let n = 0;
-      for (const H of homes) if (Math.abs(H.cx - x) < 24 && Math.abs(H.cz - z) < 24 && ++n > 1) break;
-      return n > 1 && !within(J.byhand, s.x, s.z) && T.edge(x, z).d >= 0.5 && !T.wet(x, z, 1.5) && !T.solidAt(x, z, 0.25);
+      let n = s.busy ? 2 : 0;
+      for (const H of homes) if (n > 1 || (Math.abs(H.cx - x) < 24 && Math.abs(H.cz - z) < 24 && ++n > 1)) break;
+      /* a city's poles stand on the pavement before the shops, which the layout keeps free of all else */ return n > 1 && !within(J.byhand, s.x, s.z) && T.edge(x, z).d >= 0.5 && !T.wet(x, z, 1.5) && !T.solidAt(x, z, 0.25, !s.busy);
     };
-  const top = (s: Spot) => {
+  const tall = (s: Spot) => (s.busy ? 7.3 : 5.9) + s.r * 0.9,
+    top = (s: Spot) => {
       const x = s.x - X,
         z = s.z - Z,
-        y = T.height(x, z) + 5.9 + s.r * 0.9;
+        y = T.height(x, z) + tall(s);
       return [
         [x, y - 0.15, z],
         [x, y - 0.45, z],
       ];
     },
-    wire = (a: number[], b: number[], drop: number) => T.out.wires.push(a[0], a[1], a[2], b[0], b[1], b[2], drop);
+    wire = (a: number[], b: number[], drop: number) => T.out.wires.push(a[0], a[1], a[2], b[0], b[1], b[2], drop),
+    /** More lines from pole to pole, each at its own height on either one and with its own sag, so that they cross. */
+    bundle = (a: number[], b: number[], s: Spot, n: number) => {
+      for (let j = 0; j < n; j++) {
+        const f = (k: number) => (s.r * (17 + j * 7.3 + k * 3.1)) % 1;
+        wire([a[0] + (f(0) - 0.5) * 0.5, a[1] - 0.5 - j * 0.24, a[2] + (f(1) - 0.5) * 0.5], [b[0] + (f(2) - 0.5) * 0.5, b[1] - 0.5 - ((j * 5 + 2) % n) * 0.24, b[2] + (f(3) - 0.5) * 0.5], 0.3 + f(4) * 1.1);
+      }
+    };
   let n = 0;
   for (const L of lines)
     for (let q = 0; q < L.length; q++) {
@@ -165,9 +226,9 @@ function poles(T: Town, X: number, Z: number, me: number) {
       const x = s.x - X,
         z = s.z - Z,
         y = T.height(x, z),
-        h = 5.9 + s.r * 0.9,
+        h = tall(s),
         a = top(s),
-        P: Pole = { x, z, y, h, k: 0, yaw: Math.atan2(s.dx, s.dz), lamp: false };
+        P: Pole = { x, z, y, h, k: s.busy ? 1 : 0, yaw: Math.atan2(s.dx, s.dz), lamp: false };
       T.cellAt(x, z).poles.push(P);
       T.box(x, y + h / 2, z, 0.12, h / 2, 0.12);
       n++;
@@ -175,10 +236,36 @@ function poles(T: Town, X: number, Z: number, me: number) {
         const b = top(L[q + 1]);
         wire(a[0], b[0], 0.5 + s.r * 0.4);
         wire(a[1], b[1], 0.6 + ((s.r * 7) % 1) * 0.4);
+        if (s.busy) bundle(a[0], b[0], s, 6);
       }
+      if (s.busy && s.mate && ok(s.mate)) bundle(a[0], top(s.mate)[0], s, 2);
       // to one or two of the houses
       let c = 0;
       for (const H of homes) {
+        if (s.busy) {
+          // down to the fronts: two lines to the nearest point of each wall within 18 m, four houses at most
+          if (c > 3 || H.k === 'ruined' || Math.hypot(H.cx - x, H.cz - z) > 70) continue;
+          let bx = 0,
+            bz = 0,
+            d = 18;
+          for (let e = 0; e < H.p.length; e += 2) {
+            const f = (e + 2) % H.p.length,
+              ex = H.p[f] - H.p[e],
+              ez = H.p[f + 1] - H.p[e + 1],
+              t = Math.max(0.1, Math.min(0.9, ((x - H.p[e]) * ex + (z - H.p[e + 1]) * ez) / (ex * ex + ez * ez || 1))),
+              w = Math.hypot(H.p[e] + ex * t - x, H.p[e + 1] + ez * t - z);
+            if (w < d) {
+              d = w;
+              bx = H.p[e] + ex * t;
+              bz = H.p[e + 1] + ez * t;
+            }
+          }
+          if (d >= 18) continue;
+          const up = H.y + Math.min(H.h - 0.15, 3.5 + ((H.s * 29.3) % 1) * 3);
+          for (let j = 0; j < 2; j++) wire([a[j][0], a[j][1] - 1 - c * 0.2, a[j][2]], [bx + (x - bx) * (0.1 / d), up - j * 0.3, bz + (z - bz) * (0.1 / d)], 0.25 + ((H.s * (7 + j)) % 1) * 0.6);
+          c++;
+          continue;
+        }
         if (c > 1 || H.k === 'ruined' || (H.s * 13.7) % 1 < 0.4) continue;
         let bx = 0,
           bz = 0,
@@ -199,55 +286,54 @@ function poles(T: Town, X: number, Z: number, me: number) {
     }
   T.out.stats.poles = n;
 }
-/** Metres between two lamps on one side of the main roads. The map knows the roads but no lamps, so they stand by rule. */
-const LAMPS: Record<string, number> = { trunk: 38, primary: 38, secondary: 42, tertiary: 48 };
-/** Where the lamps of a main road could stand. One-way roads are half of a wide street and get them on the outer side, the others in turn left and right. */
-function lampLine(r: Road): Spot[] {
-  const gap = LAMPS[r.cls.replace('_link', '')],
-    p = r.p,
-    off = r.w / 2 + 0.75,
-    out: Spot[] = [];
-  if (!gap) return out;
-  let left = gap / 3,
-    s = 1;
-  for (let q = 0; q < p.length - 3; q += 3) {
-    const dx = p[q + 3] - p[q],
-      dz = p[q + 5] - p[q + 2],
-      l = Math.hypot(dx, dz);
-    if (l < 0.01) continue;
-    while (left < l) {
-      const x = p[q] + (dx / l) * left,
-        z = p[q + 2] + (dz / l) * left;
-      out.push({ x: x - (dz / l) * s * off, z: z + (dx / l) * s * off, dx: (dz / l) * s, dz: (-dx / l) * s, r: 0.3 });
-      left += r.oneway ? gap : gap * 0.6;
-      if (!r.oneway) s = -s;
-    }
-    left -= l;
-  }
-  return out;
-}
 /** Solar lamps along the main roads of a city of tiles. dx, dz of their spots look at the road. */
 function lamps(T: Town, X: number, Z: number, me: number) {
   const O = T.out,
     stand: number[] = [];
   for (const C of O.cells.values()) for (const P of C.poles) stand.push(P.x, P.z, 3);
+  /* they stand on the pavement that is kept free before shops, as the poles do */ const free = (x: number, z: number) => {
+    if (T.edge(x, z).d < 0.5 || T.wet(x, z, 1.5) || T.solidAt(x, z, 0.3, false)) return false;
+    for (let q = 0; q < stand.length; q += 3) if (Math.hypot(stand[q] - x, stand[q + 1] - z) <= stand[q + 2]) return false;
+    return true;
+  };
   for (const L of lampsOf)
     for (const s of L) {
-      const x = s.x - X,
-        z = s.z - Z;
-      if (Math.abs(x) > IN + 1 || Math.abs(z) > IN + 1 || owner(s.x, s.z) !== me) continue;
-      if (within(J.byhand, s.x, s.z) || T.edge(x, z).d < 0.5 || T.wet(x, z, 1.5) || T.solidAt(x, z, 0.3)) continue;
-      let ok = true;
-      for (let q = 0; q < stand.length && ok; q += 3) ok = Math.hypot(stand[q] - x, stand[q + 1] - z) > stand[q + 2];
-      if (!ok) continue;
+      if (Math.abs(s.x - X) > IN + 1 || Math.abs(s.z - Z) > IN + 1 || owner(s.x, s.z) !== me) continue;
+      /* something stands there: a few steps along the kerb there is room */ const e = [0, 3, -3, 6, -6, 9, -9].find((e) => {
+        const x = s.x - s.dz * e,
+          z = s.z + s.dx * e;
+        return owner(x, z) === me && !within(J.byhand, x, z) && free(x - X, z - Z);
+      });
+      if (e === undefined) continue;
+      const x = s.x - s.dz * e - X,
+        z = s.z + s.dx * e - Z;
       stand.push(x, z, 16);
       const o = T.add('s_solar', x, z, Math.atan2(s.dx, s.dz), s.r),
-        hx = x + s.dx * 1.42,
-        hz = z + s.dz * 1.42;
+        hx = x + s.dx * ARM,
+        hz = z + s.dz * ARM;
       T.box(x, o.y + 3.25, z, 0.075, 3.25, 0.075);
-      O.street.push(hx, o.y + 6.1, hz);
-      O.night.push(hx, o.y + 6.1, hz, 0.95);
+      O.street.push(hx, o.y + HEAD, hz);
+      O.night.push(hx, o.y + HEAD, hz, 0.95);
     }
+}
+/** What belongs to a house, a road or a garden; all else is loose: carts, mats, heaps, goods. */ const BUILT = /^(none|bridge|jui|pier|deck|foot|dalan|sarai|laundry|gatesign|teahouse|police|garage|depot|pl_|s_(solar|mast|kerb|drain|door|bunting|bump)$)/;
+/** The light under the lamps and before the open shops of a tile, laid on its pavements and flyovers. */
+function spill(T: Town, X: number, Z: number, shops: ShopAt[], street: Float32Array, tables: number[]) {
+  const R = 1.2;
+  return spillShape(
+    new Float32Array(shops.flatMap((u) => (u.roofed ? [] : [u.x, u.fy, u.z, u.ax, u.az, u.w, shopSeed(hoursOf(u)[1], u.s)]))),
+    street,
+    (x, z, y) => {
+      if (decks?.on(x, z, y - 5)) return decks.floor(x, z, y) ?? T.ground(x - X, z - Z);
+      /* over the kerb already before it, or the pavement would hide it */ let h = T.ground(x - X, z - Z);
+      if (T.tops) for (const [a, b] of [[0, 0], [R, 0], [-R, 0], [0, R], [0, -R]]) h = Math.max(h, topAt(T.tops, x - X + a, z - Z + b) ?? h);
+      return h;
+    },
+    0.95,
+    12,
+    tables,
+    [3, 4, 14],
+  );
 }
 function lay(d: TileIn) {
   const t0 = performance.now(),
@@ -282,7 +368,9 @@ function lay(d: TileIn) {
     },
     tile: { x: X, z: Z, roads: roadsAt(side.roads, null, X, Z), rivers: riversAt(side.rivers, null, X, Z) },
   });
-  const walk = [...layWalk(d.walk, T.ground, RISE), ...stairs(T.m.j.roads, T.ground)];
+  T.trunks = local(Array.from(d.trees), 2, X, Z);
+  T.posts = [...lines, ...lampsOf].flatMap((l) => l.flatMap((s): [number, number][] => (Math.abs(s.x - X) < R && Math.abs(s.z - Z) < R ? [[s.x - X, s.z - Z]] : [])));
+  const walk = [...layWalk(d.walk, T.ground, RISE), ...stairs(city?.commerce ? [...T.m.j.roads, ...beside(T.m.j.roads, T.ground, T.m.buildings.map((b) => b.p))] : T.m.j.roads, T.ground)];
   if (walk.length) T.tops = topsOf(walk);
   // Every thing is built by one tile: a yard with its house, all else by the spot where it stands. What the others build goes to the first cell of the grid, which is thrown away.
   const kin = new Map<House, House>(),
@@ -298,7 +386,16 @@ function lay(d: TileIn) {
     own: boolean[] = [];
   const here = (x: number, z: number) => (T.who ? mine(T.who) : mineAt(x, z));
   T.cellAt = (x, z) => (here(x, z) ? cellAt.call(T, rim(x), rim(z)) : cellAt.call(T, -2047, -2047));
+  /* the places of the activities stay free */ const free = (x: number, z: number) => city.id === 'kabul' && kept(x + X, z + Z),
+    add = T.add,
+    gone = new Set<string>();
+  T.add = (t, x, z, ...o) => {
+    if (BUILT.test(t) || !free(x, z)) return add.call(T, t, x, z, ...o);
+    gone.add(`${x},${z}`);
+    return { t: 'none', x, z, y: T.height(x, z), yaw: 0, s: 0 };
+  };
   T.box = (x, y, z, a, b, c, q) => {
+    if (gone.has(`${x},${z}`)) return;
     own.push(here(x, z));
     box.call(T, x, y, z, a, b, c, q);
   };
@@ -348,6 +445,12 @@ function lay(d: TileIn) {
     const x = ((g.cell & 15) + 0.5) * CS - IN,
       z = ((g.cell >> 4) + 0.5) * CS - IN;
     (cellAt.call(T, x, z).walks ??= []).push(g);
+    /* a row of broken concrete stops cars; on foot one climbs over */ if (g.kind === LUMP)
+      for (let q = 0; q < g.f.length; q += 2) {
+        const [ax, ay, az, bx, by, bz] = [g.f[q], g.f[q + 1]].flatMap((e) => [...g.v.subarray(e * 3, e * 3 + 3)]),
+          l = Math.hypot(bx - ax, bz - az);
+        if (l > 0.05) T.box((ax + bx) / 2, (ay + by) / 2 + 0.3, (az + bz) / 2, l / 2, 0.3, 0.24, Math.atan2(az - bz, bx - ax));
+      }
   }
   T.shops = T.shops.filter((u) => mine(u.of!));
   T.stalls = T.stalls.filter((u) => mine(u.of!));
@@ -417,13 +520,20 @@ function lay(d: TileIn) {
     stats: { ...O.stats, own: houses, ms: Math.round(performance.now() - t0) },
   };
   if (shops.length) out.shops = shops;
+  const tables: number[] = [];
+  for (const C of O.cells.values())
+    for (const m of C.misc)
+      if (m.t === 'tent') {
+        tables.push(m.x + X, m.y, m.z + Z, m.yaw);
+        if (city.night) m.pack = goodsNo(groupOf(m.x + X, m.z + Z));
+      }
+  if (out.street.length || (city.night && shops.length)) out.spill = spill(T, X, Z, city.night ? shops : [], out.street, city.night ? tables.filter((_, q) => q % 4 < 3) : []);
   if (T.tops) out.tops = T.tops;
-  const tables = [...O.cells.values()].flatMap((C) => C.misc.filter((m) => m.t === 'tent').flatMap((m) => [m.x + X, m.y, m.z + Z, m.yaw]));
   if (tables.length) out.tables = new Float32Array(tables);
   if (O.halls.length) out.halls = O.halls.map((H) => ({ ...H, x: H.x + X, z: H.z + Z, door: [H.door[0] + X, H.door[1], H.door[2] + Z] }));
   post(
     out,
-    [boxes, out.floors, out.wires, out.night, out.lamps, out.street, out.doors, occ].map((a) => a.buffer as ArrayBuffer),
+    [boxes, out.floors, out.wires, out.night, out.lamps, out.street, out.doors, occ, ...Object.values(out.spill ?? {})].map((a) => a.buffer as ArrayBuffer),
   );
 }
 const post = (d: LayoutOut | CellOut, t: Transferable[] = []) => (self as unknown as Worker).postMessage(d, t);
@@ -431,6 +541,10 @@ self.onmessage = (e: MessageEvent<In>) => {
   const d = e.data;
   if (d.t === 'drop') {
     towns.delete(tileKey(d.i, d.k));
+    return;
+  }
+  if (d.t === 'look') {
+    street.clean = d.clean;
     return;
   }
   if (d.t === 'init') {
@@ -444,7 +558,9 @@ self.onmessage = (e: MessageEvent<In>) => {
     list = new Set(J.tiles.map(([i, k]) => tileKey(i, k)));
     boxOf = J.roads.map((r) => reach(r.p, 3));
     riverBox = J.rivers.map((r) => reach(r.p, 2));
-    lines = J.roads.map(poleLine).filter((l) => l.length > 1);
+    shopRoads = new Set(Object.keys(d.city?.commerce?.roads ?? {}));
+    lines = chains(J.roads).flatMap(poleLine).filter((l) => l.length > 1);
+    pair(lines);
     if (d.city?.lamps) lampsOf = J.roads.map(lampLine).filter((l) => l.length);
     // walls in pieces of 6 m, so that their joints do not depend on the tile
     walls = J.walls.flatMap((w) => {
@@ -478,10 +594,11 @@ self.onmessage = (e: MessageEvent<In>) => {
   sort(g, d.lod, FIRST + d.cx, FIRST + d.cz, d.span, ex, ez, WRAP * CELLS);
   const c = g as Cut,
     b = c.parts.box;
-  for (let q = 0; q < b.length; q += 3) {
-    b[q] += X;
-    b[q + 2] += Z;
-  }
+  for (const l of [b, c.parts.wayBox ?? []])
+    for (let q = 0; q < l.length; q += 3) {
+      l[q] += X;
+      l[q + 2] += Z;
+    }
   for (let q = 0; q < parked.length; q += 6) {
     parked[q + 1] += X;
     parked[q + 3] += Z;

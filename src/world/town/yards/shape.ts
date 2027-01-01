@@ -1,7 +1,10 @@
 /** What makes one mud house differ from the next: surface, roof edge, foot, height steps, upper rooms, towers. The same at every distance and for the colliders. */
 import { L, hex, noise3, pick, rng, type MB, type RGB } from '../mb';
+import { here } from '../../../city';
 import { inPoly, type House } from '../layout';
-export const isMud = (H: { k: string }) => H.k === 'mud' || H.k === 'home';
+/** A house of mud brick in Kabul: straight walls with framed windows, not the worn farmhouse of the valleys. */
+export const trim = (H: { k: string; dome?: boolean }) => H.k === 'mud' && !H.dome && !!here?.commerce;
+export const isMud = (H: { k: string; dome?: boolean }) => (H.k === 'mud' || H.k === 'home') && !trim(H);
 /** eave: 0 poles under brushwood, 1 plain rounded edge, 2 ragged brushwood, 3 raised rim. base: top of the stone foot over the floor, null = mud down to the ground. */
 export interface Look {
   eave: number;
@@ -99,7 +102,7 @@ export function parts(H: House): House[] {
     if (!inPoly(...E.at(u0 + (u1 - u0) * a, a0 + (a1 - a0) * b), H.p)) return NONE;
   const [cx, cz] = E.at((u0 + u1) / 2, (a0 + a1) / 2),
     y = H.y + H.h;
-  return [{ ...H, p: rectP(E.at, u0, u1, a0, a1), h, y, lo: y - 0.45, hi: y, s: (H.s * 7.31 + 0.137) % 1, cx, cz, fe: 0, yard: false, blind: 0, part: true }];
+  return [{ ...H, p: rectP(E.at, u0, u1, a0, a1), h, y, lo: y - 0.45, hi: y, s: (H.s * 7.31 + 0.137) % 1, cx, cz, fe: 0, yard: false, blind: 0, part: true, floors: undefined }];
 }
 /** Lets a mud house sink and dry out of true: the roof line sags and tilts, the top of the stone foot wanders. Works on the vertices written since v0. */
 export function settle(m: MB, v0: number, H: House, sag: number, base: number | null) {

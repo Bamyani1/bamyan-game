@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import type { Hero } from '../actors/player';
 import type { Game, LoopHandle, Npc, System, Vehicle, VehicleKind, VehicleSpawn, VehiclesApi } from '../core/types';
 import { next } from '../core/next';
-import { inSteps } from '../core/steps';
+import { chosen, later } from '../core/later';
+import { breath, inSteps } from '../core/steps';
 import { G, SOLID, groups, RAPIER } from '../core/physics';
 import { Brain } from './ai';
 import { POWER } from './beam';
@@ -18,7 +19,7 @@ import { Roads } from './roads';
 import { KEEP } from './parked';
 import { DRIVERS, Police, Traffic } from './traffic';
 import { placeNear } from './near';
-import { BASE, SPECS, clamp, type Look } from './specs';
+import { AFTER, BASE, SPECS, clamp, type Look } from './specs';
 const LOOKS: Partial<Record<Look, string>> = {
   wagon: 'Corolla estate',
   hiace: 'shared taxi',
@@ -29,6 +30,7 @@ const LOOKS: Partial<Record<Look, string>> = {
   jingle: 'painted truck',
   canter: 'light truck',
   tanker: 'water tanker',
+  armored: 'armoured truck',
   tractor: 'tractor',
   bicycle: 'bicycle',
   roller: 'road roller',
@@ -86,7 +88,9 @@ export function create(g: Game): System {
     w = new THREE.Vector3(),
     up = new THREE.Vector3(0, 1, 0);
   const camP = new THREE.Vector3();
-  let ready = false;
+  let ready = false,
+    begun = () => {};
+  /** the part stands: before that no body may be asked for */ const stood = new Promise<void>((f) => (begun = f));
   /** how many colours of a car called by its word have been shown */ const tints = new Map<Look, number>();
   const me = () => {
     const p = g.player?.position as THREE.Vector3 | undefined;
@@ -569,6 +573,12 @@ export function create(g: Game): System {
       KEEP.push([px, pz, r]);
       traffic?.rows.free(px, pz, r);
     },
+    need(looks = AFTER) {
+      if (!ready) return stood.then(() => g.vehicles.need(looks));
+      const l = looks.map((k) => SPECS[k as Look].file).filter((f) => !x.models.map.has(f));
+      return l.length ? Promise.all(l.map((f) => x.models.load(f))) : null;
+    },
+    has: (looks = AFTER) => ready && looks.every((k) => x.models.map.has(SPECS[k as Look].file)),
     soon: (look) => x.models.load(SPECS[look as Look].file, true).then(() => void dials(look as Look)),
     async bring(look) {
       const l = look as Look,
@@ -715,7 +725,7 @@ export function create(g: Game): System {
       const isMe = c === x.player;
       if (!isMe && c.camD > 150) continue;
       for (const n of g.npcs.list) {
-        if (n.down || n.seated) continue;
+        if (n.down || n.seated || n.aboard) continue;
         if (n.kept) {
           halt(c, n);
           continue;
@@ -884,14 +894,34 @@ export function create(g: Game): System {
       g.physics.trimesh(geo, new THREE.Matrix4());
     }
   }
+  /** Fetches a body after the title and gets it ready for the first car and the first row that needs it. */
+  async function arrive(l: Look) {
+    await x.models.load(SPECS[l].file, true);
+    const m = x.models.get(l);
+    if (!x.models.has(l)) return;
+    if (!x.pool.has(m)) x.pool.set(m, [new Visual(m, x.models)]);
+    for (const q of x.pool.get(m)!) g.engine.gate.early(q.root);
+    traffic.rows.prepare(l);
+  }
+  /** The bodies that may come after the title: none in a page that begins by itself, and never one of his own vehicles, which stand where he left them. */
+  function after() {
+    if (!chosen(g.q)) return [];
+    const own = (g.missions as unknown as { life?: { wheels?: { rides?: { look: string }[] } } }).life?.wheels?.rides;
+    return AFTER.filter((l) => !Array.isArray(own) || !own.some((r) => r.look === l));
+  }
   return {
     name: 'vehicles',
     async init() {
-      await x.models.init();
+      const rest = after();
+      await x.models.init(rest);
       await g.world.stands;
+      /* the menu is up meanwhile, and others waited for the same moment: the page gets a turn between the pieces */ await breath();
       x.roads = new Roads(g);
+      await breath();
       x.fx = new Fx(g);
+      await breath();
       traffic = new Traffic(x);
+      await breath();
       police = new Police(x, traffic);
       traffic.density = pendingDensity;
       if (g.q.has('notraffic')) traffic.density = 0;
@@ -981,9 +1011,13 @@ export function create(g: Game): System {
           if (tgt) tryEnter(tgt);
         },
       });
+      await breath();
       dash = new Dash((m) => g.engine.adoptMaterial(m));
+      await breath();
       tank = x.tank = new Tank(x);
       ready = true;
+      begun();
+      for (const l of rest) void later(() => arrive(l));
     },
     /** one of each kind, kept for the first car that needs it */
     warm() {

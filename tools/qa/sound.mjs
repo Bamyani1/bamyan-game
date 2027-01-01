@@ -84,9 +84,9 @@ const bare = {
   },
 };
 
-const CRIES = [['seen'], ['flank'], ['near'], ['cover_me', 'covers'], ['close'], ['grenade'], ['run'], ['hold'], ['back'], ['loading', 'load'], ['loading', 'mag'], ['help'], ['search'], ['give_up', 'quit']].map(([c, f]) => [c, 'warn_' + (f ?? c)]);
-/** The other speakers, at 12 m. */
-const OTHERS = ['seen_b', 'seen_c', 'flank_b', 'near_b', 'covers_b', 'covers_c', 'close_b', 'run_b', 'search_b'].map((f) => [f.slice(0, -2).replace('covers', 'cover_me'), 'warn_' + f]);
+const CRIES = [['grenade'], ['seen'], ['flank'], ['close'], ['loading', 'load'], ['loading', 'mag'], ['run'], ['help']].map(([c, f]) => [c, 'warn_' + (f ?? c)]);
+/** The calm sounds of a search, at 12 m. */
+const OTHERS = ['who', 'search', 'clear'].map((c) => [c, 'warn_' + c]);
 const SCENES = {
   log: `const [A,B]=${JSON.stringify([+opt('from', 0), +opt('to', 1e9)])},L=log.filter((c)=>c[0]<=B),vec=(o)=>o?.pos?{...o,pos:V(...o.pos)}:(o??{}),loops=new Map(),{action,close}=window.__audio,rank=m.rank;let about=null;
     m.occluded=()=>!!about?.wall;m.his=()=>!!about?.his;m.echo=()=>about?.echo||null;m.rank=(n,x,z,p)=>about&&about.rank!==4?about.rank:p;

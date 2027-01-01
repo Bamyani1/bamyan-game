@@ -11,6 +11,8 @@ import { atLakes } from './amir/data';
 import { BareAtlas, speck, thinner, twigMaterial, twigs, type Sitter } from './bare';
 import { get } from '../core/get';
 import { here } from '../city';
+import { MULBERRY, PINE } from './treekinds';
+import { breath as rest, inTurns, type Steps } from '../core/steps';
 type Shader = THREE.WebGLProgramParametersWithUniforms;
 type Shared = Record<string, THREE.IUniform>;
 type Mats = { material: THREE.Material; depth: THREE.Material };
@@ -40,8 +42,6 @@ interface Group {
   dense: number;
 }
 
-/** A kind of tree beside the map's four, for hand-laid gardens: a broad dark crown without blossom. */
-export const MULBERRY = 5;
 const NO_BLOSSOM = (dye: string) => `${dye}.g > 1.37 * ${dye}.r`;
 const AZ = 12; // pictures around the tree
 const EL = [0, 18, 45].map((d) => (d * Math.PI) / 180); // camera heights the pictures were taken from
@@ -148,7 +148,7 @@ function meshMaterial(src: THREE.MeshStandardMaterial, shared: Shared, fade: THR
       // Small mips turn a twig into a solid blob. Read a sharper mip, and past it let noise decide, so leaves stay leaves and sky shows through.
       .replace(
         '#include <map_fragment>',
-        /* glsl */ `diffuseColor *= texture2D(map, vMapUv, -1.); bool fruit = vC.x > 0. && ${FRUIT('vC.y')}; if (vMapUv.x >= .25) leafy = seas(vIn.xyz, bareOf(vH0, fruit), vDist * .0011) - 1.; if (leafy < .5) discard;
+        /* glsl */ `diffuseColor *= texture2D(map, vMapUv, -1.); bool full = ${FRUIT('vC.y')}, fruit = vC.x > 0. && full; /* a mulberry is in full leaf when the others flower, as they are */ if (vMapUv.x >= .25) leafy = seas(vIn.xyz, bareOf(vH0, full), vDist * .0011) - 1.; if (leafy < .5) discard;
         { vec2 tx = vMapUv * vec2(textureSize(map, 0)); vec2 a = dFdx(tx), b = dFdy(tx); float lod = max(0., .5 * log2(max(dot(a, a), dot(b, b)))); float am = vMapUv.x < .25 ? 1. : 0., cut = mix(.45, .24 + .44 * ign(gl_FragCoord.xy + 17.), smoothstep(1.2, 3.2, lod) * .85); if (leafy < .5) diffuseColor.a = textureLod(map, vMapUv, 4.5).a > .16 ? 1. : 0.; else diffuseColor.a = am > .5 ? 1. : clamp((diffuseColor.a - cut) * max(2.5, 7. - 1.5 * lod) + .5, 0., 1.);
           #ifdef ALPHA_TO_COVERAGE
           if (diffuseColor.a < .05) discard;
@@ -288,7 +288,7 @@ const CARD_FRAG = /* glsl */ `
     vec2 t = s; float dp = 0.; for (int i = 0; i < 2; i++) { float d = textureLod(tNrm, c + clamp(inPic(t), e, 1. - e) * uPic, lod).a * 2. - 1.; t = s + p * d; dp = d; }
     vec2 o = inPic(t); if (o.x < 0. || o.y < 0. || o.x > 1. || o.y > 1.) discard; vec2 at = c + clamp(o, e, 1. - e) * uPic; vec4 tx = textureLod(tCol, at, lod); cardN = textureLod(tNrm, at, lod).xyz * 2. - 1.;
     cardLeaf = 1. - smoothstep(.5, .68, tx.b / max(tx.g, 1e-3)); float stems = 1. - pow(1. - min(tx.a, 1.), 1.5); /* how much of this pixel the stems of a clump cover: from afar the ground shows between them */ if (tx.a > .12) tx.a = mix(min(1., tx.a * 2.2), tx.a, cardLeaf); /* thin stems stay whole */
-    fruit = fract(vWay.z) < .1 && ${FRUIT('tr.y')}; bool twig = false; float haze = 1.; { float b = bareOf(vWay.w, fruit); if (b > .01 && (tx.a < .3 || sh3(floor(vec3(vCard, vWay.w * 9.) * 7. / exp2(floor(lod))) + 50.) <= b * 1.01)) { /* the bare tree behind the fallen leaves */ vec4 bt = textureLod(tBare, c + clamp(inPic(s), e, 1. - e) * uPic, max(0., lod + log2(float(textureSize(tBare, 0).x) / float(textureSize(tCol, 0).x)))); bt = vec4(bt.r * vec3(1.16, .99, .72), bt.g); float solid = smoothstep(.72, .97, bt.a); bt.rgb *= mix(mix(.95, 1.45, smoothstep(0., 1.5, lod)), 1., solid) /* close by as dark as the twigs of the near trees */; /* bt.a: how much of this pixel twigs cover. Far away that much of the crown is laid over what lies behind it, as a thin haze: drawing some pixels and leaving others out broke the crown into flecks. The shadow keeps an even pattern of pixels. */ haze = 1. - pow(1. - min(bt.a, 1.), 2.1) /* denser than one crown is: the nearest one hides those behind it, and in a belt they add up */; if (haze < .06) discard;
+    bool full = ${FRUIT('tr.y')}; fruit = fract(vWay.z) < .1 && full; bool twig = false; float haze = 1.; { float b = bareOf(vWay.w, full); if (b > .01 && (tx.a < .3 || sh3(floor(vec3(vCard, vWay.w * 9.) * 7. / exp2(floor(lod))) + 50.) <= b * 1.01)) { /* the bare tree behind the fallen leaves */ vec4 bt = textureLod(tBare, c + clamp(inPic(s), e, 1. - e) * uPic, max(0., lod + log2(float(textureSize(tBare, 0).x) / float(textureSize(tCol, 0).x)))); bt = vec4(bt.r * vec3(1.16, .99, .72), bt.g); float solid = smoothstep(.72, .97, bt.a); bt.rgb *= mix(mix(.95, 1.45, smoothstep(0., 1.5, lod)), 1., solid) /* close by as dark as the twigs of the near trees */; /* bt.a: how much of this pixel twigs cover. Far away that much of the crown is laid over what lies behind it, as a thin haze: drawing some pixels and leaving others out broke the crown into flecks. The shadow keeps an even pattern of pixels. */ haze = 1. - pow(1. - min(bt.a, 1.), 2.1) /* denser than one crown is: the nearest one hides those behind it, and in a belt they add up */; if (haze < .06) discard;
       #ifndef STANDARD
       if (haze < ign(gl_FragCoord.xy + vec2(37., 11.))) discard;
       #endif
@@ -545,7 +545,7 @@ async function loadTrees(base: string) {
 }
 
 /** Joins poplars into whole rows and groves for the view from 700 m and more. trees: flat [x, y, z, kind, scale, rotation]. Returns { groups: [{ type, x, y, z, yaw, sx, sy, n, dense }] (dense 0..2 picks variant a, b or c), single: tree numbers }. */
-function groupTrees(trees: Float32Array): { groups: Group[]; single: number[] } {
+function* groupTrees(trees: Float32Array): Steps<{ groups: Group[]; single: number[] }> {
   const CE = 24,
     cells = new Map<number, number[]>(),
     used = new Uint8Array(trees.length / 6),
@@ -604,7 +604,8 @@ function groupTrees(trees: Float32Array): { groups: Group[]; single: number[] } 
       d = Math.hypot((a - c) / 2, b);
     return { x, y, z, s, th, long: Math.sqrt((m + d) / n), thin: Math.sqrt(Math.max(0, m - d) / n), fall: hi - lo };
   };
-  for (const i of ids) {
+  for (const [n, i] of ids.entries()) {
+    if (!(n & 255)) yield;
     if (used[i]) continue;
     let l = near(trees[i * 6], trees[i * 6 + 2], 13);
     if (l.length < 5) continue;
@@ -764,6 +765,7 @@ export async function createTrees(g: Game) {
     if (coverage) return s;
     const m = new THREE.InstancedMesh(s.mesh.geometry, mat, 1);
     m.instanceMatrix = s.mesh.instanceMatrix;
+    /* NO_BLOSSOM reads it: a leaf kept here and dropped in the lit picture leaves a black hole */ m.instanceColor = s.mesh.instanceColor;
     m.frustumCulled = false;
     m.renderOrder = -5;
     m.visible = false;
@@ -924,12 +926,15 @@ export async function createTrees(g: Game) {
     return [t.radius, t.height];
   };
   const { outlines } = pack.manifest;
-  for (const n of names)
-    slots.push({
-      near: early(inst(cutLeaves(pack.geo[n + '_near'], outlines[6]), nm, 160, size(n)), nm.first),
-      mid: early(inst(cutLeaves(pack.geo[n + '_mid'], outlines[6]), mm, 700, size(n)), mm.first),
-      shade: shadowOnly(inst(cutLeaves(pack.geo[n + '_shade'], outlines[8]), nm, 700, size(n))),
-    });
+  /* the menu is up while this runs: `rest()` lets the page draw and answer between the pieces */ for (const n of names) {
+    await rest();
+    const near = early(inst(cutLeaves(pack.geo[n + '_near'], outlines[6]), nm, 160, size(n)), nm.first);
+    await rest();
+    const mid = early(inst(cutLeaves(pack.geo[n + '_mid'], outlines[6]), mm, 700, size(n)), mm.first);
+    await rest();
+    slots.push({ near, mid, shade: shadowOnly(inst(cutLeaves(pack.geo[n + '_shade'], outlines[8]), nm, 700, size(n))) });
+  }
+  await rest();
   const n = T.length / 6;
   M = new Float32Array(n * 16);
   C = new Float32Array(n * 3);
@@ -940,8 +945,9 @@ export async function createTrees(g: Game) {
   const lists: number[][] = pack.atlases.map(() => []);
   const books = pack.atlases.map(() => ({ value: null as THREE.Texture | null }));
   for (let i = 0; i < n; i++) {
+    if (!(i & 511)) await rest();
     const e = i * 6;
-    if (T[e + 1] < -400) continue;
+    if (T[e + 1] < -400 || T[e + 3] === PINE) continue;
     const x = T[e],
       y = T[e + 1],
       z = T[e + 2],
@@ -980,7 +986,7 @@ export async function createTrees(g: Game) {
     if (T[e + 3] === 3 && atLakes(z)) c.multiply(willow); /* the willows on the dams are yellow-green */
     if (fr === 1) c.multiply(new THREE.Color(0.9, 1.04, 0.95));
     else if (fr === 2) c.multiply(new THREE.Color(0.66, 0.84, 0.62));
-    if (T[e + 3] === MULBERRY) c.setRGB(0.7 * v, v, 0.66 * v); /* NO_BLOSSOM reads it off the green */
+    if (T[e + 3] === MULBERRY) c.setRGB(0.52 * v, 0.72 * v, 0.5 * v); /* NO_BLOSSOM reads it off the green */
     c.toArray(C, i * 3);
     const key = cellOf(Math.floor(x / CELL), Math.floor(z / CELL)),
       have = cells.get(key);
@@ -988,8 +994,9 @@ export async function createTrees(g: Game) {
     else cells.set(key, [i]);
     lists[where[V[i]].atlas].push(i);
   }
-  const gr = groupTrees(T),
+  const gr = await inTurns(groupTrees(T)),
     solo = new Set<number>(gr.single);
+  await rest();
   // Trees that belong to a row or grove hand over to it past D.group; the others keep their own card to the horizon.
   // Low growth in the town: from LOW on it is two points high and stands behind the crowns.
   const LOW = 1100,
@@ -1003,7 +1010,8 @@ export async function createTrees(g: Game) {
     [lists[0].filter((i) => !solo.has(i)), 0, D.group],
     [lists[0].filter((i) => solo.has(i)), 0, SEEN],
     [lists[1], 1, SEEN],
-  ] as [number[], number, number][])
+  ] as [number[], number, number][]) {
+    await rest();
     rows(
       l.length,
       (k) => {
@@ -1026,6 +1034,8 @@ export async function createTrees(g: Game) {
       a,
       to === D.group ? fade.card : fade.lone,
     );
+  }
+  await rest();
   for (const a of [0, 1]) {
     const at = pack.atlases[a],
       geo = cardGeometry(),
@@ -1034,6 +1044,7 @@ export async function createTrees(g: Game) {
     geo.setAttribute('aKind', kind);
     farCast.push({ s: shadowOnly(inst(geo, cardMaterial(at.table, at.col, at.nrm, books[a], shared, F(-2, -1, 1e8, 1e9), coverage), cap)), kind, atlas: a });
   }
+  await rest();
   rows(
     gr.groups.length,
     (i) => {

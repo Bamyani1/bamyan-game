@@ -12,6 +12,7 @@ export const PAINT = {
   dark: [0.045, 0.036, 0.026],
   concrete: [0.36, 0.34, 0.3],
   yellow: [0.55, 0.42, 0.1],
+  green: [0.14, 0.5, 0.12],
 } satisfies Record<string, V>;
 export type Paint = keyof typeof PAINT;
 export class Bars {
