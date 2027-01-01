@@ -60,14 +60,14 @@ const stone = once(() => {
       const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)],
         k = 0.82 + 0.1 * Math.sin(x * 5 + y * 3) + 0.08 * Math.sin(y * 7 - z * 4);
       /* flat on top, where the fingers lie, and white there with chalk */ p.setXYZ(i, x * k * 1.25, Math.min(y * k, 0.5), z * k);
-      const w = y > 0.3 ? 1 : 0.34;
+      const w = y > 0 ? 1 : 0.5;
       c.set([w, w * 0.93, w * 0.84], i * 3);
     }
     g.setAttribute('color', new THREE.BufferAttribute(c, 3));
     g.computeVertexNormals();
     return g;
   }),
-  rock = once(() => std(0xb3a48e, 1, { vertexColors: true }));
+  rock = once(() => std(0xeee6d8, 1, { vertexColors: true }));
 const _m = new THREE.Matrix4(),
   _q = new THREE.Quaternion(),
   _p = new THREE.Vector3(),
