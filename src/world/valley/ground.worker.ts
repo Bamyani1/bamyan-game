@@ -310,14 +310,19 @@ async function load(i: number, k: number) {
   const top = { heightAt: (x: number, z: number) => decks!.at(x + cx, z + cz, 1)?.y ?? w.heightAt(x, z) };
   for (const s of roadStrips(layRoads(top, high, []), own).values()) if (s.ix.length) strips.push({ ...pack(s, 'asphalt'), deck: true });
   for (const [key, s] of flat) if (s.ix.length) strips.push(pack(s, key.endsWith('1') ? 'asphalt' : 'dirt'));
+  /* a city has fifty drains in a tile: all its water of one kind is one piece to draw */ const water = { river: new Strip(), calm: new Strip() };
   for (const q of joined) {
     if (q.dry) continue;
     let near = false;
     for (let a = 0; a < q.p.length && !near; a += 2) near = Math.abs(q.p[a] - cx) < HALF && Math.abs(q.p[a + 1] - cz) < HALF;
     if (!near) continue;
     const s = riverStrip(w, { ...q, p: q.p.map((v, a) => v - (a & 1 ? cz : cx)) }, own);
-    if (s.ix.length) strips.push(pack(s, q.jui ? 'calm' : 'river'));
+    const to = water[q.jui ? 'calm' : 'river'],
+      from = to.p.length / 3;
+    for (const k of ['p', 'uv', 'a'] as const) for (const v of s[k]) to[k].push(v);
+    for (const v of s.ix) to.ix.push(v + from);
   }
+  for (const k of ['river', 'calm'] as const) if (water[k].ix.length) strips.push(pack(water[k], k));
   // the road surface lies at the true height, the ground under it a little lower
   const draw = d.h.slice(),
     floor = pavingOf(d, J.yards, hide, (q) => (draw[q] = d.h[q] - 0.06));

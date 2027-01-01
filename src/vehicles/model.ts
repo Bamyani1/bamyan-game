@@ -994,6 +994,7 @@ const one = (g: THREE.BufferGeometry, m: THREE.Material) => {
   return o;
 };
 /** Most wheels of one form on a vehicle. Each has its own copy of paint, dust and damage. */
+/** metres up to which a car throws its fine shape into the sharp shadow map */ const CLOSE = 10;
 const WHEELS = 12;
 /** The drawable side of one vehicle. Returned to a pool by the manager when the vehicle goes. */
 export class Visual {
@@ -1013,6 +1014,7 @@ export class Visual {
   /** the lamps with a switch of their own */ private own = new THREE.InstancedBufferAttribute(new Float32Array(4), 4);
   driver: THREE.InstancedMesh;
   lod = -1;
+  /** so near that the sharp shadow map takes his fine shape; further off a jam of ten cars would cost it half a million triangles */ private close = false;
   cargo = new THREE.Object3D();
   seat = new THREE.Object3D();
   private dent = false;
@@ -1104,9 +1106,9 @@ export class Visual {
       this.root.add(m);
       this.farWheels.push(m);
     }
-    /* near him the fine shape is seen and throws the sharp shadows; the plain one throws those of the wider maps, a tenth of the triangles */ const fine = (pass: number) => pass < 1;
+    /* near him the fine shape is seen; it throws the sharp shadows only when very close, the plain one all others, a tenth of the triangles */ const fine = (pass: number) => pass < 0 || (pass < 1 && this.close);
     for (const p of [...this.parts, ...this.wm, ...this.arms, ...this.flaps]) ms.view.only(p.mesh, fine);
-    for (const m of [this.far, ...this.farWheels]) ms.view.only(m, (pass) => this.lod > 0 || pass > 0);
+    for (const m of [this.far, ...this.farWheels]) ms.view.only(m, (pass) => this.lod > 0 || pass > 0 || (pass === 0 && !this.close));
     this.main = this.parts.filter((p) => !p.part.glass).sort((x, y) => y.lods[0].index!.count - x.lods[0].index!.count)[0].mesh;
     if (model.wheel) {
       const p = model.wheel.part;
@@ -1217,6 +1219,7 @@ export class Visual {
   /** Near: textured parts. From LOD1 on: one baked mesh, glass and wheels; from LOD2 on the wheels are in the baked mesh too. Shadows: all of it up to 24 m, the body alone up to 70 m. */
   setLod(l: number, d: number) {
     const sh = d < 24 ? 2 : d < 70 ? 1 : 0;
+    this.close = d < CLOSE;
     if (this.sw) this.sw.visible = d < 14;
     if (l === this.lod && sh === this.sh) return;
     this.lod = l;
