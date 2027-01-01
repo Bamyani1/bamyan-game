@@ -410,6 +410,7 @@ export class Chase extends Act {
     });
     run.did();
     g.ui.unmark('goal');
+    g.ui.objective(null);
     await run.guard(Promise.race([ham.getOut(), run.wait(5)]));
     const hw = taxi.model.hw + 1,
       side = { x: p.x + taxi.left.x * hw, z: p.z + taxi.left.z * hw };

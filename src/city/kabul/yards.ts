@@ -12,6 +12,7 @@ import { GROUNDS as MOSQUES } from './landmarks/mosques/plan';
 import { PLANTED } from './landmarks/squares/plan';
 import { GROUNDS as CITYPARK, kept } from './landmarks/citypark/plan';
 import { GROUNDS as SHAHRNAW } from './landmarks/shahrnaw/plan';
+import { GROUNDS as CAMPUS } from './landmarks/campus/plan';
 import PINES from './pines.json';
 import { CORNER, world } from './landmarks/rahman/plan';
 import { PARK as TIMUR } from './landmarks/timur/plan';
@@ -24,4 +25,4 @@ import { GROUNDS as WEDDINGS } from './landmarks/weddings/plan';
 import { GROUNDS as SHAHRARA } from './landmarks/shahrara/plan';
 /** The planted hills, tree by tree (tools/geo/city/green.py). */
 const HILLS: Yard[] = PINES.filter((o) => o.id !== 'shahrnaw').map(({ id, p, trees }) => ({ p, trees: id === 'baghbala' ? wood(trees) : trees }));
-export const YARDS: Yard[] = [...SHAHRNAW, ...CITYPARK, ...HILLS, ...ARG, ...SAKHI, TIMUR, ...BABUR, ...BALA, ...ZARNEGAR, ...GATE_YARDS, ...GHAZI, ...PLANTED.map((y) => (y.trees ? { ...y, trees: kept(y.trees) } : y)), ...FORECOURTS, ...MOSQUES, ...COLUMN, ...SERENA, ...CITYCENTRE, ...MANSIONS, ...RUSCENTRE, ...WEDDINGS, ...SHAHRARA, { p: world(CORNER), lay: [{ s: 'slab', p: world(CORNER) }] }];
+export const YARDS: Yard[] = [...SHAHRNAW, ...CITYPARK, ...HILLS, ...ARG, ...SAKHI, TIMUR, ...BABUR, ...BALA, ...ZARNEGAR, ...GATE_YARDS, ...GHAZI, ...PLANTED.map((y) => (y.trees ? { ...y, trees: kept(y.trees) } : y)), ...FORECOURTS, ...MOSQUES, ...COLUMN, ...SERENA, ...CITYCENTRE, ...MANSIONS, ...RUSCENTRE, ...WEDDINGS, ...SHAHRARA, { p: world(CORNER), lay: [{ s: 'slab', p: world(CORNER) }] }, ...CAMPUS];

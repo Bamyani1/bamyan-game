@@ -4,7 +4,7 @@ export const HELLO = ['My taxi! He got in and drove off, in front of my eyes!', 
 export const AGAIN = ["You won't believe it. Again! The same taxi!", 'Nabi says the keys are yours today. Quick!'];
 export const GO = ["There, with the taxi sign on the roof! Don't ram him, please. I still pay for that door."];
 export const AHEAD = {
-  left: ['He turns left!', 'Left, left! Did you see?', 'To the left, brother!'],
+  left: ['He turns left!', 'Left, left! Did you see?', 'To the left, quick!'],
   right: ['He turns right!', 'Right! He went right!', 'Right, before the minivan!'],
 };
 export const BRIDGE = 'Up onto the flyover! Good. Up there he has nowhere to hide.';
@@ -13,7 +13,7 @@ export const JAM = ["He's stuck! Get your car across his nose!", "Now, in front 
 export const STALL = ["He stalled it! The clutch, I told nobody about the clutch! Close him in!", 'The engine is off! Get in front of him, quick!'];
 export const WIDE = ['Ha! My brakes need a week to think about it.', 'He took that much too fast. He gets nervous.', 'Did you see that? He looks at you, not at the road.'];
 export const BACK = ['He backs out! Stay on him!', "Out backwards! Next time leave him no room behind."];
-export const DENT = ['My door! Gently!', 'That was my bumper! It was new in spring!', 'Brother, I have to drive that car tomorrow!'];
+export const DENT = ['My door! Gently!', 'That was my bumper! It was new in spring!', 'I have to drive that car tomorrow!'];
 export const GONE = ["I don't see him. Where did he go?", 'He is out of sight! Look at the next corner!'];
 export const SEEN = ['There he is!', 'There! That is my sign on the roof!'];
 export const TANK = ['Hear that cough? I had gas for twenty afghani in it. Stay with him, he is almost done!'];
@@ -21,7 +21,7 @@ export const LOST = 'He shook us off. A boy saw him at the last crossing. Go bac
 export const WRECK = "Nabi will kill us. Wait, it starts again. From the crossing!";
 export const CAUGHT = ['He runs! Let him run. I have my taxi!', 'There he goes, on foot! Good. Walking is healthy.'];
 export const THANKS = {
-  clean: 'Not one scratch! Brother, you drive better than I do. Here, take this.',
+  clean: 'Not one scratch! You drive better than I do. Here, take this.',
   dents: 'A few dents. They tell a story now. Here, take this.',
   bad: 'Well. It still has four wheels. Here, and next time I call my uncle.',
 };
