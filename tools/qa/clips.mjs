@@ -162,7 +162,7 @@ function stage() {
       /* over the middle row of the street, where no car passes under the lens */
       { name: 'dawn', secs: 5.5, hour: [5.6, 5.85], free: true, set: town(4165, 1175), cam: () => glide([4200.3, 4.2, 1143, 4500, 6, 1120, 46], [4206, 5, 1142.6, 4500, 7, 1120, 44]) },
       { name: 'dome', secs: 4.5, hour: [6.35, 6.5], free: true, set: town(4580, 925), cam: () => glide([4560, 10, 907, 4453, 13, 903, 50], [4556, 11.5, 907, 4453, 14, 903, 49]) },
-      { name: 'hill', secs: 4.5, /* the far ground takes its light in steps: the sun nearly stands, or the hill jumps from shade to light */ hour: [7.8, 7.82], free: true, set: town(3590, 1235, 1300) /* the hill's fine ground comes late, and for one picture there is none: wait it out */, cam: () => glide([3574, 12, 1212, 2300, 110, 500, 28], [3572, 13.5, 1211, 2300, 116, 500, 27.5]) },
+      { name: 'hill', secs: 4.5, /* the far ground takes its light in steps: the sun nearly stands, or the hill jumps from shade to light */ hour: [7.8, 7.82], free: true, set: town(3590, 1235) /* a camera that climbs through 13 m changes the far hill's ground, with one picture of no ground between: stay above */, cam: () => glide([3574, 14, 1212, 2300, 112, 500, 28], [3572, 15.5, 1211, 2300, 118, 500, 27.5]) },
       { name: 'dusk', secs: 7, hour: [18.95, 19.4], free: true, set: town(4237, 1173), cam: () => glide([4200.3, 4.2, 1143, 3900, 6, 1180, 46], [4195.3, 5.4, 1143.6, 3900, 8, 1180, 48]) },
     ],
     wild: [
