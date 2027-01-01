@@ -11,6 +11,7 @@ import { atLakes } from './amir/data';
 import { BareAtlas, speck, thinner, twigMaterial, twigs, type Sitter } from './bare';
 import { get } from '../core/get';
 import { here } from '../city';
+import { MULBERRY, PINE } from './treekinds';
 import { breath as rest, inTurns, type Steps } from '../core/steps';
 type Shader = THREE.WebGLProgramParametersWithUniforms;
 type Shared = Record<string, THREE.IUniform>;
@@ -41,8 +42,6 @@ interface Group {
   dense: number;
 }
 
-/** A kind of tree beside the map's four, for hand-laid gardens: a broad dark crown without blossom, in full leaf in spring. */
-export const MULBERRY = 5;
 const NO_BLOSSOM = (dye: string) => `${dye}.g > 1.37 * ${dye}.r`;
 const AZ = 12; // pictures around the tree
 const EL = [0, 18, 45].map((d) => (d * Math.PI) / 180); // camera heights the pictures were taken from
@@ -948,7 +947,7 @@ export async function createTrees(g: Game) {
   for (let i = 0; i < n; i++) {
     if (!(i & 511)) await rest();
     const e = i * 6;
-    if (T[e + 1] < -400) continue;
+    if (T[e + 1] < -400 || T[e + 3] === PINE) continue;
     const x = T[e],
       y = T[e + 1],
       z = T[e + 2],

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """What of a city is really green, and which trees stand where. The tiles call green what was green in any spring; here the picture of a dry October decides: what has water then is lawn, all else is bare ground with a few dry weeds.
 Usage (numpy, scipy, pillow, rasterio, shapely; one minute): python -I tools/geo/city/green.py kabul public/data <folder of the open data> [--look <folder>]
-Reads <folder>/imagery (NDVI of October, 1 m pictures as tiles) and <folder>/height (canopy map), cities/<name>_green.json (outlines, by hand) and the finished tiles. Writes into src/city/<name>/:
-green.webp: a point every 4 m from the corner of the first tile; red: how green the ground is (0 bare, 255 lawn), green: what trees grow there (64 gardens with fruit trees, 128 streets, squares and parks, 192 pines), blue: how many of a hundred are pines
-pines.json: trees of the planted hills and parks as World.trees takes them (x, y, z, kind, scale), one list for each outline. They replace the map's own trees in it.
+Reads <folder>/imagery (NDVI of October, 1 m pictures as tiles) and <folder>/height (canopy map), cities/<name>_green.json (outlines, by hand) and the finished tiles. Writes:
+public/assets/nature/<name>_green.webp: a point every 4 m from the corner of the first tile, grey: 64 x what trees grow there (0 gardens with fruit trees, 1 streets, squares and parks, 2 the same with every third a pine, 3 pines) + 12 x how green the ground is (0 bare, 5 lawn)
+src/city/<name>/pines.json: trees of the planted hills and parks as World.trees takes them (x, y, z, kind, scale), one list for each outline. They replace the map's own trees in it.
 Run it again after new houses or roads have moved; then look at it with --look."""
 import argparse, json, struct, sys, zlib
 from pathlib import Path
@@ -15,7 +15,7 @@ from shapely.geometry import Polygon
 from frame import load
 
 N, PAD, TILE, C = 577, 64, 1024, 4
-GARDEN, PARK, PINE = 64, 128, 192
+GARDEN, PARK, MIXED, PINE = range(4)
 MULBERRY, CONIFER = 5, 6                                # kinds of world/trees.ts beside the map's own
 CITIES = Path(__file__).resolve().parents[1] / "cities"
 
@@ -41,11 +41,11 @@ def main() -> None:
     # the ground between the crowns speaks for the ground under them; in a yard that is all crowns and roofs, the crowns have to
     free = ~house & ~road; w = (free & (crown < 1.5)) * 1. + (free & (crown >= 1.5)) * .06 + 1e-6; ground = blur(nd * w, 2.2) / blur(w, 2.2)
     green = np.clip((ground - .19) / .13, 0, 1); near = distance_transform_edt(~house) * 2; way = distance_transform_edt(~road) * 2
-    share = np.full(S, 12, np.uint8); kind = np.where((blur(house * 1., 12) > .1) & (way > 4.5), GARDEN, PARK).astype(np.uint8); kind[near > 30] = PARK
-    for o in hand: m = paint([o["p"]]); kind[m & ((kind == PARK) | (o["share"] > .5))] = PINE; share[m] = round(100 * o["share"])
-    im = np.dstack([np.rint(green * 255).astype(np.uint8), kind, share])[::C // 2, ::C // 2]; im[..., 0] = np.rint(im[..., 0] / 51.) * 51
-    out = Path(__file__).resolve().parents[3] / "src/city" / a.name; Image.fromarray(im).save(out / "green.webp", lossless=True, quality=100, method=6)
-    print("lawn", round(float((green > .5)[free].mean()), 3), "of the free ground;", (out / "green.webp").stat().st_size // 1000, "kB")
+    kind = np.where((blur(house * 1., 12) > .1) & (way > 4.5), GARDEN, PARK).astype(np.uint8); kind[near > 30] = PARK
+    for o in hand: m = paint([o["p"]]); kind[m & ((kind == PARK) | (o["share"] > .5))] = PINE if o["share"] > .5 else MIXED
+    im = (kind * 64 + np.rint(green * 5) * 12).astype(np.uint8)[::C // 2, ::C // 2]; root = Path(__file__).resolve().parents[3]
+    out = root / "src/city" / a.name; pic = root / f"public/assets/nature/{a.name}_green.webp"; Image.fromarray(im).convert("RGB").save(pic, lossless=True, quality=100, method=6)
+    print("lawn", round(float((green > .5)[free].mean()), 3), "of the free ground;", pic.stat().st_size // 1000, "kB")
     HT = {t[:2]: t[2] for t in T}; own = np.concatenate([t[4] for t in T]); own = own[own[:, 2] != 3]; done = []
     def y(p: np.ndarray) -> np.ndarray:
         o = np.empty(len(p))

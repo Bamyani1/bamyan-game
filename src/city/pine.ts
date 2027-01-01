@@ -1,73 +1,11 @@
-/** The dark pines of Kabul's parks, courts and avenues (Pinus eldarica): a bare stem, then boughs that end in sprays of needles. Built by rule, for hand-built places; the map's own trees know no pine. */
+/** The dark pines of Kabul's parks, courts, avenues and planted hills (Pinus eldarica): a bare stem, then boughs that end in sprays of needles. Built by rule; the needles are a scanned twig (tools/props/pine_tex.py). All pines of the city are one wood: hand-built places add theirs to it, and so do the trees of kind PINE. */
 import * as THREE from 'three';
 import type { Game } from '../core/types';
+import { get } from '../core/get';
 const dice = (n: number) => () => {
   n = (Math.imul(n, 1103515245) + 12345) & 0x7fffffff;
   return n / 0x7fffffff;
 };
-const W = 1024,
-  H = 512;
-/** Two sprays, a bough's end seen from the side with its shoots like bottle brushes, one above the other on the left; bark on the right. */
-function picture() {
-  const c = new OffscreenCanvas(W, H),
-    g = c.getContext('2d')!,
-    r = dice(3);
-  g.lineCap = 'round';
-  const line = (x: number, y: number, a: number, l: number, w: number, s: string) => {
-    g.strokeStyle = s;
-    g.lineWidth = w;
-    g.beginPath();
-    g.moveTo(x, y);
-    g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l);
-    g.stroke();
-  };
-  /* bare at its foot, then a brush of long needles that opens towards the tip; the ones behind are darker */
-  const shoot = (x: number, y: number, a: number, l: number, light: number) => {
-    const n = Math.round(l / 1.15);
-    line(x, y, a, l * 0.92, 3, '#5b4a35');
-    for (const back of [0.55, 0.8, 1])
-      for (let i = 0; i < n; i++) {
-        const t = 0.28 + (0.72 * i) / n,
-          s = r() < 0.5 ? -1 : 1,
-          q = light * back * (0.72 + 0.5 * r()) * (0.8 + 0.35 * t);
-        line(
-          x + Math.cos(a) * l * t,
-          y + Math.sin(a) * l * t,
-          a + s * (0.12 + r() * 0.95) * (1.15 - 0.35 * t),
-          36 + r() * 20,
-          2.2,
-          `rgb(${64 * q + 8},${80 * q + 10},${42 * q + 8})`,
-        );
-      }
-  };
-  for (const m of [128, 384]) {
-    g.save();
-    g.beginPath();
-    g.rect(0, m - 116, 692, 232);
-    g.clip();
-    const k = m > 200 ? 9 : 8;
-    for (let i = 0; i < k; i++) {
-      const t = (i + r() * 0.9) / k,
-        s = (i & 1 ? 1 : -1) * (r() < 0.2 ? 0.35 : 1),
-        l = (135 - 45 * t) * (0.7 + r() * 0.45),
-        x = 25 + t * 495;
-      shoot(x, m + Math.sin(t * 5 + m) * 8, s * (0.85 - 0.3 * t + (r() - 0.5) * 0.5), l, 0.75 + r() * 0.4);
-    }
-    shoot(490, m, 0.05, 145, 1.1);
-    line(0, m, 0.01, 505, 6, '#54442f');
-    g.restore();
-  }
-  g.fillStyle = '#5d4a3a';
-  g.fillRect(768, 0, 256, H);
-  for (let i = 0; i < 420; i++) {
-    g.fillStyle = r() < 0.5 ? '#3c2f26' : '#77624f';
-    g.fillRect(768 + r() * 256, r() * H, 4 + r() * 9, 16 + r() * 34);
-  }
-  const t = new THREE.CanvasTexture(c as unknown as HTMLCanvasElement);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
-  return t;
-}
 /** One tree, 10 m high. fine: near the eye; else fewer and larger sprays. */
 function shape(seed: number, fine: boolean) {
   const r = dice(seed * 977 + 5),
@@ -171,63 +109,240 @@ function shape(seed: number, fine: boolean) {
   g.setIndex(ix);
   return g;
 }
-export function pineMaterial() {
-  const m = new THREE.MeshStandardMaterial({ map: picture(), alphaTest: 0.42, vertexColors: true, side: THREE.DoubleSide, roughness: 0.9, name: 'pine' });
+const leaf = 'vMapUv.x<.7';
+/** how much of a dot the needles cover grows with the distance, or thin needles would vanish */ const COVER = 'diffuseColor.a*=1.+.16*clamp(log2(max(length(dFdx(vMapUv)),length(dFdy(vMapUv)))*1024.)-.8,0.,4.);';
+/** sharper than usual; the shoots sit before the dark inside of their spray */ const PAINT = 'vec4 pM=texture2D(map,vMapUv,-.8); if(vMapUv.x<.7) pM.rgb*=mix(.34,1.,smoothstep(.08,.62,vMapUv.x+.35*abs(fract(vMapUv.y*2.)-.5)))*vec3(.8,.86,.7); diffuseColor*=pM;';
+const map = new THREE.Texture();
+map.colorSpace = THREE.SRGBColorSpace;
+map.anisotropy = 4;
+map.wrapT = THREE.RepeatWrapping;
+let come: Promise<void> | undefined;
+/** The picture of needles and bark; pines show when it is there. */
+export const needles = () =>
+  (come ??= (async () => {
+    map.image = await createImageBitmap(await (await get(`${import.meta.env.BASE_URL}assets/nature/pine.webp`)).blob(), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+    map.flipY = false;
+    map.needsUpdate = true;
+  })());
+const DITHER = 'float pD(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }';
+/** metres in which the built tree hands over to its picture */ const SWAP = [82, 92] as const;
+export function pineMaterial(fade = false) {
+  const m = new THREE.MeshStandardMaterial({ map, alphaTest: 0.45, vertexColors: true, side: THREE.DoubleSide, roughness: 0.9, name: 'pine' });
   m.userData.leaves = true;
   m.onBeforeCompile = (s) => {
-    /* both sides are lit like the crown's outside; far off the thin needles would vanish; a picture seen along its edge is left out */ s.fragmentShader = s.fragmentShader
+    /* both sides are lit like the crown's outside; a picture seen along its edge is left out */ s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', `#include <common>\n${DITHER}`)
+      .replace('#include <map_fragment>', PAINT)
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize(vNormal);')
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor*=.35; material.specularF90=.12;')
-      .replace('#include <alphatest_fragment>', 'diffuseColor.rgb/=max(diffuseColor.a,.1); diffuseColor.a*=1.+.35*clamp(log2(max(length(dFdx(vMapUv)),length(dFdy(vMapUv)))*724.),0.,3.); if(vMapUv.x<.7&&(diffuseColor.a<alphaTest||abs(dot(normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition))),normalize(vViewPosition)))<.16)) discard; diffuseColor.a=1.;');
+      .replace(
+        '#include <alphatest_fragment>',
+        `${COVER} if(${leaf}&&(diffuseColor.a<alphaTest||abs(dot(normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition))),normalize(vViewPosition)))<.12)) discard; diffuseColor.a=1.;
+${fade ? `if(pD(gl_FragCoord.xy)<smoothstep(${SWAP[0]}.,${SWAP[1]}.,length(vViewPosition))) discard;` : ''}`,
+      );
   };
+  m.customProgramCacheKey = () => `pine${fade}`;
   return m;
 }
 export const pineShape = shape;
-/** Pines at x, y, z, height in metres, drawn up to `reach` metres. Near ones are fine, the others plain; asked for a new choice when the eye has gone 6 m. */
-export function pines(g: Game, at: [number, number, number, number][], reach = Infinity) {
-  const KINDS = 3,
-    NEAR = 55,
+const KINDS = 3,
+  VIEWS = 6,
+  /** half the width and the whole height that a picture of a tree shows, for a tree of 10 m */ R = 3.9,
+  TOP = 10.8;
+/** Every kind of pine painted from six sides into one picture: what is drawn from SWAP on. */
+export function portraits(r: THREE.WebGLRenderer) {
+  const w = 192,
+    h = Math.round((w * TOP) / (2 * R)),
+    to = new THREE.WebGLRenderTarget(w * VIEWS, h * KINDS, { colorSpace: THREE.SRGBColorSpace, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }),
+    mat = new THREE.MeshBasicMaterial({ map, vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.36 }),
+    cam = new THREE.OrthographicCamera(-R, R, TOP, 0, 0.1, 60),
+    was = { to: r.getRenderTarget(), c: r.getClearColor(new THREE.Color()), a: r.getClearAlpha(), auto: r.autoClear, shadow: r.shadowMap.autoUpdate };
+  mat.onBeforeCompile = (s) => void (s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', PAINT).replace('#include <alphatest_fragment>', `${COVER} if(${leaf}&&diffuseColor.a<alphaTest) discard; diffuseColor.a=1.;`));
+  r.autoClear = r.shadowMap.autoUpdate = false;
+  r.setRenderTarget(to);
+  r.setClearColor(0x1c2415, 0);
+  r.clear();
+  for (let k = 0; k < KINDS; k++) {
+    const s = new THREE.Scene(),
+      t = new THREE.Mesh(shape(k + 1, true), mat);
+    s.add(t);
+    for (let v = 0; v < VIEWS; v++) {
+      const a = (v / VIEWS) * Math.PI * 2;
+      cam.position.set(Math.sin(a) * 30, 0, Math.cos(a) * 30);
+      cam.lookAt(0, 0, 0);
+      to.viewport.set(v * w, k * h, w, h);
+      to.scissor.set(v * w, k * h, w, h);
+      to.scissorTest = true;
+      r.setRenderTarget(to);
+      r.render(s, cam);
+    }
+    t.geometry.dispose();
+  }
+  to.scissorTest = false;
+  to.viewport.set(0, 0, to.width, to.height);
+  r.setRenderTarget(was.to);
+  r.setClearColor(was.c, was.a);
+  r.autoClear = was.auto;
+  r.shadowMap.autoUpdate = was.shadow;
+  mat.dispose();
+  return to.texture;
+}
+/** Where a far pine stands (aAt: x, y, z, height over 10 m) and how (aTurn: turn, kind, shade). It faces the eye, in the shadow maps the light. */
+const CARD = /* glsl */ `attribute vec4 aAt; attribute vec3 aTurn; uniform vec3 uEye; varying vec3 vPic; flat varying vec4 vTree;`,
+  CARD_AT = /* glsl */ `vec3 pE=uEye-aAt.xyz, pV=projectionMatrix[2][3]==0.?vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]):pE; float pL=length(pE); pV=normalize(vec3(pV.x,0.,pV.z)+vec3(1e-5,0.,0.));
+  float pA=floor(fract((atan(pV.x,pV.z)-aTurn.x)/6.2831853+.5/${VIEWS}.)*${VIEWS}.); vPic=vec3((pA+position.x*.5+.5)/${VIEWS}.,(aTurn.y+position.y)/${KINDS}.,position.x); vTree=vec4(pV.xz,aTurn.z,pL);
+  vec3 transformed=aAt.xyz+(vec3(pV.z,0.,-pV.x)*position.x*${R}+vec3(0.,position.y*${TOP},0.))*aAt.w; if(projectionMatrix[2][3]==0.) transformed-=pV*2.5*aAt.w; if(pL<${SWAP[0]}.) transformed=aAt.xyz;`,
+  CARD_PIC = /* glsl */ `vec4 pT=texture2D(tPine,vPic.xy); pT.a*=1.+.3*clamp(log2(max(length(dFdx(vPic.xy)),length(dFdy(vPic.xy)))*1152.),0.,4.); if(pT.a<.5) discard;`;
+export function cards(tex: THREE.Texture, eye: THREE.Vector3, light: THREE.IUniform) {
+  const own = { tPine: { value: tex }, uEye: { value: eye }, uPineSun: light },
+    patch = (s: { uniforms: Record<string, THREE.IUniform>; vertexShader: string; fragmentShader: string }) => {
+      Object.assign(s.uniforms, own);
+      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${CARD}`).replace('#include <begin_vertex>', CARD_AT).replace('#include <beginnormal_vertex>', 'vec3 objectNormal=vec3(0.,1.,0.);');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n#define SHADOW_SHIFT (uPineSun*5.)\nuniform vec3 uPineSun; uniform sampler2D tPine; varying vec3 vPic; flat varying vec4 vTree;\n${DITHER}`);
+    },
+    m = new THREE.MeshStandardMaterial({ name: 'pine_far', roughness: 0.9 }),
+    depth = new THREE.MeshDepthMaterial();
+  m.userData.leaves = true;
+  m.onBeforeCompile = (s) => {
+    patch(s);
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <map_fragment>', `${CARD_PIC} if(pD(gl_FragCoord.xy)>=smoothstep(${SWAP[0]}.,${SWAP[1]}.,vTree.w)) discard; diffuseColor.rgb*=pT.rgb/max(pT.a>1.?1.:pT.a,.5)*vTree.z;`)
+      /* the crown is round: as the built tree, which has the same way of lighting */ .replace(
+        '#include <normal_fragment_begin>',
+        `float pU=vPic.z*${R}, pH=fract(vPic.y*${KINDS}.)*${TOP}, pQ=sqrt(max(0.,9.-pU*pU)); vec3 pN=normalize(vec3(vTree.y*pU+vTree.x*pQ,.5+(pH-5.)*.16,-vTree.x*pU+vTree.y*pQ));
+vec3 normal=normalize((viewMatrix*vec4(pN,0.)).xyz); vec3 nonPerturbedNormal=normal; float faceDirection=1.;`,
+      )
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor*=.35; material.specularF90=.12;');
+  };
+  depth.onBeforeCompile = (s) => {
+    patch(s);
+    s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', CARD_PIC);
+  };
+  m.customProgramCacheKey = () => 'pine_far';
+  depth.customProgramCacheKey = () => 'pine_far_depth';
+  return { m, depth };
+}
+type Tree = [x: number, y: number, z: number, height: number];
+const woods = new WeakMap<Game, ReturnType<typeof wood>>();
+function wood(g: Game) {
+  const NEAR = 32,
+    STEP = 5,
+    CAP = [90, 700],
     group = new THREE.Group(),
-    mat = pineMaterial(),
+    mat = pineMaterial(true),
+    all: Tree[] = [],
+    cells = new Map<number, number[]>(),
+    CELL = 64,
+    cell = (a: number, b: number) => (a + 1024) * 2048 + b + 1024,
     o = new THREE.Object3D(),
-    sets = Array.from({ length: KINDS }, (_, k) => {
-      const mine = at.filter((_, i) => i % KINDS === k);
-      return { mine, m: [true, false].map((f) => new THREE.InstancedMesh(shape(k + 1, f), mat, mine.length)) };
-    });
+    c3 = new THREE.Color(),
+    eye = new THREE.Vector3(),
+    last = new THREE.Vector3(1e9, 0, 0),
+    shade = (i: number) => 0.84 + 0.32 * ((i * 0.618) % 1),
+    turn = (i: number) => i * 2.1;
   g.engine.adoptMaterial(mat);
   group.name = 'pines';
-  for (const s of sets)
-    for (const m of s.m) {
+  const sets = Array.from({ length: KINDS }, (_, k) =>
+    CAP.map((n, f) => {
+      const m = new THREE.InstancedMesh(shape(k + 1, !f), mat, n);
+      m.setColorAt(0, c3.setRGB(1, 1, 1));
       m.castShadow = m.receiveShadow = true;
+      m.count = 0;
+      m.visible = false;
       m.name = 'pines';
       group.add(m);
-    }
-  for (const [x, y, z] of at) g.physics.stream(x, z, 0.4, () => g.physics.boxDesc(x, y + 1.5, z, 0.2, 1.8, 0.2));
-  const last = new THREE.Vector3(1e9, 0, 0);
-  const update = () => {
-    const c = g.camera.position;
-    if (last.distanceTo(c) < 6) return;
-    last.copy(c);
-    sets.forEach(({ mine, m }, k) => {
-      const n = [0, 0];
-      mine.forEach(([x, y, z, h], i) => {
-        const d = Math.hypot(x - c.x, y + h / 2 - c.y, z - c.z),
-          l = d < NEAR ? 0 : 1;
-        if (d > reach) return;
+      return m;
+    }),
+  );
+  let far: THREE.Mesh | null = null;
+  const plant = () => {
+    const n = all.length,
+      at = new Float32Array(n * 4),
+      how = new Float32Array(n * 3),
+      q = far!.geometry as THREE.InstancedBufferGeometry;
+    all.forEach(([x, y, z, h], i) => {
+      at.set([x, y, z, h / 10], i * 4);
+      how.set([turn(i), i % KINDS, shade(i)], i * 3);
+    });
+    q.setAttribute('aAt', new THREE.InstancedBufferAttribute(at, 4));
+    q.setAttribute('aTurn', new THREE.InstancedBufferAttribute(how, 3));
+    q.instanceCount = n;
+    far!.visible = n > 0;
+  };
+  /* the picture is painted once the needles are there */ const ready = needles().then(() => {
+    const q = new THREE.InstancedBufferGeometry(),
+      { m, depth } = cards(portraits(g.engine.renderer), eye, g.engine.uniforms.gLightDir);
+    q.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3));
+    q.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
+    q.setIndex([0, 1, 2, 0, 2, 3]);
+    far = new THREE.Mesh(q, m);
+    far.customDepthMaterial = depth;
+    far.castShadow = far.receiveShadow = true;
+    far.frustumCulled = false;
+    far.name = 'pines_far';
+    g.engine.adoptMaterial(m);
+    plant();
+    group.add(far);
+  });
+  g.scene.add(group);
+  return {
+    ready,
+    add(l: Tree[]) {
+      for (const t of l) {
+        const k = cell(Math.floor(t[0] / CELL), Math.floor(t[2] / CELL));
+        (cells.get(k) ?? cells.set(k, []).get(k)!).push(all.length);
+        all.push(t);
+      }
+      last.set(1e9, 0, 0);
+      if (far) plant();
+    },
+    update() {
+      const c = g.camera.position;
+      eye.copy(c);
+      if (last.distanceTo(c) < STEP) return;
+      last.copy(c);
+      const to = SWAP[1] + STEP + 3,
+        a = Math.floor(c.x / CELL),
+        b = Math.floor(c.z / CELL),
+        near: [number, number][] = [];
+      for (let e = -2; e <= 2; e++)
+        for (let f = -2; f <= 2; f++)
+          for (const i of cells.get(cell(a + e, b + f)) ?? []) {
+            const [x, y, z, h] = all[i],
+              d = Math.hypot(x - c.x, y + h / 2 - c.y, z - c.z);
+            if (d < to) near.push([d, i]);
+          }
+      near.sort((p, q) => p[0] - q[0]);
+      const n = sets.map(() => [0, 0]);
+      for (const [d, i] of near) {
+        const k = i % KINDS,
+          f = d < NEAR && n[k][0] < CAP[0] ? 0 : 1,
+          [x, y, z, h] = all[i],
+          m = sets[k][f];
+        if (n[k][f] >= CAP[f]) continue;
         o.position.set(x, y, z);
-        o.rotation.y = i * 2.1 + k;
+        o.rotation.y = turn(i);
         o.scale.setScalar(h / 10);
         o.updateMatrix();
-        m[l].setMatrixAt(n[l]++, o.matrix);
-      });
-      m.forEach((q, l) => {
-        q.count = n[l];
-        q.visible = n[l] > 0;
-        q.instanceMatrix.needsUpdate = true;
-        if (n[l]) q.computeBoundingSphere();
-      });
-    });
+        m.setMatrixAt(n[k][f], o.matrix);
+        m.setColorAt(n[k][f]++, c3.setScalar(shade(i)));
+      }
+      sets.forEach((s, k) =>
+        s.forEach((m, f) => {
+          m.count = n[k][f];
+          m.visible = m.count > 0;
+          m.instanceMatrix.needsUpdate = m.instanceColor!.needsUpdate = true;
+          if (m.count) m.computeBoundingSphere();
+        }),
+      );
+    },
   };
-  update();
-  return { group, update };
+}
+/** Pines at x, y, z, height in metres, added to the wood of the city. solid: false if their trunks are known already. */
+export function pines(g: Game, at: Tree[], solid = true) {
+  let w = woods.get(g);
+  if (!w) woods.set(g, (w = wood(g)));
+  w.add(at);
+  if (solid) for (const [x, y, z] of at) g.physics.stream(x, z, 0.4, () => g.physics.boxDesc(x, y + 1.5, z, 0.2, 1.8, 0.2));
+  return { group: new THREE.Group(), update: w.update, ready: w.ready };
 }
