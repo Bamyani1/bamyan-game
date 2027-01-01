@@ -3,7 +3,8 @@ import type { CSM } from 'three/examples/jsm/csm/CSM.js';
 import { WAYS, type Parts } from './parts';
 type Sees = { intersectsFrustum(f: THREE.Frustum): boolean };
 const plain = (m: THREE.Mesh, f: THREE.Frustum) => (THREE.Mesh.prototype as unknown as Sees).intersectsFrustum.call(m, f),
-  GAP = 300;
+  GAP = 300,
+  /** the eight ways a wall can look, and the first again: x and z */ EIGHTH = Float64Array.from({ length: 18 }, (_, i) => (i & 1 ? Math.sin : Math.cos)(((i >> 1) * Math.PI) / 4));
 /** Index ranges of one mesh for one pass, as the multi draw call wants them: bytes and counts. */
 class Ranges {
   n = 0;
@@ -190,46 +191,46 @@ export class View {
     if (w > 8) return true;
     if (w === 8) return c.y > b[k + 1] - 0.5;
     for (let q = w; q < w + 2; q++) {
-      const x = Math.cos((q * Math.PI) / 4),
-        z = Math.sin((q * Math.PI) / 4);
+      const x = EIGHTH[q * 2],
+        z = EIGHTH[q * 2 + 1];
       if (x * c.x + z * c.z - Math.min(x * b[k], x * b[k + 3]) - Math.min(z * b[k + 2], z * b[k + 5]) > -0.5) return true;
     }
     return false;
   }
   private pick(R: Ranges, q: Parts, bytes: number, pass: number, use?: (key: number, group: number, pass: number) => boolean) {
     const N = q.start.length;
-    R.room(q.turn ? N * WAYS : N);
+    R.room(N);
     let n = 0,
       sum = 0,
       end = -1;
     const gap = this.ext ? GAP : 1e9;
+    /* in the picture a far house shows only the walls that look to the eye: first what no part of the mesh can show, then part by part */ const W = pass < 0 && !this.all ? q.way : undefined;
+    let off = 0;
+    if (W) for (let w = 0; w < WAYS; w++) if (!this.faces(q.wayBox!, w * 6, w)) off |= 1 << w;
     for (let i = 0; i < N; i++) {
+      if (W && ((off >> W[i]) & 1 || !this.faces(q.box, i * 6, W[i]))) {
+        if (this.ext) end = -1;
+        continue;
+      }
       if (use && !use(q.key[i], q.group[i], pass)) {
         if (this.ext) end = -1;
         continue;
       }
       if (!this.box(q.box, i * 6)) continue;
-      const way = this.way(q.box, i * 6),
-        /* in the picture a far house shows only the walls that look to the eye */ T = pass < 0 && !this.all ? q.turn : undefined;
-      for (let w = T ? 0 : WAYS - 1, from = 0; w < WAYS; w++) {
-        const to = T ? T[i * WAYS + w] : q.count[i];
-        if (to > from && (!T || this.faces(q.box, i * 6, w))) {
-          const s = q.start[i] + from,
-            e = q.start[i] + to;
-          if (end >= 0 && s - end <= gap) {
-            R.len[n - 1] += e - end;
-            sum += e - end;
-            R.way[n - 1] = Math.min(R.way[n - 1], way);
-          } else {
-            R.way[n] = way;
-            R.at[n] = s * bytes;
-            R.len[n++] = e - s;
-            sum += e - s;
-          }
-          end = e;
-        }
-        from = to;
+      const s = q.start[i],
+        e = s + q.count[i],
+        way = this.way(q.box, i * 6);
+      if (end >= 0 && s - end <= gap) {
+        R.len[n - 1] += e - end;
+        sum += e - end;
+        R.way[n - 1] = Math.min(R.way[n - 1], way);
+      } else {
+        R.way[n] = way;
+        R.at[n] = s * bytes;
+        R.len[n++] = e - s;
+        sum += e - s;
       }
+      end = e;
     }
     R.n = n;
     R.sum = sum;

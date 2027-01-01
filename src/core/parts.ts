@@ -5,7 +5,8 @@ export interface Parts {
   /** lowest and highest corner, six numbers for each part */ box: Float32Array;
   /** key of the part, as given to divide() */ key: Uint16Array;
   /** which stretch of `ends` it belongs to */ group: Uint8Array;
-  /** Far houses (fold): where in a part the walls of each eighth of the compass end, then its flat roofs, then all else. WAYS numbers a part, counted in indices from its start. */ turn?: Uint32Array;
+  /** Far houses: which of the WAYS each part looks to, and a box for all parts of each way (six numbers a way), so that a whole mesh can drop the ways nobody sees. */ way?: Uint8Array;
+  wayBox?: Float32Array;
 }
 /** walls by the eighth of the compass they look to, flat roofs, the rest */ export const WAYS = 10;
 /** Which of the WAYS a triangle belongs to. A wall stands upright; a roof that is not flat can be seen from below, so it goes with the rest. */
@@ -24,36 +25,6 @@ export function wayOf(p: ArrayLike<number>, a: number, b: number, c: number) {
   if (y > 0.999 * l) return 8;
   if (Math.abs(y) > 0.05 * l) return WAYS - 1;
   return Math.floor(((Math.atan2(z, x) + 2 * Math.PI) % (2 * Math.PI)) / (Math.PI / 4)) % 8;
-}
-/** Parts divided with key = cell * 16 + wayOf: those of one cell become one part again, which knows where each way ends. Its key stays cell * 16. */
-export function fold(q: Parts): Parts {
-  const S: number[] = [],
-    C: number[] = [],
-    K: number[] = [],
-    G: number[] = [],
-    B: number[] = [],
-    T: number[] = [];
-  for (let i = 0; i < q.start.length; i++) {
-    const cell = q.key[i] >> 4,
-      way = q.key[i] & 15;
-    let n = S.length - 1;
-    if (n < 0 || K[n] !== cell << 4 || G[n] !== q.group[i] || S[n] + C[n] !== q.start[i]) {
-      n = S.length;
-      S.push(q.start[i]);
-      C.push(0);
-      K.push(cell << 4);
-      G.push(q.group[i]);
-      B.push(1e9, 1e9, 1e9, -1e9, -1e9, -1e9);
-      for (let w = 0; w < WAYS; w++) T.push(0);
-    }
-    C[n] += q.count[i];
-    for (let w = way; w < WAYS; w++) T[n * WAYS + w] = C[n];
-    for (let d = 0; d < 3; d++) {
-      B[n * 6 + d] = Math.min(B[n * 6 + d], q.box[i * 6 + d]);
-      B[n * 6 + 3 + d] = Math.max(B[n * 6 + 3 + d], q.box[i * 6 + 3 + d]);
-    }
-  }
-  return { start: Uint32Array.from(S), count: Uint32Array.from(C), box: Float32Array.from(B), key: Uint16Array.from(K), group: Uint8Array.from(G), turn: Uint32Array.from(T) };
 }
 /** key: one number below `keys` for each triangle. Triangles only move inside their stretch (ends: index counts), and those with the same key keep their order.
  *  to: where each triangle went. Every part has an even number of triangles (an empty one is added): the graphics driver copies a list that starts at an odd one. */
@@ -113,4 +84,18 @@ export function divide(p: ArrayLike<number>, ix: ArrayLike<number>, ends: number
     group: Uint8Array.from(G),
   };
   return { i, ends: done, to, parts };
+}
+/** Gives each part its way: for parts divided with key = way * cells + cell. Their key becomes the cell. */
+export function byWay(q: Parts, cells: number) {
+  const W = (q.way = new Uint8Array(q.key.length)),
+    B = (q.wayBox = new Float32Array(WAYS * 6));
+  for (let w = 0; w < WAYS; w++) B.set([1e9, 1e9, 1e9, -1e9, -1e9, -1e9], w * 6);
+  for (let i = 0; i < W.length; i++) {
+    const w = (W[i] = Math.floor(q.key[i] / cells));
+    q.key[i] %= cells;
+    for (let d = 0; d < 3; d++) {
+      B[w * 6 + d] = Math.min(B[w * 6 + d], q.box[i * 6 + d]);
+      B[w * 6 + 3 + d] = Math.max(B[w * 6 + 3 + d], q.box[i * 6 + 3 + d]);
+    }
+  }
 }
