@@ -108,13 +108,16 @@ export const GATES: [number, number, number][] = [
 /** Ways and squares of slabs; they bulge outwards everywhere. */
 export const SLABS: P[][] = [
   box(1, 146, -5.6, -2.2),
+  box(120, 146, -2.4, 1.3),
+  box(60.4, 62.8, -2.4, 10.8),
   box(61, 91, 8.6, 10.8),
   box(120, 146, 6, 9),
   [[145.5, -5.7], [205.5, -5.7], [205.5, 11.8], [203.8, 33.5], [172, 32], [145.5, 28.4]],
-  box(205, 254.5, 2.9, 6.3),
+  box(205, 254.5, 2.7, 6.6),
   box(221.2, 226.9, -5.9, 36),
   box(203.5, 283, 31.2, 34.6),
-  box(253.5, 268.5, -1.5, 31.4),
+  box(252.7, 268.5, -1.5, 31.4),
+  box(236.7, 246.3, 26.4, 31.4),
   box(268, 301.4, 9.6, 17.6),
   box(279.5, 285.8, 17, 36),
   disc(SWING.s, SWING.o, 9.6, 20),
@@ -123,11 +126,13 @@ export const SLABS: P[][] = [
 export const BEDS: P[][] = [
   box(63, 90, -1.6, 8),
   box(63, 90, 11.4, 17),
-  box(121, 144.4, -1.6, 5.4),
+  box(121, 144.4, 1.5, 5.4),
   box(124, 144.4, 9.6, 25),
   box(206.2, 211, 11.4, 29.6),
   box(212.6, 220.6, 11.4, 29.6),
-  box(228, 252.6, 7, 30.4),
+  box(228, 236.5, 7, 30.4),
+  box(236.5, 246.5, 7, 26.2),
+  box(246.5, 252.4, 7, 30.4),
   box(206.4, 220.4, -5, 2.2),
   box(235, 252.6, -5, 2.2),
   box(269.4, 278.6, 18.6, 30),
@@ -137,11 +142,11 @@ export const LAWN = { s: 192, o: 8.6, r: 6.6 };
 /** The fountain in the west garden. */
 export const POND = { s: 72.3, o: 3.4, r: 2.3 };
 /** benches: s, o, heading of who sits there */ export const BENCHES: [number, number, number][] = [
-  ...[66, 76, 86].map((s): [number, number, number] => [s, 9, 0]),
+  ...[67.5, 76, 84.5].map((s): [number, number, number] => [s, 8.9, 0]),
   ...[126, 133, 140].map((s): [number, number, number] => [s, 6.4, 0]),
   ...[182, 188, 194, 200].map((s): [number, number, number] => [s, 31.4, Math.PI]),
   ...[209, 215].map((s): [number, number, number] => [s, 30.6, 0]),
-  ...[231, 238, 245].map((s): [number, number, number] => [s, 3.3, 0]),
+  ...[231, 238, 245].map((s): [number, number, number] => [s, 3.1, 0]),
   ...[13, 19].map((o): [number, number, number] => [227.5, o, -Math.PI / 2]),
   ...[10, 18].map((o): [number, number, number] => [253.9, o, Math.PI / 2]),
   [272, 10.2, 0],
@@ -184,7 +189,7 @@ const TREES = (() => {
   });
   return t;
 })();
-const PARK = flat(EDGE);
+export const PARK = flat(EDGE);
 /** For yards.ts. */
 export const GROUNDS: Yard[] = [
   {
