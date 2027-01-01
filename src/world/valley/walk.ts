@@ -5,7 +5,13 @@ export const TAR = 0,
   STONE = 2,
   EARTH = 3,
   GREEN = 4,
-  /** upright side of a kerb, two points for each */ FACE = 9;
+  /** kerbstones along the tar */ KERB = 5,
+  /** bottom of an open gutter behind them */ DRAIN = 6,
+  /** middle line of a row of broken concrete on the tar, two points for each piece */ LUMP = 7,
+  /** upright sides, two points for each: 8 away from the tar, 9 the kerb, with what is raised on the right */ BACK = 8,
+  FACE = 9;
+/** Kinds that are lines. */
+export const lines = (kind: number) => kind >= LUMP;
 /** Top of a kerb over the road. */
 export const RISE = 0.13;
 /** Pieces of one kind in one of the 16 x 16 cells of 64 m. p: x, z from the middle of the tile. */
@@ -31,7 +37,7 @@ export function readWalk(b: Uint8Array): Piece[] {
   for (let g = 0; g < N; g++) {
     const [cell, kind, nv, nf] = [0, 1, 2, 3].map((q) => at(1 + g * 4 + q)),
       p = new Float32Array(nv * 2),
-      f = new Uint16Array(nf * (kind === FACE ? 2 : 3)),
+      f = new Uint16Array(nf * (lines(kind) ? 2 : 3)),
       m = (v: number) => v / 32 - 64 - TILE / 2;
     steps(nv, (q, v) => (p[q * 2] = m(v)));
     steps(nv, (q, v) => (p[q * 2 + 1] = m(v)));
@@ -43,7 +49,7 @@ export function readWalk(b: Uint8Array): Piece[] {
 /** Leaves out what lies where `gone` says so. */
 export function clearWalk(L: Piece[], gone: (x: number, z: number) => boolean): Piece[] {
   return L.map((g) => {
-    const n = g.kind === FACE ? 2 : 3,
+    const n = lines(g.kind) ? 2 : 3,
       f: number[] = [];
     for (let q = 0; q < g.f.length; q += n) {
       let x = 0,
@@ -60,14 +66,15 @@ export function clearWalk(L: Piece[], gone: (x: number, z: number) => boolean): 
 /** Lays the pieces on the ground, `up` metres higher. Where it bends they lie a little higher still, so that no earth looks through. */
 export function layWalk(L: Piece[], ground: (x: number, z: number) => number, up: number): Laid[] {
   return L.map(({ p, ...g }) => {
-    const v = new Float32Array((p.length / 2) * 3);
+    const v = new Float32Array((p.length / 2) * 3),
+      lift = g.kind === LUMP ? 0 : g.kind === DRAIN ? Math.min(up, 0.02) : up;
     for (let q = 0, o = 0; q < p.length; q += 2, o += 3) {
       const x = p[q],
         z = p[q + 1],
         y = ground(x, z),
         bend = Math.abs((ground(x - 1.5, z) + ground(x + 1.5, z) + ground(x, z - 1.5) + ground(x, z + 1.5)) / 4 - y);
       v[o] = x;
-      v[o + 1] = y + up + Math.min(0.1, bend);
+      v[o + 1] = y + lift + Math.min(0.1, bend);
       v[o + 2] = z;
     }
     return { ...g, v };
@@ -85,7 +92,7 @@ const square = (x: number, z: number) => {
   return a < 0 || b < 0 || a > 255 || b > 255 ? -1 : (((b >> 4) * 16 + (a >> 4)) << 8) + (b & 15) * 16 + (a & 15);
 };
 export function topsOf(L: Laid[]): Tops {
-  const tops = L.filter((g) => g.kind !== FACE && g.kind !== TAR),
+  const tops = L.filter((g) => !lines(g.kind) && g.kind !== TAR),
     v = new Float32Array(tops.reduce((s, g) => s + g.v.length, 0)),
     n = tops.reduce((s, g) => s + g.f.length, 0),
     start = new Uint32Array(65537),

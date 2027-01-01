@@ -1,4 +1,4 @@
-// Over the kerbs of Jada-e Maiwand and back, on foot and by car, and up a hillside stair: he steps up and down with his feet on the slabs, the car crosses the middle strip and stays level. BLIND=1 node tools/qa/kerb.mjs   Needs a server (URL_BASE, default http://localhost:5199).
+// Over the kerbs of Jada-e Maiwand and back, on foot and by car, and up a hillside stair: he steps up and down with his feet on the slabs, a car crosses a middle strip of earth and stays level, and is stopped by the broken concrete in the middle of Jada-e Maiwand. BLIND=1 node tools/qa/kerb.mjs   Needs a server (URL_BASE, default http://localhost:5199).
 import { launch } from './browser.mjs';
 const b = await launch(); let bad = 0;
 const ok = (n, v, d = '') => { if (!v) bad++; console.log(v ? 'PASS' : 'FAIL', n, JSON.stringify(d)); };
@@ -17,13 +17,13 @@ try {
     return { why: { state: q.state, car: !!q.vehicle, at: [+P.x.toFixed(1), +P.z.toFixed(1)], by }, out, left: +Math.hypot(c[0] - q.position.x, c[1] - q.position.z).toFixed(1) };
   }, [a, c, ms]);
   const say = (r) => ({ left: r.left, ...(r.left > 1.5 && r.why), over: [Math.min(...r.out.map((o) => o[2])), Math.max(...r.out.map((o) => o[2]))], floor: [Math.min(...r.out.map((o) => o[3])), Math.max(...r.out.map((o) => o[3]))], n: r.out.length });
-  for (const [n, a, c] of [['street to pavement', [4190, 1143], [4192, 1157]], ['pavement to street', [4192, 1157], [4190, 1143]]]) {
+  for (const [n, a, c] of [['street to pavement', [4190, 1151], [4192, 1159.6]], ['pavement to street', [4192, 1159.6], [4190, 1151]]]) {
     await ready(a[0], a[1], Math.atan2(c[0] - a[0], c[1] - a[1])); const r = await go(a, c, 14000), s = say(r);
     ok(n, s.left < 1.5 && s.over[1] > 0.08 && s.over[1] < 0.5 && s.floor[0] > -0.08 && s.floor[1] < 0.25, s);
   }
   { const a = [3437.2, 709.8], c = [3421, 692.5]; await ready(a[0], a[1], Math.atan2(c[0] - a[0], c[1] - a[1])); const r = await go(a, c, 20000), s = say(r); ok('up the stairs of a hill', s.left < 1.6 && s.floor[0] > -0.15 && s.floor[1] < 0.3, s); }
-  await ready(4240, 1147, 0); await p.evaluate(() => { const g = __game, yaw = Math.atan2(2, -22); const c = g.vehicles.spawn('corolla', { x: 4240, z: 1147.5, yaw }); g.vehicles.enter(c); }); await p.waitForTimeout(1500);
-  const r = await go([4240, 1147], [4242, 1128], 9000), s = say(r), last = r.out.at(-1); const up = await p.evaluate(() => { const v = __game.player.vehicle, e = v?.group ?? v?.mesh ?? v?.root; return e ? 1 - 2 * (e.quaternion.x ** 2 + e.quaternion.z ** 2) : null; });
-  ok('car over the middle strip', last[1] < 1136 && (up === null || up > 0.9), { ...s, last, up });
+  const drive = async (a, c, ms) => { if (await p.evaluate(() => { const g = __game, c = g.player.vehicle; if (c) { g.vehicles.exit(); setTimeout(() => c.remove(), 2500); } return !!c; })) await p.waitForTimeout(4000); await ready(a[0], a[1], 0); await p.evaluate(([a, c]) => { const g = __game; const car = g.vehicles.spawn('corolla', { x: a[0], z: a[1], yaw: Math.atan2(c[0] - a[0], c[1] - a[1]) }); g.vehicles.enter(car); }, [a, c]); await p.waitForTimeout(1500); const r = await go(a, c, ms), up = await p.evaluate(() => { const v = __game.player.vehicle, e = v?.group ?? v?.mesh ?? v?.root; return e ? 1 - 2 * (e.quaternion.x ** 2 + e.quaternion.z ** 2) : null; }); return { ...say(r), last: r.out.at(-1), up }; };
+  { const s = await drive([4240, 1147.5], [4242, 1128], 7000); ok('car is stopped by the broken concrete in the middle of Jada-e Maiwand', s.last[1] > 1141.3 && s.last[2] < 0.1 && (s.up === null || s.up > 0.9), s); }
+  { const s = await drive([3190, 1022], [3204, 1036], 9000); ok('car over a middle strip of earth', s.left < 3 && (s.up === null || s.up > 0.9), s); }
   console.log(bad ? `${bad} FAILED` : 'ALL PASS');
 } finally { await b.close(); } process.exit(bad ? 1 : 0);
