@@ -1,4 +1,5 @@
 import type { ShopAt } from './rooms/plan';
+import { here } from '../../city';
 /** When the shops of the bazaar open and close, by trade. No shop keeps the hour of its neighbour exactly. */
 const HOURS: Record<string, [number, number]> = {
   bakery: [5, 19.6],
@@ -30,8 +31,11 @@ const HOURS: Record<string, [number, number]> = {
   birds: [7.5, 18],
   garage: [7.2, 18.6],
 };
+/** Hours that some trades stay open longer in a big city (City.night): there the evening belongs to food, clothes and telephones, while the wholesale bazaar closes at dusk. Nobody has counted it: an estimate. */
+const LATE: Record<string, number> = { cafe: 0.7, kebab: 1.5, tea: 0.9, hotel: 1, juice: 3.4, grocer: 1.8, greens: 1.9, pharmacy: 1.4, bakery: 1.2, wear: 1.5, shoes: 2, mobile: 2.4, electro: 1.6, jewel: 1.6, photo: 1.8, barber: 1.6, toys: 1.6, florist: 1, driedfruit: 2.4 };
 export function hoursOf(u: { trade: string; s: number }): [number, number] {
-  const [a, b] = HOURS[u.trade] ?? [7.6, 18.6];
+  const [a, c] = HOURS[u.trade] ?? [7.6, 18.6],
+    b = here.night ? Math.min(22.6, c + (LATE[u.trade] ?? 0)) : c;
   return [a + (((u.s * 173) % 1) - 0.5) * 0.6, b + (((u.s * 91) % 1) - 0.5) * 0.7];
 }
 export const inHours = (h: [number, number], t: number) => t >= h[0] && t < h[1];

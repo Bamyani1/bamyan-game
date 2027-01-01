@@ -16,6 +16,12 @@ export const cool = (seed: number) => (seed * 0.618) % 1 < COOL;
 export const BULB = 0xffc68a,
   TUBE = 0xd9e8ff,
   LED = 0xfff1de;
+/** Sellers at their tables in a city of tiles pack up in four groups, between 21:30 and 22:15. */
+export const GROUPS = 4,
+  groupOf = (x: number, z: number) => Math.floor(Math.abs(Math.sin(Math.round(x) * 12.9898 + Math.round(z) * 78.233) * 43758.5453) % GROUPS),
+  packs = (group: number) => 21.5 + group * 0.2,
+  packed = (x: number, z: number) => packs(groupOf(x, z)),
+  /** the number of a group's goods among the stalls of takenIn (town/material.ts) */ goodsNo = (group: number) => 1023 - group;
 /** Hours after midnight count on, so that a lamp that is out stays out until morning. */
 export const evening = (h: number) => (h < 12 ? h + 24 : h);
 /** How strongly the nearest of these lamps shines on somebody at `p`, 0..1, and where it hangs; `than`: what shines on him already, `not`: those that hang in rooms. */
@@ -33,21 +39,27 @@ export function lampShine(l: Float32Array, p: V3, from: V3, reach: number, than 
   }
   return k;
 }
+/** Corners, colours, hours and triangles of the light that lamps throw on the ground. */
+export type Spill = { p: Float32Array; c: Float32Array; h: Float32Array; ix: Uint32Array };
 /** Light on the ground before every open shop and under every street lamp, one mesh for the whole town. It brightens what is already drawn, so asphalt, dust and puddles keep their own look. */
-export function lampSpills(
+export function lampSpills(...a: Parameters<typeof spillShape>) {
+  return spillMesh(spillShape(...a));
+}
+export function spillShape(
   shops: Float32Array,
   street: Float32Array,
   /** y: the lamp that shines there, for one on a flyover */ height: (x: number, z: number, y: number) => number,
   /** strength and reach in metres of a street lamp */ lit = 0.36,
   R = 9,
-) {
+  /** bulbs over sellers' tables: x, y, z */ tables: ArrayLike<number> = [],
+  /** squares along each side of the light before a shop, rings and corners of the one under a lamp */ [N, K, M] = [6, 5, 18],
+): Spill {
   const p: number[] = [],
     c: number[] = [],
     h: number[] = [],
     ix: number[] = [],
     col = new THREE.Color(),
     UP = 0.05;
-  const N = 6;
   for (let i = 0; i < shops.length; i += 7) {
     const [x, ly, z, ax, az, w, s] = shops.subarray(i, i + 7),
       o = p.length / 3;
@@ -73,35 +85,39 @@ export function lampSpills(
         ix.push(a, b, a + 1, a + 1, b, b + 1);
       }
   }
-  const M = 18;
-  col.setHex(LED);
-  for (let i = 0; i < street.length; i += 3) {
-    const x = street[i],
-      z = street[i + 2],
-      o = p.length / 3;
-    for (let k = 0; k <= 5; k++)
+  const disc = (x: number, y: number, z: number, R: number, lit: number, K: number, M: number, off: number) => {
+    const o = p.length / 3;
+    for (let k = 0; k <= K; k++)
       for (let j = 0; j <= M; j++) {
-        const r = (k / 5) * R,
+        const r = (k / K) * R,
           t = (j / M) * 6.2832,
           X = x + Math.cos(t) * r,
           Z = z + Math.sin(t) * r,
-          g = lit * (1 - k / 5) ** 1.5;
-        p.push(X, height(X, Z, street[i + 1]) + UP, Z);
+          g = lit * (1 - k / K) ** 1.5;
+        p.push(X, height(X, Z, y) + UP, Z);
         c.push(col.r * g, col.g * g, col.b * g);
-        h.push(99);
+        h.push(off);
       }
-    for (let k = 0; k < 5; k++)
+    for (let k = 0; k < K; k++)
       for (let j = 0; j < M; j++) {
         const a = o + k * (M + 1) + j,
           b = a + M + 1;
         ix.push(a, a + 1, b, a + 1, b + 1, b);
       }
-  }
+  };
+  col.setHex(LED);
+  for (let i = 0; i < street.length; i += 3) disc(street[i], street[i + 1], street[i + 2], R, lit, K, M, 99);
+  col.setHex(BULB);
+  for (let i = 0; i < tables.length; i += 3) disc(tables[i], tables[i + 1], tables[i + 2], 3.6, 0.9, 2, 8, packed(tables[i], tables[i + 2]));
+  return { p: new Float32Array(p), c: new Float32Array(c), h: new Float32Array(h), ix: new Uint32Array(ix) };
+}
+/** real: a city where real lights (valley/night.ts) hang at the nearest lamps, so this one holds back near by and takes over further off. */
+export function spillMesh({ p, c, h, ix }: Spill, real = false) {
   const q = new THREE.BufferGeometry();
-  q.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
-  q.setAttribute('aLit', new THREE.Float32BufferAttribute(c, 3));
-  q.setAttribute('aOff', new THREE.Float32BufferAttribute(h, 1));
-  q.setIndex(ix);
+  q.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  q.setAttribute('aLit', new THREE.BufferAttribute(c, 3));
+  q.setAttribute('aOff', new THREE.BufferAttribute(h, 1));
+  q.setIndex(new THREE.BufferAttribute(ix, 1));
   q.computeBoundingSphere();
   const m = new THREE.MeshBasicMaterial({
     transparent: true,
@@ -117,13 +133,13 @@ export function lampSpills(
     polygonOffsetFactor: -4,
     polygonOffsetUnits: -8,
   });
-  m.customProgramCacheKey = () => 'townspill';
+  m.customProgramCacheKey = () => (real ? 'cityspill' : 'townspill');
   m.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec3 aLit; attribute float aOff; uniform float gNight,gShop; varying vec3 vLit;')
       .replace(
         '#include <project_vertex>',
-        '#include <project_vertex>\nvLit=aLit*smoothstep(.05,.7,gNight)*smoothstep(0.,.03,aOff-gShop)*(1.-smoothstep(260.,420.,-mvPosition.z)); if(gNight<.05) gl_Position=vec4(2.,2.,2.,1.);',
+        `#include <project_vertex>\nvLit=aLit*smoothstep(.05,.7,gNight)*smoothstep(0.,.03,aOff-gShop)*(1.-smoothstep(260.,420.,-mvPosition.z))${real ? '*mix(.45,1.,smoothstep(25.,70.,-mvPosition.z))' : ''}; if(gNight<.05) gl_Position=vec4(2.,2.,2.,1.);`,
       );
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vLit;')

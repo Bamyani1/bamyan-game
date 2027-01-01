@@ -42,8 +42,10 @@ export function tent(m: MB, o: Misc, lod: number) {
   m.cast = lod ? 0 : 1;
   m.mat(L.CLOTH, c, 0.85).box(-w, 0.08, -d, w, y, d, 1 | 2 | 16 | 32);
   m.mat(L.PLANKS, [186, 164, 134]).box(-w - 0.03, y - 0.02, -d - 0.03, w + 0.03, y + 0.01, d + 0.03, 4);
+  const from = m.vn;
   if (lod) {
     /* from further away the goods are one heap of their colour */ if (o.a) m.mat(L.CLOTH, pick(r, KERB), 0.9).box(-w + 0.07, y + 0.01, -d + 0.06, w - 0.07, y + 0.13 + r() * 0.1, d - 0.06, 1 | 2 | 4 | 16 | 32);
+    if (o.pack) m.owned(from, o.pack);
     return;
   }
   const g = pick(r, GOODS);
@@ -55,5 +57,6 @@ export function tent(m: MB, o: Misc, lod: number) {
     m.pop();
   }
   m.mat(L.BOXES, [220, 200, 170]).ubox(w + 0.06, 0, -0.3, w + 0.44, 0.34, 0.1, 63);
-  if (r() < 0.6) bulb(m, 0.2, 1.75, 0.05, 0.4);
+  if (r() < 0.6 || o.pack) bulb(m, 0.2, 1.75, 0.05, 0.4);
+  /* goods, cartons and bulb are gone once the seller has packed up; the table and its umbrella stay */ if (o.pack) m.owned(from, o.pack);
 }

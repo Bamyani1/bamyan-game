@@ -14,7 +14,7 @@ export const SPOTS: Record<string, [number, number]> = {
   bakery_naw: [3270.3, -745.7],
   fruit_naw: [3165.5, -984],
   bolani_naw: [3234.3, -1064.4],
-  tea_naw: [3396, -1040],
+  tea_naw: [3289.4, -1083.9],
   room_naw: [3073.2, -995],
   tea_surkh: [1123.1, 1988.1],
   meet_kote: [-1284.7, 1190.2],
@@ -23,7 +23,7 @@ export const SPOTS: Record<string, [number, number]> = {
   meet_maiwand: [4300.4, 1114.5],
   meet_murad: [4682.1, 497.4],
   meet_chicken: [3469.1, -265.5],
-  meet_naw: [3330, -1035],
+  meet_naw: [3346.8, -1034.4],
 };
 /** Is this within reach of one of them? */
 export const kept = (x: number, z: number) => Object.values(SPOTS).some(([a, b]) => Math.abs(a - x) < 3.4 && Math.abs(b - z) < 3.4);

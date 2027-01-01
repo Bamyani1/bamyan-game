@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Game, System } from '../../core/types';
 import { giveTex } from './index';
+import { here } from '../../city';
 import { evening } from './lamps';
 import { arrayTex } from './material';
 import { signAtlas } from './signs';
@@ -37,7 +38,8 @@ export function create(g: Game): System {
     },
     /* every shop puts its lamp out at its own hour and people go to bed, as the town tells its houses (town/index.ts) */ update() {
       const u = g.engine.uniforms;
-      u.gHour.value = u.gShop.value = g.world.blackout ? 200 : evening(g.sky.time);
+      u.gShop.value = g.world.blackout ? 200 : evening(g.sky.time);
+      /* in a big city people go to bed an hour later */ u.gHour.value = u.gShop.value - (here.night && !g.world.blackout ? 1 : 0);
     },
   };
 }

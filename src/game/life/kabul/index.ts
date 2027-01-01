@@ -26,7 +26,7 @@ export const kabul = (L: Life): Act[] => [
   new Bakery(L, { id: 'bakery_naw', title: 'Bake naan in Shahr-e Naw', who: 'The baker in Shahr-e Naw', at: SPOTS.bakery_naw }),
   new FruitCart(L, { id: 'fruit_naw', title: 'Fruit in Shahr-e Naw', who: 'The fruit seller in Shahr-e Naw', at: SPOTS.fruit_naw }),
   new BolaniStall(L, { id: 'bolani_naw', title: 'Hot bolani in Shahr-e Naw', who: 'The bolani cook in Shahr-e Naw', at: SPOTS.bolani_naw, hours: [9, 21] }),
-  new TeaPlace(L, 'tea_naw', 'Tea by Shahr-e Naw Park', ...SPOTS.tea_naw, 1.5),
+  new TeaPlace(L, 'tea_naw', 'Tea by Shahr-e Naw Park', ...SPOTS.tea_naw, 3),
   new Room(L, 'room_naw', 'A room in Shahr-e Naw', 250, ...SPOTS.room_naw),
   new TeaPlace(L, 'tea_surkh', 'Tea in Pul-e Surkh', ...SPOTS.tea_surkh),
   ...people(L),
