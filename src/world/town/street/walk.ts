@@ -9,7 +9,7 @@ const LOOK: Record<number, [number, RGB, number]> = {
   [EARTH]: [L.TOP, [166, 152, 134], 0.74],
   [GREEN]: [L.TOP, [122, 122, 88], 0.66],
   [KERB]: [L.TOP, GREY, 0.8],
-  [DRAIN]: [L.GUTTER, GREY, 0.56],
+  [DRAIN]: [L.GUTTER, GREY, 0.42],
 };
 const DIRT: RGB = [158, 134, 104],
   dirty = (c: RGB, t: number): RGB => [c[0] + (DIRT[0] - c[0]) * t, c[1] + (DIRT[1] - c[1]) * t, c[2] + (DIRT[2] - c[2]) * t],

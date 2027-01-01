@@ -6,6 +6,7 @@ import { joinRivers, riverStrip, Strip } from './strips';
 import { Stream } from './stream';
 import { waterMat } from './water';
 import { here } from '../city';
+import { breath } from '../core/steps';
 /** Road surfaces and river water, draped over the terrain. */
 const NOISE = noise('gn'),
   FOUR = fourPicture();
@@ -100,7 +101,8 @@ export function create(g: Game): System {
     /* tiles draw with them at once */ g.engine.adoptMaterial(asphalt);
     g.engine.adoptMaterial(dirt);
     Object.assign(surfaces, { asphalt, dirt });
-    for (const q of strips) {
+    /* the menu is up meanwhile: `breath()` lets the page draw and answer between the pieces */ for (const [i, q] of strips.entries()) {
+      if (!(i & 31)) await breath();
       const e = new THREE.BufferGeometry(),
         paved = q.kind === 'asphalt';
       e.setAttribute('position', new THREE.BufferAttribute(q.p, 3));
@@ -235,6 +237,7 @@ export function create(g: Game): System {
     });
     let total = 0;
     for (const [ri, r] of w.j.roads.entries()) {
+      if (!(ri & 7)) await breath();
       if (r.w < 3 || r.w > 9.5) continue;
       const n = r.p.length / 3;
       if (n < 4) continue;
@@ -394,6 +397,7 @@ export function create(g: Game): System {
     m.color.setScalar(0.8);
     m.name = 'ditch';
     for (const c of cells.values()) {
+      await breath();
       const q = new THREE.BufferGeometry();
       q.setAttribute('position', new THREE.Float32BufferAttribute(c.p, 3));
       q.setAttribute('uv', new THREE.Float32BufferAttribute(c.uv, 2));

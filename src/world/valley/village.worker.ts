@@ -330,6 +330,7 @@ function lay(d: TileIn) {
     },
     tile: { x: X, z: Z, roads: roadsAt(side.roads, null, X, Z), rivers: riversAt(side.rivers, null, X, Z) },
   });
+  T.posts = [...lines, ...lampsOf].flatMap((l) => l.flatMap((s): [number, number][] => (Math.abs(s.x - X) < R && Math.abs(s.z - Z) < R ? [[s.x - X, s.z - Z]] : [])));
   const walk = [...layWalk(d.walk, T.ground, RISE), ...stairs(T.m.j.roads, T.ground)];
   if (walk.length) T.tops = topsOf(walk);
   // Every thing is built by one tile: a yard with its house, all else by the spot where it stands. What the others build goes to the first cell of the grid, which is thrown away.

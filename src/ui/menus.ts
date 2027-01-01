@@ -432,8 +432,11 @@ export class Menus {
     } catch {
       /* no memory in this browser */
     }
+    /* a mission may put any of the rarer cars somewhere by its name (vehicles/specs.ts): its start waits for them here on the rug too, not on a black screen */ const mission =
+        fresh === 'tale' || fresh === true || (fresh === false && !!this.story.middle),
+      more = mission ? { get here() { return guns.here && g.vehicles.has(); }, need: () => Promise.all([guns.need(), g.vehicles.need()]) } : guns;
     const go = async () => {
-      /* chosen while the game still loads: it begins when the world stands, or he goes back to the menu. Until then the mouse stays his, for Back */ if (!(await hold(...this.called(fresh, id), fresh === 'free' ? undefined : guns))) {
+      /* chosen while the game still loads: it begins when the world stands, or he goes back to the menu. Until then the mouse stays his, for Back */ if (!(await hold(...this.called(fresh, id), fresh === 'free' ? undefined : more))) {
         this.leaving = false;
         /* the line he came from has the focus again */ this.draw(this.row || (fresh === 'free' ? 'free' : fresh === 'tale' || fresh === 'tale-free' ? 'sangar' : fresh === 'range' ? 'range' : fresh ? 'new' : 'continue'));
         return;

@@ -59,7 +59,7 @@ export function kerbside(T: Town, X: number, Z: number, names: string[]) {
           if (wall < 4.8 || !T.mine(x, z) || T.solidAt(x, z, 1, false) || T.edge(x, z).d < 1.1 || T.river(x, z) < 3) continue;
           const y = T.height(x, z);
           if ([-0.9, 0.9].some((s) => Math.abs(T.height(x + (dx / l) * s, z + (dz / l) * s) - y) > 0.12)) continue;
-          if (T.cellAt(x, z).misc.some((m) => Math.hypot(m.x - x, m.z - z) < 1.9)) continue;
+          if (T.cellAt(x, z).misc.some((m) => Math.hypot(m.x - x, m.z - z) < 1.9) || T.posts.some(([a, b]) => Math.hypot(a - x, b - z) < 1.4)) continue;
           /* customers on the side of the houses */ const yaw = Math.atan2(nx, nz) + (v - 0.5) * 0.16;
           T.add('tent', x, z, yaw, v, y, 1);
           T.box(x, y + 0.45, z, 0.95, 0.45, 0.45, yaw);

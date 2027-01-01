@@ -10,6 +10,7 @@ import { pivot } from './pivot';
 import { isJan, marks, passes } from '../jan';
 import { CLOTH, SKIN, SHOE, TROUSER, EYE, type Dye, type Part, hemOf, dress, made, stuff } from './shade';
 import type { BoneDef, CharDef, MeshDef } from './library';
+import type { Steps } from '../../core/steps';
 
 // ---- faces ----
 /** Bones of the face, and how the head stood when it was skinned. */
@@ -576,7 +577,7 @@ function edges(m: MeshDef, u: number) {
     .flatMap((i) => [p[i * 3], p[i * 3 + 1], p[i * 3 + 2]]);
 }
 /** How much each point of the shirt lies under the back or the side of a waistcoat, 0 to 1, but not at its edges. The thinner body of 7 m and more came through there when he sits, see slim(). */
-function under(body: MeshDef, vest: MeshDef, bones: { name: string }[], u: number) {
+function* under(body: MeshDef, vest: MeshDef, bones: { name: string }[], u: number): Steps<Float32Array> {
   const { position: p, skinIndex: si, skinWeight: sw } = body.geo.attributes,
     v = vest.geo.attributes.position,
     arm = body.joints.map((j) => (/UpperArm|Forearm/.test(bones[j].name) ? 1 : 0)),
@@ -592,7 +593,9 @@ function under(body: MeshDef, vest: MeshDef, bones: { name: string }[], u: numbe
     const b = Math.floor(v.getY(i) / BAND);
     (all.get(b) ?? all.set(b, []).get(b)!).push(v.getX(i), v.getY(i), v.getZ(i));
   }
-  return Float32Array.from({ length: p.count }, (_, i) => {
+  const lies = new Float32Array(p.count);
+  for (let i = 0; i < p.count; i++) {
+    if (!(i & 63)) yield;
     const x = p.getX(i),
       y = p.getY(i),
       z = p.getZ(i),
@@ -600,7 +603,7 @@ function under(body: MeshDef, vest: MeshDef, bones: { name: string }[], u: numbe
     let w = 0;
     for (let c = 0; c < 4; c++) w += sw.getComponent(i, c) * arm[si.getComponent(i, c)];
     const k = ramp(((y - lo) / u - 0.02) / 0.08) * ramp(((hi - y) / u - 0.05) / 0.06) * ramp((side - z / u) / 0.06) * ramp((0.6 - w) / 0.4);
-    if (!k) return 0;
+    if (!k) continue;
     const near = (l: number[] = [], d = 1e9) => {
         for (let e = 0; e < l.length; e += 3) d = Math.min(d, (l[e] - x) ** 2 + (l[e + 1] - y) ** 2 + (l[e + 2] - z) ** 2);
         return d;
@@ -608,11 +611,12 @@ function under(body: MeshDef, vest: MeshDef, bones: { name: string }[], u: numbe
       b = Math.floor(y / BAND),
       edge = near(rim),
       any = near(all.get(b + 1), near(all.get(b), near(all.get(b - 1), edge)));
-    /* outside of it, on the sleeve, an edge is always the nearest */ return k * ramp(((Math.sqrt(edge) - Math.sqrt(any)) / u - 0.004) / 0.02);
-  });
+    /* outside of it, on the sleeve, an edge is always the nearest */ lies[i] = k * ramp(((Math.sqrt(edge) - Math.sqrt(any)) / u - 0.004) / 0.02);
+  }
+  return lies;
 }
-/** The shirt under the waistcoat follows the waistcoat. With its own arm weights it was dragged out through the armhole when an arm reached forward. */
-export function tuck(meshes: MeshDef[], bones: { name: string }[]) {
+/** The shirt under the waistcoat follows the waistcoat. With its own arm weights it was dragged out through the armhole when an arm reached forward. In steps: every point of the shirt asks every point of the waistcoat, 0.1 s for one man. */
+export function* tuck(meshes: MeshDef[], bones: { name: string }[]): Steps<void> {
   const by = (k: RegExp) => meshes.find((m) => k.test(((Array.isArray(m.mat) ? m.mat[0] : m.mat) as THREE.Material).name)),
     body = by(/_body$/),
     vest = by(/_vest$/);
@@ -631,7 +635,7 @@ export function tuck(meshes: MeshDef[], bones: { name: string }[]) {
   }
   if (body && !vest) {
     /* Kaka Rahim's is sewn to measure: only the depth */ const own = by(/_vest_sewn$/);
-    if (own) body.geo.setAttribute('aBack', new THREE.BufferAttribute(under(body, own, bones, 1).map((k) => 2 * k), 1));
+    if (own) body.geo.setAttribute('aBack', new THREE.BufferAttribute((yield* under(body, own, bones, 1)).map((k) => 2 * k), 1));
     return;
   }
   if (!body || !vest || body.joints.length !== vest.joints.length) return;
@@ -676,7 +680,7 @@ export function tuck(meshes: MeshDef[], bones: { name: string }[]) {
   }
   const bn = body.geo.attributes.normal,
     back = new Float32Array(n),
-    lies = under(body, vest, bones, u),
+    lies = yield* under(body, vest, bones, u),
     np = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) {
     np[i * 3] = bp.getX(i);
@@ -691,6 +695,7 @@ export function tuck(meshes: MeshDef[], bones: { name: string }[]) {
     BP = flat(bp),
     V = VP.length;
   for (let i = 0; i < n; i++) {
+    if (!(i & 63)) yield;
     const x = BP[i * 3],
       y = BP[i * 3 + 1],
       z = BP[i * 3 + 2];
@@ -744,6 +749,7 @@ export function tuck(meshes: MeshDef[], bones: { name: string }[]) {
     K = o;
   }
   for (let i = 0; i < n; i++) {
+    if (!(i & 255)) yield;
     const b = near[i],
       k = b < 0 ? 0 : K[i];
     mix.clear();

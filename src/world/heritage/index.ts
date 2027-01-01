@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import type { Game, HeritageApi, System } from '../../core/types';
 import { G, groups, RAPIER } from '../../core/physics';
+import { breath } from '../../core/steps';
 import type { Faces } from '../pieces';
 import { bake, stone, type Maps } from './bake';
 import { makeCaves, type Cave } from './caves';
@@ -387,6 +388,22 @@ class Heritage implements System, HeritageApi {
       S = this.small,
       bf = this.add(vf, this.rock, 'nicheFar'),
       nf = this.add(sf, this.rock, 'smallFar');
+    this.add(rm, this.rock, 'rooms');
+    /* the menu is up meanwhile: the page gets a turn between the pieces */ for (const piece of [
+      () => this.cells(),
+      () => this.top(),
+      ...[vc, sc, ...fc, rm].map((d) => () => this.collide(d)),
+      () => this.floors(),
+      () => this.anchors(),
+      () => this.scree(),
+      () => this.citadel(ct),
+      () => this.furnish(),
+      () => this.finale(),
+      () => this.lod(),
+    ]) {
+      await breath();
+      piece();
+    }
     // the fine meshes come a moment later; the coarse ones stand in until then
     Promise.all(this.fine).then(
       ([v0, v1, v2, s0]) => {
@@ -404,17 +421,6 @@ class Heritage implements System, HeritageApi {
       },
       (e) => console.error('niche detail', e),
     );
-    this.add(rm, this.rock, 'rooms');
-    this.cells();
-    this.top();
-    for (const d of [vc, sc, ...fc, rm]) this.collide(d);
-    this.floors();
-    this.anchors();
-    this.scree();
-    this.citadel(ct);
-    this.furnish();
-    this.finale();
-    this.lod();
     this.stats.build = Math.round(performance.now() - t0) - this.stats.wait;
     if (g.q.has('qa')) (window as unknown as { __heritage: Heritage }).__heritage = this;
   }
