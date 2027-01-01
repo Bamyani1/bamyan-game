@@ -2198,15 +2198,13 @@ export class Rig {
     this.refk(f, -1);
     qa.fromArray(q, o * 4).premultiply(qc.invert()).toArray(q, o * 4);
   }
-  /** how far each foot is pressed down, m: where he stands still, a recording holds one foot or both up to 4 cm over the ground. Both: the body comes down; one: its leg stretches */ private press = [0, 0];
   private feet(dt: number) {
     const k = this.key,
       F = [k.L_Foot, k.R_Foot];
     if (F[0] < 0 || k.L_Thigh < 0) return;
     const e = 1 - Math.exp(-14 * dt),
       w = this.ikOn;
-    const W = Math.min(1, w * 1.55),
-      still = this.real && !this.planned ? w * (1 - smooth(this.speed / 0.3)) : 0;
+    const W = Math.min(1, w * 1.55);
     let steep = 0,
       off = 0;
     for (let i = 0; i < 2; i++) {
@@ -2227,25 +2225,22 @@ export class Rig {
         to = (Math.max(-0.45, Math.min(0.45, this.footY[i])) - slope) * w;
       g.y += (to - g.y) * (this.planned ? 1 : to > g.y ? 1 - Math.exp(-22 * dt) : e); /* up onto a stair quicker than down from it */
       this.fy[i] = slope * W + g.y;
-      const up = still > 0 && this.lock[i].on ? Math.min(this.mp[at + 1] - this.lib.ankle * this.bs, this.mp[k[i ? 'R_Toe0' : 'L_Toe0'] * 3 + 1] - this.ball) : 0;
-      this.press[i] += (Math.max(0, Math.min(0.06, up)) * still - this.press[i]) * e;
     }
-    const both = Math.min(this.press[0], this.press[1]);
     let want = Math.max(-0.4, Math.min(0, this.fy[0], this.fy[1]));
     const go = this.planned ? 1 : smooth((this.speed - 0.6) / 1.2) * smooth(steep / 0.2);
     for (let i = 0; i < 2; i++) this.tip[i] += ((this.planned ? Math.min(0.1, this.lacks(i)) : 0) - this.tip[i]) * (1 - Math.exp(-25 * dt));
     if (want < -0.02 && go > 0) want += (-Math.max(this.lacks(0) - this.tip[0], this.lacks(1) - this.tip[1], 0) - want) * go;
     this.drop += (want - this.drop) * e;
-    if (Math.abs(this.fy[0]) + Math.abs(this.fy[1]) + Math.abs(this.drop) + this.squat + off + this.press[0] + this.press[1] < 0.004) return;
+    if (Math.abs(this.fy[0]) + Math.abs(this.fy[1]) + Math.abs(this.drop) + this.squat + off < 0.004) return;
     const mp = this.mp;
     const T = sT;
     T[0].fromArray(mp, F[0] * 3);
     T[1].fromArray(mp, F[1] * 3);
-    for (let i = 1; i < mp.length; i += 3) mp[i] += this.drop - this.squat - both;
+    for (let i = 1; i < mp.length; i += 3) mp[i] += this.drop - this.squat;
     for (let i = 0; i < 2; i++) {
       const t = T[i],
         low = 1 - smooth((t.y - 0.12) / 0.25);
-      t.y += this.fy[i] - this.press[i];
+      t.y += this.fy[i];
       /* on a slope the whole sole lies on it, so the ankle stands higher above the ground */ const lies = this.real ? 1 : 0.85;
       if (this.real) t.y += 0.098 * this.bs * Math.min(0.3, 1 / Math.max(0.5, this.footN[i].y) - 1) * low * W;
       if (off > 0.004) {
