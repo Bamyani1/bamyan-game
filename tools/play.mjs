@@ -41,18 +41,21 @@ function put(dist, name) {
 function answer(q, r) {
   const say = (code, head = {}, text = '') => r.writeHead(code, { 'Cache-Control': 'no-store', ...head }).end(text),
     url = new URL(q.url, 'http://localhost'),
-    [, name, rest] = /^\/v\/([\w-]+)\/(.*)$/.exec(url.pathname) ?? [];
+    [, name, rest] = /^\/v\/([\w-]+)\/(.*)$/.exec(url.pathname) ?? [],
+    page = q.headers['sec-fetch-dest'] === 'document' || (!q.headers['sec-fetch-dest'] && /text\/html/.test(q.headers.accept ?? ''));
   if (q.method !== 'GET' && q.method !== 'HEAD') return say(405);
-  if (!name || q.headers['sec-fetch-dest'] === 'document') {
+  /* the saved games belong to the name localhost: who comes by 127.0.0.1 is sent there */ if (q.headers.host && !/^localhost(:\d+)?$/.test(q.headers.host)) return say(302, { Location: `http://localhost:${port}${q.url}` });
+  if (!name || page) {
     const now = fs.existsSync(NEWEST) ? fs.readFileSync(NEWEST, 'utf8').trim() : '';
     if (!good(now)) return say(503, {}, 'no version is up');
-    if (name !== now) return url.pathname === '/' || name ? say(302, { Location: `/v/${now}/${url.search}` }) : say(404);
+    /* a page asked for by a wrong ending, as a link copied with a sign after it, opens the game all the same */
+    if (name !== now) return url.pathname === '/' || name || page ? say(302, { Location: `/v/${now}/${url.search.replace(/(%60|[)*,.'"\]>])+$/, '')}` }) : say(404);
   }
   const root = path.join(HOME, name),
     file = path.join(root, decodeURIComponent(rest) || 'index.html');
   if (!file.startsWith(root + path.sep)) return say(403);
   const s = fs.statSync(file, { throwIfNoEntry: false });
-  if (!s?.isFile()) return say(404);
+  if (!s?.isFile()) return page ? say(302, { Location: `/v/${name}/` }) : say(404);
   const tag = `"${s.size}-${Math.round(s.mtimeMs)}"`,
     head = { 'Cache-Control': 'no-cache', ETag: tag, 'Accept-Ranges': 'bytes', 'Content-Type': TYPE[path.extname(file).slice(1)] ?? 'application/octet-stream' };
   if (q.headers['if-none-match'] === tag) return r.writeHead(304, head).end();
@@ -69,15 +72,22 @@ function answer(q, r) {
 if (up >= 0) {
   const [a, b] = args.slice(up + 1);
   put(b ? a : null, b ?? a);
-} else
-  http
-    .createServer((q, r) => {
-      try {
-        answer(q, r);
-      } catch (e) {
-        console.log(q.url, e.message);
-        if (!r.headersSent) r.writeHead(400);
-        r.end();
-      }
-    })
-    .listen(port, 'localhost', () => console.log(`http://localhost:${port}/ from ${HOME}`));
+} else {
+  let open = 0;
+  /* both ways a browser may reach localhost */ for (const host of ['::1', '127.0.0.1'])
+    http
+      .createServer((q, r) => {
+        try {
+          answer(q, r);
+        } catch (e) {
+          console.log(q.url, e.message);
+          if (!r.headersSent) r.writeHead(400);
+          r.end();
+        }
+      })
+      .on('error', (e) => {
+        console.log(host, e.message);
+        if (e.code === 'EADDRINUSE') process.exit(1);
+      })
+      .listen(port, host, () => ++open === 1 && console.log(`http://localhost:${port}/ from ${HOME}`));
+}
