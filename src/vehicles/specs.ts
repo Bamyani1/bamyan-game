@@ -57,6 +57,7 @@ export interface Spec {
   };
   /** narrow bucket seats: so much of the sway in bends and under the brakes is left */ snug?: number;
   /** its file is fetched only when somebody asks for the car */ late?: boolean;
+  /** somebody washes it every day: no more dust than this, 0..1 */ clean?: number;
   /** plates in the doors and thick glass: bullets stay outside (combat/index.ts) */ proof?: boolean;
   /** the front bumper takes this part of a knock */ bar?: number;
   /** clean and glossy, without rust or scratches */ kept?: boolean;
@@ -698,6 +699,7 @@ SPECS.cruiser = {
   late: true,
   kept: true,
   proof: true,
+  clean: 0.12,
   bar: 0.75,
   mass: 4200,
   comY: 0.7,
