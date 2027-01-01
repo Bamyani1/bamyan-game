@@ -262,6 +262,49 @@ export function hidden(all: Laid[], put: (x: number, z: number) => void) {
         }
     }
 }
+/** Calls `put` with place and height for each point of a grid (st apart, shifted by off, seen from -half) under the solid part of the strips. */
+function raster(strips: StripGeo[], n: number, st: number, half: number, off: number, put: (q: number, y: number) => void) {
+  for (const { kind, deck, p, a: A, ix } of strips) {
+    if (deck || (kind !== 'asphalt' && kind !== 'dirt')) continue;
+    for (let t = 0; t < ix.length; t += 3) {
+      const [a, b, c] = [ix[t], ix[t + 1], ix[t + 2]];
+      if (A[a * 2] < 0.5 || A[b * 2] < 0.5 || A[c * 2] < 0.5) continue;
+      const g = (v: number) => (p[v] + half - off) / st,
+        [ax, az, bx, bz, cx, cz] = [g(a * 3), g(a * 3 + 2), g(b * 3), g(b * 3 + 2), g(c * 3), g(c * 3 + 2)],
+        D = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
+      if (Math.abs(D) < 1e-7) continue;
+      const x1 = Math.min(n - 1, Math.max(ax, bx, cx)),
+        z1 = Math.min(n - 1, Math.max(az, bz, cz));
+      for (let z = Math.max(0, Math.ceil(Math.min(az, bz, cz))); z <= z1; z++)
+        for (let x = Math.max(0, Math.ceil(Math.min(ax, bx, cx))); x <= x1; x++) {
+          const u = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / D,
+            v = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / D;
+          if (u > -1e-4 && v > -1e-4 && u + v < 1.0001) put(z * n + x, u * p[a * 3 + 1] + v * p[b * 3 + 1] + (1 - u - v) * p[c * 3 + 1]);
+        }
+    }
+  }
+}
+/** On a slope the ground can stand out of a road between the road's points, and its shader leaves it dark there. Draws it lower, by at most 35 cm; where that isn't enough the mark of `hidden` goes, and it looks like ground. h, draw: n x n heights, st apart from -half. E: the picture with the marks. */
+export function sink(strips: StripGeo[], n: number, st: number, half: number, h: Float32Array, draw: Float32Array, E: Uint8Array) {
+  raster(strips, n, st, half, 0, (q, y) => (draw[q] = Math.max(h[q] - 0.35, Math.min(draw[q], y - 0.05))));
+  const m = (n - 1) * st,
+    top = new Float32Array(m * m).fill(-1e9);
+  raster(strips, m, 1, half, 0.5, (q, y) => (top[q] = Math.max(top[q], y)));
+  for (let z = 0; z < m; z++)
+    for (let x = 0; x < m; x++) {
+      const y = top[z * m + x];
+      if (y < -1e8) continue;
+      const u = (x + 0.5) / st,
+        v = (z + 0.5) / st,
+        q = (v | 0) * n + (u | 0),
+        a = u % 1,
+        b = v % 1,
+        lie = a + b <= 1 ? draw[q] + (draw[q + 1] - draw[q]) * a + (draw[q + n] - draw[q]) * b : draw[q + n + 1] + (draw[q + n] - draw[q + n + 1]) * (1 - a) + (draw[q + 1] - draw[q + n + 1]) * (1 - b);
+      if (lie < y - 0.04) continue;
+      /* with the squares round it: only its middle was looked at */ const r = lie > y - 0.01 ? 1 : 0;
+      for (let i = Math.max(0, z - r); i <= Math.min(m - 1, z + r); i++) for (let k = Math.max(0, x - r); k <= Math.min(m - 1, x + r); k++) E[((i >> 1) * n + (k >> 1)) * 4 + 3] |= 1 << ((k & 1) + 2 * (i & 1));
+    }
+}
 /** One bit for each such square metre, 32 to a texel of 512 x 1024 (8 across, 4 down), for the 4096 m around the middle of the map. */
 export function covered(all: Laid[]) {
   const bits = new Uint8Array(512 * 1024 * 4);
