@@ -381,7 +381,7 @@ export class KiteFight extends Act {
     if (won) K.won[this.rival.how] = (K.won[this.rival.how] ?? 0) + 1;
     else this.foe.bird.lent = false;
     this.L.done(ID);
-    /* every third one is carried into the lane of the market */ b.loose = fall(b.w, P, n % 3 === 2);
+    /* every third one is carried to the stalls on the south side */ b.loose = fall(b.w, P, n % 3 === 2);
     this.chase?.start(n ? 0 : 1);
     this.g.audio.play('string_snap', { vol: 1, rate: 0.9 });
     this.g.audio.play('cheer', { vol: 0.5, pos: this.boys[0]?.position });

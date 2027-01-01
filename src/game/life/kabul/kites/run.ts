@@ -15,8 +15,8 @@ export const open = (x: number, z: number) => x > 5760 && x < east(z) - 26 && z 
 const flat = (a: XZ, b: XZ) => Math.hypot(a.x - b.x, a.z - b.z);
 /** Seconds somebody needs who sprints as long as his breath lasts and then runs. */
 export const pace = (d: number) => (d < 66 ? d / 6 : 11 + (d - 66) / 4.15);
-/** The lane behind the stalls on the south side. */ const LANE = (x: number): [number, number] => [x, 1304 + (x - 5874) * 0.0912];
-/** lanes: into the market row on the south side instead of the field. */
+/** Between the bushes and the backs of the stalls on the south side: the row stands between him and the road. */ const LANE = (x: number): [number, number] => [x, 1295 + (x - 5872) * 0.0914];
+/** lanes: behind the stalls on the south side instead of the field. */
 export function fall(w: Wing, me: XZ, lanes: boolean, rnd = Math.random): Loose {
   const base = Math.atan2(DOWN[1], DOWN[0]);
   let to: [number, number] = [5905, 1062],
