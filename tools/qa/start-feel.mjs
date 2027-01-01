@@ -1,9 +1,10 @@
 // How the start feels on a real computer, in numbers: the menu while the world builds behind it, the seconds until one can play, a second visit, the first minute of free play.
 // node tools/qa/start-feel.mjs [--dist dist] [--short] [--menu] [--url http://localhost:5199/]   on a computer with a graphics chip and a built game (npm run build); about 6 minutes. In the cloud it only proves that the script runs.
 //   --menu  only the four visits plain, bare, bare, plain: what makes the menu stutter, in a minute and a half
-//   --city kabul  two plain visits of another city of the built game, nothing else
+//   --city kabul  two plain visits of another city of the built game, nothing else; with --url one
 //   --url   a running game instead of the built one, one plain visit. With `npm run dev` the busy parts are named by file and function.
 //   --profile  with --url: what the game's own script did inside the long frames, from the browser's profiler: by part, by the step that began it, by innermost function
+//   --own   with --profile: the 40 frames with most of the game's own script, not the longest. For the cloud, where the names are right and the times are not
 // Each visit has a browser of its own that keeps its files on disk, as a player's does:
 //   plain        as a player gets it. He presses Play at once, then stands in free play for 90 s: the first 45 s, when guns and rarer cars arrive, against the last 30 s, when nothing arrives.
 //   bare (twice) ?ahead=0&keep=0: nothing is fetched ahead and nothing kept. What those two cost the menu.
@@ -24,6 +25,7 @@ const av = process.argv.slice(2),
   URL_ = opt('--url', ''),
   PROFILE = av.includes('--profile'),
   CITY = opt('--city', ''),
+  OWN = av.includes('--own'),
   LINE = 2.5e6 /* bytes a second */,
   TYPE = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', json: 'application/json', wasm: 'application/wasm', webp: 'image/webp', avif: 'image/avif', jpg: 'image/jpeg', png: 'image/png', woff2: 'font/woff2', glb: 'model/gltf-binary', m4a: 'audio/mp4' };
 if (!URL_ && !fs.existsSync(path.join(DIST, 'index.html'))) throw new Error(`${DIST} holds no built game`);
@@ -136,11 +138,13 @@ function hot(profile, nav, f, from, to) {
     add(one.inner, name(leaf), d);
   });
   const top = (m, n) => [...m].sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, d]) => `${k} ${Math.round(d)}`).join('; ');
+  /* the game's own script in a frame, without what the graphics chip does: in the cloud, where the chip is a program, that fills the longest ones */ const own = (i) =>
+    each[i] ? [...each[i].began].reduce((t, [k, d]) => t + (k.startsWith('(no part') ? 0 : d), 0) - [...each[i].inner].reduce((t, [k, d]) => t + (/readRenderTargetPixels|texSubImage|proof |WebGL/.test(k) ? d : 0), 0) : 0;
   const worst = long
-    .map(([a, b], i) => ({ a, d: b - a, i }))
-    .sort((x, y) => y.d - x.d)
-    .slice(0, 14)
-    .map((x) => `    ${Math.round(x.d)} ms at ${s1(x.a + x.d)}: began by ${each[x.i] ? top(each[x.i].began, 4) : '(nothing seen)'} | innermost ${each[x.i] ? top(each[x.i].inner, 4) : ''}`);
+    .map(([a, b], i) => ({ a, d: b - a, i, o: own(i) }))
+    .sort((x, y) => (OWN ? y.o - x.o : y.d - x.d))
+    .slice(0, OWN ? 40 : 14)
+    .map((x) => `    ${OWN ? `own ${Math.round(x.o)} of ` : ''}${Math.round(x.d)} ms at ${s1(x.a + x.d)}: began by ${each[x.i] ? top(each[x.i].began, 4) : '(nothing seen)'} | innermost ${each[x.i] ? top(each[x.i].inner, OWN ? 6 : 4) : ''}`);
   return [`  inside the long frames the profiler saw ${s1(all)} of work, in ms:`, `    by part: ${top(tables.part, 16)}`, `    by the step that began it: ${top(tables.began, 22)}`, `    by innermost function: ${top(tables.inner, 22)}`, '  the longest frames, each with what filled it:', ...worst].join('\n');
 }
 async function visit(name, query, { dir = fresh(), play = 0, bps = 0 } = {}) {
@@ -202,7 +206,9 @@ async function visit(name, query, { dir = fresh(), play = 0, bps = 0 } = {}) {
 async function all() {
   if (CITY) {
     const q = '?city=' + CITY,
-      r = [(await visit('plain, ' + CITY, q)).ready, (await visit('plain, ' + CITY, q)).ready];
+      r = [(await visit('plain, ' + CITY, q)).ready];
+    if (URL_) return;
+    r.push((await visit('plain, ' + CITY, q)).ready);
     return console.log(`the world stands in ${CITY}: ${r.map(s1).join(' and ')}`);
   }
   const PLAY = SHORT ? 12 : 90,

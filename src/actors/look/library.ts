@@ -15,7 +15,7 @@ import { type FaceDef, prepare, tuck, slim, straight, thin, join, extra, grown, 
 import { Rig } from '../rig';
 import { BODY, readWays, type Plan, type Way } from '../ways';
 import { get } from '../../core/get';
-import { breath } from '../../core/steps';
+import { breath, inTurns } from '../../core/steps';
 
 // ---- skeleton ----
 
@@ -274,9 +274,8 @@ async function readDef(scene: THREE.Object3D, low?: THREE.Object3D | null): Prom
   const meshes = read(scene),
     far = low ? read(low) : [];
   await breath();
-  tuck(meshes, bones);
-  await breath();
-  tuck(far, bones);
+  await inTurns(tuck(meshes, bones));
+  await inTurns(tuck(far, bones));
   await breath();
   slim(meshes, bones);
   await breath();

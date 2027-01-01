@@ -21,6 +21,7 @@ import { mainRoads } from '../city';
 import { Live } from './live';
 import { Footprints } from './valley/footprints';
 import { get } from '../core/get';
+import { unpacked } from '../core/unpack';
 export interface Road {
   cls: string;
   w: number;
@@ -89,7 +90,7 @@ const load = async (u: string) => {
   return r;
 };
 const pixels = async (u: string) => {
-  const b = await createImageBitmap(await (await load(u)).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+  const b = await unpacked(await load(u));
   const c = new OffscreenCanvas(b.width, b.height),
     x = c.getContext('2d', { willReadFrequently: true })!;
   x.drawImage(b, 0, 0);
@@ -429,11 +430,17 @@ export class World {
     v.yards = c.yards;
     v.banks = c.banks;
     narrow(v);
+    /* the menu is up meanwhile: a turn for the page between the steps */ await breath();
     clearList(v);
+    await breath();
     tarred(v);
+    await breath();
     this.light = readLight(q, v);
+    await breath();
     clearLight(this.light, v.byhand);
+    await breath();
     planted(this.light, v.yards);
+    await breath();
     this.prints = new Footprints(this);
     this.valley = v;
     this.end = new End(v.tiles, c.margin);
@@ -447,8 +454,11 @@ export class World {
           ends = (x: number, z: number, q: number) => Math.hypot(r.p[q] - x, r.p[q + 2] - z) < 4;
         if ((ends(a, b, 0) && ends(d, e, n)) || (ends(d, e, 0) && ends(a, b, n))) r.cls = 'pedestrian';
       }
+    await breath();
     this.setRoads(v.roads);
+    await breath();
     clearTrees(this.light, v.roads, v.rivers);
+    await breath();
     mainRoads(v.roads);
     this.setAnchor('home', c.start.x, c.start.z, c.start.yaw); /* where he stands when the city is loaded */
   }

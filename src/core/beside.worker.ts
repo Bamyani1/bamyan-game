@@ -5,7 +5,7 @@ import { covered, layRoads, pack, roadStrips } from '../world/strips';
 import { relief } from '../ui/relief';
 import type { Asked } from './beside';
 import { get } from './get';
-import { isBoth, small } from './blob';
+import { isBoth, small, type Packed } from './blob';
 const w = new World();
 /** Slope of a height map as a normal in rgb. bumps: a holds how much a spot stands out from its four neighbours. */
 function slopes(h: Float32Array, n: number, cell: number, bumps: boolean) {
@@ -30,8 +30,8 @@ function slopes(h: Float32Array, n: number, cell: number, bumps: boolean) {
     }
   return nr;
 }
-let give!: (l: Record<string, Blob>) => void;
-/** Pictures that the page needs as well come from there. */ const had = new Promise<Record<string, Blob>>((f) => (give = f));
+let give!: (l: Record<string, Packed>) => void;
+/** Pictures that the page needs as well come from there. */ const had = new Promise<Record<string, Packed>>((f) => (give = f));
 /** The pictures of the ground as two blocks of layers. rgb of the first is colour, a roughness; rgb of the second is the normal, a the shade in its hollows. */
 async function layers(base: string, list: Asked['layers'][0]['list'], S: number) {
   const n = list.length,
@@ -40,7 +40,8 @@ async function layers(base: string, list: Asked['layers'][0]['list'], S: number)
     avg: number[][] = [];
   const img = async (u: string) => {
     try {
-      let b: Blob | undefined = isBoth(u) ? (await had)[base + u] : undefined;
+      const h = isBoth(u) ? (await had)[base + u] : undefined;
+      let b = h && new Blob([h.bytes], { type: h.type });
       if (!b) {
         const r = await get(base + u);
         if (!r.ok || !r.headers.get('content-type')?.startsWith('image')) throw 0;
