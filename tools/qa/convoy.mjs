@@ -4,7 +4,7 @@
 //   node tools/qa/convoy.mjs held     the last one is held up: the first waits, they close up again
 //   node tools/qa/convoy.mjs mine     the player drives one truck, a second one follows him off any plan; two pickups hunt them
 //   node tools/qa/convoy.mjs back     the truck without its driver: doors, bars, bags
-//   node tools/qa/convoy.mjs look out pictures on a graphics chip or, slowly, without one
+//   node tools/qa/convoy.mjs look out pictures, on a graphics chip: npm run cloud -- --mac <branch> "convoy.mjs look out"
 // Several names in one go: road+shut. On GitHub: npm run cloud -- <branch> convoy:jam convoy:shut
 const LOOK = process.argv[2] === 'look'; if (!LOOK) { process.env.BLIND ??= '1'; process.env.DARK ??= '1'; process.env.FAST ??= '1'; } process.env.LONG ??= '55';
 const { launch } = await import('./browser.mjs'); const base = process.env.URL_BASE ?? 'http://localhost:5199', names = LOOK ? [] : (process.argv[2] ?? 'road').split('+'), trace = process.argv.includes('--trace');
@@ -53,6 +53,12 @@ const TESTS = {
     check(r.bags === 12 && r.shut === false && !r.take0, 'back: the bars hold', r); check(r.open && r.wide === 1 && r.take && r.left === 11 && r.put && r.end === 0, 'back: doors open and shut, bags come out and go in'); check(r.driver === null && !r.locked && r.in && r.state === 'lost', 'back: anybody can drive it away');
   },
 };
-if (LOOK) { const out = process.argv[3] ?? 'work/convoy'; (await import('fs')).mkdirSync(out, { recursive: true }); await p.evaluate(() => T.go(0, 7860)); await pass(5); await begin(0, 7860); await p.evaluate(() => T.c.go()); for (const t of [6, 14]) { await p.waitForFunction((t) => T.t >= t, t, { timeout: 240000 }); await p.screenshot({ path: `${out}/convoy_${t}.jpg`, type: 'jpeg', quality: 90 }); } }
+if (LOOK) {
+  const out = process.argv[3] ?? 'work/convoy'; (await import('fs')).mkdirSync(out, { recursive: true }); await p.evaluate(() => T.go(0, 7850)); await pass(5); await begin(0, 7850);
+  await p.evaluate(() => { const c = T.c.get('truck').car, g = T.g, R = (T.R = new T.StrongRoom(T.run, c)); T.cam = [0.55, 15, 4.2]; T.me.brain = null; T.mw = null; const I = g.engine.renderer.info, z = I.reset.bind(I); T.draw = []; I.reset = () => { if (I.render.calls) T.draw.push([I.render.triangles, I.render.calls]); z(); }; const e = g.engine, draw = e.render.bind(e); e.render = (dt) => { if (T.cam) { const [az, d, h, back = 0] = T.cam, a = c.yaw + az, K = e.camera ?? g.camera, x = c.position.x - Math.sin(c.yaw) * back, z = c.position.z - Math.cos(c.yaw) * back; K.position.set(x + Math.sin(a) * d, c.position.y + h, z + Math.cos(a) * d); K.lookAt(x, c.position.y + 1.3, z); K.updateMatrixWorld(); } draw(dt); }; });
+  const shot = async (n, cam, ms = 2500) => { if (cam !== undefined) await p.evaluate((c) => (T.cam = c), cam); await p.waitForTimeout(ms); await p.evaluate(() => T.draw.splice(0)); await p.waitForTimeout(400); const [t, c] = await p.evaluate(() => [0, 1].map((k) => Math.max(0, ...T.draw.map((d) => d[k])))); await p.screenshot({ path: `${out}/${n}.jpg`, type: 'jpeg', quality: 90 }); console.log(n, `${(t / 1e6).toFixed(2)} M triangles, ${c} calls`); };
+  await shot('front', [0.55, 15, 4.2], 9000); await shot('side', [1.45, 13, 2.6]); await p.evaluate(() => T.R.open()); await shot('open', [Math.PI - 0.2, 5.4, 2.1, 1.5], 4500); await p.evaluate(() => { T.R.open(false); T.c.go(); }); await shot('drive', [2.75, 17, 5], 9000); await shot('ahead', [0.3, 24, 3]);
+  await p.evaluate(() => { const t = T.c.free('truck'); T.g.vehicles.exit(); T.g.vehicles.enter(t); T.cam = null; }); await shot('mine', null, 4000); await p.keyboard.press('KeyV', { delay: 60 }); await shot('seat', undefined, 2500); await p.keyboard.press('KeyV', { delay: 60 }); await shot('seat2', undefined, 2500);
+}
 for (const n of names) { const t0 = Date.now(); if (!TESTS[n]) { check(false, `no test called ${n}`); continue; } await TESTS[n](); console.log(`     ${n}: ${Math.round((Date.now() - t0) / 1000)} s`); }
 console.log(bad ? `${bad} FAILED` : 'ALL PASS'); await b.close(); process.exit(bad ? 1 : 0);
