@@ -702,7 +702,7 @@ export class Life {
       dx /= l;
       dz /= l;
       for (const s of [1, -1])
-        for (const o of [0.7, 1.4, 2.2]) {
+        for (const o of /* in Kabul past the gutter, on the pavement */ here.core ? [0.7, 1.4, 2.2] : [1.5, 2.3]) {
           const nx = -dz * s,
             nz = dx * s,
             e = rd.road.w / 2 + o,
@@ -716,6 +716,7 @@ export class Life {
     }
     /* no room beside this road */ best ??= this.empty(x, z);
     const r = best ?? { x, z, y: w.heightAt(x, z), yaw: 0 };
+    /* a pavement lies higher than the ground under it */ if (!here.core) r.y = w.floorAt(r.x + Math.sin(r.yaw), r.z + Math.cos(r.yaw), r.y + 1);
     (r as { n?: string }).n = name;
     this.taken.push(r);
     g.vehicles.keepClear?.(r.x, r.z, ({ donkey_drop: 7, donkey_home: 6 } as Record<string, number>)[name] ?? (name.startsWith('bakery') ? 8 : 5.5));

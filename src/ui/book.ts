@@ -169,7 +169,7 @@ function journal(body: HTMLElement, g: Game, L: Life, go: (x: number, z: number)
       title: a.title,
       dari: a.dari,
       note: [
-        a.note[0] + (a.hours ? ` Open ${clock(a.hours[0])} to ${clock(a.hours[1])}.` : ''),
+        a.note[0] + (a.hours ? ` ${a.icon === 'talk' ? 'There from' : 'Open'} ${clock(a.hours[0])} to ${clock(a.hours[1])}.` : ''),
         a.note[1] && a.note[1] + (a.hours ? ` از ${digits(clock(a.hours[0]))} تا ${digits(clock(a.hours[1]))} باز است.` : ''),
       ],
       where: away(a, w) ? 'In Bamyan' : far(a) < 6 ? 'Here' : km(far(a)),
