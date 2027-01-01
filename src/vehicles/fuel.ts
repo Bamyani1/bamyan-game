@@ -1,4 +1,6 @@
 import { digits, type Pair } from '../core/read';
+import { here } from '../city';
+import { pumps } from '../world/town/street/station_plan';
 import * as THREE from 'three';
 import type { Car, Ctx } from './car';
 /** Petrol and diesel. A full tank lasts about three quarters of an hour at the wheel, far less than in life, so that filling up now and then is part of owning a car. Nobody is left standing: on the last fumes the engine still pulls at a crawl, and while a mission runs the tank never falls below a reserve. */
@@ -7,17 +9,19 @@ import type { Car, Ctx } from './car';
   LOW = 0.12;
 /** Afghani for a full tank, in the money of the game. */
 const price = (c: Car) => (c.spec.bike ? 60 : c.spec.mass > 6000 ? 480 : c.spec.mass > 2600 ? 360 : c.spec.mass > 1300 ? 240 : c.spec.mass < 600 ? 90 : 180);
-/** Fuel stations: the anchors pump_0, pump_1 ... of the town, in the middle between the pumps. */
+/** Fuel stations: the anchors pump_0, pump_1 ... of the town, in the middle between the pumps, and in a city of tiles every pump of its stations. */
 export class Tank {
-  pumps: { x: number; y: number; z: number }[] = [];
+  pumps: { x: number; y?: number; z: number }[] = [];
   private warned = false;
   private goal = 0;
   private at = new THREE.Vector3();
-  private here: { x: number; y: number; z: number } | null = null;
+  private here: { x: number; z: number } | null = null;
   private wait = 0;
   constructor(private x: Ctx) {
     const g = x.g;
     for (let i = 0; g.world.anchors.has('pump_' + i); i++) this.pumps.push(g.world.anchors.get('pump_' + i)!);
+    for (const s of here.stations ?? [])
+      for (const [a, b] of pumps(s.l, s.w)) this.pumps.push({ x: s.x + Math.cos(s.turn) * a - Math.sin(s.turn) * b, z: s.z + Math.sin(s.turn) * a + Math.cos(s.turn) * b });
     const self = this;
     g.interact.add({
       id: 'pump',
@@ -79,7 +83,7 @@ export class Tank {
     const P = c.position,
       V = Math.abs(c.speed);
     this.here = null;
-    if (V < 0.6 && c.fuel < 0.97) for (const p of this.pumps) if (Math.hypot(P.x - p.x, P.z - p.z) < 7.5 && Math.abs(P.y - p.y) < 3) this.here = p;
+    if (V < 0.6 && c.fuel < 0.97) for (const p of this.pumps) if (Math.hypot(P.x - p.x, P.z - p.z) < 7.5 && Math.abs(P.y - (p.y ?? P.y)) < 3) this.here = p;
     if (this.goal) {
       /* he has paid: driving off early only saves the wait */ c.fuel = V > 1 ? this.goal : Math.min(this.goal, c.fuel + dt * 0.22);
       if (c.fuel >= this.goal - 1e-4) {

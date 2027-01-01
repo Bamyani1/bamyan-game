@@ -1,8 +1,10 @@
 /** Kabul, 8 by 6 tiles from Pul-e Sokhta to Bala Hissar. */
 import { levelOf, tileCity } from '../tiles';
 import { BYHAND, GLAZED, PALE } from './byhand';
+import { STATIONS } from './fuel';
 import { BAZAARS, SARAIS } from './sarais';
 import { YARDS } from './yards';
+import { MARKETS } from './landmarks/hozori/plan';
 import { RIVER } from './landmarks/river/plan';
 import L from './level.json';
 import shops from './shops.json';
@@ -20,7 +22,11 @@ export default tileCity({
   /* where the minivan from Bamyan lets people out, before Kote Sangi (world/amir/stops.ts) */ start: { x: -1483, z: 1109, yaw: 0.95 },
   season: 'spring',
   /* so that the east side of Ghazi Stadium and the road along it can be reached */ margin: 240,
-  /* the north half of Bagh-e Bala's hill and the main road at its foot */ nearer: [{ x0: -900, z0: -2048, x1: 300, z1: -1700, margin: 70 }],
+  /* the whole of Chaman-e Hozori with the market on its south side, and two fuel stations north of it; the north side of Kolola Pushta */ nearer: [
+    { x0: 5700, z0: -400, x1: 6144, z1: 1500, margin: 85 },
+    { x0: 2640, z0: -2048, x1: 3020, z1: -1600, margin: 100 },
+    /* the north half of Bagh-e Bala's hill and the main road at its foot */ { x0: -900, z0: -2048, x1: 300, z1: -1700, margin: 70 },
+  ],
   lamps: true,
   night: 1,
   farmless: true,
@@ -32,6 +38,12 @@ export default tileCity({
   sarais: SARAIS,
   bazaars: BAZAARS,
   /* seen in the videos of 2026; which table stands where is by rule */ hawkers: ['Jada-e Maiwand'],
+  markets: MARKETS,
+  stations: STATIONS,
+  marks: [
+    { n: 'Chaman-e Hozori', x: 5820, z: 930, k: 'ball', r: 260 },
+    { n: 'Kolola Pushta', x: 2827, z: -1779, k: 'fort', r: 130 },
+  ],
   yards: YARDS,
   banks: RIVER,
   rivers: [[1937, 6144, 'Kabul River', '', 12, 50]],

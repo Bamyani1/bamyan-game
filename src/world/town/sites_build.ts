@@ -13,6 +13,7 @@ import { ironSign, roundRoom } from './hut';
 import { STANDS, nameId, stepsOf } from './sites';
 import { deck, pier } from './street/deck';
 import { foot } from './street/footbridge';
+import { station } from './street/station';
 import { PLACE_FAR, PLACE_FNS } from './places';
 type Fn = (m: MB, o: Misc, T: Town, lod: number) => void;
 type Fr = MB['f'];
@@ -1925,6 +1926,7 @@ export const SITES: Record<string, Fn> = {
   bricks2,
   football,
   fuel,
+  station,
   shrine,
   gate2,
   gatesign,
@@ -1950,6 +1952,7 @@ export const FAR = new Set([
   'market',
   'container',
   'fuel',
+  'station',
   'shrine',
   'gate2',
   'terminal',

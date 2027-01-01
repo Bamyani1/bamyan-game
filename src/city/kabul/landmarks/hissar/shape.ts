@@ -6,11 +6,11 @@ export const MID: P = [5430, 2040];
 /** The parapet is so thick, and all foundations go so far below the ground outside, which is coarser far away. */
 const PARAPET = 0.55,
   DEEP = 3.5;
-const hash = (n: number) => {
+export const hash = (n: number) => {
   const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
   return s - Math.floor(s);
 };
-const wave = (x: number, seed: number) => {
+export const wave = (x: number, seed: number) => {
   const i = Math.floor(x),
     t = x - i,
     u = t * t * (3 - 2 * t);
@@ -42,7 +42,7 @@ const scallop = (s: number, lod: Lod) => {
 /** Metres of brick on top of a rebuilt wall. */
 const BRICK = 2.3;
 /** A surface through a grid of points, soft-edged; rows from below to above, columns to the right as seen from outside. */
-function skin(m: Mesh, nu: number, nv: number, at: (i: number, j: number) => V, uv: (i: number, j: number, q: V) => P, s: Skin, ao: number, w?: (i: number, q: V) => P) {
+export function skin(m: Mesh, nu: number, nv: number, at: (i: number, j: number) => V, uv: (i: number, j: number, q: V) => P, s: Skin, ao: number, w?: (i: number, q: V) => P) {
   const g: V[][] = [];
   for (let i = 0; i <= nu; i++) g.push(Array.from({ length: nv + 1 }, (_, j) => at(i, j)));
   const o = g.map((col, i) =>
