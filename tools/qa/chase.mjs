@@ -47,8 +47,9 @@ if (LOOK) {
   for (const q of (args[2] ?? '2,0,start,1,12').split(';')) {
     const [seed, at, name, ...ts] = q.split(','); if (!(await go(+seed, +at))) continue; /* his last seconds */ if (name === 'end') { await p.waitForFunction(() => T.a.moving && T.R.all > 0.5); await p.evaluate(() => (T.a.nerve = 4)); }
     for (const t of ts) {
-      await p.waitForFunction((t) => T.R.all >= t || !T.a.on, +t, { timeout: 240000, polling: 30 }); await p.screenshot({ path: `${out}/${name}_${t}.jpg`, type: 'jpeg', quality: 88 });
-      console.log(name, t, await p.evaluate(() => { const D = T.draw.splice(0), m = (k) => Math.max(...D.map((d) => d[k])), c = T.a.taxi; return `${(m(0) / 1e6).toFixed(2)} M triangles and ${m(1)} calls at most, in ${D.length} pictures, he is at ${c ? [c.position.x, c.position.z].map(Math.round) : 'an end'}`; }));
+      await p.evaluate(() => (window.__speed = 1));
+      await p.waitForFunction((t) => T.R.all >= t || !T.a.on, +t, { timeout: 240000, polling: 30 }); /* BLIND=1 FAST=1 SHOTS=1: without a graphics chip, one drawing at a time */ await p.evaluate(async () => { if (!window.__look) return; window.__speed = 1; for (let i = 0; i < 3; i++) await window.__look(); window.__speed = 0; }); await p.screenshot({ path: `${out}/${name}_${t}.jpg`, type: 'jpeg', quality: 88 });
+      console.log(name, t, await p.evaluate(() => { const D = T.draw.splice(0), m = (k) => Math.max(0, ...D.map((d) => d[k])), c = T.a.taxi; return `${(m(0) / 1e6).toFixed(2)} M triangles and ${m(1)} calls at most, in ${D.length} pictures, he is at ${c ? [c.position.x, c.position.z].map(Math.round) : 'an end'}`; }));
     }
   }
   await b.close(); process.exit(0);
