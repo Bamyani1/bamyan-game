@@ -17,6 +17,7 @@ import { SAKHI } from './landmarks/sakhi/plan';
 import { HANDS as ZARNEGAR } from './landmarks/zarnegar/plan';
 import { HANDS as SHAHRNAW } from './landmarks/shahrnaw/plan';
 import { SHAMSHIRA } from './landmarks/shamshira/plan';
+import { SILO } from './landmarks/silo/plan';
 import { SQUARES as TOWN_SQUARES } from './landmarks/squares/plan';
 import { TIMUR } from './landmarks/timur/plan';
 /** the mosque and its court: even marble */
@@ -85,4 +86,4 @@ const HOZORI: ByHand = {
   over: true,
   grow: 0,
 };
-export const BYHAND: ByHand[] = [CLEARED, HOZORI, ...SHAHRNAW, ...ARG, ...SHAMSHIRA, KHISHTI, HALL_OF_IT, ...ASMAI, ...HISSAR, ...ID_GAH, ...SAKHI, ...ABDUL_RAHMAN, ...TIMUR, ...BABUR, ...ZARNEGAR, ...GATES, ...GHAZI, ...MAZANG, ...OLDWALL, ...STEPS, ...TOWN_SQUARES];
+export const BYHAND: ByHand[] = [CLEARED, HOZORI, ...SHAHRNAW, ...ARG, ...SHAMSHIRA, KHISHTI, HALL_OF_IT, ...ASMAI, ...HISSAR, ...ID_GAH, ...SAKHI, ...ABDUL_RAHMAN, ...TIMUR, ...BABUR, ...ZARNEGAR, ...GATES, ...GHAZI, ...MAZANG, ...OLDWALL, ...STEPS, ...TOWN_SQUARES, ...SILO];
