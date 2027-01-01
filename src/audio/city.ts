@@ -84,7 +84,7 @@ export class CitySound {
   /** 0..1: in the thick of a bazaar, where single steps and voices drown */ thick = 0;
   /** 0..1: among the cages of a bird market */ birds = 0;
   /** 0..1: in the middle of a traffic jam */ jam = 0;
-  /** stray dogs of the night, each with a place and a voice of its own */ private strays = [0, 1, 2, 3].map((i) => ({ a: rnd() * 6.2832, d: 22 + 24 * i + 14 * rnd(), r: [0.8, 1.14, 0.93, 1.05][i] }));
+  /** stray dogs of the night, each with a place and a voice of its own */ private strays = [0, 1, 2, 3].map((i) => ({ a: rnd() * 6.2832, d: 16 + 14 * i + 10 * rnd(), r: [0.9, 1.14, 0.96, 1.05][i] }));
   /** 0..1: under the roof of a bazaar */ roof = 0;
   /** 0..1: on a hill above the city */ hill = 0;
   /** Men who mend a main road at night, now and then: heard from afar, never reached. */
@@ -115,8 +115,8 @@ export class CitySound {
   }
   /** They work for some seconds, then it is quiet for a minute or more. */
   private toil() {
-    const t = this.g.time % 105;
-    return 0.7 * step(0, 4, t) * (1 - step(18, 24, t));
+    const t = this.g.time % 210;
+    return 0.4 * step(0, 4, t) * (1 - step(18, 24, t));
   }
   /** An ice cream cart on its way through the lanes. */
   private cart: { p: number[]; k: number; dir: number; at: THREE.Vector3; t: number; h: LoopHandle } | null = null;
@@ -197,7 +197,7 @@ export class CitySound {
   }
   private due(k: keyof CitySound['next'], e: number, mean: number) {
     if ((this.next[k] -= e) > 0) return false;
-    this.next[k] = mean * (0.45 + rnd() * 1.1);
+    /* horns come in twos and threes, then none for a while */ this.next[k] = k === 'horn' ? (rnd() < 0.4 ? 0.3 + 0.9 * rnd() : mean * (0.5 + 2.6 * rnd() * rnd())) : mean * (0.45 + rnd() * 1.1);
     return true;
   }
   private tend(q: Source, x: number, z: number, H: number, there = true) {
@@ -229,11 +229,12 @@ export class CitySound {
     for (const s of near) {
       const k = `${Math.round(s.x)},${Math.round(s.z)}`;
       keep.add(k);
-      if (!this.small.has(k)) this.small.set(k, { name: 'k_gen', x: s.x, y: 0.5, z: s.z, vol: 2.2 + 0.3 * hash(s.z, s.x), ref: 14, reach: 45, rate: 0.92 + 0.16 * hash(s.x + 1, s.z), on: (H) => H > 7.5 && H < 21.5 && cut(s.x, s.z, H), h: null });
+      if (!this.small.has(k)) this.small.set(k, { name: 'k_gen', x: s.x, y: 0.5, z: s.z, vol: 1, ref: 14, reach: 45, rate: 0.92 + 0.16 * hash(s.x + 1, s.z), on: (H) => H > 7.5 && H < 21.5 && cut(s.x, s.z, H), h: null });
     }
+    /* the nearest one is the one he hears, the others hum behind it */ near.forEach((s, i) => (this.small.get(`${Math.round(s.x)},${Math.round(s.z)}`)!.vol = [1.7, 1.2, 1][i]));
     for (const [k, q] of this.small) {
       this.tend(q, x, z, n.H, keep.has(k));
-      /* the load on it changes */ const w = 0.5 + 0.5 * Math.sin(this.g.time * 0.23 + 40 * q.vol);
+      /* the load on it changes */ const w = 0.5 + 0.5 * Math.sin(this.g.time * 0.23 + 40 * (q.rate ?? 1));
       q.h?.set({ vol: q.vol * (0.9 + 0.1 * w), rate: (q.rate ?? 1) * (1.012 - 0.03 * w) });
       if (!keep.has(k)) this.small.delete(k);
     }
@@ -301,7 +302,7 @@ export class CitySound {
     this.set('k_bazaar', 1.3 * market * (1 - 0.6 * jam) * (1 - 0.85 * roofed) * (1 - 0.6 * this.birds) * out, e);
     this.set('k_lane', 0.85 * market * roofed * (1 - 0.6 * this.birds) * out, e);
     const kids = n.quiet ? 0 : homes * hours(H, 14, 18.4) * n.easy;
-    this.set('k_kids', 1.7 * kids * (1 - 0.7 * street) * (1 - n.high) * out, e);
+    this.set('k_kids', 1.1 * kids * (1 - 0.7 * street) * (1 - n.high) * out, e);
 
     if (street > 0.1 && this.road && this.due('horn', e, (5 - 3 * jam) / (0.25 + street))) {
       // somewhere along the road, never right beside him: there the real cars sound
@@ -342,8 +343,13 @@ export class CitySound {
     if (cars < 0.3 && n.easy > 0.4 && this.due('dogs', e, 9)) {
       const q = this.strays[Math.floor(rnd() * this.strays.length)];
       q.a += 0.3 * (rnd() - 0.5);
-      A.at('dog', q.a, q.d, 1.6 * out, 1, 0, q.r * (0.97 + 0.06 * rnd()));
-      /* another answers from farther off */ if (rnd() < 0.4) A.at('dog', q.a + 2 + 2 * rnd(), q.d + 40, 1.2 * out, 1, 1.2 + 1.5 * rnd(), q.r > 1 ? 0.84 : 1.12);
+      /* in the still of the night a bark carries, bright as it is */ const bark = (a: number, d: number, vol: number, rate: number, late = 0) => {
+        const X = x + Math.cos(a) * d,
+          Z = z + Math.sin(a) * d;
+        m.shot('dog', vol * out, rate, true, X, w.heightAt(X, Z) + 1, Z, 26, late, 9000);
+      };
+      bark(q.a, q.d, 2, q.r * (0.97 + 0.06 * rnd()));
+      /* another answers from farther off */ if (rnd() < 0.4) bark(q.a + 2 + 2 * rnd(), q.d + 30, 1.8, q.r > 1 ? 0.84 : 1.12, 1.2 + 1.5 * rnd());
     }
 
     const opening = hours(H, 7, 8.8, 0.3) + hours(H, 18, 20, 0.3);

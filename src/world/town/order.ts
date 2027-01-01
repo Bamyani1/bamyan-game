@@ -1,5 +1,5 @@
 /** Loaded before town.worker.ts: every cell mesh leaves the worker sorted by place, with a box for each part (see core/parts.ts). */
-import { divide, type Parts } from '../../core/parts';
+import { byWay, divide, wayOf, type Parts } from '../../core/parts';
 import { L, type Geo } from './mb';
 import { CS, HALF, NC } from './layout';
 export type Cut = Geo & {
@@ -156,19 +156,20 @@ export function sort(
       k = g.e[a * 4 + 1] - ez,
       x = (P[a * 3] + P[b * 3] + P[c * 3]) / 3 - x0 - i * CS,
       z = (P[a * 3 + 2] + P[b * 3 + 2] + P[c * 3 + 2]) / 3 - z0 - k * CS;
-    key[t] = (k * span + i) * 16 + one(Math.floor(z / w)) * m + one(Math.floor(x / w));
+    /* far away a cell is one square, and all walls of the mesh that look one way lie together (parts.ts): key = way * cells + cell */ key[t] = m === 1 ? wayOf(P, a, b, c) * span * span + k * span + i : (k * span + i) * 16 + one(Math.floor(z / w)) * m + one(Math.floor(x / w));
   }
   // goods that a model replaces close by stay together
   const s = g.sw;
   for (let q = 0; q < s.length; q += 20) {
     const a = s[q + 18] / 3,
       k = s[q + 19] / 3;
-    if (k > 0) key.fill(key[a], a, a + k);
+    if (k > 0) key.fill(m === 1 ? 9 * span * span + (key[a] % (span * span)) : key[a], a, a + k);
   }
   const r = divide(P, I, [g.cast, g.cast + g.small, I.length], key, span * span * 16);
   for (let q = 0; q < s.length; q += 20) if (s[q + 19] > 0) s[q + 18] = r.to[s[q + 18] / 3] * 3;
+  if (m === 1) byWay(r.parts, span * span);
   for (let q = 0; q < r.parts.key.length; q++) {
-    const c = r.parts.key[q] >> 4;
+    const c = m === 1 ? r.parts.key[q] : r.parts.key[q] >> 4;
     r.parts.key[q] = (ez + Math.floor(c / span)) * row + ex + (c % span);
   }
   g.i = r.i;

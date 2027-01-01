@@ -177,7 +177,7 @@ export class Chatter {
           sets = M ? [...M.talk.map((t) => ({ say: [t[0][0], t[1][0]] })), ...(this.occupied ? [] : TALK)] : TALK;
         return this.begin(sets, [{ p: a.p, s: a }, { p: b.p, s: b }]);
       });
-    if (!this.occupied && !quiet && (this.amb.city?.thick ?? 0) <= 0.6 && (this.amb.city?.jam ?? 0) < 0.3 && open.some((s) => s.job === 'shop')) ways.push(() => this.call(open, CALLS));
+    if (!this.occupied && !quiet && (this.amb.city?.thick ?? 0) <= 0.6 && /* no hawkers in a lane of homes */ (this.amb.city?.thick ?? 1) > 0.25 && (this.amb.city?.jam ?? 0) < 0.3 && open.some((s) => s.job === 'shop')) ways.push(() => this.call(open, CALLS));
     const kids = open.filter((s) => d(s) < CALL && (s.p.model === 'boy' || s.p.girl));
     if (kids.length && !this.occupied)
       ways.push(() => {

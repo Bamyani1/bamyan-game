@@ -534,10 +534,11 @@ self.onmessage = (e: MessageEvent<In>) => {
   sort(g, d.lod, FIRST + d.cx, FIRST + d.cz, d.span, ex, ez, WRAP * CELLS);
   const c = g as Cut,
     b = c.parts.box;
-  for (let q = 0; q < b.length; q += 3) {
-    b[q] += X;
-    b[q + 2] += Z;
-  }
+  for (const l of [b, c.parts.wayBox ?? []])
+    for (let q = 0; q < l.length; q += 3) {
+      l[q] += X;
+      l[q + 2] += Z;
+    }
   for (let q = 0; q < parked.length; q += 6) {
     parked[q + 1] += X;
     parked[q + 3] += Z;
