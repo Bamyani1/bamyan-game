@@ -2,7 +2,7 @@
 import { L, noise3, TILE, type MB, type RGB } from '../mb';
 import { BACK, DRAIN, EARTH, FACE, GREEN, KERB, LUMP, SLAB, STONE, type Laid } from '../../valley/walk';
 /** Tints of the flat layers come out a little yellow (material.ts), so grey concrete is given a little blue. */
-const GREY: RGB = [166, 160, 171];
+const GREY: RGB = [164, 157, 182];
 const LOOK: Record<number, [number, RGB, number]> = {
   [SLAB]: [L.WALK, [190, 183, 174], 0.76],
   [STONE]: [L.TOP, [216, 211, 202], 0.82],
@@ -51,23 +51,23 @@ function kerb(m: MB, v: Float32Array, a: number, b: number, ox: number, oz: numb
     uz = dz / l,
     n = Math.max(1, Math.round(l / STONES));
   for (let i = 0; i < n; i++) {
-    const s0 = (i / n) * l + 0.007,
-      s1 = ((i + 1) / n) * l - 0.007,
-      x = v[a] + ux * (s0 + s1) * 0.5,
-      z = v[a + 2] + uz * (s0 + s1) * 0.5,
+    const x = v[a] + ux * ((i + 0.5) / n) * l,
+      z = v[a + 2] + uz * ((i + 0.5) / n) * l,
       r = (k: number) => rnd(Math.round((x + ox) * 8), Math.round((z + oz) * 8), k);
-    if (r(0) < 0.05) continue;
-    const loose = r(1) < 0.09,
-      /* out of the line at either end */ o0 = 0.006 + (loose ? 0.07 : 0.018) * r(2),
-      o1 = 0.006 + (loose ? 0.07 : 0.018) * r(3),
-      /* over the band it lies on: front and back of either end */ h = [4, 5, 6, 7].map((k) => 0.004 + 0.022 * r(k) * (loose ? 0.4 : 1)),
+    if (r(0) < 0.06) continue;
+    const loose = r(1) < 0.15,
+      /* joints gape, and a broken stone has lost an end */ s0 = (i / n) * l + 0.006 + 0.03 * r(10) * r(10),
+      s1 = ((i + 1) / n) * l - 0.006 - 0.03 * r(11) * r(11) - (r(12) < 0.1 ? (0.2 + 0.35 * r(13)) * (l / n) : 0),
+      /* out of the line at either end */ o0 = 0.006 + (loose ? 0.11 : 0.026) * r(2),
+      o1 = 0.006 + (loose ? 0.11 : 0.026) * r(3),
+      /* over the band it lies on: front and back of either end; a loose one has tipped */ h = [4, 5, 6, 7].map((k) => 0.004 + (loose ? (k < 6 ? 0.008 : 0.06) : 0.034) * r(k) * r(k)),
       at = (s: number, o: number, up: number): [number, number, number] => [v[a] + ux * s - uz * o, v[a + 1] + (v[b + 1] - v[a + 1]) * (s / l) + up, v[a + 2] + uz * s + ux * o],
       f0 = at(s0, o0, h[0]),
       f1 = at(s1, o1, h[1]),
       b0 = at(s0, o0 - DEEP, h[2]),
       b1 = at(s1, o1 - DEEP, h[3]),
       low = (p: [number, number, number], d: number): [number, number, number] => [p[0], p[1] - d, p[2]];
-    tone(x, z, 0.66 + 0.3 * r(8) - (r(9) < 0.12 ? 0.16 : 0));
+    tone(x, z, 0.6 + 0.36 * r(8) - (r(9) < 0.15 ? 0.18 : 0));
     m.tq(...f0, ...f1, ...b1, ...b0);
     m.tq(...low(f0, 0.4), ...low(f1, 0.4), ...f1, ...f0);
     m.tq(...low(b1, 0.05), ...low(b0, 0.05), ...b0, ...b1);
