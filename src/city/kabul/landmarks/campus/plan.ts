@@ -21,8 +21,8 @@ const MOSQUE = 'w870838804';
 export const SITES = [SITE.uni, SITE.poly];
 /** a white plate without any shadow on the picture, though the map has a house there: paved */
 const PLAZA = [-273, 1075, -187, 1056, -179, 1091, -265, 1110];
-/** the light paving before the Polytechnic's main house */
-const SQUARE = [-1021, -1195, -994, -1201, -982, -1135, -1020, -1130];
+/** the light paving before the Polytechnic's main house; covers the whole car park that the open map has there */
+const SQUARE = [-1024.4, -1195.4, -994, -1201, -982, -1135, -1020, -1129.8];
 /** edge of the Polytechnic's grounds in the open map: a wall, and no walled yards by rule within */
 const RING = [
   -1001.1, -1490.8, -1003.6, -1520.9, -1004.6, -1540.2, -1009.4, -1649.1, -1119.7, -1649.3, -1164.6, -1650.7, -1206, -1650.3, -1316.3, -1649.4, -1322.1,
