@@ -39,7 +39,10 @@ export const same = (bots) => ({
       },
       () => t.passed('s01_night'),
     );
-    const all = await t.ev(() => __same.all);
+    const all = await t.ev(() => __same.all),
+      twice = Object.keys(all).filter((k) => all[k + ' again']);
+    t.ok('played to the end', await t.passed('s01_night'));
+    t.ok('a second try was compared', twice.length > 3, twice.length + ' steps');
     for (const [k, a] of Object.entries(all)) {
       const b = all[k + ' again'];
       if (!b) {
