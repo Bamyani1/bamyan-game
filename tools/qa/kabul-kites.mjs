@@ -7,10 +7,10 @@ const { launch } = await import('./browser.mjs');
 const base = process.env.URL_BASE ?? 'http://localhost:5199', b = await launch(), old = process.argv[2] === 'old';
 let bad = 0;
 const check = (ok, what, more = {}) => { if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${what} ${JSON.stringify(more)}`); };
-const HELP = () => {
+const HELP = (press) => {
   const g = window.__game, P = g.player, L = g.missions.life, a = L.acts.find((q) => q.info.id === 'kite_fight'), I = g.input, KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft'];
   const nap = (s) => new Promise((r) => setTimeout(r, s * 1000)), till = async (f, s) => { for (let t = 0; t < s; t += 0.05) { if (f()) return true; await nap(0.05); } return false; };
-  const keys = (o = {}) => KEYS.forEach((k) => I.sim(k, !!o[k])), tap = async (k) => { I.sim(k, true); await nap(0.07); I.sim(k, false); await nap(0.05); };
+  const keys = (o = {}) => KEYS.forEach((k) => I.sim(k, !!o[k])), tap = async (k) => { I.sim(k, true); await nap(press); I.sim(k, false); await nap(0.05); };
   const soft = (x, y, v) => { const t = Math.max(0, Math.min(1, (v - x) / (y - x))); return t * t * (3 - 2 * t); }, gust = (t) => soft(-0.35, 0.55, Math.sin(t * 0.86 + 0.9 * Math.sin(t * 0.31)) + 0.3 * Math.sin(t * 1.9 + 1)), lane = (x, z) => -x * 0.399 + z * 0.917;
   /** Before the stand, with everybody there. */
   const go = async () => { const s = a.spot; P.teleport(s.x - 1, s.z - 0.5, s.yaw); await till(() => g.world.there(s.x, s.z), 60); await till(() => a.root && a.manned && a.can(), 30); P.teleport(s.x, s.z, s.yaw); await nap(0.5); return a.can(); };
@@ -33,7 +33,8 @@ const HELP = () => {
     await till(() => a.phase === 'run', 4); const l = a.prey.loose, from = P.position.clone(), o = { T: Math.round(l.T), way: Math.round(Math.hypot(l.aim[0] - from.x, l.aim[1] - from.z)), free: P.camera.mode === 'follow', t: 0 }; await nap(wait);
     for (; a.phase === 'run' && o.t < 120 && !stop(o); o.t += 0.05) {
       const k = a.prey.loose; if (!k) break; const p = P.position, near = k.t / k.T > 0.8, x = near ? k.x : k.aim[0], z = near ? k.z : k.aim[1], d = Math.hypot(x - p.x, z - p.z); P.camera.yaw = Math.atan2(x - p.x, z - p.z); keys(go ? { KeyW: d > 0.8, ShiftLeft: true } : {});
-      if (go && Math.hypot(k.x - p.x, k.z - p.z) < 1.7 && k.y - p.y < 2.5) { keys(); await tap('KeyE'); o.t += 0.1; } await nap(0.05);
+      const j = k.tail * (k.down ? 0.15 : 0.5), line = Math.hypot(k.x - 0.917 * j - p.x, k.z - 0.399 * j - p.z) < 1.5 && k.y - k.tail * 0.86 - p.y < 2; if (line) o.line = true;
+      if (go && (line || (Math.hypot(k.x - p.x, k.z - p.z) < 1.7 && k.y - p.y < 2.5))) { keys(); await tap('KeyE'); o.t += 0.1; } await nap(0.05);
     }
     keys(); const q = a.prey?.loose ?? l; o.t = +o.t.toFixed(1); o.end = a.phase; o.fell = [Math.round(q.x), Math.round(q.z)]; o.down = +q.t.toFixed(1); o.men = a.chase.men.map((m) => +Math.hypot(m.p.position.x - q.x, m.p.position.z - q.z).toFixed(1)); o.me = +Math.hypot(P.position.x - q.x, P.position.z - q.z).toFixed(1); return o;
   };
@@ -51,7 +52,7 @@ const look = async () => {
   for (const [n, q] of process.argv[4].split(';').entries()) {
     const [what, secs = '3', who, hour] = q.split(',');
     const r = await p.evaluate(async ([what, secs, who, hour]) => {
-      const { g, P, L, a, S, nap, till, tap, go, duel, run, keys } = K; L.stop(); P.camera.release({ cut: true }); keys(); if (hour) g.sky.set(+hour); const A = (x, z, up = 1.7) => [x, g.world.heightAt(x, z) + up, z];
+      const { g, P, L, a, S, nap, till, tap, go, duel, run, keys } = K; L.stop(); P.camera.release({ cut: true }); keys(); g.sky.set(+(hour ?? 16)); const A = (x, z, up = 1.7) => [x, g.world.heightAt(x, z) + up, z];
       if (what === 'far') { const [x, z, tx, tz, h = 60] = who.split(':').map(Number); P.teleport(x, z, 0); await nap(1); P.camera.cinematic([{ from: A(x, z, 2.2), to: A(x, z, 2.2), look: [tx, g.world.heightAt(tx, tz) + h, tz], lookTo: [tx, g.world.heightAt(tx, tz) + h, tz], fov: 54, dur: 0.05 }], { hold: true, cut: true }); await nap(secs); return 'far'; }
       a.onClock(0); for (let i = 0; i < 60; i++) a.onClock(0); S.log ??= {}; S.kites = { has: ['blue', 'red'], won: who === 'reads' ? { waits: 1, storms: 1, drops: 1 } : {}, use: 'lent' }; S.log.kite_fight = { n: { waits: 0, storms: 1, drops: 2, reads: 4 }[who ?? 'waits'] }; a.mine.on = false; await go();
       if (what === 'stand') { const s = a.w(0.6, 0, -6.5); P.teleport(s.x, s.z, a.spot.yaw - 0.25); P.camera.yaw = a.spot.yaw - 0.25; P.camera.pitch = 0; await nap(secs); return 'stand'; }
@@ -65,7 +66,7 @@ const look = async () => {
   }
 };
 try {
-  await p.goto(`${base}/?qa&t=10&${looks ? 'look' : 'quality=low'}&city=kabul`); await p.waitForFunction('window.__ready', null, { timeout: 280000 }); await p.evaluate(HELP);
+  await p.goto(`${base}/?qa&t=10&${looks ? 'look' : 'quality=low'}&city=kabul`); await p.waitForFunction('window.__ready', null, { timeout: 280000 }); await p.evaluate(HELP, looks ? 0.3 : 0.07);
   if (looks) { await look(); throw 0; }
   console.log(`loaded ${(performance.now() / 1000).toFixed(0)} s`);
   const s = await play(async () => { const { g, L, a, nap, go } = K; g.engine.gate.on = false; g.missions.resume(); g.sky.frozen = false; g.sky.set(15); window.__ms = [1000 / 30]; await nap(1); const can = await go(); return { can, acts: L.acts.length, people: a.people.length, wind: g.sky.wind, up: a.constructor.name && window.__game.scene.getObjectByName('hozori kites')?.visible, far: +Math.hypot(a.spot.x - g.player.position.x, a.spot.z - g.player.position.z).toFixed(1) }; });

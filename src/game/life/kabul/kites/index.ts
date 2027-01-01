@@ -58,6 +58,7 @@ export class KiteFight extends Act {
   private cf = new THREE.Vector3();
   private cl = new THREE.Vector3();
   private miss = 0;
+  private looked = 0;
   private stretch = 0;
   private told = '';
   private toldT = 0;
@@ -117,7 +118,7 @@ export class KiteFight extends Act {
       palmAt(R, 0, this.spool).add(palmAt(R, 1, _a)).multiplyScalar(0.5);
       this.spool.y += 0.03;
     };
-    const homes = [[-5.5, -4.2, 0.4], [-7.2, -2.6, 0.6], [6.4, -5.5, -0.3]].map(([x, z, yaw]) => ({ ...this.w(x, 0, z), yaw, s: [x, z] }));
+    /* runners wait down the wind */ const homes = [[-10.5, 13, 0.3], [8.5, 18, -0.2], [-2.5, 27, 0]].map(([x, z, yaw]) => ({ ...this.w(x, 0, z), yaw, s: [x, z] }));
     this.chase = new Chase(
       homes.map((q, i) => this.person((['man_a', 'man_c', 'man_b'] as const)[i], 'A kite runner', q.s[0], q.s[1], q.yaw, undefined, [103, 201, 305][i])),
       homes,
@@ -287,8 +288,9 @@ export class KiteFight extends Act {
       w = this.mine.w;
     this.t += dt;
     this.toldT -= dt;
-    if (!air.good && this.phase !== 'caught' && this.phase !== 'lost') {
-      this.g.ui.toast([this.info.title], ['The weather turns. Everybody takes his kite down.']);
+    const dark = this.g.sky.time >= 18.7 || this.g.sky.time < 8.5;
+    /* line on line they go on into the dusk, and a run always ends */ if (!air.good && ['ready', 'throw', 'fly'].includes(this.phase) && !(dark && this.mind)) {
+      this.g.ui.toast([this.info.title], [dark ? 'It gets dark. Everybody takes his kite down.' : 'The weather turns. Everybody takes his kite down.']);
       return this.L.finish();
     }
     if (this.phase === 'ready') this.choose();
@@ -395,8 +397,15 @@ export class KiteFight extends Act {
     P.setControl(true);
     if (!l) return;
     P.camera.yaw = Math.atan2(l.x - P.position.x, l.z - P.position.z);
-    P.camera.pitch = -0.02;
+    this.gaze(1);
     this.g.ui.mark({ id: 'loose_kite', pos: () => _b.set(l.x, l.y + 0.9, l.z).clone(), kind: 'objective', label: ['The loose kite'] });
+  }
+  /** The view rises to the kite while he leaves the mouse alone. */
+  private gaze(k: number) {
+    const l = this.prey?.loose,
+      c = this.L.hero.camera,
+      p = this.L.hero.position;
+    if (l) c.pitch += (clamp(0.5 * Math.atan2(l.y - p.y, Math.hypot(l.x - p.x, l.z - p.z)) - 0.05, -0.1, 0.34) - c.pitch) * k;
   }
   private hunt(dt: number) {
     const b = this.prey,
@@ -406,6 +415,9 @@ export class KiteFight extends Act {
     if (!b || !l) return this.L.finish();
     this.L.rest(-dt * 0.05);
     this.miss -= dt;
+    const m = this.g.input.mouse;
+    this.looked = m.dx || m.dy ? 1.5 : this.looked - dt;
+    if (this.looked < 0) this.gaze(1 - Math.exp(-1.5 * dt));
     const at = within(p, b);
     this.stretch += ((Math.hypot(p.x - l.x, p.z - l.z) < 4 && l.y - p.y < 5 ? 1 : 0) - this.stretch) * (1 - Math.exp(-7 * dt));
     if (this.g.input.pressed('KeyE') && this.miss <= 0) {

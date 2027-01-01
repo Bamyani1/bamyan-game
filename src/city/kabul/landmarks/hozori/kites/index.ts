@@ -67,7 +67,7 @@ export function kites(g: Game): System {
     },
     /* when everybody has moved his hands, and the camera stands */ late(dt) {
       const c = g.camera as THREE.PerspectiveCamera;
-      if (flock?.root.visible) flock.draw(dt, g.time, g.sky.wind, c, g.engine.renderer.domElement.height || 1080, g.engine.uniforms.gNight.value, ground);
+      if (flock?.root.visible) flock.draw(dt, g.time, g.sky.wind, c, g.engine.rows || 1080, g.engine.uniforms.gNight.value, ground);
     },
   };
 }

@@ -51,7 +51,7 @@ export class Flock {
     this.lines.renderOrder = 6;
     this.root.position.copy(mid);
   }
-  /** t: seconds of the game; wind: Sky.wind; high: height of the picture in dots; dark: 0 by day, 1 at night. */
+  /** t: seconds of the game; wind: Sky.wind; high: rows of dots the world is drawn with; dark: 0 by day, 1 at night. */
   draw(dt: number, t: number, wind: number, camera: THREE.PerspectiveCamera, high: number, dark: number, ground: (x: number, z: number) => number) {
     this.cam.copy(camera.position);
     this.dot = (2 * Math.tan((camera.fov * Math.PI) / 360)) / high;

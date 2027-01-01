@@ -28,8 +28,8 @@ function shape(x: C, k: string, col: string) {
   };
   const ring = (a: number, b: number, r: number, hole = 0) => {
     x.beginPath();
-    x.arc(a, b, r, 0, 7);
-    if (hole) x.arc(a, b, hole, 0, 7, true);
+    x.arc(a, b, r, 0, 2 * Math.PI);
+    if (hole) x.arc(a, b, hole, 2 * Math.PI, 0, true);
     x.fill();
   };
   x.fillStyle = col;
