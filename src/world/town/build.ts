@@ -10,6 +10,7 @@ import { lane } from './street/sarai';
 import { tent } from './street/tents';
 import { faces } from './faces';
 import { yardThing } from './yards/things';
+import { BOOTH } from './street/tents_plan';
 import { FAR, SITES } from './sites_build';
 const COVER = new Set(['dalan', 'mats']),
   BIG = new Set(['teahouse', 'depot', 'garage', 'police', 'bridge', ...Object.keys(SITES)]);
@@ -51,7 +52,7 @@ export function build(m: MB, T: Town, lod: number, cx: number, cz: number, span:
       }
       for (const o of c.misc) {
         m.cast = BIG.has(o.t) ? 2 : 1;
-        if (lod < 2 || o.t === 'teahouse' || o.t === 'depot' || o.t === 'garage' || o.t === 'bridge' || FAR.has(o.t)) {
+        if (lod < 2 || o.t === 'teahouse' || o.t === 'depot' || o.t === 'garage' || o.t === 'bridge' || o.a === BOOTH || FAR.has(o.t)) {
           const a = m.vn;
           safe(() => (COVER.has(o.t) ? cover(m, o, lod) : o.of ? lane(m, o, T, lod) : o.t === 'tent' ? tent(m, o, lod) : yardThing(m, o, T, lod) || misc(m, o, T, SITES[o.t] ? lod : Math.min(1, lod), parked)));
           /* a stall that goes home at night */ if (o.no) m.owned(a, o.no);

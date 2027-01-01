@@ -11,7 +11,7 @@ from scipy.ndimage import gaussian_filter1d
 from shapely import STRtree
 from shapely.geometry import LineString, MultiPolygon, Point, Polygon
 from shapely.ops import unary_union
-import decks, roadmesh
+import decks, roadmesh, water
 
 CITIES = Path(__file__).resolve().parents[1] / "cities"; TILE, PAD, N = 1024, 64, 577
 MAIN = {"primary", "secondary", "tertiary"}; RANK = dict(primary=3, secondary=2, tertiary=1)
@@ -80,7 +80,7 @@ class City:
             for r in [r for r in J["rivers"] if math.dist(r["p"][:2], d["from"]) < 5]: J["rivers"].remove(r); dry.append(r["p"])
         for p in dry: q = np.array(p).reshape(-1, 2); self.T.fill(q); line = LineString(q); J["bridges"] = [b for b in J["bridges"] if b["len"] > 12 or line.distance(Point(b["x"], b["z"])) > 6]
         if not dry: del J["dry"]
-        self.N = [list(n) for n in J["nodes"]]; self.P = [np.array(r["p"]).reshape(-1, 3)[:, ::2] for r in self.R]; self.B = J["bridges"]; self.first = len(self.R); decks.cut(self)
+        self.water = water.rivers(J, name); self.river = STRtree([L for _, L, _ in self.water]); self.N = [list(n) for n in J["nodes"]]; self.P = [np.array(r["p"]).reshape(-1, 3)[:, ::2] for r in self.R]; self.B = J["bridges"]; self.first = len(self.R); decks.cut(self)
     def xz(self, flat: list[int]) -> np.ndarray: q = np.cumsum(np.array(flat, float).reshape(-1, 2), 0) / 1e6; return np.c_[(q[:, 0] - self.lo) * self.mx - 2048, (self.la - q[:, 1]) * self.mz - 2048]
 
     def join(self) -> None:
@@ -194,7 +194,7 @@ class City:
         lane = self.lanes(); at.clear()
         for i, o in lane.items(): n = right(self.P[i]); at[self.R[i]["a"]].append((n[0], o[0])); at[self.R[i]["b"]].append((n[-1], o[-1]))
         for node, q in at.items():
-            if node not in D: A = np.array([v for v, _ in q]); b = np.array([v for _, v in q]); D[node] = np.clip(np.linalg.solve(A.T @ A + .2 * np.eye(2), A.T @ b), -SHIFT, SHIFT)
+            if node not in D: A = np.array([v for v, _ in q]); b = np.array([v for _, v in q]); D[node] = np.clip(np.linalg.solve(A.T @ A + .2 * np.eye(2), A.T @ b), -(m := max(SHIFT, np.abs(b).max())), m)
         for v, d in D.items(): self.N[v][0] = round(self.N[v][0] + float(d[0]), 1); self.N[v][-1] = round(self.N[v][-1] + float(d[1]), 1)
         for i, r in enumerate(self.R):
             p = self.P[i]; s = run(p); da, db = (D.get(r[e], np.zeros(2)) for e in "ab"); o = right(p) * (self.form[i]["o"] if i in self.form else lane[i] if i in lane else np.zeros(len(p)))[:, None]; reach = min(25., s[-1] / 2) if i in self.form or i in lane else min(40., s[-1])
@@ -209,8 +209,9 @@ class City:
             n = right(p); room = np.full((2, len(p)), 12.); half = self.wide(i) / 2 + .3
             for side, sg in ((0, -1), (1, 1)):
                 ray = shapely.linestrings(np.stack([p, p + n * sg * 12], 1)); a, b = H.query(ray, predicate="intersects"); d = shapely.distance(shapely.points(p)[a], shapely.intersection(ray[a], self.T.houses[b])); np.minimum.at(room[side], a, d)
+            wet, d = water.shore(p, n, self.water, self.river); room[wet] = np.minimum(room[wet], d); most = SHIFT + 5 * (gaussian_filter1d((d < half).astype(float), 2.5) > .02)
             a, b = (np.array([v[max(0, q - 1):q + 2].min() for q in range(len(v))]) for v in room); both = (a < 12) & (b < 12); o = np.where(both, (b - a) / 2, np.where(a < half, half - a, np.where(b < half, b - half, 0.))); k = np.where(both & (a + b < 2 * half + 4), 1., .25)
-            out[i] = np.clip(gaussian_filter1d(o * k, 2.5, mode="nearest") / gaussian_filter1d(k, 2.5, mode="nearest"), -SHIFT, SHIFT); far.append(np.abs(out[i]).mean())
+            out[i] = np.clip(gaussian_filter1d(o * k, 2.5, mode="nearest") / gaussian_filter1d(k, 2.5, mode="nearest"), -most, most); far.append(np.abs(out[i]).mean())
         print("side streets put in the middle", len(out), "moved by", np.percentile(far, (50, 90)).round(2)); return out
 
     def wide(self, i: int) -> float:
@@ -261,7 +262,7 @@ class City:
 
     def side(self, i: int) -> float:
         """its width, within what the houses leave"""
-        p = self.P[i]; k = slice(1, -1) if len(p) > 4 else slice(None); at = shapely.points(p[k]); d = shapely.distance(at, self.T.houses[self.htree.nearest(at)]); return round(max(3.2, min(self.wide(i), 2 * float(np.percentile(d, 20)) - .4, 10.)), 1)
+        p = self.P[i]; k = slice(1, -1) if len(p) > 4 else slice(None); at = shapely.points(p[k]); d = shapely.distance(at, self.T.houses[self.htree.nearest(at)]); d = np.minimum(d, water.shore(p, right(p), self.water, self.river)[1][k] + .2); return round(max(3.2, min(self.wide(i), 2 * float(np.percentile(d, 20)) - .4, 10.)), 1)
 
     def detail(self, r: dict, m: list[dict]) -> None:
         for k in ("lanes", "park"): r.pop(k, None)
@@ -284,13 +285,14 @@ class City:
                 if e < d: best, d = int(j), e
             if best is None: print("bridge without a road", b); continue
             r = self.R[best]; x = L[best].interpolate(L[best].project(q)); b["x"], b["z"], b["w"] = round(x.x, 1), round(x.y, 1), round(r["w"] + (1.4 if r["w"] >= 3 else .8), 1); b["road"] = best; cut += self.trim(b)
-        print("bridge decks made shorter by", round(cut), "m")
+        water.crossings(self); print("bridge decks made shorter by", round(cut), "m")
 
     def trim(self, b: dict) -> float:
         """the map's bridges go on over level ground: the deck ends 3 m behind the bank, or it shuts the lanes that pass there"""
         h = b["len"] / 2; s, c = math.sin(b["yaw"]), math.cos(b["yaw"]); v = np.linspace(-h, h, max(8, round(b["len"]) + 1)); u = np.linspace(-b["w"] / 2, b["w"] / 2, 7); U, V = np.meshgrid(u, v)
-        low = (self.T.y(np.c_[(b["x"] + c * U + s * V).ravel(), (b["z"] - s * U + c * V).ravel()]).reshape(U.shape) < b["y"] - .8).any(1)
-        if not low.any(): return 0
+        deep = self.T.y(np.c_[(b["x"] + c * U + s * V).ravel(), (b["z"] - s * U + c * V).ravel()]).reshape(U.shape).min(1); low = np.flatnonzero(deep < b["y"] - .8)
+        if not len(low): return 0
+        low = next(k for k in np.split(low, np.flatnonzero(np.diff(v[low]) > 12) + 1) if deep[low].min() in deep[k])      # the river, not a dip of the street further on
         p, q = v[low][[0, -1]] + (-3, 3); p, q = max(-h, p), min(h, q); gone = b["len"] - (q - p)
         if gone < 3: return 0
         m = (p + q) / 2; b["x"], b["z"], b["len"] = round(b["x"] + s * m, 1), round(b["z"] + c * m, 1), round(q - p, 1); b.pop("cut", None); return gone
@@ -299,13 +301,13 @@ class City:
         """other streets run through the railings of a bridge, or beside it over the same deck: those stretches stay open"""
         L = [LineString(p) for p in self.P]; tree = STRtree(L); n = 0
         for b in self.B:
-            b.pop("open", None); h = b["len"] / 2; c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); v = np.linspace(-h, h, max(2, round(b["len"] / .5) + 1)); near = tree.query(Point(b["x"], b["z"]).buffer(h + 20)); out = []
+            b.pop("open", None); h = b["len"] / 2; c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); v = np.linspace(-h, h, max(2, round(b["len"] / .5) + 1)); near = tree.query(Point(b["x"], b["z"]).buffer(h + 20)); out = []; D = water.deck(b); own = {b.get("road")} | {j for j in near if "add" in b and L[j].intersection(D).length > .7 * b["len"]}
             for side in (-1, 1):
                 u = side * (b["w"] / 2 - .15); at = shapely.points(np.c_[b["x"] + c * u + s * v, b["z"] - s * u + c * v]); on = np.zeros(len(v), bool)
                 for j in near:
-                    w = self.R[j]["w"]; d = shapely.distance(at, L[j]); hit = d < (.9 if j == b.get("road") else w / 2 + .3)
+                    w = self.R[j]["w"]; d = shapely.distance(at, L[j]); hit = d < (.9 if j in own else w / 2 + .3)
                     if w < 3 and hit.any():
-                        l = L[j].project(at[int(np.argmin(d))]); p, q = L[j].interpolate(max(0, l - 2)), L[j].interpolate(min(L[j].length, l + 2)); hit &= abs(math.sin(math.atan2(q.x - p.x, q.y - p.y) - b["yaw"])) > .5
+                        l = L[j].project(at[int(np.argmin(d))]); p, q = L[j].interpolate(max(0, l - 2)), L[j].interpolate(min(L[j].length, l + 2)); hit &= abs(math.sin(math.atan2(q.x - p.x, q.y - p.y) - b["yaw"])) > .5 or "add" in b and abs(v[int(np.argmin(d))]) > h - 5
                     on |= hit
                 gap = [[float(v[q[0]]) - .4, float(v[q[-1]]) + .4] for q in np.split(np.arange(len(v)), np.flatnonzero(np.diff(on)) + 1) if on[q[0]]]; runs = []
                 for g in gap:

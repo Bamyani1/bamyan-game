@@ -13,7 +13,7 @@ const STEEL = `
  float top = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), pure = 1.0 - min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)) / max(top, 1e-4);
  diffuseColor.rgb *= 1.0 - 0.62 * uTip.w * smoothstep(0.05, 0.2, top) * (1.0 - smoothstep(0.12, 0.3, pure)) * (1.0 - vTip);
  diffuseColor.g += uWood * smoothstep(0.55, 0.8, pure) * max(0.0, diffuseColor.r - diffuseColor.g);`;
-/** The lower third of the picture of his arms is the wool of the jacket, up to the leather of the cuff: it has the colour that he bought. For Laila all of it is her black denim. */
+/** The lower third of the picture of his arms is the wool of the jacket, up to the leather of the cuff: it has the colour that he bought. For Arezu all of it is her black denim. */
 const WOOL = `
  if (pSleeve.a > 0.0 && vMapUv.y > 0.667 && vMapUv.x < pCuff) diffuseColor.rgb = pSleeve.rgb * min(2.6, pow(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)) / pSleeve.a, 0.7));`;
 const DENIM = new THREE.Vector4(0.02, 0.02, 0.0215, 0.0363),
