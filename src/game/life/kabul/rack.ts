@@ -34,6 +34,7 @@ export class ClothesRack extends ClothesShop {
   r = 2.3;
   room: [number, number] = [2.6, 1];
   protected light = 1;
+  protected hangs: readonly [number, number, number, number] | null = [0, 2.2, 0.55, 1];
   protected front = Math.PI;
   protected eye: [number, number, number][] = [
     [-0.3, 1.45, -2.3],
