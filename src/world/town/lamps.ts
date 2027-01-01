@@ -16,10 +16,10 @@ export const cool = (seed: number) => (seed * 0.618) % 1 < COOL;
 export const BULB = 0xffc68a,
   TUBE = 0xd9e8ff,
   LED = 0xfff1de;
-/** Sellers at their tables in a city of tiles pack up in four groups, between 20:50 and 22:00. */
+/** Sellers at their tables in a city of tiles pack up in four groups, between 21:30 and 22:15. */
 export const GROUPS = 4,
   groupOf = (x: number, z: number) => Math.floor(Math.abs(Math.sin(Math.round(x) * 12.9898 + Math.round(z) * 78.233) * 43758.5453) % GROUPS),
-  packs = (group: number) => 20.8 + group * 0.38,
+  packs = (group: number) => 21.5 + group * 0.2,
   packed = (x: number, z: number) => packs(groupOf(x, z)),
   /** the number of a group's goods among the stalls of takenIn (town/material.ts) */ goodsNo = (group: number) => 1023 - group;
 /** Hours after midnight count on, so that a lamp that is out stays out until morning. */
