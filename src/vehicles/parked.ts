@@ -5,7 +5,7 @@ import { Car, type Ctx } from './car';
 import { SIGN, cluster, signTop } from './model';
 import { BASE, SPECS, SURF_BLUE, type Look } from './specs';
 import { PARKING } from '../world/town/places/list';
-import { crush, life, mixed, squareAt, stripAt } from '../city/life';
+import { crush, life, mixed, paints, squareAt, stripAt } from '../city/life';
 import { middleOf, tileKey } from '../world/valley/format';
 import { NEARBY } from '../world/amir/rides';
 import { here } from '../city';
@@ -562,7 +562,7 @@ export class ParkedRows {
       p = new THREE.Vector3(),
       one = new THREE.Vector3(1, 1, 1),
       grid = this.grid,
-      /* a taxi is yellow whatever its body */ paint = (kind === 'taxi' ? SPECS.taxi : S).colors,
+      /* a taxi is yellow whatever its body */ paint = kind === 'taxi' ? SPECS.taxi.colors : paints(look, S.colors),
       hex = paint[(rnd() * paint.length) | 0],
       e: Spot = {
         x,

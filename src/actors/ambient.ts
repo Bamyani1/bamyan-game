@@ -353,6 +353,7 @@ export class Ambient {
     for (const s of [...this.souls]) this.drop(s);
   }
   /** Inside a stall, a cart or another solid thing; only known near the player, where colliders exist. */
+  /** he is on a crowded street (`strips`): few keepers in the shops, the rest outside */ private outside = false;
   solid(x: number, z: number) {
     const w = this.g.world,
       h = w.floorAt(x, z, w.heightAt(x, z) + 0.6),
@@ -605,7 +606,9 @@ export class Ambient {
     this.open -= Math.max(dt, 0.3);
     const now = this.fill > 0 || this.open > 0;
     const V = this.visitors,
-      /* in a market those next to him come first, and leave room for the buyers */ few = V.near && this.souls.filter((s) => s.job === 'shop').length > (V.deep ? 46 : 40);
+      /* in a market those next to him come first, and leave room for the buyers */ strip = !!life && !!stripAt(P.x, P.z, 20),
+      /* on a crowded street the people are outside, between the tables */ few = (V.near || strip) && this.souls.filter((s) => s.job === 'shop').length > (V.deep ? 46 : strip ? 14 : 40);
+    this.outside = strip;
     for (let i = 0; n && !few && i < (now ? 12 : 1) && this.souls.length < 96 - V.room; i++) {
       const a = R() * 6.283,
         r = i || V.near ? R() * (V.near ? 24 : 48) : 0;
@@ -717,12 +720,20 @@ export class Ambient {
     };
     return [...mix(out), ...mix(far)];
   }
+  /** On a crowded street most come along the street itself, not from its side lanes: its direction, one way or the other. */
+  private along(P: THREE.Vector3) {
+    const L = life?.strips ?? [],
+      i = L.findIndex((s) => s === stripAt(P.x, P.z, 20)),
+      a = L[i],
+      b = L[i + 1] ?? L[i - 1];
+    return a && b ? Math.atan2(b.z - a.z, b.x - a.x) + (R() < 0.5 ? Math.PI : 0) + (R() - 0.5) * 0.2 : R() * 6.283;
+  }
   private birth(P: THREE.Vector3, bz: number, slot?: Slot) {
     const g = this.g,
       w = g.world;
     const wide = this.fill > 0;
     const lo = slot ? 5 : wide ? 7 : NEAR,
-      a = R() * 6.283,
+      a = this.outside && !slot && R() < 0.6 ? this.along(P) : R() * 6.283,
       /* half of them come from the ends of the street, where nobody sees them appear */ ends = !wide && bz > 0.5 && R() < 0.6,
       r = ends ? 85 + 9 * R() : lo + (FAR - lo) * (wide ? R() : Math.sqrt(R())) * (bz > 0.5 ? (this.day.on ? 0.58 : 0.8) : 1),
       x = P.x + Math.cos(a) * r,
@@ -797,7 +808,7 @@ export class Ambient {
     if (day?.birth(X, Z, dx, dz, off, q.index, k, rd.w, town)) return;
     if (town && day && this.folk.shelter.born(X, Z, see)) return;
     if (town && roll < 0.14 && !(day && day.late()) && this.folk.seller(X, Z, see)) return;
-    /* of the few in the bazaar most have a trade: first the shops get their keepers */ if (town && roll < 0.36 && !(day && day.late())) {
+    /* of the few in the bazaar most have a trade: first the shops get their keepers */ if (town && roll < 0.36 && !(day && day.late()) && !(this.outside && this.souls.filter((s) => s.job === 'shop').length > 14)) {
       if (this.keeper(X, Z, see)) return;
       if (roll > 0.22) return;
     }

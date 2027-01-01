@@ -11,6 +11,7 @@ export interface Life {
   /** share of the full traffic by the hour, 1: a usual working hour */ cars(h: number): number;
   /** moving cars round him at such an hour, at most */ most: number;
   /** what stands before the houses */ parked: Mix;
+  /** its own paints for a body, in place of the usual ones */ paint?: Partial<Record<Look, number[]>>;
   /** where its streets meet and everything stops: see Square */ squares?: Square[];
   /** streets that are as full of people and sellers from end to end, as circles along them; no ranks */ strips?: Square[];
 }
@@ -38,6 +39,8 @@ export const squareAt = (x: number, z: number, pad = 0) => life?.squares?.find((
 export const stripAt = (x: number, z: number, pad = 0) => life?.strips?.find((s) => (s.x - x) ** 2 + (s.z - z) ** 2 < (s.r + pad) ** 2);
 /** 0: a square is as empty as any street, 1: full. */
 export const crush = (h: number) => (life ? Math.min(1, Math.max(0, (life.cars(h) - 0.45) / 0.4)) : 0);
+/** The paints a body comes in here. */
+export const paints = (look: Look, usual: number[]) => life?.paint?.[look] ?? usual;
 /** One of a mix; u: 0..1. */
 export const mixed = <K extends string>(m: [K, number][], u: number): K => {
   let t = u * m.reduce((s, e) => s + e[1], 0);

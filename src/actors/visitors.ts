@@ -331,6 +331,14 @@ export class Visitors {
     if (A.busyAt(...to, 0.3) || !A.nav.open(x, z, ...to, s.p.position.y)) return;
     F.plan(s, [F.walk(s, ...to), ...this.look(s, f)]);
   }
+  /** Somebody who walks by steps up to a table, looks at the goods and goes on. */
+  private buy(x: number, y: number, z: number, yaw: number, to: [number, number]) {
+    const A = this.amb,
+      near = (s: Soul) => Math.hypot(s.p.position.x - x, s.p.position.z - z),
+      s = A.souls.filter((s) => s.job === 'walk' && !s.steps && !s.dest && !s.goal && !s.p.down && !s.p.fleeing && !s.p.kept && s.p.model !== 'boy' && !s.p.girl && near(s) < 9).sort((a, b) => near(a) - near(b))[0];
+    if (!s || A.solid(...to) || this.crowded(...to, 0.6) || !A.nav.open(s.p.position.x, s.p.position.z, ...to, s.p.position.y)) return;
+    A.folk.plan(s, [A.folk.walk(s, ...to), ...this.stand(s, yaw + Math.PI, () => new THREE.Vector3(x, y + 0.9, z))]);
+  }
   /** A seller behind each table in the road, now and then somebody before it. */
   private tables(P: THREE.Vector3, want: number) {
     const A = this.amb;
@@ -340,12 +348,16 @@ export class Visitors {
         const [x, y, z, yaw] = l.subarray(q, q + 4),
           d = Math.hypot(x - P.x, z - P.z),
           key = `${Math.round(x)},${Math.round(z)}`;
-        if (d > NEAR || this.sellers.has(key)) continue;
-        const at = (a: number, c: number): [number, number] => [x + Math.cos(yaw) * a + Math.sin(yaw) * c, z - Math.sin(yaw) * a + Math.cos(yaw) * c],
-          [sx, sz] = at((R() - 0.5) * 0.7, -0.85);
+        const at = (a: number, c: number): [number, number] => [x + Math.cos(yaw) * a + Math.sin(yaw) * c, z - Math.sin(yaw) * a + Math.cos(yaw) * c];
+        if (d > NEAR) continue;
+        if (this.sellers.has(key)) {
+          if (R() < 0.05) this.buy(x, y, z, yaw, at((R() - 0.5) * 1.5, 0.95));
+          continue;
+        }
+        const [sx, sz] = at((R() - 0.5) * 0.7, -0.85);
         if (this.sees(sx, y, sz) || A.solid(sx, sz)) continue;
         this.sellers.set(key, A.add('stand', A.model(MEN), sx, sz, yaw, { title: 'street seller' }));
-        for (let i = R() < 0.55 ? (R() < 0.35 ? 2 : 1) : 0; i > 0; i--) {
+        for (let i = R() < 0.7 ? (R() < 0.4 ? 2 : 1) : 0; i > 0; i--) {
           const [cx, cz] = at((i - 1.5) * 0.8 + (R() - 0.5) * 0.2, 0.95);
           if (A.solid(cx, cz) || this.crowded(cx, cz, 0.6)) continue;
           const c = A.add('stand', this.who(), cx, cz, yaw + Math.PI, { t: 60 });
