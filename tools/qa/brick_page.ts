@@ -18,6 +18,8 @@ const SIGHTS: Record<string, () => Promise<{ BLOCKS: readonly string[]; MID: P; 
   zoo: () => import('../../src/city/kabul/landmarks/gates/zoo'),
   campus: () => import('../../src/city/kabul/landmarks/gates/campus'),
   asmai: () => import('../../src/city/kabul/landmarks/asmai/shape'),
+  university: () => import('../../src/city/kabul/landmarks/campus/university'),
+  polytechnic: () => import('../../src/city/kabul/landmarks/campus/polytechnic'),
 };
 const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 R.shadowMap.enabled = true;
@@ -48,10 +50,13 @@ const sight = await SIGHTS[new URLSearchParams(location.search).get('sight') ?? 
 console.info('pictures', Math.round(performance.now() - t0), 'ms');
 const mat = brickMaterial(sh, { lo: { value: 0 }, hi: { value: 1e9 } }),
   own = mat.onBeforeCompile,
+  night = { value: 0 },
   tNoise = { value: noisePicture() };
 mat.onBeforeCompile = (s, r) => {
   s.uniforms.tNoise = tNoise;
+  s.uniforms.gNight = night;
   own.call(mat, s, r);
+  /* the wear of the city stays out here */ s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvec4 gWearK;');
 };
 const have = new Map<Lod, THREE.Group>();
 function group(lod: Lod) {
@@ -145,7 +150,10 @@ const PM = new THREE.PMREMGenerator(R);
   to: number[];
   fov: number;
   sun?: [number, number];
+  /** windows lit, 0 to 1 */ night?: number;
 }) => {
+  night.value = o.night ?? 0;
+  sun.intensity = o.night ? 0.05 : 4.2;
   R.setSize(o.w, o.h);
   cam.aspect = o.w / o.h;
   cam.fov = o.fov;
@@ -153,7 +161,7 @@ const PM = new THREE.PMREMGenerator(R);
   cam.position.set(o.at[0], o.at[1], o.at[2]);
   cam.lookAt(o.to[0], o.to[1], o.to[2]);
   const s = o.sun ?? [230, 40],
-    key = s.join() + (steelTurn ? o.to.join() : '');
+    key = (o.night ?? 0) + s.join() + (steelTurn ? o.to.join() : '');
   if (key !== now) {
     now = key;
     const a = ((180 - s[0]) * Math.PI) / 180,
@@ -167,7 +175,7 @@ const PM = new THREE.PMREMGenerator(R);
     const q = new THREE.Scene();
     q.add(sky);
     S.environment = PM.fromScene(q, 0, 1, 5000).texture;
-    S.environmentIntensity = 0.32;
+    S.environmentIntensity = o.night ? 0.02 : 0.32;
     S.add(sky);
     sky.position.copy(sun.target.position);
   }
