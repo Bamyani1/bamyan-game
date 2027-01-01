@@ -464,7 +464,7 @@ export class KiteFight extends Act {
         [got ? k.name : 'Somebody was faster'],
         [got ? (twice ? 'You have one like it. The boys may fly this one.' : `Yours now. ${k.note}`) : 'A loose kite belongs to whoever gets it. Look up while you run: the last gust moves it.'],
       );
-    } else if (got) this.g.ui.toast([k.name], ['You have your own kite back.']);
+    } else if (got) this.g.ui.toast([k.name], [id === 'lent' ? 'You have it back. The seller nods at you from far away.' : 'You have your own kite back.']);
     else {
       if (id !== 'lent') {
         K.has = K.has.filter((q) => q !== id);
