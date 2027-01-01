@@ -21,7 +21,7 @@ const scene = new THREE.Scene(); scene.background = new THREE.Color(0xa9bccb); c
 const hemi = new THREE.HemisphereLight(0xbfd4ea, 0x8a7558, 1.1), sun = new THREE.DirectionalLight(0xfff0dc, 3.4); sun.position.set(4, 7, 5); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 0.1, far: 30 }); sun.shadow.normalBias = 0.02; scene.add(sun, sun.target, hemi);
 const cv = document.createElement('canvas'); cv.width = cv.height = 256; { const x = cv.getContext('2d')!; x.fillStyle = '#a38d6d'; x.fillRect(0, 0, 256, 256); x.fillStyle = '#8d785b'; x.fillRect(0, 0, 128, 128); x.fillRect(128, 128, 128, 128); } const tile = new THREE.CanvasTexture(cv); tile.wrapS = tile.wrapT = THREE.RepeatWrapping; tile.repeat.set(100, 100); tile.colorSpace = THREE.SRGBColorSpace;
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(100, 100).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: tile, roughness: 1 })); ground.receiveShadow = true; scene.add(ground);
-const assets = new Assets(), g = { scene, camera: cam, assets, engine: { adopt() {}, adoptMaterial() {} } } as unknown as Game;
+const assets = new Assets(), g = { scene, camera: cam, assets, engine: { adopt() {}, adoptMaterial() {}, view: { only() {} } } } as unknown as Game;
 let ms: Models | null = null, car: Visual | null = null;
 let rig: Rig, T: Steps; const P = { x: 0, z: 0, vx: 0, vz: 0, ax: 0, az: 0, yaw: 0, w: 0 };
 /** What the player presses: t seconds, a speed, the direction to go and to look, radians. */
@@ -53,7 +53,7 @@ Object.assign(window, {
   },
   /** Into a car or out of it: a car on this ground, he beside its door or in it. Pictures from `from`, radians around the car. */
   async __board(look: Look, out: boolean, side: 1 | -1, shots: number[], view: { w: number; h: number; from: number; dist: number; up: number }, k = 0) {
-    if (!ms) { ms = new Models(g); await ms.init(); } if (car) scene.remove(car.root); const M = ms.get(look), v = (car = new Visual(M, ms)); scene.add(v.root); v.setLod(0, 1); v.paint(M.spec.colors[0] ?? 0xffffff); v.wheels(0); v.root.position.y = 0; v.root.updateMatrixWorld(true); const S = M.spec, seat = seatAt(look, S, k)!, D = (k > 1 ? REAR : DOORS)[S.file], di = k ? doorOf(S, k, seat) : side > 0 ? 0 : 1, want = [0, 0, 0, 0], hands = new Hands();
+    if (!ms) { ms = new Models(g); await ms.init(); } if (car) scene.remove(car.root); await ms.load(look); /* rarer cars come later in the game */ const M = ms.get(look), v = (car = new Visual(M, ms)); scene.add(v.root); v.setLod(0, 1); v.paint(M.spec.colors[0] ?? 0xffffff); v.wheels(0); v.root.position.y = 0; v.root.updateMatrixWorld(true); const S = M.spec, seat = seatAt(look, S, k)!, D = (k > 1 ? REAR : DOORS)[S.file], di = k ? doorOf(S, k, seat) : side > 0 ? 0 : 1, want = [0, 0, 0, 0], hands = new Hands();
     const c: Cabin = { root: v.root, ...cabinOf(look, S, M, k), open: () => v.open[di], move: (_, o) => { want[di] = o ? 1 : 0; } }; if (k) side = di % 2 ? -1 : 1;
     /** Of elbow, wrist and finger tips of both arms: how far behind the door they are, negative outside of it; 9 where there is no door beside them. */
     const doorway = (c: Cabin, s: number) => { const D = c.door, o = c.open(s), ang = o * o * (3 - 2 * o) * c.swing, f = new THREE.Vector3(); return ['L', 'R'].flatMap((k) => ['Forearm', 'Hand', 'Finger22', 'Finger02'].map((b) => { if (!D) return 9; const j = rig.lib.idx.get(`Bip01_${k}_${b}`)!; rig.root.localToWorld(f.fromArray((rig as unknown as { mp: Float32Array }).mp, j * 3)); const x = f.x - s * (c.hw - 0.03), z = f.z - D[1], along = x * s * Math.sin(ang) - z * Math.cos(ang); return along < 0 || along > D[1] - D[0] || f.y < c.sill || f.y > c.roof ? 9 : -(f.x - s * (c.hw - 0.03)) * s * Math.cos(ang) - z * Math.sin(ang) - (c.hw - 0.03 - c.skin); })); };
@@ -75,7 +75,7 @@ Object.assign(window, {
   },
   /** A car straight from the side, so that its edges can be read: 160 dots a metre, the ground at the lower edge, z 0 in the middle. */
   async __side(look: Look, w: number, h: number) {
-    if (!ms) { ms = new Models(g); await ms.init(); } if (car) scene.remove(car.root); const M = ms.get(look), v = (car = new Visual(M, ms)); scene.add(v.root); v.setLod(0, 1); v.paint(M.spec.colors[0] ?? 0xffffff); v.wheels(0); rig.root.visible = false; const c = new THREE.OrthographicCamera(-w / 320, w / 320, h / 160, 0, 0.1, 50); c.position.set(20, 0, 0); c.lookAt(0, 0, 0);
+    if (!ms) { ms = new Models(g); await ms.init(); } if (car) scene.remove(car.root); await ms.load(look); /* rarer cars come later in the game */ const M = ms.get(look), v = (car = new Visual(M, ms)); scene.add(v.root); v.setLod(0, 1); v.paint(M.spec.colors[0] ?? 0xffffff); v.wheels(0); rig.root.visible = false; const c = new THREE.OrthographicCamera(-w / 320, w / 320, h / 160, 0, 0.1, 50); c.position.set(20, 0, 0); c.lookAt(0, 0, 0);
     sun.position.set(8, 6, 3); sun.target.position.set(0, 0, 0); r.setSize(w, h); r.render(scene, c); rig.root.visible = true; return r.domElement.toDataURL('image/jpeg', 0.9);
   },
   /** Close to one part of him: `mid` is the height looked at. */ __near(a: number, dist: number, up: number, w: number, h: number, mid: number) { return shoot(rig.root.position.x, rig.root.position.z, a, dist, up - mid + 0.85, w, h, mid); },
