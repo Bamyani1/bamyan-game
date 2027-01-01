@@ -119,7 +119,7 @@ function stage() {
   const town = (x, z, wait = 420) => async () => { put(x, z, 0); keys(); await settle(); put(...aside(x, z), 0); await step(wait); await settle(); };
 
   /* a rider far off, below the empty niche */
-  const TRACK = [[-765, -558], [-860, -590]];
+  const TRACK = [[-743, -516], [-978, -708]]; /* away from the camera, towards the niche */
   let steed = null;
   const gallop = () => { const p = steed.p; P.camera.yaw += wrap(Math.atan2(TRACK[1][0] - p.x, TRACK[1][1] - p.z) - P.camera.yaw) * 0.08; keys('KeyW', 'ShiftLeft'); };
   const mounted = async () => {
@@ -159,10 +159,12 @@ function stage() {
       { name: 'chase', secs: 4.4, hour: [17.6, 17.61], set: () => ride(-1304.19, -542.11, 2, 120, straight), each: straight, cam: () => beside(on, nose, [-7, 0.8, 1.6, 6, 0, 2.6, 60], [-12, 2.5, 4, 10, 0, 4, 58]) },
     ],
     city: [
-      { name: 'dawn', secs: 5.5, hour: [5.6, 5.85], free: true, set: town(4170, 1146), cam: () => glide([4197, 3.4, 1140.5, 4500, 7, 1120, 46], [4206, 4.2, 1140, 4500, 8, 1120, 44]) },
-      { name: 'dome', secs: 4.5, hour: [6.35, 6.5], free: true, set: town(4575, 905), cam: () => glide([4560, 10, 905, 4453, 14, 896, 45], [4556, 11.5, 905, 4453, 15, 896, 44]) },
-      { name: 'hill', secs: 4.5, hour: [6.55, 6.75], free: true, set: town(3585, 1212), cam: () => glide([3574, 9, 1212, 2600, 150, 700, 32], [3572, 10.5, 1211, 2600, 158, 700, 31]) },
-      { name: 'dusk', secs: 7, hour: [18.95, 19.4], free: true, set: town(4230, 1140), cam: () => glide([4203, 3.4, 1146, 3900, 7, 1180, 46], [4210, 4.6, 1145, 3900, 9, 1180, 48]) },
+      /* over the middle row of the street, where no car passes under the lens */
+      { name: 'dawn', secs: 5.5, hour: [5.6, 5.85], free: true, set: town(4165, 1175), cam: () => glide([4200.3, 4.2, 1143, 4500, 6, 1120, 46], [4206, 5, 1142.6, 4500, 7, 1120, 44]) },
+      { name: 'dome', secs: 4.5, hour: [6.35, 6.5], free: true, set: town(4580, 925), cam: () => glide([4560, 10, 907, 4453, 13, 903, 50], [4556, 11.5, 907, 4453, 14, 903, 49]) },
+      { name: 'hill', secs: 4.5, hour: [7.2, 7.4], free: true, set: town(3590, 1235), cam: () => glide([3574, 12, 1212, 2300, 110, 500, 28], [3572, 13.5, 1211, 2300, 116, 500, 27.5]) },
+      { name: 'hill2', secs: 4.5, hour: [7.2, 7.4], free: true, set: town(3915, 1215), cam: () => glide([3900, 16, 1200, 3700, 120, 2200, 38], [3897, 17.5, 1200, 3700, 126, 2200, 37]) },
+      { name: 'dusk', secs: 7, hour: [18.95, 19.4], free: true, set: town(4237, 1173), cam: () => glide([4200.3, 4.2, 1143, 3900, 6, 1180, 46], [4195.3, 5.4, 1143.6, 3900, 8, 1180, 48]) },
     ],
     wild: [
       { name: 'niche', secs: 5, hour: [5.0, 5.5], set: mounted, each: gallop, cam: () => glide([-700, 7, -474, -978, -6, -708, 22], [-703, 9, -477, -978, -6, -708, 21.5]) },
