@@ -4,6 +4,7 @@ import type { City } from '../../city/types';
 import type { ShopAt } from '../town/rooms/plan';
 import type { Hall, Seat } from '../town/rooms/halls';
 import type { Cut } from '../town/order';
+import type { Spill } from '../town/lamps';
 import type { Building, Road, WorldJson } from '../world';
 import { TILE, type ValleyJson } from './format';
 import type { Piece, Tops } from './walk';
@@ -39,6 +40,7 @@ export interface LayoutOut {
   night: Float32Array;
   /** heads of the street lamps: x, y, z */ street: Float32Array;
   lamps: Float32Array;
+  /** the light under those and before its open shops */ spill?: Spill;
   doors: Float32Array;
   /** what a tile with shops and rooms brings besides (world/live.ts); village.ts hands on whatever is there */ doorSize?: Float32Array;
   shops?: ShopAt[];

@@ -11,10 +11,14 @@ import type { Building, Road, WorldJson } from '../world';
 import { Decks } from '../decks';
 import { inside, within } from './byhand';
 import { HALF, N, STEP, TILE, bare, edgeOf, inCore, middleOf, tileAt, tileKey, type ValleyJson } from './format';
-import { use } from '../../city';
-import { layWalk, LUMP, RISE, topsOf } from './walk';
+import { here as city, use } from '../../city';
+import { layWalk, LUMP, RISE, topAt, topsOf } from './walk';
 import { street } from '../town/street/walk';
 import { stairs } from './stairs';
+import { ARM, HEAD, lampLine, type Spot } from './lampline';
+import { goodsNo, groupOf, shopSeed, spillShape } from '../town/lamps';
+import { hoursOf } from '../town/hours';
+import type { ShopAt } from '../town/rooms/plan';
 import { CELLS, FIRST, WRAP, wrap, type CellOut, type Edge, type In, type LayoutOut, type TileIn } from './village.types';
 /** How far past its middle a tile looks for roads. */ const REACH = HALF + 24,
   IN = TILE / 2;
@@ -23,16 +27,6 @@ interface Line {
   z0: number;
   x1: number;
   z1: number;
-}
-interface Spot {
-  x: number;
-  z: number;
-  /** along the road */ dx: number;
-  dz: number;
-  r: number;
-  /** on a shopping street of a city: a concrete pole with a bundle of wires */ busy?: boolean;
-  /** the pole across the street */ mate?: Spot;
-  /** on a one-way half of a wide shopping street */ half?: boolean;
 }
 let J: ValleyJson,
   side: Edge,
@@ -291,55 +285,53 @@ function poles(T: Town, X: number, Z: number, me: number) {
     }
   T.out.stats.poles = n;
 }
-/** Metres between two lamps on one side of the main roads. The map knows the roads but no lamps, so they stand by rule. */
-const LAMPS: Record<string, number> = { trunk: 38, primary: 38, secondary: 42, tertiary: 48 };
-/** Where the lamps of a main road could stand. One-way roads are half of a wide street and get them on the outer side, the others in turn left and right. */
-function lampLine(r: Road): Spot[] {
-  const gap = LAMPS[r.cls.replace('_link', '')],
-    p = r.p,
-    off = r.w / 2 + 0.75,
-    out: Spot[] = [];
-  if (!gap) return out;
-  let left = gap / 3,
-    s = 1;
-  for (let q = 0; q < p.length - 3; q += 3) {
-    const dx = p[q + 3] - p[q],
-      dz = p[q + 5] - p[q + 2],
-      l = Math.hypot(dx, dz);
-    if (l < 0.01) continue;
-    while (left < l) {
-      const x = p[q] + (dx / l) * left,
-        z = p[q + 2] + (dz / l) * left;
-      out.push({ x: x - (dz / l) * s * off, z: z + (dx / l) * s * off, dx: (dz / l) * s, dz: (-dx / l) * s, r: 0.3 });
-      left += r.oneway ? gap : gap * 0.6;
-      if (!r.oneway) s = -s;
-    }
-    left -= l;
-  }
-  return out;
-}
 /** Solar lamps along the main roads of a city of tiles. dx, dz of their spots look at the road. */
 function lamps(T: Town, X: number, Z: number, me: number) {
   const O = T.out,
     stand: number[] = [];
   for (const C of O.cells.values()) for (const P of C.poles) stand.push(P.x, P.z, 3);
+  /* they stand on the pavement that is kept free before shops, as the poles do */ const free = (x: number, z: number) => {
+    if (T.edge(x, z).d < 0.5 || T.wet(x, z, 1.5) || T.solidAt(x, z, 0.3, false)) return false;
+    for (let q = 0; q < stand.length; q += 3) if (Math.hypot(stand[q] - x, stand[q + 1] - z) <= stand[q + 2]) return false;
+    return true;
+  };
   for (const L of lampsOf)
     for (const s of L) {
-      const x = s.x - X,
-        z = s.z - Z;
-      if (Math.abs(x) > IN + 1 || Math.abs(z) > IN + 1 || owner(s.x, s.z) !== me) continue;
-      if (within(J.byhand, s.x, s.z) || T.edge(x, z).d < 0.5 || T.wet(x, z, 1.5) || T.solidAt(x, z, 0.3)) continue;
-      let ok = true;
-      for (let q = 0; q < stand.length && ok; q += 3) ok = Math.hypot(stand[q] - x, stand[q + 1] - z) > stand[q + 2];
-      if (!ok) continue;
+      if (Math.abs(s.x - X) > IN + 1 || Math.abs(s.z - Z) > IN + 1 || owner(s.x, s.z) !== me) continue;
+      /* something stands there: a few steps along the kerb there is room */ const e = [0, 3, -3, 6, -6, 9, -9].find((e) => {
+        const x = s.x - s.dz * e,
+          z = s.z + s.dx * e;
+        return owner(x, z) === me && !within(J.byhand, x, z) && free(x - X, z - Z);
+      });
+      if (e === undefined) continue;
+      const x = s.x - s.dz * e - X,
+        z = s.z + s.dx * e - Z;
       stand.push(x, z, 16);
       const o = T.add('s_solar', x, z, Math.atan2(s.dx, s.dz), s.r),
-        hx = x + s.dx * 1.42,
-        hz = z + s.dz * 1.42;
+        hx = x + s.dx * ARM,
+        hz = z + s.dz * ARM;
       T.box(x, o.y + 3.25, z, 0.075, 3.25, 0.075);
-      O.street.push(hx, o.y + 6.1, hz);
-      O.night.push(hx, o.y + 6.1, hz, 0.95);
+      O.street.push(hx, o.y + HEAD, hz);
+      O.night.push(hx, o.y + HEAD, hz, 0.95);
     }
+}
+/** The light under the lamps and before the open shops of a tile, laid on its pavements and flyovers. */
+function spill(T: Town, X: number, Z: number, shops: ShopAt[], street: Float32Array, tables: number[]) {
+  const R = 1.2;
+  return spillShape(
+    new Float32Array(shops.flatMap((u) => (u.roofed ? [] : [u.x, u.fy, u.z, u.ax, u.az, u.w, shopSeed(hoursOf(u)[1], u.s)]))),
+    street,
+    (x, z, y) => {
+      if (decks?.on(x, z, y - 5)) return decks.floor(x, z, y) ?? T.ground(x - X, z - Z);
+      /* over the kerb already before it, or the pavement would hide it */ let h = T.ground(x - X, z - Z);
+      if (T.tops) for (const [a, b] of [[0, 0], [R, 0], [-R, 0], [0, R], [0, -R]]) h = Math.max(h, topAt(T.tops, x - X + a, z - Z + b) ?? h);
+      return h;
+    },
+    0.95,
+    12,
+    tables,
+    [3, 4, 14],
+  );
 }
 function lay(d: TileIn) {
   const t0 = performance.now(),
@@ -517,13 +509,20 @@ function lay(d: TileIn) {
     stats: { ...O.stats, own: houses, ms: Math.round(performance.now() - t0) },
   };
   if (shops.length) out.shops = shops;
+  const tables: number[] = [];
+  for (const C of O.cells.values())
+    for (const m of C.misc)
+      if (m.t === 'tent') {
+        tables.push(m.x + X, m.y, m.z + Z, m.yaw);
+        if (city.night) m.pack = goodsNo(groupOf(m.x + X, m.z + Z));
+      }
+  if (out.street.length || (city.night && shops.length)) out.spill = spill(T, X, Z, city.night ? shops : [], out.street, city.night ? tables.filter((_, q) => q % 4 < 3) : []);
   if (T.tops) out.tops = T.tops;
-  const tables = [...O.cells.values()].flatMap((C) => C.misc.filter((m) => m.t === 'tent').flatMap((m) => [m.x + X, m.y, m.z + Z, m.yaw]));
   if (tables.length) out.tables = new Float32Array(tables);
   if (O.halls.length) out.halls = O.halls.map((H) => ({ ...H, x: H.x + X, z: H.z + Z, door: [H.door[0] + X, H.door[1], H.door[2] + Z] }));
   post(
     out,
-    [boxes, out.floors, out.wires, out.night, out.lamps, out.street, out.doors, occ].map((a) => a.buffer as ArrayBuffer),
+    [boxes, out.floors, out.wires, out.night, out.lamps, out.street, out.doors, occ, ...Object.values(out.spill ?? {})].map((a) => a.buffer as ArrayBuffer),
   );
 }
 const post = (d: LayoutOut | CellOut, t: Transferable[] = []) => (self as unknown as Worker).postMessage(d, t);
