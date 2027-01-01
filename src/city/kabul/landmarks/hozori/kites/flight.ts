@@ -206,7 +206,7 @@ export class Loose {
   t = 0;
   /** how far it leans, for the picture */ bank = 0;
   nod = 0;
-  /** metres of line that hang from it */ tail = 13;
+  /** metres of line that hang from it */ tail = 8;
   down = false;
   private x0: number;
   private y0: number;
