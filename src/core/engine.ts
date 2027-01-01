@@ -355,6 +355,7 @@ export class Engine {
   private lifted = 1;
   focus!: Focus;
   private was = [0, 1, 2].map(() => ({ p: new THREE.Vector3(), t: new THREE.Vector3(), n: 0 }));
+  /** a film is not in a hurry: every shadow map is drawn in every picture */ film = false;
   /** what can be seen this frame, and who wants to know it: called when camera and shadows have their place, just before drawing */ view: View;
   /** lets new things into the picture when they can be drawn without a halt */ gate: Gate;
   before: (() => void)[] = [];
@@ -842,7 +843,7 @@ export class Engine {
         c = l.shadow.camera,
         far = w.p.distanceToSquared(l.position) > ((c.right - c.left) * 0.012) ** 2;
       w.n++;
-      const on: boolean = this.n < 8 || i === 0 || (w.n >= (i === 1 ? 2 : 4) && far && !(i === 2 && one)) || (w.n >= (i === 1 ? 4 : 12) && !(i === 2 && one));
+      const on: boolean = this.film || this.n < 8 || i === 0 || (w.n >= (i === 1 ? 2 : 4) && far && !(i === 2 && one)) || (w.n >= (i === 1 ? 4 : 12) && !(i === 2 && one));
       if (i === 1) one = on;
       l.shadow.autoUpdate = false;
       l.shadow.needsUpdate = on;

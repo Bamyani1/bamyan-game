@@ -1,5 +1,5 @@
 // Films short upright clips of the running game for social media, frame by frame, with the clock moved by hand: the same film on a slow computer.
-// node tools/qa/clips.mjs <cliff|wolf|stars|buggy|fire|city|wild>[.shot+shot] --out out [--size 1080x1920] [--fps 60] [--quality ultra] [--src <commit>] [--clean: Kabul's clean streets] [--final: lossless pictures, for the version that is posted; try 1440x2560]   needs npm run dev on port 5199
+// node tools/qa/clips.mjs <cliff|wolf|stars|buggy|fire|city|wild>[.shot+shot] --out out [--size 1080x1920] [--fps 60] [--quality ultra] [--src <commit>] [--clean: Kabul's clean streets] [--final: lossless pictures and file, for the version that is posted; try 1440x2560] [--blur: four pictures in one, moving things smear; four times the wait]   needs npm run dev on port 5199
 //   <clip>_<shot>.mp4 without sound, <clip>_<shot>.json: what the game asked of its mixer, for sound.mjs --log.   --src: src and public of another commit
 // On a free Mac: npm run cloud -- --mac <branch> "clips.mjs wolf --out out". Cut, captions and sound: tools/clips/cut.py
 import fs from 'fs';
@@ -24,7 +24,7 @@ try {
   sh('HOMEBREW_NO_AUTO_UPDATE=1 brew install -q ffmpeg > /dev/null');
 }
 const QUERY = { fire: 'mission=s01_night&step=3', stars: 't=22', city: 'city=kabul&t=6', wild: 't=6' },
-  FINAL = av.includes('--final'), CLEAN = av.includes('--clean') ? '&clean' : '';
+  FINAL = av.includes('--final'), BLUR = av.includes('--blur') ? 4 : 1, CLEAN = av.includes('--clean') ? '&clean' : '';
 
 /** In the page: every clip as a list of shots. `set` prepares, `each` runs before every step, `cam` places the camera, `hour` moves the sun or the stars. */
 function stage() {
@@ -180,6 +180,7 @@ function stage() {
   const draw = e.render.bind(e);
   let shot = null, look = null, late = 0, pic = false, t = 0;
   e.dynamic = false;
+  e.film = true;
   const aim = (k) => { look(k); c.updateProjectionMatrix(); c.updateMatrixWorld(); };
   let part = 0;
   e.render = (dt) => {
@@ -221,21 +222,22 @@ function stage() {
       pic = false;
       return kept;
     },
-    async frame(i, every, png) {
-      let u = '';
+    async frame(i, every, png, sub) {
+      const u = [];
       for (let j = 0; j < every; j++) {
-        const s = (i * every + j) / 60;
-        part = Math.min(1, s / shot.secs);
+        const s = (i * every + j) / 60, n = j === every - 1 ? sub : 1;
         pic = j === every - 1;
-        await window.__clock.step(() => {
-          if (shot.hour && (i * every + j) % 2 === 0) g.sky.set(mix(...shot.hour, part), true);
-          shot.each?.(s);
-          if (shot.free) aim(part);
-        }, () => { if (pic) u = png ? e.canvas.toDataURL('image/png') : e.canvas.toDataURL('image/jpeg', 0.95); });
-        t += 1 / 60;
+        /* sub pictures share one sixtieth of a second; ffmpeg lays them over each other */ for (let k = 0; k < n; k++) {
+          part = Math.min(1, (s + k / n / 60) / shot.secs);
+          await window.__clock.step(() => {
+            if (!k) { if (shot.hour && (i * every + j) % 2 === 0) g.sky.set(mix(...shot.hour, part), true); shot.each?.(s); }
+            if (shot.free) aim(part);
+          }, () => { if (pic) u.push((png ? e.canvas.toDataURL('image/png') : e.canvas.toDataURL('image/jpeg', 0.95)).split(',')[1]); }, 1000 / 60 / n);
+          t += 1 / 60 / n;
+        }
       }
       pic = false;
-      return u.split(',')[1];
+      return u;
     },
     ears: () => window.__ears ?? [],
     now: () => t,
@@ -263,11 +265,11 @@ for (const [i, [name, secs]] of shots.entries()) {
   if (only && !only.split('+').includes(name)) continue;
   await p.evaluate(([n, i]) => window.__film.open(n, i), [clip, i]);
   const file = path.join(OUT, `${clip}_${name}`), from = await p.evaluate(() => window.__film.now()), n = Math.round(secs * FPS), s0 = Date.now(),
-    /* phones and the video sites read the colours as BT.709: say so, and turn them that way */ ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', FINAL ? 'png' : 'mjpeg', '-framerate', String(FPS), '-i', '-', '-vf', `scale=${FINAL ? '' : 'in_color_matrix=bt601:in_range=pc:'}out_color_matrix=bt709:out_range=tv,format=yuv420p`, '-c:v', 'libx264', '-preset', FINAL ? 'slow' : 'medium', '-crf', FINAL ? '8' : '13', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', file + '.mp4'], { stdio: ['pipe', 'inherit', 'inherit'] }),
+    /* phones and the video sites read the colours as BT.709: say so, and turn them that way */ ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', FINAL ? 'png' : 'mjpeg', '-framerate', String(FPS * BLUR), '-i', '-', '-vf', `${BLUR > 1 ? `tmix=frames=${BLUR},select='not(mod(n+1,${BLUR}))',setpts=N/${FPS}/TB,` : ''}scale=${FINAL ? '' : 'in_color_matrix=bt601:in_range=pc:'}out_color_matrix=bt709:out_range=tv,format=yuv420p`, '-c:v', 'libx264', '-preset', FINAL ? 'slow' : 'medium', '-r', String(FPS), '-crf', FINAL ? '0' : '13', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', file + '.mp4'], { stdio: ['pipe', 'inherit', 'inherit'] }),
     end = new Promise((r) => ff.on('close', r));
   for (let f = 0; f < n; f++) {
-    const j = await p.evaluate(([f, v, png]) => window.__film.frame(f, v, png), [f, EVERY, FINAL]);
-    if (!ff.stdin.write(Buffer.from(j, 'base64'))) await new Promise((r) => ff.stdin.once('drain', r));
+    for (const j of await p.evaluate(([f, v, png, sub]) => window.__film.frame(f, v, png, sub), [f, EVERY, FINAL, BLUR]))
+      if (!ff.stdin.write(Buffer.from(j, 'base64'))) await new Promise((r) => ff.stdin.once('drain', r));
   }
   ff.stdin.end();
   await end;

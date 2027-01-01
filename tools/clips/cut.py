@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Joins the shots of tools/qa/clips.mjs into clips for social media, with English captions, the game's own sound and music.
-python3 tools/clips/cut.py <folder with the shots> <out> [clip ...] [--title Salsal] [--kit <the brand's folder>]     two files each: <clip>.mp4 and <clip>_clean.mp4 (no words, for other languages)
+python3 tools/clips/cut.py <folder with the shots> <out> [clip ...] [--title Salsal] [--kit <the brand's folder>] [--final: 1440x2560, finer file]     two files each: <clip>.mp4 and <clip>_clean.mp4 (no words, for other languages)
 The sound of a shot is <clip>_<shot>.wav beside it: node tools/qa/sound.mjs <dir> --log=<clip>_<shot>.json --from= --to="""
 import json, os, subprocess, sys, tempfile
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..'))
@@ -9,8 +9,11 @@ TITLE = av[av.index('--title') + 1] if '--title' in av else 'Salsal'
 if '--title' in av: del av[av.index('--title'):av.index('--title') + 2]
 KIT = os.path.abspath(av[av.index('--kit') + 1]) if '--kit' in av else None  # the brand's folder: kit.txt, fonts/, logo.png
 if '--kit' in av: del av[av.index('--kit'):av.index('--kit') + 2]
+FINAL = '--final' in av  # the version that is posted: 1440x2560 from lossless shots, finer file
+if FINAL: av.remove('--final')
 SRC, OUT, want = av[0], av[1], av[2:]
-W, H, FPS, FADE = 1080, 1920, 60, 0.25
+PW, PH, FPS, FADE = 1080, 1920, 60, 0.25  # words are laid out on 1080x1920 and drawn larger for a larger film
+W, H = (1440, 2560) if FINAL else (PW, PH)
 LAST = 'A game in the making,\nset in the real Bamyan'
 # clip: shots in order, captions (from, to, text, 'low' on the picture), music (file, starts at second, level in dB), own: level of each shot's own sound in dB
 CLIPS = json.load(open(os.path.join(os.path.dirname(__file__), 'clips.json')))
@@ -20,7 +23,7 @@ def secs(f): return float(subprocess.check_output(['ffprobe', '-v', 'error', '-s
 def branded(text, kind):
     """The brand's look, sizes from its kit.txt: the name is a picture, so that new letters need no change here."""
     face = lambda n, w: "@font-face{font-family:B;font-weight:%s;src:url('file://%s/fonts/BarlowCondensed-%s.ttf')}" % (w, KIT, n)
-    css = face('SemiBold', 600) + face('Medium', 500) + f"*{{margin:0}}body{{width:{W}px;height:{H}px;font-family:B;color:#fff;text-align:center;position:relative;text-transform:uppercase}}"
+    css = face('SemiBold', 600) + face('Medium', 500) + f"*{{margin:0}}body{{width:{PW}px;height:{PH}px;font-family:B;color:#fff;text-align:center;position:relative;text-transform:uppercase}}"
     if kind != 'end':
         top = 960 if kind == 'low' else 330
         return f"<!doctype html><meta charset=utf-8><style>{css}div{{position:absolute;left:90px;right:90px;top:{top}px;font-weight:600;font-size:66px;line-height:1.2;letter-spacing:.3em;margin-right:-.3em;text-shadow:0 4px 30px #000a,0 0 10px #0008}}</style><div>{'<br>'.join(text.split(chr(10)))}</div>"
@@ -37,13 +40,13 @@ def html(text, kind):
     css = ''.join("@font-face{font-family:A;font-weight:%s;src:url('file://%s')}" % (w, font % w) for w in (400, 700, 800))
     body = '<br>'.join(text.split('\n'))
     if kind == 'end': body = f'<b>{TITLE.upper()}</b><i>{body}</i>'
-    return f"""<!doctype html><meta charset=utf-8><style>{css}*{{margin:0}}body{{width:{W}px;height:{H}px;font-family:A;color:#fff;text-align:center;position:relative}}
+    return f"""<!doctype html><meta charset=utf-8><style>{css}*{{margin:0}}body{{width:{PW}px;height:{PH}px;font-family:A;color:#fff;text-align:center;position:relative}}
     div{{position:absolute;left:90px;right:90px;top:{top}px;font-weight:700;font-size:78px;line-height:1.12;text-wrap:balance;text-shadow:0 2px 5px #000a,0 0 12px #0008,0 0 40px #000b}}
     b{{display:block;font-weight:800;font-size:176px;letter-spacing:.09em;margin-right:-.09em;line-height:1}} i{{display:block;font-style:normal;font-size:54px;margin-top:22px}}</style><div>{body}</div>"""
 def pictures(jobs):
     """[(html, png)]: drawn by the browser, see-through"""
     f = tempfile.mktemp('.json'); json.dump(jobs, open(f, 'w'))
-    run('node', '-e', """const{chromium}=require('playwright');(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:%d,height:%d}});for(const[h,o]of JSON.parse(require('fs').readFileSync(process.argv[1]))){require('fs').writeFileSync(o+'.html',h);await p.goto('file://'+o+'.html');await p.evaluate(()=>Promise.all([document.fonts.ready,...[...document.images].map(i=>i.decode())]));await p.screenshot({path:o,omitBackground:true})}await b.close()})()""" % (W, H), f)
+    run('node', '-e', """const{chromium}=require('playwright');(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:%d,height:%d},deviceScaleFactor:%s});for(const[h,o]of JSON.parse(require('fs').readFileSync(process.argv[1]))){require('fs').writeFileSync(o+'.html',h);await p.goto('file://'+o+'.html');await p.evaluate(()=>Promise.all([document.fonts.ready,...[...document.images].map(i=>i.decode())]));await p.screenshot({path:o,omitBackground:true})}await b.close()})()""" % (PW, PH, W / PW), f)
 
 os.makedirs(OUT, exist_ok=True)
 tmp = tempfile.mkdtemp()
@@ -57,7 +60,7 @@ for name in want or CLIPS:
     pictures([[html(q[2], q[3] if len(q) > 3 else ''), p] for q, p in zip(caps, pngs)])
     ins, v, a = [], [], []
     for i, (f, (at, n)) in enumerate(zip(shots, lens)):
-        ins += ['-ss', at, '-t', n, '-i', f + '.mp4']; v.append(f'[{i}:v]fps={FPS},setsar=1[s{i}]')
+        ins += ['-ss', at, '-t', n, '-i', f + '.mp4']; v.append(f'[{i}:v]fps={FPS},scale={W}:{H}:flags=lanczos,setsar=1[s{i}]')
     k = len(shots); t = 0
     for i, (f, (at, n)) in enumerate(zip(shots, lens)):
         ins += ['-ss', at, '-t', n + 0.12, '-i', f + '.wav'] if os.path.exists(f + '.wav') else ['-f', 'lavfi', '-t', n + 0.12, '-i', 'anullsrc=r=48000:cl=stereo']  # a shot without its own sound is silent
@@ -68,7 +71,7 @@ for name in want or CLIPS:
         a.append(f'[{2 * k + j}:a]aresample=48000,aformat=channel_layouts=stereo,afade=t=in:d=0.3,volume={lev}dB[mu{j}]')
     a.append(''.join(f'[a{i}]' for i in range(k)) + ''.join(f'[mu{j}]' for j in range(len(beds))) + f'amix=inputs={k + len(beds)}:normalize=0:duration=longest,atrim=0:{total},afade=t=out:st={total - 0.9}:d=0.9,loudnorm=I=-15:TP=-1.5:LRA=11,aresample=48000[aud]')
     join = ''.join(f'[s{i}]' for i in range(k)) + f'concat=n={k}:v=1:a=0[base]'
-    enc = ['-r', FPS, '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-maxrate', '20M', '-bufsize', '30M', '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-t', total]
+    enc = ['-r', FPS, '-c:v', 'libx264', '-preset', 'slow' if FINAL else 'medium', '-crf', '14' if FINAL else '18', '-maxrate', '60M' if FINAL else '20M', '-bufsize', '90M' if FINAL else '30M', '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-t', total]
     for i, p in enumerate(pngs): ins += ['-loop', 1, '-framerate', FPS, '-t', total, '-i', p]
     last, w = 'cap', []
     for i, q in enumerate(caps):
