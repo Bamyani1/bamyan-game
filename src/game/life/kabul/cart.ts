@@ -10,7 +10,31 @@ import { Act, type Info } from '../act';
 import { Hands, V, clamp, ease } from '../hands';
 import type { Life } from '../index';
 import { box, drop, mesh, share, std } from '../things';
+import { BAZAARS } from '../../../city/kabul/sarais';
 import { SPOTS } from './spots';
+/** The car-free lanes as one line, from the river to Jada-e Maiwand. */
+const LANE: [number, number][] = [[BAZAARS[0][0], BAZAARS[0][1]], ...BAZAARS.map((b): [number, number] => [b[2], b[3]])];
+type At = { x: number; z: number };
+/** The way along them from one place to another. */
+function along(a: At, b: At): [number, number][] {
+  const on = (q: At) => {
+    let best = { d: 1e9, u: 0, p: LANE[0] };
+    for (let i = 0; i + 1 < LANE.length; i++) {
+      const [x, z] = LANE[i],
+        ux = LANE[i + 1][0] - x,
+        uz = LANE[i + 1][1] - z,
+        k = clamp(((q.x - x) * ux + (q.z - z) * uz) / (ux * ux + uz * uz)),
+        p: [number, number] = [x + ux * k, z + uz * k],
+        d = Math.hypot(p[0] - q.x, p[1] - q.z);
+      if (d < best.d) best = { d, u: i + k, p };
+    }
+    return best;
+  };
+  const s = on(a),
+    e = on(b),
+    mid = LANE.filter((_, i) => i > Math.min(s.u, e.u) && i < Math.max(s.u, e.u));
+  return [[a.x, a.z], s.p, ...(s.u < e.u ? mid : mid.reverse()), e.p, [b.x, b.z]];
+}
 const AHEAD = 1.35,
   BED = 0.66,
   WALLS = groups(0xffff, G.STATIC | G.PROP | G.VEHICLE),
@@ -202,11 +226,13 @@ export class HandCart extends Act {
   /** Off with what lies on the cart: where to, how far, for how much. */
   private go(from: THREE.Vector3, who: string) {
     const all = this.stops.flatMap((s, i) => (s ? [{ s, i, d: Math.hypot(s.x - from.x, s.z - from.z) }] : [])).filter((q) => q.d > 50),
-      { s, i, d } = pick(all.filter((q) => q.d < (this.trips ? 420 : 330))) ?? all[0],
+      { s, i } = pick(all.filter((q) => q.d < (this.trips ? 420 : 330))) ?? all[0],
       k = this.load;
     this.to = s;
     this.goal = i;
-    this.way = d * 1.3;
+    const line = along(from, s);
+    this.way = line.reduce((n, p, j) => (j ? n + Math.hypot(p[0] - line[j - 1][0], p[1] - line[j - 1][1]) : 0), 0);
+    this.L.ui.way(line);
     this.par = 14 + this.way / (1.8 * (0.5 + 0.5 * k.light));
     this.t = this.hits = 0;
     this.done = -1;
@@ -532,6 +558,7 @@ export class HandCart extends Act {
     this.v = this.turn = 0;
     this.hum('handcart', 0);
     this.g.ui.unmark('cart');
+    this.L.ui.way(null);
     this.touched.clear();
     this.done = -1;
     const k = this.keeper;
