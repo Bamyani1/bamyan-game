@@ -22,6 +22,7 @@ export abstract class Dress extends Act {
   private sel = 0;
   private wait = 0;
   private turn = 0;
+  /** how he stands when it begins */ protected front = 0;
   protected get own(): Own {
     return (this.L.save.own ??= {});
   }
@@ -62,8 +63,8 @@ export abstract class Dress extends Act {
   }
   begin() {
     this.part = 0;
-    this.turn = 0;
-    this.at = { x: 0, z: 0, yaw: 0 };
+    this.turn = this.front;
+    this.at = { x: 0, z: 0, yaw: this.turn };
     this.look(this.eye, this.aim, 56);
     this.g.engine.lift = this.light;
     this.g.world.glow = this.w(this.eye[0][0] * 0.5 + 0.75, 2.15, this.eye[0][2] * 0.75, this.lamp);
@@ -195,7 +196,7 @@ export class ClothesShop extends Dress {
     [0.1, 1.4, 2.1],
   ];
   protected light = 1.75;
-  private who = 'The tailor';
+  protected who = 'The tailor';
   private get today() {
     return this.L.market.day;
   }
@@ -243,7 +244,7 @@ export class ClothesShop extends Dress {
     );
   }
   protected sold(c: Cloth) {
-    this.L.done('clothes');
+    this.L.done(this.info.id);
     this.L.friend(this.who, 1);
     this.g.ui.hush();
     void this.g.ui.say(this.who, ['Congratulations! It suits you very well.', 'مبارک باشد! بسیار برت می‌زیبد.'], undefined, 3);

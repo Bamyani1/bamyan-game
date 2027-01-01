@@ -8,6 +8,8 @@ import type { Rig } from '../../actors/rig';
 import type { Spot } from '../kit';
 import type { Life } from './index';
 import { Hands } from './hands';
+import { here } from '../../city';
+import { StallLamp } from './lamp';
 import { drop, share } from './things';
 export interface Info {
   id: string;
@@ -113,6 +115,7 @@ export abstract class Act {
   detail(d: number) {
     const r = this.root;
     if (!r) return;
+    this.bulb?.light(this.inHours && this.g.engine.uniforms.gNight.value > 0.05 && !this.g.world.blackout);
     r.visible = d < this.sight || this.on;
     const near = d < 20 || this.on;
     if (!this.cast) {
@@ -135,6 +138,8 @@ export abstract class Act {
       for (const m of this.cast) m.castShadow = near;
     }
   }
+  /** Where a bulb hangs over this place, in cities that are lit at night, and on which side its pole stands. */ protected hangs: readonly [number, number, number, number] | null = null;
+  private bulb: StallLamp | null = null;
   private ready = false;
   /** Built, and everybody who belongs to it is there. */
   get manned() {
@@ -181,6 +186,7 @@ export abstract class Act {
     this.g.scene.add(root);
     root.updateMatrixWorld(true);
     this.clear(true);
+    if (this.hangs && here.night) this.bulb = new StallLamp(this.g.world, root, [this.hangs[0], this.hangs[1], this.hangs[2]], this.hangs[3], this.info.hours?.[1] ?? 24);
     void Promise.resolve(this.build(root)).then(() => {
       if (this.root) {
         this.g.engine.adopt(this.root);
@@ -216,6 +222,8 @@ export abstract class Act {
   }
   hide() {
     this.hush();
+    this.bulb?.remove();
+    this.bulb = null;
     this.clear(false);
     for (const p of this.people) p.remove();
     this.people = [];

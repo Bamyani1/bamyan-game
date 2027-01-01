@@ -5,6 +5,7 @@ import { boyFace, type Person } from '../../actors/person';
 import { under, type Rig } from '../../actors/rig';
 import type { Spot } from '../kit';
 import { Act, type Info } from './act';
+import type { Life } from './index';
 import { Hands, V, clamp } from './hands';
 import { football, mesh } from './things';
 import { digits, type Pair } from '../../core/read';
@@ -18,23 +19,34 @@ const HL = 27,
   HIT = 0.55,
   WIN = 5,
   _v = new THREE.Vector3(),
-  _w = new THREE.Vector3();
-let CX = 35,
-  CZ = -345,
-  TURN = 0,
-  TC = 1,
-  TS = 0;
-/** From the frame of the pitch to the world, and back. */
-const outX = (x: number, z: number) => CX + (x - CX) * TC + (z - CZ) * TS,
-  outZ = (x: number, z: number) => CZ - (x - CX) * TS + (z - CZ) * TC,
-  inn = (o: V3, p: V3) => {
-    const x = p.x - CX,
-      z = p.z - CZ;
-    return o.set(CX + x * TC - z * TS, p.y, CZ + x * TS + z * TC);
-  },
-  innV = (o: V3, v: V3) => o.set(v.x * TC - v.z * TS, v.y, v.x * TS + v.z * TC),
+  _w = new THREE.Vector3(),
   UP = new THREE.Vector3(0, 1, 0),
   _q = new THREE.Quaternion();
+/** Another pitch than Bamyan's: on open ground, which need not be level, with its own players and a new agreement each time. */
+export interface Pitch {
+  id: string;
+  title: string;
+  note: string;
+  at: [number, number];
+  /** which way it lies: radians from Bamyan's frame, where the goals stand on x */ turn: number;
+  hours: [number, number];
+  /** who plays there */ who: 'boys' | 'men';
+  /** draws goals and lines */ draw(root: THREE.Group, h: (x: number, z: number) => number, half: [number, number], goal: [number, number]): void;
+}
+/** What they agree on before a game. `secs`: that long, then the score counts; `far`: metres from which a goal counts double; `short`: one of his team looks on. */
+interface Deal {
+  win: number;
+  say: string;
+  secs?: number;
+  far?: number;
+  short?: boolean;
+}
+const DEALS: Deal[] = [
+  { win: WIN, say: "You're on our team! First to five. Shoot at the goal in front of you!" },
+  { win: 9, secs: 150, say: 'Two and a half minutes, then I must go to work. Most goals win!' },
+  { win: WIN, far: 13, say: 'Today a goal from far out counts double. First to five!' },
+  { win: 3, short: true, say: 'One of us has hurt his foot, so they are one more. First to three. Run!' },
+];
 /** One player on the pitch. `side` 0 plays with Jan Mohsen and attacks -x, 1 attacks +x. */
 interface Man {
   p: Person | null;
@@ -48,9 +60,9 @@ interface Man {
   wide: number;
   face: V3;
   block: number;
+  /** he looks on from the side */ out?: boolean;
 }
-const goalX = (side: number) => CX + (side ? HL : -HL),
-  sgn = (side: number) => (side ? 1 : -1);
+const sgn = (side: number) => (side ? 1 : -1);
 /** Heights of the boys against the model. */ const TALL = [1.06, 0.9, 1.1, 0.95, 1.02];
 const flat = (a: V3, b: V3) => Math.hypot(a.x - b.x, a.z - b.z);
 export class Football extends Act {
@@ -66,6 +78,46 @@ export class Football extends Act {
   locks = false;
   r = 9;
   room: [number, number] = [22, 0];
+  /** middle of the pitch, and how it lies: its frame is turned by `turn` about the middle */ private cx = 35;
+  private cz = -345;
+  private turn = 0;
+  private tc = 1;
+  private ts = 0;
+  deal = DEALS[0];
+  /** seconds left, when they play by the clock */ left = 0;
+  /** how well the others play, from the games he has played */ private skill = 0;
+  /** how far out the last shot was */ private from = 0;
+  constructor(
+    L: Life,
+    private other?: Pitch,
+  ) {
+    super(L);
+    if (!other) return;
+    this.info = { id: other.id, title: other.title, icon: 'ball', note: [other.note], hours: other.hours };
+    this.room = [31, 0];
+  }
+  private goalX(side: number) {
+    return this.cx + (side ? HL : -HL);
+  }
+  /** From the frame of the pitch to the world, and back. */
+  private outX(x: number, z: number) {
+    return this.cx + (x - this.cx) * this.tc + (z - this.cz) * this.ts;
+  }
+  private outZ(x: number, z: number) {
+    return this.cz - (x - this.cx) * this.ts + (z - this.cz) * this.tc;
+  }
+  private inn(o: V3, p: V3) {
+    const x = p.x - this.cx,
+      z = p.z - this.cz;
+    return o.set(this.cx + x * this.tc - z * this.ts, p.y, this.cz + x * this.ts + z * this.tc);
+  }
+  private innV(o: V3, v: V3) {
+    return o.set(v.x * this.tc - v.z * this.ts, v.y, v.x * this.ts + v.z * this.tc);
+  }
+  /** Height of the ground, in the frame of the pitch. Bamyan's is level. */
+  private low(x: number, z: number) {
+    return this.other ? this.g.world.heightAt(this.outX(x, z), this.outZ(x, z)) : this.y;
+  }
   private ball: RAPIER.RigidBody | null = null;
   private bm: THREE.Mesh | null = null;
   private bp = new THREE.Vector3();
@@ -85,29 +137,37 @@ export class Football extends Act {
   private clock = 0;
   private away = 0;
   find(): Spot {
-    const a = this.g.world.anchor('football_centre', CX, CZ);
-    CX = a.x;
-    CZ = a.z;
-    TURN = a.yaw ? a.yaw + Math.PI / 2 : 0;
-    TC = Math.cos(TURN);
-    TS = Math.sin(TURN);
-    return { x: a.x, z: a.z, y: this.g.world.heightAt(a.x, a.z), yaw: TURN - Math.PI / 2 };
+    const o = this.other;
+    if (o) {
+      [this.cx, this.cz] = o.at;
+      this.turn = o.turn;
+      this.tc = Math.cos(o.turn);
+      this.ts = Math.sin(o.turn);
+      return { x: o.at[0], z: o.at[1], y: this.g.world.heightAt(...o.at), yaw: o.turn - Math.PI / 2 };
+    }
+    const a = this.g.world.anchor('football_centre', this.cx, this.cz);
+    this.cx = a.x;
+    this.cz = a.z;
+    this.turn = a.yaw ? a.yaw + Math.PI / 2 : 0;
+    this.tc = Math.cos(this.turn);
+    this.ts = Math.sin(this.turn);
+    return { x: a.x, z: a.z, y: this.g.world.heightAt(a.x, a.z), yaw: this.turn - Math.PI / 2 };
   }
   label(): Pair {
     return ['Join the game', 'همرای‌شان فوتبال کن'];
   }
   build(root: THREE.Group) {
-    root.position.set(CX, 0, CZ);
-    root.rotation.y = TURN;
+    root.position.set(this.cx, 0, this.cz);
+    root.rotation.y = this.turn;
     root.updateMatrixWorld(true);
-    const y = (this.y = this.g.world.heightAt(CX, CZ));
+    const y = (this.y = this.g.world.heightAt(this.cx, this.cz));
     const f = football();
     this.bm = mesh(f.geo, f.mat, 0, y + 0.11, 0, root);
     this.bm.receiveShadow = true;
     const W = this.g.physics.world;
     this.ball = W.createRigidBody(
       RAPIER.RigidBodyDesc.dynamic()
-        .setTranslation(CX, y + 0.2, CZ)
+        .setTranslation(this.cx, y + 0.2, this.cz)
         .setLinearDamping(0.3)
         .setAngularDamping(0.5)
         .setCcdEnabled(true),
@@ -123,13 +183,13 @@ export class Football extends Act {
       ),
     );
     const add = (side: 0 | 1, keeper: boolean, u: number, v: number) => {
-      const p = this.boy(side, CX + u, CZ + v);
+      const p = this.boy(side, this.cx + u, this.cz + v);
       const m: Man = {
         p,
         side,
         keeper,
-        home: [CX + u, CZ + v],
-        pos: inn(V(0, 0, 0), p.position),
+        home: [this.cx + u, this.cz + v],
+        pos: this.inn(V(0, 0, 0), p.position),
         vel: V(0, 0, 0),
         kick: null,
         think: Math.random(),
@@ -150,16 +210,23 @@ export class Football extends Act {
     add(1, true, -HL + 1, 0);
     add(1, false, -5, -4);
     add(1, false, -7, 5);
+    if (this.other) {
+      add(0, false, 11, -7);
+      add(1, false, -12, -1);
+      this.other.draw(root, (x, z) => this.low(this.cx + x, this.cz + z), [HL, HW], [GW, GH]);
+    }
     this.kickoff(1);
   }
   private boy(side: number, x: number, z: number) {
     const k = this.people.length;
+    const men = this.other?.who === 'men';
     const n = this.g.npcs.spawn({
-      model: 'boy',
-      name: side ? 'Boy' : 'Your team',
-      x: outX(x, z),
-      z: outZ(x, z),
-      yaw: TURN + (side ? Math.PI / 2 : -Math.PI / 2),
+      model: men ? (k % 2 ? 'man_c' : 'man_b') : 'boy',
+      look: this.other ? k : undefined,
+      name: side ? (men ? 'Player' : 'Boy') : 'Your team',
+      x: this.outX(x, z),
+      z: this.outZ(x, z),
+      yaw: this.turn + (side ? Math.PI / 2 : -Math.PI / 2),
       story: true,
     }) as unknown as Person;
     this.people.push(n);
@@ -186,6 +253,7 @@ export class Football extends Act {
         }
         return c;
       });
+      if (men) return this.g.engine.adopt(n.root);
       boyFace(r, [0, 2, 1, 2, 0][k % 5]);
       n.root.scale.set(TALL[k % 5] * 1.01, TALL[k % 5], TALL[k % 5] * 1.01);
       this.g.engine.adopt(n.root);
@@ -196,8 +264,9 @@ export class Football extends Act {
   private put(x: number, z: number) {
     const b = this.ball;
     if (!b) return;
-    b.setTranslation({ x: outX(x, z), y: this.y + 0.12, z: outZ(x, z) }, true);
-    this.wp.set(outX(x, z), this.y + 0.12, outZ(x, z));
+    this.y = this.low(x, z);
+    b.setTranslation({ x: this.outX(x, z), y: this.y + 0.12, z: this.outZ(x, z) }, true);
+    this.wp.set(this.outX(x, z), this.y + 0.12, this.outZ(x, z));
     b.setLinvel({ x: 0, y: 0, z: 0 }, true);
     b.setAngvel({ x: 0, y: 0, z: 0 }, true);
     this.bp.set(x, this.y + 0.12, z);
@@ -207,13 +276,13 @@ export class Football extends Act {
   }
   /** Everybody goes home; `side` starts with the ball. */
   private kickoff(side: number) {
-    this.put(CX, CZ);
-    if (this.me) this.g.audio.play('whistle', { pos: V(CX, this.y + 1.5, CZ), vol: 0.7 });
+    this.put(this.cx, this.cz);
+    if (this.me) this.g.audio.play('whistle', { pos: V(this.cx, this.y + 1.5, this.cz), vol: 0.7 });
     this.wait = 2.2;
     this.only = { side, t: 5 };
     if (this.me) {
       this.aim = 9;
-      this.g.ui.mark({ id: 'net', pos: V(outX(goalX(0), CZ), this.y + GH + 1.7, outZ(goalX(0), CZ)), kind: 'place', label: ['Shoot here', 'اینجا بزن'] });
+      this.g.ui.mark({ id: 'net', pos: V(this.outX(this.goalX(0), this.cz), this.low(this.goalX(0), this.cz) + GH + 1.7, this.outZ(this.goalX(0), this.cz)), kind: 'place', label: ['Shoot here', 'اینجا بزن'] });
     }
     for (const m of this.men) m.kick = null;
   }
@@ -245,13 +314,20 @@ export class Football extends Act {
     this.over = 0;
     this.clock = 0;
     this.charge = -1;
+    const n = this.L.log[this.info.id]?.n ?? 0;
+    if (this.other) {
+      this.deal = DEALS[n % DEALS.length];
+      this.skill = Math.min(5, n) / 5;
+    }
+    this.left = this.deal.secs ?? 0;
+    this.men.forEach((m, i) => (m.out = !!this.deal.short && i === 5));
     this.me = {
       p: null,
       side: 0,
       keeper: false,
-      home: [CX + 3, CZ - 2],
-      pos: inn(V(0, 0, 0), this.g.player.position),
-      vel: innV(V(0, 0, 0), this.g.player.velocity),
+      home: [this.cx + 3, this.cz - 2],
+      pos: this.inn(V(0, 0, 0), this.g.player.position),
+      vel: this.innV(V(0, 0, 0), this.g.player.velocity),
       kick: null,
       think: 0,
       wide: 1,
@@ -259,9 +335,14 @@ export class Football extends Act {
       block: 0,
     };
     this.kickoff(0);
-    this.g.player.camera.yaw = TURN - Math.PI / 2;
+    this.g.player.camera.yaw = this.turn - Math.PI / 2;
     this.g.ui.mark({ id: 'ball', pos: () => this.wp, kind: 'objective' });
-    void this.g.ui.say('Boy', ["You're on our team! Shoot at the goal in front of you!", 'تو در تیم مایی! طرف گل پیش رویت بزن!'], undefined, 3);
+    void this.g.ui.say(
+      this.other ? 'Your team' : 'Boy',
+      this.other ? [this.deal.say] : ["You're on our team! Shoot at the goal in front of you!", 'تو در تیم مایی! طرف گل پیش رویت بزن!'],
+      undefined,
+      3,
+    );
   }
   idle(dt: number, d: number) {
     if (d < 90) this.play(dt);
@@ -278,13 +359,14 @@ export class Football extends Act {
         return;
       }
     }
+    if (this.left > 0 && this.over <= 0 && this.wait <= 0 && (this.left -= dt) <= 0) this.whistle();
     this.play(dt);
     if (this.aim > 0 && (this.aim -= dt) <= 0) this.g.ui.unmark('net');
     this.L.rest(-dt * 0.03);
-    const far = Math.hypot(this.g.player.position.x - CX, this.g.player.position.z - CZ) > 34;
+    const far = Math.hypot(this.g.player.position.x - this.cx, this.g.player.position.z - this.cz) > 34;
     this.away = far ? this.away + dt : 0;
     if (this.away > 2) {
-      this.g.ui.toast(['Football', 'فوتبال'], ['The boys play on without you.', 'بچه‌ها بی تو بازی می‌کنند.']);
+      this.g.ui.toast(['Football', 'فوتبال'], this.other ? ['They play on without you.'] : ['The boys play on without you.', 'بچه‌ها بی تو بازی می‌کنند.']);
       this.L.stop();
       return;
     }
@@ -303,7 +385,7 @@ export class Football extends Act {
     const has = this.owner === me;
     this.L.ui.panel(
       {
-        title: ['Football', 'فوتبال'],
+        title: this.left > 0 ? [`Football, ${Math.floor(this.left / 60)}:${String(Math.floor(this.left % 60)).padStart(2, '0')} left`] : ['Football', 'فوتبال'],
         note:
           this.wait > 0
             ? ['Ready...', 'تیار...']
@@ -357,9 +439,10 @@ export class Football extends Act {
     if (r) r.kick[1] = 0;
     if (this.owner === this.me) this.owner = null;
     this.me = null;
+    this.men.forEach((m) => (m.out = false));
     if (this.clock > 40 || this.score[0]) {
-      this.L.done('football', this.score[0]);
-      this.L.friend('The boys at the pitch', 1);
+      this.L.done(this.info.id, this.score[0]);
+      this.L.friend(this.other ? `The players, ${this.other.title}` : 'The boys at the pitch', 1);
     }
     this.kickoff(1);
   }
@@ -382,8 +465,8 @@ export class Football extends Act {
   }
   /** Sets the ball's speed, given in the frame of the pitch, rolling as it goes. */
   private roll(x: number, y: number, z: number, spin = true) {
-    const X = x * TC + z * TS,
-      Z = z * TC - x * TS,
+    const X = x * this.tc + z * this.ts,
+      Z = z * this.tc - x * this.ts,
       b = this.ball!;
     b.setLinvel({ x: X, y, z: Z }, true);
     if (spin) b.setAngvel({ x: Z / 0.11, y: 0, z: -X / 0.11 }, true);
@@ -400,21 +483,22 @@ export class Football extends Act {
   }
   private shoot(c: number) {
     const me = this.me!;
-    const yaw = this.g.player.camera.yaw - TURN;
+    const yaw = this.g.player.camera.yaw - this.turn;
     let dx = Math.sin(yaw),
       dz = Math.cos(yaw);
-    const gx = goalX(0),
+    const gx = this.goalX(0),
       tx = gx - this.bp.x,
       d = Math.abs(tx);
     if (dx < -0.2 && tx < 0) {
       const zAt = this.bp.z + (dz / dx) * tx,
-        aim = clamp(zAt, CZ - GW + 0.35, CZ + GW - 0.35);
+        aim = clamp(zAt, this.cz - GW + 0.35, this.cz + GW - 0.35);
       if (Math.abs(zAt - aim) < 3.5) {
         const l = Math.hypot(tx, aim - this.bp.z);
         dx = tx / l;
         dz = (aim - this.bp.z) / l;
       }
     }
+    this.from = d;
     const s = 8 + c * 14,
       wild = Math.max(0, c - 0.75) * 0.5;
     dx += (Math.random() - 0.5) * wild;
@@ -426,9 +510,9 @@ export class Football extends Act {
     let b: Man | null = null,
       bs = 1e9;
     const all = m.p ? [...this.men, ...(this.me ? [this.me] : [])] : this.men;
-    const yaw = m.p ? 0 : this.g.player.camera.yaw - TURN;
+    const yaw = m.p ? 0 : this.g.player.camera.yaw - this.turn;
     for (const q of all) {
-      if (q === m || q.side !== m.side) continue;
+      if (q === m || q.side !== m.side || q.out) continue;
       const d = flat(q.pos, this.bp);
       let s = d * 0.25 + (q.keeper ? 6 : 0) - (q === this.me ? 4 : 0);
       if (!m.p) {
@@ -470,24 +554,25 @@ export class Football extends Act {
     const t = b.translation(),
       v = b.linvel();
     this.wp.set(t.x, t.y, t.z);
-    inn(this.bp, this.wp);
-    innV(this.bv, _v.set(v.x, v.y, v.z));
+    this.inn(this.bp, this.wp);
+    this.innV(this.bv, _v.set(v.x, v.y, v.z));
     if (me) {
-      inn(me.pos, this.g.player.position);
-      innV(me.vel, this.g.player.velocity);
+      this.inn(me.pos, this.g.player.position);
+      this.innV(me.vel, this.g.player.velocity);
     }
+    if (this.other) this.y = this.low(this.bp.x, this.bp.z);
     this.knock();
     const low = this.bp.y < this.y + 0.2;
     b.setLinearDamping(low ? 0.55 : 0.06);
     this.hold -= dt;
     if (this.only && (this.only.t -= dt) <= 0) this.only = null;
     for (const m of this.men) {
-      inn(m.pos, m.p!.position);
+      this.inn(m.pos, m.p!.position);
       _v.copy(m.pos).sub(m.face).divideScalar(dt);
       m.face.copy(m.pos);
       if (_v.lengthSq() < 90) m.vel.lerp(_v, 0.25);
       if (m.kick) this.advance(m, dt);
-      m.block -= dt;
+      m.block = m.out ? 1 : m.block - dt;
     }
     if (me) me.block -= dt;
     if (this.wait > 0) {
@@ -497,8 +582,8 @@ export class Football extends Act {
     this.rules();
     const a = 1 - this.g.physics.alpha,
       q = b.rotation();
-    this.bm.position.set(this.bp.x - CX - (this.bv.x * a) / 60, this.bp.y - (low ? 0 : (this.bv.y * a) / 60), this.bp.z - CZ - (this.bv.z * a) / 60);
-    this.bm.quaternion.set(q.x, q.y, q.z, q.w).premultiply(_q.setFromAxisAngle(UP, -TURN));
+    this.bm.position.set(this.bp.x - this.cx - (this.bv.x * a) / 60, this.bp.y - (low ? 0 : (this.bv.y * a) / 60), this.bp.z - this.cz - (this.bv.z * a) / 60);
+    this.bm.quaternion.set(q.x, q.y, q.z, q.w).premultiply(_q.setFromAxisAngle(UP, -this.turn));
   }
   /** Who touches the ball: dribbling, tackles and saves. */
   private contact(dt: number, low: boolean) {
@@ -507,7 +592,7 @@ export class Football extends Act {
     for (const m of this.men)
       if (m.keeper && m.block <= 0 && sp > 6 && flat(m.pos, this.bp) < 1.15 && this.bp.y < this.y + 1.85 && this.bv.x * sgn(m.side) < 0) {
         m.block = 0.8;
-        if (Math.random() < clamp(1.02 - sp * 0.027, 0.3, 0.8)) {
+        if (Math.random() < clamp(1.02 - sp * 0.027, 0.3, 0.8) + (m.side ? 0.1 * this.skill : 0)) {
           this.send(m, -this.bv.x * 0.22, 1.4, (this.bp.z - m.pos.z) * 3 + (Math.random() - 0.5) * 3, 0.5);
           void m.p?.rig?.play('block', { upper: true, loop: false, to: 0.5, fade: 0.05 });
           return;
@@ -549,7 +634,7 @@ export class Football extends Act {
     this.only = null;
     const vel = w.vel,
       s = Math.hypot(vel.x, vel.z),
-      yaw = (w.p ? w.p.yaw : this.g.player.yaw) - TURN;
+      yaw = (w.p ? w.p.yaw : this.g.player.yaw) - this.turn;
     const f = 0.42 + s * 0.075,
       x = w.pos.x + Math.sin(yaw) * f - this.bp.x,
       z = w.pos.z + Math.cos(yaw) * f - this.bp.z;
@@ -561,8 +646,8 @@ export class Football extends Act {
     this.roll(this.bv.x, this.bv.y, this.bv.z);
   }
   private rules() {
-    const x = this.bp.x - CX,
-      z = this.bp.z - CZ;
+    const x = this.bp.x - this.cx,
+      z = this.bp.z - this.cz;
     if (this.bp.y < this.y - 3) {
       this.kickoff(1);
       return;
@@ -574,13 +659,13 @@ export class Football extends Act {
     }
     if (Math.abs(z) > HW + 0.5) {
       const s = this.last?.side === 0 ? 1 : 0;
-      this.put(this.bp.x, CZ + Math.sign(z) * (HW - 0.2));
+      this.put(this.bp.x, this.cz + Math.sign(z) * (HW - 0.2));
       this.only = { side: s, t: 6 };
       return;
     }
     if (Math.abs(x) > HL + 0.6) {
       const s = x < 0 ? 1 : 0;
-      this.put(CX + Math.sign(x) * (HL - 2.5), CZ + 2);
+      this.put(this.cx + Math.sign(x) * (HL - 2.5), this.cz + 2);
       this.only = { side: s, t: 6 };
     }
   }
@@ -591,9 +676,10 @@ export class Football extends Act {
       this.kickoff(1 - side);
       return;
     }
-    this.score[side]++;
     const mine = side === 0,
-      end = this.score[side] >= WIN;
+      twice = mine && this.last === this.me && !!this.deal.far && this.from > this.deal.far;
+    this.score[side] += twice ? 2 : 1;
+    const end = this.score[side] >= this.deal.win;
     this.g.audio.play(mine ? 'ui_pass' : 'ui_objective');
     this.g.audio.play('cheer', { pos: this.wp, vol: mine ? 1 : 0.6 });
     for (const m of this.men) if (m.side === side && m.p) void m.p.play('cheer');
@@ -601,7 +687,9 @@ export class Football extends Act {
     this.g.ui.hush();
     void this.g.ui.say(
       mine ? 'Your team' : 'Boy',
-      mine
+      twice
+        ? ['From out there! That counts double!']
+        : mine
         ? (
             [
               ['Goal!', 'گل!'],
@@ -609,11 +697,14 @@ export class Football extends Act {
               ['Goal! What a shot!', 'گل! چی شوتی!'],
             ] as Pair[]
           )[this.score[0] % 3]
-        : ['Goal for us! Wake up, uncle!', 'گل زدیم! بیدار شو، کاکا!'],
+        : this.other
+          ? ['Goal for us! Wake up over there!']
+          : ['Goal for us! Wake up, uncle!', 'گل زدیم! بیدار شو، کاکا!'],
       undefined,
       2,
     );
-    if (end) {
+    if (end && this.other) this.whistle();
+    else if (end) {
       this.g.ui.toast(mine ? ['You won', 'بردی'] : ['They won', 'آنها بردند'], [
         `${this.score[0]} to ${this.score[1]}. The boys want to play again tomorrow.`,
         `${digits(this.score[0])} بر ${digits(this.score[1])}. بچه‌ها صبا باز بازی می‌کنند.`,
@@ -623,6 +714,20 @@ export class Football extends Act {
     } else {
       this.kick(side);
     }
+  }
+  /** The end of a game away from Bamyan: by goals or by the clock. */
+  private whistle() {
+    const [a, b] = this.score,
+      won = a > b;
+    this.left = 0;
+    this.over = 4;
+    this.wait = 9;
+    this.g.audio.play('whistle', { pos: this.g.player.position, vol: 0.8 });
+    if (won) this.L.put('water');
+    this.g.ui.toast(
+      [won ? 'You won' : a < b ? 'They won' : 'Nobody won'],
+      [`${a} to ${b}. ${won ? 'Somebody at the edge hands you a bottle of water.' : 'They want to play again tomorrow.'}`],
+    );
   }
   /** Lets the ball lie in the net for a moment before the restart. */
   private kick(side: number) {
@@ -641,8 +746,8 @@ export class Football extends Act {
       b = this.bp;
     const go = (x: number, z: number, s: number) => {
       const d = Math.hypot(x - m.pos.x, z - m.pos.z);
-      p.tx = outX(x, z);
-      p.tz = outZ(x, z);
+      p.tx = this.outX(x, z);
+      p.tz = this.outZ(x, z);
       p.ts = d < 0.35 ? 0 : Math.min(s, 0.6 + d * 2);
     };
     p.look = this.wp;
@@ -653,6 +758,11 @@ export class Football extends Act {
       return;
     }
     p.faceTo(null);
+    if (m.out) {
+      go(this.cx + 4, this.cz - HW - 1.6, 1.6);
+      if (p.ts === 0) p.faceTo(this.wp);
+      return;
+    }
     if (m.kick) {
       p.ts = 1.2;
       p.tx = this.wp.x;
@@ -662,10 +772,10 @@ export class Football extends Act {
     m.think -= dt;
     const own = this.owner,
       dir = sgn(m.side),
-      gx = goalX(m.side);
-    const mates = this.men.filter((q) => q.side === m.side && !q.keeper);
+      gx = this.goalX(m.side);
+    const mates = this.men.filter((q) => q.side === m.side && !q.keeper && !q.out);
     if (m.keeper) {
-      const mineX = goalX(1 - m.side),
+      const mineX = this.goalX(1 - m.side),
         d = flat(m.pos, b);
       if (own === m) {
         if (m.think <= 0) {
@@ -679,7 +789,7 @@ export class Football extends Act {
         go(b.x, b.z, 4);
         return;
       }
-      go(mineX + dir * 1.1, CZ + clamp((b.z - CZ) * 0.45, -GW + 0.4, GW - 0.4), 3.6);
+      go(mineX + dir * 1.1, this.cz + clamp((b.z - this.cz) * 0.45, -GW + 0.4, GW - 0.4), 3.6);
       if (p.ts === 0) p.faceTo(this.wp);
       return;
     }
@@ -690,7 +800,7 @@ export class Football extends Act {
         m.think = 0.3 + Math.random() * 0.3;
         if (d < 12 && Math.random() < (d < 7 ? 0.7 : 0.35)) {
           this.swing(m, () => {
-            const z = CZ + (Math.random() - 0.5) * 2 * (GW + 0.5),
+            const z = this.cz + (Math.random() - 0.5) * 2 * (GW + 0.5),
               l = Math.hypot(gx - b.x, z - b.z),
               s = 11 + Math.random() * 4;
             this.send(m, ((gx - b.x) / l) * s, 1 + Math.random() * 2.4, ((z - b.z) / l) * s, 0.7);
@@ -704,7 +814,7 @@ export class Football extends Act {
         if (Math.random() < 0.3) m.wide *= -1;
       }
       const swerve = foe < 3 ? m.wide * 3.5 : 0;
-      go(m.pos.x + dir * 5, clamp(b.z + swerve + (CZ - b.z) * (d < 10 ? 0.5 : 0.1), CZ - HW + 1.5, CZ + HW - 1.5), 3.3);
+      go(m.pos.x + dir * 5, clamp(b.z + swerve + (this.cz - b.z) * (d < 10 ? 0.5 : 0.1), this.cz - HW + 1.5, this.cz + HW - 1.5), 3.3);
       return;
     }
     let first = m;
@@ -712,16 +822,18 @@ export class Football extends Act {
     const ours = own?.side === m.side || (this.only && this.only.side === m.side && own === null);
     if (first === m && !(own && own.side === m.side) && this.may(m)) {
       const lead = Math.min(0.5, flat(m.pos, b) * 0.08);
-      go(b.x + this.bv.x * lead, b.z + this.bv.z * lead, m.side ? 3.95 : 4.1);
+      go(b.x + this.bv.x * lead, b.z + this.bv.z * lead, m.side ? 3.95 + 0.45 * this.skill : 4.1);
       return;
     }
-    if (ours) go(clamp(b.x + dir * 6.5, CX - HL + 4, CX + HL - 4), CZ + clamp((b.z - CZ > 0 ? -1 : 1) * 5.5, -HW + 2, HW - 2), 3.5);
-    else go((b.x + goalX(1 - m.side)) / 2, (b.z + CZ) / 2 + m.wide * 2, 3.4);
+    /* the third man of a team stays behind the two others */ if (mates.length > 2 - +(m.side === 0) && m === mates.filter((q) => q !== first).pop())
+      go((b.x * 0.55 + this.goalX(1 - m.side) * 0.45), this.cz + clamp((b.z - this.cz) * 0.4, -6, 6), 3.4);
+    else if (ours) go(clamp(b.x + dir * 6.5, this.cx - HL + 4, this.cx + HL - 4), this.cz + clamp((b.z - this.cz > 0 ? -1 : 1) * 5.5, -HW + 2, HW - 2), 3.5);
+    else go((b.x + this.goalX(1 - m.side)) / 2, (b.z + this.cz) / 2 + m.wide * 2, 3.4);
     if (p.ts === 0) p.faceTo(this.wp);
   }
   private near(m: Man) {
     let d = 99;
-    for (const q of this.me ? [...this.men, this.me] : this.men) if (q.side !== m.side) d = Math.min(d, flat(q.pos, m.pos));
+    for (const q of this.me ? [...this.men, this.me] : this.men) if (q.side !== m.side && !q.out) d = Math.min(d, flat(q.pos, m.pos));
     return d;
   }
   hide() {
