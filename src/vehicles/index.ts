@@ -30,6 +30,7 @@ const LOOKS: Partial<Record<Look, string>> = {
   jingle: 'painted truck',
   canter: 'light truck',
   tanker: 'water tanker',
+  armored: 'armoured truck',
   tractor: 'tractor',
   bicycle: 'bicycle',
   roller: 'road roller',
@@ -724,7 +725,7 @@ export function create(g: Game): System {
       const isMe = c === x.player;
       if (!isMe && c.camD > 150) continue;
       for (const n of g.npcs.list) {
-        if (n.down || n.seated) continue;
+        if (n.down || n.seated || n.aboard) continue;
         if (n.kept) {
           halt(c, n);
           continue;
