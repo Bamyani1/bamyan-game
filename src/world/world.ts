@@ -36,6 +36,7 @@ export interface Road {
   /** width at its first point, from there to `w` within TAPER metres (world/strips.ts) */ wa?: number;
   /** rows of parked cars on the left and on the right, metres inside `w` */ park?: [number, number];
   /** lanes for traffic, without those rows */ lanes?: number;
+  /** in a city whose streets were measured: m measured, c as its class has it, h by hand */ src?: string;
   /** stairs up a hillside, see valley/stairs.ts */ steps?: number;
   /** it runs on this deck (world/decks.ts), above the ground */ dk?: number;
 }

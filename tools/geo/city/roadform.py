@@ -19,6 +19,7 @@ BIN = 25.; LEAST = 40.; STEP = .7                     # a street is looked at ev
 DIVIDE = .9                                           # two carriageways side by side keep at least this between them
 BED = 7.                                              # half the width in which a covered stream's bed is filled
 ROW = 2.4                                             # a row of parked cars
+SHIFT = 2.5                                           # a side street moves at most this far to lie between its houses
 
 def right(p: np.ndarray) -> np.ndarray:
     """unit vectors to the right of the way at each point"""
@@ -189,10 +190,33 @@ class City:
         D = {}
         for node, q in at.items(): A = np.array([v for v, _ in q]); b = np.array([v for _, v in q]); D[node] = np.clip(np.linalg.solve(A.T @ A + .05 * np.eye(2), A.T @ b), -3.5, 3.5)
         for k in self.decks: D |= {v: np.zeros(2) for v in k.nodes}
+        lane = self.lanes(); at.clear()
+        for i, o in lane.items(): n = right(self.P[i]); at[self.R[i]["a"]].append((n[0], o[0])); at[self.R[i]["b"]].append((n[-1], o[-1]))
+        for node, q in at.items():
+            if node not in D: A = np.array([v for v, _ in q]); b = np.array([v for _, v in q]); D[node] = np.clip(np.linalg.solve(A.T @ A + .2 * np.eye(2), A.T @ b), -SHIFT, SHIFT)
         for v, d in D.items(): self.N[v][0] = round(self.N[v][0] + float(d[0]), 1); self.N[v][-1] = round(self.N[v][-1] + float(d[1]), 1)
         for i, r in enumerate(self.R):
-            p = self.P[i]; s = run(p); da, db = (D.get(r[e], np.zeros(2)) for e in "ab"); o = right(p) * self.form[i]["o"][:, None] if i in self.form else np.zeros_like(p); reach = min(25., s[-1] / 2) if i in self.form else min(40., s[-1])
+            p = self.P[i]; s = run(p); da, db = (D.get(r[e], np.zeros(2)) for e in "ab"); o = right(p) * (self.form[i]["o"] if i in self.form else lane[i] if i in lane else np.zeros(len(p)))[:, None]; reach = min(25., s[-1] / 2) if i in self.form or i in lane else min(40., s[-1])
             u, v = np.clip(1 - s / max(reach, 1e-6), 0, 1)[:, None], np.clip(1 - (s[-1] - s) / max(reach, 1e-6), 0, 1)[:, None]; u, v = u * u * (3 - 2 * u), v * v * (3 - 2 * v); self.P[i] = p + o + (da - o[0]) * u + (db - o[-1]) * v
+
+    def lanes(self) -> dict[int, np.ndarray]:
+        """side streets lie in the middle between their houses: metres to the right of the mapped line for each point. Where only one side is built up, as far from it as the street is wide"""
+        H = STRtree(self.T.houses); out = {}; hand = [unary_union([LineString(self.ways[w][2]) for w in h["ways"]]) for h in self.hand.get("roads", [])]; far = []
+        for i, r in enumerate(self.R):
+            p = self.P[i]
+            if i in self.form or "dk" in r or "new" in r or r["w"] < 3 or r["cls"] in MAIN or any(float(shapely.distance(shapely.points(p[[len(p) // 4, len(p) // 2, 3 * len(p) // 4]]), h).max()) < 3 for h in hand): continue
+            n = right(p); room = np.full((2, len(p)), 12.); half = self.wide(i) / 2 + .3
+            for side, sg in ((0, -1), (1, 1)):
+                ray = shapely.linestrings(np.stack([p, p + n * sg * 12], 1)); a, b = H.query(ray, predicate="intersects"); d = shapely.distance(shapely.points(p)[a], shapely.intersection(ray[a], self.T.houses[b])); np.minimum.at(room[side], a, d)
+            a, b = (np.array([v[max(0, q - 1):q + 2].min() for q in range(len(v))]) for v in room); both = (a < 12) & (b < 12); o = np.where(both, (b - a) / 2, np.where(a < half, half - a, np.where(b < half, b - half, 0.))); k = np.where(both & (a + b < 2 * half + 4), 1., .25)
+            out[i] = np.clip(gaussian_filter1d(o * k, 2.5, mode="nearest") / gaussian_filter1d(k, 2.5, mode="nearest"), -SHIFT, SHIFT); far.append(np.abs(out[i]).mean())
+        print("side streets put in the middle", len(out), "moved by", np.percentile(far, (50, 90)).round(2)); return out
+
+    def wide(self, i: int) -> float:
+        """a side street from wall to wall: what was read on the picture falls short under 7 m, by a metre at 4 (56 streets looked at again by eye, 2027-01-01)"""
+        m = self.M[i]
+        if not m or not any(q["src"] == "m" for q in m): return self.R[i]["w"]
+        w = float(np.median([q["w"] for q in m])); return w + float(np.interp(w, (3.2, 4.5, 7), (.8, 1, .4)))
 
     def split(self) -> None:
         """one width for each piece: where it changes a new piece begins, the first keeps its number"""
@@ -202,8 +226,10 @@ class City:
             if "dk" in r: continue
             if i not in self.form:
                 m = self.M[i]; r["src"] = "c"
-                if r["w"] >= 3 and m and r["cls"] not in MAIN and any(q["src"] == "m" for q in m): r["w"], r["src"] = self.side(i, m), "m"
-                if m and r["cls"] not in MAIN and sum(q.get("sby") == "colour" for q in m) > .5 * len(m): r["paved"] = True
+                if r["w"] < 3 or not m or r["cls"] in MAIN: continue
+                if any(q["src"] == "m" for q in m): r["w"], r["src"] = self.side(i), "m"
+                kind = Counter(q.get("surf") for q in m if q.get("sby")).most_common(1)
+                if kind: r["paved"] = kind[0][0] != "unpaved"; r.pop("s", None); r |= {"s": "concrete"} if kind[0][0] == "concrete" else {}; stat[kind[0][0]] += 1
                 continue
             f = self.form[i]; w = np.minimum(f["w"], np.array([np.percentile(f["fit"][max(0, q - 4):q + 5], 25) for q in range(len(f["w"]))])); s = run(self.P[i]); plate, a = [], 0
             for q in range(1, len(w) + 1):
@@ -232,9 +258,9 @@ class City:
                 if i not in ids and "dk" not in r and r[e] in move: s = run(self.P[i]); s = s if not k else s[-1] - s; self.P[i] = self.P[i] + move[r[e]] * np.clip(1 - s / min(20, s.max()), 0, 1)[:, None]
         for v, d in move.items(): self.N[v][0] = round(self.N[v][0] + float(d[0]), 1); self.N[v][-1] = round(self.N[v][-1] + float(d[1]), 1)
 
-    def side(self, i: int, m: list[dict]) -> float:
-        """a side street: the measured width, within what the walls leave"""
-        p = self.P[i]; k = slice(1, -1) if len(p) > 4 else slice(None); at = shapely.points(p[k]); d = shapely.distance(at, self.T.houses[self.htree.nearest(at)]); w = float(np.median([q["w"] for q in m])); return round(max(3.2, min(w, 2 * float(np.percentile(d, 15)) - .6, 9.)), 1)
+    def side(self, i: int) -> float:
+        """its width, within what the houses leave"""
+        p = self.P[i]; k = slice(1, -1) if len(p) > 4 else slice(None); at = shapely.points(p[k]); d = shapely.distance(at, self.T.houses[self.htree.nearest(at)]); return round(max(3.2, min(self.wide(i), 2 * float(np.percentile(d, 20)) - .4, 10.)), 1)
 
     def detail(self, r: dict, m: list[dict]) -> None:
         for k in ("lanes", "park"): r.pop(k, None)

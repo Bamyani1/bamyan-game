@@ -5,6 +5,8 @@ import { BACK, DRAIN, EARTH, FACE, GREEN, KERB, LUMP, SLAB, STONE, type Laid } f
 const GREY: RGB = [164, 157, 182];
 /** Broken concrete, not a flat layer: plain grey. */
 const ROUGH: RGB = [150, 149, 146];
+/** Kerbstones: cast concrete, greyer than the walls. */
+const CAST: RGB = [172, 172, 169];
 /** The same concrete swept (street.clean): no dust lies on it, and the blue would show. */
 const SWEPT: RGB = [172, 169, 170];
 const LOOK: Record<number, [number, RGB, number]> = {
@@ -12,7 +14,7 @@ const LOOK: Record<number, [number, RGB, number]> = {
   [STONE]: [L.TOP, [216, 211, 202], 0.82],
   [EARTH]: [L.TOP, [166, 152, 134], 0.74],
   [GREEN]: [L.TOP, [122, 122, 88], 0.66],
-  [KERB]: [L.TOP, GREY, 0.8],
+  [KERB]: [L.CONCRETE, CAST, 0.86],
   [DRAIN]: [L.GUTTER, GREY, 0.42],
 };
 /** clean: the player chose the clean look of the city (tidy() in core/wear.ts). Kerbs are then whole and in line, the broken row in the middle is a low wall, the gutter is swept, and nothing is tinted with dirt. Only looks: what is solid stays as it is. The worker sets it. */
@@ -25,7 +27,7 @@ const DIRT: RGB = [158, 134, 104],
   },
   /** kerbstones are so long and so deep */ STONES = 0.95,
   DEEP = 0.26,
-  /** The city's wear lays a skirt of dust on the foot of every wall. A kerb or a lump is all foot and would turn brown, so its foot is said to lie this far below it. */ FOOT = 0.45;
+  /** The city's wear lays a skirt of dust on the foot of every wall. A kerb or a lump is all foot and would turn brown, so its foot is said to lie this far below it. */ FOOT = 1.7;
 /** The way most of the kerbs of a cell run, so that the slabs lie along the street. */
 export function along(all: Laid[]) {
   let c = 0,
@@ -43,14 +45,14 @@ export function along(all: Laid[]) {
   }
   return Math.atan2(s, c) / 4;
 }
-/** One side of a kerb from a to b, the raised ground at (dz, -dx). Close by it is single stones: no two as high, some pushed out of line, here and there one gone. */
+/** One side of a kerb from a to b, the raised ground at (dz, -dx). Close by it is single stones, set in line; now and then one has sunk, lost an end or is gone. */
 function kerb(m: MB, v: Float32Array, a: number, b: number, ox: number, oz: number, stones: boolean) {
   const dx = v[b] - v[a],
     dz = v[b + 2] - v[a + 2],
     l = Math.hypot(dx, dz),
-    tone = (x: number, z: number, k: number) => m.mat(L.TOP, street.clean ? SWEPT : dirty(GREY, 0.1 + 0.3 * Math.min(1, 1.5 * noise3((x + ox) * 0.21, 3, (z + oz) * 0.21))), k);
+    tone = (x: number, z: number, k: number) => m.mat(L.CONCRETE, dirty(CAST, 0.2 * Math.min(1, 1.5 * noise3((x + ox) * 0.21, 3, (z + oz) * 0.21))), k);
   m.weather(Math.min(v[a + 1], v[b + 1]) - FOOT);
-  tone(v[a], v[a + 2], stones && !street.clean ? 0.5 : 0.58);
+  tone(v[a], v[a + 2], stones && !street.clean ? 0.6 : 0.78);
   m.tq(v[a], v[a + 1] - 0.4, v[a + 2], v[b], v[b + 1] - 0.4, v[b + 2], v[b], v[b + 1], v[b + 2], v[a], v[a + 1], v[a + 2]);
   if (!stones || l < 0.3 || street.clean) return;
   const ux = dx / l,
@@ -60,20 +62,20 @@ function kerb(m: MB, v: Float32Array, a: number, b: number, ox: number, oz: numb
     const x = v[a] + ux * ((i + 0.5) / n) * l,
       z = v[a + 2] + uz * ((i + 0.5) / n) * l,
       r = (k: number) => rnd(Math.round((x + ox) * 8), Math.round((z + oz) * 8), k);
-    if (r(0) < 0.06) continue;
-    const loose = r(1) < 0.15,
-      /* joints gape, and a broken stone has lost an end */ s0 = (i / n) * l + 0.006 + 0.03 * r(10) * r(10),
-      s1 = ((i + 1) / n) * l - 0.006 - 0.03 * r(11) * r(11) - (r(12) < 0.1 ? (0.2 + 0.35 * r(13)) * (l / n) : 0),
-      /* out of the line at either end */ o0 = 0.006 + (loose ? 0.11 : 0.026) * r(2),
-      o1 = 0.006 + (loose ? 0.11 : 0.026) * r(3),
-      /* over the band it lies on: front and back of either end; a loose one has tipped */ h = [4, 5, 6, 7].map((k) => 0.004 + (loose ? (k < 6 ? 0.008 : 0.06) : 0.034) * r(k) * r(k)),
+    if (r(0) < 0.012) continue;
+    const loose = r(1) < 0.05,
+      /* joints gape, and a broken stone has lost an end */ s0 = (i / n) * l + 0.005 + 0.015 * r(10) * r(10),
+      s1 = ((i + 1) / n) * l - 0.005 - 0.015 * r(11) * r(11) - (r(12) < 0.05 ? (0.2 + 0.35 * r(13)) * (l / n) : 0),
+      /* out of the line at either end */ o0 = 0.006 + (loose ? 0.05 : 0.01) * r(2),
+      o1 = 0.006 + (loose ? 0.05 : 0.01) * r(3),
+      /* over the band it lies on: front and back of either end; a loose one has tipped */ h = [4, 5, 6, 7].map((k) => 0.004 + (loose ? (k < 6 ? 0.008 : 0.035) : 0.012) * r(k) * r(k)),
       at = (s: number, o: number, up: number): [number, number, number] => [v[a] + ux * s - uz * o, v[a + 1] + (v[b + 1] - v[a + 1]) * (s / l) + up, v[a + 2] + uz * s + ux * o],
       f0 = at(s0, o0, h[0]),
       f1 = at(s1, o1, h[1]),
       b0 = at(s0, o0 - DEEP, h[2]),
       b1 = at(s1, o1 - DEEP, h[3]),
       low = (p: [number, number, number], d: number): [number, number, number] => [p[0], p[1] - d, p[2]];
-    tone(x, z, 0.6 + 0.36 * r(8) - (r(9) < 0.15 ? 0.18 : 0));
+    tone(x, z, 0.82 + 0.16 * r(8) - (r(9) < 0.08 ? 0.14 : 0));
     m.tq(...f0, ...f1, ...b1, ...b0);
     m.tq(...low(f0, 0.4), ...low(f1, 0.4), ...f1, ...f0);
     m.tq(...low(b1, 0.05), ...low(b0, 0.05), ...b0, ...b1);

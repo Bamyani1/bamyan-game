@@ -22,7 +22,7 @@ export async function open(id = 'kabul', fit = () => {}) {
     async tile(i, k) {
       const g = await land.say({ t: 'load', i, k }); if (g.t === 'fail') throw new Error(g.why); const d = port.held, t0 = performance.now(), out = village.hear(() => port.onmessage({ data: d })), T = last, own = new Set();
       for (const c of T.out.cells.values()) for (const H of c.houses) own.add(H);
-      return { T, out, own, X: T.ox, Z: T.oz, ms: performance.now() - t0 };
+      return { T, out, own, land: g, X: T.ox, Z: T.oz, ms: performance.now() - t0 };
     },
   };
 }

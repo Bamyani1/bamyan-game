@@ -187,7 +187,7 @@ export function roadStrips(all: Laid[], own?: Own, tar?: (x: number, z: number, 
   const cells = new Map<string, Strip>();
   for (const { r, P, off, wide, side, Y, up, a } of all) {
     const hw = r.w / 2 + (r.lanes ? 0.9 : 0) /* a kerb holds the tar: no broken edge */;
-    let L = r.from ?? 0,
+    let L = (r.from ?? 0) + (r.src ? ((r.a ?? 0) * 37) % 997 : 0) /* or every street would begin with the same cracks */,
       key = '',
       s!: Strip,
       prev = -1;
@@ -204,7 +204,7 @@ export function roadStrips(all: Laid[], own?: Own, tar?: (x: number, z: number, 
             open = !!past && !!r.lanes && !!tar?.(P[i][0] + nx * past, P[i][1] + nz * past, r);
           q.p.push(x, Y[i][k] + up[i][k] + (r.paved ? 0.01 : 0.006), z);
           q.uv.push(e, L);
-          q.a.push(((k === 0 || k === 6) && !open ? 0 : 1) * a[i], open ? 0.4 : Math.abs(d) / hw + (r.s === 'concrete' ? 4 : r.s === 'new' ? 8 : 0) /* the road shader lays slabs there, or fresh tar with white lines */);
+          q.a.push(((k === 0 || k === 6) && !open ? 0 : 1) * a[i], (open ? 0.4 : Math.abs(d) / hw) + (r.s === 'concrete' ? 4 : r.s === 'new' ? 8 : 0) /* the road shader lays slabs there, or fresh tar with white lines */);
         });
         return o;
       };
