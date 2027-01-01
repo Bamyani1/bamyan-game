@@ -69,7 +69,7 @@ export function lookOf(H: House): Look {
   const w = r(),
     wall = block ? L.CONCRETE : panel ? L.PLAIN : kind === 'plain' && w < 0.4 ? L.BRICK : w > 0.8 ? L.CONCRETE : L.PLASTER,
     sd = flats ? 1 : r(),
-    side = block ? L.CONCRETE : sd < 0.35 ? L.BRICK : sd < 0.7 ? L.CONCRETE : L.PLASTER;
+    side = block || (H.t === 'T08' && sd < 0.35) ? L.CONCRETE : sd < 0.35 ? L.BRICK : sd < 0.7 ? L.CONCRETE : L.PLASTER;
   const timber = kind === 'ribbon' || kind === 'old';
   k = {
     kind,

@@ -99,7 +99,7 @@ export function parts(H: House): House[] {
     if (!inPoly(...E.at(u0 + (u1 - u0) * a, a0 + (a1 - a0) * b), H.p)) return NONE;
   const [cx, cz] = E.at((u0 + u1) / 2, (a0 + a1) / 2),
     y = H.y + H.h;
-  return [{ ...H, p: rectP(E.at, u0, u1, a0, a1), h, y, lo: y - 0.45, hi: y, s: (H.s * 7.31 + 0.137) % 1, cx, cz, fe: 0, yard: false, blind: 0, part: true }];
+  return [{ ...H, p: rectP(E.at, u0, u1, a0, a1), h, y, lo: y - 0.45, hi: y, s: (H.s * 7.31 + 0.137) % 1, cx, cz, fe: 0, yard: false, blind: 0, part: true, floors: undefined }];
 }
 /** Lets a mud house sink and dry out of true: the roof line sags and tilts, the top of the stone foot wanders. Works on the vertices written since v0. */
 export function settle(m: MB, v0: number, H: House, sag: number, base: number | null) {
