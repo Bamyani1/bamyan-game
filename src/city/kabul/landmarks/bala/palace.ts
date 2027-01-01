@@ -225,9 +225,9 @@ function court(m: Mesh) {
   m.flat([[-14.9, 14.5], [-14.9, 19.5], [-11.3, 17.6]], c, 'tile');
   floor(m, 14.3, u, -v, v, c, 'tile');
   m.flat([[14.3, -v], [18.1 + 1.1, -v], [18.1 - 1.1, -v], [14.4, -19]], c, 'tile');
-  /* a sloping edge where the way comes in */ const [p, q] = IN,
-    k: P = [-0.4, 0.92];
-  m.quad([[p[0] + k[0], c - 0.35, p[1] + k[1]], [q[0] + k[0], c - 0.35, q[1] + k[1]], [q[0], c, q[1]], [p[0], c, p[1]]], [0, 0, 29, 0, 29, 1, 0, 1], 'tile');
+  /* a sloping kerb where the way comes in */ const [p, q] = IN,
+    out = (a: P, d: number, y: number): V => [a[0] - 0.4 * d, y, a[1] + 0.92 * d];
+  for (const [d, y, e, w] of [[0.5, c - 0.1, 0, c], [0.55, c - 0.6, 0.5, c - 0.1]]) m.quad([out(p, d, y), out(q, d, y), out(q, e, w), out(p, e, w)], [0, 0, 29, 0, 29, 1, 0, 1], 'block');
   /* from the west round to the north-east, as the clock runs: outside on the left hand */ for (let i = EDGE.length - 1; i > 0; i--) bank(m, EDGE[i - 1], EDGE[i], 46, c);
   bank(m, IN[1], [-14.9, 19.5], 53, c);
   bank(m, [-14.9, 19.5], [-11.4, 17.6], 53, c);
