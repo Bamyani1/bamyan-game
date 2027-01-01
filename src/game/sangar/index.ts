@@ -5,6 +5,7 @@ import type { Mission, Run } from '../run';
 import type { Pair } from '../../core/read';
 import type { HeroId, Row, TaleMission } from './info';
 import { MOUNT } from './keys';
+import { leadOf } from '../lead';
 import { MISSIONS, store, TESTERS } from '../../core/testers';
 import { blank, change, mend, recall, type TaleSave } from './save';
 /** Sangar: the action story beside the old missions, with its own list and its own saved game. Every folder in missions/ is found by itself. */
@@ -81,9 +82,10 @@ export class Tale {
   }
   /** Who can lead this mission now: those it allows who have joined. A captive leads only what is already behind the team. */
   leads(m: Mission): HeroId[] {
-    const h = m.heroes ?? ['jan'],
+    /* the main character of a city needs to join nobody */ const main = leadOf(m.city ?? 'bamyan'),
+      h = m.heroes ?? [main],
       t = this.data.team,
-      l = h.filter((k) => t[k] === 'with' || (t[k] === 'captive' && this.isDone(m.id)));
+      l = h.filter((k) => k === main || t[k] === 'with' || (t[k] === 'captive' && this.isDone(m.id)));
     return l.length ? l : h.slice(0, 1);
   }
   /** The story of this city has been played to its end once: only then the player says who leads. */
@@ -103,8 +105,9 @@ export class Tale {
   }
   leader(m: Mission): HeroId {
     const h = this.leads(m);
-    if (!this.finished(m)) return m.first ?? (m.heroes?.includes('jan') === false ? h[0] : 'jan');
-    return h.includes(this.data.hero) ? this.data.hero : (h[0] ?? 'jan');
+    const main = leadOf(m.city ?? 'bamyan');
+    if (!this.finished(m)) return m.first ?? (m.heroes?.includes(main) === false ? h[0] : main);
+    return h.includes(this.data.hero) ? this.data.hero : (h[0] ?? main);
   }
   keysOf(m: Mission = this.next): Row[] {
     return [...(m.keys ?? []), ...MOUNT];

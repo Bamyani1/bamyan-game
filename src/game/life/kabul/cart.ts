@@ -420,7 +420,7 @@ export class HandCart extends Act {
           this.touched.add(n);
           this.hits++;
           this.sway = Math.min(1.1, this.sway + 0.12 * this.load.loose);
-          void g.ui.remark?.('Somebody', [pick(['My foot!', 'Have you no eyes?', 'Slowly, brother!', 'This is a lane, not a racetrack!'])]);
+          void g.ui.remark?.('Somebody', [pick(['My foot!', 'Have you no eyes?', 'Slowly, {brother}!', 'This is a lane, not a racetrack!'])]);
         }
         this.v *= 1 - Math.min(1, 1.6 * dt);
       }
@@ -532,7 +532,7 @@ export class HandCart extends Act {
     this.g.ui.hush();
     void this.g.ui.say(
       SHOPS[this.goal][2],
-      [whole < 0.6 ? 'Where is the rest? On the road?' : clean ? pick(['Not a scratch. Will you come every day?', 'You push like a man of Mandawi.']) : this.hits > 1 ? 'I heard you coming. So did all the feet in the lane.' : 'Good. Put it there, by the wall.'],
+      [whole < 0.6 ? 'Where is the rest? On the road?' : clean ? pick(['Not a scratch. Will you come every day?', 'You push like the porters of Mandawi.']) : this.hits > 1 ? 'I heard you coming. So did all the feet in the lane.' : 'Good. Put it there, by the wall.'],
       undefined,
       3,
     );

@@ -1,4 +1,4 @@
-"""The voice of Laila while she is played: breath, effort and pain, for each sound of Arman's own voice one with `her_` before its name.
+"""The voice of Arezu while she is played: breath, effort and pain, for each sound of Arman's own voice one with `her_` before its name.
 Usage: python her.py <folder for the recordings> [names]. Tools and rules: field.py."""
 from field import *
 SRC.update(json.load(open(HERE + '/her_sources.json')))

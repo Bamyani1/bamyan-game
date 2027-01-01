@@ -2,6 +2,7 @@
 import { stands } from '../core/later';
 import { DARI, dariOf } from '../core/read';
 import { store, TESTERS } from '../core/testers';
+import { leadOf } from '../game/lead';
 import { LEADS, STORY } from '../game/sangar/words';
 import { hang, measure, settle } from './loom';
 import { CITY, cityPage, isTown, whoPage, type Town, type Who } from './pick';
@@ -66,7 +67,7 @@ let root: HTMLElement | null = null,
   dari = DARI,
   text = 1;
 /** Whom he played last, from the saved game. */
-const me = (): Who => (read<{ me?: string }>(localStorage, store('bamyan.save'))?.me === 'roya' ? 'roya' : 'jan');
+const me = (): Who => leadOf(town, read<{ me?: string }>(localStorage, store('bamyan.save'))?.me);
 /** The line that stands ready: what he played last, and Play after free play. */
 export const lastRow = () => {
   try {
