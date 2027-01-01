@@ -138,6 +138,7 @@ export class Chase extends Act {
     const at = { x: this.spot.x, z: this.spot.z, y: this.spot.y, yaw: 0 };
     this.mine = run.car('friend', 'corolla', at, { keep: true, color: NABI, health: 260 }) as Car;
     this.taxi = run.car('stolen', 'taxi', at, { keep: true, health: 900, locked: true }) as Car;
+    this.mine.dust = this.taxi.dust = 0.14;
     const ham = run.person('hamid', 'man_b', W.WHO, at, { look: 2 }) as Npc as Person;
     /* in the street he is gone meanwhile */ if (this.hamid) this.hamid.root.visible = false;
     await run.until(() => !!ham.rig);
