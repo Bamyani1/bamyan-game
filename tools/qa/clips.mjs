@@ -121,6 +121,7 @@ function stage() {
   /* a rider far off, below the empty niche */
   const TRACK = [[-743, -516], [-978, -708]]; /* away from the camera, towards the niche */
   let steed = null;
+  const HEAD = Math.atan2(TRACK[1][0] - TRACK[0][0], TRACK[1][1] - TRACK[0][1]);
   const gallop = () => { const p = steed.p; P.camera.yaw += wrap(Math.atan2(TRACK[1][0] - p.x, TRACK[1][1] - p.z) - P.camera.yaw) * 0.08; keys('KeyW', 'ShiftLeft'); };
   const mounted = async () => {
     const H = window.__horses, [a, b] = TRACK, yaw = Math.atan2(b[0] - a[0], b[1] - a[1]);
@@ -157,15 +158,19 @@ function stage() {
       { name: 'side', secs: 3.4, hour: [17.5, 17.51], set: () => ride(-1254.71, -595.81, 1.49, 130, straight), each: straight, cam: () => beside(on, nose, [0.2, -6.6, 0.7, 0.3, 0, 1.7, 58], [2.4, -6, 0.6, 0.3, 0, 1.7, 58]) },
       { name: 'front', secs: 3, hour: [17.55, 17.56], set: () => ride(-1094.17, -593.5, 5.4, 100, straight), each: straight, cam: () => beside(on, nose, [7, 1.6, 0.6, 0, 0, 1.7, 54], [6, 2.6, 0.55, 0, 0, 1.7, 54]) },
       { name: 'chase', secs: 4.4, hour: [17.6, 17.61], set: () => ride(-1304.19, -542.11, 2, 120, straight), each: straight, cam: () => beside(on, nose, [-7, 0.8, 1.6, 6, 0, 2.6, 60], [-12, 2.5, 4, 10, 0, 4, 58]) },
+      { name: 'dust', weather: 'dust', secs: 4.4, hour: [17.6, 17.61], set: () => ride(-1304.19, -542.11, 2, 120, straight), each: straight, cam: () => beside(on, nose, [-7, 0.8, 1.6, 6, 0, 2.6, 60], [-12, 2.5, 4, 10, 0, 4, 58]) },
     ],
     city: [
       /* over the middle row of the street, where no car passes under the lens */
       { name: 'dawn', secs: 5.5, hour: [5.6, 5.85], free: true, warm: 300, set: town(4165, 1175), cam: () => glide([4200.3, 4.2, 1143, 4500, 6, 1120, 46], [4206, 5, 1142.6, 4500, 7, 1120, 44]) },
       { name: 'dome', secs: 4.5, hour: [6.35, 6.5], free: true, warm: 300, set: town(4580, 925), cam: () => glide([4560, 10, 907, 4453, 13, 903, 50], [4556, 11.5, 907, 4453, 14, 903, 49]) },
       { name: 'hill', secs: 4.5, /* the far ground takes its light in steps: the sun nearly stands, or the hill jumps from shade to light */ hour: [7.8, 7.82], free: true, /* three seconds after the camera has come, the far hill gets its fine ground, with one picture of no ground between: look on for five before filming */ warm: 300, set: town(3590, 1235), cam: () => glide([3574, 14, 1212, 2300, 112, 500, 28], [3572, 15.5, 1211, 2300, 118, 500, 27.5]) },
+      { name: 'storm', secs: 6, hour: [18.8, 19.0], free: true, warm: 300, weather: 'storm', set: town(4237, 1173), cam: () => glide([4200.3, 4.2, 1143, 3900, 6, 1180, 46], [4195.3, 5.4, 1143.6, 3900, 8, 1180, 48]) },
       { name: 'dusk', secs: 7, hour: [18.95, 19.4], free: true, warm: 300, set: town(4237, 1173), cam: () => glide([4200.3, 4.2, 1143, 3900, 6, 1180, 46], [4195.3, 5.4, 1143.6, 3900, 8, 1180, 48]) },
     ],
     wild: [
+      /* with the rider, the cliff ahead of him */ { name: 'ride', secs: 4.5, hour: [5.3, 5.5], set: mounted, each: gallop, cam: () => beside(() => steed.p, () => HEAD, [-5.5, 1.6, 1.5, 40, -1, 8, 52], [-4, 2.4, 1.2, 40, -2, 9, 52]) },
+      { name: 'snow', secs: 4.5, hour: [9, 9.1], season: 'winter', weather: 'snow', set: mounted, each: gallop, cam: () => beside(() => steed.p, () => HEAD, [-2, 5.5, 1.3, 30, -4, 7, 54], [-4.5, 3, 1.6, 40, -1, 9, 52]) },
       { name: 'niche', secs: 5, hour: [5.0, 5.5], set: mounted, each: gallop, cam: () => glide([-700, 7, -474, -978, -6, -708, 22], [-703, 9, -477, -978, -6, -708, 21.5]) },
     ],
     fire: [
@@ -210,11 +215,12 @@ function stage() {
       look = null;
       P.camera.mode = 'follow';
       g.sky.frozen = n !== 'fire';
-      if (n !== 'fire') { if (n !== 'city') g.sky.force = 'summer'; /* Kabul keeps its spring */ g.sky.setWeather('clear', 0); }
+      if (n !== 'fire') { g.sky.force = shot.season ?? (n === 'city' ? null /* Kabul keeps its spring */ : 'summer'); g.sky.setWeather('clear', 0); }
       if (n === 'stars' && !g.world.atLakes) await window.__amir.load();
       if (shot.hour) g.sky.set(shot.hour[0], true);
       const kept = t;
       await shot.set?.();
+      /* the weather comes when he stands: a storm's first bolt falls six seconds later */ if (shot.weather) g.sky.setWeather(shot.weather, 0);
       look = shot.cam();
       if (shot.free) { P.camera.mode = 'free'; aim(0); await settle(); }
       /* a few pictures nobody sees: shadows, lamps and late textures come in */ pic = true;
