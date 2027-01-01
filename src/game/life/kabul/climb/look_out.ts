@@ -11,9 +11,7 @@ const shine = once(
       new THREE.MeshBasicMaterial({
         map: canvasTex(64, 64, (x) => {
           const r = x.createRadialGradient(32, 32, 1, 32, 32, 32);
-          r.addColorStop(0, 'rgba(255,196,120,.75)');
-          r.addColorStop(0.35, 'rgba(255,160,80,.3)');
-          r.addColorStop(1, 'rgba(255,140,60,0)');
+          for (const [a, k] of [[0, 0.3], [0.15, 0.17], [0.35, 0.07], [0.6, 0.02], [1, 0]]) r.addColorStop(a, `rgba(255,180,105,${k})`);
           x.fillStyle = r;
           x.fillRect(0, 0, 64, 64);
         }),

@@ -18,7 +18,7 @@ import { Stone } from './stone';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
   _v = V(),
   _d = V();
-/** he falls no farther than this: lower down there is always a ledge on a way */ const LOW = 9.5,
+/** he falls no farther than this: lower down there is always a ledge on a way */ const LOW = 11,
   /** and no faster: hands and feet scrape along the rock */ FAST = 8;
 interface Way {
   face: Face;
@@ -211,11 +211,11 @@ export class Rock extends Act {
     /* he has stepped off a ledge: the rock catches him as it does a climber */ const P = this.P;
     if (P.state !== 'foot' || P.grounded || (P as unknown as { vy: number }).vy > -6 || this.L.cur || P.roped) return;
     for (const f of this.faces) {
-      const q = f.front.in(_v.copy(P.p)),
+      const q = f.front.in(P.p.clone()),
         [x0, x1, , y1] = f.s.box;
       if (q.x < x0 || q.x > x1 || q.y < 0.5 || q.y > y1 || q.z - f.stone.z(q.x, q.y) > 2.5 || q.z < f.stone.z(q.x, q.y) - 0.3) continue;
       const fl = this.under(f, q.x, q.y);
-      if (q.y - fl > LOW - 2) continue;
+      if (q.y - fl > LOW) continue;
       this.next = null;
       this.caught = { f, x: q.x, y: q.y, z: q.z, v: -(P as unknown as { vy: number }).vy };
       this.L.start(this);
