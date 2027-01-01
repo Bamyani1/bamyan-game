@@ -3,7 +3,7 @@ import { draw } from './pictures';
 import type { Built, Lod } from './mesh';
 import { divide, type Parts } from '../../core/parts';
 export type Cut = Built & { parts: Parts };
-export type SightId = 'arg' | 'asmai' | 'babur' | 'ghazi' | 'hissar' | 'mazang' | 'oldwall' | 'river' | 'steps' | 'timur' | 'bala' | 'intercon' | 'zoo' | 'campus' | 'squares';
+export type SightId = 'arg' | 'asmai' | 'babur' | 'ghazi' | 'hissar' | 'hozori' | 'kolola' | 'mazang' | 'oldwall' | 'river' | 'steps' | 'timur' | 'bala' | 'intercon' | 'zoo' | 'campus' | 'squares';
 const SIGHTS: Record<SightId, () => Promise<{ build(b: never, l: Lod): Built }>> = {
   arg: () => import('../kabul/landmarks/arg/shape'),
   asmai: () => import('../kabul/landmarks/asmai/shape'),
@@ -12,6 +12,8 @@ const SIGHTS: Record<SightId, () => Promise<{ build(b: never, l: Lod): Built }>>
   intercon: () => import('../kabul/landmarks/bala/hotel'),
   ghazi: () => import('../kabul/landmarks/ghazi/shape'),
   hissar: () => import('../kabul/landmarks/hissar/shape'),
+  hozori: () => import('../kabul/landmarks/hozori/shape'),
+  kolola: () => import('../kabul/landmarks/kolola/shape'),
   mazang: () => import('../kabul/landmarks/mazang/shape'),
   steps: () => import('../kabul/landmarks/steps/shape'),
   river: () => import('../kabul/landmarks/river/shape'),
