@@ -3,8 +3,10 @@ import type { Act } from '../act';
 import { Bakery } from '../bakery';
 import { BolaniStall, FruitCart } from '../food';
 import type { Life } from '../index';
+import { Chase } from './chase';
 import { BigWheel, BumperCars } from './citypark';
 import { BalaTea } from './bala';
+import { climbs } from './climb';
 import { HandCart } from './cart';
 import { JuiceStand, KebabGrill, MantuSteamer } from './eat';
 import { people } from './people';
@@ -21,6 +23,7 @@ export const kabul = (L: Life): Act[] => [
   new BolaniStall(L, { id: 'bolani_kote', title: 'Hot bolani at Kote Sangi', who: 'The bolani cook at Kote Sangi', at: SPOTS.bolani_kote }),
   new FruitCart(L, { id: 'fruit_kote', title: 'Fruit at Kote Sangi', who: 'The fruit seller at Kote Sangi', at: SPOTS.fruit_kote }),
   new Room(L, 'room_kote', 'A room south of Kote Sangi', 100, ...SPOTS.room_kote),
+  new Chase(L),
   /* Mandawi, the lanes between the river and Jada-e Maiwand */
   new FruitCart(L, { id: 'fruit_mandawi', title: 'Fruit in Mandawi', who: 'The fruit seller in Mandawi', at: SPOTS.fruit_mandawi, road: 3, hours: [6, 18] }),
   new BolaniStall(L, { id: 'bolani_mandawi', title: 'Hot bolani in Mandawi', who: 'The bolani cook in Mandawi', at: SPOTS.bolani_mandawi, road: 3, hours: [8, 18] }),
@@ -36,6 +39,8 @@ export const kabul = (L: Life): Act[] => [
   new TeaPlace(L, 'tea_naw', 'Tea by Shahr-e Naw Park', ...SPOTS.tea_naw, 3),
   new Room(L, 'room_naw', 'A room in Shahr-e Naw', 250, ...SPOTS.room_naw),
   new TeaPlace(L, 'tea_surkh', 'Tea in Pul-e Surkh', ...SPOTS.tea_surkh),
+  /* rocks over the city */
+  ...climbs(L),
   /* City Park by the river */ new BigWheel(L),
   new BumperCars(L),
   /* Bagh-e Bala, the court of the palace over the west of the city */

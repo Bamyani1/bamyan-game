@@ -14,7 +14,7 @@ export interface Rise {
 }
 export interface Yard {
   /** outline as x, z pairs in the city's metres */ p: number[];
-  /** the map's own roads in it: not drawn (the yard has its own paving), tarred, or paved with slabs */ roads?: 'gone' | 'tar' | 'paved';
+  /** the map's own roads in it: not drawn (the yard has its own paving), tarred, tarred also where the map says concrete, or paved with slabs */ roads?: 'gone' | 'tar' | 'asphalt' | 'paved';
   /** metres that the map's paved footways in it are wide; the map itself knows no width */ wide?: number;
   /** worn: thin and trodden in places */ lawn?: boolean | 'worn';
   rise?: Rise;
@@ -88,13 +88,17 @@ export function tarred(v: ValleyJson) {
   for (const y of v.yards ?? []) {
     /* their heights are those of the map's ground */ if (y.rise && !y.roads) for (const r of v.roads) for (let q = 0; q < r.p.length; q += 3) if (inside(y.p, r.p[q], r.p[q + 2])) r.p[q + 1] = rising(y.rise, r.p[q], r.p[q + 2]);
     if (y.wide) for (const r of v.roads) if (r.cls === 'footway' && r.paved && inside(y.p, r.p[0], r.p[2])) r.w = y.wide;
-    if (y.roads !== 'paved' && y.roads !== 'tar') continue;
+    if (!y.roads || y.roads === 'gone') continue;
+    const [x0, z0, x1, z1] = box(y.p);
     for (const r of v.roads) {
       let n = 0;
-      for (let q = 0; q < r.p.length; q += 3) if (inside(y.p, r.p[q], r.p[q + 2])) n++;
+      for (let q = 0; q < r.p.length; q += 3) if (r.p[q] > x0 && r.p[q] < x1 && r.p[q + 2] > z0 && r.p[q + 2] < z1 && inside(y.p, r.p[q], r.p[q + 2])) n++;
       if (n * 5 <= r.p.length) continue;
       r.paved = true;
-      if (y.roads === 'paved') r.s = 'concrete';
+      if (y.roads === 'asphalt') delete r.s;
+      if (y.roads !== 'paved') continue;
+      r.s = 'concrete';
+      if (y.wide && r.cls === 'footway') r.w = y.wide;
     }
   }
 }

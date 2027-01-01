@@ -13,7 +13,14 @@ export interface Life {
   /** what stands before the houses */ parked: Mix;
   /** its own paints for a body, in place of the usual ones */ paint?: Partial<Record<Look, number[]>>;
   /** where its streets meet and everything stops: see Square */ squares?: Square[];
+  /** open fields with people on them: see actors/commons.ts */ commons?: Common[];
   /** streets that are as full of people and sellers from end to end, as circles along them; no ranks */ strips?: Square[];
+}
+/** p: outline of the open ground. lanes: where one walks past stalls, from x, z to x, z. free: x, z and metres round it that stay empty. */
+export interface Common {
+  p: number[];
+  lanes: number[][];
+  free: [number, number, number];
 }
 /** A crowded square or roundabout. By day the traffic crawls there in all its lanes, people cross between the cars, and vehicles wait for passengers. */
 export interface Square {

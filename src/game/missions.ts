@@ -20,6 +20,7 @@ import { HOME, homeDoor } from './own/home';
 import { STORY } from './chapters';
 import { kitOf, SANGAR, SOUNDS, Tale } from './sangar';
 import { wolfKit } from './team/wolf';
+import { leadOf } from './lead';
 import { Leader } from './team/heroes';
 import { Arms } from './sangar/arms';
 import { Fear } from './fear';
@@ -193,12 +194,13 @@ class Missions implements MissionsApi {
   depart(to: CityId, at: CitySpot | null = null, road?: { hour: number; by: Trip['by'] }) {
     if (this.active) return;
     const mode: Mode = this.aside ? 'tale' : this.salsal ? 'free' : 'story';
+    /* the same person gets out there */ if (this.me === 'roya') this.saveData.me = 'roya';
     this.save();
     travel(to, road?.hour ?? this.g.sky.time, at, { mode, by: road?.by });
   }
-  /** Whom one plays in free play, Arman or Laila. */
+  /** Whom one plays in free play (lead.ts). */
   get me() {
-    return this.saveData.me ?? 'jan';
+    return leadOf(here.id, this.saveData.me);
   }
   set me(id: 'jan' | 'roya') {
     if (id === 'roya') this.saveData.me = id;
@@ -335,7 +337,7 @@ class Missions implements MissionsApi {
     if (me !== this.token) return;
     old.clean();
     this.sounds(null);
-    await this.lead.lead('jan');
+    await this.lead.lead(leadOf(here.id));
     if (me !== this.token) return;
     g.sky.free = true;
     g.sky.scene(null);
@@ -420,7 +422,7 @@ class Missions implements MissionsApi {
     old?.clean();
     next.use(g, false);
     this.sounds(null);
-    void this.lead.lead('jan');
+    void this.lead.lead(leadOf(here.id));
     g.sky.free = true;
     g.sky.scene(null);
     this.run = null;
@@ -493,7 +495,7 @@ class Missions implements MissionsApi {
       if (!g.q.get('t')) g.sky.set(h);
     };
     /* one after the other: of two bodies loading at once only the last stays */ await this.free.dress(m.tale ? this.tale.wears(m) : {});
-    await this.lead.lead(r.data.hero ?? 'jan');
+    await this.lead.lead(r.data.hero ?? leadOf(here.id));
     /* a mission may put any vehicle there by its name */ await g.vehicles.need();
     if (me !== this.token) return;
     g.sky.scene(m.sky ?? null);

@@ -235,7 +235,7 @@ export const SOUNDS: Record<string, Sound> = {
   power_on: s('power_on', 0.7, 0, 8, 0),
   stone: s('stone', 0.9, 10, 7, 0.08),
   tin_blow: s('tin_blow', 1, 20, 8, 0.02),
-  // Laila's own voice, for each of these sounds of Arman: see own()
+  // Arezu's own voice, for each of these sounds of Arman: see own()
   ...of('her', {
     her_breath: s('her_breath', 0.55, 2, 2, 0.04),
     her_breath_hard: s('her_breath_hard', 0.9, 2, 6, 0.03),

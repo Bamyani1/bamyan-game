@@ -1,0 +1,184 @@
+# Kabul University and Kabul Polytechnic for src/city/kabul/landmarks/campus/site.json: outlines of their buildings from the open map, the ground they stand on, roofs over them, the pines of their groves.
+# python3 -I tools/geo/city/campus.py <folder with places/*.json and data/imagery> [--list]   (numpy, pillow, shapely 2.1)
+# Table: id of the outline, part of it (x0, z0, x1, z1) or None, floors, metres a floor, walls, roof (flat, hip: sloping sheets, saw: rows of skylights), front, doors (points near them). Heights: shadows on the picture of 16 December 2022 and floors in the open map.
+import json, struct, sys, zlib
+from pathlib import Path
+import numpy as np, shapely
+from PIL import Image, ImageFilter
+from shapely.geometry import LineString, Point, Polygon, box
+from shapely.ops import unary_union
+ROOT = Path(__file__).resolve().parents[3]; SRC = Path(sys.argv[1]); DATA = ROOT / "public/data/kabul"
+UNI = [
+    ("w199999780", None, 4, 3.3, "render", "hip", "dorm", [(-392, 1120)]),
+    ("w199999760", None, 4, 3.3, "render", "hip", "dorm", [(-325, 690)]),
+    ("w43843918", None, 1, 4, "cream", "hip", "class", [(160, 604), (103, 640), (190, 672)]),
+    ("w612965546", None, 4, 3.5, "white", "flat", "class", [(24, 1150), (40, 1120)]),
+    ("w932520382", (700, 800, 742, 960), 2, 3.7, "rubble", "flat", "class", [(735, 830)]),
+    ("w932520382", (742, 800, 790, 960), 1, 5.6, "rubble", "saw", "hall", []),
+    ("w1337059817", None, 2, 3.7, "rubble", "hip", "class", [(690, 972)]),
+    ("w43393719", None, 3, 3.7, "white", "flat", "class", [(222, 950), (165, 965), (280, 950)]),
+    ("w43843919", (330, 560, 392, 690), 2, 3.6, "rubble", "flat", "library", [(372, 655)]),
+    ("w43843919", (392, 598, 450, 690), 1, 6, "rubble", "saw", "hall", []),
+    ("w926056892", None, 5, 4.1, "marble", "flat", "modern", [(-50, 1010), (-95, 1020)]),
+    ("w926056890", None, 2, 3.6, "marble", "flat", "modern", [(-150, 1052)]),
+    ("at:-71,1002,-19,991,-12,1030,-62,1044", None, 1, 6, "marble", "saw", "modern", [(-38, 1038)]),
+    ("w43393726", None, 2, 3.7, "white", "flat", "class", [(514, 874)]),
+    ("w417266544", (560, 500, 680, 575), 2, 3.5, "cream", "saw", "class", [(618, 572)]),
+    ("w417266544", (540, 575, 582, 640), 2, 3.5, "cream", "saw", "class", [(560, 600)]),
+    ("w932520392", None, 3, 3.3, "cream", "hip", "class", [(618, 636)]),
+    ("w915474477", None, 3, 3.5, "white", "flat", "class", [(505, 925)]),
+    ("w927735994", None, 2, 3.4, "cream", "hip", "class", [(410, 815), (455, 800)]),
+    ("w870838806", None, 5, 3.3, "cream", "hip", "class", [(-165, 752)]),
+    ("w870838804", None, 1, 6.6, "white", "hip", "hall", [(-148, 921)]),
+    ("w346319619", None, 1, 4, "cream", "hip", "hall", [(-10, 868)]),
+    ("w763084512", None, 2, 3.5, "render", "hip", "class", [(-155, 800)]),
+    ("w43393718", None, 3, 3.5, "cream", "hip", "class", [(128, 820)]),
+    ("w927735973", None, 2, 3.5, "cream", "hip", "class", []),
+    ("w43393717", None, 2, 3.7, "rubble", "hip", "class", [(5, 785), (20, 752)]),
+    ("w870838802", None, 4, 3.5, "white", "flat", "class", [(160, 1126)]),
+    ("w927735970", None, 2, 3.4, "cream", "hip", "class", [(108, 890)]),
+    ("w913224354", None, 2, 3.4, "marble", "hip", "class", [(108, 1000)]),
+    ("ring:5,962", None, 2, 3.5, "rubble", "hip", "class", [(5, 997), (36, 960)]),
+    ("w870841578", None, 1, 5.4, "rubble", "saw", "hall", [(133, 704)]),
+    ("w870841577", None, 3, 3.5, "cream", "flat", "class", [(240, 598)]),
+    ("w43843875", None, 1, 4.6, "cream", "hip", "hall", [(-60, 645)]),
+    ("w928009361", None, 4, 3.3, "marble", "flat", "modern", [(-54, 1318)]),
+]
+POLY = [
+    ("ring:-945,-1172", None, 4, 3.5, "yard", "flat", "grid", [(-985, -1172)]),
+    ("w297724946", None, 3, 4, "yard", "flat", "ribbon", [(-1140, -1228), (-1000, -1228)]),
+    ("w110645800", None, 4, 3.3, "render", "flat", "dorm", [(-1237, -1262)]),
+    ("w110645807", None, 4, 3.3, "render", "flat", "dorm", [(-1240, -1130)]),
+    ("w110645816", None, 4, 3.3, "render", "flat", "dorm", [(-1240, -1195)]),
+    ("w111246295", None, 4, 3.3, "render", "flat", "dorm", [(-1237, -1330)]),
+    ("w297725283", None, 2, 5, "yard", "flat", "curtain", [(-1184, -1229)]),
+    ("w1210687114", None, 2, 3.6, "yard", "flat", "curtain", [(-1219, -1035), (-1241, -1022)]),
+    *[(i, None, 3, 3.3, "cream", "flat", "dorm", []) for i in ("w297725605", "w297725606", "w297725608", "w297361954", "w297725607", "w297725604")],
+    ("w428890603", None, 1, 4.2, "render", "flat", "class", [(-1180, -1295)]),
+    ("w297724947", None, 2, 3.6, "cream", "flat", "class", [(-1031, -1055)]),
+    ("w297724948", None, 2, 3.6, "cream", "flat", "class", [(-1026, -1036)]),
+    ("w297726692", None, 1, 7.6, "white", "hip", "hall", [(-1163, -1470)]),
+    ("w297726690", None, 1, 4.2, "cream", "hip", "class", [(-1073, -1470)]),
+]
+# groves that stay green in December: pines
+GROVES = dict(uni=[[105, 690, 190, 692, 345, 664, 392, 690, 400, 742, 300, 748, 108, 765], [72, 770, 124, 770, 122, 850, 78, 850]], poly=[[-1182, -1200, -1050, -1194, -1046, -1122, -1182, -1099]])
+
+def tile(f: Path) -> tuple[dict, np.ndarray]:
+    b = zlib.decompress(f.read_bytes()); n = struct.unpack("<I", b[4:8])[0]; j = json.loads(b[8:8 + n]); S = 577 * 577; o = 8 + n
+    d = np.frombuffer(b, np.uint8, 2 * S, o).astype(np.int64); d = (d[:S] + (d[S:] << 8)).reshape(577, 577); return j, j["base"] + (d.cumsum(0).cumsum(1) & 0xffff) / 100
+T = {(i, k): tile(DATA / f"{i}_{k}.bin") for i in range(4) for k in range(4)}
+def ground(x: float, z: float) -> float:
+    i, k = int((x + 2048) // 1024), int((z + 2048) // 1024); h = T[i, k][1]; u, v = (x + 2048 - 1024 * i + 64) / 2, (z + 2048 - 1024 * k + 64) / 2; a, b = int(u), int(v); u, v = u - a, v - b
+    return float((h[b, a] * (1 - u) + h[b, a + 1] * u) * (1 - v) + (h[b + 1, a] * (1 - u) + h[b + 1, a + 1] * u) * v)
+poly = lambda p: Polygon(list(zip(p[::2], p[1::2]))).buffer(0)
+flat = lambda r: [round(c, 2) for q in list(r.coords)[:-1] for c in q]
+big = lambda g: max(g.geoms, key=lambda q: q.area) if hasattr(g, "geoms") else g
+def clean(P: Polygon) -> Polygon:
+    """notches and teeth under a metre go, corners stay"""
+    return big(big(P.buffer(.5, join_style=2).buffer(-1, join_style=2).buffer(.5, join_style=2)).simplify(.35))
+def wide(P: Polygon) -> float:
+    """half of the widest arm"""
+    a, b = 0, 60
+    while b - a > .05: a, b = ((a + b) / 2, b) if not P.buffer(-(a + b) / 2, join_style=2).is_empty else (a, (a + b) / 2)
+    return a
+def hip(P: Polygon) -> dict:
+    """a roof of sheets: triangles between the eaves and lines drawn in from them, as high as they lie inside"""
+    E = P.buffer(.55, join_style=2); w = wide(E); lines = [E]
+    for t in (.5, .97): q = E.buffer(-w * t, join_style=2).simplify(.12); lines.append(q)
+    out, V, at = [], [], {}
+    def v(x: float, z: float) -> int:
+        k = (round(x, 2), round(z, 2))
+        if k not in at: at[k] = len(at); V.extend([*k, round(min(E.exterior.distance(Point(k)), *(Polygon(r).distance(Point(k)) for r in E.interiors), 1e9), 2)])
+        return at[k]
+    for a, b in zip(lines, [*lines[1:], None]):
+        for r in getattr(a if b is None or b.is_empty else a.difference(b), "geoms", [a if b is None or b.is_empty else a.difference(b)]):
+            if r.area < .05 or not hasattr(r, "exterior"): continue
+            for t in shapely.constrained_delaunay_triangles(r).geoms:
+                c = list(t.exterior.coords)[:3]; s = (c[1][0] - c[0][0]) * (c[2][1] - c[0][1]) - (c[2][0] - c[0][0]) * (c[1][1] - c[0][1])
+                if abs(s) > .02: out += [v(*q) for q in (c if s < 0 else c[::-1])]
+    return dict(v=V, i=out, e=[flat(r) for r in (E.exterior, *E.interiors)])
+
+def place(name: str, rows: list) -> list[dict]:
+    J = {f["id"]: f for f in json.loads((SRC / f"places/{name}.json").read_text())["features"]}; out = []
+    for id, cut, n, f, skin, roof, look, doors in rows:
+        if id[0] == "r":
+            x, z = map(float, id[5:].split(",")); near = [poly(h["p"]) for t in T.values() for h in t[0]["own"] if np.hypot(h["p"][0] - x, h["p"][1] - z) < 90]
+            P = max((q for q in getattr(unary_union([q.buffer(.3, join_style=2) for q in near]), "geoms", []) if q.interiors and max(Polygon(r).area for r in q.interiors) > 200), key=lambda q: -q.centroid.distance(Point(x, z))).buffer(-.3, join_style=2)
+            P = Polygon(P.exterior, [r for r in P.interiors if Polygon(r).area > 100])
+        elif id[0] == "a": P = poly([float(c) for c in id[3:].split(",")])
+        else: P = poly(J[id]["p"])
+        if id == "w1210687114": P = P.centroid.buffer(float(np.sqrt(P.area / np.pi)), quad_segs=5)
+        if cut: P = big(P.intersection(box(*cut)))
+        if roof == "saw": P = P.minimum_rotated_rectangle
+        elif look != "curtain" or id[0] == "r" or P.area < 1500: P = Polygon(clean(Polygon(P.exterior)).exterior, [clean(Polygon(r)).exterior for r in P.interiors])
+        g = [ground(x, z) for r in [P.buffer(3, join_style=2).exterior] for x, z in (r.interpolate(s).coords[0] for s in np.arange(0, r.length, 4))]; y = round(float(np.percentile(g, 80)) + .35, 2)
+        P = shapely.geometry.polygon.orient(P, -1); c = shapely.maximum_inscribed_circle(P); E = max(zip(P.exterior.coords, P.exterior.coords[1:]), key=lambda e: np.hypot(e[1][0] - e[0][0], e[1][1] - e[0][1]))
+        b = dict(id=id, n=n, f=f, skin=skin, roof=roof, look=look, y=y, lo=round(min(g) - .8, 2), p=flat(P.exterior), c=[flat(r) for r in P.interiors], d=[c for d in doors for c in d], t=[round(c.coords[0][0], 1), round(c.coords[0][1], 1), round(float(np.arctan2(E[1][1] - E[0][1], E[1][0] - E[0][0])), 3)])
+        if roof == "hip": b["hip"] = hip(P)
+        elif P.interiors: b["flat"] = [round(c, 2) for t in shapely.constrained_delaunay_triangles(P).geoms for q in list(shapely.geometry.polygon.orient(t, -1).exterior.coords)[:3] for c in q]
+        out.append(b)
+        if "--list" in sys.argv: c = P.centroid; print(id, round(c.x), round(c.y), "area", round(P.area), "corners", len(b["p"]) // 2, "arm", round(2 * wide(P), 1), "y", y, "spread", round(max(g) - min(g), 1), "roof", len(b.get("hip", dict(i=[]))["i"]) // 3)
+    return out
+
+def pines(outline: list[float], blocks: list[dict]) -> list[float]:
+    """the dark crowns of December: the darkest places at least 5 m apart"""
+    P = poly(outline); x0, z0, x1, z1 = map(int, P.bounds); w, h = x1 - x0 + 2, z1 - z0 + 2; im = Image.new("RGB", (w, h))
+    for i, k in T: im.paste(Image.open(SRC / f"data/imagery/tiles_bare/{i}_{k}.jpg"), (1024 * i - 2048 - x0, 1024 * k - 2048 - z0))
+    a = np.asarray(im.filter(ImageFilter.GaussianBlur(1.2))).astype(float); lum = a.sum(2) / 3; green = a[..., 1] - a[..., 0]; houses = unary_union([poly(b["p"]) for b in blocks]).buffer(3.5); got = []
+    for q in np.argsort(lum - 2 * green, axis=None):
+        v, u = divmod(int(q), w); x, z = x0 + u + .5, z0 + v + .5
+        if lum[v, u] > 62 or green[v, u] < 1 or not P.contains(Point(x, z)) or houses.contains(Point(x, z)) or any((x - s) ** 2 + (z - t) ** 2 < 42 for s, t in got): continue
+        got.append((x, z))
+    return [c for x, z in got for c in (round(x, 1), round(ground(x, z) - .05, 2), round(z, 1), round(.85 + .5 * ((x * 7.13 + z * 3.7) % 1), 2))]
+
+V = json.loads((DATA / "valley.json").read_text())["roads"]
+WAYS = [(LineString(list(zip(r["p"][::3], r["p"][2::3]))), r) for r in V if len(r["p"]) > 5 and len({*zip(r["p"][::3], r["p"][2::3])}) > 1]
+# a point on each way that is tarred on the picture though the map calls it unpaved; ways of earth of the map that stay so; footways worn into the grass
+TAR = dict(uni=[(0, 790), (-144, 760), (-310, 766), (-394, 772), (-439, 700), (341, 748), (403, 743), (464, 740), (500, 752), (580, 791), (669, 812), (709, 809), (742, 806), (829, 797), (686, 730), (776, 889), (444, 1071), (428, 939), (422, 888), (416, 843), (-134, 1085), (-72, 1071), (25, 1051), (-237, 1110), (353, 983), (496, 953), (643, 912), (174, 919), (285, 915), (728, 1259), (693, 1299), (157, 765), (259, 756), (90, 770), (369, 917), (189, 1017)],
+    poly=[(-1195, -1015), (-1149, -1104), (-1078, -1117), (-1024, -1126), (-923, -1137), (-1207, -1208), (-1169, -1206), (-1131, -1204), (-1080, -1201), (-1049, -1200), (-1013, -1199), (-966, -1222), (-900, -1219), (-861, -1180), (-1230, -1138), (-1225, -1246), (-1220, -1323), (-1157, -1275), (-855, -1307), (-905, -1320), (-956, -1325), (-887, -1424), (-957, -1429)])
+WORN = dict(uni=[(-91, 597), (-323, 619), (478, 624), (429, 709), (495, 701), (-229, 671), (-408, 701), (269, 725), (302, 748), (226, 754), (93, 764), (78, 650), (168, 732), (91, 648), (353, 704), (673, 852), (-527, 1100), (-514, 1263), (-548, 1238), (523, 849), (277, 932), (-484, 1181), (521, 1205)], poly=[])
+def corridor(L: list) -> list[float]:
+    """the strips of many ways as one line: the way from ring to ring is gone twice, so nothing lies in it"""
+    U = unary_union([l.buffer(1.2, cap_style=3, join_style=2) for l in L]).simplify(.2); o = []
+    for g in getattr(U, "geoms", [U]):
+        for r in (g.exterior, *g.interiors): c = [*r.coords]; o += c if not o else [*c, o[0]]
+    return [round(c, 1) for q in o for c in q]
+def area(key: str, blocks: list[dict]) -> dict:
+    """ways to tar and to pave, forecourts of the doors with a path to the next way, benches, lamps, places to sit on the grass"""
+    zone = box(-560, 580, 885, 1332) if key == "uni" else box(-1325, -1500, -845, -1010); houses = unary_union([Polygon(poly(b["p"]).exterior) for b in blocks]); at = lambda l, x, z: l.distance(Point(x, z)) < 3
+    ways = [(l, r) for l, r in WAYS if zone.contains(l.centroid)]; tar = [l for l, r in ways if r["cls"] != "footway" and any(at(l, *q) for q in TAR[key])]; foot = [l for l, r in ways if r["cls"] == "footway" and not any(at(l, *q) for q in WORN[key])]
+    for q in TAR[key]:
+        if not any(at(l, *q) for l in tar): print("no way to tar at", q)
+    lay, sit, roads, near = [], [], unary_union([l.buffer(max(r["w"], 2) / 2) for l, r in ways]), [(l, r) for l, r in ways]
+    for b in blocks:
+        for d in zip(b["d"][::2], b["d"][1::2]):
+            R = [b["p"], *b["c"]]; E = [(r[i:i + 2], [r[(i + 2) % len(r)], r[(i + 3) % len(r)]]) for r in R for i in range(0, len(r), 2)]; E = [(p, q) for p, q in E if np.hypot(q[0] - p[0], q[1] - p[1]) > 4.6]
+            p, q = min(E, key=lambda e: LineString(e).distance(Point(d))); L = np.hypot(q[0] - p[0], q[1] - p[1]); u = ((q[0] - p[0]) / L, (q[1] - p[1]) / L); n = (-u[1], u[0]); s = min(L - 2.2, max(2.2, (d[0] - p[0]) * u[0] + (d[1] - p[1]) * u[1]))
+            w = lambda a, o: (p[0] + u[0] * (s + a) + n[0] * o, p[1] + u[1] * (s + a) + n[1] * o)
+            out = next((o for o in np.arange(9, 2, -.5) if Polygon([w(-7, 0), w(7, 0), w(7, o), w(-7, o)]).distance(roads) > .4), 3); lay.append([w(-7, -.2), w(7, -.2), w(7, out), w(-7, out)]); m = w(0, out - .5); l, r = min(near, key=lambda q: q[0].distance(Point(m))); e = l.interpolate(l.project(Point(m))); far = e.distance(Point(m)); e = LineString([e, m]).interpolate(min(far, r["w"] / 2 - .2)) if far else e; path = LineString([m, e])
+            if 1 < path.length < 60 and path.intersection(houses).length < .5: k = np.array([e.y - m[1], m[0] - e.x]) / path.length * 1.3; lay.append([(m[0] + k[0], m[1] + k[1]), (e.x + k[0], e.y + k[1]), (e.x - k[0], e.y - k[1]), (m[0] - k[0], m[1] - k[1])])
+            for a, o in ((-11, 13), (12, 15), (-3, 21)):
+                x, z = w(a, o)
+                if houses.distance(Point(x, z)) > 4 and roads.distance(Point(x, z)) > 2.5 and all(np.hypot(x - g[0], z - g[1]) > 12 for g in sit): sit.append((x, z))
+    paved = unary_union([Polygon(q) for q in lay])
+    def beside(L: list, every: float, out: float, least: float, have: list) -> list:
+        got = []
+        for l, w in L:
+            for i, s in enumerate(np.arange(every * .4, l.length - 1, every)):
+                a, b = l.interpolate(s), l.interpolate(min(l.length, s + .5)); t = np.hypot(b.x - a.x, b.y - a.y) or 1; h = 1 if (i + int(abs(a.x))) % 2 else -1; nx, nz = -(b.y - a.y) / t * h, (b.x - a.x) / t * h; x, z = a.x + nx * (w / 2 + out), a.y + nz * (w / 2 + out)
+                if houses.distance(Point(x, z)) < 2 or roads.distance(Point(x, z)) < out - .15 or paved.distance(Point(x, z)) < .6 or any(np.hypot(x - g[0], z - g[1]) < least for g in [*got, *have]): continue
+                got.append([round(x, 2), round(z, 2), round(float(np.arctan2(-nx, -nz)), 3), round(ground(x, z), 2)])
+        return got
+    bench = beside([(l, 1.8) for l in foot], 26, .8, 20, []); lamp = beside([(l, r["w"]) for l, r in ways if r["cls"] != "footway" and (r["paved"] or l in tar) and not (key == "uni" and l.distance(LineString([(119, 1334), (58, 700)])) < 20)], 33, .9, 26, bench) + beside([(l, 1.8) for l in foot], 40, .6, 30, bench)
+    print(key, len(tar), "ways tarred", len(foot), "paved", len(lay), "forecourts and paths", len(bench), "benches", len(lamp), "lamps", len(sit), "places on the grass")
+    return dict(tar=corridor(tar), foot=corridor(foot), lay=[[round(c, 1) for p in q for c in p] for q in lay], bench=bench, lamp=lamp, sit=[[round(x, 1), round(z, 1), round(ground(x, z), 2)] for x, z in sit])
+def flatten(x: float, z: float, a: float, hx: float, hz: float) -> float:
+    return round(float(np.median([ground(x + np.cos(a) * u - np.sin(a) * v, z + np.sin(a) * u + np.cos(a) * v) for u in np.linspace(-hx, hx, 7) for v in np.linspace(-hz, hz, 5)])), 2)
+# x, z, turn, half length and half breadth; kind: goals of football, hoops, or hoops on a painted floor
+FIELDS = dict(uni=[(-277, 968, 1.353, 52, 31, "football"), (827, 889, 1.436, 35, 22, "football"), (-279, 854, -.19, 14, 7.5, "hoops")], poly=[(-1154, -1379, 1.57, 14, 7.5, "floor"), (-1174, -1381, 1.57, 14, 7.5, "hoops")])
+out = {}
+for key, name, rows in (("uni", "kabul_university", UNI), ("poly", "polytechnic", POLY)):
+    B = place(name, rows); out[key] = dict(blocks=B, pines=[pines(p, B) for p in GROVES[key]], groves=GROVES[key], fields=[dict(x=x, z=z, a=a, l=l, b=b, kind=k, y=flatten(x, z, a, l, b)) for x, z, a, l, b, k in FIELDS[key]], aprons=[flat(Polygon(poly(b["p"]).exterior).buffer(2, join_style=2).simplify(.3).exterior) for b in B], **area(key, B))
+    print(key, len(B), "buildings", [len(p) // 4 for p in out[key]["pines"]], "pines")
+track = poly(next(f["p"] for f in json.loads((SRC / "places/kabul_university.json").read_text())["features"] if f["id"] == "w43393714")).convex_hull; out["uni"]["track"] = [flat(track.simplify(.4).exterior), flat(track.buffer(-7).simplify(.4).exterior)]
+f = ROOT / "src/city/kabul/landmarks/campus/site.json"; f.parent.mkdir(exist_ok=True); f.write_text(json.dumps(out, separators=(",", ":"))); print(f, f.stat().st_size)

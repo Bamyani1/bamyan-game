@@ -1,6 +1,6 @@
 /** Kabul's crowded squares. Places: the map. Rows: where vehicles stand on the satellite picture of 2022 and in videos of 2026 (taxi stands and queues of minivans at Kote Sangi, small buses at Maiwand), moved to the kerbs as built; which vehicle stands where is a guess. */
 import type { Rank, Square } from '../life';
-const TAXI: Rank['mix'] = [['taxi', 0.7], ['corolla', 0.2], ['zarang', 0.1]],
+const TAXI: Rank['mix'] = [['taxi', 0.7], ['corolla', 0.3]],
   VANS: Rank['mix'] = [['hiace', 0.6], ['minibus', 0.25], ['van', 0.15]],
   CARS: Rank['mix'] = [['corolla', 0.5], ['taxi', 0.2], ['hilux', 0.15], ['wagon', 0.15]];
 export const squares: Square[] = [
@@ -89,4 +89,4 @@ export const squares: Square[] = [
   },
 ];
 /** Jada-e Maiwand from end to end, after the videos of 2026 (/mnt/project-files/video-jada-e-maiwand.md): pavements taken up by sellers, people everywhere. Middles of the map's road every 105 m. */
-export const strips: Square[] = [[3700, 1194], [3805, 1185], [3910, 1173], [4015, 1161], [4120, 1152], [4225, 1140], [4330, 1128], [4435, 1117], [4540, 1106], [4645, 1093], [4750, 1082], [4855, 1070], [4960, 1058], [5065, 1047], [5170, 1035], [5275, 1022], [5380, 1011], [5485, 1000], [5590, 990], [5695, 981]].map(([x, z]) => ({ x, z, r: 62 }));
+export const strips: Square[] = [[3700, 1194], [3805, 1185], [3910, 1173], [4015, 1161], [4120, 1152], [4225, 1140], [4330, 1128], [4435, 1117], [4540, 1106], [4645, 1093], [4750, 1082], [4855, 1070], [4960, 1058], [5065, 1047], [5170, 1035], [5275, 1022], [5380, 1011], [5485, 1000], [5590, 990], [5695, 981], /* Sulh Road along the market of Chaman-e Hozori */ [5724, 1078], [5764, 1174], [5802, 1262]].map(([x, z]) => ({ x, z, r: 62 }));

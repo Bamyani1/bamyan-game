@@ -728,7 +728,7 @@ export class Indoors {
         : b.kind === 'teahouse'
           ? [
               ["Welcome. Sit wherever there's room.", 'خوش آمدی. هر جای خالی که بود، بشین.'],
-              ["Come in, brother. The tea's ready.", 'بیا داخل، برادر. چای تیار است.'],
+              ["Come in, {brother}. The tea's ready.", 'بیا داخل، برادر. چای تیار است.'],
             ]
           : [['Welcome. Come in.', 'خوش آمدی. بفرمایین داخل.']];
     const n = this.amb.day.name(p);

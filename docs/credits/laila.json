@@ -6,7 +6,7 @@
   "url": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
   "used": {
    "characters": [
-    "Laila's body, face and skin (public/assets/characters/laila.glb)"
+    "Arezu's body, face and skin (public/assets/characters/laila.glb)"
    ]
   },
   "changes": "Own mix of face shapes for a face of her own, joined to this game's skeleton, thinned and painted anew."
@@ -25,16 +25,16 @@
     "jogging_melange (https://polyhaven.com/a/jogging_melange)"
    ]
   },
-  "changes": "Threads and pile of Laila's jacket, collar, sweater and trousers, coloured anew (tools/characters/laila/dye.py)."
+  "changes": "Threads and pile of Arezu's jacket, collar, sweater and trousers, coloured anew (tools/characters/laila/dye.py)."
  },
  {
-  "source": "Pictures of Laila made with image generators for this project",
+  "source": "Pictures of Arezu made with image generators for this project",
   "author": "Project",
   "licence": "Made for this project",
   "url": "tools/characters/laila",
   "used": {
    "textures": [
-    "Laila: face, jacket, trousers, boots"
+    "Arezu: face, jacket, trousers, boots"
    ]
   },
   "changes": "Light taken out, views joined and laid on her shape."
@@ -46,13 +46,13 @@
   "url": "https://github.com/microsoft/DAViD",
   "used": {
    "models": [
-    "Laila's jacket, trousers and boots: folds, seams and creases, read from this project's own pictures of them"
+    "Arezu's jacket, trousers and boots: folds, seams and creases, read from this project's own pictures of them"
    ]
   },
   "changes": "What it read becomes the relief of the cloth (tools/characters/laila/dye.py)."
  },
  {
-  "source": "Original work for this project: Laila",
+  "source": "Original work for this project: Arezu",
   "author": "Project",
   "licence": "Project licence",
   "url": "tools/characters/laila",

@@ -233,7 +233,7 @@ try {
       document.querySelector('#hold [data-id=back]')?.click();
       return [!!document.getElementById('hold'), !document.activeElement?.closest?.('button')];
     });
-    ok('Laila waits for the world', await has('#hold [data-id=back]', 20));
+    ok('Arezu waits for the world', await has('#hold [data-id=back]', 20));
     ok('a second click at once does not lead back, and no button has the focus', twice[0] && twice[1], JSON.stringify(twice));
     await nap(1);
     await tap('back');
@@ -250,11 +250,11 @@ try {
     ok('chosen again, it begins at once', await until(() => window.__game.started && !document.getElementById('hold'), null, 90));
     await nap(2);
     let s = await state();
-    ok('as Laila', s.me === 'roya' && !s.active, JSON.stringify(s));
+    ok('as Arezu', s.me === 'roya' && !s.active, JSON.stringify(s));
     await ev(() => window.__game.ui.menus.quit());
     await until(() => !window.__game.started && !!document.querySelector('.b-items [data-id=play]'), null, 60);
     const line = (await lines())[0];
-    ok('Play names the city and her', /^play\|Play\|Bamyan, Laila/.test(line), line);
+    ok('Play names the city and her', /^play\|Play\|Bamyan, Arezu/.test(line), line);
     await open();
     await has('#front [data-id=play]', 30);
     ok('and on the next visit from the first moment', (await lines())[0] === line, (await lines())[0]);
