@@ -41,14 +41,14 @@ try {
   const w = await p.evaluate(async () => {
     const { g, L, S, nap, till, tap, go } = T, a = await go('ride_wheel'); await nap(4);
     const A = g.npcs.ambient, near = A.souls.filter((s) => s.p.position.distanceTo(g.player.position) < 60), r = { at: g.player.position.toArray().map((v) => +v.toFixed(1)), people: near.length, sitting: near.filter((s) => s.p.aboard).length, kids: near.filter((s) => s.p.child).length };
-    await tap('KeyE'); r.on = await till(() => a.on && g.player.aboard, 8); r.paid = 500 - S.money; const y = []; for (let i = 0; i < 9; i++) { await nap(1); y.push(+g.player.position.y.toFixed(2)); } r.y = y; r.dt = a.i; r.view = g.player.camera.view;
-    await till(() => g.player.position.y > r.at[1] + 6, 60); r.high = +g.player.position.y.toFixed(1); await tap('KeyE'); r.off = await till(() => !a.on, 5); await nap(1.5); r.down = g.player.position.toArray().map((v) => +v.toFixed(1)); r.health = g.player.health; r.state = g.player.state; r.view2 = g.player.camera.view; r.money = S.money; return r;
+    await tap('KeyE'); r.on = await till(() => a.on && g.player.aboard, 25); r.paid = 500 - S.money; const y = []; for (let i = 0; i < 9; i++) { await nap(1); y.push(+g.player.position.y.toFixed(2)); } r.y = y; r.dt = a.i; r.eyes = g.player.camera.seat && g.player.camera.first;
+    await till(() => g.player.position.y > r.at[1] + 6, 60); r.high = +g.player.position.y.toFixed(1); await tap('KeyE'); r.off = await till(() => !a.on, 5); await nap(1.5); r.down = g.player.position.toArray().map((v) => +v.toFixed(1)); r.health = g.player.health; r.state = g.player.state; r.after = g.player.camera.seat; r.money = S.money; return r;
   });
-  check(w.on && w.paid === 50 && w.high > w.at[1] + 5, 'he rides the big wheel', w);
+  check(w.eyes && !w.after && w.on && w.paid === 50 && w.high > w.at[1] + 5, 'he rides the big wheel', w);
   check(w.off && Math.abs(w.down[1] - w.at[1]) < 0.4 && w.health > 99 && w.state === 'foot', 'he gets off high up and stands safe on the ground', w.down);
   check(w.people > 20 && w.sitting > 8 && w.kids > 0, 'people of all ages are there', [w.people, w.sitting, w.kids]);
   const c = await p.evaluate(async () => {
-    const { g, L, S, nap, till, tap, go } = T, a = await go('ride_cars'); await nap(3); const m = S.money; await tap('KeyE'); const r = { on: await till(() => a.on && g.player.aboard, 8), paid: m - S.money, riders: g.npcs.ambient.souls.filter((s) => s.p.act && s.p.aboard).length };
+    const { g, L, S, nap, till, tap, go } = T, a = await go('ride_cars'); await nap(3); const m = S.money; await tap('KeyE'); const r = { on: await till(() => a.on && g.player.aboard, 25), paid: m - S.money, riders: g.npcs.ambient.souls.filter((s) => s.p.act && s.p.aboard).length };
     const at = [], box = [1e9, -1e9, 1e9, -1e9]; g.input.sim('KeyW', true); for (let i = 0; i < 40; i++) { g.input.sim('KeyA', i % 9 > 5); await nap(0.5); const q = g.player.position; at.push([q.x, q.z]); } g.input.sim('KeyW', false); g.input.sim('KeyA', false);
     r.way = +at.reduce((s, q, i) => s + (i ? Math.hypot(q[0] - at[i - 1][0], q[1] - at[i - 1][1]) : 0), 0).toFixed(1); r.note = document.body.innerText.match(/\d+ seconds left, \d+ bumps?/)?.[0]; r.y = +g.player.position.y.toFixed(2); r.cam = +g.camera.position.distanceTo(g.player.position).toFixed(1); await tap('KeyX'); r.off = await till(() => !a.on, 5); await nap(1); r.end = g.player.position.toArray().map((v) => +v.toFixed(1)); r.health = g.player.health; r.spot = [a.spot.x, a.spot.y, a.spot.z].map((v) => +v.toFixed(1)); void L; return r;
   });
