@@ -98,6 +98,8 @@ export const SKINS = [
   'sand',
   'powder',
   'tan',
+  'office',
+  'home',
   'lawn',
   'block',
   'tile',
@@ -273,7 +275,12 @@ export class Mesh {
         }
         if (!open || (L > 1 && !h.door)) {
           const e = side ? -d : -0.02,
-            u = (p: number, y: number) => (dark === 'glass' || PANES.has(dark) ? [(p - h.a + h.w) / (h.w * 2.002) + (PANES.has(dark) ? Math.round(h.a * 3) : 0), (y - h.y) / (h.h + (h.rise ?? 0)) + (PANES.has(dark) ? this.seed % 97 : 0)] : [p, y]);
+            /* each window has a number: the shader draws lots for its curtain and its light */ one =
+              dark === 'office' || dark === 'home' ? 1 + (Math.floor(Math.abs(h.a * 7.3 + h.y * 31.7 + this.seed * 5)) % 997) : 0,
+            u = (p: number, y: number) =>
+              one
+                ? [one + 0.001 + ((p - h.a + h.w) / (h.w * 2)) * 0.998, (y - h.y) / (h.h + (h.rise ?? 0))]
+                : dark === 'glass' || PANES.has(dark) ? [(p - h.a + h.w) / (h.w * 2.002) + (PANES.has(dark) ? Math.round(h.a * 3) : 0), (y - h.y) / (h.h + (h.rise ?? 0)) + (PANES.has(dark) ? this.seed % 97 : 0)] : [p, y];
           this.quad(
             [f(a, h.y, e), f(b, h.y, e), f(b, hb, e), f(a, ha, e)],
             [...u(a, h.y), ...u(b, h.y), ...u(b, hb), ...u(a, ha)],

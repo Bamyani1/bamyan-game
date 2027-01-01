@@ -31,6 +31,8 @@ const SIGHTS: Record<string, () => Promise<{ BLOCKS: readonly string[]; MID: P; 
   shahrara: () => import('../../src/city/kabul/landmarks/shahrara/shape'),
   crags: () => import('../../src/city/kabul/landmarks/crags/shape'),
   asmai: () => import('../../src/city/kabul/landmarks/asmai/shape'),
+  university: () => import('../../src/city/kabul/landmarks/campus/university'),
+  polytechnic: () => import('../../src/city/kabul/landmarks/campus/polytechnic'),
 };
 const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 R.shadowMap.enabled = true;
