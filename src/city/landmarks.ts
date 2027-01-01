@@ -7,6 +7,8 @@ type Sight = () => Promise<{ create(g: Game): System }>;
 /** One line each: name in messages, folder. */
 const SIGHTS: Partial<Record<CityId, Record<string, Sight>>> = {
   kabul: {
+    woods: () => import('./kabul/landmarks/woods/index'),
+    shahrnaw: () => import('./kabul/landmarks/shahrnaw/index'),
     khishti: () => import('./kabul/landmarks/khishti/index'),
     shamshira: () => import('./kabul/landmarks/shamshira/index'),
     arg: () => import('./kabul/landmarks/arg/index'),

@@ -4,13 +4,11 @@ import type { Game, System } from '../../../../core/types';
 import { off } from '../../../../world/valley/byhand';
 import { pines } from '../../../pine';
 import { shrubs } from '../../../shrub';
-import { paint } from '../khishti/art';
-import { look } from '../khishti/look';
 import type { Lod, Mesh } from '../khishti/mesh';
-import { KIT, PAINT } from './art';
 import { basin, BAYS, fence, pavers, PAVING, solid, things } from './park';
 import { AT, court, ground, HALL, PINES, POND, SHRUBS, toOwn, toWorld, WALLS, YAW } from './plan';
 import { tomb } from './shape';
+import { skin } from './skin';
 /** One piece with forms of its own: metres to it from a place, metres at which the plainer forms take over. */
 interface Part {
   form: (lod: Lod) => Mesh;
@@ -49,7 +47,7 @@ export function create(g: Game): System {
   return {
     name: 'zarnegar',
     async init() {
-      const mat = look(await paint(PAINT), KIT);
+      const mat = await skin();
       g.engine.adoptMaterial(mat);
       for (const [i, { form }] of PARTS.entries()) {
         forms.push(
