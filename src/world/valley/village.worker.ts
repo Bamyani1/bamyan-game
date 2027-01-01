@@ -370,7 +370,7 @@ function lay(d: TileIn) {
   });
   T.trunks = local(Array.from(d.trees), 2, X, Z);
   T.posts = [...lines, ...lampsOf].flatMap((l) => l.flatMap((s): [number, number][] => (Math.abs(s.x - X) < R && Math.abs(s.z - Z) < R ? [[s.x - X, s.z - Z]] : [])));
-  const walk = [...layWalk(d.walk, T.ground, RISE), ...stairs(city?.commerce ? [...T.m.j.roads, ...beside(T.m.j.roads, T.ground)] : T.m.j.roads, T.ground)];
+  const walk = [...layWalk(d.walk, T.ground, RISE), ...stairs(city?.commerce ? [...T.m.j.roads, ...beside(T.m.j.roads, T.ground, T.m.buildings.map((b) => b.p))] : T.m.j.roads, T.ground)];
   if (walk.length) T.tops = topsOf(walk);
   // Every thing is built by one tile: a yard with its house, all else by the spot where it stands. What the others build goes to the first cell of the grid, which is thrown away.
   const kin = new Map<House, House>(),

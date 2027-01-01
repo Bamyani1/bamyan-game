@@ -95,7 +95,11 @@ def join(H: list, D: Path) -> list:
             step = min(((shapely.get_coordinates(strip.intersection(q)) - p[a]) @ u).min() for q in near) - .05
             if step > .1: p[a] += u * step; p[c] += u * step; grown += 1
         P[i] = Polygon(p); h[:8] = np.round(p.ravel(), 1).tolist()
-    print("sides grown to a neighbour", grown); return H
+    every = shapely.STRtree(P); gone: set = set()      # two tiles may find the same roof on their border
+    for i, p in enumerate(P):
+        q = [known[j] for j in tree.query(p, predicate="intersects")] + [P[j] for j in every.query(p, predicate="intersects") if j > i and j not in gone]
+        if any(p.intersection(o).area > 3 for o in q) or any(p.intersection(ways.geometries[j]).area > 1 for j in ways.query(p, predicate="intersects")): gone.add(i)
+    print("sides grown to a neighbour", grown, "left out", len(gone)); return [h for i, h in enumerate(H) if i not in gone]
 
 def find(name: str, D: Path, pictures: list[Path]) -> None:
     n, m = json.loads((CITIES / f"{name}.json").read_text())["size"]
