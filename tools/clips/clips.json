@@ -10,6 +10,6 @@
   "fire": { "shots": ["blast", "people", "run", "above"], "own": [0, 0, 0, 0], "music": ["music_tense", 0, -7], "trim": { "blast": [0, 2], "people": [0.6, 4], "run": [0.7, 3] },
     "captions": [[0.1, 2.2, "Tonight,\nthe bazaar burns"], [2.5, 5.2, "Everyone runs away"], [5.5, 7.6, "He runs in"]] },
   "teaser": { "shots": ["city_dawn", "city_dome", "city_hill", "wild_niche", "city_dusk"], "own": [0, 0, 0, 0, 0], "music": ["calm_morning", 0, -3], "beds": [["wind", 0, -16]],
-    "trim": { "city_dawn": [0.6, 5.1], "city_dome": [0.8, 4], "city_hill": [0.2, 3.2], "wild_niche": [0.6, 4.6], "city_dusk": [1, 6.5] }, "end": 3.6, "last": "Coming soon",
+    "trim": { "city_dawn": [0.6, 5.1], "city_dome": [0.8, 4], "city_hill": [0.2, 3.2], "wild_niche": [0.6, 4.6], "city_dusk": [1, 6.5] }, "end": 3.6, "last": "Afghanistan\nComing soon",
     "captions": [[0.8, 3.8, "Kabul."], [7.9, 10.4, "The real map."]] }
 }

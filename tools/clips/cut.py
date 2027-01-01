@@ -7,7 +7,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..'))
 av = sys.argv[1:]
 TITLE = av[av.index('--title') + 1] if '--title' in av else 'Salsal'
 if '--title' in av: del av[av.index('--title'):av.index('--title') + 2]
-KIT = os.path.abspath(av[av.index('--kit') + 1]) if '--kit' in av else None  # the brand's folder: kit.txt, fonts/, wordmark_tall_with_line.png
+KIT = os.path.abspath(av[av.index('--kit') + 1]) if '--kit' in av else None  # the brand's folder: kit.txt, fonts/, wordmark_tall.png
 if '--kit' in av: del av[av.index('--kit'):av.index('--kit') + 2]
 SRC, OUT, want = av[0], av[1], av[2:]
 W, H, FPS, FADE = 1080, 1920, 60, 0.25
@@ -24,11 +24,12 @@ def branded(text, kind):
     if kind != 'end':
         top = 960 if kind == 'low' else 330
         return f"<!doctype html><meta charset=utf-8><style>{css}div{{position:absolute;left:90px;right:90px;top:{top}px;font-weight:600;font-size:66px;line-height:1.2;letter-spacing:.3em;margin-right:-.3em;text-shadow:0 4px 30px #000a,0 0 10px #0008}}</style><div>{'<br>'.join(text.split(chr(10)))}</div>"
-    mark = os.path.join(KIT, 'wordmark_tall_with_line.png')
+    mark = os.path.join(KIT, 'wordmark_tall.png'); line, _, rest = text.rpartition(chr(10))  # the last line is white, the one before it the small amber line under the name
     return f"""<!doctype html><meta charset=utf-8><style>{css}
     u{{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(6,9,15,.72),rgba(6,9,15,0) 42%,rgba(6,9,15,0) 62%,rgba(6,9,15,.6))}}
-    img{{position:absolute;left:-16px;top:308px;width:1112px}} div{{position:absolute;left:0;right:0;top:820px;font-weight:600;font-size:54px;letter-spacing:.4em;margin-right:-.4em;text-shadow:0 4px 30px #000a}}</style>
-    <u></u><img src="file://{mark}"><div>{'<br>'.join(text.split(chr(10)))}</div>"""
+    img{{position:absolute;left:-16px;top:308px;width:1112px}} div,b{{position:absolute;left:0;right:0;font-weight:600;text-shadow:0 4px 30px #000a}}
+    b{{top:684px;font-size:40px;line-height:1;color:#F5A83C;letter-spacing:.66em;margin-right:-.66em}} div{{top:820px;font-size:54px;line-height:1;letter-spacing:.4em;margin-right:-.4em}}</style>
+    <u></u><img src="file://{mark}"><b>{line}</b><div>{rest}</div>"""
 def html(text, kind):
     if KIT: return branded(text, kind)
     top = {'end': 260, 'low': 960}.get(kind, 330)
