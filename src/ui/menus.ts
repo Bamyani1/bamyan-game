@@ -226,7 +226,7 @@ const PADS: typeof KEYS = [
     ],
   ],
 ];
-const SHOPS = ['fruit', 'bolani', 'clothes', 'seller', 'workshop', 'house'];
+/** counters without food */ const SHOPS = ['clothes', 'seller', 'workshop', 'house'];
 /** Words that find a place by what it is. */
 const WORDS: Record<string, string> = {
   niche: 'niche buddha',
@@ -1861,7 +1861,8 @@ export class Menus {
   private tryBook(t: Tab) {
     const g = this.g,
       L = lifeOf(g);
-    if (L?.cur && ['fruit', 'bolani'].includes(L.cur.info.id)) L.stop();
+    if (L?.cur?.food) L.stop();
+    if (t === 'guide' && L?.on && !L.guide) return g.ui.toast(['Guide book'], ['It tells of Bamyan. J opens the journal.']);
     /* what was bought can be eaten at once */ if (L?.on && !L.cur) return this.book(t);
     if (g.player.state === 'scripted' && !L?.cur) return;
     if (g.missions.active)
@@ -1878,7 +1879,7 @@ export class Menus {
   /** Escape at a counter walks away from it, as X does. Elsewhere, or when the window lost the keyboard, it pauses. */
   private leaveShop() {
     const L = lifeOf(this.g);
-    if (!L?.cur || !SHOPS.includes(L.cur.info.id) || !document.hasFocus() || this.g.player.vehicle) return false;
+    if (!L?.cur || !(L.cur.food || SHOPS.includes(L.cur.info.id)) || !document.hasFocus() || this.g.player.vehicle) return false;
     L.stop();
     return true;
   }
@@ -1991,7 +1992,7 @@ export class Menus {
       this.padHit = esc || mp;
       const up = b(12);
       if (up && !this.padUp && this.mode === 'none' && g.started && !g.player.vehicle && g.player.camera?.mode !== 'photo')
-        this.tryBook(['fruit', 'bolani'].includes(lifeOf(g)?.cur?.info.id ?? '') ? 'bag' : 'journal');
+        this.tryBook(lifeOf(g)?.cur?.food ? 'bag' : 'journal');
       this.padUp = up;
     }
     (g.missions as unknown as { free?: { shots?: { late(): void } } }).free?.shots?.late();

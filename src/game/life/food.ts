@@ -4,7 +4,8 @@ import type { Person } from '../../actors/person';
 import type { Rig } from '../../actors/rig';
 import type { Panel } from '../../ui/panel';
 import { spot, type Spot } from '../kit';
-import { Act, type Info } from './act';
+import { Act, shop, type Info, type Shop } from './act';
+import type { Life } from './index';
 import { GOODS } from './goods';
 import { Hands, V, ease, palmAt } from './hands';
 import { Puffs, apricotGeo, appleGeo, bolaniGeo, bolaniMat, bolaniPile, box, fruitMat, heap, item, lathe, mats, mesh, money, rod } from './things';
@@ -29,6 +30,13 @@ const NO: Pair[] = [
 ];
 /** A trader behind a table: choose with W and S, ask for less with Q, buy with E. The goods and the money change hands. */
 export abstract class Stall extends Act {
+  food = true;
+  constructor(
+    L: Life,
+    protected other?: Shop,
+  ) {
+    super(L);
+  }
   abstract who: string;
   abstract model: NpcModel;
   abstract wares: string[];
@@ -45,6 +53,10 @@ export abstract class Stall extends Act {
       const top = R5(p * (1.55 - 0.05 * f));
       return { id, top, ask: top, low: R5(p * (f > 3 ? 0.85 : 1)), tries: 0, left: 2 + Math.floor(Math.random() * 2) + (f > 1 ? 1 : 0) };
     });
+  }
+  protected at_(anchor: string, x: number, z: number) {
+    const o = this.other;
+    return o ? this.L.stand(o.id, ...o.at, true, o.road) : this.L.stand(anchor, x, z);
   }
   label(): Pair {
     return [this.info.title, this.info.dari];
@@ -272,19 +284,22 @@ const tray = (r: number) =>
     36,
   );
 export class FruitCart extends Stall {
-  info: Info = {
-    id: 'fruit',
-    title: 'Fruit and water',
-    dari: 'میوه و آب',
-    icon: 'fruit',
-    note: ['Apricots, apples and water. Prices come down if you ask.', 'زردآلو، سیب و آب. اگر بگویی، ارزان‌تر می‌دهند.'],
-    hours: [7, 19.5],
-  };
-  who = 'The grocer';
-  model: NpcModel = 'man_b';
+  info: Info = shop(
+    {
+      id: 'fruit',
+      title: 'Fruit and water',
+      dari: 'میوه و آب',
+      icon: 'fruit',
+      note: ['Apricots, apples and water. Prices come down if you ask.', 'زردآلو، سیب و آب. اگر بگویی، ارزان‌تر می‌دهند.'],
+      hours: [7, 19.5],
+    },
+    this.other,
+  );
+  who = this.other?.who ?? 'The grocer';
+  model: NpcModel = this.other?.model ?? 'man_b';
   wares = ['apricot', 'apple', 'water'];
   find() {
-    return this.L.stand('grocer_counter', 340, -240);
+    return this.at_('grocer_counter', 340, -240);
   }
   place(id: string) {
     return id === 'apricot' ? V(0.62, 0.9, 0.7) : id === 'apple' ? V(-0.02, 0.9, 0.72) : V(-0.66, 0.92, 0.7);
@@ -332,23 +347,26 @@ export class FruitCart extends Stall {
   }
 }
 export class BolaniStall extends Stall {
-  info: Info = {
-    id: 'bolani',
-    title: 'Hot bolani',
-    dari: 'بولانی گرم',
-    icon: 'bolani',
-    note: ['Fried flatbread with potato or leek, straight from the pan.', 'بولانی کچالو یا گندنه، گرم از تابه.'],
-    hours: [9, 19],
-  };
-  who = 'The bolani cook';
-  model: NpcModel = 'man_c';
+  info: Info = shop(
+    {
+      id: 'bolani',
+      title: 'Hot bolani',
+      dari: 'بولانی گرم',
+      icon: 'bolani',
+      note: ['Fried flatbread with potato or leek, straight from the pan.', 'بولانی کچالو یا گندنه، گرم از تابه.'],
+      hours: [9, 19],
+    },
+    this.other,
+  );
+  who = this.other?.who ?? 'The bolani cook';
+  model: NpcModel = this.other?.model ?? 'man_c';
   wares = ['bolani', 'leek'];
   private smoke: Puffs | null = null;
   private pan: THREE.Mesh[] = [];
   private turner: THREE.Object3D | null = null;
   private wt = 0;
   find() {
-    return this.L.stand('bolani_stall', 300, -238);
+    return this.at_('bolani_stall', 300, -238);
   }
   place(id: string) {
     return id === 'bolani' ? V(-0.5, 0.86, 0.72) : V(-0.82, 0.84, 0.76);
@@ -436,7 +454,7 @@ export class Tea extends Act {
   private get away() {
     return (this.L.g.missions.index ?? 0) === 1;
   }
-  /** Kaka Qurban is in his field: another man pours. */ private get host() {
+  /** Kaka Qurban is in his field: another man pours. */ protected get host() {
     return this.away ? 'The tea house man' : called('Kaka Qurban');
   }
   info: Info = ((t: Tea): Info => ({
@@ -449,6 +467,7 @@ export class Tea extends Act {
     note: ['Sit down for a glass of green tea. Gives energy and health.', 'برای یک گیلاس چای سبز بشین. زور و صحت می‌دهد.'],
     hours: [5, 23],
   }))(this);
+  /** where the glass stands, in front of his knees: the stage itself, or a group of its own */ protected mat: THREE.Object3D | null = null;
   private cup: THREE.Object3D | null = null;
   private sip = -1;
   private n = 0;
@@ -462,11 +481,7 @@ export class Tea extends Act {
     return ['Drink tea, 20 afghani', 'چای بنوش، ۲۰ افغانی'];
   }
   async build(root: THREE.Group) {
-    const M = mats();
-    mesh(tray(0.2), M.steel, 0, 0.028, 0.62, root); /* on the cloth, which lies 24 mm above the seat */
-    this.cup = item('tea');
-    this.cup.position.set(-0.08, 0.08, 0.6);
-    root.add(this.cup);
+    this.lay(root);
     const s = spot(this.g, 'tea_seat_uncle');
     this.people.push(
       this.g.npcs.spawn({
@@ -482,6 +497,28 @@ export class Tea extends Act {
     );
     /* after him: he does not wait for the pot */ await this.prop('teapot', 0.09, 0.036, 0.66, 0.6, 0.72);
   }
+  /** The tray and his glass. */
+  protected lay(on: THREE.Object3D) {
+    this.mat = on;
+    mesh(tray(0.2), mats().steel, 0, 0.028, 0.62, on); /* on the cloth, which lies 24 mm above the seat */
+    this.cup = item('tea');
+    this.cup.position.set(-0.08, 0.08, 0.6);
+    on.add(this.cup);
+  }
+  /** What he says with the glass, a third of them each time. */
+  protected get words(): Pair[] {
+    return this.away
+      ? [
+          ["Drink it while it's hot. Kaka Qurban is in his field today.", 'گرمش را بخور. کاکا قربان امروز سر زمین خود است.'],
+          ['Sit as long as you like.', 'هر قدر دلت شد بشین.'],
+          ["Here's your tea.", 'بگیر، این هم چایت.'],
+        ]
+      : [
+          ['Drink your tea, my {son}. You have time.', 'چایت را بخور، بچیم. وقت داری.'],
+          ['You look tired. Sit down and drink some tea.', 'مانده معلوم می‌شوی. بشین، چای بخور.'],
+          ['Family price: twenty afghani. Everybody else pays ten!', 'نرخ قوم و خویش: بیست افغانی. دیگرها ده می‌دهند!'],
+        ];
+  }
   begin() {
     this.n = 0;
     this.sip = -1;
@@ -491,7 +528,7 @@ export class Tea extends Act {
     this.order();
   }
   /** Both men in the picture, seen across the cloth. */
-  private frame() {
+  protected frame() {
     const s = spot(this.g, 'tea_seat_uncle'),
       dx = s.x - this.spot.x,
       dz = s.z - this.spot.z,
@@ -515,22 +552,7 @@ export class Tea extends Act {
     this.paid = true;
     this.n = 0;
     if (this.cup) this.cup.visible = true;
-    void this.g.ui.say(
-      this.host,
-      (
-        (this.away
-          ? [
-              ["Drink it while it's hot. Kaka Qurban is in his field today.", 'گرمش را بخور. کاکا قربان امروز سر زمین خود است.'],
-              ['Sit as long as you like.', 'هر قدر دلت شد بشین.'],
-              ["Here's your tea.", 'بگیر، این هم چایت.'],
-            ]
-          : [
-              ['Drink your tea, my {son}. You have time.', 'چایت را بخور، بچیم. وقت داری.'],
-              ['You look tired. Sit down and drink some tea.', 'مانده معلوم می‌شوی. بشین، چای بخور.'],
-              ['Family price: twenty afghani. Everybody else pays ten!', 'نرخ قوم و خویش: بیست افغانی. دیگرها ده می‌دهند!'],
-            ]) as Pair[]
-      )[(this.L.log.tea?.n ?? 0) % 3],
-    );
+    void this.g.ui.say(this.host, this.words[(this.L.log[this.info.id]?.n ?? 0) % 3]);
   }
   tick(dt: number) {
     if (this.set > 0 && (this.set -= dt) <= 0) this.g.audio.play('glass_down', { vol: 0.8 });
@@ -546,7 +568,7 @@ export class Tea extends Act {
         this.L.rest(5);
         this.g.audio.play('sip', { vol: 0.9 });
         if (this.n === 4) {
-          this.L.done('tea');
+          this.L.done(this.info.id);
           this.L.friend(this.host, 1);
           this.g.vehicles.clearHeat();
           this.g.player.heal(999);
@@ -578,9 +600,9 @@ export class Tea extends Act {
   posed(r: Rig) {
     const c = this.cup,
       s = this.sip;
-    if (!c || !this.root) return;
+    if (!c || !this.mat) return;
     if (s > 0.15 && s < 0.88) {
-      this.root.worldToLocal(palmAt(r, 1, _v));
+      this.mat.worldToLocal(palmAt(r, 1, _v));
       c.position.copy(_v);
       c.rotation.x = -0.8 * (s < 0.45 ? ease((s - 0.3) / 0.2) : 1 - ease((s - 0.6) / 0.1));
     } else {

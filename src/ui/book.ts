@@ -7,6 +7,8 @@ import { arrow, badge, TINT } from './mapdraw';
 import { keyed } from './keys';
 import { GUIDE_DARI } from './guidedari';
 import { TESTERS } from '../core/testers';
+import { here } from '../city';
+import { called, home, KABUL } from '../world/amir/rides';
 import { away, farTo, GUIDE, km, PLACES, TRIP, wayTo, type Place } from './places';
 import type { Hud } from './index';
 import { drop, pictures, save, type Picture } from './album';
@@ -37,6 +39,7 @@ export function book(
     ['guide', 'Guide book'],
     ['album', 'Pictures'],
   ] as [Tab, string][]) {
+    if (t === 'guide' && L && !L.guide) continue;
     const q = el('button', 'tab', top, n);
     q.setAttribute('role', 'tab');
     q.setAttribute('aria-selected', String(t === tab));
@@ -97,6 +100,7 @@ const PART: [string, string[]][] = [
   ['Games and company', ['arch', 'ball', 'kite', 'marble', 'dambura', 'tea', 'donkey', 'ski']],
   ['Shops and food', ['fruit', 'bolani', 'cloth', 'coin', 'wrench']],
   ['A place to sleep', ['bed', 'seat']],
+  ['People to meet', ['talk']],
   ['Views to photograph', ['camera']],
 ];
 /** Days out, by their page in the guide book: the name of the trip, and what waits there. */
@@ -165,7 +169,7 @@ function journal(body: HTMLElement, g: Game, L: Life, go: (x: number, z: number)
       title: a.title,
       dari: a.dari,
       note: [
-        a.note[0] + (a.hours ? ` Open ${clock(a.hours[0])} to ${clock(a.hours[1])}.` : ''),
+        a.note[0] + (a.hours ? ` ${a.icon === 'talk' ? 'There from' : 'Open'} ${clock(a.hours[0])} to ${clock(a.hours[1])}.` : ''),
         a.note[1] && a.note[1] + (a.hours ? ` از ${digits(clock(a.hours[0]))} تا ${digits(clock(a.hours[1]))} باز است.` : ''),
       ],
       where: away(a, w) ? 'In Bamyan' : far(a) < 6 ? 'Here' : km(far(a)),
@@ -195,7 +199,7 @@ function journal(body: HTMLElement, g: Game, L: Life, go: (x: number, z: number)
     const q = el('div', 'things', body);
     for (const a of l) line(q, a);
   };
-  {
+  if (here.core) {
     const M = L.pack.pal,
       on = M.on;
     part('Phone', [
@@ -269,7 +273,7 @@ function journal(body: HTMLElement, g: Game, L: Life, go: (x: number, z: number)
   const fares = L.save.fares,
     found = g.missions.sherds;
   const more: Record<string, Line[]> = {
-    [PART[0][0]]: TESTERS ? [] : [
+    [PART[0][0]]: TESTERS || !here.core ? [] : [
       {
         id: 'taxi',
         icon: 'coin',
@@ -296,6 +300,22 @@ function journal(body: HTMLElement, g: Game, L: Life, go: (x: number, z: number)
     );
   }
   if (TESTERS) return;
+  if (!here.core) {
+    if (here.id !== 'kabul') return;
+    const s = KABUL.stop(w),
+      to = called(home(KABUL)[0]);
+    return part('Days out', [
+      {
+        id: 'home',
+        icon: 'bus',
+        title: `The road to ${to}`,
+        note: [`${KABUL.card}. A minivan waits at the stop before Kote Sangi, or stop there in your own car. Your money and your bag go with you.`],
+        where: km(far(s)),
+        state: '',
+        go: () => go(s.x, s.z),
+      },
+    ]);
+  }
   if (!lakes)
     part(
       'Days out',

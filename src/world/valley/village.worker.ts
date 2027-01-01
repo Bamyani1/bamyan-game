@@ -12,6 +12,7 @@ import { Decks } from '../decks';
 import { inside, within } from './byhand';
 import { HALF, N, STEP, TILE, bare, edgeOf, inCore, middleOf, tileAt, tileKey, type ValleyJson } from './format';
 import { here as city, use } from '../../city';
+import { kept } from '../../game/life/kabul/spots';
 import { layWalk, LUMP, RISE, topAt, topsOf } from './walk';
 import { street } from '../town/street/walk';
 import { stairs } from './stairs';
@@ -315,6 +316,7 @@ function lamps(T: Town, X: number, Z: number, me: number) {
       O.night.push(hx, o.y + HEAD, hz, 0.95);
     }
 }
+/** What belongs to a house, a road or a garden; all else is loose: carts, mats, heaps, goods. */ const BUILT = /^(none|bridge|jui|pier|deck|foot|dalan|sarai|laundry|gatesign|teahouse|police|garage|depot|pl_|s_(solar|mast|kerb|drain|door|bunting|bump)$)/;
 /** The light under the lamps and before the open shops of a tile, laid on its pavements and flyovers. */
 function spill(T: Town, X: number, Z: number, shops: ShopAt[], street: Float32Array, tables: number[]) {
   const R = 1.2;
@@ -384,7 +386,16 @@ function lay(d: TileIn) {
     own: boolean[] = [];
   const here = (x: number, z: number) => (T.who ? mine(T.who) : mineAt(x, z));
   T.cellAt = (x, z) => (here(x, z) ? cellAt.call(T, rim(x), rim(z)) : cellAt.call(T, -2047, -2047));
+  /* the places of the activities stay free */ const free = (x: number, z: number) => city.id === 'kabul' && kept(x + X, z + Z),
+    add = T.add,
+    gone = new Set<string>();
+  T.add = (t, x, z, ...o) => {
+    if (BUILT.test(t) || !free(x, z)) return add.call(T, t, x, z, ...o);
+    gone.add(`${x},${z}`);
+    return { t: 'none', x, z, y: T.height(x, z), yaw: 0, s: 0 };
+  };
   T.box = (x, y, z, a, b, c, q) => {
+    if (gone.has(`${x},${z}`)) return;
     own.push(here(x, z));
     box.call(T, x, y, z, a, b, c, q);
   };

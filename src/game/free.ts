@@ -9,6 +9,8 @@ import { Life } from './life';
 import { PhotoMode } from './photo';
 import { FIRST, type Wear } from '../actors/outfits';
 import { lakeStop } from '../world/amir/stops';
+import { KABUL } from '../world/amir/rides';
+import { here } from '../city';
 import type { Hero } from '../actors/player';
 import { CLEAN, type Own } from './own/list';
 import { count } from './own/market';
@@ -36,9 +38,10 @@ export interface Save {
   /** guide book: places visited, places photographed */ places?: string[];
   shots?: string[];
   /** things to do that were pointed out once */ shown?: string[];
-  /** already shown: 1 the journal, 2 taxi work, 4 when free play is */ told?: number;
+  /** already shown: 1 the journal, 2 taxi work, 4 when free play is, 8 the journal in Kabul */ told?: number;
   faces?: Record<string, number>;
   /** what the player last did for or to them */ deeds?: Record<string, string>;
+  /** who knows him in the other cities, as `faces` and `deeds` for Bamyan */ towns?: Record<string, { faces?: Record<string, number>; deeds?: Record<string, string> }>;
   /** clothes, vehicles and a house */ own?: Own;
   /** the best skis that he has bought (ski/gear.ts) */ skis?: number;
   /** the mission in hand: its last checkpoint and what that needs */ at?: { id: string; step: string; from?: number; seen?: boolean };
@@ -160,7 +163,7 @@ export class Free {
   init() {
     const g = this.g;
     this.life.init();
-    if (!TESTERS) HIDE.forEach(([w, dx, dz], i) => {
+    if (!TESTERS && here.core) HIDE.forEach(([w, dx, dz], i) => {
       const a = typeof w === 'string' ? spot(g, w) : { x: w[0], z: w[1], y: g.world.heightAt(w[0], w[1]), yaw: 0 };
       const f = typeof w === 'string' && w.startsWith('ghol') ? { x: a.x + dx, z: a.z + dz } : freeSpot(g, a.x + dx, a.z + dz);
       const p = new THREE.Vector3(f.x, g.world.floorAt(f.x, f.z, a.y + 1.5) + 0.07, f.z);
@@ -168,7 +171,7 @@ export class Free {
       this.hide(i);
     });
     g.on('player:dead', () => {
-      if (this.active) void this.hospital();
+      if (this.active || here.id === 'kabul') void this.hospital();
     });
   }
   /** The clothes of this save, and over them what the story has put on him. */
@@ -207,8 +210,10 @@ export class Free {
     this.active = true;
     this.down = false;
     this.told = 0;
-    g.vehicles.setTraffic(0.6);
-    g.npcs.setAmbient(0.8);
+    /* a city of tiles has its own numbers of cars and people (src/city/life.ts) */ if (here.core) {
+      g.vehicles.setTraffic(0.6);
+      g.npcs.setAmbient(0.8);
+    }
     g.vehicles.heatEnabled = true;
     g.audio.music('explore');
     this.life.enter();
@@ -225,7 +230,7 @@ export class Free {
     }
     this.shots.update(0, false);
     this.g.vehicles.clearHeat();
-    this.g.vehicles.heatEnabled = false;
+    this.g.vehicles.heatEnabled = !here.core;
   }
   private found(i: number) {
     const g = this.g;
@@ -262,8 +267,8 @@ export class Free {
     this.down = true;
     const g = this.g;
     this.endFare();
-    const van = g.world.atLakes ? g.world.amir?.points.find((q) => q.k === 'bus_station') : null;
-    /* the tea house is 75 km away */ g.ui.banner(
+    const van = !here.core || (g.world.atLakes && g.world.amir?.points.some((q) => q.k === 'bus_station'));
+    /* the tea house is far away */ g.ui.banner(
       'You were hurt',
       van
         ? ['People carried you to the minivan stop.', 'کسی ترا به ایستگاه مینی‌بس می‌برد.']
@@ -272,8 +277,8 @@ export class Free {
     );
     await new Promise((r) => setTimeout(r, 2600));
     await g.ui.fade(1, 0.6);
-    if (!this.active) return;
-    const s = van && g.world.atLakes ? lakeStop(g.world).foot : outside(g);
+    if (!this.active && here.core) return void (this.down = false);
+    const s = !here.core ? KABUL.stop(g.world).foot : van ? lakeStop(g.world).foot : outside(g);
     if (g.player.vehicle) g.vehicles.exit();
     g.player.respawn(s.x, s.z, s.yaw);
     g.vehicles.clearHeat();
@@ -429,13 +434,14 @@ export class Free {
   private hints(dt: number) {
     const v = this.g.player.vehicle,
       had = this.save.told ?? 0,
-      bit = !(had & 1) ? 1 : !(had & 2) && !TESTERS && taxiable(v) ? 2 : 0;
+      bit = !here.core ? (had & 8 ? 0 : 8) : !(had & 1) ? 1 : !(had & 2) && !TESTERS && taxiable(v) ? 2 : 0;
     if (!bit || this.fare || this.g.player.state === 'scripted') return void (this.told = 0);
     if ((this.told += dt) < 4) return;
     this.told = 0;
     this.save.told = had | bit;
     this.store();
-    if (bit === 1)
+    if (bit === 8) this.g.ui.later(['Things to do'], [`Press J to see where to eat, work and sleep in ${here.name[0]}.`]);
+    else if (bit === 1)
       this.g.ui.later(
         ['Things to do', 'کارهای دیگر'],
         TESTERS ? ['Press J to see what you can do here.'] : ['Press J to see work, games and trips in the valley.', '{J} را بزن: کار، بازی و سفرهای دره را می‌بینی.'],
@@ -461,7 +467,7 @@ export class Free {
     if (this.photo && P.camera.mode !== 'photo') this.photo = false;
     this.shots.more = this.life.old.keys;
     this.shots.update(dt, this.photo);
-    if (g.input.pressed('KeyT') && !TESTERS && !this.life.cur && !this.photo) {
+    if (g.input.pressed('KeyT') && !TESTERS && here.core && !this.life.cur && !this.photo) {
       if (this.fare) this.endFare(['You have stopped taxi work.', 'تکسی‌رانی را بس کردی.']);
       else if (g.world.atLakes)
         g.ui.toast(['Taxi work', 'تکسی‌رانی'], ['Passengers wait in Bamyan, not here at the lakes.', 'مسافرها در بامیان منتظرند، نی اینجا لب بندها.']);
@@ -586,7 +592,7 @@ export class Free {
             if (this.life.old.shoot()) return;
             g.audio.play('shutter');
             const q = this.life.guide?.aimed;
-            g.ui.snap(`${q?.en ?? 'Bamyan'}, ${clock(g.sky.time)}`, q?.id);
+            g.ui.snap(`${q?.en ?? here.name[0]}, ${clock(g.sky.time)}`, q?.id);
           }),
       );
     }
