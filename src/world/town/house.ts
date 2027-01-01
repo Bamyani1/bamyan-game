@@ -3,7 +3,8 @@ import { boards } from './street/upstairs';
 import { L, TILE, clip, hex, mound, noise3, pick, rng, signBoard, type MB, type RGB, type Rnd } from './mb';
 import { BURNT, CEMENT, EARTH, FRAMES, HILL, METALS, PAINT } from './yards/palette';
 export { EARTH, FRAMES, METALS, PAINT } from './yards/palette';
-import { CURTAIN, DOORC, gallery, isMud, look, parts, settle, towers } from './yards/shape';
+import { CURTAIN, DOORC, gallery, isMud, look, parts, settle, towers, trim } from './yards/shape';
+import { under, type Under } from './yards/slope';
 import { domes, outline, rooms } from './yards/dome';
 import { dress, flight, floorsOf, isTall, sparse, tone, tread } from './yards/hotel';
 import { inside, interior, openDoor, openWindow } from './yards/rooms';
@@ -57,6 +58,7 @@ export interface Plan {
   fe: number;
   r: Rnd;
   two: boolean;
+  /** floors below its own on a hillside */ low?: Under;
 }
 const turn = (a: Edge, b: Edge) => {
   const c = a.ax * b.az - a.az * b.ax,
@@ -84,7 +86,8 @@ export function plan(H: House, T: Town): Plan {
     edges: Edge[] = [];
   const top = H.y + H.h;
   const mud = isMud(H),
-    hill = mud && H.t === 'T04' && !H.part;
+    plain = trim(H),
+    hill = (mud || plain) && H.t === 'T04' && !H.part;
   const two = H.h > 5,
     B = blockOf(H);
   for (let i = 0; i < n; i++) {
@@ -156,6 +159,21 @@ export function plan(H: House, T: Town): Plan {
       front = u < 0.32 ? brick : L.PLASTER;
       ftint = front === brick ? tint : u < 0.84 ? cement : tone(H);
       win = u % 0.1 < 0.07 ? L.WINWOOD : L.WINALU;
+    }
+    if (plain) {
+      /* which mud houses got a front of cement, brick or paint is a guess: 65 of 100 on the hills are mud all round, see tools/geo/city/kinds.py */ const u = (H.s * 617.3) % 1,
+        c = (H.s * 87.3) % 1,
+        brick = c < 0.5 ? L.BRICK : L.BUFF,
+        red: RGB = c < 0.5 ? [190, 212, 212] : [214, 208, 204];
+      const all = hill ? (u < 0.2 ? brick : u < 0.35 ? L.PLASTER : c < 0.8 ? L.MUD : L.BRICKMUD) : u < 0.62 ? L.MUD : u < 0.8 ? L.BRICKMUD : L.MUD,
+        earth = pick(r, EARTH).map((q, i) => q * [0.99, 0.955, 0.885][i]) as unknown as RGB;
+      wall = front = all;
+      tint = ftint = all === brick ? red : all === L.PLASTER ? CEMENT[Math.floor(c * CEMENT.length)] : earth;
+      if (hill ? u > 0.35 && u < 0.62 : u > 0.45 && u < 0.75) {
+        front = L.PLASTER;
+        ftint = hill ? HILL[Math.floor(((u - 0.35) / 0.27) ** 1.4 * HILL.length)] : CEMENT[Math.floor(c * CEMENT.length)];
+      } else if (!hill && u > 0.88) (front = brick), (ftint = red);
+      win = c < 0.55 ? L.WINALU : c < 0.85 ? L.WINCASE : L.WINWOOD;
     }
     if (dressed(H)) {
       const K = lookOf(H);
@@ -371,6 +389,7 @@ export function plan(H: House, T: Town): Plan {
       }
     });
   }
+  P.low = B ? undefined : under(H, T, edges);
   if (H.walk !== undefined) {
     const I = inside(H);
     for (const e of edges) e.ops = [];
@@ -868,11 +887,13 @@ function shell(m: MB, H: House, T: Town, lod: number) {
       m.frame(e.x, 0, e.z, e.ax, e.az);
       if (e.v && e.ops.length > 1) {
         /* its rows of windows as a picture */ const k = 1 / TILE[m.layer],
-          q = H.h > 5 ? Math.round(H.h / 2.8) : 1,
+          under = P.low?.n && e.g < H.y - 2 ? P.low.n : 0,
+          q = (H.h > 5 ? Math.round(H.h / (trim(H) ? 3.2 : 2.8)) : 1) + under,
+          y = H.y - (under ? under * P.low!.h : 0),
           c = P.ftint;
-        m.quad(0, H.lo, 0, e.l, H.lo, 0, e.l, H.y, 0, 0, H.y, 0, 0, H.lo * k, e.l * k, H.y * k);
+        m.quad(0, H.lo, 0, e.l, H.lo, 0, e.l, y, 0, 0, y, 0, 0, H.lo * k, e.l * k, y * k);
         m.mat(L.FACADE, P.front === L.PLASTER ? c : P.front === L.BRICK ? [172, 136, 110] : [c[0] * 0.8, c[1] * 0.7, c[2] * 0.57]);
-        m.quad(0, H.y, 0, e.l, H.y, 0, e.l, top, 0, 0, top, 0, 0, 0, e.bays!, q);
+        m.quad(0, y, 0, e.l, y, 0, e.l, top, 0, 0, top, 0, 0, 0, e.bays!, q);
         continue;
       }
       if (B && e.b) {
@@ -943,7 +964,8 @@ function shell(m: MB, H: House, T: Town, lod: number) {
       m.cast = 0;
       for (const o of e.ops) fill(m, o, P, P.mud ? 0 : flat ? -0.04 : 0.02, 1, 0, P.mud ? 2 : 0);
       /* mud: flush in its hole, a gap would let light through */ if (P.mud && foot > H.lo + 0.4 && foot > e.g) stoneBand(m, e, H.lo, foot);
-      if (!P.mud && H.y - H.lo > 2.6) {
+      if (P.low) stoneBand(m, e, H.lo, P.low.foot);
+      else if (!P.mud && H.y - H.lo > 2.6) {
         m.mat(L.STONE).tq(-0.2, H.lo, 0.45, e.l + 0.2, H.lo, 0.45, e.l + 0.2, H.y - 0.05, 0.3, -0.2, H.y - 0.05, 0.3);
       }
       m.cast = 2;
@@ -1103,6 +1125,11 @@ function shell(m: MB, H: House, T: Town, lod: number) {
   const pl = H.y - 0.02,
     gmin = H.lo;
   if (mud) void 0;
+  else if (P.low)
+    for (const e of E) {
+      m.frame(e.x, 0, e.z, e.ax, e.az);
+      stoneBand(m, e, H.lo, P.low.foot);
+    }
   else if (pl - gmin > 2.6) {
     m.mat(L.STONE).weather(H.lo + 0.4, 1e9);
     sweep(m, C, [0.3 + Math.min(0.4, 0.06 * (pl - gmin)), gmin, 0.3, pl - 0.25, 0.3, pl - 0.05, 0, pl]);
@@ -1160,7 +1187,8 @@ function shell(m: MB, H: House, T: Town, lod: number) {
     m.mat(front ? P.front : P.wall, front ? P.ftint : P.tint).weather(H.y, B ? 1e9 : top + pa);
     sweep(m, C, [0, top - 0.02, 0, top + pa]);
     m.weather();
-    m.mat(L.CONCRETE);
+    /* mud brick under a lip of cement or of its own mud */ if (trim(H) && H.s < 0.6) m.mat(P.wall, P.tint, 0.9);
+    else m.mat(L.CONCRETE);
     sweep(m, C, [0, top + pa - 0.02, 0.05, top + pa, 0.05, top + pa + 0.07, -0.22, top + pa + 0.07, -0.18, top + pa, -0.18, top]);
     sweep(m, C, [0, top - 0.22, 0.09, top - 0.2, 0.09, top - 0.04, 0, top - 0.02]);
     if (C_) paint(m, C_, P.tint);
@@ -1822,6 +1850,7 @@ function mosque(m: MB, H: House, lod: number) {
 /** Hipped sheet-metal roof on newer public buildings. */
 /** How far the wall stands up around a flat roof: height, inner and outer side. */
 export const rim = (H: House): [number, number, number] => {
+  if (trim(H)) return [0.24 + H.s * 0.3, -0.22, 0.05];
   if (!isMud(H)) return [hipped(H) ? 0 : 0.42 + H.s * 0.4, -0.22, 0.05];
   return [look(H).eave === 3 ? 0.24 + H.s * 0.22 : 0, -0.28, 0];
 };

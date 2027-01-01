@@ -13,6 +13,7 @@ import { extent, parts, towerSize, rectP } from './yards/shape';
 import { roofSolids } from './yards/dome';
 import { roomColliders } from './yards/rooms';
 import { flight, isTall, porch, sparse, tread } from './yards/hotel';
+import { onSlope } from './yards/slope';
 import { here } from '../../city';
 import { arcades } from './street/arcade';
 import { terraces, west } from './street/west';
@@ -1769,6 +1770,7 @@ export class Town {
       const street = H.k !== 'mud';
       const g = Math.abs(this.height(mx + nx, mz + nz) - H.y);
       let sc = Math.min(l, 14) + nz * (street ? 2 : 6) + (road ? (street ? 14 : 1) : 0) - (hit ? 30 : 0) - g * 5;
+      /* on a hillside the front looks down it, the way in lies a floor lower (yards/slope.ts) */ if (onSlope(H) && H.y - this.height(mx + nx, mz + nz) > 1.9) sc += g * 5 + 8;
       sc += Math.sin(H.s * 90 + i) * 1.5;
       if (sc > best) {
         best = sc;
