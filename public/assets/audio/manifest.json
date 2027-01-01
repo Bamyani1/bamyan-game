@@ -299,6 +299,7 @@
 "lap":{"loop":[0.12,20.0]},
 "leaves":{"loop":[0.12,20.0]},
 "line_ring":{"slot":3.141995,"takes":1},
+"line_saw":{"loop":[0.12,6.0]},
 "load_down":{"slot":0.791995,"takes":9},
 "load_up":{"slot":1.141995,"takes":7},
 "mag_in":{"slot":0.53263,"takes":8},
