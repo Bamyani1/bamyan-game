@@ -121,7 +121,7 @@ export class Rock extends Act {
         q[0][1] = y + 0.12;
         e[1] = top - 1.45;
         const line = new Line(q),
-          h = holds(p, line, top, step * 7 + i + 1),
+          /* none where the edge beside it is lower */ h = holds(p, line, top, step * 7 + i + 1).filter((o) => stone.z(o.x, o.y) > stone.z(o.x, o.y - 0.4) - 0.4),
           zt = stone.z(e[0], top - 0.2),
           /* out of a chimney he goes over its right side: behind it there is no room */ [xt, zh] = p.flue ? [e[0] + p.flue + 0.6, zt + 0.46] : [e[0], zt - 0.75],
           yt = this.floor(front, xt, top + 1.2, zh);
@@ -214,7 +214,7 @@ export class Rock extends Act {
       const q = f.front.in(_v.copy(P.p)),
         [x0, x1, , y1] = f.s.box;
       if (q.x < x0 || q.x > x1 || q.y < 0.5 || q.y > y1 || q.z - f.stone.z(q.x, q.y) > 2.5 || q.z < f.stone.z(q.x, q.y) - 0.3) continue;
-      const fl = this.under(f, q.x, q.y, q.z);
+      const fl = this.under(f, q.x, q.y);
       if (q.y - fl > LOW - 2) continue;
       this.next = null;
       this.caught = { f, x: q.x, y: q.y, z: q.z, v: -(P as unknown as { vy: number }).vy };
@@ -223,8 +223,8 @@ export class Rock extends Act {
     }
   }
   private caught: { f: Face; x: number; y: number; z: number; v: number } | null = null;
-  private under(f: Face, x: number, y: number, z: number) {
-    return this.floor(f.front, x, y + 0.6, Math.max(z, f.stone.out(x, y - 0.5, y + 1) + 0.45));
+  private under(f: Face, x: number, y: number) {
+    return this.floor(f.front, x, y + 0.6, f.stone.out(x, y - 0.5, y + 1) + 0.45);
   }
   begin() {
     const s = this.next,
@@ -321,7 +321,7 @@ export class Rock extends Act {
   }
   private fall(f: Face, x: number, y: number, z: number, v = 0) {
     const P = this.P,
-      floor = this.under(f, x, y, z),
+      floor = this.under(f, x, y),
       hang = { p: P.p.clone(), yaw: P.yaw, lean: 0.1, eye: [0.3, 0, 1.6, f.front.yaw + Math.PI] as [number, number, number, number] };
     this.drop();
     /* nothing below him there: then he falls as anybody does */ if (y - floor > LOW) return this.L.stop();
@@ -459,7 +459,7 @@ export class Rock extends Act {
       n.v = Math.min(FAST, n.v + 9.81 * dt);
       n.y -= n.v * dt;
       const z = n.f.stone.out(n.x, n.y, n.y + 1.5) + 0.45;
-      n.z += (Math.max(z, n.z) - n.z) * (1 - Math.exp(-12 * dt));
+      n.z += (z - n.z) * (1 - Math.exp(-12 * dt));
       n.hang.lean += (0.35 - n.hang.lean) * (1 - Math.exp(-3 * dt));
       if (n.y <= n.floor) {
         const far = Math.max(0, n.y0 - n.floor);

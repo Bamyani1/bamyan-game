@@ -77,6 +77,29 @@ function cut(c: Crag, s: number, step: number) {
 }
 /** Height of the flat top, over the foot. */
 const crown = (c: Crag, x: number, z: number) => c.steps[c.steps.length - 1].top + 0.035 * Math.min(12, -z) + 1.6 * hump(x * 0.7, z * 0.7) + 0.5 * block(x, z, 2.6, 2.2, c.seed + 30, 0.05);
+/** Only real edges of the rock are sharp: where faces meet at less than 40 degrees the light runs over from one to the next. */
+function soften(d: Built) {
+  const at = new Map<string, number[]>(),
+    { pos, k } = d,
+    n = d.nor.slice();
+  for (let i = 0; i < pos.length / 3; i++) {
+    const q = `${k[i * 4]} ${Math.round(pos[i * 3] * 500)} ${Math.round(pos[i * 3 + 1] * 500)} ${Math.round(pos[i * 3 + 2] * 500)}`,
+      l = at.get(q);
+    if (l) l.push(i);
+    else at.set(q, [i]);
+  }
+  for (const l of at.values()) {
+    const ao = l.reduce((a, i) => a + k[i * 4 + 1], 0) / l.length;
+    for (const i of l) {
+      const o = [0, 0, 0];
+      for (const j of l) if (n[i * 3] * n[j * 3] + n[i * 3 + 1] * n[j * 3 + 1] + n[i * 3 + 2] * n[j * 3 + 2] > 0.76) for (const a of [0, 1, 2]) o[a] += n[j * 3 + a];
+      const m = Math.hypot(...o) || 1;
+      for (const a of [0, 1, 2]) d.nor[i * 3 + a] = o[a] / m;
+      k[i * 4 + 1] = ao;
+    }
+  }
+  return d;
+}
 export function build(b: string, lod: Lod): Built {
   const m = new Mesh(lod, MID),
     c = CRAGS.find((q) => q.id === b)!,
@@ -114,7 +137,7 @@ export function build(b: string, lod: Lod): Built {
     }
     /* from the last edge inwards */
     const last = [a[a.length - 1], e[e.length - 1]],
-      k = Math.ceil((c.round - last[0].d) / (step * 1.6));
+      /* as many in every strip, or cracks stay between them */ k = Math.ceil((c.round - 2) / (step * 1.6));
     for (let j = 0; j < k; j++) {
       const at = (w: number, t: number): V => {
           const d = mix(last[w].d, c.round, t / k),
@@ -127,30 +150,33 @@ export function build(b: string, lod: Lod): Built {
       face(q, q.flatMap((v) => [v[0], v[2]]), j > 0, 1);
     }
   }
-  /* the middle of the top */
-  const g = step * 1.6,
-    nx = Math.ceil((2 * c.half) / g),
-    nz = Math.ceil(c.side / g),
+  /* the middle of the top, on the same points as the edges round it */
+  const turn = c.half + (c.round * Math.PI) / 2,
+    ends = rows.map((r) => r[r.length - 1].s),
+    xs = [-c.half, ...ends.filter((s) => Math.abs(s) < c.half), c.half],
+    back = (k: number) => [-c.round, ...ends.filter((s) => s * k > turn).map((s) => turn - s * k - c.round)].sort((p, q) => q - p),
+    [zl, zr] = [back(-1), back(1)],
     top = (i: number, j: number): V => {
-      const x = -c.half + (2 * c.half * i) / nx,
-        z = -c.round - (c.side * j) / nz,
-        q = world(c, x, z);
-      return [q[0], c.foot + crown(c, x, z), q[1]];
+      const z = mix(zl[j], zr[j], (xs[i] + c.half) / (2 * c.half)),
+        q = world(c, xs[i], z);
+      return [q[0], c.foot + crown(c, xs[i], z), q[1]];
     };
-  for (let i = 0; i < nx; i++)
-    for (let j = 0; j < nz; j++) {
+  for (let i = 0; i + 1 < xs.length; i++)
+    for (let j = 0; j + 1 < Math.min(zl.length, zr.length); j++) {
       const q: [V, V, V, V] = [top(i, j), top(i + 1, j), top(i + 1, j + 1), top(i, j + 1)];
       face(q, q.flatMap((v) => [v[0], v[2]]), true, 1);
     }
-  /* what has come down lies at its foot */
+  /* what has come down lies on the slope before it, clear of the ways up */
   if (lod < 3)
     for (let i = 0; i < 46; i++) {
       const s = (hash(i, 1, c.seed) - 0.5) * 2 * (c.half + 9),
         [x, z, a, b] = base(c, s),
-        e = 0.9 + 5 * hash(i, 2, c.seed) ** 1.6;
+        e = (Math.abs(s) < c.half + 2 ? 5.2 : 0.9) + 5 * hash(i, 2, c.seed) ** 1.6,
+        size = 0.25 + 0.75 * hash(i, 3, c.seed) ** 2,
+        [u, w] = [x + a * e, z + b * e];
       if (lod > 1 && i % 2) continue;
-      const q = world(c, x + a * e, z + b * e);
-      boulder(m, q[0], q[1], c.foot - 0.8 * e - Math.max(0, -z) * -0.78, 0.25 + 0.75 * hash(i, 3, c.seed) ** 2, i + c.seed * 50);
+      const q = world(c, u, w);
+      boulder(m, q[0], q[1], c.foot + c.lie[0] - c.lie[1] * w - c.lie[2] * u * u, size, i + c.seed * 50, false, 'crag');
     }
-  return m.data();
+  return soften(m.data());
 }

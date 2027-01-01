@@ -29,6 +29,7 @@ export interface Crag {
   /** the ledges are as deep as they say from `from` to `to` along the front; the smooth part beyond is the rope's */ from: number;
   to: number;
   flues: Flue[];
+  /** the ground before it: height over the foot in the middle, fall for each metre out, fall to both sides */ lie: [number, number, number];
   seed: number;
 }
 export const CRAGS: Crag[] = [
@@ -48,6 +49,7 @@ export const CRAGS: Crag[] = [
     from: -13,
     to: 6.5,
     flues: [{ x: -0.5, y0: 7.9, y1: 15.3, w: 0.55 }],
+    lie: [0.5, 0.75, 0],
     seed: 3,
   },
   {
@@ -65,6 +67,7 @@ export const CRAGS: Crag[] = [
     from: -11,
     to: 5.5,
     flues: [{ x: -4, y0: 0, y1: 7.9, w: 0.55 }],
+    lie: [-1.4, 0.79, 0.0022],
     seed: 8,
   },
 ];
