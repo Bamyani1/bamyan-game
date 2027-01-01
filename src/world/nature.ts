@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Game, System } from '../core/types';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RAPIER, G, groups } from '../core/physics';
+import { here } from '../city';
 import { swept } from './avenue';
 import { createTrees, undergrowth } from './trees';
 import { breath } from '../core/steps';
@@ -1120,7 +1121,8 @@ export function create(g: Game): System {
         }
       }
     } else {
-      const n = (W.atLakes ? 18 : 9) * Qm;
+      const n = (W.atLakes ? 18 : 9) * Qm,
+        /* hills round a city: dry tufts and small stones, hardly a green bush */ dry = here.farmless;
       for (let i = 0; i < n; i++) {
         if (i % 8 === 7) yield;
         const x = x0 + rnd(ci, ck, i) * CELL,
@@ -1130,7 +1132,12 @@ export function create(g: Game): System {
         if (over.some((q) => onBridge(q, x, z, 0.4)) || W.surfaceAt(x, z) === 'asphalt' || W.urbanAt(x, z) > 0.75 || !W.isClear(x, z)) continue;
         const rd = W.nearestRoad(x, z, 7);
         if (rd && rd.dist < rd.road.w / 2 + 0.6) continue;
-        if (i >= 9 * Qm) {
+        if (dry) {
+          if (r < 0.03) put(id.shrub[r < 0.015 ? 0 : 1], x, z, 0.4 + r * 12);
+          else if (r < 0.06) put(id.thistle[r < 0.045 ? 0 : 1], x, z, 0.5 + rnd(x, z, 28) * 0.5);
+          else if (r < 0.34) put(id.dry[r < 0.2 ? 0 : 1], x, z, 0.35 + r);
+          else if (r < 0.66) put(id.stone[((r * 90) | 0) % 3], x, z, 0.05 + Math.pow(rnd(x, z, 3), 5) * (s > 0.35 ? 0.5 : 0.1), 1, 1, 1, -0.02);
+        } else if (i >= 9 * Qm) {
           /* the high plain at the lakes: small cushions and dry tufts a step or two apart */ if (r < 0.45) put(id.shrub[r < 0.22 ? 0 : 1], x, z, 0.35 + r * 0.9);
           else put(id.dry[r < 0.72 ? 0 : 1], x, z, 0.3 + r * 0.45);
         } else if (r < 0.2) {

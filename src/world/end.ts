@@ -1,6 +1,7 @@
 /** Where the map ends. Full ground lies in the town and in the valley tiles. 350 m before the last of it, 150 m at the lakes, the game slows the player down and holds him, so that nobody stands at the edge or falls off it. */
 import type { Game } from '../core/types';
 import { AREA } from '../core/testers';
+import { here } from '../city';
 import { NORTH } from './amir/data';
 import { edgeOf, inCore, TILE, tileAt, tileKey } from './valley/format';
 /** Also in tools/geo/valley_lib.py. At the lakes the road to Bamyan leaves the map 190 m from the edge, and the cliffs around hide what is beyond. */
@@ -96,7 +97,7 @@ export class End {
         if (yard) return g.ui.toast(['The free part ends here'], ['The bazaar and the cliff are open to you. Turn back.']), took;
         g.ui.toast(
           ['The map ends here', 'نقشه اینجا خلاص می‌شود'],
-          ["The valley goes on, but the game doesn't. Turn back.", 'دره پیش می‌رود، بازی نی. پس بگرد.'],
+          [`The ${here.core ? 'valley' : 'city'} goes on, but the game doesn't. Turn back.`, 'دره پیش می‌رود، بازی نی. پس بگرد.'],
         );
       }
     }

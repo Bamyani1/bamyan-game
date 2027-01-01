@@ -1,0 +1,10 @@
+{
+  "about": "Where pines are planted, read by eye off the pictures of October and December 2022 (what stays green in December is a pine). plant: trees are read off the picture too, for the canopy map saw few of them. share: pines among the trees, the rest is broad-leaved; a guess but for Bagh-e Bala. gap: metres between planted trees. open: outlines without trees. dry: no lawn under them, what looks green there are the crowns that the canopy map lacks. The other trees of the city get their kind by rule in green.py.",
+  "pines": [
+    {"id": "baghbala", "dry": true, "pics": "bare", "plant": true, "share": 1, "gap": 4.2, "dark": 62, "p": [-392,-1848,-267,-1915,-117,-1931,50,-1890,142,-1823,133,-1773,50,-1656,-67,-1636,-125,-1581,-233,-1406,-292,-1181,-442,-1165,-367,-1356,-417,-1431,-512,-1481,-492,-1615,-425,-1690,-492,-1773]},
+    {"id": "bibimahro", "dry": true, "pics": "leaves", "plant": true, "share": 1, "gap": 4.2, "dark": 84, "p": [4188,-2033,4373,-2048,4742,-2048,4950,-2025,4896,-1979,4727,-1917,4704,-1840,4519,-1863,4388,-1863,4335,-1948,4127,-1971]},
+    {"id": "shahrnaw", "pics": "leaves", "plant": true, "share": 0.72, "gap": 5.2, "dark": 62, "open": [[3436,-1241,3442,-1263,3452,-1266,3482,-1247,3466,-1211,3451,-1219],[3387,-1167,3432,-1194,3441,-1179,3477,-1182,3480,-1163,3441,-1161,3411,-1152],[3494,-1184,3506,-1207,3534,-1194,3564,-1179,3589,-1157,3577,-1134,3561,-1112,3531,-1134,3504,-1151],[3479,-1077,3504,-1097,3521,-1087,3559,-1104,3549,-1077,3522,-1049,3504,-1064],[3317,-1147,3331,-1171,3351,-1169,3342,-1157],[3344,-1197,3351,-1211,3367,-1214,3384,-1191,3379,-1174,3357,-1171]], "p": [3407,-1294,3452,-1263,3509,-1222,3598,-1158,3561,-1104,3470,-977,3407,-889,3394,-887,3351,-904,3324,-874,3261,-919,3184,-973,3293,-1134]},
+    {"id": "university", "share": 0.35, "p": [-570,500,830,480,1010,1150,-540,1110]},
+    {"id": "polytechnic", "share": 0.35, "p": [-1990,-1620,-1300,-1900,-700,-1750,-620,-1100,-1960,-860]}
+  ]
+}

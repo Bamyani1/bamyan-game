@@ -669,7 +669,7 @@ export class Day {
   }
   late() {
     const h = this.hour;
-    return h > 20 || h < 5.2;
+    return h > (here.night ? 21.6 : 20) || h < 5.2;
   }
   private satchel(s: Soul) {
     const p = s.p,
