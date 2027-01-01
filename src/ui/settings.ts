@@ -16,7 +16,7 @@ declare module '../core/types' {
     /** how long lines and notices stay: 1 is normal, more is longer */ pace?: number;
     /** arrows on the ground to a far goal */ way?: boolean;
     /** how hard the view shakes at blows, shots and blasts: 1 full, 0.5 less, 0 not at all */ shake?: number;
-    /** a worn city without its dust, stains, litter and broken kerbs (core/wear.ts) */ clean?: boolean;
+    /** the player chose the worn look of a city that has wear: dust, stains, litter and broken kerbs (core/wear.ts). Not set: its clean look, the standard since 2027-01-01 */ worn?: boolean;
   }
 }
 export type SetTab = 'picture' | 'sound' | 'controls' | 'game';
@@ -55,7 +55,7 @@ const STANDARD: Partial<Settings> = {
   subsBox: false,
   pace: 1,
   shake: 1,
-  clean: false,
+  worn: false,
   keys: {},
 };
 /** The folder with the player's own music. */
@@ -167,11 +167,11 @@ export function settings(
     seg(
       'City streets',
       [
-        ['Worn', false],
         ['Clean', true],
+        ['Worn', false],
       ],
-      () => !!S.clean,
-      (v) => tidy(g.engine, (S.clean = v)),
+      () => !S.worn,
+      (v) => tidy(g.engine, !(S.worn = !v)),
       'Kabul with or without its dust, stains, litter and broken kerbs',
     );
     seg(
@@ -469,7 +469,7 @@ export function settings(
   const back = el('button', 'b-btn', s, 'Back to the standard settings');
   back.onclick = () => {
     Object.assign(S, STANDARD);
-    tidy(g.engine, S.clean);
+    tidy(g.engine, !S.worn);
     useKeys({});
     for (const k of ['master', 'music', 'action', 'sfx', 'voice'] as const) g.audio.setVolume(k, S[k]);
     save();

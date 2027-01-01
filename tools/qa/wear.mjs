@@ -20,7 +20,7 @@ try {
     const [c, t = 12] = s.split('@');
     return { c: c.split(',').map(Number), t: +t };
   });
-  await p.goto(`${process.env.URL_BASE ?? 'http://localhost:5199'}/?qa&city=${city}&wear=${amount}&t=${list[0].t}&cam=${list[0].c}${process.env.QUERY ?? ''}`);
+  await p.goto(`${process.env.URL_BASE ?? 'http://localhost:5199'}/?qa&city=${city}&wear=${amount}&clean=0&t=${list[0].t}&cam=${list[0].c}${process.env.QUERY ?? ''}`);
   await p.waitForFunction('window.__ready', null, { timeout: 420000 });
   for (const [n, { c, t }] of list.entries()) {
     await p.evaluate(
