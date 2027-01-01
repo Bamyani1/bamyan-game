@@ -188,7 +188,7 @@ async function boot() {
   g.assets.ready = (o) => engine.gate.early(o);
   const only = q.get('only')?.split(','),
     off = q.get('off')?.split(',') ?? [];
-  const names = Object.keys(MODULES).filter((n) => (!only || only.includes(n)) && !off.includes(n) && (city.modules?.includes(n) ?? n !== 'landmarks'));
+  const names = Object.keys(MODULES).filter((n) => (!only || only.includes(n)) && !off.includes(n) && (city.modules?.includes(n) ?? n !== 'landmarks') || (n === 'planes' && q.has('qa') && q.get('try') === 'fly'));
   const mods = names.map((n) =>
     MODULES[n]().then(
       (m) => ({ n, m }),

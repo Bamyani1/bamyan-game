@@ -10,6 +10,7 @@ import type { Hud } from '../ui';
 import { button } from '../ui/keys';
 import { headless } from '../vehicles/cabin';
 import { roams } from '../world/amir/trip';
+import { here } from '../city';
 import { Flight, SMALL, TWIN, type Kind, type Want } from './flight';
 import { Body } from './body';
 import { Air, AXIS } from './air';
@@ -375,7 +376,8 @@ class Pilot {
     return f.v.lengthSq() > 25 ? Math.atan2(f.v.x, f.v.z) : f.yaw;
   }
   private back(f: Flight) {
-    return Math.atan2(-60 - f.p.x, 1100 - f.p.z);
+    const m = here.map;
+    return here.core ? Math.atan2(-60 - f.p.x, 1100 - f.p.z) : Math.atan2((m.x0 + m.x1) / 2 - f.p.x, (m.z0 + m.z1) / 2 - f.p.z);
   }
   private pt = 0;
   /** People get out of the way of a plane on the ground, and it stops for those who can't. */
@@ -860,10 +862,13 @@ export function create(g: Game): System {
         ],
         skin: [C(0, 1.6, 1.5, 0.7, 0.65, 5), C(0, 2.1, -5.5, 0.4, 0.5, 3), C(0, 2.7, 0, 8.2, 0.12, 0.9), C(0, 3.5, -8, 0.08, 1.1, 0.9)],
       };
-      for (const [t, x, z, yaw] of [
-        [small, -99, 1117, 0.337],
-        [twin, -133, 1129, 0.337],
-      ] as [Type, number, number, number][]) {
+      /* ?qa&city=kabul&try=fly: a trial on the field of Chaman-e Hozori, not in play */ const stands = here.core
+        ? [
+            [small, -99, 1117, 0.337],
+            [twin, -133, 1129, 0.337],
+          ]
+        : [[small, 5900, 970, -Math.PI / 2]];
+      for (const [t, x, z, yaw] of stands as [Type, number, number, number][]) {
         void later(async () => {
           const m = await g.assets.model(`planes/${t.file}.glb`);
           if (!m) return;
