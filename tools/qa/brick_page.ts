@@ -7,6 +7,8 @@ import { noisePicture } from '../../src/core/noise';
 import type { Built, Lod, P } from '../../src/city/brick/mesh';
 const SIGHTS: Record<string, () => Promise<{ BLOCKS: readonly string[]; MID: P; build(b: never, l: Lod): Built }>> = {
   arg: () => import('../../src/city/kabul/landmarks/arg/shape'),
+  bala: () => import('../../src/city/kabul/landmarks/bala/palace'),
+  intercon: () => import('../../src/city/kabul/landmarks/bala/hotel'),
   ghazi: () => import('../../src/city/kabul/landmarks/ghazi/shape'),
   hissar: () => import('../../src/city/kabul/landmarks/hissar/shape'),
   babur: () => import('../../src/city/kabul/landmarks/babur/shape'),
@@ -50,13 +52,12 @@ const sight = await SIGHTS[new URLSearchParams(location.search).get('sight') ?? 
 console.info('pictures', Math.round(performance.now() - t0), 'ms');
 const mat = brickMaterial(sh, { lo: { value: 0 }, hi: { value: 1e9 } }),
   own = mat.onBeforeCompile,
-  night = { value: 0 },
   tNoise = { value: noisePicture() };
 mat.onBeforeCompile = (s, r) => {
   s.uniforms.tNoise = tNoise;
-  s.uniforms.gNight = night;
   own.call(mat, s, r);
-  /* the wear of the city stays out here */ s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvec4 gWearK;');
+  /* the engine's own, where the wear of a city is laid on */ s.fragmentShader = `vec4 gWearK;\n${s.fragmentShader}`;
+  s.uniforms.gNight = { value: +(new URLSearchParams(location.search).get('night') ?? 0) };
 };
 const have = new Map<Lod, THREE.Group>();
 function group(lod: Lod) {
@@ -131,6 +132,45 @@ if (location.search.includes('babur')) {
   const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true }));
   m.receiveShadow = true;
   S.add(m);
+} else if (/bala|intercon/.test(location.search)) {
+  /* the hill with what its plan does to it, and boxes for its pines */
+  const { unpack, inflate, sample, PAD, edgeOf, tileAt } = await import('../../src/world/valley/format'),
+    { clearTile } = await import('../../src/world/valley/byhand'),
+    { layOut } = await import('../../src/world/valley/yard'),
+    { HANDS, GROUNDS, wood } = await import('../../src/city/kabul/landmarks/bala/plan'),
+    PINES = (await import('../../src/city/kabul/pines.json')).default,
+    tiles = new Map<string, ReturnType<typeof unpack>>(),
+    at = (x: number, z: number) => tiles.get(`${tileAt(x)}_${tileAt(z)}`)!;
+  for (const x of [-700, 60]) for (const z of [-1950, -1250]) tiles.set(`${tileAt(x)}_${tileAt(z)}`, null!);
+  for (const k of tiles.keys()) {
+    const d = unpack(await inflate(await fetch(`/data/kabul/${k}.bin`)));
+    clearTile(d, HANDS);
+    layOut(d, GROUNDS);
+    tiles.set(k, d);
+  }
+  const g = new THREE.PlaneGeometry(760, 700, 380, 350);
+  g.rotateX(-Math.PI / 2);
+  const p = g.attributes.position,
+    c: number[] = [];
+  for (let i = 0; i < p.count; i++) {
+    const [x, z] = [p.getX(i) - 320, p.getZ(i) - 1600],
+      d = at(x, z),
+      [X, Z] = [x - edgeOf(tileAt(x)) + PAD, z - edgeOf(tileAt(z)) + PAD],
+      q = (Math.round(Z / 2) * 577 + Math.round(X / 2)) * 4;
+    p.setXYZ(i, x, sample(d.h, X, Z), z);
+    c.push(...(d.A[q] > 128 ? [0.09, 0.14, 0.04] : d.A[q + 1] > 128 ? [0.1, 0.1, 0.1] : [0.27, 0.21, 0.14]));
+  }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true }));
+  m.receiveShadow = true;
+  S.add(m);
+  const T = wood(PINES.find((o) => o.id === 'baghbala')!.trees),
+    cone = new THREE.InstancedMesh(new THREE.ConeGeometry(1.6, 7, 6).translate(0, 4, 0), new THREE.MeshStandardMaterial({ color: 0x24341c }), T.length / 5),
+    M = new THREE.Matrix4();
+  for (let i = 0; i < T.length; i += 5) cone.setMatrixAt(i / 5, M.makeScale(T[i + 4], T[i + 4], T[i + 4]).setPosition(T[i], T[i + 1], T[i + 2]));
+  cone.castShadow = true;
+  S.add(cone);
 } else if (!steelTurn) {
   const g = new THREE.PlaneGeometry(2000, 2000);
   g.rotateX(-Math.PI / 2);
@@ -150,10 +190,7 @@ const PM = new THREE.PMREMGenerator(R);
   to: number[];
   fov: number;
   sun?: [number, number];
-  /** windows lit, 0 to 1 */ night?: number;
 }) => {
-  night.value = o.night ?? 0;
-  sun.intensity = o.night ? 0.05 : 4.2;
   R.setSize(o.w, o.h);
   cam.aspect = o.w / o.h;
   cam.fov = o.fov;
@@ -161,7 +198,7 @@ const PM = new THREE.PMREMGenerator(R);
   cam.position.set(o.at[0], o.at[1], o.at[2]);
   cam.lookAt(o.to[0], o.to[1], o.to[2]);
   const s = o.sun ?? [230, 40],
-    key = (o.night ?? 0) + s.join() + (steelTurn ? o.to.join() : '');
+    key = s.join() + (steelTurn ? o.to.join() : '');
   if (key !== now) {
     now = key;
     const a = ((180 - s[0]) * Math.PI) / 180,
@@ -175,7 +212,7 @@ const PM = new THREE.PMREMGenerator(R);
     const q = new THREE.Scene();
     q.add(sky);
     S.environment = PM.fromScene(q, 0, 1, 5000).texture;
-    S.environmentIntensity = o.night ? 0.02 : 0.32;
+    S.environmentIntensity = 0.32;
     S.add(sky);
     sky.position.copy(sun.target.position);
   }

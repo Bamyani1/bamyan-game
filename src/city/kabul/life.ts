@@ -19,7 +19,7 @@ const KIND: Record<string, [people: number, town: number, hours: Hours, bikes: n
   INFORMAL: [16, 0.2, HOMES, 0.2],
   PLANNED: [12, 0.15, HOMES, 0.17],
   HILL: [10, 0.1, HOMES, 0.3],
-  CAMPUS: [10, 0.15, OFFICE, 0.15],
+  CAMPUS: [26, 0.15, OFFICE, 0.15],
   DIPLO: [7, 0.05, OFFICE, 0.08],
   GOV: [6, 0.05, OFFICE, 0.09],
   GREEN: [6, 0.1, HOMES, 0.17],

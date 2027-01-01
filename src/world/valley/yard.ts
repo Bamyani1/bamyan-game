@@ -89,9 +89,10 @@ export function tarred(v: ValleyJson) {
     /* their heights are those of the map's ground */ if (y.rise && !y.roads) for (const r of v.roads) for (let q = 0; q < r.p.length; q += 3) if (inside(y.p, r.p[q], r.p[q + 2])) r.p[q + 1] = rising(y.rise, r.p[q], r.p[q + 2]);
     if (y.wide) for (const r of v.roads) if (r.cls === 'footway' && r.paved && inside(y.p, r.p[0], r.p[2])) r.w = y.wide;
     if (y.roads !== 'paved' && y.roads !== 'tar') continue;
+    const [x0, z0, x1, z1] = box(y.p);
     for (const r of v.roads) {
       let n = 0;
-      for (let q = 0; q < r.p.length; q += 3) if (inside(y.p, r.p[q], r.p[q + 2])) n++;
+      for (let q = 0; q < r.p.length; q += 3) if (r.p[q] > x0 && r.p[q] < x1 && r.p[q + 2] > z0 && r.p[q + 2] < z1 && inside(y.p, r.p[q], r.p[q + 2])) n++;
       if (n * 5 <= r.p.length) continue;
       r.paved = true;
       if (y.roads === 'paved') r.s = 'concrete';

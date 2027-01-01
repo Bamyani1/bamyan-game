@@ -3,6 +3,7 @@ import { KIND } from '../../world/plots';
 import type { ByHand } from '../../world/valley/byhand';
 import { ARG } from './landmarks/arg/plan';
 import { BABUR } from './landmarks/babur/plan';
+import { HANDS as BALA } from './landmarks/bala/plan';
 import * as IDGAH from './landmarks/idgah/plan';
 import { GHAZI } from './landmarks/ghazi/plan';
 import { GATES } from './landmarks/gates/plan';
@@ -19,6 +20,7 @@ import { HANDS as SHAHRNAW } from './landmarks/shahrnaw/plan';
 import { SHAMSHIRA } from './landmarks/shamshira/plan';
 import { SILO } from './landmarks/silo/plan';
 import { SQUARES as TOWN_SQUARES } from './landmarks/squares/plan';
+import { HANDS as CAMPUS } from './landmarks/campus/plan';
 import { TIMUR } from './landmarks/timur/plan';
 /** the mosque and its court: even marble */
 const KHISHTI: ByHand = {
@@ -86,4 +88,4 @@ const HOZORI: ByHand = {
   over: true,
   grow: 0,
 };
-export const BYHAND: ByHand[] = [CLEARED, HOZORI, ...SHAHRNAW, ...ARG, ...SHAMSHIRA, KHISHTI, HALL_OF_IT, ...ASMAI, ...HISSAR, ...ID_GAH, ...SAKHI, ...ABDUL_RAHMAN, ...TIMUR, ...BABUR, ...ZARNEGAR, ...GATES, ...GHAZI, ...MAZANG, ...OLDWALL, ...STEPS, ...TOWN_SQUARES, ...SILO];
+export const BYHAND: ByHand[] = [CLEARED, HOZORI, ...SHAHRNAW, ...ARG, ...SHAMSHIRA, KHISHTI, HALL_OF_IT, ...ASMAI, ...HISSAR, ...ID_GAH, ...SAKHI, ...ABDUL_RAHMAN, ...TIMUR, ...BABUR, ...BALA, ...ZARNEGAR, ...GATES, ...GHAZI, ...MAZANG, ...OLDWALL, ...STEPS, ...TOWN_SQUARES, ...SILO, ...CAMPUS];

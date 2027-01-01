@@ -11,7 +11,7 @@ const OLD = { v: 1, done: ['chai', 'kachalu'], money: 777, sherds: [1, 4], fares
 const HELP = () => {
   const g = window.__game, M = g.missions, L = M.life, S = M.saveData, nap = (s) => new Promise((r) => setTimeout(r, s * 1000)); if (!g.q.has('look')) g.engine.gate.on = false;
   const till = async (f, s = 12) => { const t = performance.now(); while (performance.now() - t < s * 1000) { if (f()) return true; await nap(0.1); } return false; };
-  const tap = async (k) => { g.input.sim(k, true); await nap(0.08); g.input.sim(k, false); await nap(0.12); };
+  const tap = async (k) => { let n = 0; const t0 = g.time; g.input.sim(k, true); await nap(0.08); await till(() => g.time - t0 > 0.05 && ++n > 1, 3); g.input.sim(k, false); const t1 = g.time; await till(() => g.time - t1 > 0.05, 3); await nap(0.1); };
   /** Stands before a place, with everybody there. */
   const go = async (id) => { const a = L.acts.find((q) => q.info.id === id); g.player.teleport(a.spot.x, a.spot.z, 0); await till(() => g.world.there(a.spot.x, a.spot.z), 40); await till(() => a.root && a.manned, 12); const p = a.w(0, 0, -0.3); g.player.teleport(p.x, p.z, a.spot.yaw); await nap(0.8); return a; };
   const start = async (a) => { await tap('KeyE'); return till(() => a.on, 6); };
