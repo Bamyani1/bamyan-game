@@ -200,7 +200,7 @@ export class ParkedRows {
               o = r.w / 2 - w / 2 - 0.1,
               x = p[q] + dx * t - (dz / l) * side * o,
               z = p[q + 2] + dz * t + (dx / l) * side * o;
-            if (u > (squareAt(x, z, 60) ? 0.85 : stripAt(x, z) ? 0.8 : 0.5) || Math.abs(x - X) > 512 || Math.abs(z - Z) > 512) continue;
+            if (u > (squareAt(x, z, 60) ? 0.85 : stripAt(x, z) ? 0.65 : 0.5) || Math.abs(x - X) > 512 || Math.abs(z - Z) > 512) continue;
             /* the crossings stay free */ if (Math.hypot(x - end[0], z - end[1]) < 9 || Math.hypot(x - end[2], z - end[3]) < 9) continue;
             const kind: VehicleKind = life ? mixed(life.parked, v) : 'corolla',
               e = this.put(x, z, Math.atan2(dx, dz) + (r.oneway || side > 0 ? 0 : Math.PI) + (v - 0.5) * 0.08, kind, w + 0.3);
