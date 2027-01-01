@@ -86,7 +86,7 @@ function farMaterial(own: { value: number[] }) {
         'gl_PointSize = size;',
         /* glsl */ `float dd=-mvPosition.z, w=aL.x/255., door=step(3.5,aL.z), kind=aL.z-4.*door, lamp=step(2.5,kind); gl_PointSize=clamp(1500./dd,1.7,6.)*(.7+w*.5);
         float on=aL.y>254.5?1.:smoothstep(0.,.05,${BED[0]}.+${BED[1]}*aL.y/250.-gHour); if(aL.w<254.5) on*=1.-uOwn[int(aL.w+.5)];
-        /* near by the windows and lamps themselves are to be seen; far away the air takes some, and makes them tremble; beyond 2.6 km they stand so close together, seen from a plane, that they would add up to a white band */ on*=w*smoothstep(.1,.8,gNight)*(lamp>.5?1.:mix(smoothstep(160.,420.,dd),1.,door))*clamp(1400./dd,.3,1.)*min(1.,pow(2600./dd,1.5))*(1.-.22*smoothstep(900.,2500.,dd)*(.5+.5*sin(gTime*(2.5+3.*fract(aL.y*.37))+aL.x+aL.y)));
+        /* near by the windows and lamps themselves are to be seen; far away the air takes some, and makes them tremble; beyond 2.6 km they stand so close together, seen from a plane, that they would add up to a white band */ on*=w*smoothstep(.1,.8,gNight)*(lamp>.5?1.:mix(smoothstep(160.,420.,dd),1.,door))*clamp(1400./dd,.3,1.)*min(1.,pow(2600./dd,2.7))*(1.-.22*smoothstep(900.,2500.,dd)*(.5+.5*sin(gTime*(2.5+3.*fract(aL.y*.37))+aL.x+aL.y)));
         vN=(kind<.5?vec3(.86,.95,1.1):kind<1.5?vec3(1.15,.74,.4):kind<2.5?vec3(.75,1.05,.85):vec3(1.05,1.05,1.05))*on*2.2; if(on<.004) gl_Position=vec4(2.,2.,2.,1.);`,
       );
     s.fragmentShader = s.fragmentShader
