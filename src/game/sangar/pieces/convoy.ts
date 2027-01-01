@@ -315,8 +315,8 @@ export class Convoy {
     this.lose(d, 'out');
     return c as Vehicle;
   }
-  private prey: { car: Car; track: Track; seen: number; pack: Driven[] } | null = null;
-  /** The pickups leave the others and go after this car, in its track and with their guns; the first one close, the next further back. Where it stops they stop and rake it. `more`: the cars that go with it, for the guns. */
+  private prey: { car: Car; track: Track; seen: number; pack: Driven[]; more: Car[] } | null = null;
+  /** The pickups leave the others and go after this car, in its track and with their guns; the first one close, the next further back. Where it stops they stop and rake it. `more`: the cars that go with it; then they hang on to the last of them and shoot at the nearest, else they push up to the one. */
   hunt(v: Vehicle, more: Vehicle[] = []) {
     const car = v as Car,
       pack = this.cars.filter((d) => d.gun && !d.gun.fate && !d.out && d.wheel);
@@ -331,7 +331,7 @@ export class Convoy {
     else before.push([me.car.position.x, me.car.position.z, this.up(me.car.position) ? 1 : 0], ...this.x.roads.route(me.car.position.x, me.car.position.z, p.x, p.z, me.car.position.y, p.y).map(([X, Z, k]) => [X, Z, k ?? 0]));
     const track = new Track(car, this.up, before);
     track.wide = 4.2;
-    this.prey = { car, track, seen: track.n, pack };
+    this.prey = { car, track, seen: track.n, pack, more: more as Car[] };
     const w = track.way();
     for (const d of pack) {
       d.out = true;
@@ -351,16 +351,22 @@ export class Convoy {
       const w = q.track.way();
       for (const d of q.pack) if (d.wheel) this.onto(d.wheel, w, d.car);
     }
+    /* where the others are on the track, seen from its end */ const on = q.more.filter((c) => !c.dead).map((c) => {
+      const L = q.pack.find((d) => d.wheel)?.wheel!.way.path;
+      return L ? L.len - L.project(c.position.x, c.position.z, 0, 1e9, pr) : 0;
+    });
     q.pack.forEach((d, i) => {
       const w = d.wheel;
       if (!w) return;
       if (d.car.dead || d.car.brain !== (w as unknown)) return void (d.wheel = null);
-      const air = w.way.path.len - w.s - me.model.hl - d.car.model.hl,
+      const left = w.way.path.len - w.s,
+        last = max(0, ...on.filter((k) => k < left - 2)),
+        air = left - last - me.model.hl - d.car.model.hl,
         want = 9 + i * 11;
       w.calm = 0.8;
       w.haste = 1.3;
       w.done = false;
-      w.most = d.gun!.fate ? 0 : clamp(max(0, me.speed) + (air - want) * 0.5, 0, 25);
+      w.most = d.gun!.fate ? 0 : clamp(max(0, me.speed, last ? 6 : 0) + (air - want) * 0.5, 0, 25);
     });
   }
   private lose(d: Driven, how: Fate | 'out') {
