@@ -26,6 +26,7 @@ export const DOORS: Record<string, Door> = {
   urus: { z: [-0.195, 0.935], y: [0.47, 1.262, 1.635], rear: [-0.205, -0.306], front: [0.884, 0.236], skin: [0.76, 0.6] },
   patrol: { z: [-0.17, 0.8], y: [0.595, 1.262, 1.81], rear: [-0.17, -0.17], front: [0.8, 0.412], skin: [0.745, 0.69] },
   utopia: { z: [-0.175, 0.985], y: [0.3, 0.837, 1.08], rear: [-0.175, -0.13], front: [0.96, 0.3], skin: [0.68, 0.42] },
+  armored: { z: [0.588, 1.592], y: [0.985, 1.79, 2.47], rear: [0.588, 0.588], front: [1.592, 1.44], skin: [0.98, 0.98] },
   ...Object.fromEntries(['truck', 'jingle', 'tanker'].map((k) => [k, { z: [2.0, 2.98], y: [1.53, 2.2, 2.8], rear: [2.0, 2.0], front: [2.98, 2.84] }])),
 };
 /** The doors behind them, in the same way. */

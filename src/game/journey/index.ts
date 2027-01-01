@@ -69,18 +69,6 @@ export class Journey {
         else void this.leave('bamyan');
       },
     });
-    /* the hospital of free play is in Bamyan */ g.on('player:dead', () => void this.hurt());
-  }
-  private async hurt() {
-    const g = this.g;
-    g.ui.banner('You were hurt', ['People carried you to the minivan stop.'], 'fail');
-    await this.rest(2.6);
-    await g.ui.fade(1, 0.6);
-    if (g.player.vehicle) g.vehicles.exit();
-    const s = KABUL.stop(g.world).foot;
-    g.player.respawn(s.x, s.z, s.yaw);
-    g.vehicles.clearHeat();
-    await g.ui.fade(0, 0.8);
   }
   /** where one leaves this city */ private get stop() {
     return here.id === 'kabul' ? KABUL.stop(this.g.world) : this.station();

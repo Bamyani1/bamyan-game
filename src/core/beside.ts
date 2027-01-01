@@ -1,6 +1,7 @@
 import type { findPlots } from '../world/plots';
 import type { World, WorldJson } from '../world/world';
 import type { StripGeo } from '../world/strips';
+import type { Packed } from './blob';
 type Bytes = Uint8Array<ArrayBuffer>;
 /** What can be asked: [question, answer]. */
 export interface Asked {
@@ -13,7 +14,7 @@ export interface Asked {
     { strips: StripGeo[]; under: Bytes },
   ];
   /** the painted ground of the map screen */ relief: [{ splatA: ImageData }, Uint8ClampedArray<ArrayBuffer>];
-  /** pictures for `layers` that the page has fetched, by their address */ had: [Record<string, Blob>, null];
+  /** pictures for `layers` that the page has fetched, by their address */ had: [Record<string, Packed>, null];
   /** list: name, colour when it is missing, file ending. S: pixels a side */ layers: [
     { base: string; list: [string, number, string][]; S: number },
     { cd: Bytes; nd: Bytes; avg: number[][] },

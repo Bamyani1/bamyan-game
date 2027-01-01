@@ -9,7 +9,7 @@ attribute vec4 iA, iB; uniform float uPx; varying vec3 vBar; varying vec4 vPipe;
 /** thin: which of the two kinds is drawn here; light: seen from the sun, for the shadow. */
 const place = (thin: boolean, light: boolean) => /* glsl */ `
  vec3 bD=iB.xyz-iA.xyz, bP=iA.xyz+bD*position.y, bW=(modelMatrix*vec4(bP,1.)).xyz, bM=(modelMatrix*vec4(iA.xyz+bD*.5,1.)).xyz;
- vec3 bE=${light ? 'vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2])' : 'cameraPosition-bW'}; vec3 bS=normalize(cross(bD,bE)+vec3(1e-5,0.,1e-5)); vec3 bN=normalize(cross(bS,bD)); bN*=sign(dot(bN,bE));
+ vec3 bE=${light ? 'vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2])' : 'cameraPosition-bW'}; bE=bE*mat3(modelMatrix); vec3 bS=normalize(cross(bD,bE)+vec3(1e-5,0.,1e-5)); vec3 bN=normalize(cross(bS,bD)); bN*=sign(dot(bN,bE));
  float bH=iA.w, bw=bH, bPx=length(cameraPosition-bW)*uPx, bMid=length(cameraPosition-bM)*uPx; vPipe=vec4(1.);
  ${
    light
@@ -19,7 +19,7 @@ const place = (thin: boolean, light: boolean) => /* glsl */ `
        : 'if(bH<bMid*.62) bw=0.;'
  }
  float bc=iB.w; vBar=vec3(floor(bc/4096.),mod(floor(bc/64.),64.),mod(bc,64.))/63.; vBar*=vBar;
- vPipe.w=position.x; vFace=normalize((viewMatrix*vec4(bN,0.)).xyz);
+ vPipe.w=position.x; vFace=normalize((modelViewMatrix*vec4(bN,0.)).xyz);
  vec3 transformed=bw>0.?bP+bS*position.x*bw:vec3(0.,-9e3,0.);`;
 function material(thin: boolean, px: { value: number }) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0, transparent: thin, depthWrite: !thin, side: THREE.DoubleSide });
@@ -28,7 +28,7 @@ function material(thin: boolean, px: { value: number }) {
     s.uniforms.uPx = px;
     s.vertexShader = s.vertexShader
       .replace('#include <common>', () => HEAD + ' varying vec3 vSide;')
-      .replace('#include <begin_vertex>', () => place(thin, false) + ' vSide=normalize((viewMatrix*vec4(bS,0.)).xyz);');
+      .replace('#include <begin_vertex>', () => place(thin, false) + ' vSide=normalize((modelViewMatrix*vec4(bS,0.)).xyz);');
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vBar,vFace,vSide; varying vec4 vPipe;')
       .replace('#include <color_fragment>', `diffuseColor.rgb=vBar*vec3(1.06,1.,.84);${thin ? ' diffuseColor.a=vPipe.z*smoothstep(vPipe.y+.7,vPipe.y-.5,abs(vPipe.x));' : ''}`)
@@ -78,6 +78,7 @@ export interface Group {
   id: string;
   bars: Bars;
   faces: Faces;
+  /** metres to its middle from which it is not drawn */ far?: number;
 }
 /** Everything of steel in one city: groups are left out when they are out of view. mid: the middle, in the city's metres. */
 export function steel(g: Game, mid: [number, number], groups: Group[], lamps: Lamp[]) {
@@ -87,7 +88,8 @@ export function steel(g: Game, mid: [number, number], groups: Group[], lamps: La
     thin = material(true, px),
     dark = shade(px),
     paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 }),
-    plain: THREE.Mesh[] = [];
+    plain: THREE.Mesh[] = [],
+    near: { o: THREE.Mesh; far: number }[] = [];
   root.name = 'steel';
   root.position.set(mid[0], 0, mid[1]);
   for (const m of [solid, thin, paint]) g.engine.adoptMaterial(m);
@@ -118,8 +120,10 @@ export function steel(g: Game, mid: [number, number], groups: Group[], lamps: La
         o.castShadow = o.receiveShadow = true;
         o.customDepthMaterial = dark;
       } else o.renderOrder = 2;
+      if (q.far) near.push({ o, far: q.far });
       root.add(o);
     }
+    if (!q.faces.i.length) continue;
     const f = new THREE.BufferGeometry(),
       p = q.faces.p.map((c, i) => (i % 3 === 0 ? c - mid[0] : i % 3 === 2 ? c - mid[1] : c));
     f.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
@@ -137,13 +141,16 @@ export function steel(g: Game, mid: [number, number], groups: Group[], lamps: La
   const night = lights(lamps.map((l) => ({ ...l, at: [l.at[0] - mid[0], l.at[1], l.at[2] - mid[1]] })));
   g.engine.adoptMaterial(night.material as THREE.Material);
   night.matrixAutoUpdate = false;
-  root.add(night);
+  if (lamps.length) root.add(night);
   root.updateMatrixWorld(true);
   g.scene.add(root);
-  return () => {
+  const turn = () => {
     const c = g.camera;
     px.value = (2 * Math.tan((c.fov * Math.PI) / 360)) / Math.max(1, g.engine.renderer.domElement.height);
     night.visible = !g.world.blackout && g.engine.uniforms.gNight.value > 0.05;
-    for (const o of plain) o.visible = Math.hypot(c.position.x - mid[0] - o.geometry.boundingSphere!.center.x, c.position.z - mid[1] - o.geometry.boundingSphere!.center.z) < FACES;
+    const off = (o: THREE.Mesh) => Math.hypot(c.position.x - mid[0] - o.geometry.boundingSphere!.center.x, c.position.z - mid[1] - o.geometry.boundingSphere!.center.z);
+    for (const o of plain) o.visible = off(o) < FACES;
+    for (const { o, far } of near) o.visible = off(o) < far;
   };
+  return Object.assign(turn, { root });
 }

@@ -43,7 +43,7 @@ export function remark(g: Game, s: Soul, D: Day): Pair | null {
     [
       sky.lie > 0.3 && sky.snow < 0.2 && !child,
       ['Have you cleared the snow off your roof?', 'برف بامت را پاک کردی؟'],
-      ["Walk slowly, brother. The road's icy.", 'آهسته برو، برادر. سرک یخ زده.'],
+      ["Walk slowly, {brother}. The road's icy.", 'آهسته برو، برادر. سرک یخ زده.'],
     ],
     [sky.wind > 0.7 && !child, ['What a wind! Hold on to your hat.', 'چی بادی! کلاهت را محکم بگیر.']],
     [
@@ -59,7 +59,7 @@ export function remark(g: Game, s: Soul, D: Day): Pair | null {
     ],
     [!W.school && !W.friday && child, ['No school until the snow is gone.', 'تا برف آب نشود، مکتب نیست.']],
     [
-      digs && W.digging && !child && here.id !== 'kabul',
+      digs && !here.farmless && W.digging && !child,
       ['We dug potatoes all day. My back hurts.', 'تمام روز کچالو کشیدیم. کمرم درد می‌کند.'],
       ["It's a good year for potatoes.", 'امسال حاصل کچالو خوب است.'],
     ],

@@ -1,5 +1,6 @@
 /** The road from the bazaar to the cliff: concrete slabs between two close rows of old poplars, as on every video of it. The map has only some of the trees. */
 import type { Road } from './world';
+import type { Steps } from '../core/steps';
 /** End nodes of its long piece, and the metres of it that are free of trees at the lamp square. */
 const A = 482,
   B = 494,
@@ -48,7 +49,7 @@ export function along(r: Road, step: number, f: (x: number, z: number, tx: numbe
   }
 }
 /** Young poplars behind the kerb of the wide roads of the new town, where no other road, house or tree stands. */
-function young(roads: Road[], trees: Float32Array, plots: number[][], add: number[]) {
+function* young(roads: Road[], trees: Float32Array, plots: number[][], add: number[]): Steps<void> {
   const ways = townWays(roads),
     other = roads.filter((r) => !ways.includes(r) && ways.some((w) => Math.hypot(w.p[0] - r.p[0], w.p[2] - r.p[2]) < 1500)),
     near = (x: number, z: number) =>
@@ -93,8 +94,9 @@ function young(roads: Road[], trees: Float32Array, plots: number[][], add: numbe
     for (let i = 0; i < trees.length; i += 6) if (Math.abs(trees[i] - x) < 2.4 && Math.abs(trees[i + 2] - z) < 2.4) return true;
     return false;
   };
-  ways.forEach((r, w) => {
+  for (const [w, r] of ways.entries())
     for (const side of [-1, 1]) {
+      yield;
       let i = w * 131 + side;
       along(r, 5.2, (x, z, tx, tz) => {
         i++;
@@ -107,22 +109,26 @@ function young(roads: Road[], trees: Float32Array, plots: number[][], add: numbe
         add.push(X, 0, Z, 0, 0.42 + hash(i, 7) * 0.34, hash(i, 9) * 6.283);
       });
     }
-  });
 }
 /** The trees of the map with both rows closed up. Rows as in World.trees. */
-export function rows(roads: Road[], trees: Float32Array, plots: number[][]): Float32Array {
+/** In steps: it takes long, and the menu is up meanwhile. */
+export function* rows(roads: Road[], trees: Float32Array, plots: number[][]): Steps<Float32Array> {
   const r = avenueOf(roads);
   if (!r) return trees;
   const add: number[] = [];
-  young(roads, trees, plots, add);
+  yield* young(roads, trees, plots, add);
   const line: [number, number][] = [];
   along(r, 4, (x, z, _a, _b, s) => {
     if (s > FREE) line.push([x, z]);
   });
   const own = (x: number, z: number) => x > -420 && x < -270 && z < -90 && z > -660 && line.some(([a, b]) => Math.hypot(a - x, b - z) < 9.5),
     keep: number[] = [];
-  for (let i = 0; i < trees.length; i += 6) if (!own(trees[i], trees[i + 2])) for (let k = 0; k < 6; k++) keep.push(trees[i + k]);
+  for (let i = 0; i < trees.length; i += 6) {
+    if (!(i % 3072)) yield;
+    if (!own(trees[i], trees[i + 2])) for (let k = 0; k < 6; k++) keep.push(trees[i + k]);
+  }
   for (const side of [-1, 1]) {
+    yield;
     let i = side + 2;
     along(r, 3.6, (x, z, tx, tz, s) => {
       i++;

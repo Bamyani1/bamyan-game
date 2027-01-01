@@ -7,6 +7,8 @@ import { Town, type House, type Misc, type Unit } from '../layout';
 import { pick, rng } from '../mb';
 import { roofline } from '../rooms/awning';
 import { spills } from '../rooms/spill';
+import { FARM } from '../yards/place';
+import { here } from '../../../city';
 
 type F = { x: number; z: number; ax: number; az: number };
 /** Places the activities use (see game/life): no stall or heap within this many metres. */
@@ -476,7 +478,7 @@ export function layStreet(T: Town) {
     ['cartold', 1.2, 0.7, 0.8, 0.6, 2],
     ['litter', 0.6, 0, 0, 0, 4],
   ];
-  const wb = WALL.flatMap((w) => Array.from({ length: w[5] }, () => w)),
+  const wb = WALL.filter((w) => !here.farmless || !FARM.has(w[0])).flatMap((w) => Array.from({ length: w[5] }, () => w)),
     ob = OPEN.flatMap((w) => Array.from({ length: w[5] }, () => w));
   let lk = '';
   /** 15 m around named places and the drawn sites stay free of heaps and stacks. */

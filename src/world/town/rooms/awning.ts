@@ -26,7 +26,8 @@ export interface Roof {
 /** Height of the roof: it falls from the wall to two front corners that differ. Nobody has to duck. */
 export function roofline(u: Unit, oh: number): Roof {
   if (u.face === 1) return { d: BAND, y0: oh + 0.1, l: oh + 0.1, r: oh + 0.1, at: () => oh + 0.1 };
-  const d = 1.1 + 0.85 * q(u, 31.7),
+  const d0 = 1.1 + 0.85 * q(u, 31.7),
+    /* over a wide city pavement it reaches further out and stays 2.4 m short of the kerb; over a narrow one it ends before the poles */ d = u.biz && u.walk ? Math.min(Math.max(d0, Math.min(u.walk - 2.4, 1.5 + 0.9 * q(u, 31.7))), Math.max(0.9, u.walk - 1.5)) : d0,
     y0 = oh + 0.08,
     low = Math.min(2.08, oh - 0.1),
     l = Math.max(low, oh - 0.55 + 0.6 * q(u, 43.3)),
@@ -252,7 +253,7 @@ export function awning(m: MB, u: Unit, oh: number, lod: number) {
         top = R.at(x, z) + (r() < 0.35 && k !== 3 ? 0.1 + r() * 0.25 : -dy),
         mid = 0.9 + r() * 0.5,
         bow = (r() - 0.5) * 0.06;
-      m.mat(L.WOOD, c, 0.88 + r() * 0.12).rod(x + lean, -0.02, z, x + lean / 2 + bow, mid, z, 0.05, 6, 0.045);
+      m.mat(L.WOOD, c, 0.88 + r() * 0.12).rod(x + lean, u.biz ? Math.min(-0.02, u.lo - u.fy) : -0.02, z, x + lean / 2 + bow, mid, z, 0.05, 6, 0.045); /* in a city the post stands on the pavement below the step */
       m.rod(x + lean / 2 + bow, mid, z, x, top, z, 0.045, 6, 0.036);
       if (r() < 0.3) m.rod(x, mid + 0.55, z, x + s * 0.4, y(x) + 0.02, z, 0.022, 5);
     }

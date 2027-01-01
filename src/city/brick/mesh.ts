@@ -2,6 +2,8 @@
  *  Every face is a sheet: (a, y, d) gives its place, a along it to the right as seen from outside, y up, d out of it. */
 /** 0 finest to 3 far away */
 export type Lod = 0 | 1 | 2 | 3;
+/** Colours of the skins `glow` and `mirror` at night: put one into Mesh.seed before drawing. */
+export const HUE = { warm: 0, white: 1, blue: 2, red: 3, violet: 4, gold: 5, green: 6 } as const;
 /** Height of a pointed Persian arch over its spring, 0 to 1, for t from -1 to 1. tip: how straight its shoulders run. */
 export const bow = (t: number, tip = 0.24) => {
   const q = Math.min(1, Math.abs(t));
@@ -82,6 +84,22 @@ export const SKINS = [
   'crag',
   'limed',
   'worn',
+  'azure',
+  'mint',
+  'panel',
+  'lime',
+  'pane',
+  'greenpane',
+  'bluepane',
+  'mirror',
+  'glow',
+  'leaf',
+  'gold',
+  'sand',
+  'powder',
+  'tan',
+  'office',
+  'home',
   'lawn',
   'block',
   'tile',
@@ -100,8 +118,10 @@ export const SKINS = [
   'brown',
   'rose',
   'dun',
+  'madder',
 ] as const;
 export type Skin = (typeof SKINS)[number];
+/** windows: one room for each whole number along them */ const PANES = new Set<Skin>(['pane', 'greenpane', 'bluepane']);
 export type P = [number, number];
 export type V = [number, number, number];
 export type Face = (a: number, y: number, d: number) => V;
@@ -255,7 +275,12 @@ export class Mesh {
         }
         if (!open || (L > 1 && !h.door)) {
           const e = side ? -d : -0.02,
-            u = (p: number, y: number) => (dark === 'glass' ? [(p - h.a + h.w) / (h.w * 2), (y - h.y) / (h.h + (h.rise ?? 0))] : [p, y]);
+            /* each window has a number: the shader draws lots for its curtain and its light */ one =
+              dark === 'office' || dark === 'home' ? 1 + (Math.floor(Math.abs(h.a * 7.3 + h.y * 31.7 + this.seed * 5)) % 997) : 0,
+            u = (p: number, y: number) =>
+              one
+                ? [one + 0.001 + ((p - h.a + h.w) / (h.w * 2)) * 0.998, (y - h.y) / (h.h + (h.rise ?? 0))]
+                : dark === 'glass' || PANES.has(dark) ? [(p - h.a + h.w) / (h.w * 2.002) + (PANES.has(dark) ? Math.round(h.a * 3) : 0), (y - h.y) / (h.h + (h.rise ?? 0)) + (PANES.has(dark) ? this.seed % 97 : 0)] : [p, y];
           this.quad(
             [f(a, h.y, e), f(b, h.y, e), f(b, hb, e), f(a, ha, e)],
             [...u(a, h.y), ...u(b, h.y), ...u(b, hb), ...u(a, ha)],
@@ -648,11 +673,11 @@ export function dome(m: Mesh, x: number, z: number, y: number, r: number, h: num
   });
 }
 /** A stair from A up to B, w wide; from the third level on (and for feet) a slope. */
-export function stair(m: Mesh, A: P, B: P, w: number, y0: number, y1: number, o: { foot?: number; skin?: Skin; side?: Skin } = {}) {
+export function stair(m: Mesh, A: P, B: P, w: number, y0: number, y1: number, o: { foot?: number; skin?: Skin; side?: Skin; rise?: number } = {}) {
   const len = Math.hypot(B[0] - A[0], B[1] - A[1]),
     ux = (B[0] - A[0]) / len,
     uz = (B[1] - A[1]) / len,
-    n = m.lod < 2 ? Math.max(1, Math.round((y1 - y0) / 0.17)) : 1,
+    n = m.lod < 2 ? Math.max(1, Math.round((y1 - y0) / (o.rise ?? 0.17))) : 1,
     h = w / 2,
     at = (a: number, d: number, y: number): V => [A[0] + ux * a - uz * d, y, A[1] + uz * a + ux * d],
     s = o.skin ?? 'pave',
@@ -677,8 +702,8 @@ export function stair(m: Mesh, A: P, B: P, w: number, y0: number, y1: number, o:
       0.9,
     );
 }
-/** Pale iron railing along a line that may climb. */
-export function rail(m: Mesh, A: V, B: V, h = 0.95) {
+/** Pale iron railing along a line that may climb; every: metres between its bars. */
+export function rail(m: Mesh, A: V, B: V, h = 0.95, skin: Skin = 'iron', every = 0.16) {
   if (m.lod > 1) return;
   const len = Math.hypot(B[0] - A[0], B[2] - A[2]),
     at = (t: number, y: number): V => [mix(A[0], B[0], t), mix(A[1], B[1], t) + y, mix(A[2], B[2], t)],
@@ -694,12 +719,12 @@ export function rail(m: Mesh, A: V, B: V, h = 0.95) {
       for (let i = 0; i < 3; i++) {
         const a = (i * Math.PI * 2) / 3,
           b = ((i + 1) * Math.PI * 2) / 3;
-        m.quad([c(p, b), c(p, a), c(q, a), c(q, b)], [0, 0, 0, 0, 0, 0, 0, 0], 'iron');
+        m.quad([c(p, b), c(p, a), c(q, a), c(q, b)], [0, 0, 0, 0, 0, 0, 0, 0], skin);
       }
     };
   bar(at(0, h), at(1, h), 0.025);
   bar(at(0, 0.12), at(1, 0.12), 0.018);
-  const n = Math.max(1, Math.round(len / (m.lod ? 1.6 : 0.16))),
+  const n = Math.max(1, Math.round(len / (m.lod ? 1.6 : every))),
     big = Math.max(1, Math.round(len / 1.6));
   if (!m.lod) for (let i = 1; i < n; i++) bar(at(i / n, 0.12), at(i / n, h), 0.009);
   for (let i = 0; i <= big; i++) bar(at(i / big, 0), at(i / big, h), 0.024);

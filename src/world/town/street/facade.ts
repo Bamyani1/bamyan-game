@@ -4,6 +4,7 @@ import { L, hex, pick, rng, type MB, type RGB, type Rnd } from '../mb';
 import { reveal, type Edge, type Op, type Plan } from '../house';
 import type { House } from '../layout';
 import { floorsOf, isTall, tone } from '../yards/hotel';
+import { blockOf, blockOut } from './blocks';
 type Kind = 'glass' | 'band' | 'bays' | 'gallery' | 'fins' | 'old' | 'ribbon' | 'plain';
 type Rim = 'wave' | 'rail' | 'cornice' | 'sheet' | 'bare' | 'none';
 interface Look {
@@ -69,7 +70,7 @@ export function lookOf(H: House): Look {
   const w = r(),
     wall = block ? L.CONCRETE : panel ? L.PLAIN : kind === 'plain' && w < 0.4 ? L.BRICK : w > 0.8 ? L.CONCRETE : L.PLASTER,
     sd = flats ? 1 : r(),
-    side = block ? L.CONCRETE : sd < 0.35 ? L.BRICK : sd < 0.7 ? L.CONCRETE : L.PLASTER;
+    side = block || (H.t === 'T08' && sd < 0.35) ? L.CONCRETE : sd < 0.35 ? L.BRICK : sd < 0.7 ? L.CONCRETE : L.PLASTER;
   const timber = kind === 'ribbon' || kind === 'old';
   k = {
     kind,
@@ -93,7 +94,7 @@ export function lookOf(H: House): Look {
   return k;
 }
 /** How far the front of the upper floors stands out from the wall, in metres: a board hangs before that. */
-export const outOf = (H: House) => (!dressed(H) || floors(H) < 2 ? 0.05 : ({ gallery: 1.1, fins: 0.5 } as Record<string, number>)[lookOf(H).kind] ?? 0.17);
+export const outOf = (H: House) => (blockOf(H) ? blockOut(blockOf(H)!) : !dressed(H) || floors(H) < 2 ? 0.05 : ({ gallery: 1.1, fins: 0.5 } as Record<string, number>)[lookOf(H).kind] ?? 0.17);
 const floors = (H: House) => (isTall(H) ? floorsOf(H) : H.h > 5 ? 2 : 1),
   MARGIN = 0.45;
 const columns = (e: Edge, pitch: number) => {

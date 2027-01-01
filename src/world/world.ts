@@ -1,9 +1,12 @@
 import { rows, slabs, taller } from './avenue';
+import { breath, inTurns } from '../core/steps';
 import type { Surface, V3 } from '../core/types';
 import type { Harvest } from './sheaves';
 import { inflate, type ValleyJson } from './valley/format';
+import { narrow } from './valley/banks';
 import { clearLight, clearList, digOf } from './valley/byhand';
 import { laid, planted, tarred } from './valley/yard';
+import { kindsOf, readGreen } from './valley/green';
 import { clearTrees, lightHeight, readLight, type Light } from './valley/light';
 import { End } from './end';
 import { Track } from './racetrack';
@@ -19,6 +22,7 @@ import { mainRoads } from '../city';
 import { Live } from './live';
 import { Footprints } from './valley/footprints';
 import { get } from '../core/get';
+import { unpacked } from '../core/unpack';
 export interface Road {
   cls: string;
   w: number;
@@ -33,6 +37,7 @@ export interface Road {
   /** width at its first point, from there to `w` within TAPER metres (world/strips.ts) */ wa?: number;
   /** rows of parked cars on the left and on the right, metres inside `w` */ park?: [number, number];
   /** lanes for traffic, without those rows */ lanes?: number;
+  /** in a city whose streets were measured: m measured, c as its class has it, h by hand */ src?: string;
   /** stairs up a hillside, see valley/stairs.ts */ steps?: number;
   /** it runs on this deck (world/decks.ts), above the ground */ dk?: number;
 }
@@ -44,7 +49,8 @@ export interface Building {
   /** footprint x,z pairs */ p: number[];
   /** stable random 0..1 */ s: number;
   n: string;
-  /** of a city of tiles: its kind, T01 to T15, height and k are then as looked up */ t?: string;
+  /** of a city of tiles: its kind, T01 to T16, height and k are then as looked up */ t?: string;
+  /** its floors, where somebody counted them and the height alone would say otherwise */ f?: number;
   /** its rooms lie under domes */ dome?: number;
   /** colour of its roof, five bits each of red, green and blue */ r?: number;
   /** it stands free, without a yard */ open?: boolean;
@@ -64,7 +70,7 @@ export interface WorldJson {
     small: { s: number; x: number; z: number };
   };
   gholghola: number[];
-  rivers: { w: number; p: number[]; y: number[]; /** an irrigation channel: calm, between grassy banks */ jui?: 1 }[];
+  rivers: { w: number; p: number[]; y: number[]; /** an irrigation channel: calm, between grassy banks */ jui?: 1; /** its bed is dug by hand and its water is another piece: valley/banks.ts */ dry?: 1 }[];
   /** small channels between the plots, x, z, x, z in the direction of the water: worked out from the mapped streams and the fall of the ground (tools/geo/channels5.py), not mapped */ channels?: number[][];
   bridges: {
     x: number;
@@ -75,6 +81,7 @@ export interface WorldJson {
     len: number;
     /** another road meets it there: metres without railing at its corners, left start, left end, right start, right end */ cut?: number[];
     /** other roads run through its railings: stretches without one on the left and on the right, metres from its middle */ open?: [[number, number][], [number, number][]];
+    /** kerbs between the lanes of a wide bridge: from, to, metres from its middle */ mid?: [number, number][];
   }[];
   nodes: [number, number, number][];
   roads: Road[];
@@ -86,7 +93,7 @@ const load = async (u: string) => {
   return r;
 };
 const pixels = async (u: string) => {
-  const b = await createImageBitmap(await (await load(u)).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+  const b = await unpacked(await load(u));
   const c = new OffscreenCanvas(b.width, b.height),
     x = c.getContext('2d', { willReadFrequently: true })!;
   x.drawImage(b, 0, 0);
@@ -321,6 +328,7 @@ export class World {
         .catch(() => null),
     ]);
     this.j = j;
+    /* the menu is up already: `breath()` lets the page draw and answer between the pieces */ await breath();
     slabs(j.roads);
     this.buildings = (b as Building[]).filter((q) => !BLOCKS_NICHE.some(([x, z]) => Math.hypot(q.p[0] - x, q.p[1] - z) < 1));
     {
@@ -333,24 +341,29 @@ export class World {
     }
     this.splatA = a;
     this.splatB = s;
-    this.trees = rows(
-      this.j.roads,
-      new Float32Array(t),
-      this.buildings.map((q) => q.p),
-    );
+    await breath();
+    this.trees = await inTurns(rows(this.j.roads, new Float32Array(t), this.buildings.map((q) => q.p)));
+    await breath();
     taller(this.trees, j.roads);
     if (f.byteLength === 2 * FAR.res * FAR.res) this.j.far = { ...FAR };
     this.res = this.j.height.res;
     this.half = this.j.half;
     this.cell = (2 * this.half) / (this.res - 1);
+    await breath();
     this.h = un(h, this.j.height.min, this.j.height.max);
+    await breath();
     carveRavines(this.h, this.res, this.half);
+    await breath();
     this.far = un(f, this.j.far.min, this.j.far.max);
+    await breath();
     raise(this.far, this.j.far.res, this.j.far.half, v0?.tiles ?? []);
     if (f.byteLength === 2 * FAR.res * FAR.res) this.farSeen = new Uint16Array(f);
+    await breath();
     let v = q ? v0 : null;
     this.light = v && q ? readLight(q, v) : null;
+    await breath();
     if (v && this.light) taller(this.light.trees, [...this.j.roads, ...v.roads]);
+    await breath();
     if (am && al) {
       this.light = joinLight(this.light, readLight(al, am));
       v = join(this.j, v, am);
@@ -365,16 +378,18 @@ export class World {
     this.rivers = both('rivers');
     this.bridges = both('bridges');
     this.places = both('places');
+    await breath();
     this.setRoads(both('roads'));
   }
   /** A city of tiles alone, in the form of plan/city-format.md: its list, its light layer and its far ground. */
   private async tiles(c: City) {
-    const [v, q, f] = await Promise.all([
+    const [v, q, f, green] = await Promise.all([
       load(c.data + 'valley.json').then((r) => r.json()) as Promise<
         ValleyJson & { city?: string; frame?: { lat: number; lon: number; base: number }; far?: WorldJson['far'] }
       >,
       load(c.data + 'light.bin').then(inflate),
       load(c.data + 'far_height.bin').then((r) => r.arrayBuffer()),
+      c.green ? get(import.meta.env.BASE_URL + c.green).then(readGreen) : undefined,
     ]);
     if (v.city !== c.id || !v.frame || Math.abs(v.frame.lat - c.frame.lat) > 1e-6 || Math.abs(v.frame.lon - c.frame.lon) > 1e-6 || v.frame.base !== c.base)
       throw new Error(`data/${c.data} is not the city ${c.id} of this build: ${JSON.stringify([v.city, v.frame])}`);
@@ -407,6 +422,8 @@ export class World {
     v.digs = c.sarais?.map(digOf);
     v.byhand = c.byhand?.filter((o) => o.wild === undefined);
     v.wild = c.byhand?.filter((o) => o.wild !== undefined);
+    v.farmless = c.farmless;
+    v.green = green;
     if (v.decks) {
       const D = (this.decks = new Decks(v.decks));
       this.floors.push((x, z, y) => D.floor(x, z, y));
@@ -416,14 +433,23 @@ export class World {
       ];
     }
     v.yards = c.yards;
+    v.banks = c.banks;
+    narrow(v);
+    /* the menu is up meanwhile: a turn for the page between the steps */ await breath();
     clearList(v);
+    await breath();
     tarred(v);
+    await breath();
     this.light = readLight(q, v);
+    if (green) kindsOf(this.light.trees, green);
+    await breath();
     clearLight(this.light, v.byhand);
+    await breath();
     planted(this.light, v.yards);
+    await breath();
     this.prints = new Footprints(this);
     this.valley = v;
-    this.end = new End(v.tiles, c.margin);
+    this.end = new End(v.tiles, c.margin, c.nearer);
     this.nodes = v.nodes;
     this.rivers = v.rivers;
     this.bridges = v.bridges;
@@ -434,8 +460,11 @@ export class World {
           ends = (x: number, z: number, q: number) => Math.hypot(r.p[q] - x, r.p[q + 2] - z) < 4;
         if ((ends(a, b, 0) && ends(d, e, n)) || (ends(d, e, 0) && ends(a, b, n))) r.cls = 'pedestrian';
       }
+    await breath();
     this.setRoads(v.roads);
+    await breath();
     clearTrees(this.light, v.roads, v.rivers);
+    await breath();
     mainRoads(v.roads);
     this.setAnchor('home', c.start.x, c.start.z, c.start.yaw); /* where he stands when the city is loaded */
   }

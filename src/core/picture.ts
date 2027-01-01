@@ -1,41 +1,15 @@
 import * as THREE from 'three';
 import { get } from './get';
-import { blob } from './blob';
+import { packed } from './blob';
+import { unpack } from './unpack';
 import type { GLTFLoaderPlugin, GLTFParser } from 'three/examples/jsm/loaders/GLTFLoader.js';
 /** Loads a picture and unpacks it beside the game. An <img> would be unpacked in the game's own time when it goes to the graphics chip, about 75 ms for 2048 x 2048. flip: first row at the bottom, as TextureLoader has it. */
 export async function picture(url: string, flip = true) {
-  const t = new THREE.Texture(
-    await createImageBitmap(await blob(url), { imageOrientation: flip ? 'flipY' : 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }),
-  );
+  const { bytes, type } = await packed(url),
+    t = new THREE.Texture(await unpack(bytes, type, flip ? 'flipY' : 'none'));
   t.flipY = false;
   t.needsUpdate = true;
   return t;
-}
-let helper: Worker | null = null,
-  asked = 0;
-const open = new Map<number, [(b: ImageBitmap) => void, (e: Error) => void]>();
-/** Bytes of a picture, unpacked in a helper: already making a Blob of them is a question to the browser that the game waits for, 0.7 s of the loading time. The bytes are gone afterwards. */
-function unpack(bytes: ArrayBuffer, type = '') {
-  if (!helper) {
-    helper = new Worker(new URL('./unpack.worker.ts', import.meta.url), { type: 'module' });
-    helper.onmessage = (e: MessageEvent<{ id: number; pic?: ImageBitmap; err?: string }>) => {
-      const { id, pic, err } = e.data,
-        c = open.get(id);
-      open.delete(id);
-      if (pic) c?.[0](pic);
-      else c?.[1](new Error(err));
-    };
-    helper.onerror = (e) => {
-      for (const c of open.values()) c[1](new Error('helper: ' + e.message));
-      open.clear();
-      helper = null;
-    };
-  }
-  return new Promise<ImageBitmap>((ok, no) => {
-    const id = ++asked;
-    open.set(id, [ok, no]);
-    helper!.postMessage({ id, bytes, type }, [bytes]);
-  });
 }
 /** The build takes a picture that several models hold out of them, see tools/pack/plugin.mjs. */ const SHARED = 'shared/',
   loose = new Map<string, Promise<ArrayBuffer>>();

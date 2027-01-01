@@ -14,6 +14,7 @@ import { caveMouths } from './caves';
 import { lightMeshes } from './light';
 import { groundSample, Tile, tidy } from './tile';
 import { Village } from './village';
+import { CityNight } from './night';
 /** Full detail is wanted this near to the edge of a tile, and dropped again this far from it. */
 const NEAR = 1400,
   DROP = 1800;
@@ -36,6 +37,7 @@ export function create(g: Game): System {
     list: Spot[] = [];
   let W: Worker | null = null,
     village: Village | null = null,
+    night: CityNight | null = null,
     caves: ReturnType<typeof caveMouths> | null = null,
     asked = 0,
     acc = 1,
@@ -294,6 +296,7 @@ export function create(g: Game): System {
       g.scene.add(root);
       g.engine.adopt(root);
       g.engine.still(root);
+      if (here.night) night = new CityNight(g, w.light, J, village);
       caves = w.core ? caveMouths(g) : null;
       const signs = nameBoards(g);
       if (signs) {
@@ -305,6 +308,7 @@ export function create(g: Game): System {
         stats,
         spots,
         village,
+        night,
         ground,
         houses,
         get busy() {
@@ -335,6 +339,7 @@ export function create(g: Game): System {
         acc = 0;
       }
       let ms = village!.update(dt);
+      night?.update(dt);
       // solid ground first: it must be there before anybody can stand on it
       if (tileOf(at.x, at.z)?.under(at.x, at.z) === false) fresh = 20;
       for (const s of list) if (!s.tile || rough.size) late(s, at.x, at.z);

@@ -6,11 +6,11 @@ export const MID: P = [5430, 2040];
 /** The parapet is so thick, and all foundations go so far below the ground outside, which is coarser far away. */
 const PARAPET = 0.55,
   DEEP = 3.5;
-const hash = (n: number) => {
+export const hash = (n: number) => {
   const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
   return s - Math.floor(s);
 };
-const wave = (x: number, seed: number) => {
+export const wave = (x: number, seed: number) => {
   const i = Math.floor(x),
     t = x - i,
     u = t * t * (3 - 2 * t);
@@ -42,7 +42,7 @@ const scallop = (s: number, lod: Lod) => {
 /** Metres of brick on top of a rebuilt wall. */
 const BRICK = 2.3;
 /** A surface through a grid of points, soft-edged; rows from below to above, columns to the right as seen from outside. */
-function skin(m: Mesh, nu: number, nv: number, at: (i: number, j: number) => V, uv: (i: number, j: number, q: V) => P, s: Skin, ao: number, w?: (i: number, q: V) => P) {
+export function skin(m: Mesh, nu: number, nv: number, at: (i: number, j: number) => V, uv: (i: number, j: number, q: V) => P, s: Skin, ao: number, w?: (i: number, q: V) => P) {
   const g: V[][] = [];
   for (let i = 0; i <= nu; i++) g.push(Array.from({ length: nv + 1 }, (_, j) => at(i, j)));
   const o = g.map((col, i) =>
@@ -137,7 +137,8 @@ function pegs(m: Mesh, at: (a: number, y: number) => V, a0: number, a1: number, 
       m.quad([at(a - w, y), at(a + w, y), at(a + w, y + h), at(a - w, y + h)], [0, 0, 1, 0, 1, 1, 0, 1], 'dark');
     }
 }
-function wall(m: Mesh, l: Line, seed: number) {
+/** thick: metres; the old city wall uses it too. */
+export function wall(m: Mesh, l: Omit<Line, 'id'>, seed: number, thick = THICK) {
   const L = m.lod,
     p = l.p,
     k = corners(p),
@@ -183,7 +184,7 @@ function wall(m: Mesh, l: Line, seed: number) {
         walk,
       };
     });
-    body(m, cut, THICK, [q === 0 || !!l.step, q === pieces - 1 || !!l.step], { made: !!l.made, open: l.bays });
+    body(m, cut, thick, [q === 0 || !!l.step, q === pieces - 1 || !!l.step], { made: !!l.made, open: l.bays });
     if (l.made && L < 2)
       for (let a = s0 + 0.4; a < s1 - 0.2; a += 0.75) {
         const y = (l.step ? level : of(a, 2)) - 0.95,
@@ -272,7 +273,7 @@ function drum(m: Mesh, t: Drum, seed: number) {
     skin(m, n, 1, (i, j) => out(ang(i), mix(t.g, t.top, f) + j * 0.1, 0.09), (i, j) => [ang(i) * r, j * 0.1], 'dark', 0.8);
 }
 /** A boulder: a ball pushed out of shape, flat faces, half in the ground. */
-function boulder(m: Mesh, x: number, z: number, y: number, size: number, seed: number, pale: boolean) {
+export function boulder(m: Mesh, x: number, z: number, y: number, size: number, seed: number, pale = false, skin: Skin = 'rock') {
   const less = Math.min(3, m.lod + (size < 1.5 ? 1 : 0)),
     nu = [13, 8, 5, 4][less],
     nv = [7, 5, 3, 2][less],
@@ -290,7 +291,7 @@ function boulder(m: Mesh, x: number, z: number, y: number, size: number, seed: n
   for (let i = 0; i < nu; i++)
     for (let j = 1; j < nv; j++) {
       const q: [V, V, V, V] = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)];
-      m.quad(q, q.flatMap((v) => [v[0] + v[1] * 0.6, v[2] + v[1] * 0.6]), 'rock', pale ? 0.58 : 0.95);
+      m.quad(q, q.flatMap((v) => [v[0] + v[1] * 0.6, v[2] + v[1] * 0.6]), skin, pale ? 0.58 : 0.95);
     }
 }
 export function build(b: Block, lod: Lod): Built {

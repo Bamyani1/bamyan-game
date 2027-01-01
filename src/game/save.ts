@@ -7,6 +7,7 @@ const isBag = (v: unknown): v is Bag => !!v && typeof v === 'object' && !Array.i
 const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const words = (v: unknown) => (Array.isArray(v) ? v.filter((q): q is string => typeof q === 'string') : undefined);
 const counts = (v: unknown) => (isBag(v) ? (Object.fromEntries(Object.entries(v).filter(([, n]) => num(n))) as Record<string, number>) : undefined);
+const lines = (v: unknown) => (isBag(v) ? (Object.fromEntries(Object.entries(v).filter(([, t]) => typeof t === 'string')) as Record<string, string>) : undefined);
 /** Bags of goods the traders still know: a whole number of them, and what they cost. */
 const bags = (v: unknown) =>
   isBag(v)
@@ -33,7 +34,10 @@ export function mendSave(raw: unknown): Save {
   s.sherds = Array.isArray(raw.sherds) ? [...new Set(raw.sherds)].filter((i) => Number.isInteger(i) && i >= 0 && i < 12) : [];
   for (const k of ['bag', 'friends', 'faces'] as const) s[k] = counts(raw[k]);
   for (const k of ['views', 'places', 'shots', 'shown'] as const) s[k] = words(raw[k]);
-  s.deeds = isBag(raw.deeds) ? (Object.fromEntries(Object.entries(raw.deeds).filter(([, t]) => typeof t === 'string')) as Record<string, string>) : undefined;
+  s.deeds = lines(raw.deeds);
+  s.towns = isBag(raw.towns)
+    ? Object.fromEntries(Object.entries(raw.towns).filter(([, t]) => isBag(t)).map(([id, t]) => [id, { faces: counts((t as Bag).faces), deeds: lines((t as Bag).deeds) }]))
+    : undefined;
   s.old = isBag(raw.old) ? { got: words(raw.old.got) ?? [], now: typeof raw.old.now === 'string' ? raw.old.now : undefined } : undefined;
   for (const k of ['energy', 'told'] as const) if (!num(raw[k])) delete s[k];
   /* nobody follows him from an older game */ delete (s as Bag).wolfHome;

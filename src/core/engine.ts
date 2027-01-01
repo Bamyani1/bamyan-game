@@ -28,6 +28,7 @@ import { View } from './view';
 import { Gate } from './gate';
 import { place } from './place';
 import { noisePicture } from './noise';
+import { WEAR, WEAR_PARS } from './wear';
 const C = THREE.ShaderChunk as unknown as Record<string, string>;
 /* Every number a corner hands on to the dots takes room in the graphics chip for each corner of each picture: what a dot can work out itself is not handed on. Lit materials know the way to the eye already. */ const LIT =
   'defined(STANDARD) || defined(LAMBERT) || defined(PHONG) || defined(TOON)';
@@ -53,7 +54,7 @@ function patchLight() {
   cut(
     'lights_pars_begin',
     'uniform vec2 CSM_cascades[CSM_CASCADES];',
-    'uniform vec2 CSM_cascades[CSM_CASCADES]; uniform sampler2D tCloudSh, tGroundH; uniform vec4 gCloudSun; uniform vec3 gBounce; uniform vec2 gGround; uniform mat4 gShadowAt[3]; uniform float uGWet, uGRain, gEnvFix, gSkyK, uGTime; uniform vec4 uGSnow, uGGone[4]; uniform float uGNear;\n#if defined(BEAST) || defined(FRINGE)\n uniform mat4 modelMatrix;\n#endif\n#ifdef TRACKS\n uniform vec4 uGDrift; uniform sampler2D tTrack; uniform vec4 uGTrack;\n#endif\nvec4 gSnowK = vec4(0.0, 0.0, 0.0, 1.0); /* a material may give its true normal here, and how much snow it keeps */\nfloat uGHs(vec2 p){ p = fract(p * vec2(0.1031, 0.1137)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }\nfloat uGVn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(uGHs(i), uGHs(i + vec2(1.0, 0.0)), f.x), mix(uGHs(i + vec2(0.0, 1.0)), uGHs(i + 1.0), f.x), f.y); }\n#ifdef PERSON\n uniform mat4 modelMatrix; uniform vec4 gRoomA, gRoomB;\n#endif\n' +
+    'uniform vec2 CSM_cascades[CSM_CASCADES]; uniform sampler2D tCloudSh, tGroundH; uniform vec4 gCloudSun; uniform vec3 gBounce; uniform vec2 gGround; uniform mat4 gShadowAt[3]; uniform float uGWet, uGRain, gEnvFix, gSkyK, uGTime; uniform vec4 uGSnow, uGGone[4]; uniform float uGNear;\n#if defined(BEAST) || defined(FRINGE)\n uniform mat4 modelMatrix;\n#endif\n#ifdef TRACKS\n uniform vec4 uGDrift; uniform sampler2D tTrack; uniform vec4 uGTrack;\n#endif\nvec4 gSnowK = vec4(0.0, 0.0, 0.0, 1.0); /* a material may give its true normal here, and how much snow it keeps */\n' + WEAR_PARS + '\nfloat uGHs(vec2 p){ p = fract(p * vec2(0.1031, 0.1137)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }\nfloat uGVn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(uGHs(i), uGHs(i + vec2(1.0, 0.0)), f.x), mix(uGHs(i + vec2(0.0, 1.0)), uGHs(i + 1.0), f.x), f.y); }\n#ifdef PERSON\n uniform mat4 modelMatrix; uniform vec4 gRoomA, gRoomB;\n#endif\n' +
       PROBE_GLSL,
   );
   // Pictures of one thing lie the same way on it: one place for all instead of one for each. adoptMaterial() marks the materials where that is not so.
@@ -127,6 +128,7 @@ function patchLight() {
  #else
  float gF = uGOpen(gWp, gWn);
  #endif
+ ${WEAR}
  #ifdef STANDARD
  if (uGWet > 0.01) { /* rain: bare stuff soaks and darkens, flat ground holds puddles in its hollows; under a roof it stays dry */
    vec3 gFl = normalize((vec4(cross(dFdx(vViewPosition), dFdy(vViewPosition)), 0.0) * viewMatrix).xyz); if (gFl.y < 0.0) gFl = -gFl; float wIn = uGOpen(gWp + vec3(0.0, 0.6, 0.0), vec3(0.0)); float wA = uGWet * smoothstep(0.22, 0.5, wIn) * mix(0.3, 1.0, smoothstep(-0.1, 0.7, gWn.y)); float dryN = uGVn(gWp.xz * 0.45 + 3.0) * 0.5 + uGVn(gWp.xz * 1.9) * 0.32 + uGVn(gWp.xz * 7.0) * 0.18; wA *= mix(smoothstep(-0.12, 0.12, uGWet * 1.25 - dryN), 1.0, smoothstep(0.75, 1.0, uGWet)); /* it dries in islands */ float soak = smoothstep(0.35, 0.85, material.roughness) * (1.0 - material.metalness);
@@ -322,6 +324,9 @@ export class Engine {
     tCloudSh: { value: white(1) as THREE.Texture },
     gCloudSun: { value: new THREE.Vector4() },
     tGroundH: { value: white(0) as THREE.Texture },
+    /** wear of a city, see wear.ts: the picture; how much, and the colour of its dust */ tWear: { value: white(0) as THREE.Texture },
+    gWear: { value: new THREE.Vector4() },
+    /** 1: a worn city is shown clean, see tidy() in wear.ts */ gTidy: { value: 0 },
     /** side of the height map in metres, 0 until it is set */ gGround: { value: new THREE.Vector2() },
     /** rain on the ground and in the air; own shaders may declare gWet and gRain */ gWet: { value: 0 },
     gRain: { value: 0 },
@@ -350,6 +355,7 @@ export class Engine {
   private lifted = 1;
   focus!: Focus;
   private was = [0, 1, 2].map(() => ({ p: new THREE.Vector3(), t: new THREE.Vector3(), n: 0 }));
+  /** a film is not in a hurry: every shadow map is drawn in every picture */ film = false;
   /** what can be seen this frame, and who wants to know it: called when camera and shadows have their place, just before drawing */ view: View;
   /** lets new things into the picture when they can be drawn without a halt */ gate: Gate;
   before: (() => void)[] = [];
@@ -358,6 +364,7 @@ export class Engine {
   /** the lakes that are shown, for steps that need to know where water lies (world/amir/mirror.ts) */ lakes: THREE.Scene | null = null;
   /** right after drawing */ drawn: (() => void)[] = [];
   /** the quality that is on the screen; settings.quality is ahead of it while shaders are made */ level: Settings['quality'];
+  /** the city has wear (wear.ts); to be set before its materials are made */ worn = false;
   private turn = 0;
   private busy = false;
   fps = 60;
@@ -425,6 +432,8 @@ export class Engine {
     u.uGWet = this.uniforms.gWet;
     u.uGRain = this.uniforms.gRain;
     u.uGSnow = this.uniforms.gSnow;
+    u.uGWear = this.uniforms.gWear;
+    u.uGTidy = this.uniforms.gTidy;
     u.uGTrack = this.uniforms.gTrack;
     u.uGNear = this.uniforms.gNear;
     u.uGGone = this.uniforms.gGone;
@@ -677,6 +686,7 @@ export class Engine {
     if (m.userData.fringe) d.FRINGE = '';
     /* has waves of the wind like a plant, but does not make way for the lens */ if (m.name === 'lake') d.LAKE = '';
     if (m.userData.snow) d.SNOW = '';
+    /* the wear of a city (wear.ts): one picture more, so only where a city has it */ if (this.worn && m.userData.snow && (m.userData.tracks ? m.userData.wear : m.userData.wear !== false)) d.WEAR = '';
     if (m.userData.tracks) d.TRACKS = '';
     return d;
   }
@@ -833,7 +843,7 @@ export class Engine {
         c = l.shadow.camera,
         far = w.p.distanceToSquared(l.position) > ((c.right - c.left) * 0.012) ** 2;
       w.n++;
-      const on: boolean = this.n < 8 || i === 0 || (w.n >= (i === 1 ? 2 : 4) && far && !(i === 2 && one)) || (w.n >= (i === 1 ? 4 : 12) && !(i === 2 && one));
+      const on: boolean = this.film || this.n < 8 || i === 0 || (w.n >= (i === 1 ? 2 : 4) && far && !(i === 2 && one)) || (w.n >= (i === 1 ? 4 : 12) && !(i === 2 && one));
       if (i === 1) one = on;
       l.shadow.autoUpdate = false;
       l.shadow.needsUpdate = on;

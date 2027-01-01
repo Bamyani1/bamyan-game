@@ -1,0 +1,38 @@
+{
+ "note": "Wear that a whole city shares (src/core/wear.ts): one picture of four masks, put together with tools/props/wear.py out of photographed stains. Only the masks are used, no colour.",
+ "sources": [
+  {
+   "name": "Leaking001, Leaking003, Leaking004 (1K-JPG, opacity)",
+   "author": "ambientCG (Lennart Demes)",
+   "licence": "CC0 1.0",
+   "url": "https://ambientcg.com/view?id=Leaking003",
+   "retrieved": "2026-12-31",
+   "changes": "made to repeat without a seam; the dense top rows stretched into long rain runs (green), the whole curtain kept for dirt below a wall's top and above its foot (blue)",
+   "used_in": [
+    "textures/wear.webp"
+   ]
+  },
+  {
+   "name": "SurfaceImperfections008, SurfaceImperfections014 (1K-JPG, opacity)",
+   "author": "ambientCG (Lennart Demes)",
+   "licence": "CC0 1.0",
+   "url": "https://ambientcg.com/view?id=SurfaceImperfections014",
+   "retrieved": "2026-12-31",
+   "changes": "mixed, large light and dark places flattened so that the repeat does not show (red: blotches)",
+   "used_in": [
+    "textures/wear.webp"
+   ]
+  },
+  {
+   "name": "SurfaceImperfections001, SurfaceImperfections009, ChewingGum002 (1K-JPG, opacity)",
+   "author": "ambientCG (Lennart Demes)",
+   "licence": "CC0 1.0",
+   "url": "https://ambientcg.com/view?id=SurfaceImperfections009",
+   "retrieved": "2026-12-31",
+   "changes": "rings, splashes and spots laid together, the spots only in clusters (alpha: stains on floors)",
+   "used_in": [
+    "textures/wear.webp"
+   ]
+  }
+ ]
+}

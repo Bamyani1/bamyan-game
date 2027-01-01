@@ -5,12 +5,42 @@ import type { Game } from '../../core/types';
 import { canvasTex, mesh, once, std } from '../life/things';
 import type { Run } from '../run';
 import type { Posed } from './carry';
-/** Hanging on a rope against a rock face that looks south: the wall as a height field, the rope as a pendulum, the feet on the stone. */
+/** Hanging on a rope against a rock face: the wall as a height field, the rope as a pendulum, the feet on the stone. */
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
   _a = V(),
   _b = V(),
   _n = V(),
-  _d = V();
+  _d = V(),
+  _f = V();
+/** Where a face stands and the way it looks; yaw 0 looks south. Walls, edges, holds and hooks are given in it: x to the right of whoever looks at the rock, y up, z out of the rock towards him. */
+export class Front {
+  private c: number;
+  private s: number;
+  constructor(
+    public x = 0,
+    public y = 0,
+    public z = 0,
+    public yaw = 0,
+  ) {
+    this.c = Math.cos(yaw);
+    this.s = Math.sin(yaw);
+  }
+  /** Turns a direction of the face into one of the world. */
+  turn(d: THREE.Vector3) {
+    return d.set(d.x * this.c + d.z * this.s, d.y, d.z * this.c - d.x * this.s);
+  }
+  /** A place on the face, in the world. */
+  out(p: THREE.Vector3) {
+    return this.turn(p).add(_f.set(this.x, this.y, this.z));
+  }
+  /** A place in the world, on the face. */
+  in(p: THREE.Vector3) {
+    const x = p.x - this.x,
+      z = p.z - this.z;
+    return p.set(x * this.c - z * this.s, p.y - this.y, x * this.s + z * this.c);
+  }
+}
+/** The face is given in the world itself, as the cliff of Bamyan. */ const SOUTH = new Front();
 /** Depth of the wall at every half metre, felt out once with rays. */
 export class Wall {
   private nx: number;
@@ -24,20 +54,27 @@ export class Wall {
     y1: number,
     zs: number,
     private s = 0.5,
+    public front = SOUTH,
+    /** the rock exactly as it is drawn, where that is known: the feet go there */ public skin: ((x: number, y: number) => number) | null = null,
+    /** and how far it stands out round a spot, for the body */ hull = skin,
   ) {
     const nx = (this.nx = Math.ceil((x1 - x0) / s) + 1),
       ny = (this.ny = Math.ceil((y1 - y0) / s) + 1),
       d = new Float32Array(nx * ny).fill(NaN),
-      dir = V(0, 0, -1);
+      dir = front.turn(V(0, 0, -1));
     for (let j = 0; j < ny; j++)
       for (let i = 0; i < nx; i++) {
-        const h = g.physics.raycast(_a.set(x0 + i * s, y0 + j * s, zs), dir, 90, SOLID);
+        if (hull) {
+          d[j * nx + i] = hull(x0 + i * s, y0 + j * s);
+          continue;
+        }
+        const h = g.physics.raycast(front.out(_a.set(x0 + i * s, y0 + j * s, zs)), dir, 90, SOLID);
         if (h) d[j * nx + i] = zs - h.dist;
       }
     /* a hole (a cave door, the edge) goes on from the row below it */ for (let j = 0; j < ny; j++)
       for (let i = 0; i < nx; i++) {
         const k = j * nx + i,
-          u = j ? d[k - nx] : -950;
+          u = j ? d[k - nx] : hull ? d[k] : -950;
         if (!(Math.abs(d[k] - u) < 4)) d[k] = u - 0.12;
       }
     this.d = d;
@@ -96,6 +133,7 @@ export class Cord {
     g: Game,
     private n: number,
     private r = 0.013,
+    front = SOUTH,
   ) {
     const q = new THREE.BufferGeometry(),
       k = 6,
@@ -116,6 +154,8 @@ export class Cord {
     this.o = new THREE.Mesh(q, twist());
     this.o.castShadow = true;
     this.o.frustumCulled = false;
+    this.o.position.set(front.x, front.y, front.z);
+    this.o.rotation.y = front.yaw;
     g.scene.add(this.o);
     g.engine.adopt(this.o);
   }
@@ -324,7 +364,8 @@ export class Abseil {
   private to = [V(), V()];
   private pts: THREE.Vector3[];
   private tp: THREE.Vector3[];
-  private hang = { p: V(), yaw: Math.PI, lean: 0.9 };
+  readonly hang = { p: V(), yaw: Math.PI, lean: 0.9 };
+  /** as far as he can go to either side */ sides: [number, number] = [-1e9, 1e9];
   private belt: THREE.Mesh;
   private touch = 0;
   edge: THREE.Vector3;
@@ -332,11 +373,11 @@ export class Abseil {
   onLand: (x: number, y: number, hard: number) => void = () => {};
   more: ((r: Rig) => void) | null = null;
   constructor(
-    private m: Run,
+    private m: Pick<Run, 'g' | 'after'>,
     public wall: Wall,
     ex: number,
     ey: number,
-    private hook: THREE.Vector3,
+    /** where the rope is tied, on the face */ private hook: THREE.Vector3,
     l: number,
     x = ex,
   ) {
@@ -346,8 +387,9 @@ export class Abseil {
     this.x = x;
     this.edge = V(ex, ey, wall.z(ex, ey) + 0.12);
     this.y = ey - Math.sqrt(Math.max(0.01, l * l - (x - ex) ** 2));
-    this.cord = new Cord(g, 26);
-    this.tail = new Cord(g, 14);
+    this.hang.yaw += wall.front.yaw;
+    this.cord = new Cord(g, 26, undefined, wall.front);
+    this.tail = new Cord(g, 14, undefined, wall.front);
     this.pts = Array.from({ length: 26 }, () => V());
     this.tp = Array.from({ length: 14 }, () => V());
     this.belt = mesh(new THREE.TorusGeometry(0.168, 0.016, 7, 26).rotateX(Math.PI / 2), twist(), 0, 0, 0);
@@ -370,10 +412,14 @@ export class Abseil {
   private aim(i: number, o: THREE.Vector3) {
     const s = i ? -1 : 1;
     /* he looks at the rock: his left is west */ this.wall.at(this.x - s * 0.17 + this.vx * 0.16, this.y + (i ? 0.05 : -0.05) - this.vl * 0.14, 0.035, o);
-    /* the wall is known only roughly: on to the rock as it is drawn */ for (let k = 0; k < 2; k++) {
-      const d = this.m.g.heritage.sunk(o.x, o.y, o.z);
-      if (Math.abs(d) < 0.8) o.addScaledVector(_n, d + 0.035);
-    }
+    /* the wall is known only roughly: on to the rock as it is drawn */ if (this.wall.skin) {
+      const d = this.wall.skin(o.x, o.y) - o.z;
+      if (Math.abs(d) < 0.8) o.addScaledVector(_n, d + 0.05);
+    } else
+      for (let k = 0; k < 2; k++) {
+        const d = this.m.g.heritage.sunk(o.x, o.y, o.z);
+        if (Math.abs(d) < 0.8) o.addScaledVector(_n, d + 0.035);
+      }
     return o;
   }
   private plant(i: number, now = false) {
@@ -428,6 +474,10 @@ export class Abseil {
       this.x = this.edge.x + Math.sign(dx) * lim;
       this.vx = 0;
     }
+    if (this.x < this.sides[0] || this.x > this.sides[1]) {
+      this.x = Math.max(this.sides[0], Math.min(this.sides[1], this.x));
+      this.vx *= -0.3;
+    }
     this.y = this.edge.y - Math.sqrt(this.l * this.l - (this.x - this.edge.x) ** 2);
     if (this.off > 0 || this.vo > 0) {
       this.vo -= 5.6 * dt;
@@ -453,7 +503,7 @@ export class Abseil {
           this.to[i].lerp(_a, 0.35);
           this.feet[i].lerpVectors(this.from[i], this.to[i], e).addScaledVector(this.wall.n(this.x, this.y, _n), Math.sin(u * Math.PI) * 0.12);
           if (u >= 1) {
-            g.audio.play('step_rock', { pos: this.feet[i], vol: 0.45 });
+            g.audio.play('step_rock', { pos: this.wall.front.out(_a.copy(this.feet[i])), vol: 0.45 });
             this.onStep(this.feet[i].x, this.feet[i].y);
           }
         } else if (this.step[1 - i] >= 1 && this.aim(i, _a).distanceTo(this.feet[i]) > (this.vx || this.vl ? 0.24 : 0.1)) this.plant(i);
@@ -463,15 +513,17 @@ export class Abseil {
   private place() {
     this.wall.at(this.x, this.y, this.off, this.hang.p);
     this.wall.n(this.x, this.y, _n);
-    const yaw = Math.atan2(-_n.x, -_n.z),
+    const F = this.wall.front,
+      yaw = Math.atan2(-_n.x, -_n.z) + F.yaw,
       e = Math.atan2(Math.sin(yaw - this.hang.yaw), Math.cos(yaw - this.hang.yaw));
     this.hang.yaw += e * 0.12;
     this.hang.lean += ((this.onWall ? 0.86 : 0.55) - 0.12 * this.touch * 4 - this.hang.lean) * 0.14;
-    this.m.g.player.position.copy(this.hang.p);
-    this.m.g.player.velocity.set(this.vx, -this.vl, 0);
+    this.m.g.player.position.copy(F.out(this.hang.p));
+    F.turn(this.m.g.player.velocity.set(this.vx, -this.vl, 0));
   }
   private pose(r: Rig) {
-    const R = this.P.root;
+    const R = this.P.root,
+      F = this.wall.front;
     R.updateMatrixWorld();
     r.speed = 0;
     r.ikOn = 0;
@@ -479,7 +531,7 @@ export class Abseil {
     for (const i of [0, 1]) {
       r.footW[i] = 1;
       const s = i ? -1 : 1;
-      if (this.onWall) R.worldToLocal(r.footT[i].copy(this.feet[i]));
+      if (this.onWall) R.worldToLocal(F.out(r.footT[i].copy(this.feet[i])));
       else {
         const k = Math.min(1, this.off * 3);
         r.footT[i].set(s * 0.13, 0.22 * k + (i ? 0.08 : 0), 0.34 * k + (i ? 0.05 : 0));
@@ -490,7 +542,7 @@ export class Abseil {
       a = r.palms[0],
       b = r.palms[1];
     a.w = a.dir = a.grip = b.w = b.dir = b.grip = 1;
-    R.worldToLocal(a.p.copy(w).addScaledVector(up, 0.46));
+    R.worldToLocal(F.out(a.p.copy(w).addScaledVector(up, 0.46)));
     a.f.set(-0.5, 0.25, 0.75).normalize();
     a.n.set(-0.75, -0.2, -0.55).normalize();
     r.local('Pelvis', _b);
@@ -502,7 +554,7 @@ export class Abseil {
     r.local('Pelvis', o);
     o.y += 0.07;
     o.z += 0.15;
-    return this.P.root.localToWorld(o);
+    return this.wall.front.in(this.P.root.localToWorld(o));
   }
   private ropes(r: Rig) {
     const w = this.waist(r, V()),
@@ -518,7 +570,7 @@ export class Abseil {
     }
     this.cord.set(this.pts);
     const h = r.palm(1, V());
-    this.P.root.localToWorld(h);
+    this.wall.front.in(this.P.root.localToWorld(h));
     const T = this.tp,
       m = T.length,
       t = this.m.g.time;

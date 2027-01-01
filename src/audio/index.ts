@@ -76,6 +76,7 @@ export function create(g: Game): System {
       m.play(name, o);
     },
     loop: (name, o) => (name === 'horn' && o?.pos ? veh.hold(o.pos, o.vol ?? 1) : m.loop(name, o)),
+    lone: () => !!amb.city && (amb.city.hill > 0.5 || g.sky.time > 21.8 || g.sky.time < 5.2),
     ready: (l) => m.hold(l),
     clock: () => m.ctx.currentTime,
     voice: (name, o) => (on ? m.voice(name, o) : null),
@@ -242,6 +243,7 @@ export function create(g: Game): System {
   let street = false;
   music.behind = !here.core;
   fresh.din = () => amb.city;
+  veh.many = () => !!amb.city;
   g.on('game:start', () => {
     if (!street) {
       void streetVoices(g);

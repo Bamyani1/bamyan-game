@@ -3,17 +3,36 @@ import * as THREE from 'three';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { draw } from '../../src/city/brick/pictures';
 import { brickMaterial, shared } from '../../src/city/brick/material';
+import { WEAR_PARS } from '../../src/core/wear';
 import { noisePicture } from '../../src/core/noise';
 import type { Built, Lod, P } from '../../src/city/brick/mesh';
 const SIGHTS: Record<string, () => Promise<{ BLOCKS: readonly string[]; MID: P; build(b: never, l: Lod): Built }>> = {
   arg: () => import('../../src/city/kabul/landmarks/arg/shape'),
+  bala: () => import('../../src/city/kabul/landmarks/bala/palace'),
+  intercon: () => import('../../src/city/kabul/landmarks/bala/hotel'),
   ghazi: () => import('../../src/city/kabul/landmarks/ghazi/shape'),
   hissar: () => import('../../src/city/kabul/landmarks/hissar/shape'),
   babur: () => import('../../src/city/kabul/landmarks/babur/shape'),
+  steps: () => import('../../src/city/kabul/landmarks/steps/shape'),
+  river: () => import('../../src/city/kabul/landmarks/river/shape'),
+  oldwall: () => import('../../src/city/kabul/landmarks/oldwall/shape'),
+  hozori: () => import('../../src/city/kabul/landmarks/hozori/shape'),
+  kolola: () => import('../../src/city/kabul/landmarks/kolola/shape'),
+  mazang: () => import('../../src/city/kabul/landmarks/mazang/shape'),
   timur: () => import('../../src/city/kabul/landmarks/timur/shape'),
   zoo: () => import('../../src/city/kabul/landmarks/gates/zoo'),
   campus: () => import('../../src/city/kabul/landmarks/gates/campus'),
+  column: () => import('../../src/city/kabul/landmarks/column/shape'),
+  serena: () => import('../../src/city/kabul/landmarks/serena/shape'),
+  citycentre: () => import('../../src/city/kabul/landmarks/citycentre/shape'),
+  mansions: () => import('../../src/city/kabul/landmarks/mansions/shape'),
+  ruscentre: () => import('../../src/city/kabul/landmarks/ruscentre/shape'),
+  weddings: () => import('../../src/city/kabul/landmarks/weddings/shape'),
+  shahrara: () => import('../../src/city/kabul/landmarks/shahrara/shape'),
+  crags: () => import('../../src/city/kabul/landmarks/crags/shape'),
   asmai: () => import('../../src/city/kabul/landmarks/asmai/shape'),
+  university: () => import('../../src/city/kabul/landmarks/campus/university'),
+  polytechnic: () => import('../../src/city/kabul/landmarks/campus/polytechnic'),
 };
 const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 R.shadowMap.enabled = true;
@@ -48,6 +67,9 @@ const mat = brickMaterial(sh, { lo: { value: 0 }, hi: { value: 1e9 } }),
 mat.onBeforeCompile = (s, r) => {
   s.uniforms.tNoise = tNoise;
   own.call(mat, s, r);
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>${WEAR_PARS}`);
+  s.uniforms.uGTidy = { value: 1 };
+  s.uniforms.gNight = { value: +(new URLSearchParams(location.search).get('night') ?? 0) };
 };
 const have = new Map<Lod, THREE.Group>();
 function group(lod: Lod) {
@@ -100,6 +122,25 @@ const steelTurn = await (async () => {
   };
   return steel({ engine: { adoptMaterial, renderer: R, uniforms: { gNight: night } }, camera: cam, scene: S, world: { blackout: false } } as never, sight.MID, q.groups, q.lamps);
 })();
+/** The hill of Kolola Pushta as its outlines shape it. */
+if (location.search.includes('kolola')) {
+  const { unpack, inflate, sample, PAD, edgeOf } = await import('../../src/world/valley/format'),
+    { clearTile } = await import('../../src/world/valley/byhand'),
+    { KOLOLA } = await import('../../src/city/kabul/landmarks/kolola/plan'),
+    d = unpack(await inflate(await fetch('/data/kabul/4_0.bin')));
+  clearTile(d, KOLOLA);
+  const g = new THREE.PlaneGeometry(340, 290, 170, 145);
+  g.rotateX(-Math.PI / 2);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const [x, z] = [p.getX(i) + 2830, p.getZ(i) - 1775];
+    p.setXYZ(i, x, sample(d.h, x - edgeOf(4) + PAD, z - edgeOf(0) + PAD), z);
+  }
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x9a8468 }));
+  m.receiveShadow = true;
+  S.add(m);
+}
 /** The real ground with its hand-laid yards round Babur's Gardens. */
 if (location.search.includes('babur')) {
   const { unpack, inflate, sample, PAD, edgeOf } = await import('../../src/world/valley/format'),
@@ -122,6 +163,62 @@ if (location.search.includes('babur')) {
   const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true }));
   m.receiveShadow = true;
   S.add(m);
+} else if (location.search.includes('crags')) {
+  const { unpack, inflate, sample, PAD, edgeOf } = await import('../../src/world/valley/format');
+  for (const [cx, cz] of [[2712, 620], [2895, 1768]]) {
+    const [i, k] = [cx, cz].map((v) => Math.floor((v + 2048) / 1024)),
+      d = unpack(await inflate(await fetch(`/data/kabul/${i}_${k}.bin`))),
+      g = new THREE.PlaneGeometry(180, 180, 90, 90);
+    g.rotateX(-Math.PI / 2);
+    const p = g.attributes.position;
+    for (let q = 0; q < p.count; q++) {
+      const [x, z] = [p.getX(q) + cx, p.getZ(q) + cz];
+      p.setXYZ(q, x, sample(d.h, x - edgeOf(i) + PAD, z - edgeOf(k) + PAD), z);
+    }
+    g.computeVertexNormals();
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x8a7a62 }));
+    m.receiveShadow = true;
+    S.add(m);
+  }
+} else if (/bala|intercon/.test(location.search)) {
+  /* the hill with what its plan does to it, and boxes for its pines */
+  const { unpack, inflate, sample, PAD, edgeOf, tileAt } = await import('../../src/world/valley/format'),
+    { clearTile } = await import('../../src/world/valley/byhand'),
+    { layOut } = await import('../../src/world/valley/yard'),
+    { HANDS, GROUNDS, wood } = await import('../../src/city/kabul/landmarks/bala/plan'),
+    PINES = (await import('../../src/city/kabul/pines.json')).default,
+    tiles = new Map<string, ReturnType<typeof unpack>>(),
+    at = (x: number, z: number) => tiles.get(`${tileAt(x)}_${tileAt(z)}`)!;
+  for (const x of [-700, 60]) for (const z of [-1950, -1250]) tiles.set(`${tileAt(x)}_${tileAt(z)}`, null!);
+  for (const k of tiles.keys()) {
+    const d = unpack(await inflate(await fetch(`/data/kabul/${k}.bin`)));
+    clearTile(d, HANDS);
+    layOut(d, GROUNDS);
+    tiles.set(k, d);
+  }
+  const g = new THREE.PlaneGeometry(760, 700, 380, 350);
+  g.rotateX(-Math.PI / 2);
+  const p = g.attributes.position,
+    c: number[] = [];
+  for (let i = 0; i < p.count; i++) {
+    const [x, z] = [p.getX(i) - 320, p.getZ(i) - 1600],
+      d = at(x, z),
+      [X, Z] = [x - edgeOf(tileAt(x)) + PAD, z - edgeOf(tileAt(z)) + PAD],
+      q = (Math.round(Z / 2) * 577 + Math.round(X / 2)) * 4;
+    p.setXYZ(i, x, sample(d.h, X, Z), z);
+    c.push(...(d.A[q] > 128 ? [0.09, 0.14, 0.04] : d.A[q + 1] > 128 ? [0.1, 0.1, 0.1] : [0.27, 0.21, 0.14]));
+  }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true }));
+  m.receiveShadow = true;
+  S.add(m);
+  const T = wood(PINES.find((o) => o.id === 'baghbala')!.trees),
+    cone = new THREE.InstancedMesh(new THREE.ConeGeometry(1.6, 7, 6).translate(0, 4, 0), new THREE.MeshStandardMaterial({ color: 0x24341c }), T.length / 5),
+    M = new THREE.Matrix4();
+  for (let i = 0; i < T.length; i += 5) cone.setMatrixAt(i / 5, M.makeScale(T[i + 4], T[i + 4], T[i + 4]).setPosition(T[i], T[i + 1], T[i + 2]));
+  cone.castShadow = true;
+  S.add(cone);
 } else if (!steelTurn) {
   const g = new THREE.PlaneGeometry(2000, 2000);
   g.rotateX(-Math.PI / 2);

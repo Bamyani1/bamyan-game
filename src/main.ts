@@ -6,8 +6,10 @@ import { words } from './game/words';
 import { Assets } from './core/assets';
 import { next } from './core/next';
 import { stood } from './core/later';
+import { breath } from './core/steps';
 import { warm } from './core/warm';
 import { watch } from './core/lost';
+import { tidy, wear } from './core/wear';
 import { World } from './world/world';
 import { Faces } from './world/faces';
 import { Shells } from './vehicles/shell';
@@ -16,7 +18,8 @@ import { loadStars } from './world/stars';
 import { Terrain } from './world/terrain';
 import { Beside } from './core/beside';
 import { DARI, dariOf } from './core/read';
-import { pick, turnBack } from './city';
+import { here, pick, turnBack } from './city';
+import { leadOf } from './game/lead';
 import { stuck, weaving, woven } from './ui/loom';
 import type { EventKey, Events, Game, Interactable, Settings, System } from './core/types';
 /** Each module exports `create(g: Game): System`. A module that fails to load or start is reported and skipped; the rest keeps running. */
@@ -109,6 +112,11 @@ async function boot() {
   if (!['low', 'medium', 'high', 'ultra'].includes(settings.quality)) settings.quality = 'high';
   const canvas = document.getElementById('game') as HTMLCanvasElement;
   const engine = new Engine(canvas, settings);
+  const worn = q.has('wear') ? +q.get('wear')! : (city.wear ?? 0);
+  engine.worn = worn > 0;
+  delete (settings as { clean?: boolean }).clean; /* the choice of the day when worn was the standard; it no longer counts */
+  if (q.has('clean')) settings.worn = q.get('clean') === '0';
+  tidy(engine, !settings.worn);
   const subs = new Map<string, Set<(e: never) => void>>();
   const items = new Map<string, Interactable>();
   let cur: Interactable | null = null;
@@ -181,7 +189,7 @@ async function boot() {
   g.assets.ready = (o) => engine.gate.early(o);
   const only = q.get('only')?.split(','),
     off = q.get('off')?.split(',') ?? [];
-  const names = Object.keys(MODULES).filter((n) => (!only || only.includes(n)) && !off.includes(n) && (city.modules?.includes(n) ?? n !== 'landmarks'));
+  const names = Object.keys(MODULES).filter((n) => (!only || only.includes(n)) && !off.includes(n) && (city.modules?.includes(n) ?? n !== 'landmarks') || (n === 'planes' && q.has('qa') && q.get('try') === 'fly'));
   const mods = names.map((n) =>
     MODULES[n]().then(
       (m) => ({ n, m }),
@@ -203,18 +211,23 @@ async function boot() {
     }),
   ]);
   step(0.2, 'Raising the mountains');
+  /* the menu is up: the page gets a turn between the pieces */ await breath();
   g.sky = new Sky(engine);
+  await breath();
   if (bareCity) {
     g.sky.lat = (city.frame.lat * Math.PI) / 180;
     g.sky.noon = 12.08 + (67.829 - city.frame.lon) / 15;
     engine.setGround(g.world.h, 2, 2048); /* level until the tiles bring their heights */
+    void wear(engine.uniforms, worn);
   } else engine.setGround(g.world.h, g.world.res, g.world.half);
   engine.view.ground = (x, z) => g.world.heightAt(x, z);
   if (q.get('t')) {
     g.sky.set(+q.get('t')!);
     g.sky.frozen = true;
   }
+  await breath();
   const terrain = (g.terrain = new Terrain(g, g.beside, pics));
+  await breath();
   let story = '';
   try {
     story = localStorage.getItem('bamyan.last') ?? '';
@@ -229,7 +242,7 @@ async function boot() {
     nature: 'Planting poplars',
     heritage: 'Carving the cliff',
     town: 'Opening the bazaar',
-    player: `Getting ${story === 'sangar' ? 'Arman' : 'Jan'} Mohsen ready`,
+    player: `Getting ${leadOf(here.id) === 'roya' ? 'Arezu' : story === 'sangar' ? 'Arman Mohsen' : 'Jan Mohsen'} ready`,
     npcs: 'Waking the neighbours',
     vehicles: 'Starting engines',
     audio: 'Tuning the dambura',
@@ -241,12 +254,14 @@ async function boot() {
   };
   const made: System[] = [];
   for (const x of await Promise.all(mods))
-    if (x)
+    if (x) {
+      await breath();
       try {
         made.push(x.m.create(g));
       } catch (e) {
         console.error(`[module ${x.n}] failed to create`, e);
       }
+    }
   const parts: Pick<System, 'name' | 'init'>[] = [{ name: 'terrain', init: () => terrain.init() }, ...made].sort(
       (a, b) => +FIRST.includes(b.name) - +FIRST.includes(a.name),
     ),

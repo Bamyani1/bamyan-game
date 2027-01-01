@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import type { CSM } from 'three/examples/jsm/csm/CSM.js';
-import type { Parts } from './parts';
+import { WAYS, type Parts } from './parts';
 type Sees = { intersectsFrustum(f: THREE.Frustum): boolean };
 const plain = (m: THREE.Mesh, f: THREE.Frustum) => (THREE.Mesh.prototype as unknown as Sees).intersectsFrustum.call(m, f),
-  GAP = 300;
+  GAP = 300,
+  /** the eight ways a wall can look, and the first again: x and z */ EIGHTH = Float64Array.from({ length: 18 }, (_, i) => (i & 1 ? Math.sin : Math.cos)(((i >> 1) * Math.PI) / 4));
 /** Index ranges of one mesh for one pass, as the multi draw call wants them: bytes and counts. */
 class Ranges {
   n = 0;
@@ -184,6 +185,18 @@ export class View {
       z = Math.max(b[k + 2] - p.z, p.z - b[k + 5], 0);
     return x * x + z * z;
   }
+  /** Can the eye be before a wall that looks this way (parts.ts) and stands somewhere in the box? A flat roof shows from above only. */
+  private faces(b: ArrayLike<number>, k: number, w: number) {
+    const c = this.cam.position;
+    if (w > 8) return true;
+    if (w === 8) return c.y > b[k + 1] - 0.5;
+    for (let q = w; q < w + 2; q++) {
+      const x = EIGHTH[q * 2],
+        z = EIGHTH[q * 2 + 1];
+      if (x * c.x + z * c.z - Math.min(x * b[k], x * b[k + 3]) - Math.min(z * b[k + 2], z * b[k + 5]) > -0.5) return true;
+    }
+    return false;
+  }
   private pick(R: Ranges, q: Parts, bytes: number, pass: number, use?: (key: number, group: number, pass: number) => boolean) {
     const N = q.start.length;
     R.room(N);
@@ -191,7 +204,14 @@ export class View {
       sum = 0,
       end = -1;
     const gap = this.ext ? GAP : 1e9;
+    /* in the picture a far house shows only the walls that look to the eye: first what no part of the mesh can show, then part by part */ const W = pass < 0 && !this.all ? q.way : undefined;
+    let off = 0;
+    if (W) for (let w = 0; w < WAYS; w++) if (!this.faces(q.wayBox!, w * 6, w)) off |= 1 << w;
     for (let i = 0; i < N; i++) {
+      if (W && ((off >> W[i]) & 1 || !this.faces(q.box, i * 6, W[i]))) {
+        if (this.ext) end = -1;
+        continue;
+      }
       if (use && !use(q.key[i], q.group[i], pass)) {
         if (this.ext) end = -1;
         continue;

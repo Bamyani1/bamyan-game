@@ -43,6 +43,7 @@ const OWN: Record<string, KindSound> = {
   minibus: { e: 'diesel', lo: 720, hi: 3000, vol: 0.9, horn: 'horn_car', quick: 0.6 },
   hiace: { e: 'diesel', lo: 760, hi: 3900, vol: 0.85, horn: 'horn_car', quick: 0.85 },
   canter: { e: 'diesel', lo: 640, hi: 2900, vol: 0.95, horn: 'horn_truck', quick: 0.55 },
+  armored: { e: 'lorry', lo: 590, hi: 2150, vol: 1.2, horn: 'horn_truck', quick: 0.42, deep: 1.1, wild: { turbo: [0.55, 0.56], blow: [0.45, 0.6] } },
   tractor: { e: 'lorry', lo: 640, hi: 2100, vol: 0.9, horn: 'horn_truck', open: true, quick: 0.5 },
 };
 /** Recordings of each motor, from idle up: with and without load, idle without. */
@@ -644,10 +645,15 @@ export class VehicleSounds {
       },
     };
   }
+  many: (() => boolean) | null = null;
   horn(pos: Vehicle['position'], vol: number) {
     if (pos === this.held) return;
     const v = this.at(pos),
       k = sound(v);
+    /* in a big city no two cars have the same horn */ if (this.many?.() && !v?.mute) {
+      const h = hash(v?.id ?? '');
+      if (k.horn !== 'horn_truck' || h < 0.5) return void this.m.shot('k_horn', 1.4 * vol, 0.84 + 0.32 * h, true, pos.x, pos.y + 0.8, pos.z);
+    }
     this.m.shot(v?.mute ? 'bike_bell' : k.horn, vol, 0.94 + 0.12 * hash(v?.id ?? ''), true, pos.x, pos.y + 0.8, pos.z);
   }
   hasDoor(pos: unknown) {

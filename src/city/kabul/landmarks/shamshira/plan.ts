@@ -6,12 +6,12 @@ const C = Math.cos(AT.turn),
   S = Math.sin(AT.turn);
 export const toWorld = (u: number, v: number): [number, number] => [AT.x + u * C + v * S, AT.z - u * S + v * C];
 export const toOwn = (x: number, z: number): [number, number] => [(x - AT.x) * C - (z - AT.z) * S, (x - AT.x) * S + (z - AT.z) * C];
-/** Lines u, v in turn. The paving ends at the street in the north and at the bank of the river east of the yard; west of WEST it fills the corner between the pavements of two streets. The picture of 2022 shows grey ground there everywhere, no green. */
+/** Lines u, v in turn. The paving ends at the street in the north and, east of the yard, at the slabs behind the wall of the river; west of WEST it fills the corner between the pavements of two streets. The picture of 2022 shows grey ground there everywhere, no green. */
 const STREET = [
     -14, -21.4, -9.6, -18.8, -5, -17.2, -0.4, -15.8, 4.1, -14, 9.1, -12.8, 14.5, -12.6, 19.5, -11.6, 26, -11.1, 30, -10.6, 34.3, -9.4, 39.4, -8.6, 49.4, -8.9,
     60, -9.9,
   ],
-  BANK = [22.8, 1, 26, 0.5, 31, -0.5, 36, -2.5, 46, -4.5, 51, -5.5, 56, -7, 60, -8],
+  /* the paving of the river's wall goes on from here (landmarks/river) */ BANK = [22.8, 4.8, 26, 2, 29.4, -0.2, 33, -1.4, 37, -2.3, 41, -3.2, 49, -5.1, 56, -7.2, 60, -8.4],
   NORTH = [-44, -14.7, -18, -18.9, -14, -20.2],
   SOUTH = [-44, -9, -23, 9.4, -14, 10.5];
 export const WEST = -14,

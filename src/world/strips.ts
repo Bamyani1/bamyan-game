@@ -60,7 +60,7 @@ export function layRoads(w: Ground, roads: Way[], bridges: Bridge[], short = fal
   const near = (x: number, z: number) => {
     for (const b of bridges) {
       const d = Math.hypot(x - b.x, z - b.z);
-      if (d < b.len / 2 + 14) {
+      if (d < Math.max(b.len, b.w) / 2 + 14) {
         const s = Math.sin(b.yaw),
           c = Math.cos(b.yaw),
           u = (x - b.x) * c - (z - b.z) * s,
@@ -92,7 +92,7 @@ export function layRoads(w: Ground, roads: Way[], bridges: Bridge[], short = fal
         b = P[i],
         l = Math.hypot(b[0] - a[0], b[1] - a[1]),
         n = Math.ceil(l / 0.25);
-      if (n < 2 || !bridges.some((q) => Math.hypot(q.x - a[0], q.z - a[1]) < q.len / 2 + 14 + l)) continue;
+      if (n < 2 || !bridges.some((q) => Math.hypot(q.x - a[0], q.z - a[1]) < Math.max(q.len, q.w) / 2 + 14 + l)) continue;
       const at = (t: number): [number, number] => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t],
         add: [number, number][] = [];
       let was = near(...a);
@@ -187,7 +187,7 @@ export function roadStrips(all: Laid[], own?: Own, tar?: (x: number, z: number, 
   const cells = new Map<string, Strip>();
   for (const { r, P, off, wide, side, Y, up, a } of all) {
     const hw = r.w / 2 + (r.lanes ? 0.9 : 0) /* a kerb holds the tar: no broken edge */;
-    let L = r.from ?? 0,
+    let L = (r.from ?? 0) + (r.src ? ((r.a ?? 0) * 37) % 997 : 0) /* or every street would begin with the same cracks */,
       key = '',
       s!: Strip,
       prev = -1;
@@ -204,7 +204,7 @@ export function roadStrips(all: Laid[], own?: Own, tar?: (x: number, z: number, 
             open = !!past && !!r.lanes && !!tar?.(P[i][0] + nx * past, P[i][1] + nz * past, r);
           q.p.push(x, Y[i][k] + up[i][k] + (r.paved ? 0.01 : 0.006), z);
           q.uv.push(e, L);
-          q.a.push(((k === 0 || k === 6) && !open ? 0 : 1) * a[i], open ? 0.4 : Math.abs(d) / hw + (r.s === 'concrete' ? 4 : r.s === 'new' ? 8 : 0) /* the road shader lays slabs there, or fresh tar with white lines */);
+          q.a.push(((k === 0 || k === 6) && !open ? 0 : 1) * a[i], (open ? 0.4 : Math.abs(d) / hw) + (r.s === 'concrete' ? 4 : r.s === 'new' ? 8 : 0) /* the road shader lays slabs there, or fresh tar with white lines */);
         });
         return o;
       };
@@ -260,6 +260,49 @@ export function hidden(all: Laid[], put: (x: number, z: number) => void) {
             t = px * ux + pz * uz;
           if (t >= t0 && t <= t1 && Math.abs(px * uz - pz * ux) <= hw) put(x, z);
         }
+    }
+}
+/** Calls `put` with place and height for each point of a grid (st apart, shifted by off, seen from -half) under the solid part of the strips. */
+function raster(strips: StripGeo[], n: number, st: number, half: number, off: number, put: (q: number, y: number) => void) {
+  for (const { kind, deck, p, a: A, ix } of strips) {
+    if (deck || (kind !== 'asphalt' && kind !== 'dirt')) continue;
+    for (let t = 0; t < ix.length; t += 3) {
+      const [a, b, c] = [ix[t], ix[t + 1], ix[t + 2]];
+      if (A[a * 2] < 0.5 || A[b * 2] < 0.5 || A[c * 2] < 0.5) continue;
+      const g = (v: number) => (p[v] + half - off) / st,
+        [ax, az, bx, bz, cx, cz] = [g(a * 3), g(a * 3 + 2), g(b * 3), g(b * 3 + 2), g(c * 3), g(c * 3 + 2)],
+        D = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
+      if (Math.abs(D) < 1e-7) continue;
+      const x1 = Math.min(n - 1, Math.max(ax, bx, cx)),
+        z1 = Math.min(n - 1, Math.max(az, bz, cz));
+      for (let z = Math.max(0, Math.ceil(Math.min(az, bz, cz))); z <= z1; z++)
+        for (let x = Math.max(0, Math.ceil(Math.min(ax, bx, cx))); x <= x1; x++) {
+          const u = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / D,
+            v = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / D;
+          if (u > -1e-4 && v > -1e-4 && u + v < 1.0001) put(z * n + x, u * p[a * 3 + 1] + v * p[b * 3 + 1] + (1 - u - v) * p[c * 3 + 1]);
+        }
+    }
+  }
+}
+/** On a slope the ground can stand out of a road between the road's points, and its shader leaves it dark there. Draws it lower, by at most 35 cm; where that isn't enough the mark of `hidden` goes, and it looks like ground. h, draw: n x n heights, st apart from -half. E: the picture with the marks. */
+export function sink(strips: StripGeo[], n: number, st: number, half: number, h: Float32Array, draw: Float32Array, E: Uint8Array) {
+  raster(strips, n, st, half, 0, (q, y) => (draw[q] = Math.max(h[q] - 0.35, Math.min(draw[q], y - 0.05))));
+  const m = (n - 1) * st,
+    top = new Float32Array(m * m).fill(-1e9);
+  raster(strips, m, 1, half, 0.5, (q, y) => (top[q] = Math.max(top[q], y)));
+  for (let z = 0; z < m; z++)
+    for (let x = 0; x < m; x++) {
+      const y = top[z * m + x];
+      if (y < -1e8) continue;
+      const u = (x + 0.5) / st,
+        v = (z + 0.5) / st,
+        q = (v | 0) * n + (u | 0),
+        a = u % 1,
+        b = v % 1,
+        lie = a + b <= 1 ? draw[q] + (draw[q + 1] - draw[q]) * a + (draw[q + n] - draw[q]) * b : draw[q + n + 1] + (draw[q + n] - draw[q + n + 1]) * (1 - a) + (draw[q + 1] - draw[q + n + 1]) * (1 - b);
+      if (lie < y - 0.04) continue;
+      /* with the squares round it: only its middle was looked at */ const r = lie > y - 0.01 ? 1 : 0;
+      for (let i = Math.max(0, z - r); i <= Math.min(m - 1, z + r); i++) for (let k = Math.max(0, x - r); k <= Math.min(m - 1, x + r); k++) E[((i >> 1) * n + (k >> 1)) * 4 + 3] |= 1 << ((k & 1) + 2 * (i & 1));
     }
 }
 /** One bit for each such square metre, 32 to a texel of 512 x 1024 (8 across, 4 down), for the 4096 m around the middle of the map. */
@@ -370,7 +413,7 @@ export function joinRivers(rivers: River[]) {
       to: typeof r | null = null,
       at = 0;
     for (const q of rivers)
-      if (q !== r)
+      if (q !== r && !q.dry)
         for (let k = 0; k < q.y.length; k++) {
           const l = Math.hypot(q.p[k * 2] - ex, q.p[k * 2 + 1] - ez);
           if (l < d) {
@@ -389,7 +432,7 @@ export function joinRivers(rivers: River[]) {
         if (at < 3) wide[i] = Math.max(r.w, to.w + ((r.w - to.w) * (n - i)) / 8);
       }
     }
-    return { p, y, wide, jui: r.jui };
+    return { p, y, wide, jui: r.jui, dry: r.dry };
   });
 }
 /** own: only the pieces that start there; the strip stays whole where it is cut. */

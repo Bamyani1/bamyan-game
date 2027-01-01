@@ -1,6 +1,8 @@
 /** Draws the stalls of tents_plan.ts: umbrellas and tarpaulins over tables. */
 import type { Misc } from '../layout';
 import { hex, L, pick, rng, type MB, type RGB } from '../mb';
+import { booth } from './booth';
+import { BOOTH } from './tents_plan';
 import { bulb } from '../shop';
 import { parasol } from './draw';
 import { SHEETS } from './sarai';
@@ -8,11 +10,13 @@ import { counterful } from './sarai_ware';
 /** Mostly red as seen from above, some orange, white and blue. */ const TOPS: RGB[] = [0xb8382f, 0xa93232, 0xc4473a, 0xd06a34, 0xdcd8cc, 0x35609a, 0xd9d4c4].map(hex),
   GOODS = ['cloth', 'socks', 'house', 'yarn', 'hats', 'cosmetics', 'trims', 'socks'];
 /** x runs along the lane; buyers come from both sides. */
+/** Along a street, after the videos of Jada-e Maiwand: pink, red, yellow, green and blue, faded. */ const KERB: RGB[] = [0xc96a8c, 0xb8382f, 0xd0a83a, 0x3f7a52, 0x35609a, 0xc4473a, 0xd9d4c4].map(hex);
 export function tent(m: MB, o: Misc, lod: number) {
+  if (o.a === BOOTH) return booth(m, o, lod);
   const r = rng((o.s * 7.7 + 0.13) % 1),
-    top = pick(r, TOPS),
+    top = pick(r, o.a ? KERB : TOPS),
     flat = r() < 0.3,
-    c = pick(r, SHEETS);
+    /* at the kerb no pale cloth: from the street it reads as a block of concrete */ c = pick(r, o.a ? SHEETS.filter((_, i) => i !== 2 && i !== 5 && i !== 6) : SHEETS);
   m.yawFrame(o.x, o.y, o.z, o.yaw);
   m.cast = 2;
   if (flat) {
@@ -41,7 +45,12 @@ export function tent(m: MB, o: Misc, lod: number) {
   m.cast = lod ? 0 : 1;
   m.mat(L.CLOTH, c, 0.85).box(-w, 0.08, -d, w, y, d, 1 | 2 | 16 | 32);
   m.mat(L.PLANKS, [186, 164, 134]).box(-w - 0.03, y - 0.02, -d - 0.03, w + 0.03, y + 0.01, d + 0.03, 4);
-  if (lod) return;
+  const from = m.vn;
+  if (lod) {
+    /* from further away the goods are one heap of their colour */ if (o.a) m.mat(L.CLOTH, pick(r, KERB), 0.9).box(-w + 0.07, y + 0.01, -d + 0.06, w - 0.07, y + 0.13 + r() * 0.1, d - 0.06, 1 | 2 | 4 | 16 | 32);
+    if (o.pack) m.owned(from, o.pack);
+    return;
+  }
   const g = pick(r, GOODS);
   for (const s of [0, 1]) {
     m.push();
@@ -51,5 +60,6 @@ export function tent(m: MB, o: Misc, lod: number) {
     m.pop();
   }
   m.mat(L.BOXES, [220, 200, 170]).ubox(w + 0.06, 0, -0.3, w + 0.44, 0.34, 0.1, 63);
-  if (r() < 0.6) bulb(m, 0.2, 1.75, 0.05, 0.4);
+  if (r() < 0.6 || o.pack) bulb(m, 0.2, 1.75, 0.05, 0.4);
+  /* goods, cartons and bulb are gone once the seller has packed up; the table and its umbrella stay */ if (o.pack) m.owned(from, o.pack);
 }

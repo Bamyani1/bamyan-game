@@ -1,3 +1,4 @@
+import { here } from '../city';
 import * as THREE from 'three';
 import { G, RAPIER, SOLID, groups } from '../core/physics';
 import { link } from '../combat/view/link';
@@ -253,7 +254,9 @@ export class Camera implements CameraRig {
     const R = this.g.world.roomSound;
     return R?.kind ? Math.min(R.w, R.d) : 0;
   }
+  /** He sits in something that carries him (Player.aboard) and looks out of his own eyes. */ seat = false;
   get first() {
+    if (this.seat && this.mode === 'follow') return true;
     if (next.on && !this.wasV && this.mode === 'follow') return this.own.k >= 1 && !link.gun.body;
     return this.mode === 'photo' || (this.mode === 'follow' && this.view === 2 && !this.eye);
   }
@@ -732,7 +735,7 @@ export class Camera implements CameraRig {
       foot = this.mode === 'follow' && !s.vehicle,
       eyes = (this.eye?.k ?? 0) > 0.3 || this.own.k > 0,
       gone = next.on && !eyes && this.back.gone,
-      own = this.view === 2 || (far < 0.5 && !gone);
+      own = this.view === 2 || this.seat || (far < 0.5 && !gone);
     /* out of his own eyes only the wolf at his knee gives way, to the gun */ this.g.engine.uniforms.gNear.value = !foot ? 0 : own ? -1.3 : 0.5 * Math.min(far, 3.7);
     this.clears.step(dt, this.g, s, foot && !own ? Math.max(far, 0.05) : 0, next.on ? this.back.posts : [], gone);
   }
@@ -789,7 +792,7 @@ export class Camera implements CameraRig {
     }
     this.yawWas = s.yaw;
     if (!ready) this.settle(dt);
-    if (next.on && !s.vehicle) return this.fresh(dt, s, back);
+    if (next.on && !s.vehicle && !this.seat) return this.fresh(dt, s, back);
     const E = !s.vehicle && this.mode === 'follow' ? this.eye : null,
       ek = E ? E.k : 0;
     if (this.view === 2 && E) {
@@ -801,7 +804,7 @@ export class Camera implements CameraRig {
       this.applyShake(dt);
       return;
     }
-    if (this.view === 2) {
+    if (this.view === 2 || this.seat) {
       const yaw = this.sy + back;
       cam.position.copy(s.head);
       cam.position.x += Math.sin(s.eyeYaw) * 0.12;
@@ -970,7 +973,7 @@ export class Camera implements CameraRig {
     this.base = damp(
       this.base,
       s.vehicle
-        ? 60 + (this.wild ? Math.min(24, Math.max(0, v - 3) * 0.95) + this.push * 3 : Math.min(20, Math.max(0, v - 5) * 0.72)) * (1 - this.scope) - 26 * this.scope
+        ? (here.core ? 60 : 54) /* in a city a wide view made streets and houses look small */ + (this.wild ? Math.min(24, Math.max(0, v - 3) * 0.95) + this.push * 3 : Math.min(20, Math.max(0, v - 5) * 0.72)) * (1 - this.scope) - 26 * this.scope
         : 58 + 9 * this.inside + Math.max(0, v - 3.8) * 2.4 - s.aim * 3,
       4 + 9 * this.scope,
       dt,

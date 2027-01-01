@@ -14,37 +14,24 @@ import type { Spot } from '../kit';
 import type { Act } from './act';
 import { Hands, V, clamp, ease, palmAt } from './hands';
 import { GOODS } from './goods';
-import { item, mesh, naanGeo, naanMat } from './things';
-import { BolaniStall, FruitCart, Tea } from './food';
-import { Bakery } from './bakery';
-import { races } from '../race';
-import { Football } from './football';
-import { Gate, Hoe, Reap } from './farm';
+import { item, mesh, morsel, naanGeo, naanMat } from './things';
 import { Donkey } from './donkey';
-import { KiteFly } from './kite';
-import { Minivan, Porter } from './porter';
-import { Bed, Herd, Listen, Sit } from './quiet';
-import { cushions } from './guest';
+import { Sit } from './quiet';
 import { Views } from './views';
-import { Loom, Pakhsa, Sorting, Tyre } from './craft';
-import { Knock, Pump, Scope, Seat } from './small';
-import { Slope } from './slope';
-import { Marbles, Parcels, Tour } from './town';
+import { Knock } from './small';
 import { Guide } from './guide';
-import { Envelope, Photographer } from './old';
+import { Envelope } from './old';
 import { housesBy, inside, treesBy } from './far/land';
-import { farJobs } from './far';
-import { meetings } from './meet';
-import { ClothesShop } from '../own/clothes';
-import { Deed, HomeBed, Wardrobe } from '../own/home';
-import { Seller, Wheels, Workshop } from '../own/wheels';
-import { Market, POSTS } from '../own/market';
-import { warmth } from '../own/list';
+import { Wheels, Workshop } from '../own/wheels';
+import { Market } from '../own/market';
+import { HER_WARMTH, warmth } from '../own/list';
 import { Along } from './gorgak';
 import { FIRST } from '../../actors/outfits';
 import { heroFile } from '../../actors/jan';
 import { Trade } from '../own/trade';
-import { Cellar, earn, HomeYard } from '../own/yard';
+import { earn } from '../own/yard';
+import { here } from '../../city';
+import { LISTS } from './where';
 const NONE = new Set<string>();
 interface Meal {
   id: string;
@@ -116,87 +103,13 @@ export class Life {
   init() {
     if (this.off) return;
     const g = this.g;
-    this.acts = [
-      new FruitCart(this),
-      new BolaniStall(this),
-      new Tea(this),
-      new Bakery(this),
-      new Football(this),
-      ...races(this),
-      new Slope(this),
-      new Hoe(this),
-      new Gate(this),
-      new Reap(this),
-      new Donkey(this),
-      new KiteFly(this),
-      new Porter(this),
-      new Minivan(this),
-      new Bed(
-        this,
-        {
-          id: 'home',
-          title: 'Sleep at home',
-          dari: 'خو در خانه',
-          icon: 'seat',
-          note: ['Rest an hour or sleep until morning.', 'یک ساعت دم بگیر یا تا صبح خو شو.'],
-        },
-        'home',
-        [60, -232],
-        0,
-      ),
-      new Bed(
-        this,
-        {
-          id: 'guest',
-          title: 'The guest room',
-          dari: 'مهمان‌خانه',
-          icon: 'seat',
-          note: ['A mattress and a quiet night for 100 afghani.', 'یک توشک و یک شب آرام به ۱۰۰ افغانی.'],
-        },
-        'house_guest_seat',
-        [260, -189],
-        100,
-      ),
-      new Listen(this),
-      new Herd(this),
-      new Tour(this),
-      new Sorting(this),
-      new Marbles(this),
-      new Loom(this),
-      new Pakhsa(this),
-      new Tyre(this),
-      new Parcels(this),
-      new Photographer(this, this.old),
-      new ClothesShop(this),
-      new Seller(this),
-      new Workshop(this),
-      new Deed(this),
-      new HomeBed(this),
-      new Wardrobe(this),
-      ...POSTS.map((p) => new Trade(this, p)),
-      new HomeYard(this),
-      new Cellar(this),
-      ...cushions(this),
-      new Seat(this, 'seat_yurt', [-548, 292], Math.PI),
-      new Seat(this, 'seat_park', [140, 392]),
-      new Seat(this, 'seat_river', [-262, -90]),
-      new Seat(this, 'seat_cliff', [-330, -640], Math.PI),
-      new Seat(this, 'seat_ghol', [736, 752], 0),
-      new Seat(this, 'seat_field', [619, 492]),
-      new Seat(this, 'seat_bazaar', [262, -262]),
-      new Pump(this, 'pump_home', [64, -204]),
-      new Pump(this, 'pump_west', [-150, -64]),
-      new Pump(this, 'pump_uni', [560, -640]),
-      new Scope(this, 'scope_cliff', [-400, -650], [-217, -950, 28]),
-      new Scope(this, 'scope_yurt', [-560, 300], [-1004, -716, 36]),
-      ...farJobs(this),
-      ...meetings(this),
-      this.pack.house,
-    ].filter((a) => !TESTERS || a.small || WORK.includes(a.info.id));
-    this.knock = new Knock(this);
+    this.acts = (LISTS[here.id]?.(this) ?? []).filter((a) => !TESTERS || a.small || WORK.includes(a.info.id));
     this.sit = new Sit(this);
-    this.views = new Views(this);
-    this.guide = new Guide(this);
+    /* the guide book, the views and the yard doors are Bamyan's */ if (here.core) {
+      this.knock = new Knock(this);
+      this.views = new Views(this);
+      this.guide = new Guide(this);
+    }
     for (const a of this.acts)
       g.interact.add({
         id: 'life-' + a.info.id,
@@ -251,8 +164,8 @@ export class Life {
           run: () => this.start(t),
         });
     {
-      const d = this.acts.find((a) => a instanceof Donkey) as Donkey;
-      g.interact.add({
+      const d = this.acts.find((a) => a instanceof Donkey) as Donkey | undefined;
+      if (d) g.interact.add({
         id: 'life-donkey-again',
         pos: () => d.pos,
         r: 2.2,
@@ -306,8 +219,9 @@ export class Life {
     this.acts = this.acts.filter((a) => inArea(a.spot));
     this.wheels.enter();
     this.pack.enter();
-    const d = this.day;
-    d.start((this.save.faces ??= {}), (this.save.deeds ??= {}));
+    const d = this.day,
+      /* every city has its own people */ m = here.core ? this.save : ((this.save.towns ??= {})[here.id] ??= {});
+    d.start((m.faces ??= {}), (m.deeds ??= {}));
     d.changed = this.store;
     d.quiet = () => !!this.cur || !!this.meal || this.blocked();
     d.gift = () => {
@@ -318,7 +232,7 @@ export class Life {
   /** Cold uses up strength: nothing in summer, twice as fast on a winter day in thin clothes. */
   get chill() {
     const c = this.g.sky.look.cold;
-    return c < 0.3 || this.g.player.vehicle ? 0 : Math.max(0, c - (this.g.player.who === 'roya' ? 0.8 : warmth({ ...FIRST, ...this.save.own?.wear }, heroFile(this.g.q) === 'jan')));
+    return c < 0.3 || this.g.player.vehicle ? 0 : Math.max(0, c - (this.g.player.who === 'roya' ? HER_WARMTH : warmth({ ...FIRST, ...this.save.own?.wear }, heroFile(this.g.q) === 'jan')));
   }
   private chilled = 0;
   private froze = -1;
@@ -472,9 +386,9 @@ export class Life {
     /* the cap is off */ this.g.scene.add(o);
     this.g.engine.adopt(o);
     let bit: THREE.Object3D | null = null;
-    if (q.shape === 'naan') {
-      bit = mesh(naanGeo(), naanMat());
-      bit.scale.set(0.24, 0.8, 0.13);
+    if (q.shape === 'naan' || q.shape === 'dish') {
+      bit = q.shape === 'dish' ? morsel(id) : mesh(naanGeo(), naanMat());
+      if (q.shape === 'naan') bit.scale.set(0.24, 0.8, 0.13);
       bit.visible = false;
       this.g.scene.add(bit);
       this.g.engine.adopt(bit);
@@ -507,7 +421,7 @@ export class Life {
   private poseMeal(r: Rig, dt: number) {
     const m = this.meal!,
       q = GOODS[m.id],
-      naan = q.shape === 'naan',
+      /* the left hand holds it, the right one takes from it */ naan = q.shape === 'naan' || q.shape === 'dish',
       T = q.drink ? 2.5 : naan ? 2.3 : 2.1,
       h = this.hands;
     m.t += dt;
@@ -523,8 +437,9 @@ export class Life {
       ? at(0.3, 0.46) * (1 - at(0.62, 0.74))
       : k * k;
     if (q.drink) {
-      /* the bottle's opening at his lips, its bottom higher than them while he drinks */ const a = this.tipped(k, near);
-      mouth.set(head.x - 0.012, head.y + LIPS.y + 0.02 * near - 0.11 * Math.cos(a), head.z + LIPS.z - 0.02 * near + 0.11 * Math.sin(a));
+      /* the bottle's opening at his lips, its bottom higher than them while he drinks */ const a = this.tipped(k, near),
+        l = q.shape === 'cup' ? 0.07 : 0.11;
+      mouth.set(head.x - 0.012, head.y + LIPS.y + 0.02 * near - l * Math.cos(a), head.z + LIPS.z - 0.02 * near + l * Math.sin(a));
     }
     h.look = q.drink ? 0.34 * near : -0.3 * near - (naan ? 0.22 * at(0, 0.14) * (1 - at(0.28, 0.42)) : 0);
     r.chew = q.drink ? 0 : naan ? 1 - at(0, 0.5) * (1 - at(0.6, 0.66)) : 1 - at(0, 0.3) * (1 - at(0.5, 0.56));
@@ -556,7 +471,8 @@ export class Life {
       this.g.audio.play(q.drink ? 'sip' : 'bite', { pos: this.g.player.position });
       if (q.drink) {
         /* the level is not shown */
-      } else m.o.scale.setScalar(1 - (m.n / m.of) * 0.62);
+      } else if (q.shape === 'dish') m.o.children.forEach((c) => c.userData.eaten !== undefined && (c.visible = c.userData.eaten >= m.n));
+      else m.o.scale.setScalar(1 - (m.n / m.of) * 0.62);
     }
     if (u >= 1) {
       m.t = 0;
@@ -582,6 +498,15 @@ export class Life {
     if (!m) return;
     const q = GOODS[m.id],
       yaw = this.hero.yaw;
+    if (q.shape === 'dish') {
+      m.o.position.copy(palmAt(r, 0, _a));
+      m.o.position.y += 0.02;
+      m.o.rotation.set(0, yaw, 0);
+      m.bit!.position.copy(palmAt(r, 1, _a));
+      m.bit!.position.y += 0.015;
+      m.bit!.rotation.set(0, yaw, 0);
+      return;
+    }
     if (q.shape === 'naan') {
       m.o.position.copy(palmAt(r, 0, _a));
       m.o.rotation.set(0, yaw + 0.35, 0);
@@ -635,7 +560,9 @@ export class Life {
       this.froze = this.market.day;
       g.ui.toast(
         ['You are cold', 'خنک خورده‌ای'],
-        ['The cold makes you tired. Buy a coat and a hat in the clothes shop.', 'خنک مانده‌ات می‌کند. از کالا فروشی یک بالاپوش و یک کلاه بخر.'],
+        here.core
+          ? ['The cold makes you tired. Buy a coat and a hat in the clothes shop.', 'خنک مانده‌ات می‌کند. از کالا فروشی یک بالاپوش و یک کلاه بخر.']
+          : ['The cold makes you tired. Drink hot tea, or take a room for the night.'],
       );
     }
     if (this.energy < 20 !== this.low) {
@@ -681,7 +608,8 @@ export class Life {
           a.hide();
           continue;
         }
-        if (!a.root && d < a.within && open && g.world.known(a.spot.x, a.spot.z)) {
+        /* in a city of tiles the houses come after the ground, and a stall looks for room between them */ const there = here.core ? g.world.known(a.spot.x, a.spot.z) : g.world.there(a.spot.x, a.spot.z);
+        if (!a.root && d < a.within && open && there) {
           this.soon.push([d, a]);
         } else if (a.root && d > a.within + 25 && a !== this.cur && !a.keep(p)) a.hide();
         a.detail(d);
@@ -785,7 +713,7 @@ export class Life {
       dx /= l;
       dz /= l;
       for (const s of [1, -1])
-        for (const o of [0.7, 1.4, 2.2]) {
+        for (const o of /* in Kabul past the gutter, on the pavement */ here.core ? [0.7, 1.4, 2.2] : [1.5, 2.3]) {
           const nx = -dz * s,
             nz = dx * s,
             e = rd.road.w / 2 + o,
@@ -799,9 +727,10 @@ export class Life {
     }
     /* no room beside this road */ best ??= this.empty(x, z);
     const r = best ?? { x, z, y: w.heightAt(x, z), yaw: 0 };
+    /* a pavement lies higher than the ground under it */ if (!here.core) r.y = w.floorAt(r.x + Math.sin(r.yaw), r.z + Math.cos(r.yaw), r.y + 1);
     (r as { n?: string }).n = name;
     this.taken.push(r);
-    g.vehicles.keepClear?.(r.x, r.z, ({ donkey_drop: 7, donkey_home: 6, bakery_oven: 8 } as Record<string, number>)[name] ?? 5.5);
+    g.vehicles.keepClear?.(r.x, r.z, ({ donkey_drop: 7, donkey_home: 6 } as Record<string, number>)[name] ?? (name.startsWith('bakery') ? 8 : 5.5));
     return r;
   }
   /** The nearest dry, level and empty ground to a point, off the roads and clear of trees, with 4 m of room in front. */

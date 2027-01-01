@@ -8,6 +8,8 @@ export interface Lists {
   halls: Hall[];
   seats: Seat[];
   /** tables in a bazaar road: x, y, z, yaw (town/street/tents_plan.ts) */ tables: Float32Array;
+  /** bulbs over the stalls of free life: x, y, z, the hour they go out (game/life/lamp.ts) */ stalls: Float32Array;
+  /** lamps of a hand-built place: x, y, z. At night the nearest get a real light (valley/night.ts) */ lamps: Float32Array;
 }
 export type Kind = keyof Lists;
 /** The key of the town; a valley tile has -2 - tileKey, as in World.flues. */

@@ -9,15 +9,19 @@ import * as rahman from '../../src/city/kabul/landmarks/rahman/shape';
 import { paint } from '../../src/city/kabul/landmarks/khishti/art';
 import { look } from '../../src/city/kabul/landmarks/khishti/look';
 import type { Lod } from '../../src/city/kabul/landmarks/khishti/mesh';
-import { pineMaterial, pineShape } from '../../src/city/pine';
+import { cards, needles, pineMaterial, pineShape, portraits } from '../../src/city/pine';
 import { court, mosque } from '../../src/city/kabul/landmarks/khishti/shape';
 import * as Z from '../../src/city/kabul/landmarks/zarnegar/art';
 import * as zarnegar from '../../src/city/kabul/landmarks/zarnegar/shape';
 import * as park from '../../src/city/kabul/landmarks/zarnegar/park';
+import { sightOf } from '../../src/city/kabul/landmarks/mosques/parts';
+import * as M from '../../src/city/kabul/landmarks/mosques/art';
 import * as sakhi from '../../src/city/kabul/landmarks/sakhi/index';
 const RA = location.search.includes('rahman'),
   ZA = location.search.includes('zarnegar'),
-  ID = RA || ZA || location.search.includes('idgah'),
+  NEW = sightOf(location.search.slice(1)),
+  ID = !!NEW || RA || ZA || location.search.includes('idgah'),
+  PINES = location.search.includes('pines'),
   SAKHI = location.search.includes('sakhi'),
   R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }),
   S = new THREE.Scene(),
@@ -39,17 +43,18 @@ sun.shadow.normalBias = 0.06;
 sun.shadow.bias = -0.0004;
 sun.target.position.set(20, 0, 25);
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x8a7a62 }));
-floor.position.y = SAKHI ? -14 : RA || ZA ? 0 : ID ? -1.05 : -0.7;
+floor.position.y = PINES || NEW ? 0 : SAKHI ? -14 : RA || ZA ? 0 : ID ? -1.05 : -0.7;
 floor.receiveShadow = true;
 S.add(sun, sun.target, sky, floor);
-const parts = SAKHI ? sakhi.PARTS : ZA ? (location.search.includes('park') ? [park.basin, park.pavers, park.things, ...[0, 1, 2, 3].map(park.fence)] : [zarnegar.tomb]) : RA ? [rahman.mosque, rahman.yard] : ID ? [idgah.mosque, idgah.park] : [mosque, court],
-  mat = SAKHI ? await sakhi.material() : ZA ? look(await paint(Z.PAINT), Z.KIT) : RA ? look(await paint(A.PAINT), A.KIT) : ID ? look(await paint(I.PAINT), I.KIT) : look(await paint()),
+const parts = PINES ? [] : NEW ? NEW : SAKHI ? sakhi.PARTS : ZA ? (location.search.includes('park') ? [park.basin, park.pavers, park.things, ...[0, 1, 2, 3].map(park.fence)] : [zarnegar.tomb]) : RA ? [rahman.mosque, rahman.yard] : ID ? [idgah.mosque, idgah.park] : [mosque, court],
+  mat = NEW ? look(await paint(M.PAINT), M.KIT) : SAKHI ? await sakhi.material() : ZA ? look(await paint(Z.PAINT), Z.KIT) : RA ? look(await paint(A.PAINT), A.KIT) : ID ? look(await paint(I.PAINT), I.KIT) : look(await paint()),
   shader = mat.onBeforeCompile,
   P = new THREE.PMREMGenerator(R),
   have = new Map<Lod, THREE.Group>();
 mat.onBeforeCompile = (s, r) => {
   s.uniforms.tNoise = { value: noisePicture() };
   shader.call(mat, s, r);
+  /* the city's wear (core/wear.ts) is not drawn here */ if (!/vec4 gWearK\b/.test(s.fragmentShader)) s.fragmentShader = 'vec4 gWearK = vec4(-1.);\n' + s.fragmentShader;
 };
 function group(l: Lod) {
   let g = have.get(l);
@@ -99,7 +104,36 @@ function group(l: Lod) {
   R.render(S, cam);
   return R.domElement.toDataURL('image/png');
 };
-{
+if (PINES) {
+  /* a row near, one plain, one of pictures */ await needles();
+  const m = pineMaterial(),
+    at: number[] = [],
+    how: number[] = [];
+  for (let i = 0; i < 18; i++) {
+    const row = (i / 6) | 0,
+      x = (i % 6) * 8 - 20;
+    if (row === 2) at.push(x, 0, -20, 1), how.push(i * 2.1, i % 3, 1);
+    else {
+      const t = new THREE.Mesh(pineShape((i % 3) + 1, !row), m);
+      t.position.set(x, 0, row * -10);
+      t.rotation.y = i * 2.1;
+      t.castShadow = t.receiveShadow = true;
+      S.add(t);
+      if (i % 3 === 0) console.info('pine', t.geometry.index!.count / 3);
+    }
+  }
+  const q = new THREE.InstancedBufferGeometry(),
+    c = cards(portraits(R), new THREE.Vector3(0, 500, 500), { value: new THREE.Vector3() });
+  q.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3));
+  q.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
+  q.setIndex([0, 1, 2, 0, 2, 3]);
+  q.setAttribute('aAt', new THREE.InstancedBufferAttribute(new Float32Array(at), 4));
+  q.setAttribute('aTurn', new THREE.InstancedBufferAttribute(new Float32Array(how), 3));
+  const f = new THREE.Mesh(q, c.m);
+  f.frustumCulled = false;
+  S.add(f);
+} else {
+  await needles();
   const m = pineMaterial();
   for (let i = 0; i < 6; i++) {
     const t = new THREE.Mesh(pineShape((i % 3) + 1, i < 3), m);

@@ -8,6 +8,8 @@ import type { Rig } from '../../actors/rig';
 import type { Spot } from '../kit';
 import type { Life } from './index';
 import { Hands } from './hands';
+import { here } from '../../city';
+import { StallLamp } from './lamp';
 import { drop, share } from './things';
 export interface Info {
   id: string;
@@ -17,6 +19,19 @@ export interface Info {
   /** one line for the journal */ note: Pair;
   /** opening hours, for the journal and the prompt */ hours?: [number, number];
 }
+/** The same trade at another place, with its own name, people and hours. */
+export interface Shop {
+  id: string;
+  title: string;
+  who: string;
+  at: [number, number];
+  /** narrowest road to stand at */ road?: number;
+  model?: NpcModel;
+  note?: string;
+  hours?: [number, number];
+}
+/** What the journal says of it. */
+export const shop = (i: Info, s?: Shop): Info => (s ? { ...i, id: s.id, title: s.title, dari: '', note: s.note ? [s.note] : [i.note[0]], hours: s.hours ?? i.hours } : i);
 export const hour = (h: number) => `${Math.floor(h)}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
 /** One thing to do. `show` builds it when the player is near, `hide` removes it; `begin` to `end` is the time the player is busy with it. */
 export abstract class Act {
@@ -28,6 +43,7 @@ export abstract class Act {
   /** the player is held in place */ locks = true;
   /** he goes there on his own feet before it begins */ walks = false;
   /** a small thing along the way, not in the journal */ small = false;
+  /** a counter with food: B opens the bag there, Escape walks away */ food = false;
   protected cols: RAPIER.Collider[] = [];
   constructor(public L: Life) {}
   get g() {
@@ -99,6 +115,7 @@ export abstract class Act {
   detail(d: number) {
     const r = this.root;
     if (!r) return;
+    this.bulb?.light(this.inHours && this.g.engine.uniforms.gNight.value > 0.05 && !this.g.world.blackout);
     r.visible = d < this.sight || this.on;
     const near = d < 20 || this.on;
     if (!this.cast) {
@@ -121,6 +138,8 @@ export abstract class Act {
       for (const m of this.cast) m.castShadow = near;
     }
   }
+  /** Where a bulb hangs over this place, in cities that are lit at night, and on which side its pole stands. */ protected hangs: readonly [number, number, number, number] | null = null;
+  private bulb: StallLamp | null = null;
   private ready = false;
   /** Built, and everybody who belongs to it is there. */
   get manned() {
@@ -167,6 +186,7 @@ export abstract class Act {
     this.g.scene.add(root);
     root.updateMatrixWorld(true);
     this.clear(true);
+    if (this.hangs && here.night) this.bulb = new StallLamp(this.g.world, root, [this.hangs[0], this.hangs[1], this.hangs[2]], this.hangs[3], this.info.hours?.[1] ?? 24);
     void Promise.resolve(this.build(root)).then(() => {
       if (this.root) {
         this.g.engine.adopt(this.root);
@@ -202,6 +222,8 @@ export abstract class Act {
   }
   hide() {
     this.hush();
+    this.bulb?.remove();
+    this.bulb = null;
     this.clear(false);
     for (const p of this.people) p.remove();
     this.people = [];

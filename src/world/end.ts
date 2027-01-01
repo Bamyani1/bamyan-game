@@ -1,6 +1,8 @@
 /** Where the map ends. Full ground lies in the town and in the valley tiles. 350 m before the last of it, 150 m at the lakes, the game slows the player down and holds him, so that nobody stands at the edge or falls off it. */
 import type { Game } from '../core/types';
 import { AREA } from '../core/testers';
+import { here } from '../city';
+import type { City } from '../city/types';
 import { NORTH } from './amir/data';
 import { edgeOf, inCore, TILE, tileAt, tileKey } from './valley/format';
 /** Also in tools/geo/valley_lib.py. At the lakes the road to Bamyan leaves the map 190 m from the edge, and the cliffs around hide what is beyond. */
@@ -16,13 +18,15 @@ export class End {
   constructor(
     tiles: [number, number, ...number[]][],
     private most = STAY,
+    private nearer: City['nearer'] = undefined,
   ) {
     const town = inCore(0, 0) ? Array.from({ length: 16 }, (_, q): [number, number] => [q & 3, q >> 2]) : [];
     this.land = new Set(tiles.map(([i, k]) => tileKey(i, k)));
     for (const [i, k] of town) this.land.add(tileKey(i, k));
     for (const [i, k] of [...tiles, ...town]) for (let q = 0; q < 9; q++) if (!this.on(i - 1 + (q % 3), k - 1 + ((q / 3) | 0))) this.rim.add(tileKey(i, k));
   }
-  private stay(z: number) {
+  private stay(x: number, z: number) {
+    for (const b of this.nearer ?? []) if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1) return b.margin;
     return z > NORTH ? LAKES : this.most;
   }
   private on(i: number, k: number) {
@@ -59,7 +63,7 @@ export class End {
     this.bare(x, z, (d) => {
       if (d < m) m = d;
     });
-    m -= this.stay(z);
+    m -= this.stay(x, z);
     this.sides(x, z, (d) => (m = Math.min(m, d)));
     return m;
   }
@@ -86,7 +90,7 @@ export class End {
       v.z -= nz * (out - can);
       return (took = true);
     };
-    this.bare(x, z, (d, nx, nz) => slow(d - this.stay(z), nx, nz));
+    this.bare(x, z, (d, nx, nz) => slow(d - this.stay(x, z), nx, nz));
     let yard = false;
     this.sides(x, z, (d, nx, nz) => (yard = slow(d, nx, nz) || yard));
     if (took) {
@@ -96,7 +100,7 @@ export class End {
         if (yard) return g.ui.toast(['The free part ends here'], ['The bazaar and the cliff are open to you. Turn back.']), took;
         g.ui.toast(
           ['The map ends here', 'نقشه اینجا خلاص می‌شود'],
-          ["The valley goes on, but the game doesn't. Turn back.", 'دره پیش می‌رود، بازی نی. پس بگرد.'],
+          [`The ${here.core ? 'valley' : 'city'} goes on, but the game doesn't. Turn back.`, 'دره پیش می‌رود، بازی نی. پس بگرد.'],
         );
       }
     }
