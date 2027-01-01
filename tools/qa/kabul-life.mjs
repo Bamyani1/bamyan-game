@@ -37,7 +37,7 @@ const fresh = async () => {
   check(hurt.up && Math.hypot(hurt.x + 1465, hurt.z - 1068) < 60, 'after a bad hit he wakes at the minivan stop', hurt);
   await p.keyboard.press('KeyJ', { delay: 100 }); await p.waitForTimeout(500);
   const j = await p.evaluate(() => document.querySelector('.b-book')?.innerText ?? '');
-  check(/Work for money/.test(j) && /People to meet/.test(j) && /The road to Bamyan/.test(j) && /Taxi from Kote Sangi/.test(j) && /Football on Hozori/i.test(j) && !/Sohrab|sherd|Guide book|In any car|Band-e Amir/.test(j), 'the journal speaks of Kabul alone');
+  check(/Work for money/.test(j) && /People to meet/.test(j) && /The road to Bamyan/.test(j) && /Taxi from Kote Sangi/.test(j) && /Football on Chaman-e Hozori/.test(j) && !/Sohrab|sherd|Guide book|In any car|Band-e Amir/.test(j), 'the journal speaks of Kabul alone');
   const st = await p.evaluate(() => { const s = T.saved(); return { same: s.money === T.S.money, log: Object.keys(s.log).length, towns: Object.keys(s.towns ?? {}), faces: s.faces }; });
   check(st.same && st.log >= 5 && st.towns[0] === 'kabul' && !st.faces, 'all of it is saved', st);
   await c.close();
