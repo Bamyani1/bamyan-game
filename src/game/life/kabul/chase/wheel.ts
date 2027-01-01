@@ -65,8 +65,10 @@ export class Wheel {
   /** metres he is pulled off his line, and for how long */ slip: [number, number] = [0, 0];
   /** the handbrake comes in for so long */ yank = 0;
   /** the engine is off for so long */ stall = 0;
+  /** he has just got out of a trap, and steps on it */ private spurt = 0;
   /** he gives up: to the edge, and stops */ over = false;
   /** seconds before he thinks of backing out */ calm = 0.7;
+  /** grows while others hold him up */ private press = 0;
   /** how often he had to slide through something, and where */ readonly slid: [x: number, z: number, by: string, room: number][] = [];
   /** from where he has not got on, and for how long */ private from: [number, number] = [0, 0];
   /** nobody is run over: told of whoever stands close before the car */ onPerson: ((p: Person, side: number, t: number) => void) | null = null;
@@ -109,6 +111,7 @@ export class Wheel {
     }
     this.ghost -= dt;
     this.slip[1] -= dt;
+    this.spurt -= dt;
     const kin = this.ghost > 0 || far > (c.kin ? WHEELS : RAILS);
     if (kin && !c.kin) {
       L.at(this.s, o);
@@ -181,11 +184,11 @@ export class Wheel {
     if (this.rev > 0) {
       this.rev -= dt;
       const on = Math.sign(this.aim(6, this.turnTo)) || 1;
-      C.gas = v > 0.8 || v < -5 ? 0 : -0.85;
+      C.gas = v > 0.8 || v < -6.5 ? 0 : -1;
       C.brake = v > 0.8 ? 1 : 0;
       C.steer = -on * 0.85;
       this.stuck = 0;
-      if (!this.behind(1.2)) this.rev = Math.min(this.rev, 0);
+      if (!this.behind(0.7)) this.rev = 0;
       return;
     }
     const pull = this.slip[1] > 0 ? this.slip[0] : 0,
@@ -211,9 +214,11 @@ export class Wheel {
       shut = vt <= 1 && sp < 0.6 && !this.over && this.most > 1;
     this.stuck = held ? this.stuck + dt : Math.max(0, this.stuck - dt * 3);
     this.jam = held || shut ? this.jam + dt : sp > 3 ? 0 : this.jam;
-    if ((this.stuck > this.calm || (shut && this.jam > this.calm + 0.5)) && this.behind(2.4)) {
-      this.rev = 1.1 + Math.random() * 0.8 + (this.tries > 1 ? 0.7 : 0);
+    if ((this.stuck > this.calm || (shut && this.jam > this.calm + 0.5)) && this.behind(1.5)) {
+      /* somebody stands across his way on purpose: a long way back, and past him on the other side */ const on = this.blocker === this.x.player && c !== this.x.player;
+      this.rev = (on ? 2.1 : 1.1) + Math.random() * 0.8 + (this.tries > 1 ? 0.7 : 0);
       this.turnTo = this.y;
+      if (on) this.spurt = 7;
       this.stuck = this.jam = 0;
       this.tries++;
     }
@@ -240,7 +245,7 @@ export class Wheel {
   }
   /** He can go neither forward nor back. */
   get shut() {
-    return this.vt < 1.2 && this.rev <= 0 && !this.behind(1.6);
+    return this.vt < 1.2 && this.rev <= 0 && !this.behind(1.5);
   }
   get backing() {
     return this.rev > 0;
@@ -317,7 +322,7 @@ export class Wheel {
     this.waiting = false;
     this.blocker = null;
     L.at(this.s + 1 + v * 0.1, o);
-    let want = Math.min(o[4] * this.haste * (o[4] < 11 ? this.late : 1), this.most);
+    let want = Math.min(o[4] * this.haste * (this.spurt > 0 ? 1.15 : 1) * (o[4] < 11 ? this.late : 1), this.most);
     if (this.over) want = Math.min(want, 5, Math.max(0, this.v - 1.2));
     let a = -99,
       b = 99;
@@ -325,8 +330,11 @@ export class Wheel {
       a = Math.max(a, this.at(W.left, this.s + d));
       b = Math.min(b, this.at(W.right, this.s + d));
     }
-    a += hw + 0.3;
-    b -= hw + 0.3;
+    /* held up: over the kerb and the pavement, as far as no wall stands there */ if (v < 3 && this.most > 1 && !this.over && this.stall <= 0 && this.vt < want - 3) this.press = Math.min(6, this.press + 0.25);
+    else if (v > 5) this.press = Math.max(0, this.press - 0.15);
+    const more = o[6] ? 0 : Math.max(0, this.press - 1);
+    a += hw + 0.3 - more;
+    b -= hw + 0.3 - more;
     if (b < a) a = b = (a + b) / 2;
     const ys: number[] = [],
       n = Math.max(1, Math.round((b - a) / 0.65));

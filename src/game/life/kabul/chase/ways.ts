@@ -33,6 +33,7 @@ export interface Way {
   /** from here to there it runs on the flyover */ bridge: [number, number];
   /** pieces through back streets */ lanes: [number, number][];
   edges: Edge[];
+  /** which of them, one number every 2.5 m */ on: Float32Array;
 }
 /** Numbers that come out the same again for the same seed. */
 export const dice = (seed: number) => () => {
@@ -173,7 +174,7 @@ export class Ways {
         rail = r.dk === undefined ? 0 : 1.3,
         a = -(r.w / 2 - Math.max(pl, busy) - rail),
         b = r.w / 2 - Math.max(pr, busy) - rail,
-        row = [pace(r), r.dk === undefined ? 0 : 1, a, b, r.oneway ? (a + b) / 2 : b * 0.5],
+        row = [pace(r), r.dk === undefined ? 0 : 1, a, b, r.oneway ? (a + b) / 2 : b * 0.5, j],
         n0 = X.length;
       if (j) joints.push({ n: n0, a: turn(R, edges[j - 1], e) });
       for (let k = 1; k < p.length; k++) {
@@ -227,6 +228,7 @@ export class Ways {
       bridge: [metres(bridge[0]), metres(bridge[1])],
       lanes: lanes.map(([a, b]) => [metres(a), metres(b)]),
       edges,
+      on: fill((i) => M[i][5]),
     };
   }
 }

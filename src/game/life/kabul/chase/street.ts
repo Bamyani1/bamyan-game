@@ -1,6 +1,8 @@
 /** What the street does when two cars race through it: the traffic pulls over and hoots, and people get out of the way. */
 import type { Person } from '../../../../actors/person';
-import type { Car, Ctx } from '../../../../vehicles/car';
+import { life, mixed } from '../../../../city/life';
+import { Brain } from '../../../../vehicles/ai';
+import { Car, type Ctx } from '../../../../vehicles/car';
 import type { Way } from './ways';
 import type { Wheel } from './wheel';
 const pr = [0, 0],
@@ -32,7 +34,82 @@ export class Street {
     this.way.path.at(this.thief.s, o);
     p.shove(-o[3] * side * 4.2, o[2] * side * 4.2);
   }
+  /** Whoever is still before the bumper a moment ahead is out of the way in time. */
+  private guard() {
+    const c = this.car,
+      v = c.speed,
+      { hl, hw } = c.model;
+    if (v < 2) return;
+    for (const p of this.x.g.npcs.list as unknown as Person[]) {
+      const dx = p.position.x - c.position.x,
+        dz = p.position.z - c.position.z,
+        f = dx * c.fwd.x + dz * c.fwd.z;
+      if (f < -hl || f > hl + v * 0.5 + 0.4 || p.down || p.seated || Math.abs(p.position.y - c.position.y) > 2.5) continue;
+      const l = dx * c.left.x + dz * c.left.z,
+        need = hw + 0.65 - Math.abs(l);
+      if (need <= 0) continue;
+      const k = Math.sign(l || 1) * Math.min(8, Math.max(2.5, need / Math.max(0.1, (f - hl - 0.4) / v))),
+        q = p as unknown as { kx: number; kz: number };
+      p.shove(c.left.x * k - q.kx, c.left.z * k - q.kz);
+      if (this.shoved.get(p) === undefined) this.jumps++;
+      this.shoved.set(p, this.x.g.time + 0.45);
+    }
+  }
+  private fillT = 3;
+  /** Cars on his way: the traffic of the town is spread over all its streets, and far down a main road he would meet nobody. The number stays the same: one that is not on his way goes, where nobody sees it. */
+  private fill() {
+    const { x, thief, way } = this,
+      L = way.path,
+      me = x.me(),
+      cam = x.g.camera.position,
+      all = x.list.filter((c) => c.traffic),
+      on = (c: Car) => {
+        const s = L.project(c.position.x, c.position.z, thief.s, 330, pr);
+        return pr[1] < 9 && s > thief.s ? s : 0;
+      };
+    const s = thief.s + 190 + Math.random() * 90,
+      e = way.edges[way.on[Math.round(s / 2.5)]],
+      r = e && x.g.world.roads[e.i];
+    if (!r || s > L.len - 20) return;
+    const want = r.cls === 'residential' || r.w < 7 ? 3 : r.w > 11 ? 8 : 5;
+    if (all.filter(on).length >= want) return;
+    L.at(s, o);
+    const back = !r.oneway && r.w >= 7 && Math.random() < 0.55,
+      u = Math.random(),
+      edge = { i: e.i, fwd: e.fwd !== back },
+      k = back ? -1 : 1,
+      off = (x.roads.lane(edge, u) ?? (r.oneway || r.w < 5 ? 0 : Math.min(1.9, r.w * 0.24))) * k,
+      X = o[0] - o[3] * off,
+      Z = o[1] + o[2] * off,
+      d = Math.hypot(X - cam.x, Z - cam.z);
+    if (d < 120 || d > 283 || !x.g.world.isClear(X, Z, 6) || x.list.some((c) => Math.hypot(c.position.x - X, c.position.z - Z) < 15)) return;
+    /* in sight, and near enough to see it come out of nothing */ if (d < 236) {
+      let n = 0;
+      for (let t = 0.1; t < 1; t += 0.03) if (x.roads.inBuilding(cam.x + (X - cam.x) * t, cam.z + (Z - cam.z) * t)) n++;
+      if (n < 2) return;
+    }
+    if (all.length >= (life?.most ?? 18)) {
+      const q = all.filter((c) => !c.seen && !on(c) && c.position.distanceTo(me) > 70)[0];
+      if (!q) return;
+      q.remove();
+    }
+    const kind = mixed(life?.mix(X, Z, x.g.sky.time) ?? [['corolla', 1]], Math.random()),
+      c = new Car(x, kind, { x: X, z: Z, y: o[6] ? x.g.world.decks?.at(X, Z, 2)?.y : undefined, yaw: Math.atan2(o[2] * k, o[3] * k), look: x.models.worn(x.models.vary(kind), kind) });
+    c.driver = 'ai';
+    c.vis.carry(x.models.loads.mesh(x.models.loads.pick(c.spec.file, Math.random())));
+    if (!c.spec.bike && kind !== 'zarang') c.pass = Math.random() < 0.6 ? 1 : 0;
+    c.brain = new Brain(c, null, x, edge, u);
+    c.brain.v = 7;
+    c.traffic = true;
+    this.came++;
+  }
+  /** cars put on his way, for the test */ came = 0;
   tick(dt: number) {
+    this.guard();
+    if ((this.fillT -= dt) < 0) {
+      this.fillT = 0.3;
+      this.fill();
+    }
     if ((this.t -= dt) > 0) return;
     this.t = 0.12;
     const { x, thief, car } = this,

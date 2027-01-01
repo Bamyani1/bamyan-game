@@ -220,12 +220,12 @@ export class Chase extends Act {
     this.quiet = t + 2.5;
     return true;
   }
-  /** No house between the two. */
+  /** No house between the two, and not so far that he is one grey car of many. */
   private sees() {
     const a = this.mine!.position,
       b = this.taxi!.position,
       d = a.distanceTo(b);
-    if (d > 240) return false;
+    if (d > 170) return false;
     if (d < 22) return true;
     for (let t = 6; t < d - 4; t += 3.5) if (this.x.roads.inBuilding(a.x + ((b.x - a.x) * t) / d, a.z + ((b.z - a.z) * t) / d)) return false;
     return true;
@@ -297,10 +297,10 @@ export class Chase extends Act {
       if (near && v < 1.5) this.word(W.JAM, 14);
       if (T.backing && boxes === 0 && d < 9) {
         boxes = 1;
-        this.nerve -= 7;
+        this.nerve -= 12;
         this.word(W.BACK, 10);
       } else if (!T.backing && v > 4) boxes = 0;
-      if (this.held > lerp(1.1, 3, calm)) {
+      /* early on he still finds a way out, backwards */ if (this.held > lerp(1.2, 8, (calm - 0.3) * 1.6)) {
         end = 'caught';
         this.how = 'boxed';
       }
