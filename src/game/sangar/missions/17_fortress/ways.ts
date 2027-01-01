@@ -180,7 +180,7 @@ export async function enter(m: Run): Promise<boolean> {
   w.team.sign('stay');
   m.put(c.spot('cellar', -1, 0));
   const M = await m.guard(materials(g)),
-    F = new Face(m, c, c.on(drain.id, lengthOf(drain) - 5.5), 2.2, 12, M.earth),
+    F = (m.data.face = new Face(m, c, c.on(drain.id, lengthOf(drain) - 5.5), 2.2, 12, M.earth)),
     ears = (m.data.ears = new Ears(m, [hum(m)], 2.5));
   void g.ui.fade(0, 0.8);
   m.chat([TALK.drain, TALK.hum]);

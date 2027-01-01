@@ -1,6 +1,6 @@
 // How the robot plays the fortress job, with real keys only. window.__way: 'wall' or 'tanker' takes that way in, else the tunnel.
 export function bots() {
-  window.__ch2 ??= {}; const did = (window.__did ??= {}), flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), label = (g) => String(g.interact.current?.label ?? ''), world = (B) => B.run()?.data.world;
+  window.__ch2 ??= {}; const did = (window.__did ??= {}), flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), label = (g) => String(g.interact.current?.label ?? ''), world = (B) => B.run()?.data.world, key = (g, on, end) => { key.end = end; if (!!key.on !== on) { key.on = on; g.input.sim('KeyE', on); } }; /* while she digs nobody asks the robot, so the key watches itself */ setInterval(() => { if (key.on && key.end?.()) key(window.__game, false); }, 25);
   const look = (g, p, up = 1.15) => { const c = g.camera.position, dx = p.x - c.x, dz = p.z - c.z; g.player.camera.yaw = Math.atan2(dx, dz); g.player.camera.pitch = Math.atan2(p.y + up - c.y, Math.hypot(dx, dz)); };
   const sees = (g, p, up = 1.15, from = g.camera.position) => { const c = from.clone(), d = c.clone().set(p.x, p.y + up, p.z).sub(c), l = d.length(); return !g.physics.raycast(c, d.divideScalar(l), l - 0.1); };
   /** What shows of a man, chest before head; 0 when something stands between. */
@@ -33,23 +33,32 @@ export function bots() {
   };
   /** The lights and the men leave this stretch open, for somebody who creeps. */
   const open = (b, a, q) => b.lights.list.every((h) => h.now(a, q)) && b.squad.men.every((m) => m.free(a, q));
-  const LEGS = { tunnel: [[5462, 1952], [5478, 1950], [5496, 1938], [5506, 1930]], tanker: [[5503, 1977.5], [5500, 1962], [5497, 1946], [5504, 1932]], wall: [[5440, 1989], [5463, 1975], [5478, 1948], [5496, 1938], [5506, 1930]] };
+  /** What she does in the yard, one after the other: a cable to cut, a place to creep to, a man to take from behind. */
+  const LEGS = { tunnel: [['wire', 'light_west'], [5476, 1946], [5498, 1936], [5503, 1934.5], ['man', 0]], tanker: [['man', 3], [5497, 1947], [5503, 1934.5], ['man', 0]], wall: [['man', 1], ['man', 2], [5471, 1950], [5478, 1946.5], [5498, 1936], [5503, 1934.5], ['man', 0]] };
+  /** After a man on his round: she waits until he looks elsewhere for long enough, then creeps to his back. */
+  const take = (t, man) => {
+    const { g, hold, walk } = t, P = g.player, n = man.n, p = man.pos, me = { x: P.position.x, z: P.position.z }; low(t, true); if (E(t, /^Knock/)) return; const r = man.round, q = r[man.i] ?? r[0], o = r[(man.i + 1) % r.length] ?? q, l = flat(q, o) || 1, back = { x: q.x - ((q.x - o.x) / l) * 1.1, z: q.z - ((q.z - o.z) / l) * 1.1 };
+    if (did.creep !== man && man.free(me, back)) { did.creep = man; did.crept = g.time; } if (did.creep !== man) { if ((did.lurk ??= g.time) < g.time - 150) did.creep = man; return hold(); }
+    walk({ x: p.x - Math.sin(n.yaw) * 0.4, y: p.y, z: p.z - Math.cos(n.yaw) * 0.4 }, 'man', false, 0.25);
+  };
   const goal = (t) => { const q = t.B.goal(); if (!q) return t.hold(); t.walk(q, 'goal', flat(q, t.g.player.position) > 6, 0.5); };
   Object.assign(window.__ch2, {
     's17_fortress/plan': (t) => { const { g, hold, walk } = t; if (!document.querySelector('.m17-plan')) return hold(); did.sheet = true; const i = { wall: 1, tanker: 2 }[window.__way] ?? 0, q = g.ui.marks.get('way' + i); if (!q) return hold(); if (E(t, /^Take this way/)) return; walk(typeof q.pos === 'function' ? q.pos() : q.pos, 'way', false, 0.3); },
     's17_fortress/fetch': (t) => { const { g, B } = t, r = B.run(), s = r.data.lone; did.plan = r.data.keep.plan; g.input.mouse.right = false; if (s?.alive && behind(t, s)) return; low(t, false); if (E(t, /^(Take the picks|Go down|Get into the tank)/)) return; goal(t); },
     's17_fortress/in': (t) => {
-      const { g, B, hold } = t, r = B.run(), ears = r.data.ears, q = B.goal(); if (r.data.keep.plan !== 'tunnel') return false; if (E(t, /^Climb up/)) return; if (!q) return hold();
-      if (/^Dig/.test(label(g)) || g.player.state !== 'foot') { did.dig = true; return ears.safe && ears.left > 1.4 ? hold('KeyE') : hold(); } if (flat(q, g.player.position) > 1.6) return void t.walk(q, 'face', false, 0.4); hold();
+      const { g, B, hold } = t, D = B.run().data, ears = D.ears, F = D.face; if (D.keep.plan !== 'tunnel') return false; if (!key.on && E(t, /^Climb up/)) return; if (!F || !ears || F.through || !/^Dig/.test(B.obj())) { key(g, false); return goal(t); }
+      const p = F.point(0.1, 0, F.front - 1.25), quiet = () => F.through || !ears.safe || ears.left < 0.95; if (flat(g.player.position, p) > 0.8 && !key.on) { key(g, false); return void t.walk(p, 'dig', false, 0.3); } did.dig = true; hold(); key(g, !quiet(), quiet);
     },
     's17_fortress/yard': (t) => {
-      const { g, B, hold, walk } = t, r = B.run(), w = world(B), b = w?.base, P = g.player; if (!b) return hold(); const k = r.data.keep, men = b.squad.men.map((q) => q.s);
+      const { g, B, hold, walk } = t, r = B.run(), w = world(B), b = w?.base, P = g.player; if (!b) return hold(); const k = r.data.keep, men = b.squad.men.map((q) => q.s); if (did.base !== b) { /* a new try */ did.base = b; did.leg = 0; did.go = false; did.creep = null; did.lurk = did.wait = undefined; did.track = false; }
       if (b.loud) { did.seen = true; return shoot(t, men); } g.input.mouse.right = false; did.quiet = b.squad.quiet;
       if (k.plan === 'wall' && !did.track) { const q = B.goal(); if (q && flat(q, P.position) > 12 && /track/.test(B.obj())) return void walk(q, 'track', true, 2); did.track = true; }
-      const L = LEGS[k.plan] ?? LEGS.tunnel, i = (did.leg ??= 0), man = b.squad.men.find((q) => q.no === 0);
-      if (i >= L.length) { /* the man at the store: after him while he walks away, else wait low */ if (man && !man.down) { if (E(t, /^Knock/)) return; const n = man.n, p = man.pos, away = Math.sin(n.yaw) * (P.position.x - p.x) + Math.cos(n.yaw) * (P.position.z - p.z) < -0.5; low(t, true); if (away || flat(P.position, p) > 19) return void walk({ x: p.x - Math.sin(n.yaw) * 0.4, y: p.y, z: p.z - Math.cos(n.yaw) * 0.4 }, 'man', false, 0.25); return hold(); } low(t, false); return goal(t); }
-      const a = { x: P.position.x, z: P.position.z }, q = { x: L[i][0], y: P.position.y, z: L[i][1] }; low(t, true); if (flat(a, q) < 1.2) { did.leg = i + 1; did.go = false; return hold(); }
-      if (!did.go && !open(b, a, q) && (did.wait ??= g.time) > g.time - 45) return hold(); did.go = true; did.wait = undefined; walk(q, 'leg' + i, false, 0.6);
+      const L = LEGS[k.plan] ?? LEGS.tunnel, i = (did.leg ??= 0), it = L[i], next = () => { did.leg = i + 1; did.go = false; did.creep = null; did.lurk = did.wait = undefined; hold(); };
+      if (!it) { low(t, false); return goal(t); }
+      if (it[0] === 'wire') { const h = b.lights.list.find((q) => q.p.id === it[1]); if (!h || h.cut) { did.cut = !!h?.cut; return next(); } if (E(t, /cable/i)) return; low(t, true); return void walk(h.wire, 'wire', false, 0.5); }
+      if (it[0] === 'man') { const man = b.squad.men.find((q) => q.no === it[1]); if (!man || man.down) return next(); return take(t, man); }
+      const a = { x: P.position.x, z: P.position.z }, q = { x: it[0], y: P.position.y, z: it[1] }; low(t, true); if (flat(a, q) < 1.2) return next();
+      if (!did.go && !open(b, a, q) && (did.wait ??= g.time) > g.time - 60) return hold(); did.go = true; walk(q, 'leg' + i, false, 0.6);
     },
     's17_fortress/load': (t) => {
       const { g, B, hold, mount } = t, w = world(B), b = w?.base, P = g.player; if (!b) return hold(); const men = b.squad.men.map((q) => q.s), t1 = w.trucks[0]; did.crates = B.run().data.keep.carried;

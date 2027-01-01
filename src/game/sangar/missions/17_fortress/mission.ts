@@ -154,7 +154,7 @@ const M: TaleMission = {
           music(m, 'chase');
           m.warn(TALK.alarm);
           w.team.sign('come');
-          b.alarm(3);
+          b.alarm(way === 'wall' ? 1 : 2);
           m.chat([TALK.more]);
         };
         m.goal(...GOAL.store, { nudge: NUDGE.store, way: false });
@@ -197,7 +197,7 @@ const M: TaleMission = {
         await m.wait(3);
         g.audio.play('starter', { pos: t2.position, vol: 1 });
         b.onAlarm = () => {};
-        b.alarm(k.seen ? 2 : 3);
+        b.alarm(wall ? 1 : 2);
         music(m, 'chase');
         const T = wall ? 40 : 24;
         let t = 0,
@@ -265,9 +265,7 @@ const M: TaleMission = {
         w.team.fire = 'free';
         music(m, 'chase');
         column(m);
-        m.each(() => {
-          if (!w.hunt && !w.shook && t1.position.z < 1905 && t1.position.x > 5600) hunters(m);
-        });
+        hunters(m);
         await m.reach(...(k.two ? GOAL.run : GOAL.alone), spot(g, MANDAWI), { r: 15, car: t1, carName: ['into the truck'], stop: true, label: LABEL.mandawi, nudge: NUDGE.run });
         if (w.hunt && !w.shook) await fight(m, GOAL.fight, () => (w.shook ? 0 : w.hunt!.cars.filter((d) => d.gun && !d.gun.fate).length));
         w.conv?.stop();

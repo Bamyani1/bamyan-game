@@ -161,7 +161,6 @@ export class Base {
     this.noise = new Noise(g);
     const S = (this.squad = new Squad(m, this.noise)),
       L = (this.lights = new Lights(m));
-    S.reach = () => 40;
     for (const i of who) S.add(ROUNDS[i].at).no = i;
     for (const s of LIGHTS) L.add(s);
     S.onRaise = (_, __, seen) => {

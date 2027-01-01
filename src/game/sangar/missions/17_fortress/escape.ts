@@ -56,6 +56,10 @@ export async function loading(m: Run, n: number, goal: (left: number) => [Pair, 
       g.audio.play('load_down', { pos: P.position });
     },
   });
+  /** the crate that lies nearest to her */ const next = () => {
+    const l = b.crates.filter((o) => o.parent === g.scene).sort((p, q) => flat(p.position, P.position) - flat(q.position, P.position))[0];
+    return l ? V(l.position.x, l.position.y + 0.6, l.position.z) : spot(g, STORE, 0.8);
+  };
   const off = () => {
     for (const id of [...ids, 'bed']) g.interact.remove(id);
     g.ui.unmark('goal');
@@ -68,7 +72,7 @@ export async function loading(m: Run, n: number, goal: (left: number) => [Pair, 
       was = left;
       m.goal(...goal(left), { left: () => n - k.carried, way: false, nudge });
     }
-    m.mark('goal', held ? () => tail(t) : spot(g, STORE, 0.8), 'objective', held ? LABEL.truck : LABEL.store);
+    m.mark('goal', held ? () => tail(t) : next, 'objective', held ? LABEL.truck : LABEL.store);
     return left <= 0;
   });
   off();
@@ -129,25 +133,23 @@ export function column(m: Run) {
   }, true);
   return c;
 }
-/** Two gun pickups come out of the gate and down the hill after her. They turn back before the bazaar. */
+/** A patrol of two gun pickups stands where the track from the fort meets the big road. When she comes past, they pull out behind her. They turn back before the bazaar. */
 export function hunters(m: Run) {
   const w = W(m),
     g = m.g,
     t = w.trucks[0];
-  if (w.hunt) return w.hunt;
+  if (w.hunt || w.shook) return w.hunt;
   let h: Convoy;
   try {
-    h = new Convoy(m, { cars: ['h1', 'h2'].map((id) => ({ id, kind: 'gun' as const, name: LABEL.gun, health: 380 })), way: HUNT, at: 26, pace: 24 });
+    h = new Convoy(m, { cars: ['h1', 'h2'].map((id) => ({ id, kind: 'gun' as const, name: LABEL.gun, health: 380 })), way: HUNT, at: 46, pace: 24 });
   } catch (e) {
     console.error('[fortress] no way for the pickups', e);
+    w.shook = true;
     return null;
   }
   w.hunt = h;
-  h.go();
-  h.hunt(t);
-  m.warn(TALK.behind);
-  g.audio.music('chase');
   let away = 0,
+    on = false,
     over = false;
   const end = (say: boolean) => {
     if (over) return;
@@ -161,6 +163,14 @@ export function hunters(m: Run) {
     if (over) return;
     const l = h.cars.filter((d) => d.gun && !d.gun.fate),
       near = Math.min(1e9, ...l.map((d) => flat(d.car.position, t.position)));
+    if (!on) {
+      if (near > 50) return;
+      on = true;
+      h.go();
+      h.hunt(t);
+      m.warn(TALK.behind);
+      g.audio.music('chase');
+    }
     away = near > 260 ? away + dt : 0;
     if (!l.length || away > 12) end(true);
     else if (near > 110 && flat(t.position, { x: MANDAWI[0], z: MANDAWI[1] }) < 330) end(false);

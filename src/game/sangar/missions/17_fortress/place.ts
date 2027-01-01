@@ -27,7 +27,7 @@ export const ROOMS = {
   under: { x: 5455, z: 1944, yaw: 0.75 },
 };
 /** Where she comes up: behind the western light, in the shadow of the wall. */
-export const UP: At = { x: 5458, z: 1948.5, yaw: 1.7 };
+export const UP: At = { x: 5452, z: 1950, yaw: 1.4 };
 /** The low north end of the west wall, and the place inside it. The track to the yard begins on the hilltop behind. */
 export const FOOT_WEST: P2 = [5338, 2022],
   BREACH: P2 = [5340, 2034],
@@ -57,26 +57,26 @@ export interface Round {
 export const ROUNDS: Round[] = [
   {
     at: [
-      { x: by(-9, 11.5)[0], z: by(-9, 11.5)[1], wait: 6 },
-      { x: by(9, 11.5)[0], z: by(9, 11.5)[1], wait: 6 },
+      { x: by(-6, 11.5)[0], z: by(-6, 11.5)[1], wait: 12 },
+      { x: by(6, 11.5)[0], z: by(6, 11.5)[1], wait: 12 },
     ],
   },
   {
     at: [
-      { x: 5441, z: 1991, wait: 5 },
-      { x: 5476, z: 1986, wait: 5 },
+      { x: 5446, z: 1992, wait: 10 },
+      { x: 5476, z: 1986, wait: 10 },
     ],
   },
   {
     at: [
-      { x: 5467, z: 1954, wait: 5 },
-      { x: 5469, z: 1984, wait: 5 },
+      { x: 5469, z: 1962, wait: 8 },
+      { x: 5469, z: 1986, wait: 8 },
     ],
   },
   {
     at: [
-      { x: 5508, z: 1957, wait: 6 },
-      { x: 5534, z: 1953, wait: 6 },
+      { x: 5500, z: 1964, wait: 10 },
+      { x: 5526, z: 1960, wait: 10 },
     ],
   },
   { at: [{ x: 5541.5, z: 1957.5, yaw: -1.8, wait: 30 }] },
@@ -101,12 +101,10 @@ export const GATE: P2 = [5554.5, 1955],
     { x: 5584, z: 1955, yaw: Math.PI / 2 },
     { x: 5569, z: 1955.5, yaw: Math.PI / 2 },
   ];
-/** The pickups come out of the gate when she is down the hill, and keep to these roads until they have her track. */
+/** Where the track from the fort meets the big road to the north, 600 m on: there their patrol stands, and from there its way is hers. */
 export const HUNT: [number, number][] = [
-  [5566, 1956],
-  [5632, 1894],
-  [5620, 1736],
-  [5769, 1700],
+  [5934, 1659],
+  [4108, 1000],
 ];
 /** Mandawi: where the lane to the bazaar leaves the road, and where the porters stand. The bazaar's own lanes are closed to cars. */
 export const MANDAWI: P2 = [4108, 1000],
