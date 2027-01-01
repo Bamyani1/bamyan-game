@@ -26,6 +26,7 @@ const SIGHTS: Partial<Record<CityId, Record<string, Sight>>> = {
     timur: () => import('./kabul/landmarks/timur/index'),
     gates: () => import('./kabul/landmarks/gates/index'),
     squares: () => import('./kabul/landmarks/squares/index'),
+    silo: () => import('./kabul/landmarks/silo/index'),
   },
 };
 export function create(g: Game): System {
