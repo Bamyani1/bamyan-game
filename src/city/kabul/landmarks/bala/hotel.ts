@@ -121,7 +121,7 @@ function low(m: Mesh) {
     for (let a = a0 + 2.5; a < L; a += 9.1) slab(m, F, a - 0.25, a + 0.25, H.lobby, H.first - 0.1, 4.6, 5.1, 'lime');
   }
   const f: P = FOUNTAIN;
-  lathe(m, f, 74, [[4, 0], [4, 2.9], [3.65, 2.9], [3.65, 2.35], [0.6, 2.35], [0.45, 3.5], [1.3, 3.8], [1.2, 3.85], [0, 3.8]], 'block', [32, 20, 12, 8][m.lod]);
+  lathe(m, f, 74, [[4, 0], [4, 3.3], [3.65, 3.3], [3.65, 2.85], [0.6, 2.85], [0.45, 4.2], [1.3, 4.5], [1.2, 4.55], [0, 4.5]], 'block', [32, 20, 12, 8][m.lod]);
 }
 /** The terrace with the pool. */
 function deck(m: Mesh) {
@@ -150,7 +150,7 @@ function deck(m: Mesh) {
       h = way(all[(i + 1) % all.length].q);
     if (Math.abs(g - h) < 1e-4) return;
     const q: P[] = [hit(p, g), hit(DECK, g), hit(DECK, h), hit(p, h)];
-    m.flat(q, y, 'yard');
+    m.flat(q, y, 'tile');
   });
   m.flat(p, y - 0.95, 'mint', 0.7);
   /* the pool's sides, seen from inside */ let S = 0;

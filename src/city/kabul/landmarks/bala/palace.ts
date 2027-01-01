@@ -211,13 +211,13 @@ function bank(m: Mesh, A: P, B: P, y0: number, walk: number, high = 0.95, skin: 
 function court(m: Mesh) {
   const c = COURT,
     { u, v } = TERRACE;
-  m.flat([...EDGE, IN[1], [-14.9, 19.5], [-14.9, -14], [14.4, -14], [14.4, -19]], c, 'yard');
-  m.flat([[-14.9, 14.5], [-14.9, 19.5], [-11.3, 17.6]], c, 'yard');
+  m.flat([...EDGE, IN[1], [-14.9, 19.5], [-14.9, -14], [14.4, -14], [14.4, -19]], c, 'tile');
+  m.flat([[-14.9, 14.5], [-14.9, 19.5], [-11.3, 17.6]], c, 'tile');
   floor(m, 14.3, u, -v, v, c, 'tile');
   m.flat([[14.3, -v], [18.1 + 1.1, -v], [18.1 - 1.1, -v], [14.4, -19]], c, 'tile');
   /* a sloping edge where the way comes in */ const [p, q] = IN,
     k: P = [-0.4, 0.92];
-  m.quad([[p[0] + k[0], c - 0.35, p[1] + k[1]], [q[0] + k[0], c - 0.35, q[1] + k[1]], [q[0], c, q[1]], [p[0], c, p[1]]], [0, 0, 29, 0, 29, 1, 0, 1], 'yard');
+  m.quad([[p[0] + k[0], c - 0.35, p[1] + k[1]], [q[0] + k[0], c - 0.35, q[1] + k[1]], [q[0], c, q[1]], [p[0], c, p[1]]], [0, 0, 29, 0, 29, 1, 0, 1], 'tile');
   /* from the west round to the north-east, as the clock runs: outside on the left hand */ for (let i = EDGE.length - 1; i > 0; i--) bank(m, EDGE[i - 1], EDGE[i], 46, c);
   bank(m, IN[1], [-14.9, 19.5], 53, c);
   bank(m, [-14.9, 19.5], [-11.4, 17.6], 53, c);
@@ -243,7 +243,7 @@ function garden(m: Mesh) {
     { u0, u1, v0, v1 } = GARDEN,
     p = POOL,
     r = p.rim,
-    w = 4.2;
+    w = 5;
   /* paving round the pool, its pale blue rim, its basin */ floor(m, p.u0 - 1.9, p.u0 - r, v0 + 6, v1 - 2.2, g, 'tile');
   floor(m, p.u1 + r, p.u1 + w, p.v0 - w, p.v1 + w, g, 'tile');
   floor(m, p.u0 - r, p.u1 + r, p.v0 - w, p.v0 - r, g, 'tile');

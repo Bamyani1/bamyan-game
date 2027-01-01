@@ -75,18 +75,18 @@ const tilt = (): [number, number] => {
 };
 /** Ground that is shaped, in this order; the even court and garden lie under floors of their own. */
 const SHAPED: ByHand[] = [
-  { id: 'bala way', p: world([way(0, -4.5), way(0, 4.5), way(21, 4.5), way(21, -4.5)]), walk: true, level: 56.1, tilt: tilt(), soft: 4, grow: 0 },
+  { id: 'bala way', p: world([way(0, -4.5), way(0, 4.5), way(21, 4.5), way(21, -4.5)]), walk: true, level: 56.1, tilt: tilt(), soft: 7, grow: 0 },
   { id: 'bala court', p: world([[-34, -19], [-27, -29], [5, -28], [5, -10], [-10, -10], [-10, 14], [-19, 21.5], [-43, 11.5], [-50, 2.5]]), walk: true, level: Y.court - 0.14, soft: 1, grow: 0 },
   { id: 'bala garden', p: world([[24, -20.5], [72, -20.5], [72, 19], [24, 19]]), walk: true, level: Y.garden - 0.06, soft: 7, grow: KIND.lawn },
-  { id: 'bala pool', p: world([[27, -6.2], [55, -6.2], [55, 4.4], [27, 4.4]]), walk: true, level: 51.9, soft: 1, grow: 0 },
+  { id: 'bala pool', p: world([[24.2, -8.8], [57.7, -8.8], [57.7, 7], [24.2, 7]]), walk: true, level: 51.9, soft: 1, grow: 0 },
   { id: 'hotel deck', p: grown(DECK, -4).flat(), walk: true, level: DECK_Y - 1.4, soft: 2.5, grow: 0 },
   { id: 'hotel front', p: [-601, -1497, -594, -1497, -594, -1475, -585, -1428, -592, -1428, -601, -1470], walk: true, level: H.lobby - 0.12, soft: 3, grow: 0 },
 ];
 export const HANDS: ByHand[] = [
   ...SHAPED,
   { id: 'bala grounds', p: world([...EDGE.map(([u, v]): P => [u, v]), [-21, 25], [-13, 19], [20, 24], [GARDEN.u1 + 1, GARDEN.v1 + 1], [GARDEN.u1 + 1, GARDEN.v0 - 1], [20, GARDEN.v0 - 1]]), walk: true, trees: 2 },
-  { id: 'bala', p: world(grown(HOUSE, 0.3)) },
-  { id: 'bala mosque', holy: 0.6, p: world(grown(MOSQUE, 0.9)) },
+  { id: 'bala palace', p: world(grown(HOUSE, 0.3)) },
+  { id: 'bala', holy: 0.6, p: world(grown(MOSQUE, 0.9)) },
   { id: 'hotel grounds', p: grown(DECK, 1).flat(), walk: true, trees: 2 },
   { id: 'hotel wing', p: grown(WING, 0.5).flat(), trees: 3 },
   { id: 'hotel canopy', p: [-598, -1498, -591, -1498, -591, -1475, -582, -1424, -589, -1424, -598, -1472], walk: true },
