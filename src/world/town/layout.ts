@@ -188,6 +188,7 @@ export interface Misc {
   c?: number;
   /** of a bridge: see WorldJson */ cut?: number[];
   open?: [[number, number][], [number, number][]];
+  /** kerbs between the lanes of a wide bridge: from, to, metres from its middle */ mid?: [number, number][];
   /** a bridge that carries a dirt road */ dirt?: boolean;
   /** or a main street with kerbs, as clean as the street */ swept?: boolean;
   /** its number when it goes home at night, see street/goes.ts */ no?: number;
@@ -328,6 +329,7 @@ const slant = (p: number[], R: Rect) => {
   for (let k = 0; k < 8; k += 2) a += p[k] * p[(k + 3) % 8] - p[(k + 2) % 8] * p[k + 1];
   return Math.abs(a) / 2 < 3.88 * R.hw * R.hd;
 };
+/** A kerb on a wide bridge, as high as those of the streets. */ export const KERB = 0.13;
 /** Where the railing of a bridge stands on one side (s: -1 left, 1 right), metres from its middle: from, to. */
 export function railing(len: number, b: Pick<Misc, 'cut' | 'open'>, s: number) {
   let L: [number, number][] = [[-len / 2 + (b.cut?.[s + 1] ?? 0), len / 2 - (b.cut?.[s + 2] ?? 0)]];
@@ -469,6 +471,7 @@ export class Town {
     return c;
   }
   add(t: string, x: number, z: number, yaw = 0, s = 0.5, y?: number, a?: number, b?: number, c?: number) {
+    /* a hand cart stands there instead */ if (t === 'zarang' && here.zarangless) t = 'cart';
     const m: Misc = { t, x, z, y: y ?? this.height(x, z), yaw, s, a, b, c };
     this.cellAt(x, z).misc.push(m);
     return m;
@@ -1127,8 +1130,8 @@ export class Town {
     if (!wide && room < 0.4) return;
     if (this.edge(px, pz).d < 1 && wide) return;
     const c = this.add(t, px, pz, yaw + (t === 'cart' || t === 'stall' ? (r() - 0.5) * 0.5 : (r() - 0.5) * 1 + (t === 'zarang' ? 0.3 : 0)), r());
-    if (t === 'cart' || t === 'stall') this.box(px, c.y + 0.6, pz, 0.9, 0.6, 0.55, c.yaw);
-    if (t === 'zarang') this.box(px, c.y + 0.75, pz, 0.65, 0.75, 1.5, c.yaw);
+    if (c.t === 'cart' || c.t === 'stall') this.box(px, c.y + 0.6, pz, 0.9, 0.6, 0.55, c.yaw);
+    if (c.t === 'zarang') this.box(px, c.y + 0.75, pz, 0.65, 0.75, 1.5, c.yaw);
     if (t === 'barrels') this.box(px, c.y + 0.45, pz, 0.6, 0.45, 0.35, c.yaw);
   }
   private unitCol(u: Unit) {
@@ -2673,6 +2676,7 @@ export class Town {
       const m = this.add('bridge', b.x, b.z, b.yaw, 0.5, b.y, b.w, b.len);
       m.cut = b.cut;
       m.open = b.open;
+      m.mid = b.mid;
       const road = this.m.tile && this.m.j.roads[this.edge(b.x, b.z).id];
       m.dirt = !!road && !road.paved;
       m.swept = !!road && !!road.lanes;
@@ -2688,6 +2692,11 @@ export class Town {
             l = (q - p) / 2;
           this.box(b.x + ax * s * (b.w / 2 - 0.15) + fx * o, b.y + 0.5, b.z + az * s * (b.w / 2 - 0.15) + fz * o, 0.14, 0.55, l, b.yaw);
         }
+      }
+      for (const [p, q] of b.mid ?? []) {
+        const o = (p + q) / 2;
+        this.floor(b.x + ax * o, b.z + az * o, ax, az, (q - p) / 2, b.len / 2 - 0.5, b.y + KERB);
+        this.box(b.x + ax * o, b.y + KERB / 2, b.z + az * o, (q - p) / 2, KERB / 2, b.len / 2 - 0.5, b.yaw);
       }
       for (const s of [-1, 1]) this.out.ramps.push(this.ramp(b.x, b.z, b.y, b.yaw, b.w, b.len, s));
     }

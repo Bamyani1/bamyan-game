@@ -1,0 +1,442 @@
+/** Teaching blocks, dormitories and halls over outlines from the map: floors, windows, doors, roofs. Used for Kabul University and the Polytechnic. Pure: runs in the worker. What is a guess: plan.ts. */
+import { every, inset, Mesh, plane, prism, type Built, type Face, type Hole, type Lod, type P, type Skin, type V } from '../../../brick/mesh';
+import { lathe, slab } from '../../../brick/bits';
+import { inside } from '../../../../world/valley/byhand';
+export type Look = 'class' | 'library' | 'dorm' | 'hall' | 'modern' | 'grid' | 'curtain' | 'ribbon';
+/** From site.json (tools/geo/city/campus.py). */
+export interface House {
+  id: string;
+  /** floors, metres each */ n: number;
+  f: number;
+  skin: string;
+  roof: string;
+  look: string;
+  /** ground floor, foot of the walls */ y: number;
+  lo: number;
+  /** outline, with the walls on the right hand of who walks along it; courts */ p: number[];
+  c: number[][];
+  /** points near the doors, x and z */ d: number[];
+  /** the widest spot of the roof, and the way the house runs */ t: number[];
+  /** triangles of a flat roof round a court */ flat?: number[];
+  /** sheets of the roof: x, z, metres from the eaves; triangles; lines of the eaves */ hip?: {
+    v: number[];
+    i: number[];
+    e: number[][];
+  };
+}
+const ring = (p: number[]): P[] => Array.from({ length: p.length / 2 }, (_, i) => [p[i * 2], p[i * 2 + 1]]);
+/** bay, half a window, its foot over the floor, its height (of a floor f) */
+const BAYS: Record<Look, (f: number) => [number, number, number, number]> = {
+  class: (f) => [3.6, 1.2, 0.95, f - 1.75],
+  library: (f) => [3.2, 1.05, 1.05, f - 1.85],
+  dorm: (f) => [3.3, 0.9, 0.9, f - 1.55],
+  hall: (f) => [4.6, 1.3, 1.5, Math.max(1.5, f - 3)],
+  modern: (f) => [3, 1.22, 0.55, f - 1.25],
+  grid: (f) => [3.4, 1.5, 0.45, f - 0.95],
+  curtain: (f) => [2.6, 1.22, 0.2, f - 0.65],
+  ribbon: (f) => [3, 1.36, 0.95, f - 1.75],
+};
+/** slope of the sheets, and how deep they still climb */
+const SLOPE = 0.34,
+  DEEP = 7,
+  EAVE = 0.55,
+  PARAPET = 0.75;
+export const top = (h: House) => h.y + h.n * h.f + 0.25;
+/** The wall nearest to a door: points, metres along it, the whole length. */
+export function gate(h: House, x: number, z: number) {
+  let best = { A: [0, 0] as P, B: [0, 0] as P, a: 0, len: 1, d: 1e9 };
+  for (const r of [h.p, ...h.c].map(ring))
+    r.forEach((A, i) => {
+      const B = r[(i + 1) % r.length],
+        len = Math.hypot(B[0] - A[0], B[1] - A[1]),
+        a = Math.min(len - 2.2, Math.max(2.2, ((x - A[0]) * (B[0] - A[0]) + (z - A[1]) * (B[1] - A[1])) / len)),
+        t = a / len,
+        d = Math.hypot(A[0] + (B[0] - A[0]) * t - x, A[1] + (B[1] - A[1]) * t - z);
+      if (len > 4.6 && d < best.d) best = { A, B, a, len, d };
+    });
+  return best;
+}
+const box = (m: Mesh, F: Face, a0: number, a1: number, d0: number, d1: number, y0: number, y1: number, s: Skin, roofSkin: Skin = s) => {
+  const at = (a: number, d: number): P => {
+    const q = F(a, 0, d);
+    return [q[0], q[2]];
+  };
+  prism(m, [at(a0, d0), at(a0, d1), at(a1, d1), at(a1, d0)], {
+    y0,
+    roof: y1,
+    skin: s,
+    roofSkin,
+  });
+};
+/** Steps on three sides, a landing, a shut door of glass under a slab of concrete on two posts. */
+function entrance(m: Mesh, h: House, F: Face, a: number) {
+  const big = h.look === 'library' || h.look === 'modern' || h.look === 'grid',
+    w = big ? 4.2 : 2.6,
+    deep = big ? 3.4 : 2.2,
+    n = Math.ceil((h.y - h.lo - 0.55) / 0.16),
+    white: Skin = h.look === 'grid' || h.look === 'library' ? 'white' : 'white';
+  for (let i = 0; i < n; i++) box(m, F, a - w - i * 0.32, a + w + i * 0.32, -0.02, deep + i * 0.32, h.lo, h.y - 0.02 - i * 0.16, 'yard', 'slab');
+  const y = h.y + (big ? 3.35 : 2.95);
+  slab(m, F, a - w - 0.3, a + w + 0.3, y, y + 0.28, 0, deep + 0.2, white);
+  if (m.lod < 3) for (const s of [-1, 1]) box(m, F, a + s * (w - 0.35) - 0.16, a + s * (w - 0.35) + 0.16, deep - 0.45, deep - 0.13, h.y - 0.02, y, white);
+}
+function walls(m: Mesh, h: House, A: P, B: P, court: boolean) {
+  const F = plane(A, B),
+    len = F.len,
+    L = m.lod,
+    look = h.look as Look,
+    flat = h.roof === 'flat',
+    T = top(h) + (flat ? PARAPET : 0),
+    skin = h.skin as Skin,
+    lit: Skin = look === 'dorm' ? 'home' : 'office';
+  m.seed += 37;
+  /* plain back walls: none of its floors looks out of a stub */ let kind = look;
+  if (look === 'grid') kind = court ? 'ribbon' : B[1] - A[1] > len * 0.7 ? 'grid' : B[0] - A[0] < -len * 0.7 ? 'curtain' : 'ribbon';
+  if (look === 'curtain' && len < 6) kind = 'ribbon';
+  const [bay, w, foot, tall] = BAYS[kind](h.f),
+    edge = kind === 'curtain' || kind === 'modern' ? 1.6 : 2,
+    doors: { a: number; w: number }[] = [];
+  for (let q = 0; q < h.d.length; q += 2) {
+    const g = gate(h, h.d[q], h.d[q + 1]);
+    if (g.A[0] === A[0] && g.A[1] === A[1] && g.B[0] === B[0] && g.B[1] === B[1]) doors.push({ a: g.a, w: 1.7 });
+  }
+  const floors = Array.from({ length: h.n }, (_, i) => h.y + i * h.f),
+    holes: Hole[] = [];
+  if (L < 3)
+    for (const [i, y] of floors.entries())
+      holes.push(
+        ...every(
+          len,
+          bay,
+          (a) => ({
+            a,
+            y: y + foot,
+            w,
+            h: tall,
+            deep: 0.16,
+            back: lit,
+            shade: 0.8,
+          }),
+          edge,
+        ).filter((o) => i || !doors.some((d) => Math.abs(d.a - o.a) < d.w + w + 0.25)),
+      );
+  for (const d of doors)
+    holes.push({
+      a: d.a,
+      y: h.y,
+      w: d.w,
+      h: 2.55,
+      deep: 0.25,
+      back: 'office',
+      door: true,
+      shade: 0.7,
+    });
+  m.sheet(F, 0, len, h.y, T, {
+    skin,
+    holes,
+    foot: h.y,
+    lid: T,
+    reveal: skin === 'rubble' ? 'white' : undefined,
+  });
+  const n = Math.max(0, Math.floor((len - 2 * edge) / bay) + 1),
+    a0 = (len - (n - 1) * bay) / 2;
+  if (L === 3 && n)
+    /* far away a row of windows is one band, as dark as they are together */
+    for (const y of floors) {
+      const t = (tall * w * 2) / bay,
+        at = y + foot + (tall - t) / 2;
+      m.quad(
+        [F(a0 - bay / 2, at, 0.04), F(a0 + (n - 0.5) * bay, at, 0.04), F(a0 + (n - 0.5) * bay, at + t, 0.04), F(a0 - bay / 2, at + t, 0.04)],
+        [0.01, 0, n - 0.01, 0, n - 0.01, 1, 0.01, 1],
+        lit,
+        0.8,
+      );
+    }
+  for (const d of doors) entrance(m, h, F, d.a);
+  const trim: Skin = skin === 'rubble' || look === 'grid' || look === 'library' ? 'white' : skin === 'white' ? 'render' : 'white',
+    free = (a: number, r: number, y: number) => y > h.y + 3.3 || !doors.some((d) => Math.abs(d.a - a) < (h.look === 'class' ? 3 : 4.6) + r);
+  if (flat) slab(m, F, -0.14, len + 0.14, T - 0.3, T + 0.02, 0, 0.14, trim);
+  if (L > 2 || !n) return;
+  const posts = (d: number, t: number, s: Skin, y0 = h.y, y1 = T - 0.3) => {
+      for (let i = 0; i <= n; i++) {
+        const a = a0 + (i - 0.5) * bay,
+          y = free(a, t, h.y) ? y0 : Math.max(y0, h.y + 3.7);
+        if (a > t && a < len - t) slab(m, F, a - t, a + t, y, y1, 0, d, s);
+      }
+    },
+    bands = (d: number, y0: number, y1: number, s: Skin) => {
+      for (const y of floors) if (y > h.y) slab(m, F, 0, len, y + y0, y + y1, 0, d, s);
+    };
+  if (kind === 'class' || kind === 'library') {
+    if (L < 2) posts(0.16, 0.17, trim);
+    if (L < 2) bands(0.1, -0.35, 0.02, trim);
+    if (kind === 'library') slab(m, F, -1.1, len + 1.1, T - 0.72, T + 0.03, 0, 1.1, 'white');
+  } else if (kind === 'hall') {
+    if (L < 2) posts(0.3, 0.2, trim);
+  } else if (kind === 'ribbon') {
+    for (const y of floors) slab(m, F, 0, len, y + foot + tall, y + foot + tall + 0.35, 0, 0.55, 'white');
+  } else if (kind === 'modern') {
+    if (L < 2) posts(0.35, 0.09, 'zinc', h.y + 0.3);
+  } else if (kind === 'curtain') {
+    if (L < 2) posts(0.14, 0.07, 'white');
+  } else if (kind === 'grid') {
+    /* the sunshade: fins two to a bay, slats between them, a hand clear of the glass */
+    for (let i = 0; i < 2 * n + 1; i++) {
+      const a = a0 + (i / 2 - 0.5) * bay;
+      if (a > 0.2 && a < len - 0.2) slab(m, F, a - 0.07, a + 0.07, h.y + 3.7, T - 0.3, 0.35, 1.15, 'white');
+    }
+    for (const y of floors.slice(1))
+      for (const e of L < 2 ? [0, h.f / 3, (h.f * 2) / 3] : [0]) slab(m, F, 0.2, len - 0.2, y + e - 0.07, y + e + 0.07, 0.35, 1.1, 'white');
+  } else if (kind === 'dorm' && len > 15) {
+    /* balconies, two rooms to each */
+    for (const y of floors.slice(1))
+      for (let i = 0; i + 1 < n; i += 3) {
+        const a = a0 + i * bay - 1.3,
+          b = a0 + (i + 1) * bay + 1.3;
+        slab(m, F, a, b, y - 0.16, y + 0.02, 0, 1.15, 'white');
+        slab(m, F, a, b, y + 0.02, y + 0.95, 1.05, 1.15, (i / 3 + Math.round(y)) % 4 ? 'cream' : 'block');
+        if (L < 2) for (const e of [a, b - 0.1]) slab(m, F, e, e + 0.1, y + 0.02, y + 0.95, 0, 1.06, 'cream');
+      }
+  }
+  if (!L && look !== 'grid' && look !== 'modern')
+    for (let i = 0; i <= n; i += 5) {
+      const a = Math.max(0.3, a0 + (i - 0.5) * bay + 0.24);
+      if (a < len - 0.3 && free(a, 0.1, h.y)) slab(m, F, a, a + 0.11, h.y, T - 0.35, 0.02, 0.13, 'zinc');
+    }
+}
+/** Rows of skylights over a hall: glass to the north, sheets down to the next. */
+function teeth(m: Mesh, h: House) {
+  const r = ring(h.p),
+    y = top(h),
+    long = Math.hypot(r[1][0] - r[0][0], r[1][1] - r[0][1]) > Math.hypot(r[2][0] - r[1][0], r[2][1] - r[1][1]),
+    q = long ? r : [r[1], r[2], r[3], r[0]],
+    /* q0 to q1 and q3 to q2 run along */ flip = Math.abs(q[1][0] - q[0][0]) > Math.abs(q[1][1] - q[0][1]) ? q[1][0] < q[0][0] : q[1][1] > q[0][1],
+    len = Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]),
+    n = Math.round(len / 9),
+    up = 2.1,
+    at = (t: number, side: number, e: number): V => {
+      const u = flip ? 1 - t : t,
+        [A, B] = side ? [q[3], q[2]] : [q[0], q[1]];
+      return [A[0] + (B[0] - A[0]) * u, y + e, A[1] + (B[1] - A[1]) * u];
+    },
+    wide = Math.hypot(q[3][0] - q[0][0], q[3][1] - q[0][1]),
+    face = (c: [V, V, V, V], uv: number[], s: Skin, ao = 1) =>
+      flip ? m.quad([c[1], c[0], c[3], c[2]], [uv[2], uv[3], uv[0], uv[1], uv[6], uv[7], uv[4], uv[5]], s, ao) : m.quad(c, uv, s, ao);
+  for (let i = 0; i < n; i++) {
+    const a = i / n,
+      b = (i + 1) / n,
+      g = Math.round(wide / 3.2);
+    face(
+      [at(a, 1, 0), at(a, 0, 0), at(a, 0, up), at(a, 1, up)],
+      [i * 31 + 0.01, 0, i * 31 + g - 0.01, 0, i * 31 + g - 0.01, 1, i * 31 + 0.01, 1],
+      'office',
+      0.9,
+    );
+    face([at(a, 1, up), at(a, 0, up), at(b, 0, 0), at(b, 1, 0)], [0, 0, wide, 0, wide, len / n, 0, len / n], 'tin');
+    for (const s of [0, 1]) {
+      const c: [V, V, V, V] = s ? [at(b, 1, 0), at(a, 1, 0), at(a, 1, up), at(b, 1, 0.02)] : [at(a, 0, 0), at(b, 0, 0), at(b, 0, 0.02), at(a, 0, up)];
+      face(c, [0, 0, 4, 0, 4, 2, 0, 2], 'white', 0.9);
+    }
+  }
+}
+function sheets(m: Mesh, h: House) {
+  const { v, i, e } = h.hip!,
+    y = top(h),
+    s: Skin = Math.round(h.t[0]) % 3 ? 'tin' : 'zinc',
+    at = (k: number): V => [v[k * 3], y + SLOPE * Math.min(DEEP, v[k * 3 + 2]), v[k * 3 + 1]];
+  for (let t = 0; t < i.length; t += 3) {
+    const c = [at(i[t]), at(i[t + 1]), at(i[t + 2])],
+      [a, b, d] = c,
+      u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
+      w = [d[0] - a[0], d[1] - a[1], d[2] - a[2]],
+      n: V = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]],
+      l = Math.hypot(...n),
+      /* seams run down the slope */ f = Math.hypot(n[0], n[2]),
+      [cx, cz] = f > 0.02 * l ? [-n[2] / f, n[0] / f] : [1, 0];
+    m.i.push(...c.map((q) => m.v(q, [n[0] / l, n[1] / l, n[2] / l], q[0] * cx + q[2] * cz, -q[0] * cz + q[2] * cx, s)));
+  }
+  for (const r of e.map(ring))
+    r.forEach((A, k) => {
+      const B = r[(k + 1) % r.length],
+        F = plane(A, B);
+      if (F.len < 0.3) return;
+      m.quad([F(0, y - 0.24, 0), F(F.len, y - 0.24, 0), F(F.len, y + 0.02, 0), F(0, y + 0.02, 0)], [0, 0, F.len, 0, F.len, 0.26, 0, 0.26], 'white');
+      if (m.lod < 2)
+        m.quad([F(0, y - 0.24, -0.7), F(F.len, y - 0.24, -0.7), F(F.len, y - 0.24, 0), F(0, y - 0.24, 0)], [0, 0, F.len, 0, F.len, 0.7, 0, 0.7], 'cream', 0.55);
+    });
+}
+/** Stair house and water tanks on a flat roof, its parapet from inside. */
+function deck(m: Mesh, h: House) {
+  const y = top(h),
+    T = y + PARAPET,
+    R = [h.p, ...h.c].map(ring);
+  for (const r of R) {
+    const inn = inset(r, 0.3);
+    r.forEach((A, i) => {
+      const B = r[(i + 1) % r.length],
+        [a, b] = [inn[i], inn[(i + 1) % r.length]],
+        F = plane(b, a);
+      if (F.len < 0.3) return;
+      if (m.lod < 3) m.sheet(F, 0, F.len, y, T, { skin: 'limed', ao: 0.85 });
+      m.quad(
+        [
+          [A[0], T, A[1]],
+          [B[0], T, B[1]],
+          [b[0], T, b[1]],
+          [a[0], T, a[1]],
+        ],
+        [0, 0, F.len, 0, F.len, 0.3, 0, 0.3],
+        'white',
+      );
+    });
+  }
+  if (h.flat) for (let q = 0; q < h.flat.length; q += 6) m.flat(ring(h.flat.slice(q, q + 6)), y, 'yard', 0.95);
+  else m.flat(R[0], y, 'yard', 0.95);
+  const [x, z, turn] = h.t,
+    [c, s] = [Math.cos(turn), Math.sin(turn)],
+    at = (a: number, b: number): P => [x + a * c - b * s, z + a * s + b * c],
+    ok = (a: number, b: number) => inside(h.p, ...at(a, b)) && !h.c.some((q) => inside(q, ...at(a, b)));
+  for (const a of h.look === 'grid' ? [] : [0, 26, -26]) {
+    if (![-4, 4].every((e) => ok(a + e, 2) && ok(a + e, -2))) continue;
+    prism(m, [at(a - 2.4, -1.7), at(a + 2.4, -1.7), at(a + 2.4, 1.7), at(a - 2.4, 1.7)], {
+      y0: y,
+      roof: y + 2.5,
+      top: y + 2.7,
+      skin: h.skin as Skin,
+      roofSkin: 'yard',
+    });
+    if (m.lod < 2)
+      for (const e of [3.4, 5])
+        if (ok(a + e, 0))
+          lathe(
+            m,
+            at(a + e, 0),
+            y,
+            [
+              [0.62, 0],
+              [0.62, 1.35],
+              [0.2, 1.55],
+              [0.02, 1.55],
+            ],
+            e > 4 ? 'zinc' : 'blue',
+            [14, 8][m.lod],
+          );
+  }
+}
+function house(m: Mesh, h: House) {
+  m.seed = Math.round(Math.abs(h.t[0] * 7 + h.t[1] * 3)) % 250;
+  for (const [i, r] of [h.p, ...h.c].map(ring).entries()) {
+    r.forEach((A, k) => {
+      const B = r[(k + 1) % r.length];
+      if (Math.hypot(B[0] - A[0], B[1] - A[1]) > 0.05) walls(m, h, A, B, i > 0);
+    });
+    const out = inset(r, -0.07);
+    out.forEach((A, k) => {
+      const B = out[(k + 1) % r.length],
+        F = plane(A, B);
+      if (F.len < 0.05) return;
+      m.sheet(F, 0, F.len, h.lo, h.y, { skin: 'yard', foot: h.y - 0.35 });
+      if (m.lod < 2) m.quad([F(0, h.y, 0), F(F.len, h.y, 0), F(F.len, h.y, -0.08), F(0, h.y, -0.08)], [0, 0, F.len, 0, F.len, 0.1, 0, 0.1], 'yard');
+    });
+  }
+  /* the mosque of the campus: a small bright dome on its roof */ if (h.id === 'w870838804') {
+    const y = top(h) + SLOPE * DEEP - 1.2;
+    lathe(
+      m,
+      [h.t[0], h.t[1]],
+      y,
+      [
+        [3.5, 0],
+        [3.5, 1.5],
+        [3.75, 1.6],
+        [3.7, 2.6],
+        [3, 4.1],
+        [1.6, 5.1],
+        [0.25, 5.5],
+        [0.1, 6.6],
+        [0.01, 6.7],
+      ],
+      'white',
+      [24, 16, 10, 7][m.lod],
+    );
+  }
+  if (h.roof === 'hip') sheets(m, h);
+  else if (h.roof === 'saw') teeth(m, h);
+  else deck(m, h);
+}
+/** A pitch: football goals, basketball hoops, or hoops over a painted floor. */
+export interface Field {
+  x: number;
+  y: number;
+  z: number;
+  /** the way it runs, half its length and breadth */ a: number;
+  l: number;
+  b: number;
+  kind: string;
+}
+function field(m: Mesh, f: Field) {
+  const [c, s] = [Math.cos(f.a), Math.sin(f.a)],
+    at = (u: number, v: number): P => [f.x + u * c - v * s, f.z + u * s + v * c];
+  if (f.kind === 'floor') {
+    const q = [at(-f.l - 2, -f.b - 2), at(f.l + 2, -f.b - 2), at(f.l + 2, f.b + 2), at(-f.l - 2, f.b + 2)] as P[],
+      y = f.y + 0.05;
+    m.quad(q.map(([x, z]) => [x, y, z] as V).reverse() as [V, V, V, V], [-f.l - 2, f.b + 2, f.l + 2, f.b + 2, f.l + 2, -f.b - 2, -f.l - 2, -f.b - 2], 'court');
+  }
+  if (m.lod > 2) return;
+  for (const e of [-1, 1]) {
+    const F = (e < 0 ? plane(at(-f.l, -5), at(-f.l, 5)) : plane(at(f.l, 5), at(f.l, -5))) as Face,
+      put = (a0: number, a1: number, y0: number, y1: number, d0: number, d1: number, k: Skin) => box(m, F, a0, a1, d0, d1, f.y + y0, f.y + y1, k);
+    if (f.kind === 'football') {
+      for (const a of [1.3, 8.6]) put(a, a + 0.1, -0.4, 2.44, 0, 0.1, 'white');
+      put(1.3, 8.7, 2.44, 2.54, 0, 0.1, 'white');
+    } else {
+      put(4.92, 5.08, -0.4, 3.2, -1, -0.84, 'zinc');
+      put(4.96, 5.04, 3.05, 3.15, -1, 1.1, 'zinc');
+      put(4.1, 5.9, 2.9, 3.95, 1.1, 1.15, 'white');
+      put(4.77, 5.23, 3.04, 3.07, 1.15, 1.6, 'orange');
+    }
+  }
+}
+/** The tomb of Sayed Jamaluddin Afghan: a white roof on tall pillars over a dark stone, on a paved square behind a railing. */
+export const TOMB = { ring: [224, 1027, 247.5, 1022, 252.9, 1047.5, 229.4, 1052.5], x: 242, z: 1037, turn: -0.21, y: 26.9, lo: 24.4, tall: 11.5, fence: 2.5 };
+function tomb(m: Mesh) {
+  const T = TOMB,
+    R = ring(T.ring).reverse(),
+    [c, s] = [Math.cos(T.turn), Math.sin(T.turn)],
+    at = (u: number, v: number): P => [T.x + u * c - v * s, T.z + u * s + v * c],
+    block = (u: number, v: number, r: number, q: number, y0: number, y1: number, k: Skin) =>
+      prism(m, [at(u - r, v - q), at(u + r, v - q), at(u + r, v + q), at(u - r, v + q)], { y0, roof: y1, skin: k, roofSkin: k });
+  R.forEach((A, i) => {
+    const F = plane(A, R[(i + 1) % 4]);
+    m.sheet(F, 0, F.len, T.lo, T.y + 0.5, { skin: 'rubble' });
+    m.sheet((a, y, d) => F(F.len - a, y, -0.35 - d), 0, F.len, T.y, T.y + 0.5, { skin: 'rubble' });
+    m.quad([F(0, T.y + 0.5, 0), F(F.len, T.y + 0.5, 0), F(F.len, T.y + 0.5, -0.35), F(0, T.y + 0.5, -0.35)], [0, 0, F.len, 0, F.len, 0.35, 0, 0.35], 'marble');
+    if (m.lod > 1) return;
+    for (const y of [0.75, T.fence - 0.25]) slab(m, F, 0, F.len, T.y + y, T.y + y + 0.05, -0.2, -0.15, 'dark');
+    for (let a = 0.08; a < F.len; a += m.lod ? 0.64 : 0.32) slab(m, F, a - 0.022, a + 0.022, T.y + 0.5, T.y + T.fence, -0.19, -0.165, 'dark', !m.lod);
+  });
+  m.flat(R, T.y, 'tile', 0.95);
+  for (let i = 0; i < 3; i++) block(0, 0, 5 - i * 0.35, 5 - i * 0.35, T.y, T.y + (i + 1) * 0.16, 'marble');
+  const y = T.y + 0.48;
+  for (const u of [-3, 3]) for (const v of [-3, 3]) block(u, v, 0.42, 0.42, y, T.y + T.tall - 0.9, 'marble');
+  block(0, 0, 4, 4, T.y + T.tall - 0.9, T.y + T.tall, 'white');
+  block(0, 0, 0.75, 1.5, y, y + 1, 'dark');
+}
+/** The houses and pitches of a site in squares of 330 m: each is one mesh. */
+export function kit(houses: House[], fields: Field[], MID: P) {
+  const key = (x: number, z: number) => `${Math.round((x - MID[0]) / 330)} ${Math.round((z - MID[1]) / 330)}`,
+    of = (h: House) => key(h.t[0], h.t[1]),
+    uni = MID[0] > 0,
+    BLOCKS = [...new Set([...houses.map(of), ...fields.map((f) => key(f.x, f.z))])];
+  return {
+    BLOCKS,
+    MID,
+    build(b: string, lod: Lod): Built {
+      const m = new Mesh(lod, MID);
+      for (const h of houses) if (of(h) === b) house(m, h);
+      for (const f of fields) if (key(f.x, f.z) === b) field(m, f);
+      if (uni && key(TOMB.x, TOMB.z) === b) tomb(m);
+      return m.data();
+    },
+  };
+}

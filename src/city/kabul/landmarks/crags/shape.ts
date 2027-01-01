@@ -96,6 +96,7 @@ function soften(d: Built) {
       const m = Math.hypot(...o) || 1;
       for (const a of [0, 1, 2]) d.nor[i * 3 + a] = o[a] / m;
       k[i * 4 + 1] = ao;
+      /* the paler kind of crag (material.ts) */ k[i * 4 + 3] = 0;
     }
   }
   return d;
@@ -133,7 +134,7 @@ export function build(b: string, lod: Lod): Built {
     for (let j = 0; j + 1 < a.length; j++) {
       const q: [V, V, V, V] = [place(a[j].s, a[j].d, a[j].y), place(e[j].s, e[j].d, e[j].y), place(e[j + 1].s, e[j + 1].d, e[j + 1].y), place(a[j + 1].s, a[j + 1].d, a[j + 1].y)],
         deep = Math.max(a[j].d, e[j].d) - Math.min(rows[Math.max(0, i - 2)][j].d, rows[Math.min(col.length - 1, i + 3)][j].d);
-      face(q, [col[i], a[j].y + a[j].d, col[i + 1], e[j].y + e[j].d, col[i + 1], e[j + 1].y + e[j + 1].d, col[i], a[j + 1].y + a[j + 1].d], a[j].flat && a[j + 1].flat, 1 - 0.55 * ease((deep - 0.1) / 0.9));
+      face(q, [col[i], a[j].y + a[j].d, col[i + 1], e[j].y + e[j].d, col[i + 1], e[j + 1].y + e[j + 1].d, col[i], a[j + 1].y + a[j + 1].d], a[j].flat && a[j + 1].flat, 1 - 0.35 * ease((deep - 0.1) / 0.9));
     }
     /* from the last edge inwards */
     const last = [a[a.length - 1], e[e.length - 1]],

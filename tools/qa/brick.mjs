@@ -18,7 +18,7 @@ try {
   p.on('console', (m) => {
     if (!m.text().includes('GPU stall')) console.log(m.text().slice(0, 1500));
   });
-  await p.goto(`${srv.resolvedUrls.local[0]}tools/qa/brick.html?sight=${process.env.SIGHT ?? 'arg'}`);
+  await p.goto(`${srv.resolvedUrls.local[0]}tools/qa/brick.html?sight=${process.env.SIGHT ?? 'arg'}&night=${process.env.NIGHT ?? 0}`);
   await p.waitForFunction('document.title === "ready"', null, { timeout: 90000 });
   for (let i = 0; i < l.length; i += 2) {
     const d = await p.evaluate((o) => __pic(o), { w: 1280, h: 720, fov: 50, ...JSON.parse(l[i + 1]) });

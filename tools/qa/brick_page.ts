@@ -22,8 +22,17 @@ const SIGHTS: Record<string, () => Promise<{ BLOCKS: readonly string[]; MID: P; 
   timur: () => import('../../src/city/kabul/landmarks/timur/shape'),
   zoo: () => import('../../src/city/kabul/landmarks/gates/zoo'),
   campus: () => import('../../src/city/kabul/landmarks/gates/campus'),
+  column: () => import('../../src/city/kabul/landmarks/column/shape'),
+  serena: () => import('../../src/city/kabul/landmarks/serena/shape'),
+  citycentre: () => import('../../src/city/kabul/landmarks/citycentre/shape'),
+  mansions: () => import('../../src/city/kabul/landmarks/mansions/shape'),
+  ruscentre: () => import('../../src/city/kabul/landmarks/ruscentre/shape'),
+  weddings: () => import('../../src/city/kabul/landmarks/weddings/shape'),
+  shahrara: () => import('../../src/city/kabul/landmarks/shahrara/shape'),
   crags: () => import('../../src/city/kabul/landmarks/crags/shape'),
   asmai: () => import('../../src/city/kabul/landmarks/asmai/shape'),
+  university: () => import('../../src/city/kabul/landmarks/campus/university'),
+  polytechnic: () => import('../../src/city/kabul/landmarks/campus/polytechnic'),
 };
 const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 R.shadowMap.enabled = true;
