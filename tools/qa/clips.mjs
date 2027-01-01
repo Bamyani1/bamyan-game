@@ -169,8 +169,8 @@ function stage() {
       { name: 'dusk', secs: 7, hour: [18.95, 19.4], free: true, warm: 300, set: town(4237, 1173), cam: () => glide([4200.3, 4.2, 1143, 3900, 6, 1180, 46], [4195.3, 5.4, 1143.6, 3900, 8, 1180, 48]) },
     ],
     wild: [
-      /* with the rider, the cliff ahead of him */ { name: 'ride', secs: 4.5, hour: [5.3, 5.5], set: mounted, each: gallop, cam: () => beside(() => steed.p, () => HEAD, [-5.5, 1.6, 1.5, 40, -1, 8, 52], [-4, 2.4, 1.2, 40, -2, 9, 52]) },
-      { name: 'snow', secs: 4.5, hour: [9, 9.1], season: 'winter', weather: 'snow', set: mounted, each: gallop, cam: () => beside(() => steed.p, () => HEAD, [-2, 5.5, 1.3, 30, -4, 7, 54], [-4.5, 3, 1.6, 40, -1, 9, 52]) },
+      /* with the rider, the cliff ahead of him */ { name: 'ride', secs: 4.5, hour: [5.3, 5.5], set: mounted, each: gallop, cam: () => beside(() => steed.p, () => HEAD, [-6.5, 0.5, 1.7, 40, 0, 7, 50], [-5, -0.4, 1.5, 40, 0, 8, 50]) },
+      { name: 'snow', secs: 4.5, hour: [9, 9.1], season: 'winter', weather: 'snow', set: mounted, each: gallop, cam: () => beside(() => steed.p, () => HEAD, [-7.5, -0.6, 1.9, 40, 0, 8, 50], [-5.5, 0.4, 1.5, 40, 0, 9, 50]) },
       { name: 'niche', secs: 5, hour: [5.0, 5.5], set: mounted, each: gallop, cam: () => glide([-700, 7, -474, -978, -6, -708, 22], [-703, 9, -477, -978, -6, -708, 21.5]) },
     ],
     fire: [
