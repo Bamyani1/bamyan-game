@@ -1,7 +1,7 @@
 # Gives the main streets of a finished city their measured shape: python -I tools/geo/city/roadform.py kabul public/data [--look <folder>]   (numpy, scipy, shapely)
 # In: valley.json and the tiles, cities/<name>_roads.json (measured), <name>_ways.json.gz (roadmeasure/ways.py), <name>_roads_hand.json. Out: valley.json (w, lanes, park, wa, src, points) and walk_<tile>.bin: kerbs, pavements,
 # middle strips, islands and the tar between the arms of junctions, cut into the squares of a 4 m grid. The roads as they were lie in <name>_graph.json.gz, so it can run again, after new measurements or new houses.
-import argparse, gzip, json, math, struct, subprocess, sys, zlib
+import argparse, gzip, json, math, struct, subprocess, sys, time, zlib
 from collections import Counter, defaultdict
 from itertools import chain
 from pathlib import Path
@@ -19,6 +19,7 @@ BIN = 25.; LEAST = 40.; STEP = .7                     # a street is looked at ev
 DIVIDE = .9                                           # two carriageways side by side keep at least this between them
 BED = 7.                                              # half the width in which a covered stream's bed is filled
 ROW = 2.4                                             # a row of parked cars
+T0 = time.time()
 SHIFT = 2.5                                           # a side street moves at most this far to lie between its houses
 
 def right(p: np.ndarray) -> np.ndarray:
@@ -276,7 +277,7 @@ class City:
         """as wide as their road now, in its middle"""
         L = [LineString(p) for p in self.P]; tree = STRtree(L); cut = 0.
         for b in self.B:
-            q = Point(b["x"], b["z"]); near = [j for j in tree.query(q.buffer(9)) if abs(self.R[j]["w"] + (1.4 if self.R[j]["w"] >= 3 else .8) - b["w"]) < 9]; best, d = None, 8
+            q = Point(b["x"], b["z"]); off = {j: abs(self.R[j]["w"] + (1.4 if self.R[j]["w"] >= 3 else .8) - b["w"]) for j in tree.query(q.buffer(9))}; near = [j for j in off if off[j] < 9] or [j for j in off if off[j] < 14]; best, d = None, 8
             for j in near:
                 s = L[j].project(q); u, v = L[j].interpolate(max(0, s - 3)), L[j].interpolate(min(L[j].length, s + 3)); a = math.atan2(v.x - u.x, v.y - u.y); e = L[j].distance(q) + 6 * abs(math.sin(a - b["yaw"])) + (0 if (self.R[j]["w"] < 3) == (b["w"] < 3) else 6)
                 if e < d: best, d = int(j), e
@@ -340,7 +341,7 @@ class City:
 
 def main() -> None:
     a = argparse.ArgumentParser(); a.add_argument("name"); a.add_argument("data", type=Path); a.add_argument("--look", type=Path); a = a.parse_args(); C = City(a.name, a.data / a.name); C.htree = STRtree(C.T.houses)
-    C.join(); C.smooth(); C.house_room(); C.move(); C.split(); C.bridges(); C.rails(); C.stairs(); C.write(); decks.finish(C); mesh = roadmesh.build(C); [(C.D / f"walk_{i}_{k}.bin").write_bytes(b) for (i, k), b in mesh.items()]
+    C.join(); C.smooth(); C.house_room(); C.move(); C.split(); C.bridges(); C.rails(); C.stairs(); C.write(); decks.finish(C); print('roads ready after', round(time.time() - T0), 's'); mesh = roadmesh.build(C); [(C.D / f"walk_{i}_{k}.bin").write_bytes(b) for (i, k), b in mesh.items()]
     C.J["points"] = roadmesh.points(C); b = json.dumps(C.J, ensure_ascii=False, separators=(",", ":")).encode(); (C.D / "valley.json").write_bytes(b); print("valley.json", round(len(b) / 1e6, 2), "MB")
     if a.look: roadmesh.look(C, a.look)
 

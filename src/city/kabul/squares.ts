@@ -46,6 +46,48 @@ export const squares: Square[] = [
   { x: 4413, z: -1284, r: 40 },
   { x: -967, z: -964, r: 45 },
   { x: -1679, z: -811, r: 45 },
+  /* full of cars on the picture of 2022: Deh Afghanan and four more crossings */ { x: 3986, z: 613, r: 45 },
+  { x: 3814, z: 306, r: 50 },
+  { x: 3340, z: 1240, r: 45 },
+  { x: 5957, z: 1712, r: 45 },
+  { x: 5603, z: -1434, r: 50 },
+  /* Dehbori */ {
+    x: -520,
+    z: 1326,
+    r: 45,
+    ranks: [
+      { p: [[-546, 1338.5], [-541, 1347], [-533, 1352.7], [-524, 1356.5]], mix: TAXI },
+      { p: [[-606, 1334.3], [-566, 1335.7]], mix: VANS },
+    ],
+  },
+  /* car parks of the map, full of cars on the picture */ {
+    x: 3456,
+    z: -246,
+    r: 20,
+    ranks: [
+      { p: [[3429.4, -249.4], [3469, -223.6]], beside: true, mix: CARS },
+      { p: [[3441.3, -267.9], [3481, -242]], beside: true, mix: CARS },
+      { p: [[3446, -251.7], [3471, -235.4]], beside: true, mix: CARS },
+    ],
+  },
+  {
+    x: 3418,
+    z: 96,
+    r: 15,
+    ranks: [
+      { p: [[3419.9, 79.4], [3406.3, 108.9]], beside: true, mix: CARS },
+      { p: [[3429.9, 84], [3416.3, 113.5]], beside: true, mix: CARS },
+    ],
+  },
+  {
+    x: 3501,
+    z: 702,
+    r: 15,
+    ranks: [
+      { p: [[3482.6, 693.8], [3512, 717.8]], beside: true, mix: CARS },
+      { p: [[3489.5, 685.3], [3519, 709.2]], beside: true, mix: CARS },
+    ],
+  },
 ];
 /** Jada-e Maiwand from end to end, after the videos of 2026 (/mnt/project-files/video-jada-e-maiwand.md): pavements taken up by sellers, people everywhere. Middles of the map's road every 105 m. */
 export const strips: Square[] = [[3700, 1194], [3805, 1185], [3910, 1173], [4015, 1161], [4120, 1152], [4225, 1140], [4330, 1128], [4435, 1117], [4540, 1106], [4645, 1093], [4750, 1082], [4855, 1070], [4960, 1058], [5065, 1047], [5170, 1035], [5275, 1022], [5380, 1011], [5485, 1000], [5590, 990], [5695, 981]].map(([x, z]) => ({ x, z, r: 62 }));
