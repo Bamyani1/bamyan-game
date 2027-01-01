@@ -39,6 +39,8 @@ export const SOUTH: Q[] = [
   [-37.2, 53.7],
   [-36, 19.4],
 ];
+/** Ground just outside the long south wall, every 10 m from SOUTH[0] on: up to 3 m under the terraces. */
+export const BELOW = [36.8, 35.5, 34.2, 32.9, 31.7, 30.5, 29.3, 28.1, 26.9, 25.8, 24.7, 23.7, 22.8, 22.2, 21.6, 21.5, 21.3, 21.0, 20.6, 20.1, 19.7, 19.4, 19.2, 19.1, 18.8, 18.8, 18.6, 18.5, 18.4];
 /** the swimming court beside the street */
 export const COURT: Q[] = [
   [-39.5, 149.2],
