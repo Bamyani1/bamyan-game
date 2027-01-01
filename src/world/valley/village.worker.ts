@@ -134,7 +134,7 @@ function poleLine(r: Road): Spot[][] {
     while (left < l) {
       const x = p[q] + (dx / l) * left,
         z = p[q + 2] + (dz / l) * left,
-        at = (s: number): Spot => ({ x: x - (dz / l) * s * off, z: z + (dx / l) * s * off, dx: dx / l, dz: dz / l, r: frac(Math.round(x), Math.round(z), 3 + s), busy });
+        at = (s: number): Spot => ({ x: x - (dz / l) * s * off, z: z + (dx / l) * s * off, dx: dx / l, dz: dz / l, r: frac(Math.round(x), Math.round(z), busy ? 3 + s : 3), busy });
       const a = at(s),
         m = busy && !r.oneway ? at(-s) : undefined;
       if (lit.some((o) => Math.hypot(o.x - a.x, o.z - a.z) < 4 || (m && Math.hypot(o.x - m.x, o.z - m.z) < 4))) {
