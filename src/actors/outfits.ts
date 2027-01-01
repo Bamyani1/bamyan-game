@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Game } from '../core/types';
 import { wider } from './look/build';
 import { character, dyed, type CharDef, type MeshDef } from './rig';
-import { dye, heroFile } from './jan';
+import { dye, dyeHers, heroFile } from './jan';
 /** What the hero wears: one thing for each part of the body, by the ids below. */
 export interface Wear {
   suit: string;
@@ -48,8 +48,18 @@ const OWN: Record<Slot, Record<string, { name: string; trousers?: number; cloth?
     dark: { name: 'Dark grey', cloth: 0x2d2e32 },
   },
 };
+/** Arezu's trousers in other colours, under the same ids: nothing else is cut for her yet. */
+const HERS: Record<string, { name: string; cloth?: number }> = {
+  beige: { name: 'Sand trousers' },
+  white: { name: 'Light grey trousers', cloth: 0x8d8b86 },
+  blue: { name: 'Dark blue trousers', cloth: 0x2c3850 },
+  olive: { name: 'Olive trousers', cloth: 0x45482f },
+  grey: { name: 'Black trousers', cloth: 0x202022 },
+};
+export const wearHers = (w: Wear) => dyeHers(HERS[w.suit]?.cloth);
 /** The name in the shop of what fits the hero of this game; undefined: it does not fit him. */
-export const fits = (q: URLSearchParams, slot: Slot, c: { id: string; name: string }) => (heroFile(q) === 'jan' ? OWN[slot][c.id]?.name : c.name);
+export const fits = (q: URLSearchParams, slot: Slot, c: { id: string; name: string }, her = false) =>
+  her ? (slot === 'suit' ? HERS[c.id]?.name : undefined) : (heroFile(q) === 'jan' ? OWN[slot][c.id]?.name : c.name);
 const nameOf = (m: MeshDef) => ([m.mat].flat()[0] as THREE.Material).name;
 const made = new Map<string, Promise<CharDef>>();
 /** The hero's head on the clothes of `w`. Same skeleton everywhere, so the parts only need the right bone numbers. */

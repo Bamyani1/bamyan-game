@@ -4,7 +4,7 @@ import { FIRST, fits, type Slot, type Wear } from '../../actors/outfits';
 import { heroFile } from '../../actors/jan';
 import type { Spot } from '../kit';
 import { Act, type Info } from '../life/act';
-import { COLOUR, CLOTHES, clothOffer, clothPrice, hasCloth, warmth, type Cloth, type Own } from './list';
+import { COLOUR, CLOTHES, clothOffer, clothPrice, hasCloth, HER_WARMTH, warmth, type Cloth, type Own } from './list';
 interface Shop {
   x: number;
   z: number;
@@ -30,9 +30,12 @@ export abstract class Dress extends Act {
     return { ...FIRST, ...this.own.wear };
   }
   /** Clothes that fit him, under the name they have for him. */
-  protected fit = (slot: Slot, c: Cloth) => fits(this.g.q, slot, c);
-  /** Arezu keeps what she has on: nothing else is cut for her yet. */ private get his() {
-    return this.L.hero.who === 'jan';
+  protected fit = (slot: Slot, c: Cloth) => fits(this.g.q, slot, c, this.her);
+  private get her() {
+    return this.L.hero.who === 'roya';
+  }
+  /** For the other friends nothing is cut. */ private get his() {
+    return this.her || this.L.hero.who === 'jan';
   }
   can() {
     return this.his && super.can();
@@ -98,7 +101,7 @@ export abstract class Dress extends Act {
       };
     if (i.pressed('KeyS') || i.pressed('ArrowDown')) step(1);
     else if (i.pressed('KeyW') || i.pressed('ArrowUp')) step(-1);
-    else if (i.pressed('KeyQ')) {
+    else if (i.pressed('KeyQ') && this.parts.length > 1) {
       this.part = (this.part + 1) % this.parts.length;
       this.g.audio.play('ui_click', { vol: 0.5 });
       this.first();
@@ -135,9 +138,9 @@ export abstract class Dress extends Act {
       c = l[this.sel],
       mine = hasCloth(this.own, slot, c),
       next = this.parts[(this.part + 1) % this.parts.length],
-      warm = Math.round(warmth(this.trial, heroFile(this.g.q) === 'jan') * 100);
+      warm = Math.round((this.her ? HER_WARMTH : warmth(this.trial, heroFile(this.g.q) === 'jan')) * 100);
     this.L.ui.panel({
-      title: [title, dari],
+      title: this.her ? ['Trousers'] : [title, dari],
       note: [
         `You have ${m} afghani.${this.g.sky.look.cold > 0.3 ? ` Warmth with this on: ${warm} of 100` : ''}`,
         `${digits(m)} افغانی داری.${this.g.sky.look.cold > 0.3 ? ` گرمی این کالا: ${digits(warm)} از ۱۰۰` : ''}`,
@@ -146,7 +149,7 @@ export abstract class Dress extends Act {
         const y = hasCloth(this.own, slot, q);
         return {
           t: q.name,
-          fa: this.g.settings.dari ? (q.dari ?? COLOUR[q.name]) : undefined,
+          fa: this.g.settings.dari && !this.her ? (q.dari ?? COLOUR[q.name]) : undefined,
           r: q.id === on ? 'On' : y ? 'Yours' : (this.offer(q) ? 'Today ' : '') + this.price(q),
           off: !y && this.price(q) > m,
         };
@@ -165,7 +168,7 @@ export abstract class Dress extends Act {
             ],
       keys: [
         ['W S', ['Choose', 'انتخاب کن']],
-        ['Q', [`Next: ${next.title.toLowerCase()}`, `بعدی: ${next.dari}`]],
+        ...(this.parts.length > 1 ? [['Q', [`Next: ${next.title.toLowerCase()}`, `بعدی: ${next.dari}`]] as [string, Pair]] : []),
         ['A D', ['Turn round', 'دور بخور']],
         ['X', ['Leave', 'برو']],
       ],

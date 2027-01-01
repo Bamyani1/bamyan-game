@@ -6,7 +6,7 @@ import { PACE, link } from '../combat/view/link';
 import type { Game, PlayerApi, System, Vehicle } from '../core/types';
 import { Camera, wrap, type Subject } from './camera';
 import { Knees, type Leaf } from './moves';
-import { FIRST, colours, outfit, sameWear, type Wear } from './outfits';
+import { FIRST, colours, outfit, sameWear, wearHers, type Wear } from './outfits';
 import { HURT, PACK, heroFile, wears } from './jan';
 import { JanDay } from './jan_day';
 import { CAST, type Who } from './cast';
@@ -278,6 +278,7 @@ export class Hero implements PlayerApi {
   async wear(w: Wear) {
     if (this.who !== 'jan') {
       this.worn = { ...w };
+      if (this.who === 'roya') wearHers(w);
       return;
     }
     if (sameWear(w, this.worn)) {
@@ -311,7 +312,8 @@ export class Hero implements PlayerApi {
   private dressed(r: Rig, who: Who) {
     const l = CAST[who].is;
     this.root.scale.setScalar(who === 'roya' ? l.build![1] : 1);
-    if (who !== 'roya') Object.assign(r, l.way);
+    if (who === 'roya') wearHers(this.worn);
+    else Object.assign(r, l.way);
     apparel(r, 'hero:' + who, l);
     r.setMaterial((m) => dyed(m, 'hero:' + who, m.userData.dye ?? {})); /* his alone: the camera hides him by them */
   }
