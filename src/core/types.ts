@@ -132,6 +132,7 @@ export interface Npc {
   getIn(v: Vehicle, seat?: number, opts?: { run?: boolean; now?: boolean }): Promise<boolean>;
   /** Gets out by his door as soon as the car stands. */ getOut(): Promise<void>;
   /** The car he sits in. */ readonly seated: Vehicle | null;
+  /** Something carries him: the bed of a truck, a horse. */ readonly aboard?: unknown;
   faceTo(p: V3 | null): void;
   setHostile(on: boolean, opts?: { damage?: number; reach?: number; aggro?: number }): void;
   flee(from: V3): void;

@@ -46,6 +46,7 @@ export const SPOTS: Record<string, [number, number]> = {
   taxi_maiwand: [4533.3, 1079.4],
   taxi_pashtun: [4429.4, 361.7],
   taxi_naw: [3447.8, -280.6],
+  kite_fight: [5768, 1005],
 };
 /** Is this within reach of one of them? */
 export const kept = (x: number, z: number) => Object.values(SPOTS).some(([a, b]) => Math.abs(a - x) < 3.4 && Math.abs(b - z) < 3.4);

@@ -325,6 +325,7 @@ export class Terrain {
     await breath();
     this.fence();
   }
+  /** the unseen walls below: a plane flies through them */ readonly ends = new Set<number>();
   /** The end of the world: an unseen wall 14 m inside every edge where no ground adjoins. */
   private fence() {
     const all = this.g.world.core ? [...Array(16).keys()].map((q) => [q & 3, q >> 2]) : [];
@@ -338,7 +339,7 @@ export class Terrain {
         [0, 1],
         [0, -1],
       ])
-        if (!this.open(i + a, k + b)) this.g.physics.staticBox(middleOf(i) + a * e, 500, middleOf(k) + b * e, a ? 1 : l, 1500, a ? l : 1);
+        if (!this.open(i + a, k + b)) this.ends.add(this.g.physics.staticBox(middleOf(i) + a * e, 500, middleOf(k) + b * e, a ? 1 : l, 1500, a ? l : 1).handle);
   }
   /** Material of one square of ground. at: west and north edge, side in metres, samples per side. tiled: a square of the valleys, which may lie at the lakes; all of them run the same shader, the town a shorter one. */
   ground(maps: GroundMaps, at: [number, number, number, number], tiled = true) {

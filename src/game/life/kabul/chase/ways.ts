@@ -126,16 +126,21 @@ export class Ways {
     });
     return o.sort((a, b) => a[0] - b[0]).map((q) => q[1]);
   }
-  /** For missions: a way from the first place through all others, over streets wide enough for a chase. Quarters are dearer or cheaper by chance, so another seed mostly gives other streets. */
-  through(at: [number, number][], seed: number): Way | null {
+  /** For missions: a way from the first place through all others, over streets wide enough for a chase. A third number 1: over the flyover there, not under it. Quarters are dearer or cheaper by chance, so another seed mostly gives other streets. */
+  through(at: [x: number, z: number, deck?: 0 | 1][], seed: number): Way | null {
     const { R, roads, nodes } = this,
       salt = Math.floor(dice(seed)() * 1e6),
       mood = (px: number, pz: number) => 1 + 1.5 * dice(salt + Math.floor(px / 420) * 7919 + Math.floor(pz / 420) * 104729)(),
-      near = ([x, z]: [number, number]) => roads.adj.reduce((b, a, i) => (a.some((q) => R[q].cls in LIKE && fits(R[q])) && (b < 0 || off(nodes[i], x, z) < off(nodes[b], x, z)) ? i : b), -1),
+      near = ([x, z]: [x: number, z: number, deck?: 0 | 1]) => roads.adj.reduce((b, a, i) => (a.some((q) => R[q].cls in LIKE && fits(R[q])) && (b < 0 || off(nodes[i], x, z) < off(nodes[b], x, z)) ? i : b), -1),
       n0 = near(at[0]),
-      there = at.slice(1).map((p) => {
-        const n = near(p);
-        return (e: Edge) => roads.other(e) === n || off(nodes[roads.other(e)], ...p) < 90;
+      there = at.slice(1).map(([x, z, deck]) => {
+        if (deck)
+          return (e: Edge) => {
+            const m = Math.floor(R[e.i].p.length / 6) * 3;
+            return R[e.i].dk !== undefined && Math.hypot(R[e.i].p[m] - x, R[e.i].p[m + 2] - z) < 90;
+          };
+        const n = near([x, z]);
+        return (e: Edge) => roads.other(e) === n || off(nodes[roads.other(e)], x, z) < 90;
       });
     let best: Edge[] | null = null;
     for (const i of roads.adj[n0]) {

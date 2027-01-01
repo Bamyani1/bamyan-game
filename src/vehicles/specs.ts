@@ -120,7 +120,7 @@ const hilux: Spec = {
 /** Blue-violet of the Surf; its lower half is silver in every colour. */
 export const SURF_BLUE = 0x1a1f63;
 /** Bodies that share the base type (and with it the sound) of another vehicle. */
-export type Look = VehicleKind | 'wagon' | 'jeep' | 'surf' | 'minibus' | 'hiace' | 'hatch' | 'canter' | 'jingle' | 'tanker' | 'cargo' | 'tractor' | 'bicycle' | 'trailer' | 'roller' | 'buggy' | 'bugatti' | 'urus' | 'utopia' | 'patrol';
+export type Look = VehicleKind | 'wagon' | 'jeep' | 'surf' | 'minibus' | 'hiace' | 'hatch' | 'canter' | 'jingle' | 'tanker' | 'cargo' | 'tractor' | 'bicycle' | 'trailer' | 'roller' | 'buggy' | 'bugatti' | 'urus' | 'utopia' | 'patrol' | 'armored';
 export const BASE: Record<Look, VehicleKind> = {
   corolla: 'corolla',
   taxi: 'taxi',
@@ -149,6 +149,7 @@ export const BASE: Record<Look, VehicleKind> = {
   urus: 'hilux',
   utopia: 'corolla',
   patrol: 'hilux',
+  armored: 'truck',
 };
 const van: Spec = {
     change: 0.3,
@@ -662,6 +663,30 @@ SPECS.patrol = {
   cabin: [-2.0, 0.85],
   belt: 1.27,
   /* first the beige silver of the picture, then a wilder one each time */ colors: [0xb3aa93, 0xff6a00, 0x00c2b2, 0xe8e000, 0xff2e88, 0x4be01a, 0x1f4dff, 0xe01010, 0x8a2be2, 0x00d0ff],
+};
+/** The Dark Army's armoured money truck: a short bank truck under plates and steel. Slow off the mark, and long in stopping. */
+SPECS.armored = {
+  ...SPECS.truck,
+  file: 'armored',
+  late: true,
+  mass: 9200,
+  comY: 1.12,
+  comZ: 0.05,
+  force: 21000,
+  power: 128e3,
+  top: 23,
+  brake: 6.4,
+  steer: 0.66,
+  grip: 0.72,
+  roll: 0.9,
+  hp: 900,
+  clear: 0.42,
+  size: [2.46, 2.66, 6.5, 0.506, 1.04, 2.29, -1.69],
+  seat: [0.575, 1.2, 0.6],
+  cargo: [0, 0.995, -1.3],
+  cabin: [-2.85, 1.6],
+  belt: 1.78,
+  colors: [0x34362f],
 };
 SPECS.bicycle = {
   ...SPECS.motorbike,
