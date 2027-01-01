@@ -4,7 +4,7 @@
  * looked at only: rough grey stone beside boulders, red railings. The report was written while they were being built; that they are finished is taken for granted.
  * The exact place is a guess: no map has them and the open satellite pictures are older. They stand where the slope opposite the bridge takes 76 m of climb in one go past the fewest houses.
  * The first flight climbs beside the widened street, along its pavement, and has 35 steps where the slope gave 20: 395 in all. It and the first bed stand on the street's own level ground (`street`), their walls go down to it.
- * site.json: landings (x, z, height, steps up to it), spots (corners with the ground there), boulders; measured on the ground of the tiles.
+ * site.json: where the first landing ends (`head`; the second flight starts behind it, so its foot does not stand in the first one's way), landings (x, z, height, steps up to it), spots (corners with the ground there), boulders; measured on the ground of the tiles.
  */
 import type { ByHand } from '../../../../world/valley/byhand';
 import type { P, V } from '../../../brick/mesh';
@@ -20,7 +20,8 @@ export const ROUTE = site.route as [number, number, number, number][],
 /** Flight i: its foot, its head, one metre along it. */
 export function flight(i: number) {
   const [x, z, y] = ROUTE[i],
-    [a, b, , n] = ROUTE[i + 1],
+    n = ROUTE[i + 1][3],
+    [a, b] = i ? ROUTE[i + 1] : site.head,
     l = Math.hypot(a - x, b - z),
     u: P = [(a - x) / l, (b - z) / l];
   return { x, z, y, n, u, len: n * TREAD, top: [x + u[0] * n * TREAD, z + u[1] * n * TREAD] as P };
@@ -34,8 +35,9 @@ export function landing(i: number, half = HALF): Record<1 | -1, P[]> {
     v = i < LAST ? flight(i + 1).u : u,
     next: P = [ROUTE[i + 1][0], ROUTE[i + 1][1]],
     edge = (e: number) => [off(top, u, e * half), off(next, v, e * half)];
-  const corner = off([next[0] + u[0] * half, next[1] + u[1] * half], u, half);
-  return { 1: u[0] * v[0] + u[1] * v[1] < 0 ? [edge(1)[0], corner, edge(1)[1]] : edge(1), [-1]: edge(-1) } as Record<1 | -1, P[]>;
+  const [a, b] = edge(1),
+    k = ((b[0] - a[0]) * v[1] - (b[1] - a[1]) * v[0]) / (u[0] * v[1] - u[1] * v[0]);
+  return { 1: u[0] * v[0] + u[1] * v[1] < 0 ? [a, [a[0] + u[0] * k, a[1] + u[1] * k], b] : [a, b], [-1]: edge(-1) } as Record<1 | -1, P[]>;
 }
 /** The railing beside flight i and its landing, on one side. */
 export const rails = (i: number, e: 1 | -1): [V, V][] => {
@@ -54,7 +56,7 @@ export const STEPS: ByHand[] = [
       up = RISE / TREAD;
     const way = { walk: true, touch: true, trees: 1.5, soft: 1.5 },
       box = (a: number, b: number) => [at(a, -1.5), at(b, -1.5), at(b, 1.5), at(a, 1.5)].flat();
-    if (!i) return [{ id: 'asmai steps 0', p: box(0, len + 1.5), ...way, street: true }];
+    if (!i) return [{ id: 'asmai steps 0', p: box(0, len + 3), ...way, street: true }];
     /* metres at its foot where the ground is left to the street */
     const low = i === 1 ? 4.5 : 0;
     /* the even landing first, or its edge would lift the ground through the flight */
