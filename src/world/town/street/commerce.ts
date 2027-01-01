@@ -267,7 +267,7 @@ function house(T: Town, C: Commerce, H: House, id: number, X: number, Z: number)
           sign: 0,
           open: !!biz.gate || seed[2] > (biz.real ? 0.04 : 0.09),
           lite: true,
-          awn: K.f === 'g' ? 5 : [0, 1, 4, 4, 5][Math.floor(seed[3] * 5)],
+          /* cloth, tarpaulin or sheets over most open shops, a cloth blind before a third of the glass fronts */ awn: K.f === 'g' ? (seed[3] < 0.32 ? 2 : 5) : [0, 1, 2, 2, 2, 4, 4, 5][Math.floor(seed[3] * 8)],
           s: seed[4],
           first: !prev || Math.abs(prev.fy - fy) > 0.12,
           last: i + N >= c,
