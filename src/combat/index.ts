@@ -34,13 +34,13 @@ const wrap = (a: number) => {
   return a < 0 ? a + Math.PI : a - Math.PI;
 };
 const HEAVY = new Set<string>(['dshk', 'm82']);
-/** What a bullet does to a car with plates and thick glass: the heavy guns a third, as in any car; the others only something at the wheels. */
+/** What a bullet does to a car with plates and thick glass: the heavy guns half of what they do to any car; the others only something at the wheels. */
 function plated(c: Car, at: V3, q: Shot['gun'], l: Landed) {
   const p = c.root.worldToLocal(_c.copy(at)),
     [, h, , r, , f, b] = c.spec.size;
   if (p.y > c.spec.belt && p.y < h - 0.16 && p.z < c.spec.cabin[1]) l.stuff = 'glass';
-  if (HEAVY.has(q.id ?? '')) return q.damage / 3;
-  return p.y < r * 1.8 && Math.min(Math.abs(p.z - f), Math.abs(p.z - b)) < r ? q.damage / 6 : 0;
+  const wheel = p.y < r * 1.8 && Math.min(Math.abs(p.z - f), Math.abs(p.z - b)) < r;
+  return wheel || HEAVY.has(q.id ?? '') ? q.damage / 6 : 0;
 }
 const dist = (p: { x: number; z: number }, q: { x: number; z: number }) => Math.hypot(p.x - q.x, p.z - q.z);
 class Ranks implements Fighters {

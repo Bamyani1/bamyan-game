@@ -77,6 +77,7 @@ export class GunTruck implements Fighter {
   readonly known = V();
   knownT = -99;
   /** a scene runs: it waits */ still = false;
+  /** cars it shoots at when it sees nobody: the nearest of them */ prey: Vehicle[] = [];
   private war: War;
   private o = mount();
   private head: THREE.Object3D;
@@ -455,6 +456,24 @@ export class GunTruck implements Fighter {
       this.learn(best.position);
       for (const q of minds(g).squads) if (q.side === 'them' && q.phase !== 'calm') q.learn(best, best.position, false);
       return;
+    }
+    let near = SIGHT,
+      car: Vehicle | null = null;
+    for (const q of this.prey) {
+      const l = q.dead ? 1e9 : flat(q.position, this.car.position);
+      if (l < near) {
+        near = l;
+        car = q;
+      }
+    }
+    if (car) {
+      b.copy(car.position).setY(car.position.y + 1.1);
+      const l = a.subVectors(b, c).length();
+      if (!g.physics.raycast(c, a.divideScalar(l), l - 2, SOLID)) {
+        this.sure = 1;
+        this.learn(car.position);
+        return;
+      }
     }
     /* else what his men have seen */ if (g.time - this.knownT > 1.5)
       for (const q of minds(g).squads) {

@@ -315,8 +315,8 @@ export class Convoy {
     return c as Vehicle;
   }
   private prey: { car: Car; track: Track; seen: number; pack: Driven[] } | null = null;
-  /** The pickups leave the others and go after this car, in its track and with their guns; the first one close, the next further back. Where it stops they stop and rake it. */
-  hunt(v: Vehicle) {
+  /** The pickups leave the others and go after this car, in its track and with their guns; the first one close, the next further back. Where it stops they stop and rake it. `more`: the cars that go with it, for the guns. */
+  hunt(v: Vehicle, more: Vehicle[] = []) {
     const car = v as Car,
       pack = this.cars.filter((d) => d.gun && !d.gun.fate && !d.out && d.wheel);
     if (!pack.length) return false;
@@ -335,6 +335,7 @@ export class Convoy {
     for (const d of pack) {
       d.out = true;
       d.gun!.still = false;
+      d.gun!.prey = [v, ...more];
       d.wheel!.lures = [];
       this.onto(d.wheel!, w, d.car);
     }
@@ -436,7 +437,7 @@ export class Convoy {
         v = max(0, a.car.speed),
         air = this.air(a, d),
         want = gap + v * (wild ? 0.3 : 0.5);
-      w.haste = air > want + 8 ? 1.25 : 1;
+      /* out of sight and on rails he makes up for what he lost */ w.haste = air > want + 8 ? (d.car.kin ? clamp(1.25 + (air - 30) / 60, 1.25, 2.2) : 1.25) : 1;
       w.most = clamp(v + (air - want) * 0.45, 0, min(top, max(pace * 1.45, v + 8))) * (air > WAIT[0] ? 1 : max(0.35, wait));
       if (air < 1.2) w.most = 0;
       /* close behind him, in his track */ w.lures = a.wheel && air < 26 ? [{ s: w.s + 8, lat: a.wheel.lat }] : [];
@@ -515,3 +516,5 @@ export const MONEY_WAYS: [x: number, z: number, deck?: 0 | 1][][] = [
   [[4554, 1101], [760, 490], [-1170, 587], [-1280, 1240, 1], [-2040, 2088]],
   [[4554, 1101], [-1170, 587], [-1280, 1240, 1], [-2040, 2088]],
 ];
+/** Where five armoured cars stand one behind the other in the car park of the Taj Continental, the first with its nose to the open gate: [x, z, yaw]. Clear of walls, light trees and the guests' cars. */
+export const TAJ_FIVE: [x: number, z: number, yaw: number][] = [1109, 1102.7, 1096.4, 1090.1, 1083.8].map((x) => [x, -1577, Math.PI / 2]);
