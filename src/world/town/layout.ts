@@ -471,6 +471,7 @@ export class Town {
     return c;
   }
   add(t: string, x: number, z: number, yaw = 0, s = 0.5, y?: number, a?: number, b?: number, c?: number) {
+    /* a hand cart stands there instead */ if (t === 'zarang' && here.zarangless) t = 'cart';
     const m: Misc = { t, x, z, y: y ?? this.height(x, z), yaw, s, a, b, c };
     this.cellAt(x, z).misc.push(m);
     return m;
@@ -1129,8 +1130,8 @@ export class Town {
     if (!wide && room < 0.4) return;
     if (this.edge(px, pz).d < 1 && wide) return;
     const c = this.add(t, px, pz, yaw + (t === 'cart' || t === 'stall' ? (r() - 0.5) * 0.5 : (r() - 0.5) * 1 + (t === 'zarang' ? 0.3 : 0)), r());
-    if (t === 'cart' || t === 'stall') this.box(px, c.y + 0.6, pz, 0.9, 0.6, 0.55, c.yaw);
-    if (t === 'zarang') this.box(px, c.y + 0.75, pz, 0.65, 0.75, 1.5, c.yaw);
+    if (c.t === 'cart' || c.t === 'stall') this.box(px, c.y + 0.6, pz, 0.9, 0.6, 0.55, c.yaw);
+    if (c.t === 'zarang') this.box(px, c.y + 0.75, pz, 0.65, 0.75, 1.5, c.yaw);
     if (t === 'barrels') this.box(px, c.y + 0.45, pz, 0.6, 0.45, 0.35, c.yaw);
   }
   private unitCol(u: Unit) {
