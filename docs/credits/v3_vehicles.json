@@ -136,5 +136,11 @@
   "author": "TheDrone, \"Sack_v2\"",
   "link": "https://sketchfab.com/3d-models/sack-v2-74f60f70effb486faf645519b3dae1a9",
   "licence": "CC BY 4.0"
+ },
+ {
+  "what": "Model of the armoured four-wheel-drive (cruiser.glb), no maker's shape or badge; free models looked at were copies out of games, phone scans or other cars",
+  "author": "made for this project (tools/props/v_cruiser.py)",
+  "link": "",
+  "licence": "project"
  }
 ]
