@@ -18,7 +18,8 @@ import { loadStars } from './world/stars';
 import { Terrain } from './world/terrain';
 import { Beside } from './core/beside';
 import { DARI, dariOf } from './core/read';
-import { pick, turnBack } from './city';
+import { here, pick, turnBack } from './city';
+import { leadOf } from './game/lead';
 import { stuck, weaving, woven } from './ui/loom';
 import type { EventKey, Events, Game, Interactable, Settings, System } from './core/types';
 /** Each module exports `create(g: Game): System`. A module that fails to load or start is reported and skipped; the rest keeps running. */
@@ -113,8 +114,9 @@ async function boot() {
   const engine = new Engine(canvas, settings);
   const worn = q.has('wear') ? +q.get('wear')! : (city.wear ?? 0);
   engine.worn = worn > 0;
-  if (q.has('clean')) settings.clean = q.get('clean') !== '0';
-  tidy(engine, settings.clean);
+  delete (settings as { clean?: boolean }).clean; /* the choice of the day when worn was the standard; it no longer counts */
+  if (q.has('clean')) settings.worn = q.get('clean') === '0';
+  tidy(engine, !settings.worn);
   const subs = new Map<string, Set<(e: never) => void>>();
   const items = new Map<string, Interactable>();
   let cur: Interactable | null = null;
@@ -240,7 +242,7 @@ async function boot() {
     nature: 'Planting poplars',
     heritage: 'Carving the cliff',
     town: 'Opening the bazaar',
-    player: `Getting ${story === 'sangar' ? 'Arman' : 'Jan'} Mohsen ready`,
+    player: `Getting ${leadOf(here.id) === 'roya' ? 'Arezu' : story === 'sangar' ? 'Arman Mohsen' : 'Jan Mohsen'} ready`,
     npcs: 'Waking the neighbours',
     vehicles: 'Starting engines',
     audio: 'Tuning the dambura',

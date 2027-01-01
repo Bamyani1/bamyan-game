@@ -31,6 +31,7 @@ const NO: Pair[] = [
 /** A trader behind a table: choose with W and S, ask for less with Q, buy with E. The goods and the money change hands. */
 export abstract class Stall extends Act {
   food = true;
+  protected hangs: readonly [number, number, number, number] | null = [0.1, 2.1, 0.74, -1];
   constructor(
     L: Life,
     protected other?: Shop,
@@ -472,6 +473,7 @@ export class Tea extends Act {
   private sip = -1;
   private n = 0;
   private paid = false;
+  /** afghani for a glass; 0: he pours it himself and nobody talks */ protected price = 20;
   /** time until the full glass is put down */ private set = 0;
   r = 2.6;
   find(): Spot {
@@ -544,7 +546,7 @@ export class Tea extends Act {
     this.look([at(2.7, 1.25), at(2.5, 1.4, -0.4), at(2.5, 1.4, 0.4), at(2, 1.7), at(-2.6, 1.3)], at(0, 0.55), 50);
   }
   private order() {
-    if (!this.L.spend(20)) {
+    if (this.price && !this.L.spend(this.price)) {
       void this.g.ui.say(this.host, ["No money? Then today you're my guest.", 'پیسه نداری؟ خیر، امروز مهمان استی.']);
     }
     this.g.audio.play('pour', { vol: 0.9 });
@@ -552,7 +554,7 @@ export class Tea extends Act {
     this.paid = true;
     this.n = 0;
     if (this.cup) this.cup.visible = true;
-    void this.g.ui.say(this.host, this.words[(this.L.log[this.info.id]?.n ?? 0) % 3]);
+    if (this.price) void this.g.ui.say(this.host, this.words[(this.L.log[this.info.id]?.n ?? 0) % 3]);
   }
   tick(dt: number) {
     if (this.set > 0 && (this.set -= dt) <= 0) this.g.audio.play('glass_down', { vol: 0.8 });
@@ -569,7 +571,7 @@ export class Tea extends Act {
         this.g.audio.play('sip', { vol: 0.9 });
         if (this.n === 4) {
           this.L.done(this.info.id);
-          this.L.friend(this.host, 1);
+          if (this.price) this.L.friend(this.host, 1);
           this.g.vehicles.clearHeat();
           this.g.player.heal(999);
         }
@@ -582,7 +584,7 @@ export class Tea extends Act {
     this.L.ui.panel({
       title: ['Green tea', 'چای سبز'],
       note: [`Energy ${Math.round(this.L.energy)} of 100`, `زور ${digits(Math.round(this.L.energy))} از ۱۰۰`],
-      main: ['E', empty ? ['Another glass, 20 afghani', 'یک گیلاس دیگر، ۲۰ افغانی'] : ['Sip', 'یک قرت بنوش']],
+      main: ['E', empty ? (this.price ? ['Another glass, 20 afghani', 'یک گیلاس دیگر، ۲۰ افغانی'] : ['Another glass']) : ['Sip', 'یک قرت بنوش']],
       keys: [['X', ['Get up', 'بخیز']]],
     });
   }

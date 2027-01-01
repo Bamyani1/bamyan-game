@@ -3,7 +3,7 @@ import { draw } from './pictures';
 import type { Built, Lod } from './mesh';
 import { divide, type Parts } from '../../core/parts';
 export type Cut = Built & { parts: Parts };
-export type SightId = 'arg' | 'asmai' | 'babur' | 'ghazi' | 'hissar' | 'mazang' | 'oldwall' | 'river' | 'steps' | 'timur' | 'bala' | 'intercon' | 'zoo' | 'campus' | 'squares';
+export type SightId = 'arg' | 'asmai' | 'babur' | 'ghazi' | 'hissar' | 'hozori' | 'kolola' | 'mazang' | 'oldwall' | 'river' | 'steps' | 'timur' | 'bala' | 'intercon' | 'zoo' | 'campus' | 'squares' | 'crags' | 'column' | 'serena' | 'citycentre' | 'mansions' | 'ruscentre' | 'weddings' | 'shahrara' | 'university' | 'polytechnic';
 const SIGHTS: Record<SightId, () => Promise<{ build(b: never, l: Lod): Built }>> = {
   arg: () => import('../kabul/landmarks/arg/shape'),
   asmai: () => import('../kabul/landmarks/asmai/shape'),
@@ -12,6 +12,8 @@ const SIGHTS: Record<SightId, () => Promise<{ build(b: never, l: Lod): Built }>>
   intercon: () => import('../kabul/landmarks/bala/hotel'),
   ghazi: () => import('../kabul/landmarks/ghazi/shape'),
   hissar: () => import('../kabul/landmarks/hissar/shape'),
+  hozori: () => import('../kabul/landmarks/hozori/shape'),
+  kolola: () => import('../kabul/landmarks/kolola/shape'),
   mazang: () => import('../kabul/landmarks/mazang/shape'),
   steps: () => import('../kabul/landmarks/steps/shape'),
   river: () => import('../kabul/landmarks/river/shape'),
@@ -20,6 +22,16 @@ const SIGHTS: Record<SightId, () => Promise<{ build(b: never, l: Lod): Built }>>
   zoo: () => import('../kabul/landmarks/gates/zoo'),
   campus: () => import('../kabul/landmarks/gates/campus'),
   squares: () => import('../kabul/landmarks/squares/shape'),
+  university: () => import('../kabul/landmarks/campus/university'),
+  polytechnic: () => import('../kabul/landmarks/campus/polytechnic'),
+  column: () => import('../kabul/landmarks/column/shape'),
+  serena: () => import('../kabul/landmarks/serena/shape'),
+  citycentre: () => import('../kabul/landmarks/citycentre/shape'),
+  mansions: () => import('../kabul/landmarks/mansions/shape'),
+  ruscentre: () => import('../kabul/landmarks/ruscentre/shape'),
+  weddings: () => import('../kabul/landmarks/weddings/shape'),
+  shahrara: () => import('../kabul/landmarks/shahrara/shape'),
+  crags: () => import('../kabul/landmarks/crags/shape'),
 };
 export type Ask = { id: number; job: 'pictures' } | { id: number; job: 'build'; sight: SightId; block: string; lod: Lod };
 /** Metres of a square; only squares in view and at the right distance are drawn. */

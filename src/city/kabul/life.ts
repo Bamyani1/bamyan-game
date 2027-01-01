@@ -5,6 +5,7 @@ import { PARK } from './landmarks/citypark/plan';
 import { ASMAI } from './landmarks/asmai/plan';
 import { off } from '../../world/valley/byhand';
 import Z from './zones.json';
+import { COMMONS } from './landmarks/hozori/plan';
 import { squares, strips } from './squares';
 type Hours = [number, number][];
 export const TRADE: Hours = [[0, 0.02], [4.5, 0.04], [6, 0.25], [7.5, 0.6], [9, 0.95], [11, 1], [13, 0.85], [16, 1], [17.5, 0.9], [19, 0.6], [20.5, 0.36], [22, 0.08], [24, 0.02]];
@@ -20,7 +21,7 @@ const KIND: Record<string, [people: number, town: number, hours: Hours, bikes: n
   INFORMAL: [16, 0.2, HOMES, 0.2],
   PLANNED: [12, 0.15, HOMES, 0.17],
   HILL: [10, 0.1, HOMES, 0.3],
-  CAMPUS: [10, 0.15, OFFICE, 0.15],
+  CAMPUS: [26, 0.15, OFFICE, 0.15],
   DIPLO: [7, 0.05, OFFICE, 0.08],
   GOV: [6, 0.05, OFFICE, 0.09],
   GREEN: [6, 0.1, HOMES, 0.17],
@@ -42,6 +43,7 @@ const CARS: Hours = [[0, 0.1], [4, 0.1], [5.5, 0.35], [6.5, 0.8], [7.5, 1.2], [8
   by = (L: typeof squares, x: number, z: number, fade: number) => L.reduce((m, s) => Math.max(m, 1 - Math.max(0, Math.hypot(s.x - x, s.z - z) - s.r) / fade), 0),
   near = (x: number, z: number) => Math.max(by(squares, x, z, 60), (ALONG / MEET) * by(strips, x, z, 40));
 const STREET = { full: [16, 0.6], road: [7, 0.32], quiet: [0, 0] } as const;
+/** more on the field of Hozori and in its market */ const GROUND = 40;
 /** City Park is open from nine, and fullest before and after sunset: a guess, press photos only show it well visited */ const RIDES: Hours = [[0, 0], [8.8, 0], [9.5, 0.35], [12, 0.6], [15, 0.8], [17, 1], [20, 1], [21.3, 0.75], [22.5, 0.3], [23, 0.05], [24, 0]];
 const STATIONS = ASMAI.filter((o) => o.walk);
 const life: Life = {
@@ -51,7 +53,8 @@ const life: Life = {
     return Math.max(
       84 * fun * curve(RIDES, h) * (friday ? 1.15 : 0.95),
       /* hardly anybody is up at the transmitters on the photos */ (STATIONS.some((o) => off(o.p, x, z) < 60) ? 0.3 : 1) *
-      around(x, z, ([n, , c]) => n * curve(c, h) * (c === TRADE || c === EVENING ? crowd : c === OFFICE && friday ? 0.3 : 1)) + (more + MEET * near(x, z)) * around(x, z, (k) => curve(k[2] === EVENING ? EVENING : TRADE, h)) * (0.4 + 0.6 * crowd)
+      around(x, z, ([n, , c]) => n * curve(c, h) * (c === TRADE || c === EVENING ? crowd : c === OFFICE && friday ? 0.3 : 1)) + (more + MEET * near(x, z)) * around(x, z, (k) => curve(k[2] === EVENING ? EVENING : TRADE, h)) * (0.4 + 0.6 * crowd) +
+      GROUND * Math.max(0, 1 - off(COMMONS.p, x, z) / 60) * curve(HOMES, h)
     );
   },
   town: (x, z) => Math.max(STREET[level(x, z)][1], around(x, z, (k) => k[1])),
@@ -61,27 +64,26 @@ const life: Life = {
       centre = around(x, z, (k) => (k[2] === HOMES ? 0 : 1)),
       /* lorries come into the city at night */ truck = day ? 0.045 * (1 - 0.8 * centre) : 0.2 * (1 - 0.4 * centre),
       rest = 1 - bikes - truck,
-      /* the survey counted the whole city. Where people trade, the videos show more taxis and three-wheelers among the cars: how many more is a guess */ trade = around(x, z, (k) => k[1]);
-    /* the survey's shares without two wheels and lorries: cars and jeeps, taxis, small buses, three wheels */ return [
+      /* the survey counted the whole city. Where people trade, the videos show more taxis among the cars: how many more is a guess. The survey's three-wheelers (2.5 %) are left out: Kabul has none (City.zarangless) */ trade = around(x, z, (k) => k[1]);
+    /* the survey's shares without two wheels and lorries: cars and jeeps, taxis, small buses */ return [
       ['motorbike', bikes],
       ['truck', truck],
-      ['corolla', rest * (0.65 - 0.3 * trade)],
+      ['corolla', rest * (0.675 - 0.22 * trade)],
       ['hilux', rest * 0.115],
       ['taxi', rest * (0.095 + 0.22 * trade)],
       ['van', rest * 0.115],
-      ['zarang', rest * (0.025 + 0.08 * trade)],
     ] satisfies Mix;
   },
   cars: (h) => curve(CARS, h),
   most: 25,
   squares,
   strips,
+  commons: [COMMONS],
   parked: [
     ['corolla', 0.44],
     ['motorbike', 0.2],
     ['hilux', 0.1],
     ['van', 0.07],
-    ['zarang', 0.07],
     ['taxi', 0.12],
   ],
   /* the videos of 2026 show many light blue saloons and estates among the white, silver, maroon and green: the usual paints and three faded blues. How many is a guess */ paint: {

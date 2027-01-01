@@ -22,7 +22,7 @@ export const LINES: Record<string, L[]> = {
   ],
   farm: [
     ["I'm worn out.", 'بسیار مانده شده‌ام.'],
-    ['Brother, give me a hand.', 'برادر، کمک کن.'],
+    ['{Brother}, give me a hand.', 'برادر، کمک کن.'],
     ['Bring some water.', 'آب بیار.'],
     ["I'm fine, thank you.", 'خوب استم، تشکر.'],
   ],

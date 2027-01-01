@@ -14,7 +14,7 @@ import type { Spot } from '../kit';
 import type { Act } from './act';
 import { Hands, V, clamp, ease, palmAt } from './hands';
 import { GOODS } from './goods';
-import { item, mesh, naanGeo, naanMat } from './things';
+import { item, mesh, morsel, naanGeo, naanMat } from './things';
 import { Donkey } from './donkey';
 import { Sit } from './quiet';
 import { Views } from './views';
@@ -24,7 +24,7 @@ import { Envelope } from './old';
 import { housesBy, inside, treesBy } from './far/land';
 import { Wheels, Workshop } from '../own/wheels';
 import { Market } from '../own/market';
-import { warmth } from '../own/list';
+import { HER_WARMTH, warmth } from '../own/list';
 import { Along } from './gorgak';
 import { FIRST } from '../../actors/outfits';
 import { heroFile } from '../../actors/jan';
@@ -232,7 +232,7 @@ export class Life {
   /** Cold uses up strength: nothing in summer, twice as fast on a winter day in thin clothes. */
   get chill() {
     const c = this.g.sky.look.cold;
-    return c < 0.3 || this.g.player.vehicle ? 0 : Math.max(0, c - (this.g.player.who === 'roya' ? 0.8 : warmth({ ...FIRST, ...this.save.own?.wear }, heroFile(this.g.q) === 'jan')));
+    return c < 0.3 || this.g.player.vehicle ? 0 : Math.max(0, c - (this.g.player.who === 'roya' ? HER_WARMTH : warmth({ ...FIRST, ...this.save.own?.wear }, heroFile(this.g.q) === 'jan')));
   }
   private chilled = 0;
   private froze = -1;
@@ -386,9 +386,9 @@ export class Life {
     /* the cap is off */ this.g.scene.add(o);
     this.g.engine.adopt(o);
     let bit: THREE.Object3D | null = null;
-    if (q.shape === 'naan') {
-      bit = mesh(naanGeo(), naanMat());
-      bit.scale.set(0.24, 0.8, 0.13);
+    if (q.shape === 'naan' || q.shape === 'dish') {
+      bit = q.shape === 'dish' ? morsel(id) : mesh(naanGeo(), naanMat());
+      if (q.shape === 'naan') bit.scale.set(0.24, 0.8, 0.13);
       bit.visible = false;
       this.g.scene.add(bit);
       this.g.engine.adopt(bit);
@@ -421,7 +421,7 @@ export class Life {
   private poseMeal(r: Rig, dt: number) {
     const m = this.meal!,
       q = GOODS[m.id],
-      naan = q.shape === 'naan',
+      /* the left hand holds it, the right one takes from it */ naan = q.shape === 'naan' || q.shape === 'dish',
       T = q.drink ? 2.5 : naan ? 2.3 : 2.1,
       h = this.hands;
     m.t += dt;
@@ -437,8 +437,9 @@ export class Life {
       ? at(0.3, 0.46) * (1 - at(0.62, 0.74))
       : k * k;
     if (q.drink) {
-      /* the bottle's opening at his lips, its bottom higher than them while he drinks */ const a = this.tipped(k, near);
-      mouth.set(head.x - 0.012, head.y + LIPS.y + 0.02 * near - 0.11 * Math.cos(a), head.z + LIPS.z - 0.02 * near + 0.11 * Math.sin(a));
+      /* the bottle's opening at his lips, its bottom higher than them while he drinks */ const a = this.tipped(k, near),
+        l = q.shape === 'cup' ? 0.07 : 0.11;
+      mouth.set(head.x - 0.012, head.y + LIPS.y + 0.02 * near - l * Math.cos(a), head.z + LIPS.z - 0.02 * near + l * Math.sin(a));
     }
     h.look = q.drink ? 0.34 * near : -0.3 * near - (naan ? 0.22 * at(0, 0.14) * (1 - at(0.28, 0.42)) : 0);
     r.chew = q.drink ? 0 : naan ? 1 - at(0, 0.5) * (1 - at(0.6, 0.66)) : 1 - at(0, 0.3) * (1 - at(0.5, 0.56));
@@ -470,7 +471,8 @@ export class Life {
       this.g.audio.play(q.drink ? 'sip' : 'bite', { pos: this.g.player.position });
       if (q.drink) {
         /* the level is not shown */
-      } else m.o.scale.setScalar(1 - (m.n / m.of) * 0.62);
+      } else if (q.shape === 'dish') m.o.children.forEach((c) => c.userData.eaten !== undefined && (c.visible = c.userData.eaten >= m.n));
+      else m.o.scale.setScalar(1 - (m.n / m.of) * 0.62);
     }
     if (u >= 1) {
       m.t = 0;
@@ -496,6 +498,15 @@ export class Life {
     if (!m) return;
     const q = GOODS[m.id],
       yaw = this.hero.yaw;
+    if (q.shape === 'dish') {
+      m.o.position.copy(palmAt(r, 0, _a));
+      m.o.position.y += 0.02;
+      m.o.rotation.set(0, yaw, 0);
+      m.bit!.position.copy(palmAt(r, 1, _a));
+      m.bit!.position.y += 0.015;
+      m.bit!.rotation.set(0, yaw, 0);
+      return;
+    }
     if (q.shape === 'naan') {
       m.o.position.copy(palmAt(r, 0, _a));
       m.o.rotation.set(0, yaw + 0.35, 0);

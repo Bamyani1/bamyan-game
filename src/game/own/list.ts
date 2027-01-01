@@ -103,6 +103,8 @@ export function clothOffer(day: number, fit: (slot: Slot, c: Cloth) => unknown =
 /** Coats are cheap while nobody needs one. */
 export const clothPrice = (slot: Slot, c: Cloth, offer: boolean, day: number, cold: number, friend: number) =>
   forFriend(c.price * (offer ? 0.75 : 1) * (slot === 'over' && c.price > 500 && cold < 0.1 && day > 0 ? 0.85 : 1), friend);
+/** Arezu's lined jacket and hooded sweater. */
+export const HER_WARMTH = 0.8;
 /** How warm he is dressed, 0 to 1. `wool`: his own jacket is a wool one. */
 export const warmth = (w: Wear, wool = false) =>
   Math.min(

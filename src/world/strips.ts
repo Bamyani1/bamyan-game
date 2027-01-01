@@ -60,7 +60,7 @@ export function layRoads(w: Ground, roads: Way[], bridges: Bridge[], short = fal
   const near = (x: number, z: number) => {
     for (const b of bridges) {
       const d = Math.hypot(x - b.x, z - b.z);
-      if (d < b.len / 2 + 14) {
+      if (d < Math.max(b.len, b.w) / 2 + 14) {
         const s = Math.sin(b.yaw),
           c = Math.cos(b.yaw),
           u = (x - b.x) * c - (z - b.z) * s,
@@ -92,7 +92,7 @@ export function layRoads(w: Ground, roads: Way[], bridges: Bridge[], short = fal
         b = P[i],
         l = Math.hypot(b[0] - a[0], b[1] - a[1]),
         n = Math.ceil(l / 0.25);
-      if (n < 2 || !bridges.some((q) => Math.hypot(q.x - a[0], q.z - a[1]) < q.len / 2 + 14 + l)) continue;
+      if (n < 2 || !bridges.some((q) => Math.hypot(q.x - a[0], q.z - a[1]) < Math.max(q.len, q.w) / 2 + 14 + l)) continue;
       const at = (t: number): [number, number] => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t],
         add: [number, number][] = [];
       let was = near(...a);
