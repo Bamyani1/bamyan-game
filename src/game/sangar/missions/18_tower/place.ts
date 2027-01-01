@@ -30,6 +30,27 @@ export const round = (_x: number, y: number) => {
   const d = Math.max(LEDGE.y0 - y, y - LEDGE.y1, 0);
   return Math.max(y >= ROOF - 0.6 ? 0.5 : 0, LEDGE.out * Math.max(0, 1 - d / 1.3));
 };
-/** The rope hangs in the middle of the fifth bay, the cradle in the second. */
+/** The rope hangs in the middle of the fifth bay, the cradle in the fourth. */
 export const ROPE = { x: BAY * 4.5, sides: [BAY * 4 + 1.1, BAY * 5 - 1.1] as [number, number] },
-  CRADLE = { x: BAY * 1.5 };
+  CRADLE = { x: BAY * 3.5 };
+/** Somebody's place up there. */
+export const spot = (x: number, inn: number, yaw = 0) => {
+  const [X, Z] = roof(x, inn);
+  return { x: X, z: Z, y: ROOF, yaw };
+};
+/** The white south end: 21 m of plain wall with small windows, which nobody on the roof looks down. Its face runs from the corner of the glass front to the east. */
+const SE: P2 = [3088.7, -835.5],
+  SL = Math.hypot(SE[0] - SOUTH_END[0], SE[1] - SOUTH_END[1]);
+export const END = new Front(SOUTH_END[0], 0, SOUTH_END[1], Math.atan2(-(SE[1] - SOUTH_END[1]) / SL, (SE[0] - SOUTH_END[0]) / SL)),
+  LINE = { x: SL / 2, sides: [2, SL - 2] as [number, number], foot: 8.35 };
+/** On the roof, by metres along the front and in from it: the glass room beside the lift machine house, the camera on that house, the doors the waves come out of, where the cradle and the two ropes end. */
+export const ROOM = { x: 23.5, inn: 30.5, long: 9, deep: 7 },
+  EYE = { x: 22.2, inn: 22.5, up: 5.6 },
+  STAIRS = { x: 18.2, inn: 7 },
+  LIFT = { x: 44.5, inn: 14 },
+  OURS = { x: 13, inn: 33.5 },
+  CRADLE_TOP = { x: CRADLE.x, inn: 1.6 },
+  LINE_TOP = { x: LONG - 1.6, inn: LINE.x },
+  /** the goods door at the back of the tower, and where Sohrab waits with the car */ GOODS: P2 = [3127, -861.5],
+  CAR = { x: 3070, z: -876, yaw: 0.6 },
+  START = { x: 3052, z: -866, yaw: 1.2 };

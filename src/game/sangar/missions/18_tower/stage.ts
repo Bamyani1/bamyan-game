@@ -7,7 +7,7 @@ import { joinTeam, type Team } from '../../../team/mate';
 import { giveSigns } from '../../../team/signs';
 import { Rifle } from '../../rifle';
 import { LEADS } from '../../words';
-import { FARHAD } from './words';
+import { FARHAD, LOST } from './words';
 /** Who goes up the tower and what she carries: built once for a try, wherever play begins. */
 export type Way = 'cradle' | 'lift' | 'line';
 export interface Keep {
@@ -18,6 +18,7 @@ export interface Keep {
   /** the roof knows that somebody comes */ warned?: boolean;
   /** how full the bar was when she left, 0..100 */ share?: number;
   /** her one false order sent a wave to the wrong floor */ lied?: boolean;
+  /** which of the roof's men the drone marked */ marks?: number[];
 }
 export interface World {
   team: Team;
@@ -60,7 +61,7 @@ export function stage(m: Run, at: At): World {
       gun: f.gun,
       skill: f.id === 'farhad' ? 0.25 : 0.45,
     })),
-    { bleed: 75 },
+    { bleed: 75, onLost: (q) => void (q.id === 'farhad' && m.fail(...LOST.farhad)) },
   );
   giveSigns(m, team);
   const k = keep(m);

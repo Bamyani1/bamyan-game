@@ -23,7 +23,7 @@ export interface Hung {
 }
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 /** She hangs on it from now on, `out` metres of rope below the edge. Ends by itself at the foot (`up`: at the edge). */
-export async function rope(m: Run, h: Hang, o: { out?: number; up?: boolean; each?: (s: Hung, dt: number) => void } = {}): Promise<Hung> {
+export async function rope(m: Run, h: Hang, o: { out?: number; up?: boolean; /** where she stands when she is over the edge */ land?: { x: number; z: number; y: number; yaw: number }; each?: (s: Hung, dt: number) => void } = {}): Promise<Hung> {
   const g = m.g,
     P = g.player as unknown as Hero,
     I = g.input,
@@ -53,7 +53,8 @@ export async function rope(m: Run, h: Hang, o: { out?: number; up?: boolean; eac
   /* a hard landing after a long flight costs a little */ const hard = -P.velocity.y;
   a.end();
   P.setControl(true);
-  if (!o.up) {
+  if (o.land) P.teleport(o.land.x, o.land.z, o.land.yaw, o.land.y + 0.05);
+  else if (!o.up) {
     const at = h.front.out(V(a.x, h.foot, flat(a.x, h.foot) + 1.5));
     P.teleport(at.x, at.z, h.front.yaw + Math.PI, at.y + 0.05);
     g.audio.play('land', { vol: 0.6 });
