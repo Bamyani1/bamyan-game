@@ -103,7 +103,7 @@ interface Spot {
   b: number;
   h: LoopHandle | null;
 }
-/** What rings out of the murmur under a roof. */ const LIGHT = ['coins', 'dishes', 'glass_down', 'cloth_big', 'coins', 'sheet', 'gear'];
+/** What rings out of the murmur under a roof. */ const LIGHT = ['coins', 'dishes', 'glass_down', 'paper', 'pour', 'sack', 'coins', 'paper', 'cloth_big', 'pour'];
 /** What hands do in a market. */ const TRADE = [
   'coins',
   'sack',
