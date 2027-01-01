@@ -266,6 +266,7 @@ class City:
     def detail(self, r: dict, m: list[dict]) -> None:
         for k in ("lanes", "park"): r.pop(k, None)
         if m:
+            if sum(bool(q.get("fresh")) for q in m) > .5 * len(m): r["s"] = "new"
             rows = round(float(np.mean([q.get("park", 0) for q in m]))); lanes = int(np.median([q.get("lanes", 0) for q in m])); most = max(1, int((r["w"] - rows * ROW) / 2.7))
             while rows and r["w"] - rows * ROW < (3.4 if r["oneway"] else 5.8): rows -= 1
             if rows: r["park"] = [ROW if rows > 1 else 0, ROW]
