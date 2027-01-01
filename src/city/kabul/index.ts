@@ -22,6 +22,7 @@ export default tileCity({
   /* where the minivan from Bamyan lets people out, before Kote Sangi (world/amir/stops.ts) */ start: { x: -1483, z: 1109, yaw: 0.95 },
   season: 'spring',
   /* so that the east side of Ghazi Stadium and the road along it can be reached */ margin: 240,
+  /* the whole of Chaman-e Hozori with the market on its south side, and two fuel stations north of it */ nearer: [{ x0: 5700, z0: -400, x1: 6144, z1: 1500, margin: 85 }],
   lamps: true,
   night: 1,
   farmless: true,

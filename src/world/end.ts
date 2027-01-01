@@ -2,6 +2,7 @@
 import type { Game } from '../core/types';
 import { AREA } from '../core/testers';
 import { here } from '../city';
+import type { City } from '../city/types';
 import { NORTH } from './amir/data';
 import { edgeOf, inCore, TILE, tileAt, tileKey } from './valley/format';
 /** Also in tools/geo/valley_lib.py. At the lakes the road to Bamyan leaves the map 190 m from the edge, and the cliffs around hide what is beyond. */
@@ -17,13 +18,15 @@ export class End {
   constructor(
     tiles: [number, number, ...number[]][],
     private most = STAY,
+    private nearer: City['nearer'] = undefined,
   ) {
     const town = inCore(0, 0) ? Array.from({ length: 16 }, (_, q): [number, number] => [q & 3, q >> 2]) : [];
     this.land = new Set(tiles.map(([i, k]) => tileKey(i, k)));
     for (const [i, k] of town) this.land.add(tileKey(i, k));
     for (const [i, k] of [...tiles, ...town]) for (let q = 0; q < 9; q++) if (!this.on(i - 1 + (q % 3), k - 1 + ((q / 3) | 0))) this.rim.add(tileKey(i, k));
   }
-  private stay(z: number) {
+  private stay(x: number, z: number) {
+    for (const b of this.nearer ?? []) if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1) return b.margin;
     return z > NORTH ? LAKES : this.most;
   }
   private on(i: number, k: number) {
@@ -60,7 +63,7 @@ export class End {
     this.bare(x, z, (d) => {
       if (d < m) m = d;
     });
-    m -= this.stay(z);
+    m -= this.stay(x, z);
     this.sides(x, z, (d) => (m = Math.min(m, d)));
     return m;
   }
@@ -87,7 +90,7 @@ export class End {
       v.z -= nz * (out - can);
       return (took = true);
     };
-    this.bare(x, z, (d, nx, nz) => slow(d - this.stay(z), nx, nz));
+    this.bare(x, z, (d, nx, nz) => slow(d - this.stay(x, z), nx, nz));
     let yard = false;
     this.sides(x, z, (d, nx, nz) => (yard = slow(d, nx, nz) || yard));
     if (took) {

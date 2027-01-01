@@ -146,8 +146,9 @@ export class Visitors {
         here = A.souls.filter((s) => s.job === 'shop' && (!this.deep || this.inner(s))).length;
       this.posts = Math.max(0, Math.min(this.deep ? 40 : 28, all) - here);
     }
-    /* a market on open ground has no shops near it that tell whether it is open */ const hour = this.g.sky.time;
-    if (street.length > 3 ? busy(street) > 0.3 : hour > 7.5 && hour < 20.5) this.tables(P, want);
+    /* a market on open ground does not ask the shops round it */ const hour = this.g.sky.time,
+      field = here.markets?.some(({ p }) => Math.hypot(Math.max(Math.min(p[0], p[2]) - P.x, 0, P.x - Math.max(p[0], p[2])), Math.max(Math.min(p[1], p[3]) - P.z, 0, P.z - Math.max(p[1], p[3]))) < NEAR);
+    if (field ? hour > 7.5 && hour < 20.5 : busy(street) > 0.3) this.tables(P, want);
     else if (!this.deep)
       for (const [q, s] of this.sellers) {
         this.sellers.delete(q);

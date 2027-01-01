@@ -67,6 +67,7 @@ export interface City {
   /** burnt brick is yellow-grey there, not red */ buff?: boolean;
   /** the time of the year there, unless a mission or the player asks for another; none: as in Bamyan */ season?: SeasonName;
   /** metres that the player is kept from the end of its last tiles, if not 350 (world/end.ts) */ margin?: number;
+  /** and boxes where he gets nearer to it */ nearer?: { x0: number; z0: number; x1: number; z1: number; margin: number }[];
   /** street lamps stand along its main roads */ lamps?: boolean;
   /** how strongly its own lights brighten the air over it at night, 0 to 1. Where it is set, the nearest lamps and open shops throw real light, every house shows a light from afar, and food and clothes are sold late (valley/night.ts) */ night?: number;
   /** nobody farms or keeps beasts there: no animals but birds, no work in fields, and what the map takes for fields is lawn where it stays green and bare ground elsewhere */ farmless?: boolean;
