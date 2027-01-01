@@ -29,7 +29,8 @@ export interface World {
   team: Team;
   rifle: Rifle | null;
 }
-export const keep = (m: Run) => (m.data.keep ??= { plan: null, t: 0, way: 'east', bags: 12 }) as Keep,
+/** `&plan=deck` in the address takes a plan without the sheet, `&hunt=0` begins the last step with nobody behind her: for tests that begin at a later step. */
+export const keep = (m: Run) => (m.data.keep ??= { plan: (m.g.q.get('plan') as Plan | null) ?? null, t: 0, way: 'east', bags: 12, hunt: m.g.q.get('hunt') ? Number(m.g.q.get('hunt')) : undefined }) as Keep,
   W = (m: Run) => m.data.world as World,
   hero = (m: Run) => m.g.player as unknown as Hero & { crouching: boolean },
   alive = (l: Soldier[]) => l.filter((s) => s.alive).length,

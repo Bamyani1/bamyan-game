@@ -105,10 +105,11 @@ export const STEAL = {
   goal: {
     jam: [['Take the lorry from their car yard'], ['From behind and quietly ({E} on a man who has not seen you), or with the guns.']],
     deck: [['Take the bus from their car yard'], ['From behind and quietly ({E} on a man who has not seen you), or with the guns.']],
-    escort: [['Take their pickup without a sound'], ['{E} behind a man who has not seen you. Your friends wait for your sign.']],
+    escort: [['Take their pickup without a sound'], ['The man at the mouth of the yard has its key: {E} behind him while the other one walks away.']],
   } as Record<Plan, [Pair, Pair]>,
   label: { jam: ['Lorry'], deck: ['Bus'], escort: ['Their pickup'] } as Record<Plan, Pair>,
   hold: ['Take him quietly'] as Pair,
+  key: [ME, 'The key of the pickup.'] as Said,
   loud: [ARMAN, 'That was heard at the post. They will be awake.'] as Said,
   got: [SOHRAB, 'Out to the street, and left to the main road.'] as Said,
   nudge: [ARMAN, 'The car yard. Keep low and come from behind.'] as Said,
@@ -152,6 +153,7 @@ export const STOPS = {
   truck: [['Get into the money truck'], ['{F} at its door.']] as [Pair, Pair],
   show: [['Show the order'], ['{F} to get out. The man of the post comes to you.']] as [Pair, Pair],
   back: [['Get back into the pickup'], ['{F}. The convoy is due.']] as [Pair, Pair],
+  due: [['Wait in the pickup'], ['The convoy halts at the post, and the old rear pickup pulls out.']] as [Pair, Pair],
   place: [['Take the place behind the truck'], ['The old pickup pulls out. Drive in behind the truck, close.']] as [Pair, Pair],
   follow: [['Ride behind the truck'], ['Stay close, as an escort does. On top of the flyover you send the false order.']] as [Pair, Pair],
   radio: [['Send the false order'], ['Press {T}.']] as [Pair, Pair],
@@ -166,9 +168,10 @@ export const STOPS = {
   nudge: [SOHRAB, 'To the mark, before they are through.'] as Said,
 };
 export const AWAY = {
-  go: [['Drive the money away'], ['Over the flyover. Behind it turn round in the gap and take the first street on the right: Omid lies on the roof there.']] as [Pair, Pair],
+  go: [['Drive the money away'], ['Over the flyover, round in the gap behind it, first street on the right.']] as [Pair, Pair],
   bus: [SOHRAB, 'I take the bus out of your way. Go, go!'] as Said,
   stay: [ARMAN, 'Go! We hold the road and come on foot.'] as Said,
+  where: [SOHRAB, 'Over the flyover, turn round in the gap behind it, then the first street on the right. Omid lies on the roof at its corner.'] as Said,
   hunt: [SOHRAB, 'Pickups behind you! Their guns tear the doors open.'] as Said,
   late: [ARMAN, 'The front pickup is back. It saw through the order.'] as Said,
   drop: ['{G} throws a money bag out: the pickup behind you stops for it'] as Pair,

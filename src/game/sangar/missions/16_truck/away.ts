@@ -59,7 +59,7 @@ function chase(m: Run, truck: Car, way: Way, from: number, n: number, delay: num
         m.warn(AWAY.omid);
       }
     const by = on ? c.near(42) : 0;
-    if (by && k.bags > LEAST && (loss += dt * by) > 7) {
+    if (by && k.bags > LEAST && (loss += dt * by) > 8) {
       loss = 0;
       k.bags--;
       g.audio.play('coins', { vol: 0.8 });
@@ -103,20 +103,28 @@ export async function away(m: Run) {
     w = W(m),
     old = m.data.convoy as Convoy | undefined;
   /* her friends stay and hold the road */ w.team.remove();
-  m.chat([AWAY.stay]);
+  m.chat([AWAY.stay, AWAY.where]);
   const bus = plan === 'deck' ? (m.cars.get('bus') as Car | undefined) : undefined;
   if (bus && !bus.dead) {
-    const pts: [number, number][] = [];
-    for (let s = at + 40; s < Math.min(way.path.len - 5, at + 700); s += 50) pts.push([spot(g, way, s).x, spot(g, way, s).z]);
+    const pts: [number, number][] = [],
+      from = bus.position.clone(),
+      side = spot(g, way, at + 18, spot(g, way, at + 18).right - 1.5);
+    for (let s = at + 50; s < Math.min(way.path.len - 5, at + 700); s += 50) pts.push([spot(g, way, s).x, spot(g, way, s).z]);
     bus.setAi({ mode: 'path', points: pts, speed: 16 });
     m.warn(AWAY.bus);
+    let t = 0;
+    m.each((dt) => {
+      if (t < 0 || (t += dt) < 8) return;
+      t = -1;
+      /* wedged against the railing: he has it along the kerb at least */ if (flat(bus.position, from) < 9) bus.setAi(null), bus.place(side.x, side.z, side.yaw, side.y);
+    });
   }
   if (plan === 'escort') old?.get('back')?.gun?.remove();
   const c = chase(m, truck, way, at - (plan === 'deck' ? 240 : 180), plan === 'escort' ? 1 : 2, plan === 'jam' ? 6 : plan === 'deck' ? 12 : k.quiet ? 35 : 8, plan === 'escort');
   m.mark('corner', g.player.position.clone().set(COURT.corner[0], g.world.floorAt(...COURT.corner) + 0.3, COURT.corner[1]), 'objective', AWAY.corner, true);
   m.goal(...AWAY.go, { way: false });
   m.teach('truck-bag', AWAY.drop, { when: () => g.player.vehicle === truck && c.left().length > 0 });
-  await m.until(() => flat(truck.position, P2(COURT.corner)) < 40 || truck.position.z > COURT.turn[1] + 70);
+  await m.until(() => flat(truck.position, P2(COURT.corner)) < 24 || truck.position.z > COURT.turn[1] + 70);
   k.hunt = c.left().length;
   g.ui.unmark('corner');
   m.did();
@@ -155,11 +163,10 @@ export async function vanish(m: Run) {
   if (k.gone) g.sky.set(21.5);
   else k.bags = Math.min(k.bags, BAGS - 3);
   if (P.vehicle) g.vehicles.exit();
-  const yaw = Math.atan2(truck.fwd.x, truck.fwd.z);
-  ['arman', 'sohrab', 'omid'].forEach((id, i) => {
+  /* her friends stand beside the truck, on the side of her door */ ['arman', 'sohrab', 'omid'].forEach((id, i) => {
     const n = m.people.get(id) as unknown as Person | undefined,
-      x = P.position.x + Math.sin(yaw + 0.9 + i * 0.5) * 2.4,
-      z = P.position.z + Math.cos(yaw + 0.9 + i * 0.5) * 2.4;
+      x = truck.position.x + truck.left.x * 4.8 + truck.fwd.x * (i - 1) * 1.7,
+      z = truck.position.z + truck.left.z * 4.8 + truck.fwd.z * (i - 1) * 1.7;
     if (n && !n.gone && !n.down) n.stands(P.position.clone().set(x, g.world.floorAt(x, z, P.position.y + 1), z), Math.atan2(P.position.x - x, P.position.z - z));
   });
   g.audio.music('explore');

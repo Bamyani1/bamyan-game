@@ -14,7 +14,7 @@ import { THEM } from '../../words';
 import { HALT, LOT, STOP, TAIL as T, WAYS } from './place';
 import { help, idlers, post } from './post';
 import { alive, flat, keep, move, on, route, spot, W } from './stage';
-import { ASKS, mine, ORDERS, wheels } from './steal';
+import { ASKS, mine, ORDERS, pick, wheels } from './steal';
 import { CARS } from './tail';
 import { FAIL2, GUARD, LABEL, STEAL, STOPS, type Plan } from './words';
 /** Step four: the truck is stopped. With a lorry across its lane in the jam, with a bus on top of the flyover, or from inside, as its own rear escort with one false order. */
@@ -83,7 +83,7 @@ async function block(m: Run, c: Convoy, way: Way, at: number, car: Car, plan: Pl
   m.did();
   w.team.fire = 'free';
   g.audio.music('chase');
-  const men: Soldier[] = [],
+  const men: Soldier[] = (m.data.foes = []),
     yaw = Math.atan2(truck.fwd.x, truck.fwd.z);
   (plan === 'deck' ? (['guard', 'runner', 'guard'] as const) : (['guard', 'runner'] as const)).forEach((kind, i) => {
     const side = i % 2 ? -2.6 : 2.6,
@@ -123,12 +123,14 @@ async function escort(m: Run, c: Convoy, way: Way, foot: number, car: Car) {
   await m.leave(...STOPS.show);
   const home = guard.position.clone();
   await m.guard(Promise.resolve(guard.walkTo(P.position.x + 0.9, P.position.z - 1.1, { stop: 1.3 })).catch(() => {}));
+  /* after a wrong one she chooses again */ if (k.paper === undefined) k.paper = await pick(m);
   const read = await new Papers(m).show(guard as unknown as Npc, ORDERS[k.paper ?? 0], ASKS, { who: GUARD, good: STEAL.order.good });
   if (!read.ok) return m.fail(...FAIL2.paper), false;
   void Promise.resolve(guard.walkTo(home.x, home.z, { stop: 0.5 })).catch(() => {});
   await m.ride(...STOPS.back, car as Vehicle, STEAL.label.escort, { way: false });
   c.go();
   m.warn(STOPS.come);
+  m.goal(...STOPS.due, { way: false });
   const back = c.get('back')!,
     truck = c.get('truck')!,
     front = c.get('front')!;
@@ -139,9 +141,12 @@ async function escort(m: Run, c: Convoy, way: Way, foot: number, car: Car) {
   c.free('back');
   old.setAi({ mode: 'path', points: [9, 17].map((d) => [kerb(halt + d).x, kerb(halt + d).z] as [number, number]), speed: 4 });
   m.goal(...STOPS.place, { way: false });
-  const behind = () => {
-    const s = way.path.project(car.position.x, car.position.z, truck.wheel?.s ?? halt, 90, pr);
-    return pr[1] < 3.6 ? (truck.wheel?.s ?? 0) - s - truck.car.model.hl - car.model.hl : 99;
+  /* air between her and the truck while she is in its lane, else 99 */ const behind = () => {
+    const ts = truck.wheel?.s ?? halt;
+    way.path.project(truck.car.position.x, truck.car.position.z, ts, 40, pr);
+    const lane = pr[0],
+      s = way.path.project(car.position.x, car.position.z, ts, 90, pr);
+    return Math.abs(pr[0] - lane) < 3 ? ts - s - truck.car.model.hl - car.model.hl : 99;
   };
   let t = 0,
     ok = true;
@@ -173,13 +178,9 @@ async function escort(m: Run, c: Convoy, way: Way, foot: number, car: Car) {
   if (!ok) return false;
   m.did();
   g.audio.play('radio_on', { vol: 0.8 });
-  m.chat(STOPS.said);
-  await m.wait(3);
-  const fs = front.wheel?.s ?? c.s,
-    ahead: [number, number][] = [];
-  for (let s = fs + 25; s < Math.min(way.path.len - 5, fs + 520); s += 45) ahead.push([spot(g, way, s).x, spot(g, way, s).z]);
-  c.free('front');
-  front.car.setAi({ mode: 'path', points: ahead, speed: 19 });
+  await m.walk(STOPS.said);
+  /* the front pickup hurries on alone, the truck halts */ front.out = true;
+  if (front.wheel) (front.wheel.most = 21), (front.wheel.haste = 1.3);
   c.stop();
   let gone = 0;
   m.each((dt) => {
@@ -232,7 +233,7 @@ export async function stop(m: Run) {
   g.audio.music('tense');
   const foot = way.bridge[0],
     at = foot + STOP[plan],
-    c = new Convoy(m, { cars: CARS, way, at: at - 620, pace: T.pace, street: true }),
+    /* they wait out of sight, far up the road */ c = new Convoy(m, { cars: CARS, way, at: foot - 800, pace: T.pace, street: true }),
     truck = c.get('truck')!.car;
   m.data.convoy = c;
   let burnt = false;

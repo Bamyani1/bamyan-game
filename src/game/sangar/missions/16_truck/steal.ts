@@ -34,15 +34,16 @@ export const ASKS: Ask[] = [
   { part: 'day', ok: is('day', O.thursday), bad: O.bad.day },
   { part: 'car', ok: is('car', O.rear), bad: O.bad.car },
 ];
-const ID: Record<Plan, string> = { jam: 'lorry', deck: 'bus', escort: 'relief' };
+const ID: Record<Plan, string> = { jam: 'lorry', deck: 'bus', escort: 'relief' },
+  /** what blocks the road has to outlast the fight: Sohrab drives the bus away afterwards */ TOUGH = 6000;
 /** The car of a plan: a light lorry, a minibus, or a pickup in their colour. */
 export function wheels(m: Run, plan: Plan, at: { x: number; z: number; yaw: number; y: number }, locked = false): Car {
-  const v = plan === 'jam' ? m.car(ID.jam, 'truck', at, { look: 'canter', locked }) : plan === 'deck' ? m.car(ID.deck, 'van', at, { look: 'minibus', locked }) : m.car(ID.escort, 'hilux', at, { color: 0x5d5646, locked });
+  const v = plan === 'jam' ? m.car(ID.jam, 'truck', at, { look: 'canter', locked, health: TOUGH }) : plan === 'deck' ? m.car(ID.deck, 'van', at, { look: 'minibus', locked, health: TOUGH }) : m.car(ID.escort, 'hilux', at, { color: 0x5d5646, locked });
   return v as Car;
 }
 export const mine = (m: Run, plan: Plan) => m.cars.get(ID[plan]) as Car | undefined;
 /** From behind, an arm round his neck: only while he has not made her out. */
-function quiet(m: Run, s: Soldier) {
+function quiet(m: Run, s: Soldier, then?: () => void) {
   const g = m.g,
     P = hero(m),
     n = s.person,
@@ -62,12 +63,20 @@ function quiet(m: Run, s: Soldier) {
       s.rest(true);
       g.audio.play('cloth', { vol: 0.9 });
       if (!(await m.guard(P.takeDown(n)))) n.struck(999, P.position, false);
+      then?.();
     },
   });
   m.after(off, true);
   m.each(() => {
     if (!s.alive) off();
   });
+}
+/** She looks through the three orders and takes one. */
+export async function pick(m: Run) {
+  const papers = new Papers(m);
+  let i = -1;
+  while (i < 0) i = await papers.choose(ORDERS, O.title, O.take, null);
+  return i;
 }
 export async function steal(m: Run) {
   const g = m.g,
@@ -80,16 +89,20 @@ export async function steal(m: Run) {
   if (plan === 'escort' && k.paper === undefined) {
     m.chat(O.talk);
     await m.wait(1.2);
-    const papers = new Papers(m);
-    let i = -1;
-    while (i < 0) i = await papers.choose(ORDERS, O.title, O.take, null);
-    k.paper = i;
+    k.paper = await pick(m);
   }
   m.chat(STEAL.talk[plan]);
   const car = (['jam', 'deck', 'escort'] as Plan[]).map((p) => wheels(m, p, on(g, LOT.cars[p]), p !== plan))[['jam', 'deck', 'escort'].indexOf(plan)],
     men = LOT.men.map((q, i) => foe(m, q.kind, i, on(g, q.at, q.yaw), { id: 'lot' + i, name: THEM.one, squad: 'lot', leader: i === 0, round: q.round?.map(([x, z]) => ({ x, z, wait: 3 })) }));
   m.data.lot = men;
-  men.forEach((s) => quiet(m, s));
+  /* the pickup's key hangs on the belt of the man at the mouth */ if (plan === 'escort') (car as unknown as { locked: boolean }).locked = true;
+  men.forEach((s, i) =>
+    quiet(m, s, () => {
+      if (i || plan !== 'escort') return;
+      (car as unknown as { locked: boolean }).locked = false;
+      m.remark(STEAL.key);
+    }),
+  );
   let loud = false;
   m.each(() => {
     if (loud || !minds(g).squads.some((q) => q.side === 'them' && q.phase === 'fight' && q.up.length)) return;

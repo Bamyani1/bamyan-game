@@ -7,7 +7,7 @@ import { generator, mount, rack, sandbags } from '../../props';
 import { away, vanish } from './away';
 import { COURT } from './place';
 import { choose } from './plan';
-import { arm, keep, stage } from './stage';
+import { keep, move } from './stage';
 import { steal } from './steal';
 import { stop } from './stop';
 import { tail } from './tail';
@@ -51,18 +51,9 @@ const M: TaleMission = {
       id: 'plan',
       back: () => {},
       enter: async (m) => {
-        const g = m.g,
-          k = keep(m);
-        if (m.data.world) {
-          await m.guard(g.ui.fade(1, 0.5));
-          m.put({ ...MEET, y: g.world.floorAt(MEET.x, MEET.z) });
-          const w = stage(m, MEET);
-          w.team.mates.forEach((q, i) => q.place(MEET.x + 2.4 - i * 0.4, MEET.z + (i - 1) * 1.9, MEET.yaw));
-          m.cars.get('corolla')?.remove();
-          void g.ui.fade(0, 0.7);
-        }
-        const w = stage(m, MEET);
-        arm(m);
+        const k = keep(m),
+          w = await move(m, MEET);
+        m.cars.get('corolla')?.remove();
         music(m, 'tense');
         w.team.fire = 'hold';
         w.team.sign('stay');
@@ -77,7 +68,7 @@ const M: TaleMission = {
       },
     },
     { id: 'steal', back: () => {}, enter: steal },
-    { id: 'stop', back: () => {}, enter: stop },
+    { id: 'stop', back: (m) => void (keep(m).paper = undefined), enter: stop },
     { id: 'away', back: (m) => void ((m.data.chase = undefined), (keep(m).bags = 12)), enter: away },
     { id: 'vanish', back: (m) => void (m.data.chase = undefined), enter: vanish },
   ],

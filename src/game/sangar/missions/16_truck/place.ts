@@ -35,12 +35,13 @@ export const ROOF = { at: [-1283, 1614.4] as P2, up: 17.5 };
 export const LOT = {
   mid: [-1308, 768] as P2,
   /** she comes from the back, out of the lane in the north */ from: [-1306, 713] as P2,
-  cars: { jam: [-1316, 768], deck: [-1309, 768], escort: [-1302, 768] } as Record<Plan, P2>,
+  cars: { jam: [-1316, 762], deck: [-1309, 762], escort: [-1302, 762] } as Record<Plan, P2>,
   /** the street along its south side, towards the main road */ out: [-1268, 796.5] as P2,
+  /** All of them look away from where she comes: the one with the pickup's key at the mouth, one who walks along the street side, one who watches the main road. */
   men: [
-    { kind: 'guard', at: [-1309, 784], yaw: 0 },
-    { kind: 'guard', at: [-1323, 762], yaw: 0.6, round: [[-1323, 762], [-1323, 782], [-1295, 782], [-1295, 758]] },
-    { kind: 'runner', at: [-1293, 752], yaw: 1.3 },
+    { kind: 'guard', at: [-1309, 782], yaw: 0 },
+    { kind: 'guard', at: [-1324, 789], yaw: 1.57, round: [[-1324, 789], [-1294, 789]] },
+    { kind: 'runner', at: [-1294, 773], yaw: 1.4 },
   ] as { kind: 'guard' | 'runner'; at: P2; yaw: number; round?: P2[] }[],
 };
 /** Metres south of the north foot where each plan stops the truck. */
