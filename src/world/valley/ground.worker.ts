@@ -8,6 +8,7 @@ import { survey } from '../../ui/survey';
 import { carve } from './banks';
 import { clearTile, fallow, inside, within } from './byhand';
 import { Decks, sink } from '../decks';
+import { kindsOf } from './green';
 import { clearWalk, GREEN, layWalk, readWalk, SLAB, TAR, topAt, topsOf } from './walk';
 import { gone, layOut, pavingOf } from './yard';
 import { bare, edgeOf, HALF, inflate, middleOf, N, PAD, STEP, TILE, unpack, type TileData, type ValleyJson } from './format';
@@ -258,7 +259,8 @@ async function load(i: number, k: number) {
     cx = middleOf(i),
     cz = middleOf(k),
     lime = feet && k >= ROW ? crust(d, feet) : null;
-  if (J.farmless) fallow(d);
+  if (J.farmless) fallow(d, J.green);
+  if (J.green) kindsOf(d.trees, J.green);
   clearTile(d, J.byhand, J.wild, J.digs, J.dry);
   carve(d, J.banks);
   if (decks) sink(decks, d.h, N, STEP, edgeOf(i) - PAD, edgeOf(k) - PAD);

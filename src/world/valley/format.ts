@@ -3,6 +3,7 @@ import type { Building, WorldJson } from '../world';
 import type { Deck } from '../decks';
 import type { Banks } from './banks';
 import type { ByHand } from './byhand';
+import type { Green } from './green';
 import type { Yard } from './yard';
 /** Side of a tile, the strip of its neighbours around it, spacing and number of its samples, half of its whole grid. */
 export const TILE = 1024,
@@ -34,6 +35,7 @@ export interface ValleyJson extends Pick<WorldJson, 'nodes' | 'roads' | 'rivers'
   /** a river between walls: see banks.ts */ banks?: Banks;
   /** ground without fields, from the same list */ wild?: ByHand[];
   /** no crops, see City */ farmless?: boolean;
+  /** see green.ts */ green?: Green;
   /** race tracks off the net of roads: nobody drives, walks or finds a way there by himself, and the map keeps quiet about them */ tracks?: (WorldJson['roads'][number] & { /** the way there from the highway: x and z every 2 m */ way: number[] })[];
   /** ski runs from the top down, metres wide, x y z every 4 m (tools/geo/ski_run.py) */ runs?: { id: string; w: number; p: number[] }[];
   /** src: where the name comes from */ places: (WorldJson['places'][0] & { src: string })[];

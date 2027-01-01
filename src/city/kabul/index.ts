@@ -23,6 +23,7 @@ export default tileCity({
   lamps: true,
   night: 1,
   farmless: true,
+  green: 'assets/nature/kabul_green.webp',
   wear: 1,
   byhand: BYHAND,
   pale: PALE,

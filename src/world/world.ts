@@ -6,6 +6,7 @@ import { inflate, type ValleyJson } from './valley/format';
 import { narrow } from './valley/banks';
 import { clearLight, clearList, digOf } from './valley/byhand';
 import { laid, planted, tarred } from './valley/yard';
+import { kindsOf, readGreen } from './valley/green';
 import { clearTrees, lightHeight, readLight, type Light } from './valley/light';
 import { End } from './end';
 import { Track } from './racetrack';
@@ -380,12 +381,13 @@ export class World {
   }
   /** A city of tiles alone, in the form of plan/city-format.md: its list, its light layer and its far ground. */
   private async tiles(c: City) {
-    const [v, q, f] = await Promise.all([
+    const [v, q, f, green] = await Promise.all([
       load(c.data + 'valley.json').then((r) => r.json()) as Promise<
         ValleyJson & { city?: string; frame?: { lat: number; lon: number; base: number }; far?: WorldJson['far'] }
       >,
       load(c.data + 'light.bin').then(inflate),
       load(c.data + 'far_height.bin').then((r) => r.arrayBuffer()),
+      c.green ? get(import.meta.env.BASE_URL + c.green).then(readGreen) : undefined,
     ]);
     if (v.city !== c.id || !v.frame || Math.abs(v.frame.lat - c.frame.lat) > 1e-6 || Math.abs(v.frame.lon - c.frame.lon) > 1e-6 || v.frame.base !== c.base)
       throw new Error(`data/${c.data} is not the city ${c.id} of this build: ${JSON.stringify([v.city, v.frame])}`);
@@ -419,6 +421,7 @@ export class World {
     v.byhand = c.byhand?.filter((o) => o.wild === undefined);
     v.wild = c.byhand?.filter((o) => o.wild !== undefined);
     v.farmless = c.farmless;
+    v.green = green;
     if (v.decks) {
       const D = (this.decks = new Decks(v.decks));
       this.floors.push((x, z, y) => D.floor(x, z, y));
@@ -436,6 +439,7 @@ export class World {
     tarred(v);
     await breath();
     this.light = readLight(q, v);
+    if (green) kindsOf(this.light.trees, green);
     await breath();
     clearLight(this.light, v.byhand);
     await breath();

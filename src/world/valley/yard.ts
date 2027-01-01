@@ -1,6 +1,6 @@
 /** Grounds somebody lays out by hand in a city of tiles (city/<id>/yards.ts): paving, lawns and trees read off open pictures in place of what the map guesses there. Pure: workers use it too. */
 import { off, inside } from './byhand';
-import { HALF, middleOf, N, sample, STEP, tileAt, type TileData, type ValleyJson } from './format';
+import { edgeOf, HALF, middleOf, N, sample, STEP, TILE, tileAt, type TileData, type ValleyJson } from './format';
 import type { Light } from './light';
 import { KIND } from '../plots';
 import { Strip } from '../strips';
@@ -15,6 +15,7 @@ export interface Rise {
 export interface Yard {
   /** outline as x, z pairs in the city's metres */ p: number[];
   /** the map's own roads in it: not drawn (the yard has its own paving), tarred, or paved with slabs */ roads?: 'gone' | 'tar' | 'paved';
+  /** metres that the map's paved footways in it are wide; the map itself knows no width */ wide?: number;
   /** worn: thin and trodden in places */ lawn?: boolean | 'worn';
   rise?: Rise;
   /** outlines that bulge outwards everywhere; bare: earth, or something built that lies on it; under: something built hides the ground, which stays as it is round it */ lay?: {
@@ -85,6 +86,8 @@ export const gone = (L: Yard[] | undefined, x: number, z: number) => !!L?.some((
 /** The list of the city: roads that lie for the most part in a yard that paves them. */
 export function tarred(v: ValleyJson) {
   for (const y of v.yards ?? []) {
+    /* their heights are those of the map's ground */ if (y.rise && !y.roads) for (const r of v.roads) for (let q = 0; q < r.p.length; q += 3) if (inside(y.p, r.p[q], r.p[q + 2])) r.p[q + 1] = rising(y.rise, r.p[q], r.p[q + 2]);
+    if (y.wide) for (const r of v.roads) if (r.cls === 'footway' && r.paved && inside(y.p, r.p[0], r.p[2])) r.w = y.wide;
     if (y.roads !== 'paved' && y.roads !== 'tar') continue;
     for (const r of v.roads) {
       let n = 0;
@@ -164,7 +167,16 @@ function rowsOf(L: Yard[], i: number, k: number) {
 export function planted(l: Light, L: Yard[] | undefined) {
   if (!L) return;
   const T = l.trees,
-    out: Float32Array[] = [];
+    out: Float32Array[] = [],
+    n = Math.sqrt(l.tiles.values().next().value!.h.length);
+  for (const y of L)
+    if (y.rise)
+      for (const t of l.tiles.values())
+        t.h.forEach((_, q) => {
+          const x = edgeOf(t.i) + ((q % n) * TILE) / (n - 1),
+            z = edgeOf(t.k) + (Math.floor(q / n) * TILE) / (n - 1);
+          if (inside(y.p, x, z)) t.h[q] = rising(y.rise!, x, z);
+        });
   for (let e = 0; e < T.length; e += 6) if (L.some((y) => y.trees && inside(y.p, T[e], T[e + 2]))) T[e + 1] = -500;
   let from = 0;
   for (const t of [...l.tiles.values()].sort((a, b) => a.from - b.from)) {
