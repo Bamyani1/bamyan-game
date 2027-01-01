@@ -99,8 +99,8 @@ export class Flock {
       _q.setFromRotationMatrix(_m);
       _q.multiply(_r.setFromEuler(_e.set(0.32, 0, w.steer * 0.35 + w.va * 2.2 + (0.05 + 0.1 * g * (1 - w.calm)) * Math.sin(t * 2.3 + s), 'ZYX')));
     }
-    /* never smaller than about three dots, or it flickers away */ const far = _a.distanceTo(this.cam),
-      D = Math.max(w.size, 3.2 * this.dot * far),
+    /* never smaller than some dots, or nobody would notice it over the roofs */ const far = _a.distanceTo(this.cam),
+      D = Math.max(w.size, (6 - 2.8 * clamp((far - 400) / 900)) * this.dot * far),
       flap = b.held ? 0.004 : 0.012 + 0.02 * g,
       o = n * CORNERS,
       cell = this.sheet[0];
