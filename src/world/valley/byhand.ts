@@ -21,6 +21,7 @@ export interface ByHand {
   soft?: number;
   /** stands beside a street, on the ground that tools/geo/city/level.py lays level with it */ street?: boolean;
   /** its ground slopes: metres up for each metre to the east and to the south, `level` is the height at the first corner */ tilt?: [number, number];
+  /** old terraces on its slope: metres from one to the next, fading out at the outline */ steps?: number;
   /** a road of the map that ends inside ends at the outline instead: it is paved by hand there */ gate?: boolean;
   /** an island in a road, or a square of tar: laid by the road tools (tools/geo/city/roadmesh.py), only the map's houses and trees go here; free: nothing is laid, as where houses were pulled down */ lay?: 'green' | 'stone' | 'tar' | 'free';
   /** what grows on its ground instead of the map's fields: a KIND of world/plots.ts, 0 for bare earth; later places win */ grow?: number;
@@ -198,6 +199,21 @@ function even(d: TileData, o: ByHand) {
       if (w > 0) d.h[q] += (y - d.h[q]) * w * w * (3 - 2 * w);
     }
 }
+/** A slope cut into terraces along its own contour lines. */
+function terrace(d: TileData, o: ByHand) {
+  const s = o.steps!,
+    [a0, a1, b0, b1, x0, z0] = reach(d, o.p, 0);
+  for (let b = b0; b <= b1; b++)
+    for (let a = a0; a <= a1; a++) {
+      const x = x0 + a * STEP,
+        z = z0 + b * STEP;
+      if (!inside(o.p, x, z)) continue;
+      const q = b * N + a,
+        f = d.h[q] / s - Math.floor(d.h[q] / s),
+        /* nearly level for two thirds, then the edge */ t = f < 0.62 ? f * 0.24 : 0.15 + ((f - 0.62) / 0.38) * 0.85;
+      /* washed out here and there */ d.h[q] += (t - f) * s * Math.min(1, edge(o.p, x, z) / 4) * (0.72 + 0.28 * Math.sin(x * 0.071 + Math.sin(z * 0.053) * 2));
+    }
+}
 /** The ground in a roofed market, a hand below its floor. */
 export const digOf = ({ at: [x, z], dir: [a, b], dig: [u0, d0, u1, d1], y }: Sarai) => ({
   p: [u0, d0, u1, d0, u1, d1, u0, d1].flatMap((u, q, l) => (q & 1 ? [] : [x + a * u + b * l[q + 1], z + b * u - a * l[q + 1]])),
@@ -345,6 +361,7 @@ export function clearTile(d: TileData, L: ByHand[] | undefined, wild?: ByHand[],
   if (!L) return;
   for (const o of L) {
     if (o.level !== undefined) even(d, o);
+    if (o.steps) terrace(d, o);
     if (o.grow !== undefined) sow(d, o.p, o.grow, !o.grow);
   }
   const free = (b: TileData['own'][number]) => !goes(L, b.p);
