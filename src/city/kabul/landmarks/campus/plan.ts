@@ -7,7 +7,7 @@
  * sun in the west, glass in the north, a court. All looked at only.
  * Guesses: the walls, windows and doors of every other house and their colours, balconies of the dormitories, heights within a floor, benches and
  * lamps, forecourts, goals and hoops, how many windows are lit, the students. The tomb of Sayed Jamaluddin Afghan: its square and a white roof about
- * 11 m high are on the picture, pillars, stone and railing are a guess. Left out: the court and the slanting glass hall of the new house in the west,
+ * 11 m high are on the picture, pillars, stone and railing are a guess. Left out: the court of the new house in the west,
  * the Ministry and the schools in the south-east, which stay the map's own houses, everything inside.
  * The buildings stay shut. Made by tools/geo/city/campus.py (site.json).
  */
@@ -22,7 +22,21 @@ export const SITES = [SITE.uni, SITE.poly];
 /** a white plate without any shadow on the picture, though the map has a house there: paved */
 const PLAZA = [-273, 1075, -187, 1056, -179, 1091, -265, 1110];
 /** the light paving before the Polytechnic's main house */
-const SQUARE = [-1022, -1196, -991, -1199, -981, -1131, -1020, -1126];
+const SQUARE = [-1021, -1195, -994, -1201, -982, -1135, -1020, -1130];
+/** edge of the Polytechnic's grounds in the open map: a wall, and no walled yards by rule within */
+const RING = [
+  -1001.1, -1490.8, -1003.6, -1520.9, -1004.6, -1540.2, -1009.4, -1649.1, -1119.7, -1649.3, -1164.6, -1650.7, -1206, -1650.3, -1316.3, -1649.4, -1322.1,
+  -1499.3, -1322.4, -1490, -1323.8, -1432.1, -1323.4, -1409.6, -1317.1, -1410.2, -1318.6, -1382, -1317.8, -1379.5, -1312.8, -1379.3, -1316.3, -1268.5, -1321.2,
+  -1135.9, -1323.7, -1040.9, -1326.4, -1040.7, -1332.5, -917.6, -1212.4, -942.7, -1210.3, -957.8, -1197.5, -957.6, -1186.3, -958.2, -1136.8, -958.7, -1136.6,
+  -955.9, -1070.5, -964.2, -995.8, -986.5, -984.9, -991.9, -912.7, -1030.9, -858.7, -1045.1, -845.8, -1048.5, -841.3, -1191.5, -836.6, -1368, -846, -1419.9,
+  -851.7, -1451.3, -855.5, -1455.1, -858.5, -1456, -1002.4, -1477.4, -1001.1, -1490.8,
+];
+/** gardens that the open map names */
+const GARDENS = [
+  [608, 929, 436, 968, 443, 1003, 617, 974],
+  [-976, -1189, -924, -1198, -917, -1157, -969, -1149],
+  [-986, -1444, -969, -1446, -971, -1469, -987, -1470],
+];
 const wide = (p: number[], by: number) => {
   const n = p.length / 2,
     [x, z] = [0, 1].map((e) => p.reduce((s, v, i) => (i % 2 === e ? s + v / n : s), 0));
@@ -36,6 +50,7 @@ export const HANDS: ByHand[] = [
   ),
   { id: 'campus tomb', p: TOMB.ring, holy: 0.3, trees: 2, grow: 0 },
   { id: 'campus plaza', p: PLAZA, walk: true, grow: 0 },
+  { id: 'campus square', p: SQUARE, walk: true, grow: 0, wall: RING },
   { id: 'campus track', p: SITE.uni.track[0], walk: true, trees: 2 },
   ...SITES.flatMap((s) =>
     s.fields.map((f, i) => {
@@ -60,9 +75,11 @@ export const HANDS: ByHand[] = [
 ];
 /** For yards.ts. */
 export const GROUNDS: Yard[] = [
+  { p: RING },
+  ...GARDENS.map((p) => ({ p, lawn: 'worn' as const })),
   ...SITES.flatMap((s) => [
-    { p: s.tar, roads: 'tar' as const },
-    { p: s.foot, roads: 'paved' as const },
+    { p: s.tar, roads: 'asphalt' as const },
+    { p: s.foot, roads: 'paved' as const, wide: 2.8 },
     ...s.groves.map((p, i) => ({ p, trees: s.pines[i].flatMap((v, q, T) => (q % 4 === 3 ? [PINE, v] : q % 4 < 3 ? [v] : T)) })),
     ...s.lay.map((p) => ({ p: wide(p, 1), lay: [{ s: 'slab' as const, p }] })),
   ]),

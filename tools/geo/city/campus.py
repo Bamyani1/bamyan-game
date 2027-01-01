@@ -21,6 +21,7 @@ UNI = [
     ("w43843919", (392, 598, 450, 690), 1, 6, "rubble", "saw", "hall", []),
     ("w926056892", None, 5, 4.1, "marble", "flat", "modern", [(-50, 1010), (-95, 1020)]),
     ("w926056890", None, 2, 3.6, "marble", "flat", "modern", [(-150, 1052)]),
+    ("at:-71,1002,-19,991,-12,1030,-62,1044", None, 1, 6, "marble", "saw", "modern", [(-38, 1038)]),
     ("w43393726", None, 2, 3.7, "white", "flat", "class", [(514, 874)]),
     ("w417266544", (560, 500, 680, 575), 2, 3.5, "cream", "saw", "class", [(618, 572)]),
     ("w417266544", (540, 575, 582, 640), 2, 3.5, "cream", "saw", "class", [(560, 600)]),
@@ -104,6 +105,7 @@ def place(name: str, rows: list) -> list[dict]:
             x, z = map(float, id[5:].split(",")); near = [poly(h["p"]) for t in T.values() for h in t[0]["own"] if np.hypot(h["p"][0] - x, h["p"][1] - z) < 90]
             P = max((q for q in getattr(unary_union([q.buffer(.3, join_style=2) for q in near]), "geoms", []) if q.interiors and max(Polygon(r).area for r in q.interiors) > 200), key=lambda q: -q.centroid.distance(Point(x, z))).buffer(-.3, join_style=2)
             P = Polygon(P.exterior, [r for r in P.interiors if Polygon(r).area > 100])
+        elif id[0] == "a": P = poly([float(c) for c in id[3:].split(",")])
         else: P = poly(J[id]["p"])
         if id == "w1210687114": P = P.centroid.buffer(float(np.sqrt(P.area / np.pi)), quad_segs=5)
         if cut: P = big(P.intersection(box(*cut)))
@@ -132,7 +134,7 @@ def pines(outline: list[float], blocks: list[dict]) -> list[float]:
 V = json.loads((DATA / "valley.json").read_text())["roads"]
 WAYS = [(LineString(list(zip(r["p"][::3], r["p"][2::3]))), r) for r in V if len(r["p"]) > 5 and len({*zip(r["p"][::3], r["p"][2::3])}) > 1]
 # a point on each way that is tarred on the picture though the map calls it unpaved; ways of earth of the map that stay so; footways worn into the grass
-TAR = dict(uni=[(0, 790), (-144, 760), (-310, 766), (-394, 772), (-439, 700), (341, 748), (403, 743), (464, 740), (500, 752), (580, 791), (669, 812), (709, 809), (742, 806), (829, 797), (686, 730), (776, 889), (444, 1071), (428, 939), (422, 888), (416, 843), (-134, 1085), (-72, 1071), (25, 1051), (-237, 1110), (353, 983), (496, 953), (643, 912), (174, 919), (285, 915), (728, 1259), (732, 1332), (693, 1299), (653, 1336)],
+TAR = dict(uni=[(0, 790), (-144, 760), (-310, 766), (-394, 772), (-439, 700), (341, 748), (403, 743), (464, 740), (500, 752), (580, 791), (669, 812), (709, 809), (742, 806), (829, 797), (686, 730), (776, 889), (444, 1071), (428, 939), (422, 888), (416, 843), (-134, 1085), (-72, 1071), (25, 1051), (-237, 1110), (353, 983), (496, 953), (643, 912), (174, 919), (285, 915), (728, 1259), (693, 1299), (157, 765), (259, 756), (90, 770), (369, 917), (189, 1017)],
     poly=[(-1195, -1015), (-1149, -1104), (-1078, -1117), (-1024, -1126), (-923, -1137), (-1207, -1208), (-1169, -1206), (-1131, -1204), (-1080, -1201), (-1049, -1200), (-1013, -1199), (-966, -1222), (-900, -1219), (-861, -1180), (-1230, -1138), (-1225, -1246), (-1220, -1323), (-1157, -1275), (-855, -1307), (-905, -1320), (-956, -1325), (-887, -1424), (-957, -1429)])
 WORN = dict(uni=[(-91, 597), (-323, 619), (478, 624), (429, 709), (495, 701), (-229, 671), (-408, 701), (269, 725), (302, 748), (226, 754), (93, 764), (78, 650), (168, 732), (91, 648), (353, 704), (673, 852), (-527, 1100), (-514, 1263), (-548, 1238), (523, 849), (277, 932), (-484, 1181), (521, 1205)], poly=[])
 def corridor(L: list) -> list[float]:
@@ -144,7 +146,7 @@ def corridor(L: list) -> list[float]:
 def area(key: str, blocks: list[dict]) -> dict:
     """ways to tar and to pave, forecourts of the doors with a path to the next way, benches, lamps, places to sit on the grass"""
     zone = box(-560, 580, 885, 1332) if key == "uni" else box(-1325, -1500, -845, -1010); houses = unary_union([Polygon(poly(b["p"]).exterior) for b in blocks]); at = lambda l, x, z: l.distance(Point(x, z)) < 3
-    ways = [(l, r) for l, r in WAYS if zone.contains(l.centroid)]; tar = [l for l, r in ways if not r["paved"] and r["cls"] != "footway" and any(at(l, *q) for q in TAR[key])]; foot = [l for l, r in ways if r["cls"] == "footway" and not any(at(l, *q) for q in WORN[key])]
+    ways = [(l, r) for l, r in WAYS if zone.contains(l.centroid)]; tar = [l for l, r in ways if r["cls"] != "footway" and any(at(l, *q) for q in TAR[key])]; foot = [l for l, r in ways if r["cls"] == "footway" and not any(at(l, *q) for q in WORN[key])]
     for q in TAR[key]:
         if not any(at(l, *q) for l in tar): print("no way to tar at", q)
     lay, sit, roads, near = [], [], unary_union([l.buffer(max(r["w"], 2) / 2) for l, r in ways]), [(l, r) for l, r in ways]
@@ -153,7 +155,7 @@ def area(key: str, blocks: list[dict]) -> dict:
             R = [b["p"], *b["c"]]; E = [(r[i:i + 2], [r[(i + 2) % len(r)], r[(i + 3) % len(r)]]) for r in R for i in range(0, len(r), 2)]; E = [(p, q) for p, q in E if np.hypot(q[0] - p[0], q[1] - p[1]) > 4.6]
             p, q = min(E, key=lambda e: LineString(e).distance(Point(d))); L = np.hypot(q[0] - p[0], q[1] - p[1]); u = ((q[0] - p[0]) / L, (q[1] - p[1]) / L); n = (-u[1], u[0]); s = min(L - 2.2, max(2.2, (d[0] - p[0]) * u[0] + (d[1] - p[1]) * u[1]))
             w = lambda a, o: (p[0] + u[0] * (s + a) + n[0] * o, p[1] + u[1] * (s + a) + n[1] * o)
-            lay.append([w(-7, -.2), w(7, -.2), w(7, 9), w(-7, 9)]); m = w(0, 8.5); l = min((l for l, r in near), key=lambda l: l.distance(Point(m))); e = l.interpolate(l.project(Point(m))); path = LineString([m, e])
+            out = next((o for o in np.arange(9, 2, -.5) if Polygon([w(-7, 0), w(7, 0), w(7, o), w(-7, o)]).distance(roads) > .4), 3); lay.append([w(-7, -.2), w(7, -.2), w(7, out), w(-7, out)]); m = w(0, out - .5); l, r = min(near, key=lambda q: q[0].distance(Point(m))); e = l.interpolate(l.project(Point(m))); far = e.distance(Point(m)); e = LineString([e, m]).interpolate(min(far, r["w"] / 2 - .2)) if far else e; path = LineString([m, e])
             if 1 < path.length < 60 and path.intersection(houses).length < .5: k = np.array([e.y - m[1], m[0] - e.x]) / path.length * 1.3; lay.append([(m[0] + k[0], m[1] + k[1]), (e.x + k[0], e.y + k[1]), (e.x - k[0], e.y - k[1]), (m[0] - k[0], m[1] - k[1])])
             for a, o in ((-11, 13), (12, 15), (-3, 21)):
                 x, z = w(a, o)
