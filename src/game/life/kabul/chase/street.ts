@@ -16,7 +16,7 @@ export class Street {
   /** people who had to jump, for the test */ jumps = 0;
   constructor(
     private x: Ctx,
-    private way: Way,
+    public way: Way,
     private thief: Wheel,
     private car: Car,
   ) {

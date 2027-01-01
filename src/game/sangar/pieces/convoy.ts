@@ -1,3 +1,4 @@
+import type { Person } from '../../../actors/person';
 import { combat } from '../../../combat';
 import { GunTruck, type Fate } from '../../../combat/truck';
 import type { Pair } from '../../../core/read';
@@ -201,8 +202,22 @@ export class Convoy {
       car.place(x, z, yaw, y);
     }
     car.story = true;
+    this.room(car);
     const d: Driven = { id: q.id, car, wheel: null, gun, mine: !!q.mine, given, out: false, stood: 0 };
     return d;
+  }
+  /** Whoever stood where the car now is stands beside it. */
+  private room(c: Car) {
+    for (const p of this.g.npcs.list as unknown as Person[]) {
+      const x = p.position.x - c.position.x,
+        z = p.position.z - c.position.z,
+        f = x * c.fwd.x + z * c.fwd.z,
+        l = x * c.left.x + z * c.left.z,
+        by = c.model.hw + 1.3 - abs(l);
+      if (by <= 0 || abs(f) > c.model.hl + 1.5 || p.down || p.seated || p.aboard || abs(p.position.y - c.position.y) > 2.5) continue;
+      const k = by * (Math.sign(l) || 1);
+      p.stands(V(p.position.x + c.left.x * k, p.position.y, p.position.z + c.left.z * k), p.yaw);
+    }
   }
   /** Somebody sits down at its wheel. */
   private seat(d: Driven) {
@@ -280,6 +295,8 @@ export class Convoy {
   }
   private onto(w: Wheel, way: Way, c: Car) {
     w.way = way;
+    const h = this.helpers.get(c);
+    if (h) h.way = way;
     w.s = max(0, way.path.project(c.position.x, c.position.z, 0, 1e9, pr));
     w.lat = pr[0];
     w.done = false;
@@ -415,7 +432,7 @@ export class Convoy {
         air = this.air(a, d),
         want = gap + v * (wild ? 0.3 : 0.5);
       w.haste = air > want + 8 ? 1.25 : 1;
-      w.most = clamp(v + (air - want) * 0.45, 0, min(top, max(pace * 1.45, v + 5))) * (air > WAIT[0] ? 1 : max(0.35, wait));
+      w.most = clamp(v + (air - want) * 0.45, 0, min(top, max(pace * 1.45, v + 8))) * (air > WAIT[0] ? 1 : max(0.35, wait));
       if (air < 1.2) w.most = 0;
       /* close behind him, in his track */ w.lures = a.wheel && air < 26 ? [{ s: w.s + 8, lat: a.wheel.lat }] : [];
     }
