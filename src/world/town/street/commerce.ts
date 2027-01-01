@@ -133,6 +133,18 @@ export function commerce(T: Town, X: number, Z: number) {
   if (here!.bazaars) tents(T, X, Z);
   if (here!.hawkers) kerbside(T, X, Z, here!.hawkers);
 }
+/** A tree of the map stands before these bays, near enough for its crown to reach an awning. */
+function shaded(T: Town, f: { x: number; z: number; ax: number; az: number }, x0: number, w: number) {
+  const t = T.trunks;
+  for (let q = 0; q < t.length; q += 2) {
+    const a = t[q] - f.x,
+      b = t[q + 1] - f.z,
+      out = b * f.ax - a * f.az,
+      x = a * f.ax + b * f.az;
+    if (out > 0 && out < 4.4 && x > x0 - 1.6 && x < x0 + w + 1.6) return true;
+  }
+  return false;
+}
 function house(T: Town, C: Commerce, H: House, id: number, X: number, Z: number) {
   const p = H.p,
     n = p.length / 2,
@@ -268,7 +280,7 @@ function house(T: Town, C: Commerce, H: House, id: number, X: number, Z: number)
           sign: 0,
           open: !!biz.gate || seed[2] > (biz.real ? 0.04 : 0.09),
           lite: true,
-          /* cloth, tarpaulin or sheets over most open shops, a cloth blind before a third of the glass fronts */ awn: K.f === 'g' ? (seed[3] < 0.32 ? 2 : 5) : [0, 1, 2, 2, 2, 4, 4, 5][Math.floor(seed[3] * 8)],
+          /* cloth, tarpaulin or sheets over most open shops, a cloth blind before a third of the glass fronts, none under a tree */ awn: shaded(T, f, 0.2 + i * w, W) ? 5 : K.f === 'g' ? (seed[3] < 0.32 ? 2 : 5) : [0, 1, 2, 2, 2, 4, 4, 5][Math.floor(seed[3] * 8)],
           s: seed[4],
           first: !prev || Math.abs(prev.fy - fy) > 0.12,
           last: i + N >= c,

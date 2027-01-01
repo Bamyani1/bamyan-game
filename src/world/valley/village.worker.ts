@@ -31,6 +31,7 @@ interface Spot {
   r: number;
   /** on a shopping street of a city: a concrete pole with a bundle of wires */ busy?: boolean;
   /** the pole across the street */ mate?: Spot;
+  /** on a one-way half of a wide shopping street */ half?: boolean;
 }
 let J: ValleyJson,
   side: Edge,
@@ -113,41 +114,83 @@ const middle = (p: number[]): [number, number] => {
   }
   return [(x * 2) / p.length, (z * 2) / p.length];
 };
+/** The pieces of each shopping street joined end to start: its poles go on in step from one piece to the next. All other roads stay alone. */
+function chains(L: Road[]): Road[][] {
+  const key = (r: Road, q: number) => `${r.en} ${Math.round(r.p.at(q)! * 2)} ${Math.round(r.p.at(q + 2)! * 2)}`,
+    busy = L.filter((r) => r.en && shopRoads.has(r.en)),
+    from = new Map(busy.map((r) => [key(r, 0), r])),
+    ends = new Set(busy.map((r) => key(r, -3))),
+    used = new Set<Road>(),
+    out: Road[][] = L.filter((r) => !busy.includes(r)).map((r) => [r]);
+  for (const head of [...busy.filter((r) => !ends.has(key(r, 0))), ...busy]) {
+    const C: Road[] = [];
+    for (let r: Road | undefined = head; r && !used.has(r); r = from.get(key(r, -3))) {
+      used.add(r);
+      C.push(r);
+    }
+    if (C.length) out.push(C);
+  }
+  return out;
+}
 /** Where poles could stand: the whole road at once, so that a line goes on from tile to tile. A shopping street of a city has them every 27 m, on both sides unless it is one half of a wide street, and never where a lamp stands. */
-function poleLine(r: Road): Spot[][] {
-  if (r.w < 4 || /path|foot|track|steps/.test(r.cls)) return [];
-  const p = r.p,
-    id = frac(p[0], p[2], 0.7),
-    busy = !!r.en && shopRoads.has(r.en);
+function poleLine(R: Road[]): Spot[][] {
+  const r0 = R[0];
+  if (r0.w < 4 || /path|foot|track|steps/.test(r0.cls)) return [];
+  const id = frac(r0.p[0], r0.p[2], 0.7),
+    busy = !!r0.en && shopRoads.has(r0.en);
   if (id < 0.3 && !busy) return [];
   const s = busy ? 1 : (id * 77) % 1 < 0.5 ? 1 : -1,
-    off = r.w / 2 + 1.1,
-    lit = busy ? lampLine(r) : [],
+    lit = busy ? R.flatMap(lampLine) : [],
     out: Spot[] = [],
     far: Spot[] = [];
   let left = 14 + ((id * 531) % 1) * 14;
-  for (let q = 0; q < p.length - 3; q += 3) {
-    const dx = p[q + 3] - p[q],
-      dz = p[q + 5] - p[q + 2],
-      l = Math.hypot(dx, dz);
-    if (l < 0.01) continue;
-    while (left < l) {
-      const x = p[q] + (dx / l) * left,
-        z = p[q + 2] + (dz / l) * left,
-        at = (s: number): Spot => ({ x: x - (dz / l) * s * off, z: z + (dx / l) * s * off, dx: dx / l, dz: dz / l, r: frac(Math.round(x), Math.round(z), busy ? 3 + s : 3), busy });
-      const a = at(s),
-        m = busy && !r.oneway ? at(-s) : undefined;
-      if (lit.some((o) => Math.hypot(o.x - a.x, o.z - a.z) < 4 || (m && Math.hypot(o.x - m.x, o.z - m.z) < 4))) {
-        left += 5;
-        continue;
+  for (const r of R) {
+    const p = r.p,
+      off = r.w / 2 + 1.1;
+    for (let q = 0; q < p.length - 3; q += 3) {
+      const dx = p[q + 3] - p[q],
+        dz = p[q + 5] - p[q + 2],
+        l = Math.hypot(dx, dz);
+      if (l < 0.01) continue;
+      while (left < l) {
+        const x = p[q] + (dx / l) * left,
+          z = p[q + 2] + (dz / l) * left,
+          at = (s: number): Spot => ({ x: x - (dz / l) * s * off, z: z + (dx / l) * s * off, dx: dx / l, dz: dz / l, r: frac(Math.round(x), Math.round(z), busy ? 3 + s : 3), busy, half: busy && r.oneway });
+        const a = at(s),
+          m = busy && !r.oneway ? at(-s) : undefined;
+        if (lit.some((o) => Math.hypot(o.x - a.x, o.z - a.z) < 4 || (m && Math.hypot(o.x - m.x, o.z - m.z) < 4))) {
+          left += 5;
+          continue;
+        }
+        out.push(a);
+        if (m) far.push((a.mate = m));
+        left += busy ? 27 : 37;
       }
-      out.push(a);
-      if (m) far.push((a.mate = m));
-      left += busy ? 27 : 37;
+      left -= l;
     }
-    left -= l;
   }
   return [out, far];
+}
+/** The two halves of a wide shopping street run side by side and against each other: a pole of one takes the nearest free pole of the other as its mate, for the wires across. */
+function pair(L: Spot[][]) {
+  const taken = new Set<Spot>();
+  for (const A of L)
+    for (const a of A) {
+      if (!a.half || taken.has(a)) continue;
+      let d = 45;
+      for (const B of L)
+        if (B !== A && B[0].half)
+          for (const b of B) {
+            const x = b.x - a.x,
+              z = b.z - a.z,
+              w = Math.hypot(x, z);
+            if (w < d && w > 8 && !taken.has(b) && !b.mate && a.dx * b.dx + a.dz * b.dz < -0.5 && Math.abs(x * a.dx + z * a.dz) < 14) {
+              d = w;
+              a.mate = b;
+            }
+          }
+      if (a.mate) taken.add(a).add(a.mate);
+    }
 }
 /** Thin poles where a road passes a group of houses, and only there: no line reaches the villages from outside. */
 function poles(T: Town, X: number, Z: number, me: number) {
@@ -157,7 +200,7 @@ function poles(T: Town, X: number, Z: number, me: number) {
         z = s.z - Z;
       let n = s.busy ? 2 : 0;
       for (const H of homes) if (n > 1 || (Math.abs(H.cx - x) < 24 && Math.abs(H.cz - z) < 24 && ++n > 1)) break;
-      return n > 1 && !within(J.byhand, s.x, s.z) && T.edge(x, z).d >= 0.5 && !T.wet(x, z, 1.5) && !T.solidAt(x, z, 0.25);
+      /* a city's poles stand on the pavement before the shops, which the layout keeps free of all else */ return n > 1 && !within(J.byhand, s.x, s.z) && T.edge(x, z).d >= 0.5 && !T.wet(x, z, 1.5) && !T.solidAt(x, z, 0.25, !s.busy);
     };
   const tall = (s: Spot) => (s.busy ? 7.3 : 5.9) + s.r * 0.9,
     top = (s: Spot) => {
@@ -330,6 +373,7 @@ function lay(d: TileIn) {
     },
     tile: { x: X, z: Z, roads: roadsAt(side.roads, null, X, Z), rivers: riversAt(side.rivers, null, X, Z) },
   });
+  T.trunks = local(Array.from(d.trees), 2, X, Z);
   T.posts = [...lines, ...lampsOf].flatMap((l) => l.flatMap((s): [number, number][] => (Math.abs(s.x - X) < R && Math.abs(s.z - Z) < R ? [[s.x - X, s.z - Z]] : [])));
   const walk = [...layWalk(d.walk, T.ground, RISE), ...stairs(T.m.j.roads, T.ground)];
   if (walk.length) T.tops = topsOf(walk);
@@ -500,7 +544,8 @@ self.onmessage = (e: MessageEvent<In>) => {
     boxOf = J.roads.map((r) => reach(r.p, 3));
     riverBox = J.rivers.map((r) => reach(r.p, 2));
     shopRoads = new Set(Object.keys(d.city?.commerce?.roads ?? {}));
-    lines = J.roads.flatMap(poleLine).filter((l) => l.length > 1);
+    lines = chains(J.roads).flatMap(poleLine).filter((l) => l.length > 1);
+    pair(lines);
     if (d.city?.lamps) lampsOf = J.roads.map(lampLine).filter((l) => l.length);
     // walls in pieces of 6 m, so that their joints do not depend on the tile
     walls = J.walls.flatMap((w) => {
