@@ -12,6 +12,7 @@ import { gateSize, inPoly, type Gate, type House, type Town, type Wall } from '.
 import { lean, painted } from './yards/lean';
 import { cover, hipped, paint } from './yards/cover';
 import { dressed, facade, lookOf, openings } from './street/facade';
+import { block, blockOf, blockWall, footOf, sided, sides, type Bays } from './street/blocks';
 export interface Op {
   x0: number;
   x1: number;
@@ -38,6 +39,7 @@ export interface Edge {
   g: number;
   /** windows side by side, where the wall has room for all */ bays?: number;
   /** wall whose upper floors street/facade.ts draws */ s?: boolean;
+  /** wall of a long public house, drawn by street/blocks.ts */ b?: Bays;
   /** wall of a house on a hillside that looks out over the city: a row of wide windows */ v?: boolean;
 }
 export interface Plan {
@@ -83,7 +85,8 @@ export function plan(H: House, T: Town): Plan {
   const top = H.y + H.h;
   const mud = isMud(H),
     hill = mud && H.t === 'T04' && !H.part;
-  const two = H.h > 5;
+  const two = H.h > 5,
+    B = blockOf(H);
   for (let i = 0; i < n; i++) {
     const k = (i + 1) % n,
       dx = H.p[k * 2] - H.p[i * 2],
@@ -189,6 +192,10 @@ export function plan(H: House, T: Town): Plan {
     wall = front = L.PLASTER;
     tint = ftint = tone(H);
   }
+  if (B) {
+    wall = front = B.wall;
+    tint = ftint = B.tint;
+  }
   const P: Plan = {
     edges,
     top,
@@ -236,11 +243,16 @@ export function plan(H: House, T: Town): Plan {
       if (b < 0.2 || b > 0.9) P.frame = BLUES[(b * 60) & 3];
     }
   }
+  if (B) {
+    P.door = B.sort === 'hall' ? L.DOORMETAL : L.WINALU;
+    P.dtint = B.sort === 'hall' ? pick(r, METALS) : B.frame;
+  }
   const nf = isTall(H) ? floorsOf(H) : 0,
     fl = nf ? Array.from({ length: nf }, (_, q) => H.y + (H.h / nf) * q) : two ? [H.y, H.y + H.h / 2 + 0.05] : [H.y];
   const bay = mud ? 2.5 + r() * 0.7 : 2.9 + r() * 0.8;
-  const ww = mud ? 0.95 + r() * 0.35 : 1.4 + r() * 0.5,
-    wh = mud ? 1.05 + r() * 0.3 : 1.45;
+  const wide = sided(H) ? 0.25 : 0,
+    ww = mud ? 0.95 + r() * 0.35 : 1.4 + r() * 0.5 + wide,
+    wh = mud ? 1.05 + r() * 0.3 : 1.45 + wide * 0.6;
   const fx = H.fx,
     fz = H.fz;
   edges.forEach((e, i) => {
@@ -261,7 +273,8 @@ export function plan(H: House, T: Town): Plan {
     e.bays = cnt;
     const di = f ? (cnt > 2 ? 1 + ((r() * (cnt - 2)) | 0) : cnt > 1 ? 1 : 0) : -1;
     const shop = H.k === 'shop' && f;
-    if (dressed(H) && (row || f || same || H.glass || (H.t === 'T06' && e.l > 12))) {
+    if (B) e.ops.push(...blockWall(H, T, B, edges, i, over, !!row));
+    else if (dressed(H) && (row || f || same || H.glass || (H.t === 'T06' && e.l > 12))) {
       e.s = true;
       e.ops.push(...openings(H, e, i));
     }
@@ -275,7 +288,7 @@ export function plan(H: House, T: Town): Plan {
         e.ops.push({ x0: row.door - 0.65, x1: row.door + 0.65, y0: y, y1: y + 2.2, t: 'd', lit: 0 });
       }
     }
-    fl.forEach((y, s) => {
+    if (!B) fl.forEach((y, s) => {
       if (row ? s === 0 || e.s : e.s && s > 0) return;
       for (let k = 0; k < cnt; k++) {
         const c = st * (k + 0.5) + (mud ? (r() - 0.5) * 0.3 : 0);
@@ -312,7 +325,7 @@ export function plan(H: House, T: Town): Plan {
     });
     if (over > H.y) e.ops = e.ops.filter((o) => o.y0 > over && o.t !== 'd');
   });
-  if (H.walk === undefined && !H.part && !isTall(H) && !H.qala && H.k !== 'mosque' && H.k !== 'school' && H.k !== 'home') {
+  if (H.walk === undefined && !B && !H.part && !isTall(H) && !H.qala && H.k !== 'mosque' && H.k !== 'school' && H.k !== 'home') {
     // no two windows alike, long walls mostly blank, and a door where a long wall meets a lane
     const v = rng((H.s * 7.13 + 0.271) % 1);
     edges.forEach((e, i) => {
@@ -831,9 +844,12 @@ function shell(m: MB, H: House, T: Town, lod: number) {
   }
   if (H.k === 'ruined') return fallen(m, H, T, lod);
   const P = plan(H, T);
-  const front = dressed(H);
+  const B = blockOf(H),
+    front = !!B || dressed(H);
   if (isTall(H) && H.k !== 'construction') dress(m, H, P, T, lod, front);
-  if (front) facade(m, H, P, lod);
+  if (B) block(m, H, P, B, lod);
+  else if (front) facade(m, H, P, lod);
+  if (!B && sided(H)) sides(m, H, P, lod);
   if (H.k === 'construction') return frameBuilding(m, H, P, lod);
   const { edges: E, top } = P;
   m.seed = (H.s * 255) | 1;
@@ -848,7 +864,7 @@ function shell(m: MB, H: House, T: Town, lod: number) {
     for (const e of E) {
       if (e.l < 0.8) continue;
       const f = e === E[P.fe] || e.s || e.v;
-      m.mat(f ? P.front : P.wall, f ? P.ftint : P.tint).weather(e.g, top);
+      m.mat(f ? P.front : P.wall, f ? P.ftint : P.tint).weather(e.g, B ? 1e9 : top);
       m.frame(e.x, 0, e.z, e.ax, e.az);
       if (e.v && e.ops.length > 1) {
         /* its rows of windows as a picture */ const k = 1 / TILE[m.layer],
@@ -857,6 +873,16 @@ function shell(m: MB, H: House, T: Town, lod: number) {
         m.quad(0, H.lo, 0, e.l, H.lo, 0, e.l, H.y, 0, 0, H.y, 0, 0, H.lo * k, e.l * k, H.y * k);
         m.mat(L.FACADE, P.front === L.PLASTER ? c : P.front === L.BRICK ? [172, 136, 110] : [c[0] * 0.8, c[1] * 0.7, c[2] * 0.57]);
         m.quad(0, H.y, 0, e.l, H.y, 0, e.l, top, 0, 0, top, 0, 0, 0, e.bays!, q);
+        continue;
+      }
+      if (B && e.b) {
+        const k = 1 / TILE[m.layer],
+          y = footOf(H, B, e);
+        if (y > H.lo) m.weather(e.g).quad(0, H.lo, 0, e.l, H.lo, 0, e.l, y, 0, 0, y, 0, 0, H.lo * k, e.l * k, y * k);
+        if (e.b.f0) continue;
+        m.cast = 0;
+        for (const o of e.ops) if (o.t === 'd') fill(m, o, P, -0.06, 1);
+        m.cast = 2;
         continue;
       }
       const k = 1 / TILE[m.layer],
@@ -905,7 +931,7 @@ function shell(m: MB, H: House, T: Town, lod: number) {
   if (lod === 1) {
     for (const e of E) {
       const f = e === E[P.fe] || e.s || e.v;
-      m.mat(f ? P.front : P.wall, f ? P.ftint : P.tint).weather(e.g, top);
+      m.mat(f ? P.front : P.wall, f ? P.ftint : P.tint).weather(e.g, B ? 1e9 : top);
       m.frame(e.x, 0, e.z, e.ax, e.az);
       const k = 1 / TILE[m.layer],
         ops = e.ops.filter((o) => o.t !== 'o');
@@ -941,7 +967,7 @@ function shell(m: MB, H: House, T: Town, lod: number) {
     }
     if (corners.length) towers(m, H, P.tint, 1, corners);
     if (wooden(H, P)) verandah(m, H, P, T, 1);
-    if (!H.part && !P.mud && P.two && !H.sign && !isTall(H) && !shopsOf(H, P.fe)) balcony(m, H, P, 1);
+    if (!H.part && !B && !P.mud && P.two && !H.sign && !isTall(H) && !shopsOf(H, P.fe)) balcony(m, H, P, 1);
     return;
   }
   const base = foot,
@@ -959,7 +985,7 @@ function shell(m: MB, H: House, T: Town, lod: number) {
   const C = ring(P, rad, mud ? 1 : 6);
   for (const e of E) {
     const f = e === E[P.fe] || e.s || e.v;
-    m.mat(f ? P.front : P.wall, f ? P.ftint : P.tint).weather(e.g, top);
+    m.mat(f ? P.front : P.wall, f ? P.ftint : P.tint).weather(e.g, B ? 1e9 : top);
     m.frame(e.x, 0, e.z, e.ax, e.az);
     const off = (x: number, y: number) => (mud ? offAt(e.x + e.ax * x, y, e.z + e.az * x) : 0);
     const r0 = e.t0 > 0.2 ? rad * e.t0 : 0,
@@ -1131,7 +1157,7 @@ function shell(m: MB, H: House, T: Town, lod: number) {
     roof(m, P, top - 0.03, 0.36);
   } else {
     const pa = hipped(H) ? 0.02 : rim(H)[0] - 0.07;
-    m.mat(front ? P.front : P.wall, front ? P.ftint : P.tint).weather(H.y, top + pa);
+    m.mat(front ? P.front : P.wall, front ? P.ftint : P.tint).weather(H.y, B ? 1e9 : top + pa);
     sweep(m, C, [0, top - 0.02, 0, top + pa]);
     m.weather();
     m.mat(L.CONCRETE);
@@ -1197,7 +1223,7 @@ function shell(m: MB, H: House, T: Town, lod: number) {
   if (corners.length) towers(m, H, P.tint, 0, corners);
   if (wooden(H, P)) verandah(m, H, P, T, 0);
   if (H.part) return;
-  if (!mud && P.two && !H.sign && !isTall(H) && !shopsOf(H, P.fe)) balcony(m, H, P, 0);
+  if (!mud && !B && P.two && !H.sign && !isTall(H) && !shopsOf(H, P.fe)) balcony(m, H, P, 0);
   if (H.k === 'mosque') mosque(m, H, 0);
   else if (hipped(H)) hip(m, H, P, 0);
   else roofStuff(m, H, P, 0);
