@@ -218,7 +218,7 @@ export class CityNight {
       }
     g.camera.getWorldDirection(this.look);
     for (let n = 0; n < GROUPS; n++) {
-      const gone = h >= packs(n) + 0.15 || h < 6.6;
+      const gone = h >= packs(n) + 0.15 && h < 30.6;
       if (gone === this.gone[n]) continue;
       if (!jump) {
         let seen = false;

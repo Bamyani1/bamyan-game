@@ -330,7 +330,7 @@ function spill(T: Town, X: number, Z: number, shops: ShopAt[], street: Float32Ar
     0.95,
     12,
     tables,
-    [4, 4, 14],
+    [3, 4, 14],
   );
 }
 function lay(d: TileIn) {
