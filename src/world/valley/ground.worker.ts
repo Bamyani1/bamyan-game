@@ -1,5 +1,5 @@
 /** Loads one tile of the valleys, unpacks it and works out everything the main thread only has to hand to the graphics card. */
-import { Strip, hidden, joinRivers, layRoads, pack, pave, riverStrip, roadStrips, type StripGeo, type Way } from '../strips';
+import { Strip, hidden, joinRivers, layRoads, pack, pave, riverStrip, roadStrips, sink as sinkUnder, type StripGeo, type Way } from '../strips';
 import { sheaves, type Harvest } from '../sheaves';
 import { World, type Road } from '../world';
 import { folder, ROW } from '../amir/data';
@@ -341,6 +341,7 @@ async function load(i: number, k: number) {
     const T = topsOf(layWalk(walk.map((g) => (g.kind === TAR ? { ...g, kind: SLAB } : g)), () => 0, 0));
     for (let q = 0; q < S; q++) if (topAt(T, (q % N) * STEP - HALF, ((q / N) | 0) * STEP - HALF) !== null) draw[q] = Math.min(draw[q], d.h[q] - 0.08);
   }
+  if (J.form) sinkUnder(strips, N, STEP, HALF, d.h, draw, d.E);
   const wood = new Uint8Array(WOOD * WOOD),
     T = d.trees,
     x0 = edgeOf(i) - PAD,

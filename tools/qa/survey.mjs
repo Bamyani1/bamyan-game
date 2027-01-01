@@ -7,9 +7,9 @@ try {
   await p.goto(`${process.env.URL_BASE ?? 'http://localhost:5199'}/?qa&city=${city}&t=${L[0].t}`); await p.waitForFunction('window.__ready', null, { timeout: 300000 });
   for (const s of L) {
     await p.evaluate(({ x, z, tx, tz, t, w, car, beside }) => { const g = __game; if (g.__sv) g.vehicles.exit(); g.sky.set(t); g.sky.setWeather(w || null, 0); const yaw = Math.atan2(tx - x, tz - z); g.player.teleport(x, z, yaw); if (car) g.vehicles.enter((g.__sv = g.vehicles.spawn('corolla', { x, z, yaw, id: 'survey_' + x, color: 0xd9d6cc }))); if (beside) g.vehicles.spawn('corolla', { x: x + Math.sin(yaw) * 4 + Math.cos(yaw) * 2.6, z: z + Math.cos(yaw) * 4 - Math.sin(yaw) * 2.6, yaw: yaw + 1.2, id: 'beside_' + x, color: 0xd9d6cc }); }, { ...s, car, beside });
-    await p.waitForTimeout(wait * 1000);
+    const t0 = Date.now(); await p.waitForFunction(({ x, z }) => __game.world.there(x, z), s, { timeout: 120000, polling: 250 }).catch(() => note('NOT THERE after 120 s: ' + s.n)); const there = +((Date.now() - t0) / 1000).toFixed(1); /* seconds until the town round him stands */ await p.waitForTimeout(wait * 1000);
     const r = await p.evaluate(({ x, z }) => { const g = __game, q = g.player.position ?? g.player.pos ?? g.player.p, i = g.engine.renderer.info.render; return { at: q && [q.x, q.y, q.z].map((v) => +v.toFixed(1)), off: q && +Math.hypot(q.x - x, q.z - z).toFixed(1), floor: +g.world.heightAt(x, z).toFixed(1), tris: i.triangles, calls: i.calls }; }, s);
-    for (const f of fovs) { await p.evaluate((f) => (__game.settings.fov = f), f); if (fovs.length > 1) await p.waitForTimeout(1500); await p.screenshot({ path: `${out}/${s.n}${fovs.length > 1 ? `_${f}` : ''}.jpg`, type: 'jpeg', quality: 86 }); } console.log(s.n, JSON.stringify(r));
+    for (const f of fovs) { await p.evaluate((f) => (__game.settings.fov = f), f); if (fovs.length > 1) await p.waitForTimeout(1500); await p.screenshot({ path: `${out}/${s.n}${fovs.length > 1 ? `_${f}` : ''}.jpg`, type: 'jpeg', quality: 86 }); } console.log(s.n, JSON.stringify({ ...r, there }));
   }
   for (const [k, n] of bad) console.log('ERROR', n, k);
 } finally { await b.close(); }
