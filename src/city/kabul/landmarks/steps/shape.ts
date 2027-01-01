@@ -2,7 +2,7 @@
 import { Mesh, plane, rail, stair, type Built, type Lod, type P } from '../../../brick/mesh';
 import { slab } from '../../../brick/bits';
 import { boulder } from '../hissar/shape';
-import { flight, HALF, MID, rails, RISE, ROCKS, ROUTE, SPOTS } from './plan';
+import { flight, HALF, landing, MID, rails, RISE, ROCKS, ROUTE, SPOTS } from './plan';
 export { MID };
 export const BLOCKS = ['low', 'middle', 'high'] as const;
 const N = ROUTE.length - 1,
@@ -11,18 +11,19 @@ export function build(b: string, lod: Lod): Built {
   const m = new Mesh(lod, MID);
   for (let i = 0; i < N; i++) {
     if (!mine(b, i, N)) continue;
-    const { x, z, y, n, u, top } = flight(i),
+    const { x, z, y, n, top } = flight(i),
       Y = y + n * RISE,
-      next: P = [ROUTE[i + 1][0], ROUTE[i + 1][1]],
-      v = i + 1 < N ? flight(i + 1).u : u,
-      off = (p: P, w: P, d: number): P => [p[0] - w[1] * d, p[1] + w[0] * d];
+      { 1: wide, [-1]: near } = landing(i),
+      end = wide.length - 1;
     m.seed = i * 19;
     const foot = i < 2 ? ROUTE[0][2] - 1 : y - 1.6;
     stair(m, [x, z], top, HALF * 2, y, Y, { foot, skin: 'rubble', side: 'rubble', rise: RISE });
     /* the landing, turned into the next flight */
-    const c: P[] = [off(top, u, HALF), off(next, v, HALF), off(next, v, -HALF), off(top, u, -HALF)];
-    m.flat(c, Y, 'rubble');
-    for (const [p, q] of [[c[1], c[0]], [c[3], c[2]], ...(i + 1 < N ? [] : [[c[2], c[1]]])] as [P, P][]) {
+    if (end > 1) {
+      m.flat([...wide, near[1]], Y, 'rubble');
+      m.flat([wide[0], near[1], near[0]], Y, 'rubble');
+    } else m.flat([...wide, near[1], near[0]], Y, 'rubble');
+    for (const [p, q] of [...wide.slice(1).map((c, k) => [c, wide[k]]), near, ...(i + 1 < N ? [] : [[near[1], wide[end]]])] as [P, P][]) {
       const F = plane(p, q);
       m.sheet(F, 0, F.len, Math.min(foot, Y - 2.2), Y, { skin: 'rubble' });
     }
