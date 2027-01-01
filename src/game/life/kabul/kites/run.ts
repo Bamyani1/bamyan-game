@@ -40,7 +40,7 @@ export function fall(w: Wing, me: XZ, lanes: boolean, rnd = Math.random): Loose 
       break;
     }
   const d = Math.hypot(to[0] + late[0] - me.x, to[1] + late[1] - me.z);
-  return new Loose(w, to, 2.2 + pace(d) * 1.03, late, via);
+  return new Loose(w, to, 2.5 + pace(d) * 1.09, late, via);
 }
 interface Runner {
   p: Person;
