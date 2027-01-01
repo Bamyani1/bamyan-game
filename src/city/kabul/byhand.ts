@@ -17,6 +17,7 @@ import * as RAHMAN from './landmarks/rahman/plan';
 import { AT, COURT, FRONT, HALL, toWorld } from './landmarks/khishti/plan';
 import { SAKHI } from './landmarks/sakhi/plan';
 import { HANDS as ZARNEGAR } from './landmarks/zarnegar/plan';
+import { HANDS as CITYPARK } from './landmarks/citypark/plan';
 import { HANDS as SHAHRNAW } from './landmarks/shahrnaw/plan';
 import { SHAMSHIRA } from './landmarks/shamshira/plan';
 import { SILO } from './landmarks/silo/plan';
@@ -88,4 +89,4 @@ const HOZORI: ByHand = {
   over: true,
   grow: 0,
 };
-export const BYHAND: ByHand[] = [CLEARED, HOZORI, ...SHAHRNAW, ...ARG, ...SHAMSHIRA, KHISHTI, HALL_OF_IT, ...ASMAI, ...HISSAR, ...ID_GAH, ...SAKHI, ...ABDUL_RAHMAN, ...TIMUR, ...BABUR, ...BALA, ...ZARNEGAR, ...GATES, ...GHAZI, ...MAZANG, ...OLDWALL, ...CRAGS, ...STEPS, ...TOWN_SQUARES, ...SILO];
+export const BYHAND: ByHand[] = [CLEARED, HOZORI, ...SHAHRNAW, ...CITYPARK, ...ARG, ...SHAMSHIRA, KHISHTI, HALL_OF_IT, ...ASMAI, ...HISSAR, ...ID_GAH, ...SAKHI, ...ABDUL_RAHMAN, ...TIMUR, ...BABUR, ...BALA, ...ZARNEGAR, ...GATES, ...GHAZI, ...MAZANG, ...OLDWALL, ...CRAGS, ...STEPS, ...TOWN_SQUARES, ...SILO];

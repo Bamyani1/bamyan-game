@@ -482,6 +482,7 @@ export class Hero implements PlayerApi {
     yaw: number;
     off?: () => void;
     /** on a horse the view stands this much farther back, and widens with the pace */ far?: number;
+    /** he has taken his backpack off */ bare?: boolean;
     speed?: number;
   } | null = null;
   setControl(on: boolean) {
@@ -2225,7 +2226,7 @@ export class Hero implements PlayerApi {
     }
     sb.eyeYaw = this.camera.yaw;
     if (dt > 0 || this.camera.mode === 'cinematic') this.camera.update(dt, sb);
-    const lap = !!v && !sb.bike && this.camera.view === 2 && this.camera.mode === 'follow';
+    const lap = ((!!v && !sb.bike && this.camera.view === 2) || this.camera.seat) && this.camera.mode === 'follow';
     if (r && lap !== this.lap) headless(r, (this.lap = lap));
     /* at the wheel he sees his own arms */ const hide = (this.camera.first && !lap) || this.camera.tight;
     if (r && hide !== this.hidden) {

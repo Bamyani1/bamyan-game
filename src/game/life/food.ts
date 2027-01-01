@@ -31,6 +31,7 @@ const NO: Pair[] = [
 /** A trader behind a table: choose with W and S, ask for less with Q, buy with E. The goods and the money change hands. */
 export abstract class Stall extends Act {
   food = true;
+  protected hangs: readonly [number, number, number, number] | null = [0.1, 2.1, 0.74, -1];
   constructor(
     L: Life,
     protected other?: Shop,

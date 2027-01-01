@@ -3,11 +3,17 @@ import type { Act } from '../act';
 import { Bakery } from '../bakery';
 import { BolaniStall, FruitCart } from '../food';
 import type { Life } from '../index';
+import { BigWheel, BumperCars } from './citypark';
 import { BalaTea } from './bala';
 import { climbs } from './climb';
+import { HandCart } from './cart';
+import { JuiceStand, KebabGrill, MantuSteamer } from './eat';
 import { people } from './people';
+import { pitches } from './pitch';
+import { ClothesRack } from './rack';
 import { Room } from './room';
 import { SPOTS } from './spots';
+import { taxis } from './taxi';
 import { TeaPlace } from './tea';
 export const kabul = (L: Life): Act[] => [
   /* Kote Sangi, where the road from Bamyan ends */
@@ -33,7 +39,22 @@ export const kabul = (L: Life): Act[] => [
   new TeaPlace(L, 'tea_surkh', 'Tea in Pul-e Surkh', ...SPOTS.tea_surkh),
   /* rocks over the city */
   ...climbs(L),
+  /* City Park by the river */ new BigWheel(L),
+  new BumperCars(L),
   /* Bagh-e Bala, the court of the palace over the west of the city */
   new BalaTea(L, 'tea_bala', 'Tea at Bagh-e Bala', ...SPOTS.tea_bala),
   ...people(L),
+  /* food streets and markets of the business list */
+  new KebabGrill(L, { id: 'kebab_naw', title: 'Kebab in Shahr-e Naw', who: 'The kebab cook in Shahr-e Naw', at: SPOTS.kebab_naw, hours: [10, 23] }),
+  new KebabGrill(L, { id: 'kebab_surkh', title: 'Kebab in Pul-e Surkh', who: 'The kebab cook in Pul-e Surkh', at: SPOTS.kebab_surkh, model: 'man_c' }),
+  new MantuSteamer(L, { id: 'mantu_naw', title: 'Mantu on Flower Street', who: 'The mantu cook on Flower Street', at: SPOTS.mantu_naw }),
+  new MantuSteamer(L, { id: 'mantu_asmayi', title: 'Mantu on Asmayi Road', who: 'The mantu cook on Asmayi Road', at: SPOTS.mantu_asmayi, model: 'man_a' }),
+  new JuiceStand(L, { id: 'juice_naw', title: 'Juice and ice cream in Shahr-e Naw', who: 'The juice seller in Shahr-e Naw', at: SPOTS.juice_naw, hours: [9, 23] }),
+  new JuiceStand(L, { id: 'juice_maiwand', title: 'Juice and ice cream on Jada-e Maiwand', who: 'The juice seller on Jada-e Maiwand', at: SPOTS.juice_maiwand, model: 'man_b' }),
+  new ClothesRack(L, { id: 'clothes_mandawi', title: 'Clothes in Mandawi', who: 'The clothes seller in Mandawi', at: SPOTS.clothes_mandawi, road: 3, hours: [8, 18] }),
+  new ClothesRack(L, { id: 'clothes_naw', title: 'Clothes in Shahr-e Naw', who: 'The clothes seller in Shahr-e Naw', at: SPOTS.clothes_naw, hours: [9, 21] }),
+  /* work and games that move about */
+  new HandCart(L),
+  ...taxis(L),
+  ...pitches(L),
 ];
