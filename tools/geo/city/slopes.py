@@ -82,9 +82,25 @@ def tile(a: tuple) -> list:
         if x0 + PAD <= cx < x0 + PAD + T and z0 + PAD <= cz < z0 + PAD + T: out.append([*np.round(grown.ravel(), 1).tolist(), *rgb.round().astype(int).tolist()])
     print(f"{i}_{k}: {len(j['own'])} houses, {len(out)} found, known houses stand out by {np.mean(got) if got else 0:.2f}", flush=True); return out
 
+def join(H: list, D: Path) -> list:
+    """wall to wall: a found house grows sideways along the slope to a neighbour less than 2.6 m away, never over a way"""
+    J = json.loads((D / "valley.json").read_text()); known = [Polygon(np.reshape(h["p"], (-1, 2))).buffer(0) for f in sorted(D.glob("*_*.bin")) if f.stem.replace("_", "").isdigit() for h in read(f)[1]["own"]]; P = [Polygon(np.reshape(h[:8], (-1, 2))) for h in H]
+    tree = shapely.STRtree(known); ways = shapely.STRtree([shapely.LineString(np.reshape(r["p"], (-1, 3))[:, [0, 2]]).buffer(r["w"] / 2 + .8, cap_style="flat") for r in J["roads"]]); mine = shapely.STRtree([p.buffer(3) for p in P]); grown = 0
+    for i, h in enumerate(H):
+        p = np.reshape(h[:8], (4, 2)).astype(float)      # its corners run round it, the first side along the slope
+        for a, b, c, d in ((1, 0, 2, 3), (0, 1, 3, 2)):
+            u = (p[a] - p[b]) / (np.hypot(*(p[a] - p[b])) + 1e-9); v = (p[c] - p[a]) / (np.hypot(*(p[c] - p[a])) + 1e-9); strip = Polygon([p[a] + v * .4, p[a] + v * .4 + u * 2.6, p[c] - v * .4 + u * 2.6, p[c] - v * .4])
+            near = [known[q] for q in tree.query(strip, predicate="intersects")] + [P[q] for q in mine.query(strip) if q != i and P[q].intersects(strip)]
+            if not near or len(ways.query(strip, predicate="intersects")): continue
+            step = min(((shapely.get_coordinates(strip.intersection(q)) - p[a]) @ u).min() for q in near) - .05
+            if step > .1: p[a] += u * step; p[c] += u * step; grown += 1
+        P[i] = Polygon(p); h[:8] = np.round(p.ravel(), 1).tolist()
+    print("sides grown to a neighbour", grown); return H
+
 def find(name: str, D: Path, pictures: list[Path]) -> None:
     n, m = json.loads((CITIES / f"{name}.json").read_text())["size"]
     with ProcessPoolExecutor(4) as pool: H = [h for q in pool.map(tile, [(name, str(D), [str(p) for p in pictures], i, k) for i in range(n) for k in range(m)], chunksize=1) for h in q]
+    H = join(H, D)
     head = {"about": "Houses on the hillsides that the map lacks, from Satellogic EarthView (2022, CC BY 4.0) by slopes.py: four corners x, z in the city's metres, then the colour of the roof in the picture. Good to 1 or 2 m; width and depth are often a guess."}
     (CITIES / f"{name}_slopes.json").write_text(json.dumps(head)[:-1] + ',\n"houses": [\n' + ",\n".join(json.dumps(h, separators=(",", ":")) for h in sorted(H)) + "\n]}\n"); print("found", len(H))
 
