@@ -17,6 +17,7 @@ import { minds } from './mind';
 import { Told } from './news';
 import { Shooter } from './shooter';
 import type { Man } from './soldier';
+import type { Car } from '../vehicles/car';
 import { stuffOf } from './stuff';
 import type { GunTruck } from './truck';
 import type { Blow, Combat, Fighter, Fighters, Gun, Landed, Lob, Shot, Struck, Zone } from './types';
@@ -32,6 +33,15 @@ const wrap = (a: number) => {
   a = (a + Math.PI) % (2 * Math.PI);
   return a < 0 ? a + Math.PI : a - Math.PI;
 };
+const HEAVY = new Set<string>(['dshk', 'm82']);
+/** What a bullet does to a car with plates and thick glass: the heavy guns a third, as in any car; the others only something at the wheels. */
+function plated(c: Car, at: V3, q: Shot['gun'], l: Landed) {
+  const p = c.root.worldToLocal(_c.copy(at)),
+    [, h, , r, , f, b] = c.spec.size;
+  if (p.y > c.spec.belt && p.y < h - 0.16 && p.z < c.spec.cabin[1]) l.stuff = 'glass';
+  if (HEAVY.has(q.id ?? '')) return q.damage / 3;
+  return p.y < r * 1.8 && Math.min(Math.abs(p.z - f), Math.abs(p.z - b)) < r ? q.damage / 6 : 0;
+}
 const dist = (p: { x: number; z: number }, q: { x: number; z: number }) => Math.hypot(p.x - q.x, p.z - q.z);
 class Ranks implements Fighters {
   list: Fighter[] = [];
@@ -161,10 +171,13 @@ class War implements Combat {
       zone: Zone | null = null,
       bone = '',
       fist: Person | null = null;
+    const met = w?.collider && (g.physics.owners.get(w.collider.handle) as unknown as Vehicle | undefined),
+      car = met && g.vehicles.list.includes(met) ? met : null,
+      /* an arm at the edge of a car is hit, behind plates it is not */ skin = car?.proof ? 0 : 0.2;
     for (const f of this.fighters.list) {
-      if (f === s.by || !f.alive || (s.by && f.side === s.by.side)) continue;
-      const h = !holy(g, f.position) && f.meet(o, d, far + 0.2);
-      if (h && h.dist < far + 0.2) {
+      if (f === s.by || !f.alive || (s.by && f.side === s.by.side) || (f === this.me && g.player.vehicle?.proof)) continue;
+      const h = !holy(g, f.position) && f.meet(o, d, far + skin);
+      if (h && h.dist < far + skin) {
         far = h.dist;
         who = f;
         zone = h.zone;
@@ -212,11 +225,13 @@ class War implements Combat {
     } else if (w) {
       l.normal = w.normal.clone();
       l.stuff = stuffOf(g, w.collider, at, w.normal);
-      const v = w.collider && (g.physics.owners.get(w.collider.handle) as unknown as Vehicle | undefined);
-      if (v && g.vehicles.list.includes(v) && !holy(g, v.position)) {
-        l.car = v;
-        v.damage(q.damage / 3);
-        l.struck = v.dead ? 'down' : 'hurt';
+      if (car && !holy(g, car.position)) {
+        l.car = car;
+        const n = car.proof ? plated(car as Car, at, q, l) : q.damage / 3;
+        if (n) {
+          car.damage(n);
+          l.struck = car.dead ? 'down' : 'hurt';
+        }
       }
     }
     if (!s.dark) this.fx.trace(s.mouth ?? o, at, q.speed, s.by === this.me);

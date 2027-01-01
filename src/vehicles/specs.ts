@@ -57,6 +57,8 @@ export interface Spec {
   };
   /** narrow bucket seats: so much of the sway in bends and under the brakes is left */ snug?: number;
   /** its file is fetched only when somebody asks for the car */ late?: boolean;
+  /** plates in the doors and thick glass: bullets stay outside (combat/index.ts) */ proof?: boolean;
+  /** the front bumper takes this part of a knock */ bar?: number;
   /** clean and glossy, without rust or scratches */ kept?: boolean;
   /** grid of the distant versions, finer for thin tubes */ cells?: [number, number];
   colors: number[];
@@ -120,7 +122,7 @@ const hilux: Spec = {
 /** Blue-violet of the Surf; its lower half is silver in every colour. */
 export const SURF_BLUE = 0x1a1f63;
 /** Bodies that share the base type (and with it the sound) of another vehicle. */
-export type Look = VehicleKind | 'wagon' | 'jeep' | 'surf' | 'minibus' | 'hiace' | 'hatch' | 'canter' | 'jingle' | 'tanker' | 'cargo' | 'tractor' | 'bicycle' | 'trailer' | 'roller' | 'buggy' | 'bugatti' | 'urus' | 'utopia' | 'patrol' | 'armored';
+export type Look = VehicleKind | 'wagon' | 'jeep' | 'surf' | 'minibus' | 'hiace' | 'hatch' | 'canter' | 'jingle' | 'tanker' | 'cargo' | 'tractor' | 'bicycle' | 'trailer' | 'roller' | 'buggy' | 'bugatti' | 'urus' | 'utopia' | 'patrol' | 'armored' | 'cruiser';
 export const BASE: Record<Look, VehicleKind> = {
   corolla: 'corolla',
   taxi: 'taxi',
@@ -150,6 +152,7 @@ export const BASE: Record<Look, VehicleKind> = {
   utopia: 'corolla',
   patrol: 'hilux',
   armored: 'truck',
+  cruiser: 'hilux',
 };
 const van: Spec = {
     change: 0.3,
@@ -688,6 +691,40 @@ SPECS.armored = {
   belt: 1.78,
   colors: [0x34362f],
 };
+/** The chiefs' armoured four-wheel-drive, black with black glass: twice a pickup's weight. It takes its time to get going, runs on at speed and shoves what is lighter out of its way. */
+SPECS.cruiser = {
+  ...hilux,
+  file: 'cruiser',
+  late: true,
+  kept: true,
+  proof: true,
+  bar: 0.75,
+  mass: 4200,
+  comY: 0.7,
+  comZ: 0.04,
+  force: 15500,
+  power: 235e3,
+  top: 47,
+  brake: 7.8,
+  change: 0.2,
+  lag: 0.26,
+  quick: 1.15,
+  steer: 0.58,
+  grip: 0.94,
+  k: 24,
+  rest: 0.38,
+  travel: 0.24,
+  roll: 0.94,
+  hp: 800,
+  clear: 0.33,
+  gears: [9, 16, 25, 36, 49],
+  size: [1.97, 1.87, 4.95, 0.405, 0.83, 1.45, -1.42],
+  seat: [0.4, 0.91, -0.135],
+  cargo: [0, 0.95, -1.75],
+  cabin: [-2.4, 1.0],
+  belt: 1.235,
+  colors: [0x0b0c0e],
+};
 SPECS.bicycle = {
   ...SPECS.motorbike,
   file: 'bicycle',
@@ -707,6 +744,8 @@ SPECS.bicycle = {
   cargo: [0, 0.8, -0.65],
   colors: [0x14201a, 0x15171a, 0x1f7f95, 0x4a1512, 0x1c2b4a],
 };
+/** A lorry, not only a heavy car: it turns in, backs up and revs slowly. */
+export const lorry = (s: Spec) => s.mass > 3000 && s.top < 40;
 /** Rarer bodies that are fetched after the title, in this order. Whoever needs one by its name asks `g.vehicles.need` first. Not here: the Surf in the hero's yard, and the HiAce and the minibus of the bus station, which one sees from the tea house where free play begins. */
 export const AFTER: Look[] = ['wagon', 'jeep', 'jingle', 'hatch', 'canter'];
 /** How often a type wears one of its other bodies. */
