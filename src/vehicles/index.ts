@@ -30,6 +30,7 @@ const LOOKS: Partial<Record<Look, string>> = {
   jingle: 'painted truck',
   canter: 'light truck',
   tanker: 'water tanker',
+  armored: 'armoured truck',
   tractor: 'tractor',
   bicycle: 'bicycle',
   roller: 'road roller',
