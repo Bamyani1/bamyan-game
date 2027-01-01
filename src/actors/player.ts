@@ -2131,10 +2131,10 @@ export class Hero implements PlayerApi {
       }
     }
   }
-  /** A road is drawn this much above the ground that carries him; `n`: the way it faces. `met`: p lies on that ground itself, which on bumpy slopes is up to 6 cm off the map's height */
-  private paved(p: { x: number; y: number; z: number }, n?: THREE.Vector3, met = false) {
+  /** A road is drawn this much above the ground that carries him; `n`: the way it faces. */
+  private paved(p: { x: number; y: number; z: number }, n?: THREE.Vector3) {
     const h = this.g.world.heightAt(p.x, p.z);
-    return p.y < h + 0.1 ? paving.over(p.x, p.z, met ? p.y : h, n) : 0;
+    return p.y < h + 0.1 ? paving.over(p.x, p.z, h, n) : 0;
   }
   private lap = false;
   private teleportSoft(w: THREE.Vector3, yaw: number) {
@@ -2432,7 +2432,7 @@ export class Hero implements PlayerApi {
           _v.z += inn.z;
           const h = g.physics.raycast(_v, DOWN, 1.25, SOLID);
           if (h && h.normal.y > 0.5) {
-            let y = h.point.y + this.paved(h.point, h.normal, true);
+            let y = h.point.y + this.paved(h.point, h.normal);
             r.footN[i].set(h.normal.x * c - h.normal.z * s, h.normal.y, h.normal.x * s + h.normal.z * c);
             if (fv > 0.8 && fv < 12) {
               /* a foot on its way sees the stair it is about to reach */ const k = Math.min(0.09, 0.3 / fv);
