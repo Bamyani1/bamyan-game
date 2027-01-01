@@ -184,6 +184,7 @@ async function byLift(m: Run) {
         arm(g, man as unknown as Person, 'guard', {}, { squad: 'door', leader: true }),
         foe(m, 'guard', 31, { ...at, y: g.world.floorAt(at.x, at.z), yaw: n }, { id: 'door1', name: THEM.one, squad: 'door' }),
       ];
+    m.data.door = men;
     minds(g).alarm(combat(g).me, 'them');
     music(m, 'chase');
     await fight(m, GOAL.door, () => alive(men));
@@ -414,7 +415,7 @@ const M: TaleMission = {
           sure = 0,
           left = false,
           said = 0;
-        g.interact.add({
+        const leave = {
           id: 'rope',
           pos: at,
           r: 2.2,
@@ -426,7 +427,9 @@ const M: TaleMission = {
             sure = g.time + 7;
             m.warn(TALK.early(Math.round(pct)));
           },
-        });
+        };
+        g.interact.add(leave);
+        m.data.waves = men;
         m.after(() => g.interact.remove('rope'), true);
         m.after(() => g.ui.meter(null), true);
         m.mark('rope', () => at, 'place', LABEL.rope);
@@ -448,11 +451,13 @@ const M: TaleMission = {
               m.did();
               m.chat([TALK.full, TALK.go]);
               m.goal(...GOAL.rope, { way: false, nudge: NUDGE.rope });
+              leave.label = LABEL.take;
               g.ui.unmark('rope');
               m.mark('rope', () => at, 'objective', LABEL.rope);
             }
             t.room.show(pct / 100);
           }
+          k.share = Math.round(pct);
           g.ui.meter(F.able ? LABEL.bar : LABEL.stop, pct, 100);
           for (const p of plan) {
             if (p.here || pct >= 100) continue;
@@ -528,8 +533,8 @@ const M: TaleMission = {
         m.chat([TALK.hang]);
         const car = V(CAR.x - 1.5, g.world.floorAt(CAR.x, CAR.z), CAR.z - 1.5);
         await m.reach(...GOAL.car, car, { r: 3.5, label: LABEL.car, nudge: NUDGE.car });
-        m.chat(share >= 0.995 ? TALK.over : TALK.overPart(Math.round(share * 100)));
-        await m.wait(5);
+        for (const l of share >= 0.995 ? TALK.over : TALK.overPart(Math.round(share * 100))) await m.say(...l);
+        await m.wait(1);
         m.facts = [
           [COUNT.time, took(k.t)],
           [FACTS.plan, PLAN.ways[k.way ?? 'cradle'].name],

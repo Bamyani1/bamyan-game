@@ -56,8 +56,13 @@ const shade = (o: THREE.Object3D) => {
   return o;
 };
 /** Her drone: four rotors on folding arms, 36 cm from motor to motor, a camera on a gimbal under its nose (+z). `spin` turns the rotors, `lamp` is its light. */
+/** Everything of the mission has a name that begins alike: a test counts what is left of it. */
+const named = <T extends THREE.Object3D>(o: T, n: string) => {
+  o.name = 't18_' + n;
+  return o;
+};
 export function quad() {
-  const o = new THREE.Group(),
+  const o = named(new THREE.Group(), 'quad'),
     m = M();
   mesh(one(box(0.1, 0.045, 0.2, 0, 0, 0), box(0.085, 0.02, 0.12, 0, 0.03, -0.01), box(0.07, 0.03, 0.09, 0, -0.035, -0.03)), m.grey, 0, 0, 0, o);
   const arms: Geo[] = [],
@@ -85,7 +90,7 @@ export function quad() {
 }
 /** The camera that sees the whole roof: a mast on the lift house, a white housing that turns slowly, a red light. `head` turns; `splat` is the paint on its glass. */
 export function roofCam() {
-  const o = new THREE.Group(),
+  const o = named(new THREE.Group(), 'roofCam'),
     m = M();
   mesh(one(rod(0.045, 1.5, 0, 0.75, 0, 10), box(0.3, 0.02, 0.3, 0, 0.01, 0), rod(0.07, 0.06, 0, 1.5, 0, 12)), m.grey, 0, 0, 0, o);
   mesh(one(box(0.22, 0.3, 0.12, 0.12, 0.7, 0), rod(0.012, 0.75, 0.05, 1.1, 0, 6)), m.black, 0, 0, 0, o);
@@ -139,7 +144,7 @@ export interface Room extends THREE.Group {
 }
 /** The control room: a box of glass in a steel frame, `w` long (x) and `d` deep (z), a sheet roof, a raised floor, doors in both short sides. Inside a desk along the back with five screens, and two racks. */
 export function room(w = 10, d = 7, h = 2.8): Room {
-  const o = new THREE.Group() as Room,
+  const o = named(new THREE.Group(), 'room') as Room,
     m = M(),
     P = mats(),
     posts: Geo[] = [],
@@ -192,7 +197,7 @@ export function room(w = 10, d = 7, h = 2.8): Room {
 }
 /** The cradle of the window cleaners: a steel floor of 4.6 m with rails and toe boards, a winch at each end, a bucket and a wiper. Its two wire ropes are `wires`: scale their y to the metres up to the roof. */
 export function cradle(l = 4.6, wd = 0.78) {
-  const o = new THREE.Group(),
+  const o = named(new THREE.Group(), 'cradle'),
     m = M(),
     rails: Geo[] = [box(l, 0.04, wd, 0, 0.02, 0)];
   for (const z of [-wd / 2, wd / 2]) {
@@ -211,7 +216,7 @@ export function cradle(l = 4.6, wd = 0.78) {
 }
 /** A steel ring bolted to the roof, with a coil of rope beside it. */
 export function anchor() {
-  const o = new THREE.Group(),
+  const o = named(new THREE.Group(), 'anchor'),
     m = M();
   mesh(one(box(0.22, 0.02, 0.22, 0, 0.01, 0), new THREE.TorusGeometry(0.07, 0.014, 6, 14).translate(0, 0.09, 0)), m.grey, 0, 0, 0, o);
   const coil: Geo[] = [];
@@ -221,7 +226,7 @@ export function anchor() {
 }
 /** The goods door at the back of the tower: two steel leaves in a frame, a lamp over it, a call box beside it. It stands 6 cm before the wall. */
 export function goodsDoor() {
-  const o = new THREE.Group(),
+  const o = named(new THREE.Group(), 'goodsDoor'),
     m = M();
   mesh(one(box(1.18, 2.4, 0.05, -0.6, 1.2, 0.05), box(1.18, 2.4, 0.05, 0.6, 1.2, 0.05), box(0.05, 0.3, 0.04, -0.1, 1.1, 0.1), box(0.05, 0.3, 0.04, 0.1, 1.1, 0.1)), m.grey, 0, 0, 0, o);
   mesh(one(box(0.12, 2.56, 0.12, -1.26, 1.28, 0.04), box(0.12, 2.56, 0.12, 1.26, 1.28, 0.04), box(2.64, 0.12, 0.12, 0, 2.5, 0.04), box(0.16, 0.24, 0.08, 1.6, 1.35, 0.05), box(0.3, 0.09, 0.2, 0, 2.72, 0.12)), m.black, 0, 0, 0, o);

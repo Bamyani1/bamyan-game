@@ -3,6 +3,7 @@ import { combat } from '../../../../combat';
 import { foe, type Kind } from '../../../../combat/foe';
 import { minds } from '../../../../combat/mind';
 import { MADE } from '../../../../combat/stuff';
+import { G, groups } from '../../../../core/physics';
 import type { Soldier } from '../../../../combat/types';
 import type { Run } from '../../../run';
 import { generator, rack } from '../../props';
@@ -80,9 +81,11 @@ export function build(m: Run): Top {
   add(anchor(), ROPE.x, 1.5, FRONT.yaw);
   R.updateMatrixWorld(true);
   const t: Top = { room: R, eye, men: [], panes: R.panes.length, broke: 0 };
-  /* glass stops people and bullets until a shot breaks it */ const whole = R.panes.map((p) => {
+  /* glass stops people and bullets until a shot breaks it; everybody sees through it */ const whole = R.panes.map((p) => {
     const w = R.localToWorld(p.at.clone());
-    return { p, k: solid(w.x, w.y, w.z, p.side ? 0.03 : p.w, p.h, p.side ? p.w : 0.03, FRONT.yaw, 'glass') as ReturnType<typeof P.staticBox> | null };
+    const k = solid(w.x, w.y, w.z, p.side ? 0.03 : p.w, p.h, p.side ? p.w : 0.03, FRONT.yaw, 'glass');
+    /* a thing, not a wall: eyes go through it, bodies and bullets do not */ k.setCollisionGroups(groups(G.PROP, 0xffff));
+    return { p, k: k as ReturnType<typeof P.staticBox> | null };
   });
   const bits = new THREE.InstancedMesh(shard(), glassMat(), 96),
     fly: { p: THREE.Vector3; v: THREE.Vector3; t: number }[] = [],
