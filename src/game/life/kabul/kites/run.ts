@@ -64,7 +64,7 @@ export class Chase {
     this.men.forEach((m, i) => {
       const a = rnd() * 6.283,
         r = 5 + 5 * rnd();
-      m.late = [-0.6, 0.8, 2.4][i % 3] + rnd() * 1.6 + easy * 3.2;
+      m.late = [-0.6, 0.8, 2.4][i % 3] + rnd() * 1.6 + easy * 2.2;
       m.wait = 0.5 + rnd() * 1.2;
       m.off = [Math.cos(a) * r, Math.sin(a) * r];
       m.to = { x: m.p.position.x, z: m.p.position.z };

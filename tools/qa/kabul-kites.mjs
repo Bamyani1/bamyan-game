@@ -1,5 +1,5 @@
 // Kite fights over Chaman-e Hozori, played without drawing: duels against each rival, the run after the loose kite with both ends, the own kite cut, prizes and the save.
-//   node tools/qa/kabul-kites.mjs [new|old]     with npm run dev running; about two minutes. What the duels feel like in numbers: node tools/qa/kites.mjs
+//   node tools/qa/kabul-kites.mjs new|old     with npm run dev running; some four minutes each, side by side. new: an empty save and the first three rivals; old: a save from Bamyan that has beaten them, so the gift, the old master and a kite that is lost. What the duels feel like in numbers: node tools/qa/kites.mjs
 //   node tools/qa/kabul-kites.mjs look <outdir> "ready;fly;saw,4;saw,12,storms;run,6;caught;lost;far"     pictures, on a graphics chip: what, seconds into it, rival (waits, storms, drops, reads), hour
 const looks = process.argv[2] === 'look';
 if (!looks) process.env.BLIND = process.env.DARK = process.env.FAST = '1';
@@ -39,7 +39,7 @@ const HELP = () => {
   };
   Object.assign(window, { K: { g, P, L, a, nap, till, keys, tap, go, duel, run, S: L.save } });
 };
-const OLD = { v: 1, done: ['chai'], money: 777, sherds: [1], fares: 3, bag: { naan: 2 }, energy: 90, log: { bakery: { n: 2, best: 5 } } };
+const OLD = { v: 1, done: ['chai'], money: 777, sherds: [1], fares: 3, bag: { naan: 2 }, energy: 90, log: { bakery: { n: 2, best: 5 }, kite_fight: { n: 4 } }, kites: { has: ['blue', 'red'], use: 'red', won: { waits: 1, storms: 2, drops: 1 } } };
 const c = await b.newContext(looks ? { viewport: { width: 1600, height: 900 } } : {}); if (old) await c.addInitScript((s) => { if (!localStorage.getItem('bamyan.save')) localStorage.setItem('bamyan.save', s); }, JSON.stringify(OLD));
 const p = await c.newPage(); p.on('pageerror', (e) => check(false, 'page error', e.stack?.slice(0, 500))); p.on('console', (m) => { if (m.type() === 'error' && /kite|hozori|life/i.test(m.text())) check(false, 'console', m.text().slice(0, 300)); });
 let on = true;
@@ -71,13 +71,14 @@ try {
   const s = await play(async () => { const { g, L, a, nap, go } = K; g.engine.gate.on = false; g.missions.resume(); g.sky.frozen = false; g.sky.set(15); window.__ms = [1000 / 30]; await nap(1); const can = await go(); return { can, acts: L.acts.length, people: a.people.length, wind: g.sky.wind, up: a.constructor.name && window.__game.scene.getObjectByName('hozori kites')?.visible, far: +Math.hypot(a.spot.x - g.player.position.x, a.spot.z - g.player.position.z).toFixed(1) }; });
   check(s.can && s.people >= 12 && s.up, 'the stand, the people and the kites over the field are there', s);
   const seen = new Set(); let n = 0;
-  for (const [way, runs] of [['wind', true], ['wind', true], ['wind', false], ['wind', true], ['still', false]]) {
+  for (const [way, runs] of old ? [['wind', true], ['still', false]] : [['wind', true], ['wind', false], ['wind', true]]) {
     const r = await play(async ([way, runs]) => { const { a, L, S, tap, till, go, duel, run, nap, P } = K; const ready = await go(); await tap('KeyE'); const on = await till(() => a.on, 5); await till(() => a.foe.up > 0.96, 45); const d = await duel(way), was = [...(S.kites?.has ?? [])], e = await run(runs); await till(() => !L.cur, 8); await nap(0.5); return { ready, on, ...d, run: e, was, has: [...S.kites.has], use: S.kites.use, won: { ...S.kites.won }, foot: P.state, holds: L.hero.camera.mode, left: !a.on }; }, [way, runs]);
     check(r.on && r.won !== null && r.left && r.holds === 'follow', `duel ${++n} against ${r.who}: ${way}`, r); if (r.who) seen.add(r.who);
-    check(way === 'still' ? r.won && Object.values(r.won).length >= 3 && r.run.end : r.run.end === (runs ? 'caught' : 'lost'), runs ? 'he runs and gets it' : 'he stands and somebody else gets it', { end: r.run.end, T: r.run.T, way: r.run.way, me: r.run.me, men: r.run.men });
+    check(r.run.end === (runs ? 'caught' : 'lost'), runs ? 'he runs and gets it' : 'he stands and somebody else gets it', { end: r.run.end, T: r.run.T, way: r.run.way, me: r.run.me, men: r.run.men });
   }
-  check(seen.size >= 3, 'other rivals each time', [...seen]);
+  check(seen.size === n, 'another rival each time', [...seen]);
   const end = await play(async () => { const { a, S, L, tap, till, go, nap, g } = K; await go(); await tap('KeyE'); await till(() => a.on, 5); await nap(0.5); const use = S.kites.use, size = a.mine.w.size, most = a.mine.w.most; await tap('KeyD'); await nap(0.3); const other = S.kites.use; await tap('KeyX'); await till(() => !L.cur, 4); const s = JSON.parse(localStorage.getItem('bamyan.save')); g.sky.force?.('shower'); return { kites: S.kites, use, size, most, other, saved: s.kites, money: s.money, bag: s.bag, record: a.record, free: g.player.camera.mode }; });
+  if (old) check(end.kites.has.join() === 'blue,red,silk', 'the seller gave him the silk kite; he won the one of the old master and lost it again', end.kites);
   check(end.saved?.has?.length === end.kites.has.length && end.other !== end.use && (!old || (end.money === 777 && end.bag.naan === 2)), 'kites are kept in the save, and he can take another', end);
 } catch (e) { if (e) check(false, 'broke off', e.message); } finally { on = false; await b.close(); }
 console.log(`${bad ? `${bad} FAILED` : 'ALL PASS'} ${(performance.now() / 1000).toFixed(0)} s`); process.exit(bad ? 1 : 0);

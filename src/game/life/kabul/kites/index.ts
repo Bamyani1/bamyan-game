@@ -63,6 +63,7 @@ export class KiteFight extends Act {
   private toldT = 0;
   private held = { p: new THREE.Vector3(), q: new THREE.Quaternion() };
   private hers = { p: new THREE.Vector3(), q: new THREE.Quaternion() };
+  /** the kite that is on his line, by its name in the list */ private flown = 'lent';
   private from: THREE.Vector3 | null = null;
   private alone = 0;
   constructor(L: Life) {
@@ -196,7 +197,7 @@ export class KiteFight extends Act {
   private take(id?: string) {
     const k = kite(id);
     dress(this.mine, k, 0.1);
-    this.kept.use = k.id;
+    this.kept.use = this.flown = k.id;
     Object.assign(this.mine, { on: true, loose: null, held: this.held, knot: null, reel: null });
     Object.assign(this.mine.w, { cut: false, heat: 0, worn: 0, len: 6, el: 0.35, az: 0, va: 0, v: 0, pull: 0, steer: 0 });
   }
@@ -226,7 +227,7 @@ export class KiteFight extends Act {
       this.g.ui.toast(['The silk paper kite'], [kite('silk').note]);
       this.L.store();
     }
-    /* still up, in the hands of his helper */ if (!gift && this.mine.on && !this.mine.loose && !this.mine.held) this.phase = 'fly';
+    /* still up, in the hands of his helper */ if (this.flown === (K.use ?? 'lent') && this.mine.on && !this.mine.loose && !this.mine.held) this.phase = 'fly';
     else {
       this.phase = 'ready';
       this.take(this.own.includes(K.use ?? '') ? K.use : 'lent');
@@ -328,7 +329,7 @@ export class KiteFight extends Act {
       own = this.own,
       turn = (i.pressed('KeyD') || i.pressed('ArrowRight') ? 1 : 0) - (i.pressed('KeyA') || i.pressed('ArrowLeft') ? 1 : 0);
     if (turn && own.length > 1) {
-      this.take(own[(own.indexOf(this.kept.use ?? 'lent') + turn + own.length) % own.length]);
+      this.take(own[(own.indexOf(this.flown) + turn + own.length) % own.length]);
       this.g.audio.play('paper', { vol: 0.6 });
     }
     if (i.pressed('KeyE') && this.t > 0.3) this.to('throw');
@@ -361,7 +362,7 @@ export class KiteFight extends Act {
     air.rub = c.on ? { x: c.x, y: c.y, z: c.z, k: c.rub } : null;
     this.met = c.on ? this.met + dt : 0;
     if (!this.mind && this.phase === 'fly' && this.t > 1.5 && a.w.ky < this.y(a.w.kx, a.w.kz) + 0.6) {
-      this.take(this.kept.use);
+      this.take(this.flown);
       this.to('ready');
       this.say(HELPER, 'Down. Again: let it run, and pull when it sinks.', 2.5);
     }
@@ -438,7 +439,7 @@ export class KiteFight extends Act {
   private settle(got: boolean) {
     const K = this.kept,
       his = this.prey === this.foe.bird,
-      id = his ? this.rival.kite : (K.use ?? 'lent'),
+      id = his ? this.rival.kite : this.flown,
       k = kite(id);
     if (his) {
       const twice = K.has.includes(id);
@@ -504,7 +505,7 @@ export class KiteFight extends Act {
       c = this.cross,
       U = this.L.ui,
       X: [string, Pair] = ['X', ['Stop']],
-      k = kite(this.kept.use);
+      k = kite(this.flown);
     if (this.phase === 'ready' || this.phase === 'throw')
       return U.panel({
         title: [k.name],
