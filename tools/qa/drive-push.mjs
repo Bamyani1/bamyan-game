@@ -8,7 +8,7 @@ if (!base) { const { createServer } = await import('vite'); server = await creat
 const b = await launch();
 try {
   const p = await b.newPage({ viewport: { width: 320, height: 200 } }); p.on('pageerror', (e) => { bad++; console.log('PAGEERROR', e.message); }); await p.routeWebSocket(/.*/, () => {});
-  await p.goto(`${base}/?qa&only=ground,player,npcs,vehicles&notraffic&quality=low&t=12`); await p.waitForFunction('window.__ready', null, { timeout: 200000 }); await p.evaluate(() => Promise.all(['bugatti', 'urus', 'utopia', 'patrol'].map((f) => window.__game.vehicles.ctx.models.load(f)))); await p.evaluate(lab);
+  await p.goto(`${base}/?qa&only=ground,player,npcs,vehicles&notraffic&quality=low&t=12`); await p.waitForFunction('window.__ready', null, { timeout: 200000 }); await p.evaluate(() => Promise.all(['bugatti', 'urus', 'utopia', 'patrol', 'armored'].map((f) => window.__game.vehicles.ctx.models.load(f)))); await p.evaluate(lab);
   const show = (name, rows) => { for (const [n, v, most, least = 0] of rows) { const ok = Number.isFinite(v) && v <= most && v >= least; if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name.padEnd(10)} ${n.padEnd(46)} ${String(v).padStart(8)}   allowed ${least} to ${most}`); } };
   for (const s of ['parked', 'driver', 'wreck', 'slope', 'feet', 'others', 'moving', 'beast', 'round', 'slow']) if (!only || only.includes(s)) for (const k of kinds) show(k, await p.evaluate(([s, k]) => window.__push[s](k), [s, k]));
   for (const s of ['weight', 'rails']) if (!only || only.includes(s)) show('', await p.evaluate((s) => window.__push[s](), s));

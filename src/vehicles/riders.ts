@@ -45,6 +45,7 @@ const FIT: Partial<Record<Look, [number, number]>> = {
   urus: [0.95, 0.42],
   utopia: [0.82, 0.2],
   patrol: [0.97, 0.61],
+  armored: [0.93, 0.985],
 };
 /** Where the ankles are in an open car, whose footwell everybody can see: half the distance between them, height and z, vehicle space. */
 const FEET: Partial<Record<Look, [number, number, number]>> = { buggy: [0.1, 0.45, 0.66], zarang: [0.13, 0.3, 0.68] };
