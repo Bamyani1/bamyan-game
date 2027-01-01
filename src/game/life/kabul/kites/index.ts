@@ -318,6 +318,7 @@ export class KiteFight extends Act {
     } else if (this.phase === 'ready' || fight) this.view(dt);
     this.prey?.loose?.step(dt, (x, z) => this.y(x, z));
     if (this.phase === 'run') this.hunt(dt);
+    /* back from the sky to him */ if (this.phase === 'caught') this.L.hero.camera.pitch += (0.06 - this.L.hero.camera.pitch) * (1 - Math.exp(-3 * dt));
     if ((this.phase === 'caught' || this.phase === 'lost') && this.t > 3.4) this.L.finish();
     this.noise(t);
     this.words(t);
@@ -398,7 +399,7 @@ export class KiteFight extends Act {
     if (!l) return;
     P.camera.yaw = Math.atan2(l.x - P.position.x, l.z - P.position.z);
     this.gaze(1);
-    this.g.ui.mark({ id: 'loose_kite', pos: () => _b.set(l.x, l.y + 0.9, l.z).clone(), kind: 'objective', label: ['The loose kite'] });
+    this.g.ui.mark({ id: 'loose_kite', pos: () => new THREE.Vector3(l.x, l.y + 0.9 + 0.075 * Math.hypot(l.x - P.position.x, l.z - P.position.z), l.z), kind: 'objective', label: ['The loose kite'] });
   }
   /** The view rises to the kite while he leaves the mouse alone. */
   private gaze(k: number) {

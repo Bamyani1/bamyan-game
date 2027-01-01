@@ -59,7 +59,8 @@ const look = async () => {
       await tap('KeyE'); await till(() => a.on, 4); if (what === 'ready') { await nap(secs); return a.phase; }
       if (what === 'fly') { await duel('wind', (o) => o.t > secs); return `${a.phase} ${a.mine.w.len.toFixed(0)} m`; }
       const end = (o) => what === 'saw' && o.on > secs, d = await duel(what === 'own' ? 'still' : 'wind', end); if (what === 'saw') return { ...d, heat: [a.mine.w, a.foe.bird.w].map((w) => +(w.heat + w.worn).toFixed(2)) };
-      if (what === 'cut') { await nap(secs); return d; } const r = await run(what !== 'lost', 0, (o) => what === 'run' && o.t > secs); if (what !== 'run') await nap(1.4); return { ...d, ...r };
+      if (what === 'cut') { await nap(secs); return d; } const r = await run(what !== 'lost', 0, (o) => what === 'run' && o.t > secs); if (what !== 'run') await nap(1.4);
+      if (what === 'front') { const q = P.position, s = P.yaw + 0.6; P.camera.cinematic([{ from: A(q.x + Math.sin(s) * 3, q.z + Math.cos(s) * 3, 1.5), look: [q.x, q.y + 1.6, q.z], fov: 50, dur: 1 }], { hold: true, cut: true }); await nap(0.4); } return { ...d, ...r };
     }, [what, +secs, who, hour]);
     const file = `${n}_${what}${who && what !== 'far' ? '_' + who : ''}_${secs}.jpg`; await p.screenshot({ path: `${out}/${file}`, type: 'jpeg', quality: 88 });
     console.log(file, JSON.stringify(r), JSON.stringify(await p.evaluate(() => { const i = window.__game.engine.renderer.info.render; return { triangles: i.triangles, calls: i.calls }; })));
