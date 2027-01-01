@@ -66,7 +66,7 @@ function shape(seed: number, fine: boolean) {
           z = c[2] - s[2],
           e = Math.min(1, Math.hypot(x, z) / (reach(c[1]) + 0.35));
         w.set(x, 0.5 + (c[1] - 5) * 0.16, z).normalize();
-        return [w.toArray(), 0.34 + 0.66 * e * e + 0.12 * Math.max(0, (c[1] - 6) / 4)] as const;
+        return [w.toArray(), 0.5 + 0.55 * e * e + 0.12 * Math.max(0, (c[1] - 6) / 4)] as const;
       },
       cards = [0, 1.57];
     for (const g of cards) {
@@ -110,8 +110,8 @@ function shape(seed: number, fine: boolean) {
   return g;
 }
 const leaf = 'vMapUv.x<.7';
-/** how much of a dot the needles cover grows with the distance, or thin needles would vanish */ const COVER = 'diffuseColor.a*=1.+.16*clamp(log2(max(length(dFdx(vMapUv)),length(dFdy(vMapUv)))*1024.)-.8,0.,4.);';
-/** sharper than usual; the shoots sit before the dark inside of their spray */ const PAINT = 'vec4 pM=texture2D(map,vMapUv,-.8); if(vMapUv.x<.7) pM.rgb*=mix(.34,1.,smoothstep(.08,.62,vMapUv.x+.35*abs(fract(vMapUv.y*2.)-.5)))*vec3(.8,.86,.7); diffuseColor*=pM;';
+/** how much of a dot the needles cover grows with the distance, or thin needles would vanish */ const COVER = 'diffuseColor.a*=1.+.13*clamp(log2(max(length(dFdx(vMapUv)),length(dFdy(vMapUv)))*1024.)-.8,0.,4.);';
+/** sharper than usual; the shoots sit before the dark inside of their spray */ const PAINT = 'vec4 pM=texture2D(map,vMapUv,-.8); if(vMapUv.x<.7) pM.rgb*=mix(.5,1.08,smoothstep(.08,.6,vMapUv.x+.35*abs(fract(vMapUv.y*2.)-.5)))*vec3(.86,.94,.72); diffuseColor*=pM;';
 const map = new THREE.Texture();
 map.colorSpace = THREE.SRGBColorSpace;
 map.anisotropy = 4;

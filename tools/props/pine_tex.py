@@ -24,12 +24,12 @@ def lay(t: Image.Image, x: float, y: float, turn: float, long: float, light: flo
     big = Image.new("RGBA", (2 * q.width, 2 * q.width)); big.paste(q, (q.width, q.width - q.height // 2)); big = big.rotate(-turn, Image.Resampling.BICUBIC)
     a = np.asarray(big).astype(float); a[..., :3] = np.clip(a[..., :3] * light, 0, 255); big = Image.fromarray(a.astype(np.uint8), "RGBA"); u, v = int(x - q.width), int(y - q.width)
     box = (max(0, -u), max(0, -v), min(big.width, W - u), min(big.height, H - v)); sheet.alpha_composite(big.crop(box), (u + box[0], v + box[1]))
-for mid, n in ((256, 13), (768, 11)):
+for mid, n in ((256, 8), (768, 7)):
     m = mid * S; L = 690 * S
     for back in (1, 0):                                  # the shoots behind are darker
-        for i in range(n):
-            t = (i + rnd.random() * .8) / n; s = 1 if (i + back) & 1 else -1
-            lay(A if rnd.random() < .6 else B, 20 * S + t * .72 * L, m + np.sin(t * 5 + mid) * 10 * S, s * (62 - 30 * t + rnd.uniform(-14, 14)) * (.45 if rnd.random() < .25 else 1), (250 - 70 * t) * rnd.uniform(.8, 1.1) * S, (.62 if back else 1) * rnd.uniform(.86, 1.12), 1.15)
+        for i in range(n - 3 * back):
+            t = (i + rnd.random() * .6) / (n - 3 * back); s = 1 if (i + back) & 1 else -1
+            lay(A if rnd.random() < .6 else B, 20 * S + t * .72 * L, m + np.sin(t * 5 + mid) * 10 * S, s * (66 - 34 * t + rnd.uniform(-9, 9)) * (.45 if back else 1), (262 - 80 * t) * rnd.uniform(.85, 1.1) * S, (.62 if back else 1) * rnd.uniform(.86, 1.12), .95)
     d = np.asarray(sheet).copy(); y, x = np.ogrid[:H, :W]; stick = (x < .74 * L) & (x > 2) & (abs(y - m - np.sin((x - 20 * S) / (.72 * L) * 5 + mid) * 10 * S) < (5 - 3.2 * x / L) * S); d[stick] = (70, 56, 42, 255); sheet = Image.fromarray(d, "RGBA")
     lay(A, .66 * L, m, 2, 225 * S, 1.05, 1.25)
 d = np.asarray(sheet).copy()

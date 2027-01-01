@@ -42,7 +42,7 @@ def main() -> None:
     free = ~house & ~road; w = (free & (crown < 1.5)) * 1. + (free & (crown >= 1.5)) * .06 + 1e-6; ground = blur(nd * w, 2.2) / blur(w, 2.2)
     green = np.clip((ground - .19) / .13, 0, 1); near = distance_transform_edt(~house) * 2; way = distance_transform_edt(~road) * 2
     kind = np.where((blur(house * 1., 12) > .1) & (way > 4.5), GARDEN, PARK).astype(np.uint8); kind[near > 30] = PARK
-    for o in hand: m = paint([o["p"]]); kind[m & ((kind == PARK) | (o["share"] > .5))] = PINE if o["share"] > .5 else MIXED
+    for o in hand: m = paint([o["p"]]); kind[m & ((kind == PARK) | (o["share"] > .5))] = PINE if o["share"] > .5 else MIXED; green[m] *= not o.get("dry")
     im = (kind * 64 + np.rint(green * 5) * 12).astype(np.uint8)[::C // 2, ::C // 2]; root = Path(__file__).resolve().parents[3]
     out = root / "src/city" / a.name; pic = root / f"public/assets/nature/{a.name}_green.webp"; Image.fromarray(im).convert("RGB").save(pic, lossless=True, quality=100, method=6)
     print("lawn", round(float((green > .5)[free].mean()), 3), "of the free ground;", pic.stat().st_size // 1000, "kB")

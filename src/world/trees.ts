@@ -986,7 +986,7 @@ export async function createTrees(g: Game) {
     if (T[e + 3] === 3 && atLakes(z)) c.multiply(willow); /* the willows on the dams are yellow-green */
     if (fr === 1) c.multiply(new THREE.Color(0.9, 1.04, 0.95));
     else if (fr === 2) c.multiply(new THREE.Color(0.66, 0.84, 0.62));
-    if (T[e + 3] === MULBERRY) c.setRGB(0.7 * v, v, 0.66 * v); /* NO_BLOSSOM reads it off the green */
+    if (T[e + 3] === MULBERRY) c.setRGB(0.52 * v, 0.72 * v, 0.5 * v); /* NO_BLOSSOM reads it off the green */
     c.toArray(C, i * 3);
     const key = cellOf(Math.floor(x / CELL), Math.floor(z / CELL)),
       have = cells.get(key);
