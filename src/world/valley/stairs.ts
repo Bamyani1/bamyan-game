@@ -1,7 +1,7 @@
 /** Stairs up the hillsides of a city of tiles, where the map has a way of steps. They follow the ground: a tread lasts as long as the ground stays under it, so gentle stretches get landings. Pure. */
 import type { Road } from '../world';
 import { TILE } from './format';
-import { FACE, STONE, type Laid } from './walk';
+import { BACK, STONE, type Laid } from './walk';
 const RISER = 0.17,
   /** a tread is at least so deep */ DEEP = 0.27,
   FINE = 0.09,
@@ -14,7 +14,7 @@ export function stairs(roads: Road[], ground: (x: number, z: number) => number):
     const p = new Float32Array(v);
     return [
       { cell, kind: STONE, v: p, f: new Uint16Array(f) },
-      { cell, kind: FACE, v: p, f: new Uint16Array(e) },
+      { cell, kind: BACK, v: p, f: new Uint16Array(e) },
     ];
   });
 }
