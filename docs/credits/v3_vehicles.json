@@ -124,5 +124,17 @@
     "author": "made for this project (tools/props/v_loads.py)",
     "link": "",
     "licence": "project"
-  }
+  },
+ {
+  "what": "Model of the armoured truck (armored.glb): plates, engine and marks taken off, push bar, shutter, bolted plates, back doors that open and a strong room added, one new picture sheet (tools/props/v_armored.py)",
+  "author": "Daniel Zhabotinsky, \"MD '84 Armored - Low poly model\"",
+  "link": "https://sketchfab.com/3d-models/md-84-armored-low-poly-model-26e809cce40e4359a3199649f12ef295",
+  "licence": "CC BY 4.0"
+ },
+ {
+  "what": "Bag of money (props/money_bag.glb), made lighter (tools/props/money_bag.py)",
+  "author": "TheDrone, \"Sack_v2\"",
+  "link": "https://sketchfab.com/3d-models/sack-v2-74f60f70effb486faf645519b3dae1a9",
+  "licence": "CC BY 4.0"
+ }
 ]
