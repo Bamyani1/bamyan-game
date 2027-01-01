@@ -67,7 +67,7 @@ const stone = once(() => {
     g.computeVertexNormals();
     return g;
   }),
-  rock = once(() => std(0xeee6d8, 1, { vertexColors: true }));
+  rock = once(() => std(0xeee6d8, 1, { vertexColors: true, emissive: 0xc8d4e8, emissiveIntensity: 0 }));
 const _m = new THREE.Matrix4(),
   _q = new THREE.Quaternion(),
   _p = new THREE.Vector3(),
@@ -152,6 +152,7 @@ export class Lot {
       }
   }
   tick(dt: number) {
+    /* chalk shows in the dark, a little */ rock().emissiveIntensity = 0.05 * (this.g.sky as unknown as { night: number }).night;
     for (const f of this.falls) {
       f.t += dt;
       f.v.y -= 9.81 * dt;
