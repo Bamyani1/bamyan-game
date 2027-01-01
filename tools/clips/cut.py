@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Joins the shots of tools/qa/clips.mjs into clips for social media, with English captions, the game's own sound and music.
-python3 tools/clips/cut.py <folder with the shots> <out> [clip ...] [--title Salsal] [--kit <the brand's folder>] [--final: 1440x2560, finer file]     two files each: <clip>.mp4 and <clip>_clean.mp4 (no words, for other languages)
+python3 tools/clips/cut.py <folder with the shots> <out> [clip ...] [--title Salsal] [--kit <the brand's folder>] [--final: 1440x2560, finer file] [--music <piece>[,from second,dB] or none: another sound under the same film, saved as <clip>_<piece>]     two files each: <clip>.mp4 and <clip>_clean.mp4 (no words, for other languages)
 The sound of a shot is <clip>_<shot>.wav beside it: node tools/qa/sound.mjs <dir> --log=<clip>_<shot>.json --from= --to="""
 import json, os, subprocess, sys, tempfile
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..'))
@@ -9,6 +9,8 @@ TITLE = av[av.index('--title') + 1] if '--title' in av else 'Salsal'
 if '--title' in av: del av[av.index('--title'):av.index('--title') + 2]
 KIT = os.path.abspath(av[av.index('--kit') + 1]) if '--kit' in av else None  # the brand's folder: kit.txt, fonts/, logo.png
 if '--kit' in av: del av[av.index('--kit'):av.index('--kit') + 2]
+MUSIC = av[av.index('--music') + 1].split(',') if '--music' in av else None
+if MUSIC: del av[av.index('--music'):av.index('--music') + 2]
 FINAL = '--final' in av  # the version that is posted: 1440x2560 from lossless shots, finer file
 if FINAL: av.remove('--final')
 SRC, OUT, want = av[0], av[1], av[2:]
@@ -65,7 +67,7 @@ for name in want or CLIPS:
     for i, (f, (at, n)) in enumerate(zip(shots, lens)):
         ins += ['-ss', at, '-t', n + 0.12, '-i', f + '.wav'] if os.path.exists(f + '.wav') else ['-f', 'lavfi', '-t', n + 0.12, '-i', 'anullsrc=r=48000:cl=stereo']  # a shot without its own sound is silent
         a.append(f"[{k + i}:a]aresample=48000,aformat=channel_layouts=stereo,afade=t=in:d=0.06,afade=t=out:st={n}:d=0.12,adelay={int(t * 1000)}:all=1,volume={c['own'][i]}dB[a{i}]"); t += n
-    beds = [c['music']] + c.get('beds', []); m = 2 * k + len(beds) - 1  # beds: more sound under the whole clip, as the music: wind
+    beds = ([] if MUSIC and MUSIC[0] == 'none' else [[MUSIC[0], float((MUSIC + [0])[1]), float((MUSIC + [0, c['music'][2]])[2])]] if MUSIC else [c['music']]) + c.get('beds', []); save = name + ('_' + MUSIC[0] if MUSIC else ''); m = 2 * k + len(beds) - 1  # beds: more sound under the whole clip, as the music: wind
     for j, (mus, at, lev) in enumerate(beds):
         ins += ['-ss', at, '-t', total, '-i', os.path.join(ROOT, 'public/assets/audio', mus + '.m4a')]
         a.append(f'[{2 * k + j}:a]aresample=48000,aformat=channel_layouts=stereo,afade=t=in:d=0.3,volume={lev}dB[mu{j}]')
@@ -78,5 +80,5 @@ for name in want or CLIPS:
         w.append(f"[{m + 1 + i}:v]format=rgba,fade=t=in:st={q[0]}:d={FADE}:alpha=1,fade=t=out:st={q[1] - FADE}:d={FADE}:alpha=1[c{i}]")
         w.append(f"[{last}][c{i}]overlay=0:0:enable='between(t,{q[0]},{q[1]})'[o{i}]"); last = f'o{i}'
     g = ';'.join(v + [join, '[base]split=2[cap][clean]'] + w + a + ['[aud]asplit=2[x][y]'])
-    run('ffmpeg', '-y', '-loglevel', 'error', *ins, '-filter_complex', g, '-map', f'[{last}]', '-map', '[x]', *enc, os.path.join(OUT, name + '.mp4'), '-map', '[clean]', '-map', '[y]', *enc, os.path.join(OUT, name + '_clean.mp4'))
+    run('ffmpeg', '-y', '-loglevel', 'error', *ins, '-filter_complex', g, '-map', f'[{last}]', '-map', '[x]', *enc, os.path.join(OUT, save + '.mp4'), '-map', '[clean]', '-map', '[y]', *enc, os.path.join(OUT, save + '_clean.mp4'))
     print(name, round(total, 2), 's', flush=True)
