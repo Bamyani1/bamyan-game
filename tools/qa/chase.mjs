@@ -51,6 +51,15 @@ if (LOOK) {
   }
   await b.close(); process.exit(0);
 }
+if (has('quit')) {
+  const see = () => p.evaluate(() => { const { a, g } = T; return { on: a.on, losses: a.losses, inCar: !!a.mine && g.player.vehicle === a.mine, state: g.player.state, moving: a.moving, shown: a.shown, s: Math.round(a.thief?.s ?? -1), black: a.black, left: a.left?.length, heat: g.vehicles.heatEnabled, goods: !!a.goods, objective: document.body.innerText.includes('Stay on the stolen taxi') }; });
+  await go(from, 1200); await pass(14); await p.evaluate(() => { T.off(); T.a.mine.brain = null; T.g.vehicles.exit(); }); await pass(3);
+  let q = await see(); check(q.on && !q.inCar && q.shown, 'on foot he sees the keys', q);
+  await p.keyboard.press('KeyT', { delay: 60 }); await pass(6); q = await see(); check(q.on && q.inCar && q.losses === 1 && q.moving, 'T: from the last crossing', q);
+  await p.evaluate(() => T.g.vehicles.exit()); await pass(3); await p.keyboard.press('KeyX', { delay: 60 }); await pass(3); q = await see(); check(!q.on && q.state === 'foot' && q.heat && !q.goods && !q.black && !q.objective, 'X: given up, and everything is as before', q);
+  check(await go(from + 1, 0), 'it starts again'); await pass(25); q = await see(); check(q.on && q.inCar && q.moving, 'and runs', q);
+  await b.close(); process.exit(bad ? 1 : 0);
+}
 for (let seed = from; seed <= (to ?? from); seed++) {
   const t0 = Date.now(); if (!(await go(seed, AT))) continue;
   let r, told = 0; for (let i = 0; i < 700; i++) { await pass(2); r = await p.evaluate(() => { const { w, ...R } = T.R; return { ...R, on: T.a.on, how: T.a.how, s: Math.round(T.a.thief?.s ?? 0), money: T.a.L.save.money }; }); if (!r.on || (r.how && has('fast'))) break; if (r.secs > MOST) break; if (has('trace')) { for (const l of r.trace.slice(told)) console.log(l.join(' ')); told = r.trace.length; } }

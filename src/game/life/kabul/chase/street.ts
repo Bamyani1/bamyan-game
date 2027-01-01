@@ -58,9 +58,8 @@ export class Street {
     }
   }
   /** Whoever is still before the bumper a moment ahead is out of the way in time. */
-  private guard() {
-    const c = this.car,
-      v = c.speed,
+  guard(c = this.car) {
+    const v = c.speed,
       { hl, hw } = c.model;
     if (v < 2) return;
     for (const p of this.x.g.npcs.list as unknown as Person[]) {

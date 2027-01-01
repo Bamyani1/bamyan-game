@@ -59,6 +59,7 @@ const turn = (R: Road[], e: Edge, f: Edge) => {
   const d = heading(R[f.i], f.fwd, false) - heading(R[e.i], e.fwd, true);
   return Math.atan2(Math.sin(d), Math.cos(d));
 };
+const off = (n: number[], x: number, z: number) => Math.hypot(n[0] - x, n[2] - z);
 export class Ways {
   private R: Road[];
   constructor(
@@ -125,8 +126,33 @@ export class Ways {
     });
     return o.sort((a, b) => a[0] - b[0]).map((q) => q[1]);
   }
+  /** For missions: a way from the first place through all others, over streets wide enough for a chase. Quarters are dearer or cheaper by chance, so another seed mostly gives other streets. */
+  through(at: [number, number][], seed: number): Way | null {
+    const { R, roads, nodes } = this,
+      salt = Math.floor(dice(seed)() * 1e6),
+      mood = (px: number, pz: number) => 1 + 1.5 * dice(salt + Math.floor(px / 420) * 7919 + Math.floor(pz / 420) * 104729)(),
+      near = ([x, z]: [number, number]) => roads.adj.reduce((b, a, i) => (a.some((q) => R[q].cls in LIKE && fits(R[q])) && (b < 0 || off(nodes[i], x, z) < off(nodes[b], x, z)) ? i : b), -1),
+      n0 = near(at[0]),
+      there = at.slice(1).map((p) => {
+        const n = near(p);
+        return (e: Edge) => roads.other(e) === n || off(nodes[roads.other(e)], ...p) < 90;
+      });
+    let best: Edge[] | null = null;
+    for (const i of roads.adj[n0]) {
+      if (!(R[i].cls in LIKE) || !fits(R[i]) || (R[i].oneway && R[i].a !== n0)) continue;
+      const way: Edge[] = [{ i, fwd: R[i].a === n0 }];
+      const all = there.every((to) => {
+        const c = this.seek(way[way.length - 1], to, mood);
+        way.push(...(c ?? []).slice(1));
+        return c;
+      });
+      if (!all) continue;
+      if (!best || way.reduce((l, e) => l + roads.len[e.i], 0) < best.reduce((l, e) => l + roads.len[e.i], 0)) best = way;
+    }
+    return best && this.lay(best);
+  }
   private goal = -1;
-  /** A new way. The same seed gives the same one. */
+  /** From Kote Sangi over one of its flyovers to the Maiwand roundabout. The same seed gives the same one. */
   make(x: number, z: number, seed: number): Way | null {
     const u = dice(seed),
       { roads, nodes } = this,
