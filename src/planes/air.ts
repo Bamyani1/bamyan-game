@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { Game } from '../core/types';
 import { G, groups, RAPIER } from '../core/physics';
 import { RUNWAY } from '../world/town/sites';
+import { here } from '../city';
 import { edgeOf, TILE } from '../world/valley/format';
 import type { Around, Flight } from './flight';
 const v = new THREE.Vector3(),
@@ -71,6 +72,7 @@ export class Air implements Around {
     return Math.max(h - 0.4, this.g.physics.groundY(x, Math.max(y, h) + 0.8, z, 30) ?? h);
   }
   rough(x: number, z: number) {
+    if (!here.core) return 0.065;
     const [a, b] = onRunway(x, z);
     return (Math.abs(b) < 15.5 && a > -5 && a < L + 5) || (b < 0 && b > -100 && a > 1650 && a < 2130) ? 0.02 : 0.065;
   }
@@ -88,7 +90,7 @@ export class Air implements Around {
     q.copy(f.q);
     for (const o of parts) {
       v.copy(o.at).applyQuaternion(q).add(f.p);
-      const c = w.intersectionWithShape(v, q, o.shape, undefined, m);
+      const c = w.intersectionWithShape(v, q, o.shape, undefined, m, undefined, undefined, (c) => !this.g.terrain.ends.has(c.handle));
       if (c) return true;
     }
     return false;
