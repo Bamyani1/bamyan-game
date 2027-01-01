@@ -25,7 +25,7 @@ export interface Row {
 const NOTE = 'bamyan.go',
   ROWS = store('bamyan.rows'),
   LAST = store('bamyan.city'),
-  /** ms after a click in which the browser still gives the mouse to the game */ SOON = 4000;
+  /** ms in which the waiting panel takes no Back: the second click of a double click lands where Back stands */ TWICE = 500;
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, parent: Element, text?: string) => {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
@@ -273,7 +273,7 @@ export function taken() {
   return r;
 }
 let up = false,
-  held: { e: HTMLElement; p: Promise<boolean>; done: (ok: boolean) => void; at: number; key: (e: KeyboardEvent) => void; late: number; more?: More } | null = null;
+  held: { e: HTMLElement; p: Promise<boolean>; done: (ok: boolean) => void; at: number; key: (e: KeyboardEvent) => void; more?: More } | null = null;
 /** Something else a start waits for besides the world: the guns of a mission (core/later.ts). */
 interface More {
   here: boolean;
@@ -286,24 +286,17 @@ const end = (ok: boolean) => {
   if (!h) return;
   held = null;
   h.e.remove();
-  clearTimeout(h.late);
   removeEventListener('keydown', h.key, true);
   document.getElementById('ui')?.classList.remove('held');
   document.getElementById('load')?.classList.remove('wait');
   h.done(ok);
 };
-/** The world stands. Soon after his click the game simply begins; later he may have looked away, and the browser has taken the mouse back: then one key begins it. */
+/** The world stands, and what else he waits for is here: the game begins, however long it took. If the browser has taken the mouse back by then, the game says so and the next key or click takes it (`look` in ui/index.ts). A page he is not looking at waits until he is back. */
 function ripe() {
   const h = held;
   if (!h || !up || (h.more && !h.more.here)) return;
-  if (performance.now() - h.at < SOON) return end(true);
-  h.e.querySelector('p')!.textContent = 'Everything is here.';
-  const b = h.e.querySelector<HTMLElement>('[data-id=back]')!,
-    s = el('button', 'b-item', b.parentElement!, 'Start');
-  s.dataset.id = 'start';
-  b.before(s);
-  s.onclick = () => end(true);
-  s.focus({ preventScroll: true });
+  if (document.hidden) return void document.addEventListener('visibilitychange', ripe, { once: true });
+  end(true);
 }
 void stands.then(() => {
   up = true;
@@ -330,13 +323,14 @@ export function hold(what: string, line = '', more?: More): Promise<boolean> {
   if (line) el('span', '', a, line);
   const says = el('p', '', a, 'It begins as soon as everything is here.');
   says.style.cssText = 'margin:1rem 0 0;color:#d8cdb5';
-  /* from now on it will not begin by itself (ripe): the words say so before the button comes */ const late = window.setTimeout(() => (says.textContent = 'When everything is here, Start shows. Press it to begin.'), SOON);
   const list = el('div', 'b-items', inn),
     b = el('button', 'b-item', list, 'Back');
   b.dataset.id = 'back';
-  b.onclick = () => end(false);
-  b.onpointerenter = () => b.focus({ preventScroll: true });
-  b.focus({ preventScroll: true });
+  b.onclick = () => {
+    if (held && performance.now() - held.at > TWICE) end(false);
+  };
+  /* no focus on it by itself: Enter or A of somebody who waits must not lead back */ b.onpointermove = () => b.focus({ preventScroll: true });
+  (document.activeElement as HTMLElement | null)?.blur?.();
   /* the page he chose on must not look through beside the rug (index.html) */ ui.classList.add('held');
   document.getElementById('load')?.classList.add('wait');
   let done = (_: boolean) => {};
@@ -348,6 +342,6 @@ export function hold(what: string, line = '', more?: More): Promise<boolean> {
     k.stopImmediatePropagation();
   };
   addEventListener('keydown', key, true);
-  held = { e, at: performance.now(), key, late, more, done: (ok) => done(ok), p: new Promise<boolean>((f) => (done = f)) };
+  held = { e, at: performance.now(), key, more, done: (ok) => done(ok), p: new Promise<boolean>((f) => (done = f)) };
   return held.p;
 }

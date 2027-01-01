@@ -180,10 +180,7 @@ async function visit(name, query, { dir = fresh(), play = 0, bps = 0 } = {}) {
       console.log(hot(profile, nav, a.f, a.menu, a.ready));
     }
     if (play) {
-      for (let i = 0; i < 600 && !(await p.evaluate(() => window.__game?.started === true)); i++) {
-        await p.evaluate(() => document.querySelector('#hold [data-id=start]')?.click());
-        await p.waitForTimeout(100);
-      }
+      for (let i = 0; i < 600 && !(await p.evaluate(() => window.__game?.started === true)); i++) await p.waitForTimeout(100);
       await p.waitForFunction(() => window.__game.started && !document.querySelector('.b-fade.on'), null, { timeout: 120000, polling: 50 });
       const t1 = await p.evaluate(() => performance.now());
       let drained = 0;
