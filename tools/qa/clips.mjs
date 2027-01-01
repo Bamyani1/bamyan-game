@@ -163,7 +163,6 @@ function stage() {
       { name: 'dawn', secs: 5.5, hour: [5.6, 5.85], free: true, set: town(4165, 1175), cam: () => glide([4200.3, 4.2, 1143, 4500, 6, 1120, 46], [4206, 5, 1142.6, 4500, 7, 1120, 44]) },
       { name: 'dome', secs: 4.5, hour: [6.35, 6.5], free: true, set: town(4580, 925), cam: () => glide([4560, 10, 907, 4453, 13, 903, 50], [4556, 11.5, 907, 4453, 14, 903, 49]) },
       { name: 'hill', secs: 4.5, hour: [7.2, 7.4], free: true, set: town(3590, 1235), cam: () => glide([3574, 12, 1212, 2300, 110, 500, 28], [3572, 13.5, 1211, 2300, 116, 500, 27.5]) },
-      { name: 'hill2', secs: 4.5, hour: [7.2, 7.4], free: true, set: town(3915, 1215), cam: () => glide([3900, 16, 1200, 3700, 120, 2200, 38], [3897, 17.5, 1200, 3700, 126, 2200, 37]) },
       { name: 'dusk', secs: 7, hour: [18.95, 19.4], free: true, set: town(4237, 1173), cam: () => glide([4200.3, 4.2, 1143, 3900, 6, 1180, 46], [4195.3, 5.4, 1143.6, 3900, 8, 1180, 48]) },
     ],
     wild: [
@@ -186,6 +185,7 @@ function stage() {
   e.render = (dt) => {
     late += dt;
     if (!pic) return;
+    /* the hero waits out of sight in a free shot: if a car touches him there, the red edge of his pain stays out of the film */ if (shot?.free) { const h = e.grade.uniforms.get('hurt'); if (h) h.value = 0; }
     if (!look || shot.free) draw(late);
     else {
       const was = [c.position.clone(), c.quaternion.clone(), c.fov];

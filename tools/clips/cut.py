@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Joins the shots of tools/qa/clips.mjs into clips for social media, with English captions, the game's own sound and music.
-python3 tools/clips/cut.py <folder with the shots> <out> [clip ...] [--title Salsal]     two files each: <clip>.mp4 and <clip>_clean.mp4 (no words, for other languages)
+python3 tools/clips/cut.py <folder with the shots> <out> [clip ...] [--title Salsal] [--kit <the brand's folder>]     two files each: <clip>.mp4 and <clip>_clean.mp4 (no words, for other languages)
 The sound of a shot is <clip>_<shot>.wav beside it: node tools/qa/sound.mjs <dir> --log=<clip>_<shot>.json --from= --to="""
 import json, os, subprocess, sys, tempfile
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..'))
 av = sys.argv[1:]
 TITLE = av[av.index('--title') + 1] if '--title' in av else 'Salsal'
 if '--title' in av: del av[av.index('--title'):av.index('--title') + 2]
+KIT = os.path.abspath(av[av.index('--kit') + 1]) if '--kit' in av else None  # the brand's folder: kit.txt, fonts/, wordmark_tall_with_line.png
+if '--kit' in av: del av[av.index('--kit'):av.index('--kit') + 2]
 SRC, OUT, want = av[0], av[1], av[2:]
 W, H, FPS, FADE = 1080, 1920, 60, 0.25
 LAST = 'A game in the making,\nset in the real Bamyan'
@@ -15,7 +17,20 @@ CLIPS = json.load(open(os.path.join(os.path.dirname(__file__), 'clips.json')))
 
 def run(*a): subprocess.run([str(x) for x in a], check=True)
 def secs(f): return float(subprocess.check_output(['ffprobe', '-v', 'error', '-select_streams', 'v', '-show_entries', 'stream=duration', '-of', 'csv=p=0', f]).decode().strip().strip(','))
+def branded(text, kind):
+    """The brand's look, sizes from its kit.txt: the name is a picture, so that new letters need no change here."""
+    face = lambda n, w: "@font-face{font-family:B;font-weight:%s;src:url('file://%s/fonts/BarlowCondensed-%s.ttf')}" % (w, KIT, n)
+    css = face('SemiBold', 600) + face('Medium', 500) + f"*{{margin:0}}body{{width:{W}px;height:{H}px;font-family:B;color:#fff;text-align:center;position:relative;text-transform:uppercase}}"
+    if kind != 'end':
+        top = 960 if kind == 'low' else 330
+        return f"<!doctype html><meta charset=utf-8><style>{css}div{{position:absolute;left:90px;right:90px;top:{top}px;font-weight:600;font-size:66px;line-height:1.2;letter-spacing:.3em;margin-right:-.3em;text-shadow:0 4px 30px #000a,0 0 10px #0008}}</style><div>{'<br>'.join(text.split(chr(10)))}</div>"
+    mark = os.path.join(KIT, 'wordmark_tall_with_line.png')
+    return f"""<!doctype html><meta charset=utf-8><style>{css}
+    u{{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(6,9,15,.72),rgba(6,9,15,0) 42%,rgba(6,9,15,0) 62%,rgba(6,9,15,.6))}}
+    img{{position:absolute;left:-16px;top:308px;width:1112px}} div{{position:absolute;left:0;right:0;top:820px;font-weight:600;font-size:54px;letter-spacing:.4em;margin-right:-.4em;text-shadow:0 4px 30px #000a}}</style>
+    <u></u><img src="file://{mark}"><div>{'<br>'.join(text.split(chr(10)))}</div>"""
 def html(text, kind):
+    if KIT: return branded(text, kind)
     top = {'end': 260, 'low': 960}.get(kind, 330)
     font = os.path.join(ROOT, 'public/assets/fonts/alegreya-sans-latin-%s-normal.woff2')
     css = ''.join("@font-face{font-family:A;font-weight:%s;src:url('file://%s')}" % (w, font % w) for w in (400, 700, 800))
@@ -27,7 +42,7 @@ def html(text, kind):
 def pictures(jobs):
     """[(html, png)]: drawn by the browser, see-through"""
     f = tempfile.mktemp('.json'); json.dump(jobs, open(f, 'w'))
-    run('node', '-e', """const{chromium}=require('playwright');(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:%d,height:%d}});for(const[h,o]of JSON.parse(require('fs').readFileSync(process.argv[1]))){require('fs').writeFileSync(o+'.html',h);await p.goto('file://'+o+'.html');await p.evaluate(()=>document.fonts.ready);await p.screenshot({path:o,omitBackground:true})}await b.close()})()""" % (W, H), f)
+    run('node', '-e', """const{chromium}=require('playwright');(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:%d,height:%d}});for(const[h,o]of JSON.parse(require('fs').readFileSync(process.argv[1]))){require('fs').writeFileSync(o+'.html',h);await p.goto('file://'+o+'.html');await p.evaluate(()=>Promise.all([document.fonts.ready,...[...document.images].map(i=>i.decode())]));await p.screenshot({path:o,omitBackground:true})}await b.close()})()""" % (W, H), f)
 
 os.makedirs(OUT, exist_ok=True)
 tmp = tempfile.mkdtemp()
