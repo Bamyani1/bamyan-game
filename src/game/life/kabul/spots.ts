@@ -4,6 +4,7 @@ export const SPOTS: Record<string, [number, number]> = {
   bakery_kote: [-1240.8, 1177.7],
   bolani_kote: [-1223.1, 1266.7],
   fruit_kote: [-1260.4, 1208.9],
+  tea_bala: [-191.9, -1824.2],
   room_kote: [-1197.1, 1753.1],
   fruit_mandawi: [4274.7, 869.8],
   bolani_mandawi: [4258.6, 881.9],
