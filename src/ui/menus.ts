@@ -6,7 +6,7 @@ import { CITIES } from '../game/sangar/info';
 import type { Mission } from '../game/run';
 import { STORY } from '../game/sangar/words';
 import { heroes, portraits } from './heroes';
-import { hold, holding, keepRows, lastRow, leave, playLine, taken, type Go } from './front';
+import { hold, holding, JOBS, keepRows, lastRow, leave, playLine, taken, type Go } from './front';
 import { CITY, cityPage, isTown, whoPage, type Town } from './pick';
 import { C, canvas, rug, teeth, weave } from './kilim';
 import { arrow, badge, glyph, line, TINT, type Layers, type View } from './mapdraw';
@@ -361,6 +361,8 @@ export class Menus {
     if (go.me) this.story.me = go.me;
     this.row = go.row;
     if (go.row === 'play' || (go.row === 'free' && go.me)) return this.begin('free');
+    /* a mission or Salsal's free play that sent him to this city (lead, playTale) */ if (go.row.startsWith('tale-s')) return this.lead(go.row.slice(5));
+    if (go.row === 'tale-free') return this.whom('tale-free');
     this.root.querySelector<HTMLElement>(`.b-items [data-id="${go.row}"]`)?.click();
   }
   pause() {
@@ -484,6 +486,7 @@ export class Menus {
       checkpoint(): void;
       quit(): Promise<void>;
       playTale(id?: string): void;
+      cityOf(id?: string): Town | null;
       tale: Tale;
       went: string;
       run: { mission: Mission } | null;
@@ -526,7 +529,10 @@ export class Menus {
   /** Sangar begins. Where more than one of the team can lead, the player says who; the one of last time stands ready. */
   private lead(id?: string) {
     const T = this.story.tale,
-      l = T.choice(id),
+      to = this.story.cityOf(id);
+    /* a mission plays in its own city, and another city is another page: it waits there on the rug and begins by itself */ if (to && this.mode === 'title')
+      return leave(to, { row: id ? 'tale-' + id : 'sangar', wait: this.called('tale', id) });
+    const l = T.choice(id),
       go = () => {
         if (this.mode === 'title') return this.begin('tale', id);
         this.close();
@@ -587,7 +593,7 @@ export class Menus {
       },
       last = [{ id: 'settings', t: 'Settings', f: sh('settings') }, { id: 'controls', t: 'Controls', f: sh('controls') }, { id: 'credits', t: 'Credits', f: sh('credits') }];
     /* the version of one city (core/edition.ts): its free life, its jobs that can be played, and the names of those that come */ if (ONLY)
-      return [...lines().map((l) => ({ ...l, f: l.id === 'play' ? () => this.begin('free') : l.mission ? () => this.begin('tale', l.mission) : () => {} })), ...last];
+      return [...lines().map((l) => ({ ...l, f: l.id === 'play' ? () => this.begin('free') : l.mission ? () => this.lead(l.mission) : () => {} })), ...last];
     const n = g.missions.list,
       d = n.filter((m) => m.done).length,
       T = st.tale.list,
@@ -595,15 +601,16 @@ export class Menus {
         here.core ? f : () => leave('bamyan', { row: id }),
       free = { id: 'free', t: 'Free play', fa: 'بازی آزاد', s: 'Your story is kept.', sfa: 'داستان‌تان می‌ماند.', f: () => this.whom('free') },
       a: ReturnType<Menus['items']> = TESTERS ? [] : [{ id: 'play', t: 'Play', s: playLine(here.id as Town, st.me), f: () => this.begin('free') }, free];
-    a.push({ id: 'sangar', t: STORY.title, fa: STORY.dari, s: st.tale.line[0], sfa: st.tale.line[1], f: home('sangar', () => this.lead()) });
-    if (T.some((m) => m.done) && !TESTERS)
+    a.push({ id: 'sangar', t: STORY.title, fa: STORY.dari, s: st.tale.line[0], sfa: st.tale.line[1], f: () => this.lead() });
+    const done = T.filter((m) => m.done).length;
+    /* also for somebody new, as soon as a job of another city is open beside the story's next mission */ if ((done || T.filter((m) => m.open).length > 1) && !TESTERS)
       a.push({
         id: 'sangar-list',
         t: `${STORY.title} missions`,
         fa: 'ماموریت‌ها',
-        s: `${T.filter((m) => m.done).length} of ${T.length} done`,
-        sfa: `${digits(T.filter((m) => m.done).length)} از ${digits(T.length)} خلاص شد`,
-        f: home('sangar-list', sh('sangar')),
+        s: done ? `${done} of ${T.length} done` : JOBS,
+        sfa: done ? `${digits(done)} از ${digits(T.length)} خلاص شد` : undefined,
+        f: sh('sangar'),
       });
     if (g.missions.hasSave && !TESTERS)
       a.push({
@@ -680,7 +687,7 @@ export class Menus {
         t: 'Leave mission',
         sfa: 'بیرون شدن از ماموریت',
         f: () =>
-          this.ask('leave', 'Leave the mission?', `You'll go back to the bazaar. You can start ${title} again later.`, 'Leave', () => {
+          this.ask('leave', 'Leave the mission?', `You'll go back to ${here.core ? 'the bazaar' : `a quiet ${here.name[0]}`}. You can start ${title} again later.`, 'Leave', () => {
             this.close();
             void st.leave();
           }),
@@ -882,7 +889,7 @@ export class Menus {
       el('i', '', b);
       el('span', 'fa', el('span', '', b, 'Free play'), 'بازی آزاد');
       el('em', '', b, 'Play');
-      b.onclick = () => this.whom('tale-free');
+      b.onclick = () => (here.core ? this.whom('tale-free') : leave('bamyan', { row: 'tale-free' }));
       const p = el('p', 'b-hint', s, 'Bamyan, after your missions.');
       el('span', 'fa', p, 'بامیان، بعد از ماموریت‌هایت.');
     }
@@ -918,7 +925,7 @@ export class Menus {
         'Begin again',
         () => {
           T.reset();
-          this.begin('tale');
+          this.lead();
         },
       );
   }

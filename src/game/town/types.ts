@@ -26,4 +26,5 @@ export interface Place {
   /** what the voice on the telephone calls it */ name: Pair;
   posts: [x: number, z: number][];
   horns: [x: number, z: number][];
+  /** ways on foot round a crossing, one for each post that has one: for missions that send a patrol there */ rounds?: [x: number, z: number][][];
 }

@@ -16,6 +16,7 @@ export interface Go {
 /** What a page leaves for the one that loads after it: a line to open, or the question whom he plays in this city. */
 interface Note extends Partial<Go> {
   ask?: 'who';
+  /** a mission of Salsal that plays in the city he goes to: what the rug says while that page loads */ wait?: [what: string, line: string];
 }
 export interface Row {
   id: string;
@@ -43,6 +44,8 @@ const read = <T>(s: Storage, k: string): T | null => {
     return null;
   }
 };
+/** Under the list of Salsal's missions as long as none is done: a job of another city is open from the first day. */
+export const JOBS = 'Every mission, city by city';
 /** The lines of somebody new, as menus.ts draws them: tools/qa/title.mjs holds the two against each other. */
 const NEW: Row[] = ONLY
   ? lines()
@@ -56,6 +59,7 @@ const NEW: Row[] = ONLY
       { id: 'play', t: 'Play' },
       { id: 'free', t: 'Free play', s: 'Your story is kept.' },
       { id: 'sangar', t: STORY.title, s: 'A new story: The Night They Came' },
+      { id: 'sangar-list', t: `${STORY.title} missions`, s: JOBS },
       { id: 'new', t: 'The Light of Salsal', s: 'The first story' },
       { id: 'range', t: 'Shooting range' },
     ];
@@ -187,12 +191,12 @@ function press(id: string) {
   /* everything else is drawn by the game: it opens the moment its menu stands */ go = { row: id };
   draw(id);
 }
-/** Free play is chosen: it begins when the world stands. */
-function commit(g: Go) {
+/** Free play is chosen, or a mission sent him to this city: it begins when the world stands. */
+function commit(g: Go, says?: [string, string]) {
   go = g;
   page = null;
   draw(g.row);
-  void (ONLY ? hold(CITY[town].name[0]) : hold('Free play', playLine(town, g.me ?? me()))).then((ok) => {
+  void (says ? hold(...says) : ONLY ? hold(CITY[town].name[0]) : hold('Free play', playLine(town, g.me ?? me()))).then((ok) => {
     if (ok || !root) return;
     go = null;
     draw(g.row);
@@ -268,6 +272,7 @@ export function front(city: string) {
   /* the cards of the pages that ask where and as whom: that version asks neither */ if (!ONLY) for (const f of [...Object.values(CITY).map((c) => c.img), 'hero_jan.jpg', 'hero_roya.jpg']) new Image().src = `${import.meta.env.BASE_URL}assets/ui/${f}`;
   draw(go?.row ?? lastRow());
   if (go?.row === 'play') commit(go);
+  else if (go && note?.wait) commit(go, note.wait);
 }
 /** The menu of the game stands and takes over: what was chosen here, the page that is open and the line that has the focus. Once. */
 export function taken() {
@@ -313,7 +318,13 @@ void stands.then(() => {
 });
 /** Keeps a start back until the world stands, and `more` is here, and says so on the rug. `what` begins, `line` says more. False: he went back to the menu. */
 export function hold(what: string, line = '', more?: More): Promise<boolean> {
-  if (held) return held.p;
+  if (held) {
+    /* the panel stood before anybody knew what else the start needs */ if (more && !held.more) {
+      held.more = more;
+      if (!more.here) void more.need().then(ripe, ripe);
+    }
+    return held.p;
+  }
   const ui = document.getElementById('ui');
   if ((up && (!more || more.here)) || !ui) return Promise.resolve(true);
   if (more && !more.here) void more.need().then(ripe, ripe);

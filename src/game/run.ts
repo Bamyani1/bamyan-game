@@ -285,6 +285,7 @@ export class Run {
       id,
       x: s.x,
       z: s.z,
+      /* up on a flyover it stands on the deck */ y: this.g.world.onDeck(s.x, s.z, s.y) ? s.y : undefined,
       yaw: s.yaw,
       story: true,
       color: o.color ?? (id === 'bike' ? BIKE : undefined),
