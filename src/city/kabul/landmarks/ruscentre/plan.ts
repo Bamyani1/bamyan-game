@@ -24,7 +24,7 @@ export const HANDS: ByHand[] = [
   { id: 'russian villa', p: flat(VILLA.box(-12.5, 12.5, -8.5, 8.5)) },
   { id: 'russian grey', p: flat(GREY) },
   { id: 'russian shed', p: flat(SHED), walk: true },
-  { id: 'russian pitch', p: flat(PITCH.box(-8.5, 8.5, -15, 15)), walk: true },
+  { id: 'russian pitch', p: flat(PITCH.box(-8.5, 8.5, -15, 15)), walk: true, level: 17.1, soft: 3 },
   { id: 'russian flats', p: flat(FLATS) },
   ...WALL.slice(1).flatMap((b, i) => (i === 1 ? [] : [{ id: `russian wall ${i}`, p: way(...WALL[i], ...b, 1.2) }])),
 ];
@@ -39,6 +39,6 @@ export const GROUNDS: Yard[] = [
     roads: 'gone',
     lawn: 'worn',
     lay: [way(1786, 1537, 1830, 1556, 7), way(1829, 1553, 1853, 1578, 7), way(1852, 1575, 1821, 1628, 7), way(1822, 1625, 1799, 1643, 7), way(1795, 1538, 1766, 1592, 7), way(1770, 1588, 1745, 1592, 6), way(1745, 1592, 1716, 1590, 6), way(1850, 1584, 1868, 1588, 6)].map((p) => ({ s: 'slab' as const, p })),
-    trees: TREES.flatMap(([x, z, k, s]) => [x, GROUND, z, k, s]),
+    trees: TREES.flatMap(([x, z, k, s]) => [x, z < 1600 && x < 1800 ? 17.1 : 15.9, z, k, s]),
   },
 ];

@@ -66,6 +66,7 @@ function house(m: Mesh) {
   glass(m, F, 0.5, 14, G + 0.2, G + 6.4, 'greenpane', 1.5, 3.1, 0.12);
   slab(m, F, 2.5, 12, G + 4, G + 4.35, 0, 4.4, 'leaf');
   slab(m, F, 2, 12.5, G - 0.4, G + 0.16, 0, 5, 'tile');
+  slab(m, F, 1.6, 12.9, G - 0.6, G - 0.08, 0, 5.4, 'tile');
   for (const a of [3, 11.5]) for (const d of [4, 0.5]) lathe(m, [F(a, 0, d)[0], F(a, 0, d)[2]], G, [[0.17, 0], [0.17, 4]], 'white', m.lod > 1 ? 4 : 10);
   letters(m, F, 'RUSSIAN CULTURE CENTRE', 0.35, G + 6.75, 0.78, { d: 0.14, hue: 'green', stroke: 0.15 });
 }
@@ -106,8 +107,8 @@ function yard(m: Mesh) {
       L = F.len;
     if (i === 1) {
       for (const a of [0, L]) slab(m, F, a - 0.45, a + 0.45, G - 1.2, G + 3.4, -0.45, 0.45, 'panel');
-      m.sheet(F, 0.45, L - 0.45, G - 0.6, G + 2.9, { skin: 'leaf', foot: G });
-      m.sheet(R, 0.45, L - 0.45, G - 0.6, G + 2.9, { skin: 'leaf', foot: G });
+      m.sheet(F, 0.45, L - 0.45, G - 1.3, G + 2.9, { skin: 'leaf', foot: G });
+      m.sheet(R, 0.45, L - 0.45, G - 1.3, G + 2.9, { skin: 'leaf', foot: G });
       continue;
     }
     m.sheet((a, h, d) => F(a, h, d + 0.15), 0, L, G - 2.2, G + 2.6, { skin: 'panel', foot: G - 0.4 });
