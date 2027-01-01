@@ -1,6 +1,7 @@
 /** Outlines of Kabul's hand-built places, in the city's metres: the map's own houses, walls, trees, poles and lamps are left out inside them (world/valley/byhand.ts). */
 import { KIND } from '../../world/plots';
 import type { ByHand } from '../../world/valley/byhand';
+import { FUEL } from './fuel';
 import { ARG } from './landmarks/arg/plan';
 import { BABUR } from './landmarks/babur/plan';
 import * as IDGAH from './landmarks/idgah/plan';
@@ -80,4 +81,4 @@ const CLEARED: ByHand = {
   lay: 'free',
   grow: 0,
 };
-export const BYHAND: ByHand[] = [CLEARED, ...HOZORI, ...SHAHRNAW, ...ARG, ...SHAMSHIRA, KHISHTI, HALL_OF_IT, ...ASMAI, ...HISSAR, ...ID_GAH, ...SAKHI, ...ABDUL_RAHMAN, ...TIMUR, ...BABUR, ...ZARNEGAR, ...GATES, ...GHAZI, ...KOLOLA, ...MAZANG, ...OLDWALL, ...STEPS, ...TOWN_SQUARES, ...SILO];
+export const BYHAND: ByHand[] = [CLEARED, ...HOZORI, ...SHAHRNAW, ...ARG, ...SHAMSHIRA, KHISHTI, HALL_OF_IT, ...ASMAI, ...HISSAR, ...ID_GAH, ...SAKHI, ...ABDUL_RAHMAN, ...TIMUR, ...BABUR, ...ZARNEGAR, ...GATES, ...GHAZI, ...KOLOLA, ...MAZANG, ...OLDWALL, ...STEPS, ...TOWN_SQUARES, ...SILO, ...FUEL];

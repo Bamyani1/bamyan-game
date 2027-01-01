@@ -35,7 +35,8 @@ async function main() {
   const grid = new Map(), key = (x, z) => `${Math.floor(x / 64)},${Math.floor(z / 64)}`; for (const w of walls) { const k = key(w.x + (w.ax * w.l) / 2, w.z + (w.az * w.l) / 2); grid.get(k)?.push(w) ?? grid.set(k, [w]); w.used = w.bays.map(() => false); w.up = []; w.on = []; }
   const around = (x, z) => { const o = []; for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) o.push(...(grid.get(key(x + a * 64, z + b * 64)) ?? [])); return o; }, near = (w, x, z) => { const a = Math.max(0, Math.min(w.l, (x - w.x) * w.ax + (z - w.z) * w.az)); return [Math.hypot(w.x + w.ax * a - x, w.z + w.az * a - z), a]; };
   const sizeOf = (r) => ({ shop: 0, stall: 0, wide: 1, upstairs: 2, market: 4 })[r.size] ?? (r.kind === 'mall' ? 5 : 3), kinds = [], kind = (k) => { let i = kinds.indexOf(k); if (i < 0) i = kinds.push(k) - 1; return i; }, words = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(), at = [], moved = [], lost = [], how = {};
-  const order = list.map((r, i) => ({ r, i, x: +r.x, z: +r.z, s: sizeOf(r) })).sort((a, b) => [2, 1, 3, 0, 0, 0][a.s] - [2, 1, 3, 0, 0, 0][b.s] || a.i - b.i);
+  /* a fuel station with a roof and pumps of its own (src/city/<city>/fuel.ts) needs no wall */ const built = fs.existsSync(path.join(ROOT, `src/city/${id}/fuel.ts`)) ? [...fs.readFileSync(path.join(ROOT, `src/city/${id}/fuel.ts`), 'utf8').matchAll(/\[(-?[\d.]+), (-?[\d.]+), [\d.]+, [\d.]+, -?[\d.]+\]/g)].map((m) => [+m[1], +m[2]]) : [];
+  const order = list.map((r, i) => ({ r, i, x: +r.x, z: +r.z, s: sizeOf(r) })).filter((q) => q.r.kind !== 'fuel' || !built.some(([x, z]) => Math.hypot(x - q.x, z - q.z) < 30)).sort((a, b) => [2, 1, 3, 0, 0, 0][a.s] - [2, 1, 3, 0, 0, 0][b.s] || a.i - b.i);
   for (const { r, x, z, s } of order) {
     let best = null; const name = words(r.street);
     for (const w of around(x, z)) {

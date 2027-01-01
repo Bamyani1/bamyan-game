@@ -88,8 +88,18 @@ export interface City {
   /** roads that stalls fill and no car takes, by their ends: x, z, x, z */ bazaars?: [number, number, number, number][];
   /** streets whose pavements sellers take up with tables under umbrellas, by the name the map shows */ hawkers?: string[];
   /** rows of market stalls on open ground, see tents_plan.ts */ markets?: Market[];
+  /** names on the map screen for hand-built places that valley.json lacks; k: a badge of ui/mapdraw.ts */ marks?: { n: string; x: number; z: number; k: string; r: number }[];
+  /** its fuel stations, see station_plan.ts */ stations?: Station[];
   /** its grounds laid out by hand: paving, lawns, trees */ yards?: Yard[];
   /** main roads closed at the edge */ edges: { id: string; x: number; z: number }[];
+}
+/** A fuel station: the middle of its roof, length and width of it, and how far its long side is turned from east to south. */
+export interface Station {
+  x: number;
+  z: number;
+  l: number;
+  w: number;
+  turn: number;
 }
 /** A row of stalls: its line as x, z pairs, on which side of it the customers walk (1: on the right), metres from one stall to the next, how many of the places are taken, and whether they are umbrellas and tarpaulins more than booths. */
 export interface Market {

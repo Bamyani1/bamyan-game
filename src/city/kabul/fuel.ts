@@ -1,0 +1,31 @@
+/** Kabul's fuel stations: fourteen of the fifteen of OpenStreetMap, each roof measured on the satellite picture of 2022. The fifteenth (5975, 1744) shows no roof there, only a full junction, and keeps its board on a wall. A guess: pumps, posts, cabin, colours, and that the roofs at (-273, 1836) and (3397, -881) are the stations'. */
+import type { ByHand } from '../../world/valley/byhand';
+import type { Station } from '../types';
+/** middle of the roof, its length and width, and how far the long side is turned from east to south */
+const LIST: [number, number, number, number, number][] = [
+  [-1143.9, -13.6, 22.9, 16.2, 1.73],
+  [-548.7, -1120.2, 19.7, 16.3, 1.73],
+  /* Five Star */ [-273.1, 1835.8, 14, 14, 0],
+  /* Baraki */ [1065.7, -1505.4, 34, 9, 2.32],
+  /* Baraki, Shahr Ara */ [1286.1, -1567.6, 24, 8, 0.51],
+  [1975, -1131.6, 16, 16, 0],
+  /* Arsalan */ [1957, 1581, 18, 14, 2.09],
+  /* Ariana */ [2399.4, -562.6, 26, 21, -0.61],
+  /* Noorabad */ [2608.2, 1493.1, 23, 20, 1.1],
+  [2670.4, 1623, 31, 17, 1.14],
+  /* Shahr-e Naw */ [3397.1, -881.3, 14.4, 10, 2.19],
+  /* Forotan */ [6051.7, -243, 28.6, 7, 2.39],
+  [5969.2, 182, 31, 11, -0.43],
+  /* beside Chaman-e Hozori */ [5740.6, 1270.1, 23, 9.5, -0.39],
+];
+export const STATIONS: Station[] = LIST.map(([x, z, l, w, turn]) => ({ x, z, l, w, turn }));
+/** the map has most of these roofs as houses: they go, and its own ground stays */
+export const FUEL: ByHand[] = STATIONS.map(({ x, z, l, w, turn }, i) => {
+  const [c, s] = [Math.cos(turn), Math.sin(turn)];
+  return {
+    id: `fuel ${i}`,
+    p: [[-1, -1], [1, -1], [1, 1], [-1, 1]].flatMap(([u, v]) => [x + (c * u * l - s * v * w) / 2, z + (s * u * l + c * v * w) / 2]),
+    walk: true,
+    grow: 0,
+  };
+});

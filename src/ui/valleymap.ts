@@ -217,5 +217,7 @@ export function valleyPlaces(w: World): Place[] {
       at = INSIDE[p.n] ?? [p.x, p.z];
     out.push({ id: 'v' + i, en: p.n, fa: p.d ?? '', x: at[0], z: at[1], k: k as string, imp: MAIN.has(p.n) ? 3 : (imp as number), r: r as number });
   });
+  if (here.marks) for (const { n, x, z, k, r } of here.marks) out.push({ id: 'm' + n, en: n, x, z, k, imp: 3, r });
+  if (here.stations) here.stations.forEach((s, i) => out.push({ id: 'fuel' + i, en: 'Fuel', x: s.x, z: s.z, k: 'fuel', imp: 0, r: 30 }));
   return out;
 }
