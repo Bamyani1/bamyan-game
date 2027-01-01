@@ -96,6 +96,7 @@ export class Taxi extends Act {
   private earned = 0;
   private rode = 0;
   private late = 0;
+  private away = 0;
   private sat: Person[] = [];
   private gone: Person[] = [];
   private last = '';
@@ -177,7 +178,8 @@ export class Taxi extends Act {
   }
   /** The car wrecked or left behind, and how the passenger feels: hard braking, hard corners. */
   private watch(car: Cab, dt: number) {
-    const why = car.dead ? 'The taxi is a wreck. Its owner will not be pleased.' : flat(car.position, this.g.player.position) > 130 || !this.g.vehicles.list.includes(car) ? 'You left the taxi behind.' : '';
+    this.away = flat(car.position, this.g.player.position) > 130 ? this.away + dt : 0;
+    const why = car.dead ? 'The taxi is a wreck. Its owner will not be pleased.' : this.away > 1 || !this.g.vehicles.list.includes(car) ? 'You left the taxi behind.' : '';
     if (why) {
       if (car.dead) this.L.friend(this.who, -2);
       this.g.ui.toast(['Taxi work ended'], [why]);
@@ -300,7 +302,11 @@ export class Taxi extends Act {
     p.faceTo(null);
     await run.until(() => p.whole);
     void p.getIn(car, k).then((v) => (ok = v));
-    await run.until(() => ok !== null || flat(car.position, { x, z }) > 20);
+    let t = 0;
+    await run.until((dt) => {
+      /* something between him and the door: nobody waits for ever */ if (t < 14 && (t += dt) >= 14 && Math.abs(car.speed) < 1 && p.ride?.stage === 'walk') void p.getIn(car, k, { now: true }).then((v) => (ok = v));
+      return ok === true || (ok === false && t < 14) || flat(car.position, { x, z }) > 20;
+    });
     if (!ok) {
       void p.getOut();
       void p.walkTo(x, z);

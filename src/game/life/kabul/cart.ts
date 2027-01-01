@@ -361,7 +361,7 @@ export class HandCart extends Act {
   }
   /** What is left of the ice, as its size. */
   private get ice() {
-    return clamp(1 - 0.34 * (this.t / this.par), 0.35, 1);
+    return clamp(1 - 0.18 * (this.t / this.par), 0.35, 1);
   }
   /** Whoever is in the way: some look round by themselves, all of them when he calls. */
   private crowd(dt: number) {
@@ -495,7 +495,7 @@ export class HandCart extends Act {
       whole = this.next / k.n,
       melt = k.melts ? this.ice ** 3 : 1,
       quick = !k.melts && this.t < this.par ? Math.round((this.pay * 0.3) / 5) * 5 : 0,
-      n = Math.max(5, Math.round((this.pay * whole * melt - this.hits * 5) / 5) * 5) + (whole === 1 ? quick : 0),
+      n = Math.max(5, Math.round((this.pay * whole * melt - Math.min(this.hits * 5, this.pay * 0.3)) / 5) * 5) + (whole === 1 ? quick : 0),
       clean = whole === 1 && !this.hits;
     this.next = -1;
     this.trips++;
