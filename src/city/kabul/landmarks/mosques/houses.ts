@@ -9,25 +9,29 @@ import { over } from '../idgah/shape';
 import { ART } from './art';
 import { FOOT, mesh, roof, walls, window } from './kit';
 import { HOUSES, rect, type House, type P, type Side } from './plan';
-const ROSE = { tint: 0xf6cdae },
-  EARTH = { tint: 0xfbe6cc },
+const ROSE = { tint: 0xf4dccb },
+  EARTH = { tint: 0xf7ebdb },
   MID = 3.05;
 const timber = (w: Wall, a: number, b: number, y0: number, y1: number, d = 0.07) => w.slab(a, b, y0, y1, -0.02, d, ART.WOOD);
 /** A double door of old wood under a pointed or lobed head. */
 function door(w: Wall, c: number, half: number, top: number) {
   timber(w, c - half - 0.14, c + half + 0.14, 0, top + 0.16, 0.05);
-  w.rect(c - half, c + half, 0.05, top, 0.07, ART.WOOD, { uv: [0, 0, 1, 1.4], tint: 0xe9d3b4 });
+  w.rect(c - half, c + half, 0.05, top, 0.07, ART.WOOD, { uv: [0, 0, 1, 1.4], tint: 0xe2d8ca });
   if (w.m.lod) return;
   timber(w, c - 0.035, c + 0.035, 0.05, top, 0.11);
-  for (const s of [-1, 1]) for (const [y0, y1] of [[0.25, 0.95], [1.1, top - 0.15]]) w.slab(c + (s * half) / 2 - half * 0.34, c + (s * half) / 2 + half * 0.34, y0, y1, 0.06, 0.1, ART.WOOD, { tint: 0xcba983 });
+  for (const s of [-1, 1]) for (const [y0, y1] of [[0.25, 0.95], [1.1, top - 0.15]]) w.slab(c + (s * half) / 2 - half * 0.34, c + (s * half) / 2 + half * 0.34, y0, y1, 0.06, 0.1, ART.WOOD, { tint: 0xcfc2b0 });
 }
 /** Carved screens side by side. */
 function screens(w: Wall, a: number, b: number, y0: number, y1: number, d: number) {
   const n = Math.max(1, Math.round((b - a) / 1.15));
   w.rect(a, b, y0, y1, d, ART.CARVED, { uv: [0, 0, n, 1] });
+  if (w.m.lod > 1) return;
+  const s = (b - a) / n,
+    h = y1 - y0;
+  /* somebody is at home: real panes, lit at night */ for (let i = 0; i < n; i++) if ((i * 7 + Math.round(w.len * 3)) % 5 < 2) w.fill({ c: a + s * (i + 0.5), w: s * 0.35, y: y0 + h * 0.42, spring: y0 + h * 0.63, top: y0 + h * 0.78, sharp: 0.1 }, d + 0.015, ART.WINDOW, { tint: 0xe6d6c0 }, w.m.lod ? 5 : 8);
   if (w.m.lod) return;
   for (let i = 0; i <= n; i++) {
-    const c = a + ((b - a) / n) * i;
+    const c = a + s * i;
     w.slab(Math.max(a, c - 0.055), Math.min(b, c + 0.055), y0, y1, d, d + 0.06, ART.WOOD);
   }
   w.slab(a, b, y0 + (y1 - y0) * 0.37, y0 + (y1 - y0) * 0.41, d, d + 0.09, ART.WOOD);
@@ -52,7 +56,7 @@ function side(w: Wall, k: Side, h: House, way?: [number, number]) {
     timber(w, gap[1], gap[1] + 0.16, 0, 2.7, 0.08);
     timber(w, gap[0] - 0.3, gap[1] + 0.3, 2.5, 2.72, 0.1);
   } else put(0, L, FOOT, MID);
-  /* stones at the foot */ for (const [a, b] of gap ? [[0, gap[0] - 0.16], [gap[1] + 0.16, L]] : [[0, L]]) w.slab(a, b, FOOT, 0.45, -0.02, 0.06, ART.STONE, { tint: 0xd6b894 });
+  /* stones at the foot */ for (const [a, b] of gap ? [[0, gap[0] - 0.16], [gap[1] + 0.16, L]] : [[0, L]]) w.slab(a, b, FOOT, 0.45, -0.02, 0.06, ART.STONE, { tint: 0xd2c2ac });
   const free = (c: number, r: number) => !gap || c + r < gap[0] - 0.3 || c - r > gap[1] + 0.3;
   if (k === 'bare') {
     put(0, L, MID, top);
@@ -122,7 +126,7 @@ function house(m: Mesh, h: House) {
   W.forEach((w, i) => side(w, h.sides[i], h, h.way && i % 2 === 0 ? [i ? h.x - h.way[0] : h.x + h.way[0], h.way[1]] : undefined));
   if (h.way) {
     const [c, r] = h.way;
-    for (const [a, b] of [[[c - r, h.z], [c - r, -h.z]], [[c + r, -h.z], [c + r, h.z]]] as [P, P][]) new Wall(m, ...b, ...a).rect(0, 2 * h.z, FOOT, 2.6, 0, ART.MUD, h.rose ? ROSE : EARTH);
+    for (const [a, b] of [[[c - r, h.z], [c - r, -h.z]], [[c + r, -h.z], [c + r, h.z]]] as [P, P][]) new Wall(m, ...a, ...b).rect(0, 2 * h.z, FOOT, 2.6, 0, ART.MUD, h.rose ? ROSE : EARTH);
     m.lie(rect(c - r, c + r, -h.z, h.z).reverse().map(([x, z]) => [x, 2.56, z]), ART.WOOD, { ao: 0.6 });
   }
   if (!h.court) return roof(m, B, top, ART.MUD);

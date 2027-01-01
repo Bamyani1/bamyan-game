@@ -84,9 +84,9 @@ export const PAINT: ((g: Pen) => void)[] = [
   },
   /* mud and straw */ (g) => {
     const q = dice(41);
-    fill(g, 0xb99b79);
-    specks(g, 42, 500, 0xcfb594, 0x8d7153, 0.1, 70);
-    specks(g, 43, 2200, 0xe0c9a5, 0x7d6347, 0.22, 7);
+    fill(g, 0xb7a085);
+    specks(g, 42, 500, 0xcbbba3, 0x8d7b65, 0.1, 70);
+    specks(g, 43, 2200, 0xdccdb5, 0x7d6c58, 0.22, 7);
     g.globalAlpha = 0.5;
     for (let i = 0; i < 420; i++) {
       const x = q() * S,
@@ -105,11 +105,11 @@ export const PAINT: ((g: Pen) => void)[] = [
     g.globalAlpha = 1;
   },
   /* one bay of carved sash screens: panels below, an arched opening above */ (g) => {
-    const W = 0x8a5730,
-      D = 0x5a351b,
-      L = 0xa66f42;
+    const W = 0x855c3e,
+      D = 0x533b28,
+      L = 0x9b7a5c;
     fill(g, W);
-    specks(g, 51, 600, 0xa87348, 0x5f3a1e, 0.16, 40);
+    specks(g, 51, 600, 0x9a7b5f, 0x5a4330, 0.16, 40);
     /* frieze */ rect(g, D, 0, 0, S, 10);
     for (let i = 0; i < 4; i++) {
       rect(g, D, i * 128 + 10, 22, 108, 50);
@@ -159,10 +159,10 @@ export const PAINT: ((g: Pen) => void)[] = [
   /* old timber */ (g) => {
     const q = dice(61);
     for (let i = 0; i < 4; i++) {
-      rect(g, 0x87552f, i * 128, 0, 128, S, 0.9 + q() * 0.2);
-      rect(g, 0x4b2c16, i * 128, 0, 4, S);
+      rect(g, 0x825c3e, i * 128, 0, 128, S, 0.9 + q() * 0.2);
+      rect(g, 0x43321f, i * 128, 0, 4, S);
       g.globalAlpha = 0.3;
-      for (let k = 0; k < 26; k++) rect(g, q() < 0.5 ? 0xa97a4e : 0x54331b, i * 128 + 6 + q() * 116, q() * S, 1.5, 40 + q() * 200);
+      for (let k = 0; k < 26; k++) rect(g, q() < 0.5 ? 0x9a8168 : 0x52402f, i * 128 + 6 + q() * 116, q() * S, 1.5, 40 + q() * 200);
       g.globalAlpha = 1;
     }
   },
