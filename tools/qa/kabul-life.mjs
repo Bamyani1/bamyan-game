@@ -66,4 +66,4 @@ const look = async () => {
   }
 };
 try { if (part === 'look') await look(); else await Promise.all([part !== 'old' && fresh(), part !== 'new' && old()]); } catch (e) { check(false, 'broke off', e.message); } finally { await b.close(); }
-console.log(bad ? `${bad} failed` : 'all passed'); process.exit(bad ? 1 : 0);
+console.log(bad ? `${bad} FAILED` : 'ALL PASS'); // the words the replay runner reads (all.mjs) process.exit(bad ? 1 : 0);
