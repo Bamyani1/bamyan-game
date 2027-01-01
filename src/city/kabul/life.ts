@@ -36,7 +36,7 @@ const around = (x: number, z: number, f: (k: (typeof KIND)[string]) => number) =
 };
 const CARS: Hours = [[0, 0.1], [4, 0.1], [5.5, 0.35], [6.5, 0.8], [7.5, 1.2], [8.5, 1.15], [10.5, 1.1], [12.5, 0.85], [13.5, 0.82], [14.5, 0.9], [16.5, 1.08], [17.5, 1.06], [18.5, 0.95], [19.5, 0.8], [20.5, 0.6], [21.5, 0.35], [23, 0.15], [24, 0.1]];
 /** more people on a square */ const MEET = 34,
-  /** and along a crowded street */ ALONG = 30,
+  /** and along a crowded street */ ALONG = 44,
   by = (L: typeof squares, x: number, z: number, fade: number) => L.reduce((m, s) => Math.max(m, 1 - Math.max(0, Math.hypot(s.x - x, s.z - z) - s.r) / fade), 0),
   near = (x: number, z: number) => Math.max(by(squares, x, z, 60), (ALONG / MEET) * by(strips, x, z, 40));
 const STREET = { full: [16, 0.6], road: [7, 0.32], quiet: [0, 0] } as const;
@@ -60,9 +60,9 @@ const life: Life = {
     /* the survey's shares without two wheels and lorries: cars and jeeps, taxis, small buses, three wheels */ return [
       ['motorbike', bikes],
       ['truck', truck],
-      ['corolla', rest * (0.65 - 0.26 * trade)],
+      ['corolla', rest * (0.65 - 0.3 * trade)],
       ['hilux', rest * 0.115],
-      ['taxi', rest * (0.095 + 0.18 * trade)],
+      ['taxi', rest * (0.095 + 0.22 * trade)],
       ['van', rest * 0.115],
       ['zarang', rest * (0.025 + 0.08 * trade)],
     ] satisfies Mix;
@@ -72,12 +72,16 @@ const life: Life = {
   squares,
   strips,
   parked: [
-    ['corolla', 0.49],
+    ['corolla', 0.44],
     ['motorbike', 0.2],
     ['hilux', 0.1],
     ['van', 0.07],
     ['zarang', 0.07],
-    ['taxi', 0.07],
+    ['taxi', 0.12],
   ],
+  /* the videos of 2026 show many light blue saloons and estates among the white, silver, maroon and green: the usual paints and three faded blues. How many is a guess */ paint: {
+    corolla: [0xd9d6cc, 0xc9c5b8, 0x9a9da0, 0x5c6066, 0x7d1f1d, 0x24324a, 0x8d8468, 0x3c4a3e, 0xe4e0d4, 0x6aa6d6, 0x7db8e0, 0x5a96c8],
+    wagon: [0xe6e3da, 0xd9d3c0, 0x8f8a72, 0x5a6b7c, 0x7a3a28, 0x4a5744, 0x6aa6d6, 0x7db8e0],
+  },
 };
 export default life;

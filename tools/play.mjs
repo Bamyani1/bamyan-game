@@ -69,6 +69,21 @@ function answer(q, r) {
   fs.createReadStream(file, { start: from, end: to }).on('error', () => r.destroy()).pipe(r);
 }
 
+/** What was asked and what came of it, in <folder>/requests.log: every page, and every file that did not come. So a player's "it does not work" can be looked up. */
+function note(q, r) {
+  const dest = q.headers['sec-fetch-dest'] ?? '',
+    code = r.writableFinished ? r.statusCode : 'cut off';
+  if (dest !== 'document' && code !== 'cut off' && code < 400 && !(dest === '' && code >= 300)) return;
+  try {
+    const log = path.join(HOME, 'requests.log'),
+      who = /(Edg|OPR|Firefox|Chrome|Safari|curl|Electron)\/[\d.]+/.exec(q.headers['user-agent'] ?? '')?.[0] ?? (q.headers['user-agent'] ?? '').slice(0, 40);
+    if (fs.statSync(log, { throwIfNoEntry: false })?.size > 2e6) fs.renameSync(log, log + '.old');
+    fs.appendFileSync(log, `${new Date().toISOString()} ${code} ${q.method} ${q.headers.host ?? ''}${q.url} ${dest || '-'} ${who}${q.headers.range ? ' ' + q.headers.range : ''}\n`);
+  } catch {
+    /* the game comes first */
+  }
+}
+
 if (up >= 0) {
   const [a, b] = args.slice(up + 1);
   put(b ? a : null, b ?? a);
@@ -77,6 +92,7 @@ if (up >= 0) {
   /* both ways a browser may reach localhost */ for (const host of ['::1', '127.0.0.1'])
     http
       .createServer((q, r) => {
+        r.on('close', () => note(q, r));
         try {
           answer(q, r);
         } catch (e) {

@@ -13,7 +13,7 @@ export function tent(m: MB, o: Misc, lod: number) {
   const r = rng((o.s * 7.7 + 0.13) % 1),
     top = pick(r, o.a ? KERB : TOPS),
     flat = r() < 0.3,
-    c = pick(r, SHEETS);
+    /* at the kerb no pale cloth: from the street it reads as a block of concrete */ c = pick(r, o.a ? SHEETS.filter((_, i) => i !== 2 && i !== 5 && i !== 6) : SHEETS);
   m.yawFrame(o.x, o.y, o.z, o.yaw);
   m.cast = 2;
   if (flat) {
@@ -42,7 +42,10 @@ export function tent(m: MB, o: Misc, lod: number) {
   m.cast = lod ? 0 : 1;
   m.mat(L.CLOTH, c, 0.85).box(-w, 0.08, -d, w, y, d, 1 | 2 | 16 | 32);
   m.mat(L.PLANKS, [186, 164, 134]).box(-w - 0.03, y - 0.02, -d - 0.03, w + 0.03, y + 0.01, d + 0.03, 4);
-  if (lod) return;
+  if (lod) {
+    /* from further away the goods are one heap of their colour */ if (o.a) m.mat(L.CLOTH, pick(r, KERB), 0.9).box(-w + 0.07, y + 0.01, -d + 0.06, w - 0.07, y + 0.13 + r() * 0.1, d - 0.06, 1 | 2 | 4 | 16 | 32);
+    return;
+  }
   const g = pick(r, GOODS);
   for (const s of [0, 1]) {
     m.push();
