@@ -1,13 +1,15 @@
 // The basics of free life in Kabul, played without drawing: food, tea, work, people, a night, the journal, and one purse for both cities.
+//   node tools/qa/kabul-life.mjs look <outdir> "tea_kote,tea_kote!,book"     pictures, on a graphics chip: a place from the street, ! from the moment he takes part, book the journal
 //   node tools/qa/kabul-life.mjs [new|old]     with npm run dev running; new: an empty save; old: a save from Bamyan, then back to Bamyan with it. About two minutes each.
-process.env.BLIND = '1';
+const part = process.argv[2];
+if (part !== 'look') process.env.BLIND = '1';
 const { launch } = await import('./browser.mjs');
-const part = process.argv[2], base = process.env.URL_BASE ?? 'http://localhost:5199', b = await launch();
+const base = process.env.URL_BASE ?? 'http://localhost:5199', b = await launch();
 let bad = 0;
 const check = (ok, what, more = '') => { if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${what} ${typeof more === 'string' ? more : JSON.stringify(more)}`); };
 const OLD = { v: 1, done: ['chai', 'kachalu'], money: 777, sherds: [1, 4], fares: 3, bag: { naan: 2 }, energy: 50, friends: { 'The baker': 4 }, faces: { a: 2 }, deeds: { a: 'gift' }, log: { bakery: { n: 2, best: 5 } }, old: { got: [] }, own: { home: true, cars: [{ id: 'own-1', look: 'corolla', color: 0xffffff, hp: 1, x: 300, y: 0, z: -240, yaw: 0 }] } };
 const HELP = () => {
-  const g = window.__game, M = g.missions, L = M.life, S = M.saveData, nap = (s) => new Promise((r) => setTimeout(r, s * 1000)); g.engine.gate.on = false;
+  const g = window.__game, M = g.missions, L = M.life, S = M.saveData, nap = (s) => new Promise((r) => setTimeout(r, s * 1000)); if (!g.q.has('look')) g.engine.gate.on = false;
   const till = async (f, s = 12) => { const t = performance.now(); while (performance.now() - t < s * 1000) { if (f()) return true; await nap(0.1); } return false; };
   const tap = async (k) => { g.input.sim(k, true); await nap(0.08); g.input.sim(k, false); await nap(0.12); };
   /** Stands before a place, with everybody there. */
@@ -15,7 +17,7 @@ const HELP = () => {
   const start = async (a) => { await tap('KeyE'); return till(() => a.on, 6); };
   window.T = { g, M, L, S, nap, till, tap, go, start, saved: () => JSON.parse(localStorage.getItem('bamyan.save')) };
 };
-const open = async (c, city) => { const p = await c.newPage(); p.on('pageerror', (e) => check(false, 'page error', e.message)); await p.goto(`${base}/?qa&t=10&quality=low&city=${city}`); await p.waitForFunction('window.__ready', null, { timeout: 280000 }); await p.evaluate(HELP); return p; };
+const open = async (c, city) => { const p = await c.newPage(part === 'look' ? { viewport: { width: 1600, height: 900 } } : {}); p.on('pageerror', (e) => check(false, 'page error', e.message)); await p.goto(`${base}/?qa&t=10&${part === 'look' ? 'look' : 'quality=low'}&city=${city}`); await p.waitForFunction('window.__ready', null, { timeout: 280000 }); await p.evaluate(HELP); return p; };
 const fresh = async () => {
   const c = await b.newContext(), p = await open(c, 'kabul');
   await p.evaluate(() => { T.M.resume(); return T.nap(1.5); });
@@ -51,5 +53,17 @@ const old = async () => {
   check(h.money === k.now && h.bag.apricot === 1 && h.rides === 1 && h.guide && !h.kabul && h.acts > 60 && h.faces === 2 && h.towns[0] === 'kabul', 'back in Bamyan the purse is the same and all that belongs there is there', h);
   await c.close();
 };
-try { await Promise.all([part !== 'old' && fresh(), part !== 'new' && old()]); } catch (e) { check(false, 'broke off', e.message); } finally { await b.close(); }
+const look = async () => {
+  const out = process.argv[3] ?? 'out', fs = await import('fs'), p = await open(b, 'kabul');
+  fs.mkdirSync(out, { recursive: true });
+  await p.evaluate(() => { T.M.resume(); return T.nap(3); });
+  for (const s of (process.argv[4] ?? 'tea_kote').split(',')) {
+    const id = s.replace('!', '');
+    if (id === 'book') { await p.keyboard.press('KeyJ', { delay: 150 }); await p.waitForTimeout(1500); await p.screenshot({ path: `${out}/book.jpg`, type: 'jpeg', quality: 86 }); await p.keyboard.press('KeyJ', { delay: 150 }); await p.waitForTimeout(500); continue; }
+    const r = await p.evaluate(async ([id, on]) => { const a = await T.go(id); if (on) await T.start(a); else { const q = a.w(0.9, 0, -2.2); T.g.player.teleport(q.x, q.z, a.spot.yaw - 0.35); T.g.player.camera.yaw = a.spot.yaw - 0.35; } await T.nap(on ? 4 : 12); return [a.spot.x, a.spot.z].map(Math.round); }, [id, s !== id]);
+    await p.screenshot({ path: `${out}/${id}${s === id ? '' : '_on'}.jpg`, type: 'jpeg', quality: 86 }); console.log(s, ...r);
+    if (s !== id) await p.evaluate(async () => { T.L.stop(); await T.nap(1); });
+  }
+};
+try { if (part === 'look') await look(); else await Promise.all([part !== 'old' && fresh(), part !== 'new' && old()]); } catch (e) { check(false, 'broke off', e.message); } finally { await b.close(); }
 console.log(bad ? `${bad} failed` : 'all passed'); process.exit(bad ? 1 : 0);
