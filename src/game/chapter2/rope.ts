@@ -55,7 +55,8 @@ export class Wall {
     zs: number,
     private s = 0.5,
     public front = SOUTH,
-    /** the rock exactly as it is drawn, where that is known: the wall is felt there, and the feet go there */ public skin: ((x: number, y: number) => number) | null = null,
+    /** the rock exactly as it is drawn, where that is known: the feet go there */ public skin: ((x: number, y: number) => number) | null = null,
+    /** and how far it stands out round a spot, for the body */ hull = skin,
   ) {
     const nx = (this.nx = Math.ceil((x1 - x0) / s) + 1),
       ny = (this.ny = Math.ceil((y1 - y0) / s) + 1),
@@ -63,8 +64,8 @@ export class Wall {
       dir = front.turn(V(0, 0, -1));
     for (let j = 0; j < ny; j++)
       for (let i = 0; i < nx; i++) {
-        if (skin) {
-          d[j * nx + i] = skin(x0 + i * s, y0 + j * s);
+        if (hull) {
+          d[j * nx + i] = hull(x0 + i * s, y0 + j * s);
           continue;
         }
         const h = g.physics.raycast(front.out(_a.set(x0 + i * s, y0 + j * s, zs)), dir, 90, SOLID);
@@ -73,7 +74,7 @@ export class Wall {
     /* a hole (a cave door, the edge) goes on from the row below it */ for (let j = 0; j < ny; j++)
       for (let i = 0; i < nx; i++) {
         const k = j * nx + i,
-          u = j ? d[k - nx] : skin ? d[k] : -950;
+          u = j ? d[k - nx] : hull ? d[k] : -950;
         if (!(Math.abs(d[k] - u) < 4)) d[k] = u - 0.12;
       }
     this.d = d;

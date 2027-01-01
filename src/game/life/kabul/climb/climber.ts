@@ -91,9 +91,10 @@ export class Climber {
       return this.stone.out(x, y + 0.7, y + 1.3, 0.1) + 0.46;
     }
     const lo = this.stone.out(x, y + 0.4, y + 0.9, 0.32),
-      hi = Math.max(lo - 0.25, this.stone.out(x, y + 1, y + 1.7));
-    this.lean = Math.max(-0.3, Math.min(0.2, Math.atan((hi - lo) / 0.6)));
-    return lo + OFF - 0.65 * Math.tan(this.lean);
+      hi = this.stone.out(x, y + 1, y + 1.7),
+      k = Math.max(-0.3, Math.min(0.2, (hi - lo) / 0.6));
+    this.lean = Math.atan(k);
+    return OFF + Math.max(lo - 0.65 * k, hi - 1.35 * k);
   }
   /** Where a limb wants to be, for a body that is dx, dy further on. */
   private aim(i: number, dx: number, dy: number, o: THREE.Vector3): Hold | null {

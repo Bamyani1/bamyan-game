@@ -1,5 +1,6 @@
 /** Broken dark rock at the top of Koh-e Asmai, as on the photos of 2007: blocks with flat tops that step down the slope, soil between them. Where rock may stand and the ground under it: crag.json (tools/city/crags.py). Pure. */
 import { type Mesh, type V } from '../../../brick/mesh';
+import { covered } from '../crags/plan';
 import C from './crag.json';
 import { RAILS } from './plan';
 const bytes = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)),
@@ -47,7 +48,7 @@ function block(x: number, z: number, size: number, n: number) {
 /** Height of the rock over the ground; under it where soil lies. */
 function rock(x: number, z: number, g: number) {
   const a = at(ROCK, x, z) / 255;
-  if (a < 0.04) return -1;
+  if (a < 0.04 || covered(x, z)) return -1;
   const b = block(x, z, 3.9, 1),
     s = block(x, z, 1.5, 5),
     step = 0.4 * (ground(b.cx, b.cz) - g) + 0.3 * (ground(s.cx, s.cz) - g);

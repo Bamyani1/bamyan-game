@@ -87,6 +87,15 @@ export function base(c: Crag, s: number): [number, number, number, number] {
   }
   return [k * (half + round), -round - (a - half - q), k, 0];
 }
+/** Under one of the rocks, where nothing else may come through its top. */
+export const covered = (x: number, z: number) =>
+  CRAGS.some((c) => {
+    const [a, b] = [x - c.at[0], z - c.at[1]],
+      [k, s] = [Math.cos(c.yaw), Math.sin(c.yaw)],
+      u = Math.abs(a * k - b * s),
+      v = a * s + b * k;
+    return u < c.half + c.round && v < 0 && v > -c.round - c.side * 0.6;
+  });
 export const reach = (c: Crag) => c.half + (c.round * Math.PI) / 2 + c.side;
 export const MID: P = [2800, 1180];
 /** The map's own trees and what else stands there makes way. */

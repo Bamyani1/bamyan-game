@@ -47,11 +47,12 @@ export class Stone {
           }
       }
     }
-    /* over its upper edge the face goes on, falling back */ for (let j = 0; j < ny; j++)
-      for (let i = 0; i < nx; i++) {
-        const k = j * nx + i;
-        if (d[k] < -1e8) d[k] = j ? d[k - nx] - 0.12 : 0;
-      }
+    for (let i = 0; i < nx; i++) {
+      /* under its foot it goes on straight down, over its upper edge it falls back */ let j0 = 0;
+      while (j0 < ny - 1 && d[j0 * nx + i] < -1e8) j0++;
+      for (let j = 0; j < j0; j++) d[j * nx + i] = d[j0 * nx + i] < -1e8 ? -3 : d[j0 * nx + i];
+      for (let j = 1; j < ny; j++) if (d[j * nx + i] < -1e8) d[j * nx + i] = d[(j - 1) * nx + i] - 0.12;
+    }
   }
   z = (x: number, y: number) => {
     const u = Math.max(0, Math.min(this.nx - 1.001, (x - this.x0) / this.s)),

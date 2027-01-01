@@ -109,16 +109,22 @@ export class Rock extends Act {
     s.steps.forEach((l, step) =>
       l.forEach((p, i) => {
         const q = p.p.map((a) => [...a] as [number, number]),
-          x = q[0][0],
-          y = this.floor(front, x, q[0][1] + 1.6, stone.out(x, q[0][1] + 0.5, q[0][1] + 1.4) + 0.5),
-          e = q[q.length - 1],
+          x = q[0][0];
+        /* the ground slopes: nearer to the rock it is higher */ let y = q[0][1],
+          z = 0;
+        for (let n = 0; n < 4; n++) {
+          z = stone.out(x, y + 0.4, y + 1.4) + 0.45;
+          y = this.floor(front, x, Math.max(y, q[0][1]) + 1.6, z);
+        }
+        const e = q[q.length - 1],
           top = stone.lip(e[0], e[1] - 1.5, e[1] + 2) ?? e[1];
         q[0][1] = y + 0.12;
         e[1] = top - 1.45;
         const line = new Line(q),
           h = holds(p, line, top, step * 7 + i + 1),
           zt = stone.z(e[0], top - 0.2),
-          yt = this.floor(front, e[0], top + 1.2, zt - 0.75);
+          /* out of a chimney he goes over its right side: behind it there is no room */ [xt, zh] = p.flue ? [e[0] + p.flue + 0.6, zt + 0.46] : [e[0], zt - 0.75],
+          yt = this.floor(front, xt, top + 1.2, zh);
         all.push(...h);
         f.ways.push({
           face: f,
@@ -128,8 +134,8 @@ export class Rock extends Act {
           line,
           holds: h,
           top: Math.max(top - 0.3, Math.min(top + 0.4, yt)),
-          foot: front.out(V(x, y, stone.out(x, y + 0.4, y + 1.4) + 0.45)),
-          head: front.out(V(e[0], yt, zt - 0.75)),
+          foot: front.out(V(x, y, z)),
+          head: front.out(V(xt, yt, zh)),
         });
       }),
     );
@@ -141,12 +147,13 @@ export class Rock extends Act {
       back = z - 1.9,
       ground = this.floor(front, x, y + 1.5, back),
       hook = V(x, ground + 0.08, back),
-      wall = new Wall(this.g, sides[0] - 2.5, sides[1] + 2.5, y0, y1, 0, 0.25, front, stone.z),
+      low = this.floor(front, x, y - 0.5, stone.out(x, y0, y - 0.6) + 0.4),
+      wall = new Wall(this.g, sides[0] - 2.5, sides[1] + 2.5, y0, y1, 0, 0.25, front, stone.z, (a, b) => stone.out(a, b - 0.3, b + 0.3, 0.2)),
       cord = new Cord(this.g, 70, 0.011, front),
       pts = Array.from({ length: 70 }, (_, i) => {
         if (i < 6) return V(x, ground + 0.06 + ((y + 0.06 - ground) * i) / 6, back + ((z - back) * i) / 6);
         const k = (i - 6) / 63,
-          Y = y - k * (y - this.floor(front, x, 1.5, stone.out(x, 0.3, 1.2) + 0.5)),
+          Y = y - k * (y - low),
           X = x + Math.sin(k * 9) * 0.05;
         return V(X, Y + 0.03, stone.out(X, Y - 0.1, Y + 0.1, 0.05) + 0.03);
       });
@@ -202,7 +209,7 @@ export class Rock extends Act {
     }
     for (const f of this.faces) f.lot.tick(dt);
     /* he has stepped off a ledge: the rock catches him as it does a climber */ const P = this.P;
-    if (P.state !== 'foot' || P.grounded || P.velocity.y > -6 || this.L.cur || P.roped) return;
+    if (P.state !== 'foot' || P.grounded || (P as unknown as { vy: number }).vy > -6 || this.L.cur || P.roped) return;
     for (const f of this.faces) {
       const q = f.front.in(_v.copy(P.p)),
         [x0, x1, , y1] = f.s.box;
@@ -210,7 +217,7 @@ export class Rock extends Act {
       const fl = this.under(f, q.x, q.y, q.z);
       if (q.y - fl > LOW - 2) continue;
       this.next = null;
-      this.caught = { f, x: q.x, y: q.y, z: q.z, v: -P.velocity.y };
+      this.caught = { f, x: q.x, y: q.y, z: q.z, v: -(P as unknown as { vy: number }).vy };
       this.L.start(this);
       return;
     }
@@ -248,17 +255,19 @@ export class Rock extends Act {
     const P = this.P,
       front = f.front,
       from = P.p.clone(),
-      z = f.stone.z(x, top - 0.15),
-      y = (b: number) => this.floor(front, x, top + 1.3, z - b);
+      flue = then?.p.flue,
+      z = flue ? front.in(_v.copy(from)).z : f.stone.z(x, top - 0.15),
+      /** b metres past the edge */ on = (b: number, y: number) => (flue ? V(then!.line.at(99)[0] + flue + b, y, z) : V(x, y, z - b)),
+      y = (b: number) => this.floor(front, on(b, 0).x, top + 1.3, on(b, 0).z);
     let thick = 0.16;
     while (thick < 1 && y(thick + 0.1) > top - 0.3) thick += 0.1;
     const over = thick < 0.45,
       b = over ? thick + 0.4 : 0.5,
       e: Edge = {
         from,
-        to: front.out(V(x, y(b), z - b)),
-        dir: front.turn(V(0, 0, -1)),
-        edge: front.out(V(x, top, z)),
+        to: front.out(on(b, y(b))),
+        dir: front.turn(flue ? V(1, 0, 0) : V(0, 0, -1)),
+        edge: front.out(on(0, top)),
         top: front.y + top,
         thick,
         over,
