@@ -2215,8 +2215,9 @@ export class Hero implements PlayerApi {
     if (this.ski.on) sb.far = this.ski.far;
     sb.slides = this.ski.on;
     if (this.roped) {
-      /* his middle is out from the wall */ sb.pos = _back.set(-Math.sin(this.yaw) * 0.7, -0.6, -Math.cos(this.yaw) * 0.7).add(this.position);
-      sb.far = 1.9;
+      /* his middle is out from the wall */ const [out, up, far, yaw = this.yaw] = this.roped.eye ?? [0.7, -0.6, 1.9];
+      sb.pos = _back.set(-Math.sin(yaw) * out, up, -Math.cos(yaw) * out).add(this.position);
+      sb.far = far;
     }
     if (r) {
       r.bone('Head', sb.head);
@@ -2263,6 +2264,7 @@ export class Hero implements PlayerApi {
     p: THREE.Vector3;
     yaw: number;
     lean: number;
+    /** what the view turns round: metres out from the rock, metres up, how far off it stays, and the way to the rock if he doesn't look at it */ eye?: [number, number, number, number?];
   } | null = null;
   /** Activities steer the hands and back just before the pose is built, and place what is held just after. */
   private hook: ((r: Rig, dt: number) => void) | null = null;

@@ -47,7 +47,7 @@ export const CRAGS: Crag[] = [
     ],
     from: -13,
     to: 6.5,
-    flues: [{ x: -0.5, y0: 7.9, y1: 15.3, w: 0.47 }],
+    flues: [{ x: -0.5, y0: 7.9, y1: 15.3, w: 0.55 }],
     seed: 3,
   },
   {
@@ -64,7 +64,7 @@ export const CRAGS: Crag[] = [
     ],
     from: -11,
     to: 5.5,
-    flues: [{ x: -4, y0: 0, y1: 7.9, w: 0.47 }],
+    flues: [{ x: -4, y0: 0, y1: 7.9, w: 0.55 }],
     seed: 8,
   },
 ];
