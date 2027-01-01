@@ -1,7 +1,7 @@
 /** Paints every town surface into two texture arrays (colour + tint mask, normal + roughness + AO). Runs once in a worker. */
 import { L, rng, hex } from './mb';
 import { get as load } from '../../core/get';
-import { isBoth, small } from '../../core/blob';
+import { isBoth, small, type Packed } from '../../core/blob';
 const S = 512,
   N = S * S,
   NL = 51;
@@ -1695,8 +1695,8 @@ function buff() {
     nor[o + i + 3] = nor[b + i + 3];
   }
 }
-let give!: (l: Record<string, Blob>) => void;
-/** Walls that the cliff wears too: the page fetches them once for both. */ const had = new Promise<Record<string, Blob>>((f) => (give = f));
+let give!: (l: Record<string, Packed>) => void;
+/** Walls that the cliff wears too: the page fetches them once for both. */ const had = new Promise<Record<string, Packed>>((f) => (give = f));
 const pics = async (base: string, names: Record<string, string>) =>
   Promise.all(
     USE.map(async ([l, ns, grey]) => {
@@ -1705,7 +1705,8 @@ const pics = async (base: string, names: Record<string, string>) =>
       if (!n) return null;
       const get = async (k: string) => {
         const u = base + small(n, k, names[n], 512);
-        let b: Blob | undefined = isBoth(u) ? (await had)[u] : undefined;
+        const kept = isBoth(u) ? (await had)[u] : undefined;
+        let b = kept && new Blob([kept.bytes], { type: kept.type });
         if (!b) {
           const f = await load(u);
           if (!f.ok) throw 0;
@@ -1790,7 +1791,7 @@ function photos(list: Awaited<ReturnType<typeof pics>>) {
     }
   return got;
 }
-self.onmessage = async (e: MessageEvent<{ base: string; names: Record<string, string>; had?: Record<string, Blob> }>) => {
+self.onmessage = async (e: MessageEvent<{ base: string; names: Record<string, string>; had?: Record<string, Packed> }>) => {
   if (e.data.had) return give(e.data.had);
   const t = performance.now(),
     list = pics(e.data.base, e.data.names);

@@ -220,6 +220,7 @@ export interface VehiclesApi {
   /** A free place to stand beside a car, metres to its left and to its front of its middle, or null. */
   stand(v: Vehicle, left: number, front: number): V3 | null;
   /** Before a car is made by the name of its look: over when the files of these looks, or of all that come after the title, are there. null: they are already. */ need(looks?: readonly string[]): Promise<unknown> | null;
+  /** These looks, or all that come after the title, can be made now. Asks for nothing. */ has(looks?: readonly string[]): boolean;
   /** Somebody may want a car of this look in a moment: it is made ready beside the game. */ soon(look: string): Promise<void>;
   /** A new car of this look stands on a free place near the player, in the next colour of its list, and the one before it is gone. 'in': he sits in one, and it only changes colour. 'none': no room anywhere near. */ bring(look: string): Promise<'here' | 'in' | 'none'>;
   /** Fire and a loud bang at a place; hurts who stands near. With a vehicle: that one burns out. */ burst?(p: V3, v?: Vehicle): void;

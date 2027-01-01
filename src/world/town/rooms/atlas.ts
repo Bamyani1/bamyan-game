@@ -1,5 +1,6 @@
 /** Pictures of goods for shelves, counters and walls. They share the canvas of the shop signs, below the last sign row. */
 import { rng, type Rnd } from '../mb';
+import type { Steps } from '../../../core/steps';
 export const T0 = 52,
   TW = 512,
   TH = 384;
@@ -365,17 +366,19 @@ const phone = (x: X, r: Rnd, a: number, b: number, w: number, h: number) => {
   x.fill();
 };
 /** Paints all tiles; H is the height of one sign row. */
-export function goodsAtlas(c: X, H: number) {
-  const tile = (t: number, f: (x: X, r: Rnd) => void) => {
-    c.save();
-    c.translate((t % 4) * TW, T0 * H + ((t / 4) | 0) * TH);
-    c.beginPath();
-    c.rect(0, 0, TW, TH);
-    c.clip();
-    c.direction = 'rtl';
-    f(c, rng(0.311 + t * 0.047));
-    c.restore();
-  };
+export function* goodsAtlas(c: X, H: number): Steps<void> {
+  /* painted one after the other at the end, with a stop after each: the menu is up meanwhile */ const all: (() => void)[] = [],
+    tile = (t: number, f: (x: X, r: Rnd) => void) =>
+      all.push(() => {
+        c.save();
+        c.translate((t % 4) * TW, T0 * H + ((t / 4) | 0) * TH);
+        c.beginPath();
+        c.rect(0, 0, TW, TH);
+        c.clip();
+        c.direction = 'rtl';
+        f(c, rng(0.311 + t * 0.047));
+        c.restore();
+      });
   tile(G.DRY, (x, r) => shelves(x, r, 4, packet()));
   tile(G.TINS, (x, r) => shelves(x, r, 4, (...a) => (seeded(a[5] + 0.7)() < 0.7 ? can(...a) : packet()(...a))));
   tile(G.BOTTLES, (x, r) => shelves(x, r, 4, bottle));
@@ -671,4 +674,8 @@ export function goodsAtlas(c: X, H: number) {
       y.fillRect(-w * 0.36, 0, w * 0.72, h * 0.12);
     }),
   );
+  for (const paint of all) {
+    paint();
+    yield;
+  }
 }

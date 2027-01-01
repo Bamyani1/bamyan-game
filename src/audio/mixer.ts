@@ -1,6 +1,7 @@
 import type { LoopHandle, SoundOpts, V3, VoiceHandle, Volume } from '../core/types';
 import { ALIAS, FIGHT, LIFE, SOUNDS, type Bus, type Sound, type SoundSet } from './sounds';
 import { get } from '../core/get';
+import { soundCard } from './card';
 
 export interface Meta {
   loop?: [number, number];
@@ -269,8 +270,7 @@ export class Mixer {
 
   constructor(base: string) {
     this.base = base;
-    /* On Windows the smallest buffer, 10 ms, runs dry while the game draws: heard as crackling. 60 ms are still too short to hear a shot come late. */ const calm = /Windows/.test(navigator.userAgent),
-      c = (this.ctx = new AudioContext({ latencyHint: calm ? 0.06 : 'interactive', sampleRate: 44100 }));
+    const c = (this.ctx = soundCard());
     const G = (to: AudioNode, v = 1) => {
       const n = c.createGain();
       n.gain.value = v;

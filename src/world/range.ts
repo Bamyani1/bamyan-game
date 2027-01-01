@@ -1,5 +1,6 @@
 /** The mountains around the valley, made a little taller than they are. The measured heights stay in far_height.bin; near the tiles and the town nothing changes, because roads, houses and the edges of the tiles lie on that ground. */
 import { TILE } from './valley/format';
+import type { Steps } from '../core/steps';
 /** RISE: share added to all that stands higher than FOOT metres. It begins FROM metres outside the tiles and is full at FULL. tools/geo/far_marks.py has the same numbers. */
 const RISE = 0.32,
   FOOT = 200,
@@ -51,13 +52,14 @@ export function raise(far: Float32Array, res: number, half: number, tiles: reado
   }
 }
 /** Marks the samples of the far ground that make a line against the sky or against mountains behind them, seen from the town: only there does a fine shape show, everywhere else the picture of the slopes gives it. */
-export function crests(far: Float32Array, res: number, half: number) {
+export function* crests(far: Float32Array, res: number, half: number): Steps<Uint8Array> {
   const cell = (2 * half) / (res - 1),
     mark = new Uint8Array(res * res),
     at = (x: number, z: number) => Math.round((z + half) / cell) * res + Math.round((x + half) / cell);
   for (const [x, z] of EYES) {
     const y = far[at(x, z)] + 12;
     for (let a = 0; a < RAYS; a++) {
+      if (!(a & 63)) yield;
       const sx = Math.sin((a / RAYS) * 2 * Math.PI),
         sz = Math.cos((a / RAYS) * 2 * Math.PI);
       let best = -9,

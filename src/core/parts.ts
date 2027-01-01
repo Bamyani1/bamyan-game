@@ -5,6 +5,26 @@ export interface Parts {
   /** lowest and highest corner, six numbers for each part */ box: Float32Array;
   /** key of the part, as given to divide() */ key: Uint16Array;
   /** which stretch of `ends` it belongs to */ group: Uint8Array;
+  /** Far houses: which of the WAYS each part looks to, and a box for all parts of each way (six numbers a way), so that a whole mesh can drop the ways nobody sees. */ way?: Uint8Array;
+  wayBox?: Float32Array;
+}
+/** walls by the eighth of the compass they look to, flat roofs, the rest */ export const WAYS = 10;
+/** Which of the WAYS a triangle belongs to. A wall stands upright; a roof that is not flat can be seen from below, so it goes with the rest. */
+export function wayOf(p: ArrayLike<number>, a: number, b: number, c: number) {
+  const ux = p[b * 3] - p[a * 3],
+    uy = p[b * 3 + 1] - p[a * 3 + 1],
+    uz = p[b * 3 + 2] - p[a * 3 + 2],
+    vx = p[c * 3] - p[a * 3],
+    vy = p[c * 3 + 1] - p[a * 3 + 1],
+    vz = p[c * 3 + 2] - p[a * 3 + 2],
+    x = uy * vz - uz * vy,
+    y = uz * vx - ux * vz,
+    z = ux * vy - uy * vx,
+    l = Math.hypot(x, y, z);
+  if (!(l > 0)) return WAYS - 1;
+  if (y > 0.999 * l) return 8;
+  if (Math.abs(y) > 0.05 * l) return WAYS - 1;
+  return Math.floor(((Math.atan2(z, x) + 2 * Math.PI) % (2 * Math.PI)) / (Math.PI / 4)) % 8;
 }
 /** key: one number below `keys` for each triangle. Triangles only move inside their stretch (ends: index counts), and those with the same key keep their order.
  *  to: where each triangle went. Every part has an even number of triangles (an empty one is added): the graphics driver copies a list that starts at an odd one. */
@@ -64,4 +84,18 @@ export function divide(p: ArrayLike<number>, ix: ArrayLike<number>, ends: number
     group: Uint8Array.from(G),
   };
   return { i, ends: done, to, parts };
+}
+/** Gives each part its way: for parts divided with key = way * cells + cell. Their key becomes the cell. */
+export function byWay(q: Parts, cells: number) {
+  const W = (q.way = new Uint8Array(q.key.length)),
+    B = (q.wayBox = new Float32Array(WAYS * 6));
+  for (let w = 0; w < WAYS; w++) B.set([1e9, 1e9, 1e9, -1e9, -1e9, -1e9], w * 6);
+  for (let i = 0; i < W.length; i++) {
+    const w = (W[i] = Math.floor(q.key[i] / cells));
+    q.key[i] %= cells;
+    for (let d = 0; d < 3; d++) {
+      B[w * 6 + d] = Math.min(B[w * 6 + d], q.box[i * 6 + d]);
+      B[w * 6 + 3 + d] = Math.max(B[w * 6 + 3 + d], q.box[i * 6 + 3 + d]);
+    }
+  }
 }
