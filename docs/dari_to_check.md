@@ -3546,7 +3546,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | قومندان قادر | Commander Jawad | names |
 | جان محسن | Arman Mohsen | names |
 | لطیف | Sohrab | names |
-| رویا | Laila | names |
+| رویا | Arezu | names |
 | علی | Omid | names |
 | عنایت | Farhad | names |
 | رفیقت پشت سلاح است | Your friend is on the gun | names |
