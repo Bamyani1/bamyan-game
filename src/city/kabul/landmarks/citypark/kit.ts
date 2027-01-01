@@ -163,12 +163,12 @@ export class Kit {
   }
 }
 /** how far the lights of the park are up, 0 to 1 */ export const lit = { value: 0 };
-/** What is pure white takes the colour of its instance. */
-export function gloss() {
+/** What is pure white takes the colour of its instance. within: a closed room, no sun and some light from its windows. */
+export function gloss(within = false) {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, name: 'citypark' });
   m.userData.snow = true;
   m.shadowSide = THREE.DoubleSide;
-  m.customProgramCacheKey = () => 'citypark';
+  m.customProgramCacheKey = () => (within ? 'citypark within' : 'citypark');
   m.onBeforeCompile = (s) => {
     s.uniforms.uLit = lit;
     s.vertexShader = s.vertexShader
@@ -180,6 +180,7 @@ export function gloss() {
       .replace('#include <color_fragment>', '')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vK.y;')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=vT*vK.x*uLit*1.5;');
+    if (within) s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse*=.04; reflectedLight.directSpecular*=0.; reflectedLight.indirectDiffuse*=1.25;');
   };
   return m;
 }

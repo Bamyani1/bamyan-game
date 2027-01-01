@@ -147,7 +147,7 @@ function seats() {
   for (const f of [1, -1])
     for (let i = 0; i < TABLES.n; i++)
       for (const d of [-1, 1]) {
-        const t = TABLES.from + i * TABLES.every + d * 0.72;
+        const t = TABLES.from + i * TABLES.every + d * 0.63;
         l.push({ at: [PLANE.s + t, PLANE.o], who: 'any', share: 0.45, indoors: true, pose: fixed(PLANE.s + t + f * Math.sin(PLANE.turn), PLANE.y + PLANE.floor + 0.48, PLANE.o - t * Math.sin(PLANE.turn) + f, d > 0 ? -Math.PI / 2 : Math.PI / 2) });
       }
   /* who sells and who minds the rides; they stand */

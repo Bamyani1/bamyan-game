@@ -20,7 +20,7 @@ abstract class Ride extends Act {
   r = 2.4;
   room: [number, number] = [1.6, 0.4];
   protected busy = false;
-  protected feet = { p: new THREE.Vector3(), yaw: 0, off: () => this.away(), far: 0 };
+  protected feet = { p: new THREE.Vector3(), yaw: 0, off: () => this.away(), far: 0, bare: true };
   protected abstract price: number;
   protected abstract out: Spot;
   build() {}
@@ -56,6 +56,13 @@ abstract class Ride extends Act {
     park.moved = () => this.move();
     void P.play('sit_chair', { loop: true });
   }
+  /** V: out of his own eyes, or from behind him. */
+  protected eyes() {
+    if (!this.g.input.pressed('KeyV') || this.g.ui.blocking) return;
+    const C = this.L.hero.camera;
+    C.seat = !C.seat;
+    C.reset();
+  }
   quits() {
     if (!this.busy && this.L.hero.aboard === this.feet) void this.across(() => this.on && this.L.stop());
     return true;
@@ -74,6 +81,8 @@ abstract class Ride extends Act {
     this.hush();
     if (!sat) return;
     P.aboard = null;
+    P.camera.seat = false;
+    P.camera.reset();
     if (P.rig) P.rig.bend = 0;
     if (!this.gone) {
       const q = this.out;
@@ -107,7 +116,6 @@ export class BigWheel extends Ride {
   protected price = PRICE.wheel;
   protected out = spot(WHEEL.s + 2.7, WHEEL.o - 1.6, FLOOR.wheel, Math.PI * 0.75);
   private i = 0;
-  private view = 1;
   find() {
     return spot(WHEEL.s + 2.6, WHEEL.o - 1.1, FLOOR.wheel, -Math.PI / 2);
   }
@@ -127,8 +135,7 @@ export class BigWheel extends Ride {
     park.mine = this.i;
     super.seat();
     const C = this.L.hero.camera;
-    this.view = C.view;
-    C.view = 2;
+    C.seat = true;
     C.yaw = this.feet.yaw;
     C.pitch = 0.05;
   }
@@ -139,13 +146,13 @@ export class BigWheel extends Ride {
   protected left() {
     if (park.mine < 0) return;
     park.mine = -1;
-    this.L.hero.camera.view = this.view as never;
   }
   tick() {
     if (this.L.hero.aboard !== this.feet) return;
     const P = this.L.hero,
       up = P.position.y - ground(WHEEL.s, WHEEL.o),
       yaw = P.camera.yaw;
+    this.eyes();
     this.hum('winch', 0.16, at.set(...this.hub()), 0.7, 7);
     this.hum('wind_high', Math.min(0.3, up * 0.014), undefined, 1);
     const p = P.position,
@@ -220,6 +227,7 @@ export class BumperCars extends Ride {
       c = this.car;
     if (P.aboard !== this.feet) return;
     const on = !g.ui.blocking && !this.busy;
+    this.eyes();
     c.gas = on ? g.input.move.y : 0;
     c.steer = on ? -g.input.move.x : 0;
     /* the view turns with the nose, unless he looks around himself */ const C = P.camera;
@@ -238,6 +246,7 @@ export class BumperCars extends Ride {
         ['S', ['Back']],
         ['A', ['Left']],
         ['D', ['Right']],
+        ['V', ['Change the view']],
         ['X', ['Get out']],
       ],
     });

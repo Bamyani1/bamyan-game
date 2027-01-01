@@ -310,7 +310,7 @@ function hoop(k: Kit, m: Mesh, [s, o, r]: (typeof HOOPS)[number], j: number) {
 function lamp(k: Kit, s: number, o: number) {
   const y = ground(s, o);
   k.turned(s, o, [0.13, y - 0.2, 0.13, y + 0.4, 0.06, y + 0.55, 0.045, y + 3.5, 0.13, y + 3.6], [10, 6, 4][k.lod], (b) => (b < 2 ? GREEN : WHITE));
-  k.turned(s, o, [0.13, y + 3.6, 0.24, y + 3.74, 0.27, y + 3.9, 0.2, y + 4.08, 0, y + 4.17], [14, 8, 5][k.lod], BULB);
+  k.turned(s, o, [0.13, y + 3.6, 0.22, y + 3.69, 0.27, y + 3.84, 0.265, y + 3.95, 0.19, y + 4.09, 0.09, y + 4.16, 0, y + 4.18], [18, 12, 5][k.lod], BULB);
 }
 /** Red and cream stones, as on the photo of 2017, laid over the slabs of the map's paving. */
 function paving(m: Mesh, part: Part) {

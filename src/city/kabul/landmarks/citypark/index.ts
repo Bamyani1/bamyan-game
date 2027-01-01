@@ -37,6 +37,7 @@ export function create(g: Game): System {
     people = new People(g);
   let inside: THREE.Mesh,
     shiny: THREE.Material,
+    within: THREE.Material,
     wall: THREE.Material,
     spokes: ReturnType<typeof steel>,
     worker: Worker | null = null,
@@ -133,7 +134,8 @@ export function create(g: Game): System {
     async init() {
       wall = await skin();
       shiny = gloss();
-      for (const m of [wall, shiny]) if (!m.userData.adopted) g.engine.adoptMaterial(m);
+      within = gloss(true);
+      for (const m of [wall, shiny, within]) if (!m.userData.adopted) g.engine.adoptMaterial(m);
       g.scene.add(root);
       root.updateMatrixWorld(true);
       for (const q of pieces) {
@@ -157,7 +159,7 @@ export function create(g: Game): System {
         root.add(m);
         movers.push({ M, m, geo, now: 2 });
       }
-      inside = new THREE.Mesh(room(), shiny);
+      inside = new THREE.Mesh(room(), within);
       inside.name = 'citypark cabin';
       inside.visible = false;
       inside.receiveShadow = true;

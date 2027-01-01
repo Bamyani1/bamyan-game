@@ -113,7 +113,7 @@ export const SLABS: P[][] = [
   box(61, 91, 8.6, 10.8),
   box(120, 146, 6, 9),
   [[145.5, -5.7], [205.5, -5.7], [205.5, 11.8], [203.8, 33.5], [172, 32], [145.5, 28.4]],
-  box(205, 254.5, 2.7, 6.6),
+  box(205, 254.5, 2.5, 6.9),
   box(221.2, 226.9, -5.9, 36),
   box(203.5, 283, 30.4, 34.6),
   box(282.6, 301.6, 33.2, 36.4),
@@ -191,6 +191,16 @@ const TREES = (() => {
   return t;
 })();
 export const PARK = flat(EDGE);
+/** The trees of Asmayi Road (squares/plan.ts) without those inside the park, before its gates and under the wing. */
+export const kept = (T: number[]) => {
+  const l: number[] = [];
+  for (let e = 0; e < T.length; e += 5) {
+    const [s, o] = own(T[e], T[e + 2]);
+    if (s > -2 && s < 303 && o > -24 && o < 55 && (o > -6.9 || [148.2, 223.9].some((g) => Math.abs(s - g) < 6.5) || (s > 172 && s < 193))) continue;
+    l.push(...T.slice(e, e + 5));
+  }
+  return l;
+};
 /** For yards.ts. */
 export const GROUNDS: Yard[] = [
   {
@@ -201,6 +211,7 @@ export const GROUNDS: Yard[] = [
     shut: [...BEDS.map(flat), ...HOUSES.map((h) => flat(box(h.s[0], h.s[1], h.o[0], h.o[1]))), ...[CAROUSEL, CUPS].map((c) => flat(disc(c.s, c.o, c.r + 1.3))), flat(disc(SWING.s, SWING.o, 8.3)), flat(disc(LAWN.s, LAWN.o, LAWN.r + 0.4))],
     trees: TREES,
   },
+  /* the ground before the east gate comes up to it */ { p: flat([[300.6, 3], [303, 3], [306.4, 41], [303.6, 41]]), rise: { ...RISE, sharp: false } },
 ];
 /** For byhand.ts: nothing of the map stands in the park, and no lamp or tree of the street under the wing. */
 export const HANDS: ByHand[] = [
