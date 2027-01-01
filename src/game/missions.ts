@@ -9,6 +9,7 @@ import { blank, mendSave } from './save';
 import { carried, tend } from './sangar/pieces/mend';
 import { wayBack } from '../core/lost';
 import { keepTown } from '../ui/front';
+import { LISTS } from './life/where';
 import { arrived, here, travel, type CityId, type Mode, type Spot as CitySpot, type Trip } from '../city';
 import { Journey } from './journey';
 import { freeSpot, lamp, onRoad, outside, phone, relic, sack, spot, vec } from './kit';
@@ -141,7 +142,7 @@ class Missions implements MissionsApi {
   private unsaved = false;
   newGame() {
     wayBack();
-    for (const k of ['bag', 'energy', 'friends', 'log', 'met', 'shown', 'views', 'faces', 'deeds', 'places', 'shots', 'at', 'told', 'own'] as const)
+    for (const k of ['bag', 'energy', 'friends', 'log', 'met', 'shown', 'views', 'faces', 'deeds', 'towns', 'places', 'shots', 'at', 'told', 'own'] as const)
       delete this.saveData[k];
     Object.assign(this.saveData, blank(), { done: [], sherds: [] });
     this.free.reset();
@@ -792,7 +793,7 @@ class Missions implements MissionsApi {
     await Promise.race([this.body, this.till(g.time + 15)]);
     g.engine.rush = false;
   }
-  /** People with their hours, homes and shops in a city that has no free play of its own yet. What they think of him lasts as long as the page. */
+  /** People with their hours, homes and shops in a city that has no free life of its own (life/where.ts). What they think of him lasts as long as the page. */
   private crowd(on: boolean) {
     const day = (this.g.npcs as unknown as { ambient?: { day: Day } }).ambient?.day;
     if (here.core || !day || day.on === on) return;
@@ -807,13 +808,14 @@ class Missions implements MissionsApi {
     /* Play in the title means this city next time */ keepTown(here.id);
     /* the same view and steps as in Sangar's missions; the old missions keep theirs, see go() */ next.use(g, true);
     g.sky.rate = 0.5;
+    /* a town that is not free has a street of its own, without work and games */ const open = !this.aside || !this.streets || this.tale.data.towns.bamyan === 'free';
     if (!here.core) {
-      this.crowd(true);
+      if (open && LISTS[here.id]) this.free.enter();
+      else this.crowd(true);
       if (fade) this.lit = this.opens();
       return;
     }
-    /* a town that is not free has a street of its own, without work and games */ if (!this.aside || !this.streets || this.tale.data.towns.bamyan === 'free')
-      this.free.enter();
+    if (open) this.free.enter();
     if (fade) this.lit = this.opens();
     const n = this.aside || TESTERS ? undefined : STORY[this.index];
     if (n) {
@@ -878,6 +880,7 @@ class Missions implements MissionsApi {
   }
   private ride = false;
   private hint() {
+    if (!here.core) return;
     const n = STORY[this.index],
       g = this.g;
     if (!n || this.easy || TESTERS) return;
