@@ -28,6 +28,7 @@ interface Slot {
   x0: number;
   z0: number;
   state: 0 | 1 | 2;
+  /** the look of the streets it was asked for with */ look?: number;
   mesh: THREE.Mesh | null;
   /** kind, x, y, z, yaw, tint of parked bikes, in the world */ parked: number[];
   p: number;
@@ -68,6 +69,8 @@ export class Village {
   /** their lights are still to come */ private unlit: Tile[] = [];
   private want: Slot[] = [];
   private busy = 0;
+  /** the streets are built clean; look counts the changes, so that cells of the other look are built again */ private clean = false;
+  private look = 0;
   private n = 0;
   private broken = false;
   private acc = 1;
@@ -522,7 +525,13 @@ export class Village {
       this.oz = z;
     }
     const fast = (this.fast = this.vx * this.vx + this.vz * this.vz > 16),
-      hy = (this.hy = Math.max(0, c.y - this.g.world.heightAt(x, z) - 40));
+      hy = (this.hy = Math.max(0, c.y - this.g.world.heightAt(x, z) - 40)),
+      clean = this.g.engine.uniforms.gTidy.value > 0.5;
+    if (clean !== this.clean) {
+      const q: In = { t: 'look', clean: (this.clean = clean) };
+      this.W.postMessage(q);
+      this.look++;
+    }
     let ch = false,
       lack = 0;
     W.length = 0;
@@ -598,6 +607,12 @@ export class Village {
           }
         } else lack++;
       }
+      /* built for the other look: asked for again, and shown until the new one is there */ for (let l = 0; l < 2; l++)
+        for (const s of t.slots[l])
+          if (s.state === 2 && s.look !== this.look) {
+            s.p = 20 + this.dist(s, x, z) * 0.1;
+            W.push(s);
+          }
     }
     this.lack = lack;
     if (ch) this.refresh();
@@ -610,6 +625,7 @@ export class Village {
   }
   private request(s: Slot) {
     s.state = 1;
+    s.look = this.look;
     if (s.lod < 2) s.t.live = true;
     this.busy++;
     const key = ++this.n,
@@ -619,10 +635,17 @@ export class Village {
   }
   private show(s: Slot, d: CellOut) {
     if (d.gone) {
-      s.state = 0;
+      this.drop(s);
       return;
     }
-    const c = d.g;
+    const c = d.g,
+      /* built again for another look: the shaders are the same, so it need not wait at the gate */ was = s.mesh,
+      seen = !!was && (was as { gateOk?: unknown }).gateOk === was.material;
+    if (was) {
+      this.root.remove(was);
+      was.geometry.dispose();
+      s.mesh = null;
+    }
     s.state = 2;
     s.parked = d.parked;
     if (d.faces) {
@@ -655,6 +678,7 @@ export class Village {
         },
       );
       m.customDepthMaterial = this.deps[s.lod];
+      if (seen) (m as { gateOk?: unknown }).gateOk = m.material;
       m.visible = this.due(s, cam.x, cam.z) && through(this.g, m);
       this.root.add(m);
       m.updateMatrixWorld(true);

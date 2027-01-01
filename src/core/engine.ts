@@ -326,6 +326,7 @@ export class Engine {
     tGroundH: { value: white(0) as THREE.Texture },
     /** wear of a city, see wear.ts: the picture; how much, and the colour of its dust */ tWear: { value: white(0) as THREE.Texture },
     gWear: { value: new THREE.Vector4() },
+    /** 1: a worn city is shown clean, see tidy() in wear.ts */ gTidy: { value: 0 },
     /** side of the height map in metres, 0 until it is set */ gGround: { value: new THREE.Vector2() },
     /** rain on the ground and in the air; own shaders may declare gWet and gRain */ gWet: { value: 0 },
     gRain: { value: 0 },
@@ -431,6 +432,7 @@ export class Engine {
     u.uGRain = this.uniforms.gRain;
     u.uGSnow = this.uniforms.gSnow;
     u.uGWear = this.uniforms.gWear;
+    u.uGTidy = this.uniforms.gTidy;
     u.uGTrack = this.uniforms.gTrack;
     u.uGNear = this.uniforms.gNear;
     u.uGGone = this.uniforms.gGone;

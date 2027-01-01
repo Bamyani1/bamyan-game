@@ -4,11 +4,11 @@
 import * as THREE from 'three';
 import { picture } from './picture';
 /** gLitter: how many scraps of paper and plastic lie on a floor (0: none, the rule for all that is not street). gWearK, set by a material before the light is worked out: metres above the foot of its wall and below its top (less than 0: not known, the height above the ground is taken and no curtain hangs from the top), how much wear it takes (0: none, as lit signs and rooms), 1 for glass. */
-export const WEAR_PARS = '\n#ifdef WEAR\nuniform sampler2D tWear; uniform vec4 uGWear;\n#endif\nvec4 gWearK = vec4(-1.0, -1.0, 1.0, 0.0); float gLitter = 0.0;';
+export const WEAR_PARS = '\nuniform float uGTidy;\n#ifdef WEAR\nuniform sampler2D tWear; uniform vec4 uGWear;\n#endif\nvec4 gWearK = vec4(-1.0, -1.0, 1.0, 0.0); float gLitter = 0.0;';
 /** Needs gWp and the engine's ground heights. uGWear: how much, and the colour of the dust there. */
 export const WEAR = /* glsl */ `
 #if defined(STANDARD) && defined(WEAR) && !defined(PLANT)
- if (uGWear.x > 0.0) {
+ if (uGWear.x > 0.0 && uGTidy < 0.5) {
    vec3 wN = normalize((vec4(nonPerturbedNormal, 0.0) * viewMatrix).xyz), wX = dFdx(gWp), wY = dFdy(gWp), wC = material.diffuseColor, wDust = uGWear.yzw;
    float wK = uGWear.x * gWearK.z * step(0.001, gSnowK.w) * (1.0 - 0.8 * smoothstep(1.08, 1.3, wC.g / max(max(wC.r, wC.b), 0.004))) /* leaves and lawns keep their green */, wUp = smoothstep(0.6, 0.85, wN.y), wWall = 1.0 - smoothstep(0.6, 0.85, abs(wN.y)), wGlass = gWearK.w, wNear = 1.0 - smoothstep(180.0, 260.0, vViewPosition.z);
    bool wAx = abs(wN.x) > abs(wN.z), wLies = abs(wN.y) > 0.72;
@@ -77,3 +77,5 @@ export async function wear(u: { tWear: THREE.IUniform; gWear: { value: THREE.Vec
   u.tWear.value = t;
   u.gWear.value.set(amount, ...dust);
 }
+/** The clean look of a worn city (uGTidy is 1): the wear is not drawn, and what the streets draw broken or dirty reads it too, shaders at once and the kerbs and lumps of the tiles as they are built again (valley/village.ts). A city without wear never changes. */
+export const tidy = (e: { worn: boolean; uniforms: { gTidy: { value: number } } }, clean: boolean | undefined) => (e.uniforms.gTidy.value = clean && e.worn ? 1 : 0);

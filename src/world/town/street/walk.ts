@@ -5,6 +5,8 @@ import { BACK, DRAIN, EARTH, FACE, GREEN, KERB, LUMP, SLAB, STONE, type Laid } f
 const GREY: RGB = [164, 157, 182];
 /** Broken concrete, not a flat layer: plain grey. */
 const ROUGH: RGB = [150, 149, 146];
+/** The same concrete swept (street.clean): no dust lies on it, and the blue would show. */
+const SWEPT: RGB = [172, 169, 170];
 const LOOK: Record<number, [number, RGB, number]> = {
   [SLAB]: [L.WALK, [190, 183, 174], 0.76],
   [STONE]: [L.TOP, [216, 211, 202], 0.82],
@@ -13,8 +15,10 @@ const LOOK: Record<number, [number, RGB, number]> = {
   [KERB]: [L.TOP, GREY, 0.8],
   [DRAIN]: [L.GUTTER, GREY, 0.42],
 };
+/** clean: the player chose the clean look of the city (tidy() in core/wear.ts). Kerbs are then whole and in line, the broken row in the middle is a low wall, the gutter is swept, and nothing is tinted with dirt. Only looks: what is solid stays as it is. The worker sets it. */
+export const street = { clean: false };
 const DIRT: RGB = [158, 134, 104],
-  dirty = (c: RGB, t: number): RGB => [c[0] + (DIRT[0] - c[0]) * t, c[1] + (DIRT[1] - c[1]) * t, c[2] + (DIRT[2] - c[2]) * t],
+  dirty = (c: RGB, t: number): RGB => (street.clean ? c : [c[0] + (DIRT[0] - c[0]) * t, c[1] + (DIRT[1] - c[1]) * t, c[2] + (DIRT[2] - c[2]) * t]),
   /** 0 to 1 from a place, another for each k */ rnd = (x: number, z: number, k: number) => {
     const s = Math.sin(x * 12.9898 + z * 78.233 + k * 37.719) * 43758.5453;
     return s - Math.floor(s);
@@ -44,11 +48,11 @@ function kerb(m: MB, v: Float32Array, a: number, b: number, ox: number, oz: numb
   const dx = v[b] - v[a],
     dz = v[b + 2] - v[a + 2],
     l = Math.hypot(dx, dz),
-    tone = (x: number, z: number, k: number) => m.mat(L.TOP, dirty(GREY, 0.1 + 0.3 * Math.min(1, 1.5 * noise3((x + ox) * 0.21, 3, (z + oz) * 0.21))), k);
+    tone = (x: number, z: number, k: number) => m.mat(L.TOP, street.clean ? SWEPT : dirty(GREY, 0.1 + 0.3 * Math.min(1, 1.5 * noise3((x + ox) * 0.21, 3, (z + oz) * 0.21))), k);
   m.weather(Math.min(v[a + 1], v[b + 1]) - FOOT);
-  tone(v[a], v[a + 2], stones ? 0.5 : 0.58);
+  tone(v[a], v[a + 2], stones && !street.clean ? 0.5 : 0.58);
   m.tq(v[a], v[a + 1] - 0.4, v[a + 2], v[b], v[b + 1] - 0.4, v[b + 2], v[b], v[b + 1], v[b + 2], v[a], v[a + 1], v[a + 2]);
-  if (!stones || l < 0.3) return;
+  if (!stones || l < 0.3 || street.clean) return;
   const ux = dx / l,
     uz = dz / l,
     n = Math.max(1, Math.round(l / STONES));
@@ -87,6 +91,22 @@ function lumps(m: MB, v: Float32Array, a: number, b: number, ox: number, oz: num
     seed = [Math.round((v[a] + ox) * 4), Math.round((v[a + 2] + oz) * 4)];
   type P = [number, number, number];
   m.cast = 1;
+  if (street.clean) {
+    /* the same row whole: a low wall of poured concrete, wide at the foot */ const at = (s: number, o: number, up: number): P => [v[a] + ux * s - uz * o, v[a + 1] + (v[b + 1] - v[a + 1]) * (s / l) + up - 0.03, v[a + 2] + uz * s + ux * o],
+      cut = (s: number): P[] => [at(s, -0.2, 0), at(s, -0.2, 0.12), at(s, -0.1, 0.55), at(s, 0.1, 0.55), at(s, 0.2, 0.12), at(s, 0.2, 0)],
+      A = cut(-0.02),
+      B = cut(l + 0.02);
+    m.mat(L.CONCRETE, [176, 175, 171], 0.9);
+    m.weather(v[a + 1] - 1.7);
+    for (let q = 0; q < 5; q++) m.tq(...A[q], ...A[q + 1], ...B[q + 1], ...B[q]);
+    m.tq(...A[5], ...A[4], ...A[1], ...A[0]);
+    m.tq(...A[4], ...A[3], ...A[2], ...A[1]);
+    m.tq(...B[0], ...B[1], ...B[4], ...B[5]);
+    m.tq(...B[1], ...B[2], ...B[3], ...B[4]);
+    m.cast = 0;
+    m.weather();
+    return;
+  }
   for (let s = 0, i = 0; s < l - 0.1; i++) {
     const r = (k: number) => rnd(seed[0] + i * 3.7, seed[1] - i * 1.3, k),
       w = 0.3 + 0.32 * r(0) * r(0) + (r(1) < 0.14 ? 0.2 : 0),
@@ -140,7 +160,9 @@ export function walk(m: MB, w: Laid, ox: number, oz: number, turn: number, lod =
     m.weather();
     return;
   }
-  const [layer, c, k] = LOOK[w.kind],
+  const [layer, c0, k0] = LOOK[w.kind],
+    c = street.clean && c0 === GREY ? SWEPT : c0,
+    /* a swept gutter is pale concrete */ k = street.clean && w.kind === DRAIN ? 0.7 : k0,
     C = Math.cos(turn) / TILE[layer],
     S = Math.sin(turn) / TILE[layer],
     o = m.vn;
@@ -149,7 +171,7 @@ export function walk(m: MB, w: Laid, ox: number, oz: number, turn: number, lod =
       z = v[q + 2];
     /* sand and dirt lie in wide patches */ const d = noise3((x + ox) * 0.05 + 9, 2, (z + oz) * 0.05),
       e = noise3((x + ox) * 0.31, 8, (z + oz) * 0.31);
-    m.mat(layer, w.kind === GREEN ? c : dirty(c, Math.min(0.75, Math.max(0, 1.7 * d - 0.45 + 0.5 * (e - 0.5))) * (w.kind === KERB ? 0.5 : 1)), k * (0.72 + 0.26 * noise3((x + ox) * 0.09, 0, (z + oz) * 0.09) + 0.22 * noise3((x + ox) * 0.45, 5, (z + oz) * 0.45)));
+    m.mat(layer, w.kind === GREEN ? c : dirty(c, Math.min(0.75, Math.max(0, 1.7 * d - 0.45 + 0.5 * (e - 0.5))) * (w.kind === KERB ? 0.5 : 1)), k * (street.clean ? 0.9 + 0.1 * noise3((x + ox) * 0.09, 0, (z + oz) * 0.09) : 0.72 + 0.26 * noise3((x + ox) * 0.09, 0, (z + oz) * 0.09) + 0.22 * noise3((x + ox) * 0.45, 5, (z + oz) * 0.45)));
     m.v(x, v[q + 1], z, 0, 1, 0, x * C + z * S, z * C - x * S);
   }
   for (let q = 0; q < f.length; q += 3) m.t(o + f[q], o + f[q + 1], o + f[q + 2]);

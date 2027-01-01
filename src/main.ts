@@ -9,7 +9,7 @@ import { stood } from './core/later';
 import { breath } from './core/steps';
 import { warm } from './core/warm';
 import { watch } from './core/lost';
-import { wear } from './core/wear';
+import { tidy, wear } from './core/wear';
 import { World } from './world/world';
 import { Faces } from './world/faces';
 import { Shells } from './vehicles/shell';
@@ -113,6 +113,8 @@ async function boot() {
   const engine = new Engine(canvas, settings);
   const worn = q.has('wear') ? +q.get('wear')! : (city.wear ?? 0);
   engine.worn = worn > 0;
+  if (q.has('clean')) settings.clean = q.get('clean') !== '0';
+  tidy(engine, settings.clean);
   const subs = new Map<string, Set<(e: never) => void>>();
   const items = new Map<string, Interactable>();
   let cur: Interactable | null = null;

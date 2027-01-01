@@ -13,6 +13,7 @@ import { inside, within } from './byhand';
 import { HALF, N, STEP, TILE, bare, edgeOf, inCore, middleOf, tileAt, tileKey, type ValleyJson } from './format';
 import { use } from '../../city';
 import { layWalk, LUMP, RISE, topsOf } from './walk';
+import { street } from '../town/street/walk';
 import { stairs } from './stairs';
 import { CELLS, FIRST, WRAP, wrap, type CellOut, type Edge, type In, type LayoutOut, type TileIn } from './village.types';
 /** How far past its middle a tile looks for roads. */ const REACH = HALF + 24,
@@ -530,6 +531,10 @@ self.onmessage = (e: MessageEvent<In>) => {
   const d = e.data;
   if (d.t === 'drop') {
     towns.delete(tileKey(d.i, d.k));
+    return;
+  }
+  if (d.t === 'look') {
+    street.clean = d.clean;
     return;
   }
   if (d.t === 'init') {
