@@ -1,5 +1,5 @@
 // Films short upright clips of the running game for social media, frame by frame, with the clock moved by hand: the same film on a slow computer.
-// node tools/qa/clips.mjs <cliff|wolf|stars|buggy|fire>[.shot] --out out [--size 1080x1920] [--fps 60] [--quality ultra] [--src <commit>]   needs npm run dev on port 5199
+// node tools/qa/clips.mjs <cliff|wolf|stars|buggy|fire|city|wild>[.shot+shot] --out out [--size 1080x1920] [--fps 60] [--quality ultra] [--src <commit>] [--clean: Kabul's clean streets] [--final: lossless pictures, for the version that is posted; try 1440x2560]   needs npm run dev on port 5199
 //   <clip>_<shot>.mp4 without sound, <clip>_<shot>.json: what the game asked of its mixer, for sound.mjs --log.   --src: src and public of another commit
 // On a free Mac: npm run cloud -- --mac <branch> "clips.mjs wolf --out out". Cut, captions and sound: tools/clips/cut.py
 import fs from 'fs';
@@ -23,7 +23,8 @@ try {
 } catch {
   sh('HOMEBREW_NO_AUTO_UPDATE=1 brew install -q ffmpeg > /dev/null');
 }
-const QUERY = { fire: 'mission=s01_night&step=3', stars: 't=22' };
+const QUERY = { fire: 'mission=s01_night&step=3', stars: 't=22', city: 'city=kabul&t=6', wild: 't=6' },
+  FINAL = av.includes('--final'), CLEAN = av.includes('--clean') ? '&clean' : '';
 
 /** In the page: every clip as a list of shots. `set` prepares, `each` runs before every step, `cam` places the camera, `hour` moves the sun or the stars. */
 function stage() {
@@ -113,6 +114,26 @@ function stage() {
     keys('KeyW', 'ShiftLeft');
   };
 
+  /* Kabul. Jada-e Maiwand runs from [3574, 1212] over [4200, 1143] to the tower at [4547, 1118]; the camera hangs above the cars. He waits behind it, so that the street around it has its people and traffic. */
+  const aside = (x, z) => { for (let r = 0; r < 24; r += 2) for (let a = 0; a < 6.2; a += 0.785) { const X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r; if (g.world.isClear(X, Z, 1) && (g.world.roadAt?.(X, Z) ?? 0) < 0.3) return [X, Z]; } return [x, z]; };
+  const town = (x, z, wait = 420) => async () => { put(x, z, 0); keys(); await settle(); put(...aside(x, z), 0); await step(wait); await settle(); };
+
+  /* a rider far off, below the empty niche */
+  const TRACK = [[-765, -558], [-860, -590]];
+  let steed = null;
+  const gallop = () => { const p = steed.p; P.camera.yaw += wrap(Math.atan2(TRACK[1][0] - p.x, TRACK[1][1] - p.z) - P.camera.yaw) * 0.08; keys('KeyW', 'ShiftLeft'); };
+  const mounted = async () => {
+    const H = window.__horses, [a, b] = TRACK, yaw = Math.atan2(b[0] - a[0], b[1] - a[1]);
+    put(a[0], a[1], yaw);
+    await settle();
+    if (!H.file) await H.load();
+    if (steed) H.remove(steed);
+    steed = H.add({ x: a[0], z: a[1], yaw, story: true, stand: true });
+    put(a[0] + 1.2, a[1], yaw);
+    await H.board(steed, true);
+    await step(100, gallop);
+  };
+
   const CLIPS = {
     cliff: [
       { name: 'arman', secs: 5.5, hour: [4.8, 5.45], set: still(-1000, -599, Math.PI), each: () => keys('KeyW'), cam: () => (k) => { const p = P.position, y = ground(-1000, -606); c.position.set(-1003, y + mix(1.1, 2.4, ease(k)), p.z + 9.5); c.position.y = Math.max(c.position.y, ground(-1003, p.z + 9.5) + 1); c.fov = 60; c.lookAt(-982, ground(-982, -718) + 21, -718); } },
@@ -136,6 +157,15 @@ function stage() {
       { name: 'side', secs: 3.4, hour: [17.5, 17.51], set: () => ride(-1254.71, -595.81, 1.49, 130, straight), each: straight, cam: () => beside(on, nose, [0.2, -6.6, 0.7, 0.3, 0, 1.7, 58], [2.4, -6, 0.6, 0.3, 0, 1.7, 58]) },
       { name: 'front', secs: 3, hour: [17.55, 17.56], set: () => ride(-1094.17, -593.5, 5.4, 100, straight), each: straight, cam: () => beside(on, nose, [7, 1.6, 0.6, 0, 0, 1.7, 54], [6, 2.6, 0.55, 0, 0, 1.7, 54]) },
       { name: 'chase', secs: 4.4, hour: [17.6, 17.61], set: () => ride(-1304.19, -542.11, 2, 120, straight), each: straight, cam: () => beside(on, nose, [-7, 0.8, 1.6, 6, 0, 2.6, 60], [-12, 2.5, 4, 10, 0, 4, 58]) },
+    ],
+    city: [
+      { name: 'dawn', secs: 5.5, hour: [5.6, 5.85], free: true, set: town(4170, 1146), cam: () => glide([4197, 3.4, 1140.5, 4500, 7, 1120, 46], [4206, 4.2, 1140, 4500, 8, 1120, 44]) },
+      { name: 'dome', secs: 4.5, hour: [6.35, 6.5], free: true, set: town(4575, 905), cam: () => glide([4560, 10, 905, 4453, 14, 896, 45], [4556, 11.5, 905, 4453, 15, 896, 44]) },
+      { name: 'hill', secs: 4.5, hour: [6.55, 6.75], free: true, set: town(3585, 1212), cam: () => glide([3574, 9, 1212, 2600, 150, 700, 32], [3572, 10.5, 1211, 2600, 158, 700, 31]) },
+      { name: 'dusk', secs: 7, hour: [18.95, 19.4], free: true, set: town(4230, 1140), cam: () => glide([4203, 3.4, 1146, 3900, 7, 1180, 46], [4210, 4.6, 1145, 3900, 9, 1180, 48]) },
+    ],
+    wild: [
+      { name: 'niche', secs: 5, hour: [5.0, 5.5], set: mounted, each: gallop, cam: () => glide([-700, 7, -474, -978, -6, -708, 22], [-703, 9, -477, -978, -6, -708, 21.5]) },
     ],
     fire: [
       /* the house goes up when he is 17 m from the man under the beam */ { name: 'blast', secs: 3.2, set: async () => { put(-176, -115, 2.4); await settle(); put(-176, -115, 2.4); for (let i = 0; i < 900 && Math.hypot(P.position.x + 125.9, P.position.z + 155.4) > 20.5; i++) await step(1, dash(TO_HIM)); }, each: dash(TO_HIM), cam: () => beside(() => P.position, heading, [-3.6, 1, 1.2, 8, -0.6, 2.8, 62], [-5.4, 1.2, 1.7, 8, -0.6, 3.2, 62]) },
@@ -177,7 +207,7 @@ function stage() {
       look = null;
       P.camera.mode = 'follow';
       g.sky.frozen = n !== 'fire';
-      if (n !== 'fire') { g.sky.force = 'summer'; g.sky.setWeather('clear', 0); }
+      if (n !== 'fire') { if (n !== 'city') g.sky.force = 'summer'; /* Kabul keeps its spring */ g.sky.setWeather('clear', 0); }
       if (n === 'stars' && !g.world.atLakes) await window.__amir.load();
       if (shot.hour) g.sky.set(shot.hour[0], true);
       const kept = t;
@@ -189,7 +219,7 @@ function stage() {
       pic = false;
       return kept;
     },
-    async frame(i, every) {
+    async frame(i, every, png) {
       let u = '';
       for (let j = 0; j < every; j++) {
         const s = (i * every + j) / 60;
@@ -199,7 +229,7 @@ function stage() {
           if (shot.hour && (i * every + j) % 2 === 0) g.sky.set(mix(...shot.hour, part), true);
           shot.each?.(s);
           if (shot.free) aim(part);
-        }, () => { if (pic) u = e.canvas.toDataURL('image/jpeg', 0.95); });
+        }, () => { if (pic) u = png ? e.canvas.toDataURL('image/png') : e.canvas.toDataURL('image/jpeg', 0.95); });
         t += 1 / 60;
       }
       pic = false;
@@ -221,7 +251,7 @@ p.on('console', (m) => m.type() === 'error' && told('ERROR', m.text().slice(0, 3
 await p.routeWebSocket(/.*/, () => {});
 await p.addInitScript(clock);
 await p.addInitScript(`(${ears})()`);
-await p.goto(`${process.env.URL_BASE ?? 'http://localhost:5199'}/?qa&quality=${opt('--quality', 'ultra')}&${QUERY[clip] ?? 't=17'}`, { timeout: 200000 });
+await p.goto(`${process.env.URL_BASE ?? 'http://localhost:5199'}/?qa&quality=${opt('--quality', 'ultra')}&${QUERY[clip] ?? 't=17'}${CLEAN}`, { timeout: 200000 });
 await p.waitForFunction('window.__ready', null, { polling: 500 });
 told('ready');
 await p.evaluate(stage);
@@ -231,10 +261,10 @@ for (const [i, [name, secs]] of shots.entries()) {
   if (only && !only.split('+').includes(name)) continue;
   await p.evaluate(([n, i]) => window.__film.open(n, i), [clip, i]);
   const file = path.join(OUT, `${clip}_${name}`), from = await p.evaluate(() => window.__film.now()), n = Math.round(secs * FPS), s0 = Date.now(),
-    ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '13', '-pix_fmt', 'yuv420p', file + '.mp4'], { stdio: ['pipe', 'inherit', 'inherit'] }),
+    /* phones and the video sites read the colours as BT.709: say so, and turn them that way */ ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', FINAL ? 'png' : 'mjpeg', '-framerate', String(FPS), '-i', '-', '-vf', `scale=${FINAL ? '' : 'in_color_matrix=bt601:in_range=pc:'}out_color_matrix=bt709:out_range=tv,format=yuv420p`, '-c:v', 'libx264', '-preset', FINAL ? 'slow' : 'medium', '-crf', FINAL ? '8' : '13', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', file + '.mp4'], { stdio: ['pipe', 'inherit', 'inherit'] }),
     end = new Promise((r) => ff.on('close', r));
   for (let f = 0; f < n; f++) {
-    const j = await p.evaluate(([f, v]) => window.__film.frame(f, v), [f, EVERY]);
+    const j = await p.evaluate(([f, v, png]) => window.__film.frame(f, v, png), [f, EVERY, FINAL]);
     if (!ff.stdin.write(Buffer.from(j, 'base64'))) await new Promise((r) => ff.stdin.once('drain', r));
   }
   ff.stdin.end();

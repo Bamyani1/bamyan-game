@@ -32,11 +32,11 @@ def pictures(jobs):
 os.makedirs(OUT, exist_ok=True)
 tmp = tempfile.mkdtemp()
 for name in want or CLIPS:
-    c = CLIPS[name]; shots = [os.path.join(SRC, f'{name}_{s}') for s in c['shots']]
+    c = CLIPS[name]; shots = [os.path.join(SRC, s if '_' in s else f'{name}_{s}') for s in c['shots']]  # 'city_dawn': a shot of another clip
     cuts = c.get('trim', {}); lens = []
     for s, f in zip(c['shots'], shots): a, b = cuts.get(s, [0, None]); lens.append((a, (b or secs(f + '.mp4')) - a))
     total = sum(n for _, n in lens)
-    caps = c['captions'] + [[total - c.get('end', 2.6), total + 1, LAST, 'end']]
+    caps = c['captions'] + [[total - c.get('end', 2.6), total + 1, c.get('last', LAST), 'end']]
     pngs = [os.path.join(tmp, f'{name}{i}.png') for i in range(len(caps))]
     pictures([[html(q[2], q[3] if len(q) > 3 else ''), p] for q, p in zip(caps, pngs)])
     ins, v, a = [], [], []
@@ -44,14 +44,15 @@ for name in want or CLIPS:
         ins += ['-ss', at, '-t', n, '-i', f + '.mp4']; v.append(f'[{i}:v]fps={FPS},setsar=1[s{i}]')
     k = len(shots); t = 0
     for i, (f, (at, n)) in enumerate(zip(shots, lens)):
-        ins += ['-ss', at, '-t', n + 0.12, '-i', f + '.wav']
+        ins += ['-ss', at, '-t', n + 0.12, '-i', f + '.wav'] if os.path.exists(f + '.wav') else ['-f', 'lavfi', '-t', n + 0.12, '-i', 'anullsrc=r=48000:cl=stereo']  # a shot without its own sound is silent
         a.append(f"[{k + i}:a]aresample=48000,aformat=channel_layouts=stereo,afade=t=in:d=0.06,afade=t=out:st={n}:d=0.12,adelay={int(t * 1000)}:all=1,volume={c['own'][i]}dB[a{i}]"); t += n
-    mus, at, lev = c['music']; m = 2 * k
-    ins += ['-ss', at, '-t', total, '-i', os.path.join(ROOT, 'public/assets/audio', mus + '.m4a')]
-    a.append(f'[{m}:a]aresample=48000,aformat=channel_layouts=stereo,afade=t=in:d=0.3,volume={lev}dB[mu]')
-    a.append(''.join(f'[a{i}]' for i in range(k)) + f'[mu]amix=inputs={k + 1}:normalize=0:duration=longest,atrim=0:{total},afade=t=out:st={total - 0.9}:d=0.9,loudnorm=I=-15:TP=-1.5:LRA=11,aresample=48000[aud]')
+    beds = [c['music']] + c.get('beds', []); m = 2 * k + len(beds) - 1  # beds: more sound under the whole clip, as the music: wind
+    for j, (mus, at, lev) in enumerate(beds):
+        ins += ['-ss', at, '-t', total, '-i', os.path.join(ROOT, 'public/assets/audio', mus + '.m4a')]
+        a.append(f'[{2 * k + j}:a]aresample=48000,aformat=channel_layouts=stereo,afade=t=in:d=0.3,volume={lev}dB[mu{j}]')
+    a.append(''.join(f'[a{i}]' for i in range(k)) + ''.join(f'[mu{j}]' for j in range(len(beds))) + f'amix=inputs={k + len(beds)}:normalize=0:duration=longest,atrim=0:{total},afade=t=out:st={total - 0.9}:d=0.9,loudnorm=I=-15:TP=-1.5:LRA=11,aresample=48000[aud]')
     join = ''.join(f'[s{i}]' for i in range(k)) + f'concat=n={k}:v=1:a=0[base]'
-    enc = ['-r', FPS, '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-maxrate', '20M', '-bufsize', '30M', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-t', total]
+    enc = ['-r', FPS, '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-maxrate', '20M', '-bufsize', '30M', '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-t', total]
     for i, p in enumerate(pngs): ins += ['-loop', 1, '-framerate', FPS, '-t', total, '-i', p]
     last, w = 'cap', []
     for i, q in enumerate(caps):
