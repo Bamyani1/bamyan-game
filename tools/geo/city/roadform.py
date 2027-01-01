@@ -156,6 +156,13 @@ class City:
                         x = ray[q].intersection(L[j]); d = Point(p[q]).distance(x); k = int(np.argmin(np.hypot(*(self.P[one[j]] - np.array(x.centroid.coords[0])).T))); t = right(self.P[one[j]])[k]
                         if t @ n[q] < -.7 and d < other[side][q]: other[side][q] = d; self.pair.setdefault(i, {})[q] = (side, d, one[j], k)
             room = np.array([np.convolve(np.pad(v, 2, mode="edge"), np.ones(5) / 5, "valid") * .3 + .7 * np.array([v[max(0, q - 2):q + 3].min() for q in range(len(v))]) for v in room]); self.form[i] = dict(w=w, o=o, room=room, other=other)
+        grow = {}                                     # a street read too narrow on the side that lay in the shadow of its houses: both sides as wide as the wider one, as far as the houses leave a pavement
+        for i, q in self.pair.items():
+            if not self.M[i] or not any(m.get("even") for m in self.M[i]): continue
+            f = self.form[i]; g = np.zeros(len(f["w"])); sg = 1 if np.mean([h[0] for h in q.values()]) > .5 else -1
+            for k, (side, d, j, e) in q.items(): g[k] = min(max(0., self.form[j]["w"][e] - f["w"][k]), max(0., f["room"][1 - side][k] + sg * f["o"][k] - f["w"][k] / 2 - self.M[i][k]["even"]))
+            g = np.array([np.median(g[max(0, k - 4):k + 5]) for k in range(len(g))]); grow[i] = (np.round(gaussian_filter1d(g, 2, mode="nearest") * 2) / 2, sg)
+        for i, (g, sg) in grow.items(): f = self.form[i]; f["w"] = f["w"] + g; f["o"] = f["o"] - sg * g / 2; cut["widened to match the other side"] += int((g > .2).sum())
         for i, q in self.pair.items():
             f = self.form[i]; f["lack"] = np.zeros(len(f["w"]))
             for k, hit in q.items(): f["lack"][k] = self.lack(i, k, hit) * (-1 if hit[0] else 1)
