@@ -1,6 +1,7 @@
 /** The Intercontinental on its end of the hill, in the city's own metres: plan.ts. */
 import { lathe, slab } from '../../../brick/bits';
 import { every, inset, Mesh, plane, prism, type Built, type Face, type Lod, type P, type V } from '../../../brick/mesh';
+import { table } from './palace';
 import { DECK, DECK_Y, FOUNTAIN, H, HOTEL_POOL, HUT, KIOSK, LOW, WING } from './plan';
 export const MID: P = [-577, -1475];
 export const GROUND = 74;
@@ -121,7 +122,7 @@ function low(m: Mesh) {
     for (let a = a0 + 2.5; a < L; a += 9.1) slab(m, F, a - 0.25, a + 0.25, H.lobby, H.first - 0.1, 4.6, 5.1, 'lime');
   }
   const f: P = FOUNTAIN;
-  lathe(m, f, 74, [[4, 0], [4, 3.3], [3.65, 3.3], [3.65, 2.85], [0.6, 2.85], [0.45, 4.2], [1.3, 4.5], [1.2, 4.55], [0, 4.5]], 'block', [32, 20, 12, 8][m.lod]);
+  lathe(m, f, 73.8, [[4, 0], [4, 3.3], [3.65, 3.3], [3.65, 2.85], [0.6, 2.85], [0.45, 4.2], [1.3, 4.5], [1.2, 4.55], [0, 4.5]], 'block', [32, 20, 12, 8][m.lod]);
 }
 /** The terrace with the pool. */
 function deck(m: Mesh) {
@@ -172,6 +173,7 @@ function deck(m: Mesh) {
     m.sheet((q, h, d) => F(L - q, h, d - 0.28), 0, L, y, y + 0.9, { skin: 'lime', foot: y });
     slab(m, F, -0.04, L + 0.04, y + 0.9, y + 1, -0.33, 0.05, 'lime');
   });
+  for (const [x, z] of [[-528, -1428], [-521, -1425.5], [-514, -1427], [-505, -1422], [-502, -1414], [-506, -1404], [-524, -1400.5]] as P[]) table(m, [x, z], y);
   /* eight-sided kiosk with a pointed roof, and the hut beside it */ const k = (rad: number, h: number, up: number): V[] =>
       Array.from({ length: 8 }, (_, i) => [KIOSK[0] + Math.sin((i / 8) * 6.2832) * rad, h + up, KIOSK[1] + Math.cos((i / 8) * 6.2832) * rad]),
     e = k(4.9, y, 2.7),

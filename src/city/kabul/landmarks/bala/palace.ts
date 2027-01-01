@@ -35,6 +35,16 @@ function teeth(m: Mesh, F: Face, len: number, y: number, h: number, thick = 0.3)
 }
 const win = (a: number, y: number, w = 0.7, h = 2.1, rise = 0.85): Hole => ({ a, y, w, h, rise, deep: 0.35, back: 'pane', shade: 0.9 });
 const arch = (a: number, y: number, w: number, h: number, rise: number): Hole => ({ a, y, w, h, rise, deep: 0.5, back: 'pane', shade: 0.8, tip: 0.35 });
+/** A round table with four stools. */
+export function table(m: Mesh, c: P, y: number) {
+  if (m.lod > 2) return;
+  const n = [14, 9, 6][m.lod];
+  lathe(m, c, y, [[0.24, 0], [0.05, 0.05], [0.05, 0.7], [0.48, 0.71], [0.48, 0.75], [0, 0.75]], 'lime', n);
+  for (let i = 0; i < 4; i++) {
+    const g = (i + 0.3 + (c[0] % 1)) * (Math.PI / 2);
+    lathe(m, [c[0] + Math.sin(g) * 0.85, c[1] + Math.cos(g) * 0.85], y, [[0.2, 0], [0.16, 0.42], [0.21, 0.43], [0.21, 0.46], [0, 0.46]], 'teak', Math.max(5, n - 4));
+  }
+}
 /** One front: plaster, a plinth, a ledge, battlements. */
 function front(m: Mesh, A: P, B: P, y0: number, holes: Hole[], top = Y.top, out = 0) {
   const F = plane(A, B, out),
@@ -225,6 +235,7 @@ function court(m: Mesh) {
   bank(m, [16.9, -v], [14.4, -19], 50.5, c, 0.95, 'lime');
   bank(m, [14.4, -19], EDGE[0], 50, c);
   bank(m, [14.5, v], [16.9, v], 52, c, 0.95, 'lime');
+  for (const a of [-11, -7.5, 7.5, 11]) table(m, [u - 2, a], c);
   turning(m, 1);
   turning(m, -1);
   /* the oval bed with its two round basins */ const n = [48, 32, 20, 12][m.lod],
