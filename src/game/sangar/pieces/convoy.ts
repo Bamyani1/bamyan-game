@@ -15,9 +15,9 @@ import { convoySounds } from './money_truck';
 /** One of its cars, from the front to the back. */
 export interface Member {
   id: string;
-  /** 'gun': a pickup of the Dark Army with a heavy gun and its man; else the look of a vehicle, 'armored' for the armoured truck */ kind: 'gun' | Look;
+  /** 'gun': a pickup of the Dark Army with a heavy gun and its man; else the look of a vehicle, 'armored' for the armoured truck, 'cruiser' for the black armoured car (after `await g.vehicles.need(['cruiser'])`) */ kind: 'gun' | Look;
   /** the player drives it, and the ones behind him follow wherever he goes */ mine?: boolean;
-  /** one that stands there already; it stays when the convoy goes */ car?: Vehicle;
+  /** one that stands there already, with the health it has; it stays when the convoy goes */ car?: Vehicle;
   color?: number;
   health?: number;
   /** the sign over a gun pickup; null, as it is when left out: none */ name?: Pair | null;
@@ -49,6 +49,8 @@ const { max, min, abs, hypot } = Math,
   GAP = 4.5,
   /** the first waits for the last from so many metres of air, and stands at so many */ WAIT = [26, 62],
   /** seconds: a horn, a word to the mission, the guns */ PATIENCE = { horn: 2.5, held: 5, guns: 10 };
+/** What the heavy guns have to shoot off one of them on a whole drive. */
+export const HEALTH: Partial<Record<Look, number>> = { armored: 2600, cruiser: 2400 };
 const o = [0, 0, 0, 0, 0, 0, 0],
   pr = [0, 0];
 /** What is no part of the traffic stands there on purpose: the player's car, one the mission put there, a wreck. */
@@ -145,9 +147,9 @@ export class Convoy {
     });
     const first = this.cars[0];
     if (first.mine) {
-      const a = this.cars[this.cars.length - 1].car.position,
-        b = first.car.position;
-      this.track = new Track(first.car, this.up, a === b ? [[a.x - first.car.fwd.x * 9, a.z - first.car.fwd.z * 9]] : [[a.x, a.z, this.up(a) ? 1 : 0]]);
+      const behind = this.cars.slice(1).map(({ car: { position: a } }) => [a.x, a.z, this.up(a) ? 1 : 0]),
+        { position: a, fwd: f } = first.car;
+      /* out of a yard they leave one after the other, each through the places of those before it */ this.track = new Track(first.car, this.up, behind.length ? behind.reverse() : [[a.x - f.x * 9, a.z - f.z * 9]]);
       this.way = this.track.way();
     }
     for (const d of this.cars) if (!d.mine) this.seat(d);
@@ -196,7 +198,7 @@ export class Convoy {
         car = gun.car as Car;
       } else {
         const kind = BASE[q.kind];
-        car = this.m.car(q.id, kind, { x, y, z, yaw }, { look: q.kind, color: q.color, health: q.health ?? (q.kind === 'armored' ? 2600 : undefined), locked: !q.mine }) as Car;
+        car = this.m.car(q.id, kind, { x, y, z, yaw }, { look: q.kind, color: q.color, health: q.health ?? HEALTH[q.kind], locked: !q.mine }) as Car;
       }
       for (const c of [...this.x.list]) if (c.traffic && c.position.distanceTo(car.position) > 0.01 && hypot(c.position.x - x, c.position.z - z) < 12) c.remove();
       car.place(x, z, yaw, y);
