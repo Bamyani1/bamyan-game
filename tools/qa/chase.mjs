@@ -1,10 +1,13 @@
 // The stolen taxi (src/game/life/kabul/chase): driven by script from start to end, without drawing. Nobody may get stuck, nobody may be run over by the thief, and it should take 3 to 5 minutes.
 //   node tools/qa/chase.mjs 1-5            with npm run dev running; each number is another way. The one behind follows at 20 m until the thief gives up
 //   node tools/qa/chase.mjs 3 --box        he also tries to get before the thief's nose when the thief stands
+//   node tools/qa/chase.mjs 3+box             the same, as a name for npm run cloud: chase:3+box
+//   node tools/qa/chase.mjs 2 --at 2700 --secs 40 --trace   only the piece of way 2 that begins 2700 m along it
 //   node tools/qa/chase.mjs 2 --lose       he stops once: the thief gets away, and it goes on from the last crossing
 process.env.BLIND ??= '1'; process.env.DARK ??= '1'; process.env.FAST ??= '1'; process.env.LONG ??= '55';
 const { launch } = await import('./browser.mjs');
-const args = process.argv.slice(2), [from, to] = (args[0] ?? '1').split('-').map(Number), has = (n) => args.includes('--' + n), base = process.env.URL_BASE ?? 'http://localhost:5199';
+const args = process.argv.slice(2), [from, to] = (args[0] ?? '1').split('+')[0].split('-').map(Number), has = (n) => args.includes('--' + n) || (args[0] ?? '').split('+').includes(n), base = process.env.URL_BASE ?? 'http://localhost:5199';
+const opt = (n, d) => (args.includes('--' + n) ? +args[args.indexOf('--' + n) + 1] : d), AT = opt('at', 0), MOST = opt('secs', 560);
 const b = await launch(); let bad = 0; const all = [];
 const check = (ok, what, more = '') => { if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${what} ${typeof more === 'string' ? more : JSON.stringify(more)}`); };
 const p = await b.newPage({ viewport: { width: 480, height: 270 } }); p.on('pageerror', (e) => check(false, 'page error', e.message)); p.on('console', (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && console.log('console:', m.text().slice(0, 300)));
@@ -18,7 +21,7 @@ await p.evaluate(async () => {
 const pass = async (s) => { for (let i = 0; i < 400 && !(await p.evaluate('T.land()')); i++) await new Promise((r) => setTimeout(r, 50)); await p.waitForTimeout(s * 1000); };
 await pass(2);
 for (let seed = from; seed <= (to ?? from); seed++) {
-  const t0 = Date.now(); await p.evaluate((seed) => { const { g, a } = T; if (a.on) a.L.stop(); if (g.player.vehicle) g.vehicles.exit(); a.seed = seed; g.player.teleport(a.spot.x, a.spot.z, a.spot.yaw); }, seed);
+  const t0 = Date.now(); await p.evaluate(([seed, at]) => { const { g, a } = T; a.skip = at; if (a.on) a.L.stop(); if (g.player.vehicle) g.vehicles.exit(); a.seed = seed; g.player.teleport(a.spot.x, a.spot.z, a.spot.yaw); }, [seed, AT]);
   await pass(3); const began = await p.evaluate(() => { const { a } = T; if (!a.root || !a.manned) return 'not built'; a.L.start(a); return a.on; }); if (began !== true) { check(false, `${seed}: starts`, String(began)); await pass(4); continue; }
   await p.evaluate(([box, lose]) => {
     const { g, a, Wheel } = T, R = (T.R = { secs: 0, hit: 0, jumps: 0, slidT: [], slidM: [], stood: [], far: 0, losses: 0, near: 0, top: 0, topMe: 0, trace: [], crash: 0, cars: 0 }); let w = null, thief = null, still = {}, stillM = {}, lost = !lose, hold = 0; T.off?.();
@@ -33,8 +36,8 @@ for (let seed = from; seed <= (to ?? from); seed++) {
       R.slidT = thief.slid.slice(); R.slidM = w.slid.slice(); if (Math.round(R.secs * 10) % 50 === 0) R.trace.push([Math.round(R.secs), Math.round(t.position.x), Math.round(t.position.z), +t.speed.toFixed(1), +m.speed.toFixed(1), Math.round(d), Math.round(a.nerve), t.kin ? 1 : 0, +a.unseen.toFixed(0), +a.held.toFixed(1)]);
     }, 100); T.off = () => { clearInterval(id); off1?.(); off2?.(); };
   }, [has('box'), has('lose')]);
-  let r; for (let i = 0; i < 300; i++) { await pass(2); r = await p.evaluate(() => { const { w, ...R } = T.R; return { ...R, on: T.a.on, how: T.a.how, s: Math.round(T.a.thief?.s ?? 0), money: T.a.L.save.money }; }); if (!r.on || (r.how && has('fast'))) break; if (r.secs > 560) break; }
-  const secs = Math.round(r.secs), { trace, ...q } = r; all.push(secs); if (has('trace')) console.log(trace.map((l) => l.join(' ')).join('\n'));
-  check(!r.on && !!r.how, `${seed}: ends`, `${r.how} after ${secs} s, ${Math.round((Date.now() - t0) / 1000)} s of work`); check(!r.stood.length && !r.slidT.length && !r.slidM.length, `${seed}: nobody stuck`, { stood: r.stood, taxi: r.slidT, mine: r.slidM }); check(!r.hit, `${seed}: nobody run over`, `${r.hit} hit, ${r.jumps} jumped`); check(has('lose') ? r.losses === 1 : !r.losses, `${seed}: lost ${r.losses} times`); check(secs >= 170 && secs <= 310, `${seed}: takes 3 to 5 minutes`, `${secs} s, top ${Math.round(r.top * 3.6)} and ${Math.round(r.topMe * 3.6)} km/h, near ${Math.round((r.near / r.secs) * 100)} %, far ${Math.round(r.far)} m, crashes ${r.crash}, cars ${r.cars}`);
+  let r, told = 0; for (let i = 0; i < 300; i++) { await pass(2); r = await p.evaluate(() => { const { w, ...R } = T.R; return { ...R, on: T.a.on, how: T.a.how, s: Math.round(T.a.thief?.s ?? 0), money: T.a.L.save.money }; }); if (!r.on || (r.how && has('fast'))) break; if (r.secs > MOST) break; if (has('trace')) { for (const l of r.trace.slice(told)) console.log(l.join(' ')); told = r.trace.length; } }
+  const secs = Math.round(r.secs); all.push(secs);
+  if (!AT && MOST > 500) check(!r.on && !!r.how, `${seed}: ends`, `${r.how} after ${secs} s, ${Math.round((Date.now() - t0) / 1000)} s of work`); check(!r.stood.length && !r.slidT.length && !r.slidM.length, `${seed}: nobody stuck`, { stood: r.stood, taxi: r.slidT, mine: r.slidM }); check(!r.hit, `${seed}: nobody run over`, `${r.hit} hit, ${r.jumps} jumped`); check(has('lose') ? r.losses === 1 : !r.losses, `${seed}: lost ${r.losses} times`); if (!AT && MOST > 500) check(secs >= 170 && secs <= 310, `${seed}: takes 3 to 5 minutes`, `${secs} s, top ${Math.round(r.top * 3.6)} and ${Math.round(r.topMe * 3.6)} km/h, near ${Math.round((r.near / r.secs) * 100)} %, far ${Math.round(r.far)} m, crashes ${r.crash}, cars ${r.cars}`);
 }
 console.log('seconds', all.join(' ')); console.log(bad ? `${bad} FAILED` : 'ALL PASS'); await b.close(); process.exit(bad ? 1 : 0);

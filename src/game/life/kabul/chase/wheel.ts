@@ -67,7 +67,8 @@ export class Wheel {
   /** the engine is off for so long */ stall = 0;
   /** he gives up: to the edge, and stops */ over = false;
   /** seconds before he thinks of backing out */ calm = 0.7;
-  /** how often he had to slide through something, and where */ readonly slid: [number, number][] = [];
+  /** how often he had to slide through something, and where */ readonly slid: [x: number, z: number, by: string, room: number][] = [];
+  /** from where he has not got on, and for how long */ private from: [number, number] = [0, 0];
   /** nobody is run over: told of whoever stands close before the car */ onPerson: ((p: Person, side: number, t: number) => void) | null = null;
   constructor(
     private c: Car,
@@ -380,10 +381,13 @@ export class Wheel {
       own = me === c,
       byMe = !own && !!me && me.position.distanceTo(c.position) < 9;
     this.idle = Math.abs(c.speed) < 0.7 && !this.over && this.most > 1 && this.stall <= 0 ? this.idle + 0.1 : Math.max(0, this.idle - 0.3);
-    if (this.idle > (byMe ? 30 : 7) && this.ghost <= 0) {
+    /* to and fro is no way either */ if (this.s > this.from[0] + 7 || this.s < this.from[0] - 40 || this.over || this.stall > 0 || this.most < 2) this.from = [this.s, 0];
+    else this.from[1] += 0.1;
+    if ((this.idle > (byMe ? 30 : 7) || this.from[1] > (byMe ? 30 : 11)) && this.ghost <= 0) {
       this.ghost = 2.6;
-      this.idle = 0;
-      this.slid.push([Math.round(c.position.x), Math.round(c.position.z)]);
+      this.idle = this.from[1] = 0;
+      const w = this.blocker as { look?: string; name?: string } | null;
+      this.slid.push([Math.round(c.position.x), Math.round(c.position.z), w?.look ?? w?.name ?? 'wall', Math.round(free.reduce((m, f) => Math.max(m, f), 0))]);
     }
     if (this.onPerson)
       for (const t of all) {

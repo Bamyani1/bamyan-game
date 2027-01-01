@@ -37,7 +37,8 @@ export class Chase extends Act {
   races = true;
   r = 2.4;
   room: [number, number] = [1.7, 0.8];
-  /** for the tests: always this way */ seed: number | null = null;
+  /** for the tests: always this way, and from so many metres along it */ seed: number | null = null;
+  skip = 0;
   run: Run | null = null;
   way: Way | null = null;
   thief: Wheel | null = null;
@@ -138,7 +139,7 @@ export class Chase extends Act {
     const ham = run.person('hamid', 'man_b', W.WHO, at, { look: 2 }) as Npc as Person;
     /* in the street he is gone meanwhile */ if (this.hamid) this.hamid.root.visible = false;
     await run.until(() => !!ham.rig);
-    this.start = this.from = { s: 4, nerve: 100, drove: 0 };
+    this.start = this.from = { s: 4 + this.skip, nerve: 100, drove: 0 };
     run.on('vehicle:hit', (e) => {
       const two = [e.a, e.b];
       if (!this.moving || !two.includes(this.taxi!) || !two.includes(this.mine!) || e.power < 1.6) return;
