@@ -387,6 +387,7 @@ The machine also runs the owner's own work. Every QA browser must come from `imp
 - `index.ts`: `Pilot` gets him in and out, reads keys, mouse and controller, holds the three cameras (V). He is carried with `P.aboard` and posed with `P.pose`, like on the swan boats. A mission that starts takes him out.
 - A crash (harder than 6.2 m/s, a wing or something solid) makes the screen dark; he stands at the airport again, unhurt, and so does the plane. More than 1,100 m past the last tile the plane turns back by itself. People run from a plane on the ground, and it stops for them.
 - Tiles keep up at 350 km/h: more than 1.3 km of finished ground around the plane, measured in the cloud with the files on the same computer.
+- Kabul, a trial, not in play: `?qa&city=kabul&try=fly` puts the small plane on Chaman-e Hozori. `tools/qa/fly-city.mjs` (keep, count, look, pilot, land) measures it, `feel-city.mjs flow ffast fhigh fnight` its speed on a Mac. Over Kabul's houses at least 860 m are finished at 350 km/h. `Air.struck` asks for walls only below 60 m above the ground: higher towers and masts would not stop a plane yet.
 
 ## The week in the bazaar
 All of it is in the table `DAYS` at the top of `actors/week.ts`; change a number there and shops, stalls, crowd and school follow.
