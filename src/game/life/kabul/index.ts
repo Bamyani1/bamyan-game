@@ -3,6 +3,7 @@ import type { Act } from '../act';
 import { Bakery } from '../bakery';
 import { BolaniStall, FruitCart } from '../food';
 import type { Life } from '../index';
+import { BalaTea } from './bala';
 import { climbs } from './climb';
 import { people } from './people';
 import { Room } from './room';
@@ -32,5 +33,7 @@ export const kabul = (L: Life): Act[] => [
   new TeaPlace(L, 'tea_surkh', 'Tea in Pul-e Surkh', ...SPOTS.tea_surkh),
   /* rocks over the city */
   ...climbs(L),
+  /* Bagh-e Bala, the court of the palace over the west of the city */
+  new BalaTea(L, 'tea_bala', 'Tea at Bagh-e Bala', ...SPOTS.tea_bala),
   ...people(L),
 ];
