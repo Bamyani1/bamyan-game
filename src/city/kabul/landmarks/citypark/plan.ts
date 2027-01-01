@@ -115,7 +115,8 @@ export const SLABS: P[][] = [
   [[145.5, -5.7], [205.5, -5.7], [205.5, 11.8], [203.8, 33.5], [172, 32], [145.5, 28.4]],
   box(205, 254.5, 2.7, 6.6),
   box(221.2, 226.9, -5.9, 36),
-  box(203.5, 283, 31.2, 34.6),
+  box(203.5, 283, 30.4, 34.6),
+  box(282.6, 301.6, 33.2, 36.4),
   box(252.7, 268.5, -1.5, 31.4),
   box(236.7, 246.3, 26.4, 31.4),
   box(268, 301.4, 9.6, 17.6),
@@ -204,5 +205,6 @@ export const GROUNDS: Yard[] = [
 /** For byhand.ts: nothing of the map stands in the park, and no lamp or tree of the street under the wing. */
 export const HANDS: ByHand[] = [
   { id: 'citypark', p: PARK, walk: true, trees: 2 },
+  ...[148.2, 223.9].map((s) => ({ id: 'citypark gate', p: flat([[s - 5, -5.8], [s - 5, -14], [s + 5, -14], [s + 5, -5.8]]), walk: true, over: true, trees: 2 })),
   { id: 'citypark wing', p: flat([[174, -6], [184, -21], [191, -21], [191, -6]]), walk: true, over: true, trees: 3 },
 ];
