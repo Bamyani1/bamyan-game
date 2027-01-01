@@ -181,7 +181,7 @@ export class Village {
   /** The far houses of the tile are in the scene: the light layer may go. True as well for a tile without houses. */
   shown(i: number, k: number) {
     const t = this.tiles.get(tileKey(i, k));
-    return !!t?.L && t.slots[2].every((s) => s.state === 2 && (!s.mesh || through(this.g, s.mesh)));
+    return !!t?.L && t.slots[2].every((s) => s.state === 2 && (!s.mesh || s.mesh.visible));
   }
   /** Its colliders are all known to the physics. */
   solid(i: number, k: number) {
@@ -542,7 +542,7 @@ export class Village {
             s.p = 0;
             W.push(s);
           }
-        }
+        } else if (s.mesh && !s.mesh.visible && through(this.g, s.mesh)) s.mesh.visible = true; /* it came during play and waited for its shaders */
       if (far > DROP1) {
         if (t.live) {
           t.live = false;
