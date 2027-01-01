@@ -398,7 +398,8 @@ self.onmessage = (e: MessageEvent<GroundIn>) => {
     const n = new Map<number, number>(),
       meet = (r: Road) => (r.lanes ? (n.get(r.a)! > 1 ? 1 : 0) + (n.get(r.b)! > 1 ? 2 : 0) : 0);
     for (const r of J.roads) if (r.lanes) for (const e of [r.a, r.b]) n.set(e, (n.get(e) ?? 0) + 1);
-    [roads, tracks] = [J.roads, J.tracks ?? []].map((l) => l.map((r) => {
+    const ruts = (J.byhand ?? []).flatMap((o) => (o.ruts ?? []).map(([w, ...p]): Road => ({ cls: 'track', w, paved: false, oneway: false, name: '', a: -1, b: -1, p: p.flatMap((v, q) => (q & 1 ? [0, v] : [v])) })));
+    [roads, tracks] = [J.roads, [...(J.tracks ?? []), ...ruts]].map((l) => l.map((r) => {
       const n = r.p.length / 3,
         len = new Float64Array(n),
         box: [number, number, number, number] = [1e9, -1e9, 1e9, -1e9];
