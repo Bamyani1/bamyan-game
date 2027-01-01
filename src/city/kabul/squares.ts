@@ -1,6 +1,6 @@
 /** Kabul's crowded squares. Places: the map. Rows: where vehicles stand on the satellite picture of 2022 and in videos of 2026 (taxi stands and queues of minivans at Kote Sangi, small buses at Maiwand), moved to the kerbs as built; which vehicle stands where is a guess. */
 import type { Rank, Square } from '../life';
-const TAXI: Rank['mix'] = [['taxi', 0.7], ['corolla', 0.2], ['zarang', 0.1]],
+const TAXI: Rank['mix'] = [['taxi', 0.7], ['corolla', 0.3]],
   VANS: Rank['mix'] = [['hiace', 0.6], ['minibus', 0.25], ['van', 0.15]],
   CARS: Rank['mix'] = [['corolla', 0.5], ['taxi', 0.2], ['hilux', 0.15], ['wagon', 0.15]];
 export const squares: Square[] = [

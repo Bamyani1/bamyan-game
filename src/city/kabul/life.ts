@@ -64,15 +64,14 @@ const life: Life = {
       centre = around(x, z, (k) => (k[2] === HOMES ? 0 : 1)),
       /* lorries come into the city at night */ truck = day ? 0.045 * (1 - 0.8 * centre) : 0.2 * (1 - 0.4 * centre),
       rest = 1 - bikes - truck,
-      /* the survey counted the whole city. Where people trade, the videos show more taxis and three-wheelers among the cars: how many more is a guess */ trade = around(x, z, (k) => k[1]);
-    /* the survey's shares without two wheels and lorries: cars and jeeps, taxis, small buses, three wheels */ return [
+      /* the survey counted the whole city. Where people trade, the videos show more taxis among the cars: how many more is a guess. The survey's three-wheelers (2.5 %) are left out: Kabul has none (City.zarangless) */ trade = around(x, z, (k) => k[1]);
+    /* the survey's shares without two wheels and lorries: cars and jeeps, taxis, small buses */ return [
       ['motorbike', bikes],
       ['truck', truck],
-      ['corolla', rest * (0.65 - 0.3 * trade)],
+      ['corolla', rest * (0.675 - 0.22 * trade)],
       ['hilux', rest * 0.115],
       ['taxi', rest * (0.095 + 0.22 * trade)],
       ['van', rest * 0.115],
-      ['zarang', rest * (0.025 + 0.08 * trade)],
     ] satisfies Mix;
   },
   cars: (h) => curve(CARS, h),
@@ -85,7 +84,6 @@ const life: Life = {
     ['motorbike', 0.2],
     ['hilux', 0.1],
     ['van', 0.07],
-    ['zarang', 0.07],
     ['taxi', 0.12],
   ],
   /* the videos of 2026 show many light blue saloons and estates among the white, silver, maroon and green: the usual paints and three faded blues. How many is a guess */ paint: {
