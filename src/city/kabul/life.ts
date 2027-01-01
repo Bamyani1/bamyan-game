@@ -4,6 +4,7 @@ import { curve, type Life, type Mix } from '../life';
 import { ASMAI } from './landmarks/asmai/plan';
 import { off } from '../../world/valley/byhand';
 import Z from './zones.json';
+import { COMMONS } from './landmarks/hozori/plan';
 import { squares, strips } from './squares';
 type Hours = [number, number][];
 export const TRADE: Hours = [[0, 0.02], [4.5, 0.04], [6, 0.25], [7.5, 0.6], [9, 0.95], [11, 1], [13, 0.85], [16, 1], [17.5, 0.9], [19, 0.6], [20.5, 0.36], [22, 0.08], [24, 0.02]];
@@ -41,13 +42,15 @@ const CARS: Hours = [[0, 0.1], [4, 0.1], [5.5, 0.35], [6.5, 0.8], [7.5, 1.2], [8
   by = (L: typeof squares, x: number, z: number, fade: number) => L.reduce((m, s) => Math.max(m, 1 - Math.max(0, Math.hypot(s.x - x, s.z - z) - s.r) / fade), 0),
   near = (x: number, z: number) => Math.max(by(squares, x, z, 60), (ALONG / MEET) * by(strips, x, z, 40));
 const STREET = { full: [16, 0.6], road: [7, 0.32], quiet: [0, 0] } as const;
-const STATIONS = ASMAI.filter((o) => o.walk);
+/** more on the field of Hozori and in its market */ const GROUND = 30,
+  STATIONS = ASMAI.filter((o) => o.walk);
 const life: Life = {
   people(x, z, h, crowd, friday) {
     const [more] = STREET[level(x, z)];
     return (
       /* hardly anybody is up at the transmitters on the photos */ (STATIONS.some((o) => off(o.p, x, z) < 60) ? 0.3 : 1) *
-      around(x, z, ([n, , c]) => n * curve(c, h) * (c === TRADE || c === EVENING ? crowd : c === OFFICE && friday ? 0.3 : 1)) + (more + MEET * near(x, z)) * around(x, z, (k) => curve(k[2] === EVENING ? EVENING : TRADE, h)) * (0.4 + 0.6 * crowd)
+      around(x, z, ([n, , c]) => n * curve(c, h) * (c === TRADE || c === EVENING ? crowd : c === OFFICE && friday ? 0.3 : 1)) + (more + MEET * near(x, z)) * around(x, z, (k) => curve(k[2] === EVENING ? EVENING : TRADE, h)) * (0.4 + 0.6 * crowd) +
+      GROUND * Math.max(0, 1 - off(COMMONS.p, x, z) / 60) * curve(HOMES, h)
     );
   },
   town: (x, z) => Math.max(STREET[level(x, z)][1], around(x, z, (k) => k[1])),
@@ -72,6 +75,7 @@ const life: Life = {
   most: 25,
   squares,
   strips,
+  commons: [COMMONS],
   parked: [
     ['corolla', 0.44],
     ['motorbike', 0.2],

@@ -14,6 +14,7 @@ const SIGHTS: Record<string, () => Promise<{ BLOCKS: readonly string[]; MID: P; 
   steps: () => import('../../src/city/kabul/landmarks/steps/shape'),
   river: () => import('../../src/city/kabul/landmarks/river/shape'),
   oldwall: () => import('../../src/city/kabul/landmarks/oldwall/shape'),
+  hozori: () => import('../../src/city/kabul/landmarks/hozori/shape'),
   kolola: () => import('../../src/city/kabul/landmarks/kolola/shape'),
   mazang: () => import('../../src/city/kabul/landmarks/mazang/shape'),
   timur: () => import('../../src/city/kabul/landmarks/timur/shape'),

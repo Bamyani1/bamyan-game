@@ -3,6 +3,7 @@ import { levelOf, tileCity } from '../tiles';
 import { BYHAND, GLAZED, PALE } from './byhand';
 import { BAZAARS, SARAIS } from './sarais';
 import { YARDS } from './yards';
+import { MARKETS } from './landmarks/hozori/plan';
 import { RIVER } from './landmarks/river/plan';
 import L from './level.json';
 import shops from './shops.json';
@@ -31,6 +32,7 @@ export default tileCity({
   sarais: SARAIS,
   bazaars: BAZAARS,
   /* seen in the videos of 2026; which table stands where is by rule */ hawkers: ['Jada-e Maiwand'],
+  markets: MARKETS,
   yards: YARDS,
   banks: RIVER,
   rivers: [[1937, 6144, 'Kabul River', '', 12, 50]],

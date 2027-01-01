@@ -7,7 +7,7 @@ import { pick, rng, type Rnd } from '../mb';
 import { dariOf } from './dari';
 import { ABOVE, KINDS } from './kinds';
 import { saraiOf } from './sarai_plan';
-import { kerbside, tents } from './tents_plan';
+import { kerbside, markets, tents } from './tents_plan';
 import type { Sign } from './upstairs';
 export interface Business {
   /** key of KINDS */ kind: string;
@@ -132,6 +132,7 @@ export function commerce(T: Town, X: number, Z: number) {
   T.who = null;
   if (here!.bazaars) tents(T, X, Z);
   if (here!.hawkers) kerbside(T, X, Z, here!.hawkers);
+  if (here!.markets) markets(T, X, Z, here!.markets);
 }
 /** A tree of the map stands before these bays, near enough for its crown to reach an awning. */
 function shaded(T: Town, f: { x: number; z: number; ax: number; az: number }, x0: number, w: number) {

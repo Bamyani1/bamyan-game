@@ -87,8 +87,17 @@ export interface City {
   /** roofed markets one can walk through, inside houses of the map: see world/town/street/sarai.ts */ sarais?: Sarai[];
   /** roads that stalls fill and no car takes, by their ends: x, z, x, z */ bazaars?: [number, number, number, number][];
   /** streets whose pavements sellers take up with tables under umbrellas, by the name the map shows */ hawkers?: string[];
+  /** rows of market stalls on open ground, see tents_plan.ts */ markets?: Market[];
   /** its grounds laid out by hand: paving, lawns, trees */ yards?: Yard[];
   /** main roads closed at the edge */ edges: { id: string; x: number; z: number }[];
+}
+/** A row of stalls: its line as x, z pairs, on which side of it the customers walk (1: on the right), metres from one stall to the next, how many of the places are taken, and whether they are umbrellas and tarpaulins more than booths. */
+export interface Market {
+  p: number[];
+  side: 1 | -1;
+  every: number;
+  full: number;
+  loose?: boolean;
 }
 /** A roofed market in the ground floor of a house of the map. Its lanes and doors are measured from the left end of the front, as one looks at it: metres along the front, metres into the house. */
 export interface Sarai {

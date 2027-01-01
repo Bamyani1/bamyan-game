@@ -13,6 +13,7 @@ const INSIDE = 34,
   BEFORE = 10,
   ROAD = 34,
   NEAR = 52,
+  /** behind tables further away than a few steps, at most */ SELLERS = 26,
   /** where he stands before a stall */ OFF = 0.62;
 const MEN: NpcModel[] = ['man_a', 'man_b', 'man_c', 'elder_man'],
   WOMEN: NpcModel[] = ['woman_a', 'woman_b', 'woman_c'];
@@ -145,7 +146,8 @@ export class Visitors {
         here = A.souls.filter((s) => s.job === 'shop' && (!this.deep || this.inner(s))).length;
       this.posts = Math.max(0, Math.min(this.deep ? 40 : 28, all) - here);
     }
-    if (busy(street) > 0.3) this.tables(P, want);
+    /* a market on open ground has no shops near it that tell whether it is open */ const hour = this.g.sky.time;
+    if (street.length > 3 ? busy(street) > 0.3 : hour > 7.5 && hour < 20.5) this.tables(P, want);
     else if (!this.deep)
       for (const [q, s] of this.sellers) {
         this.sellers.delete(q);
@@ -349,7 +351,7 @@ export class Visitors {
           d = Math.hypot(x - P.x, z - P.z),
           key = `${Math.round(x)},${Math.round(z)}`;
         const at = (a: number, c: number): [number, number] => [x + Math.cos(yaw) * a + Math.sin(yaw) * c, z - Math.sin(yaw) * a + Math.cos(yaw) * c];
-        if (d > NEAR) continue;
+        if (d > NEAR || (this.sellers.size >= SELLERS && d > 20)) continue;
         if (this.sellers.has(key)) {
           if (R() < 0.05) this.buy(x, y, z, yaw, at((R() - 0.5) * 1.5, 0.95));
           continue;

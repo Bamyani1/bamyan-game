@@ -22,6 +22,7 @@ export interface ByHand {
   /** stands beside a street, on the ground that tools/geo/city/level.py lays level with it */ street?: boolean;
   /** its ground slopes: metres up for each metre to the east and to the south, `level` is the height at the first corner */ tilt?: [number, number];
   /** old terraces on its slope: metres from one to the next, fading out at the outline */ steps?: number;
+  /** wheel tracks over open ground: metres wide, then x and z pairs. Only to look at: no road of the map, nobody finds his way by them */ ruts?: number[][];
   /** a road of the map that ends inside ends at the outline instead: it is paved by hand there */ gate?: boolean;
   /** an island in a road, or a square of tar: laid by the road tools (tools/geo/city/roadmesh.py), only the map's houses and trees go here; free: nothing is laid, as where houses were pulled down */ lay?: 'green' | 'stone' | 'tar' | 'free';
   /** what grows on its ground instead of the map's fields: a KIND of world/plots.ts, 0 for bare earth; later places win */ grow?: number;
