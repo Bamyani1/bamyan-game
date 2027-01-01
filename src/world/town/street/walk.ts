@@ -10,7 +10,7 @@ const CAST: RGB = [172, 172, 169];
 /** The same concrete swept (street.clean): no dust lies on it, and the blue would show. */
 const SWEPT: RGB = [172, 169, 170];
 const LOOK: Record<number, [number, RGB, number]> = {
-  [SLAB]: [L.WALK, [190, 183, 174], 0.76],
+  [SLAB]: [L.WALK, [194, 180, 176], 0.76],
   [STONE]: [L.TOP, [216, 211, 202], 0.82],
   [EARTH]: [L.TOP, [166, 152, 134], 0.74],
   [GREEN]: [L.TOP, [122, 122, 88], 0.66],
