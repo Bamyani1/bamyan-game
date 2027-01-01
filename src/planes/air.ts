@@ -90,7 +90,7 @@ export class Air implements Around {
     q.copy(f.q);
     for (const o of parts) {
       v.copy(o.at).applyQuaternion(q).add(f.p);
-      const c = w.intersectionWithShape(v, q, o.shape, undefined, m);
+      const c = w.intersectionWithShape(v, q, o.shape, undefined, m, undefined, undefined, (c) => !this.g.terrain.ends.has(c.handle));
       if (c) return true;
     }
     return false;
