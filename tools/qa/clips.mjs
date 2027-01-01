@@ -118,6 +118,8 @@ function stage() {
   const aside = (x, z) => { for (let r = 0; r < 24; r += 2) for (let a = 0; a < 6.2; a += 0.785) { const X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r; if (g.world.isClear(X, Z, 1) && (g.world.roadAt?.(X, Z) ?? 0) < 0.3) return [X, Z]; } return [x, z]; };
   const town = (x, z, wait = 420) => async () => { put(x, z, 0); keys(); await settle(); put(...aside(x, z), 0); await step(wait); await settle(); };
 
+  /* lightning at these seconds of a storm shot, the bolt itself where the camera looks (angle on the ground) */
+  const bolts = (where, ...at) => (s) => { const A = window.__air; if (!A) return; if (s < 0.05) A.n = 0; if (A.n < at.length && s >= at[A.n]) { A.bolt.wait = 0; A.n++; A.hit = 1; } else if (A.hit) { A.hit = 0; A.bolt.k = 1; A.bolt.near = true; g.sky.strike(where + (A.n % 2 ? 0.12 : -0.1), 1, 7 * A.n); } };
   /* a rider far off, below the empty niche */
   const TRACK = [[-743, -516], [-978, -708]]; /* away from the camera, towards the niche */
   let steed = null;
@@ -165,7 +167,7 @@ function stage() {
       { name: 'dawn', secs: 5.5, hour: [5.6, 5.85], free: true, warm: 300, set: town(4165, 1175), cam: () => glide([4200.3, 4.2, 1143, 4500, 6, 1120, 46], [4206, 5, 1142.6, 4500, 7, 1120, 44]) },
       { name: 'dome', secs: 4.5, hour: [6.35, 6.5], free: true, warm: 300, set: town(4580, 925), cam: () => glide([4560, 10, 907, 4453, 13, 903, 50], [4556, 11.5, 907, 4453, 14, 903, 49]) },
       { name: 'hill', secs: 4.5, /* the far ground takes its light in steps: the sun nearly stands, or the hill jumps from shade to light */ hour: [7.8, 7.82], free: true, /* three seconds after the camera has come, the far hill gets its fine ground, with one picture of no ground between: look on for five before filming */ warm: 300, set: town(3590, 1235), cam: () => glide([3574, 14, 1212, 2300, 112, 500, 28], [3572, 15.5, 1211, 2300, 118, 500, 27.5]) },
-      { name: 'storm', secs: 6, hour: [18.8, 19.0], free: true, warm: 300, weather: 'storm', set: town(4237, 1173), cam: () => glide([4200.3, 4.2, 1143, 3900, 6, 1180, 46], [4195.3, 5.4, 1143.6, 3900, 8, 1180, 48]) },
+      { name: 'storm', secs: 6, hour: [18.8, 19.0], free: true, warm: 300, weather: 'storm', each: bolts(3.02, 0.7, 3.2), set: town(4237, 1173), cam: () => glide([4200.3, 4.2, 1143, 3900, 6, 1180, 46], [4195.3, 5.4, 1143.6, 3900, 8, 1180, 48]) },
       { name: 'dusk', secs: 7, hour: [18.95, 19.4], free: true, warm: 300, set: town(4237, 1173), cam: () => glide([4200.3, 4.2, 1143, 3900, 6, 1180, 46], [4195.3, 5.4, 1143.6, 3900, 8, 1180, 48]) },
     ],
     wild: [
