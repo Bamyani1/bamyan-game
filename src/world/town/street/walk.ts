@@ -3,6 +3,8 @@ import { L, noise3, TILE, type MB, type RGB } from '../mb';
 import { BACK, DRAIN, EARTH, FACE, GREEN, KERB, LUMP, SLAB, STONE, type Laid } from '../../valley/walk';
 /** Tints of the flat layers come out a little yellow (material.ts), so grey concrete is given a little blue. */
 const GREY: RGB = [164, 157, 182];
+/** Broken concrete, not a flat layer: plain grey. */
+const ROUGH: RGB = [150, 149, 146];
 const LOOK: Record<number, [number, RGB, number]> = {
   [SLAB]: [L.WALK, [190, 183, 174], 0.76],
   [STONE]: [L.TOP, [216, 211, 202], 0.82],
@@ -75,45 +77,55 @@ function kerb(m: MB, v: Float32Array, a: number, b: number, ox: number, oz: numb
     m.tq(...low(f1, 0.2), ...low(b1, 0.05), ...b1, ...f1);
   }
 }
-/** Broken lumps of concrete in a row from a to b: knee high at most, close together, now and then two side by side. */
-function lumps(m: MB, v: Float32Array, a: number, b: number, ox: number, oz: number) {
+/** Broken lumps of concrete in a row from a to b: knee high at most, lying against each other, now and then two side by side. Each is a ring of five or six corners, a shoulder and a slanting broken top; further off a plain stump. */
+function lumps(m: MB, v: Float32Array, a: number, b: number, ox: number, oz: number, lod: number) {
   const dx = v[b] - v[a],
     dz = v[b + 2] - v[a + 2],
     l = Math.hypot(dx, dz),
     ux = dx / l,
     uz = dz / l,
     seed = [Math.round((v[a] + ox) * 4), Math.round((v[a + 2] + oz) * 4)];
+  type P = [number, number, number];
   m.cast = 1;
   for (let s = 0, i = 0; s < l - 0.1; i++) {
     const r = (k: number) => rnd(seed[0] + i * 3.7, seed[1] - i * 1.3, k),
-      w = 0.26 + 0.34 * r(0) * r(0) + (r(1) < 0.14 ? 0.22 : 0),
-      twin = r(2) < 0.08;
+      w = 0.3 + 0.32 * r(0) * r(0) + (r(1) < 0.14 ? 0.2 : 0),
+      twin = r(2) < 0.1;
     for (let e = 0; e < (twin ? 2 : 1); e++) {
-      const side = (r(3) - 0.5) * 0.14 + (twin ? (e ? 0.2 : -0.16) : 0),
+      const R = (k: number) => r(k + e * 100),
+        side = (R(3) - 0.5) * 0.16 + (twin ? (e ? 0.22 : -0.18) : 0),
         x = v[a] + ux * (s + w / 2) - uz * side,
         z = v[a + 2] + uz * (s + w / 2) + ux * side,
-        y = v[a + 1] + (v[b + 1] - v[a + 1]) * (s / l) - 0.02,
-        high = Math.min(0.56, w * (0.6 + 0.5 * r(4 + e))),
-        d = w * (0.6 + 0.5 * r(6 + e)),
-        yaw = r(8 + e) * 6.283,
+        y = v[a + 1] + (v[b + 1] - v[a + 1]) * (s / l) - 0.03,
+        high = Math.min(0.52, w * (0.55 + 0.55 * R(4))),
+        d = w * (0.7 + 0.5 * R(6)),
+        yaw = R(8) * 6.283,
         C = Math.cos(yaw),
         S = Math.sin(yaw),
-        /* a block knocked out of true: the top smaller and askew */ P = [0, 1, 2, 3, 4, 5, 6, 7].map((q): [number, number, number] => {
-          const top = q > 3,
-            k = top ? 0.5 + 0.35 * r(10 + q + e * 8) : 1,
-            px = (q & 1 ? 1 : -1) * (w / 2) * k * (0.8 + 0.3 * r(20 + q + e * 8)) + (top ? (r(30 + e) - 0.5) * 0.3 * w : 0),
-            pz = (q & 2 ? 1 : -1) * (d / 2) * k * (0.8 + 0.3 * r(40 + q + e * 8));
-          return [x + px * C - pz * S, y + (top ? high * (0.72 + 0.28 * r(50 + q + e * 8)) : 0), z + px * S + pz * C];
-        });
-      m.mat(L.TOP, dirty(GREY, 0.14 * r(60 + e)), 0.6 + 0.3 * r(61 + e));
-      m.weather(y - FOOT);
-      m.tq(...P[0], ...P[4], ...P[5], ...P[1]);
-      m.tq(...P[1], ...P[5], ...P[7], ...P[3]);
-      m.tq(...P[3], ...P[7], ...P[6], ...P[2]);
-      m.tq(...P[2], ...P[6], ...P[4], ...P[0]);
-      m.tq(...P[4], ...P[6], ...P[7], ...P[5]);
+        n = lod ? 4 : R(9) < 0.5 ? 5 : 6,
+        /* the top has broken off to one side */ lx = (R(10) - 0.5) * 0.3 * w,
+        lz = (R(11) - 0.5) * 0.3 * d,
+        ring = (wide: number, up: number, k: number, lean: number): P[] =>
+          Array.from({ length: n }, (_, q) => {
+            const t = ((q + 0.6 * (R(20 + q) - 0.5)) / n) * 6.283,
+              g = wide * (0.8 + 0.4 * R(k + q)),
+              px = (Math.cos(t) * g * w) / 2 + lx * lean,
+              pz = (Math.sin(t) * g * d) / 2 + lz * lean;
+            return [x + px * C - pz * S, y + up * (0.66 + 0.34 * R(k + 10 + q)), z + px * S + pz * C];
+          }),
+        rings = lod ? [ring(1, 0, 30, 0), ring(0.6, high, 70, 1)] : [ring(1, 0, 30, 0), ring(0.92, high * 0.62, 50, 0.4), ring(0.5, high, 70, 1)],
+        top = rings[rings.length - 1],
+        mid = top.reduce((c, p) => [c[0] + p[0] / n, c[1] + p[1] / n, c[2] + p[2] / n], [0, 0.015, 0] as P);
+      m.mat(L.CONCRETE, ROUGH, 0.74 + 0.26 * R(61));
+      /* all of a lump would lie in the dust skirt of the city's wear; only its top takes dust */ m.weather(y - 1.7);
+      for (let g = 1; g < rings.length; g++) for (let q = 0; q < n; q++) m.tq(...rings[g - 1][(q + 1) % n], ...rings[g - 1][q], ...rings[g][q], ...rings[g][(q + 1) % n]);
+      if (n === 4) m.tq(...top[0], ...top[3], ...top[2], ...top[1]);
+      else {
+        for (let q = 0; q + 2 <= n; q += 2) m.tq(...mid, ...top[(q + 2) % n], ...top[q + 1], ...top[q]);
+        if (n & 1) m.tq(...mid, ...top[0], ...top[n - 1], ...top[n - 1]);
+      }
     }
-    s += w + (r(70) < 0.1 ? 0.25 * r(71) : 0.02);
+    s += w * (r(70) < 0.08 ? 1.3 : 0.86);
   }
   m.cast = 0;
   m.weather();
@@ -124,7 +136,7 @@ export function walk(m: MB, w: Laid, ox: number, oz: number, turn: number, lod =
   m.cast = 0;
   const { v, f } = w;
   if (w.kind === FACE || w.kind === BACK || w.kind === LUMP) {
-    for (let q = 0; q < f.length; q += 2) (w.kind === LUMP ? lumps : kerb)(m, v, f[q] * 3, f[q + 1] * 3, ox, oz, w.kind === FACE && !lod);
+    for (let q = 0; q < f.length; q += 2) w.kind === LUMP ? lumps(m, v, f[q] * 3, f[q + 1] * 3, ox, oz, lod) : kerb(m, v, f[q] * 3, f[q + 1] * 3, ox, oz, w.kind === FACE && !lod);
     m.weather();
     return;
   }
