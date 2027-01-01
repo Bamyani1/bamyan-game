@@ -1,3 +1,4 @@
+import { here } from '../city';
 import * as THREE from 'three';
 import { G, RAPIER, SOLID, groups } from '../core/physics';
 import { link } from '../combat/view/link';
@@ -970,7 +971,7 @@ export class Camera implements CameraRig {
     this.base = damp(
       this.base,
       s.vehicle
-        ? 60 + (this.wild ? Math.min(24, Math.max(0, v - 3) * 0.95) + this.push * 3 : Math.min(20, Math.max(0, v - 5) * 0.72)) * (1 - this.scope) - 26 * this.scope
+        ? (here.core ? 60 : 54) /* in a city a wide view made streets and houses look small */ + (this.wild ? Math.min(24, Math.max(0, v - 3) * 0.95) + this.push * 3 : Math.min(20, Math.max(0, v - 5) * 0.72)) * (1 - this.scope) - 26 * this.scope
         : 58 + 9 * this.inside + Math.max(0, v - 3.8) * 2.4 - s.aim * 3,
       4 + 9 * this.scope,
       dt,
