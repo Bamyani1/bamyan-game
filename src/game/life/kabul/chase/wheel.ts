@@ -68,6 +68,7 @@ export class Wheel {
   /** he has just got out of a trap, and steps on it */ private spurt = 0;
   /** he gives up: to the edge, and stops */ over = false;
   /** seconds before he thinks of backing out */ calm = 0.7;
+  lures: readonly { s: number; lat: number }[] = [];
   /** grows while others hold him up */ private press = 0;
   /** how often he had to slide through something, and where */ readonly slid: [x: number, z: number, by: string, room: number][] = [];
   /** from where he has not got on, and for how long */ private from: [number, number] = [0, 0];
@@ -341,7 +342,8 @@ export class Wheel {
     for (let i = 0; i <= n; i++) ys.push(a + ((b - a) * i) / n);
     const all = this.things(reach).filter((q) => this.ghost <= 0 || q.air > 0.5),
       free = this.walls(ys, reach),
-      home = this.over ? b : clamp(this.at(W.home, this.s + v), a, b);
+      /* goods before a shop: straight through them */ lure = this.lures.find((q) => q.s > this.s - 6 && q.s < this.s + 30),
+      home = this.over ? b : clamp(lure ? lure.lat : this.at(W.home, this.s + v), a, b);
     let best = -1e9,
       to = this.y,
       speed = want,
@@ -373,7 +375,7 @@ export class Wheel {
           who = q;
         }
       }
-      const score = Math.min(most, want) - bad - Math.abs(y - home) * (this.over ? 0.8 : 0.16) - Math.abs(y - this.y) * 0.22 - Math.abs(y - this.lat) * 0.1;
+      const score = Math.min(most, want) - bad - Math.abs(y - home) * (this.over || lure ? 0.8 : 0.16) - Math.abs(y - this.y) * 0.22 - Math.abs(y - this.lat) * 0.1;
       if (score > best) {
         best = score;
         to = y;

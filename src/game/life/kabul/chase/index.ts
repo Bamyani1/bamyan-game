@@ -6,6 +6,7 @@ import { Run, Stop, type Mission } from '../../../run';
 import { Act, type Info } from '../../act';
 import type { Life } from '../../index';
 import { SPOTS } from '../spots';
+import { Goods } from './goods';
 import { Street } from './street';
 import { Ways, type Way } from './ways';
 import { Wheel, clamp } from './wheel';
@@ -43,6 +44,7 @@ export class Chase extends Act {
   way: Way | null = null;
   thief: Wheel | null = null;
   street: Street | null = null;
+  goods: Goods | null = null;
   taxi: Car | null = null;
   mine: Car | null = null;
   nerve = 100;
@@ -192,6 +194,9 @@ export class Chase extends Act {
     g.player.camera.yaw = mine.yaw;
     g.player.camera.pitch = -0.1;
     this.thief = new Wheel(taxi, this.x, this.way!);
+    this.goods?.drop();
+    this.goods = new Goods(this.x, this.way!, Math.round(this.way!.path.len));
+    this.thief.lures = this.goods.spots;
     this.street = new Street(this.x, this.way!, this.thief, taxi);
     this.nerve = f.nerve;
     this.drove = f.drove;
@@ -260,6 +265,7 @@ export class Chase extends Act {
       if (mine.dead || mine.health <= 0) end = 'wreck';
       taxi.health = Math.max(taxi.health, 400);
       this.street!.tick(dt);
+      this.goods!.tick(dt, T.s, [taxi, mine]);
       if (v > 1) this.drove += dt;
       if ((this.seeT -= dt) < 0) {
         this.seeT = 0.2;
@@ -434,6 +440,8 @@ export class Chase extends Act {
     this.run = null;
     this.moving = this.shown = false;
     this.thief = this.street = null;
+    this.goods?.drop();
+    this.goods = null;
     run?.stop();
     if (taxi && !taxi.gone) {
       taxi.story = taxi.locked = false;

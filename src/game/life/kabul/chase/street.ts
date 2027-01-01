@@ -34,11 +34,16 @@ export class Street {
     this.way.path.at(this.thief.s, o);
     p.shove(-o[3] * side * 4.2, o[2] * side * 4.2);
   }
-  private held = [0, 0];
+  /** where each of the two was when he last got on, and for how long he has not */ private held = [
+    { x: 0, z: 0, t: 0 },
+    { x: 0, z: 0, t: 0 },
+  ];
   /** He stands in a knot of cars: those before him back off or drive on, and the knot comes loose. `i`: 0 the taxi, 1 the car behind it. */
-  private loose(c: Car, i: number, stands: boolean, dt: number) {
-    const h = (this.held[i] = stands ? this.held[i] + dt : 0);
-    if (h < 0.9) return;
+  private loose(c: Car, i: number, wants: boolean, dt: number) {
+    const a = this.held[i];
+    if (!wants || Math.hypot(c.position.x - a.x, c.position.z - a.z) > 5) Object.assign(a, { x: c.position.x, z: c.position.z, t: 0 });
+    const h = (a.t += dt);
+    if (h < 1.3) return;
     for (const q of this.x.list) {
       const b = q.brain as unknown as Driven | null;
       if (!q.traffic || b?.mode !== 'traffic' || q.position.distanceToSquared(c.position) > 340 || Math.abs(q.position.y - c.position.y) > 3) continue;
@@ -132,8 +137,8 @@ export class Street {
     this.t = 0.12;
     const { x, thief, car } = this,
       me = x.player;
-    this.loose(car, 0, car.speed < 1.5 && !thief.over && thief.stall <= 0 && thief.most > 1 && !!thief.blocker && thief.blocker !== me, 0.12);
-    if (me) this.loose(me, 1, Math.abs(me.speed) < 1.5 && me.position.distanceTo(car.position) > 13, 0.12);
+    this.loose(car, 0, !thief.over && thief.stall <= 0 && thief.most > 1 && thief.blocker !== me, 0.12);
+    if (me) this.loose(me, 1, me.position.distanceTo(car.position) > 13, 0.12);
     const
       now = x.g.time,
       L = this.way.path;
