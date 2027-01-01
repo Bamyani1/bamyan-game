@@ -12,6 +12,8 @@ import { combat } from '../../combat';
 import { minds } from '../../combat/mind';
 import { Marksman, Radio, type Skill } from './skills';
 import { KNOWS } from '../../ui/pick';
+import { here } from '../../city';
+import { leadOf } from '../lead';
 /** What sets each of the four apart when he leads, and what the page before a mission says about it. */
 export interface Trait {
   /** what he is, in a few words */ role: Pair;
@@ -72,7 +74,7 @@ const MENDED = 0.8,
 const _v = new THREE.Vector3(),
   _w = new THREE.Vector3();
 export class Leader {
-  id: HeroId = 'jan';
+  id: HeroId = leadOf(here.id);
   /** in free play all are alike: nobody tires sooner, and nobody has the skills of a fight */ private plain = false;
   private get trait() {
     return TRAITS[this.plain ? 'jan' : this.id];

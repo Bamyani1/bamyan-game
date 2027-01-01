@@ -1,4 +1,4 @@
-// How far heel and ball of the hero's soles stand above or in the ground that is drawn, and in the ground of the physics: node tools/qa/soles.mjs [name:x,z[,yaw] ...] [--pic folder], without a yaw he looks three ways   LEAD=roya: Laila
+// How far heel and ball of the hero's soles stand above or in the ground that is drawn, and in the ground of the physics: node tools/qa/soles.mjs [name:x,z[,yaw] ...] [--pic folder], without a yaw he looks three ways   LEAD=roya: Arezu
 import fs from 'fs'; import os from 'os'; import path from 'path'; import { createServer } from 'vite'; import { launch } from './browser.mjs'; import { clock } from './clock.mjs';
 const av = process.argv.slice(2), PIC = av.includes('--pic') && av[av.indexOf('--pic') + 1], ROOT = path.resolve(import.meta.dirname, '../..'), own = av.filter((a) => /:/.test(a)).map((a) => [a.split(':')[0], ...a.split(':')[1].split(',').map(Number)]);
 const srv = await createServer({ root: ROOT, logLevel: 'error', cacheDir: path.join(os.tmpdir(), 'soles-vite-' + process.pid), server: { port: 5700 + Math.floor(Math.random() * 90), hmr: false } }); await srv.listen(); const b = await launch();

@@ -438,7 +438,7 @@ export class Folk {
           f.to = f.k;
           this.g.audio.play('gear', { pos: s.p.position, vol: 0.5 });
           this.cool = 150;
-          this.say(s, ["The shutter's stuck again. Brother, help me!", 'دروازه باز بند مانده. برادر، کمک کن!']);
+          this.say(s, ["The shutter's stuck again. {Brother}, help me!", 'دروازه باز بند مانده. برادر، کمک کن!']);
           const go = () => {
             freed = true;
             F.shut(f, shut);
