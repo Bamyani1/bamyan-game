@@ -3,7 +3,7 @@ import { K, L, TILE, hex, mound, noise3, pick, rng, type Daylight, type MB, type
 import { METALS, PIPE, fill, item, openSack, sack, wallGrid, reveal, type Op } from './house';
 import { barrel, bench, bulb, crate, cup, cylinder, samovar, signBoard, takht, teapot, tyre } from './shop';
 import type { Misc, Pole } from './layout';
-import { railing, SIGN_V, TRADES, Town } from './layout';
+import { KERB, railing, SIGN_V, TRADES, Town } from './layout';
 import { G } from './rooms/atlas';
 import { CAL, FRUIT, LAND, openBag, pic } from './rooms/kit';
 import { daylight, type Open } from './rooms/daylight';
@@ -718,6 +718,7 @@ function bridge(m: MB, o: Misc, T: Town, lod: number) {
       }
   }
   m.mat(L.CONCRETE, [245, 240, 230]);
+  for (const [p, q] of o.mid ?? []) m.box(p, -0.06, -h + 0.5, q, KERB, h - 0.5);
   for (const x of [-1, 1]) {
     const a = x < 0 ? -s : s - 0.35,
       R = railing(l, o, x);
@@ -729,6 +730,7 @@ function bridge(m: MB, o: Misc, T: Town, lod: number) {
     m.box(-s - 0.3, -5, e > 0 ? h - 0.6 : -h - 0.6, s + 0.3, -0.46, e > 0 ? h + 0.6 : -h + 0.6);
     for (const x of [-1, 1]) {
       /* nothing stands at the corner where a road joins */ if (!railing(l, o, x).some(([a, b]) => (e > 0 ? b > h - 0.1 : a < 0.1 - h))) continue;
+      /* nor on level ground beside one of today's wide bridges */ if (o.mid && T.height(o.x + Math.cos(o.yaw) * x * (s + 1) + Math.sin(o.yaw) * e * (h + 2), o.z - Math.sin(o.yaw) * x * (s + 1) + Math.cos(o.yaw) * e * (h + 2)) > o.y - 0.5) continue;
       m.push()
         .move(x * s, 0, e * h)
         .ry(x * e * 0.5);
