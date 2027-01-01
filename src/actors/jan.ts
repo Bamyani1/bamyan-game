@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 /** The new Jan of the test version: head, clothes, gear and hair on one drawing program and its variants. His pictures hold what the others get painted on by look/shade.ts (sunburn, stubble, seams), so none of that is added here.
  *  Made by tools/characters/jan. Red of the roughness picture is the shade from around; `aFlow` of the hair holds the way of the strands and their shade. */
-/** Laila (tools/characters/laila) is drawn by the same program: her files have the same parts. */
+/** Arezu (tools/characters/laila) is drawn by the same program: her files have the same parts. */
 export const isJan = (name: string) => /^(jan|laila)_/.test(name);
 /** The hero of the game is the new Jan; ?hero=old shows him as he was, for comparing. The line-up pages have no such address: there `hero` is the old one and `jan` the new one. */
 export const heroFile = (q?: URLSearchParams) => (q && q.get('hero') !== 'old' ? 'jan' : 'hero');
@@ -14,6 +14,11 @@ export const SNOWY = { value: 0 };
 /** 1: without his backpack */ const BARE = { value: 0 };
 /** Other colours of jacket, trousers, shirt and scarf: the colour, and how bright that cloth is in his pictures; 0 leaves it as it is. */
 export const DYES = { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 0, 0)) };
+/** The same for Arezu, in whose files only the trousers are marked. */ const HERS = { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 0, 0)) };
+export function dyeHers(trousers?: number) {
+  const k = new THREE.Color(trousers ?? 0);
+  HERS.value[1].set(k.r, k.g, k.b, trousers == null ? 0 : 0.3);
+}
 const BRIGHT = [0.0223, 0.0211, 0.0094, 0.0730], GEAR = 5;
 /** Which piece a point belongs to is what its mark has behind the point, in twentieths: 1 to 4 as in DYES, 5 his backpack. */
 const worn = (w: number) => Math.round((w - Math.floor(w)) * 20);
@@ -114,7 +119,7 @@ export function jan(m: THREE.MeshStandardMaterial, u: Record<string, THREE.IUnif
     f.transparent = true; f.depthWrite = false; f.userData.fringe = true; (f.defines = { ...D }).J_FRINGE = CORE.toFixed(2); fringes.set(m, jan(f, u, phys, frag, far, apart, true));
   }
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, u, { pApart: { value: apart }, pHurt: HURT, pSoaked: SOAKED, pSnowy: SNOWY, pBare: BARE, pDyes: DYES });
+    Object.assign(s.uniforms, u, { pApart: { value: apart }, pHurt: HURT, pSoaked: SOAKED, pSnowy: SNOWY, pBare: BARE, pDyes: 'J_HER' in D ? HERS : DYES });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aBd; varying vec4 vBd;\n#ifdef J_HAIR\nattribute vec4 aFlow; varying vec3 vFlow; varying float vShade;\n#endif').replace('#include <skinnormal_vertex>', /* glsl */`#include <skinnormal_vertex>
       vBd = aBd;
       #ifdef J_HAIR
@@ -143,9 +148,7 @@ export function jan(m: THREE.MeshStandardMaterial, u: Record<string, THREE.IUnif
         #endif
       #else
         pEyeK = step( 3.5, vBd.w ) * step( vBd.w, 4.5 ); pSkin = step( 0.5, vBd.w ) * step( vBd.w, 1.5 ); pTeeth = step( 6.5, vBd.w ); weave = ( 1.0 - step( 0.5, vBd.w ) * step( vBd.w, 4.5 ) ) * ( 1.0 - pTeeth );${EYE}
-        #ifndef J_HER
         { int part = int( fract( vBd.w + 0.02 ) * 20.0 ) - 1; if ( part >= 0 && part < 4 && pDyes[ part ].a > 0.0 ) diffuseColor.rgb = pDyes[ part ].rgb * min( 2.6, pow( dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) / pDyes[ part ].a, part == 3 ? 1.0 : 0.7 ) ); } /* cloth of the shop */
-        #endif
         { float g = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( g ) * vec3( 1.06, 0.99, 0.93 ), 0.14 * pSkin ) * mix( vec3( 1.0 ), vec3( 0.90, 0.835, 0.79 ), pSkin ) * mix( vec3( 1.0 ), mix( vec3( 0.93, 0.94, 0.96 ), vec3( 0.56, 0.60, 0.65 ), smoothstep( 0.03, 0.2, g ) ), weave ); } /* sun and sky of the game are warmer and stronger than the light of his pictures */
         #ifdef J_HEAD
         pMouth = pSkin * max( step( 0.83, vMapUv.x ) * step( vMapUv.y, 0.135 ), smoothstep( 1.1, 0.8, length( ( vMapUv - vec2( 0.498, 0.340 ) ) / vec2( 0.058, 0.040 ) ) ) ); /* the inside of his mouth, where it lies in his picture */

@@ -6,7 +6,7 @@ import { PACE, link } from '../combat/view/link';
 import type { Game, PlayerApi, System, Vehicle } from '../core/types';
 import { Camera, wrap, type Subject } from './camera';
 import { Knees, type Leaf } from './moves';
-import { FIRST, colours, outfit, sameWear, type Wear } from './outfits';
+import { FIRST, colours, outfit, sameWear, wearHers, type Wear } from './outfits';
 import { HURT, PACK, heroFile, wears } from './jan';
 import { JanDay } from './jan_day';
 import { CAST, type Who } from './cast';
@@ -37,6 +37,8 @@ import { GRAV, HH, Over, R } from './over';
 import { Reach } from './reach';
 import { paving } from '../world/paving';
 import { ruffle } from './look/ruffle';
+import { here } from '../city';
+import { leadOf } from '../game/lead';
 
 const WALK = 1.5,
   JOG = 3.6,
@@ -229,7 +231,8 @@ export class Hero implements PlayerApi {
     });
   }
   async init() {
-    const [{ def, lib }, st] = await Promise.all([character(this.g, 'hero'), steps(this.g)]);
+    /* where Arezu is the main character she stands there from the start, and his files are not fetched */ const her = leadOf(here.id) === 'roya',
+      [{ def, lib }, st] = await Promise.all([character(this.g, her ? CAST.roya.is.m : 'hero'), steps(this.g)]);
     const r = (this.rig = new Rig(def, lib, this.root));
     if (this.g.q.get('scarf') === 'up') wears([...r.full, ...r.low], { up: true }); /* over his nose, to look at it */
     if (st) {
@@ -237,9 +240,10 @@ export class Hero implements PlayerApi {
       r.foresee = this.foresee;
     }
     this.watch(r);
+    if (her) this.dressed(r, (this.who = 'roya'));
     // own materials, so that the hero can be hidden from the camera while still casting a shadow
     const own = new Map<THREE.Material, THREE.Material>();
-    r.setMaterial((m) => {
+    if (!her) r.setMaterial((m) => {
       let c = own.get(m);
       if (!c) {
         c = dyed(m, 'hero', { age: 0.15, stubble: 0.35, dust: 0.5, glove: /_body/.test(m.name) });
@@ -274,6 +278,7 @@ export class Hero implements PlayerApi {
   async wear(w: Wear) {
     if (this.who !== 'jan') {
       this.worn = { ...w };
+      if (this.who === 'roya') wearHers(w);
       return;
     }
     if (sameWear(w, this.worn)) {
@@ -296,14 +301,21 @@ export class Hero implements PlayerApi {
     const ok = await this.swap(
       async () => (l ? (await character(this.g, l.m)).def : outfit(this.g, w)),
       (r) => {
-        this.root.scale.setScalar(who === 'roya' ? CAST.roya.is.build![1] : 1);
-        if (!l) return r.setMaterial(colours(w));
-        if (who !== 'roya') Object.assign(r, l.way);
-        apparel(r, 'hero:' + who, l);
-        r.setMaterial((m) => dyed(m, 'hero:' + who, m.userData.dye ?? {})); /* his alone: the camera hides him by them */
+        if (who !== 'jan') return this.dressed(r, who);
+        this.root.scale.setScalar(1);
+        r.setMaterial(colours(w));
       },
     );
     if (ok) this.who = who;
+  }
+  /** One of his friends as the hero: the size, the way of walking and the colours. */
+  private dressed(r: Rig, who: Who) {
+    const l = CAST[who].is;
+    this.root.scale.setScalar(who === 'roya' ? l.build![1] : 1);
+    if (who === 'roya') wearHers(this.worn);
+    else Object.assign(r, l.way);
+    apparel(r, 'hero:' + who, l);
+    r.setMaterial((m) => dyed(m, 'hero:' + who, m.userData.dye ?? {})); /* his alone: the camera hides him by them */
   }
   private slip = new THREE.Vector3();
   /** Only the rim of him rests on an edge, there is nothing under his middle: he slides off to the open side, unless he walks back. */
@@ -2216,8 +2228,9 @@ export class Hero implements PlayerApi {
     if (this.ski.on) sb.far = this.ski.far;
     sb.slides = this.ski.on;
     if (this.roped) {
-      /* his middle is out from the wall */ sb.pos = _back.set(-Math.sin(this.yaw) * 0.7, -0.6, -Math.cos(this.yaw) * 0.7).add(this.position);
-      sb.far = 1.9;
+      /* his middle is out from the wall */ const [out, up, far, yaw = this.yaw] = this.roped.eye ?? [0.7, -0.6, 1.9];
+      sb.pos = _back.set(-Math.sin(yaw) * out, up, -Math.cos(yaw) * out).add(this.position);
+      sb.far = far;
     }
     if (r) {
       r.bone('Head', sb.head);
@@ -2264,6 +2277,7 @@ export class Hero implements PlayerApi {
     p: THREE.Vector3;
     yaw: number;
     lean: number;
+    /** what the view turns round: metres out from the rock, metres up, how far off it stays, and the way to the rock if he doesn't look at it */ eye?: [number, number, number, number?];
   } | null = null;
   /** Activities steer the hands and back just before the pose is built, and place what is held just after. */
   private hook: ((r: Rig, dt: number) => void) | null = null;

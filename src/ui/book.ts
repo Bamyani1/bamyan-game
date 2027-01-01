@@ -97,7 +97,7 @@ export function book(
 /** Which part of the journal a thing to do stands in, by its sign. Signs that are not named here are work. */
 const PART: [string, string[]][] = [
   ['Work for money', []],
-  ['Games and company', ['arch', 'ball', 'kite', 'marble', 'dambura', 'tea', 'donkey', 'ski']],
+  ['Games and company', ['arch', 'ball', 'kite', 'marble', 'dambura', 'tea', 'donkey', 'ski', 'cliff']],
   ['Shops and food', ['fruit', 'bolani', 'cloth', 'coin', 'wrench']],
   ['A place to sleep', ['bed', 'seat']],
   ['People to meet', ['talk']],

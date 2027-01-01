@@ -48,7 +48,7 @@ export class ClothesRack extends ClothesShop {
   ) {
     super(L);
     this.who = at_.who;
-    this.info = shop({ id: '', title: '', icon: 'cloth', note: ['Shirts, coats and hats from a rail on the pavement. You keep what you buy.'], hours: [8, 19.5] }, at_);
+    this.info = shop({ id: '', title: '', icon: 'cloth', note: ['Clothes from a rail on the pavement. You keep what you buy.'], hours: [8, 19.5] }, at_);
   }
   find(): Spot {
     return this.L.stand(this.at_.id, ...this.at_.at, true, this.at_.road);

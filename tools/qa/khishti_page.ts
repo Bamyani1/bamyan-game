@@ -14,10 +14,13 @@ import { court, mosque } from '../../src/city/kabul/landmarks/khishti/shape';
 import * as Z from '../../src/city/kabul/landmarks/zarnegar/art';
 import * as zarnegar from '../../src/city/kabul/landmarks/zarnegar/shape';
 import * as park from '../../src/city/kabul/landmarks/zarnegar/park';
+import { sightOf } from '../../src/city/kabul/landmarks/mosques/parts';
+import * as M from '../../src/city/kabul/landmarks/mosques/art';
 import * as sakhi from '../../src/city/kabul/landmarks/sakhi/index';
 const RA = location.search.includes('rahman'),
   ZA = location.search.includes('zarnegar'),
-  ID = RA || ZA || location.search.includes('idgah'),
+  NEW = sightOf(location.search.slice(1)),
+  ID = !!NEW || RA || ZA || location.search.includes('idgah'),
   PINES = location.search.includes('pines'),
   SAKHI = location.search.includes('sakhi'),
   R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }),
@@ -40,17 +43,18 @@ sun.shadow.normalBias = 0.06;
 sun.shadow.bias = -0.0004;
 sun.target.position.set(20, 0, 25);
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x8a7a62 }));
-floor.position.y = PINES ? 0 : SAKHI ? -14 : RA || ZA ? 0 : ID ? -1.05 : -0.7;
+floor.position.y = PINES || NEW ? 0 : SAKHI ? -14 : RA || ZA ? 0 : ID ? -1.05 : -0.7;
 floor.receiveShadow = true;
 S.add(sun, sun.target, sky, floor);
-const parts = PINES ? [] : SAKHI ? sakhi.PARTS : ZA ? (location.search.includes('park') ? [park.basin, park.pavers, park.things, ...[0, 1, 2, 3].map(park.fence)] : [zarnegar.tomb]) : RA ? [rahman.mosque, rahman.yard] : ID ? [idgah.mosque, idgah.park] : [mosque, court],
-  mat = SAKHI ? await sakhi.material() : ZA ? look(await paint(Z.PAINT), Z.KIT) : RA ? look(await paint(A.PAINT), A.KIT) : ID ? look(await paint(I.PAINT), I.KIT) : look(await paint()),
+const parts = PINES ? [] : NEW ? NEW : SAKHI ? sakhi.PARTS : ZA ? (location.search.includes('park') ? [park.basin, park.pavers, park.things, ...[0, 1, 2, 3].map(park.fence)] : [zarnegar.tomb]) : RA ? [rahman.mosque, rahman.yard] : ID ? [idgah.mosque, idgah.park] : [mosque, court],
+  mat = NEW ? look(await paint(M.PAINT), M.KIT) : SAKHI ? await sakhi.material() : ZA ? look(await paint(Z.PAINT), Z.KIT) : RA ? look(await paint(A.PAINT), A.KIT) : ID ? look(await paint(I.PAINT), I.KIT) : look(await paint()),
   shader = mat.onBeforeCompile,
   P = new THREE.PMREMGenerator(R),
   have = new Map<Lod, THREE.Group>();
 mat.onBeforeCompile = (s, r) => {
   s.uniforms.tNoise = { value: noisePicture() };
   shader.call(mat, s, r);
+  /* the city's wear (core/wear.ts) is not drawn here */ if (!/vec4 gWearK\b/.test(s.fragmentShader)) s.fragmentShader = 'vec4 gWearK = vec4(-1.);\n' + s.fragmentShader;
 };
 function group(l: Lod) {
   let g = have.get(l);
