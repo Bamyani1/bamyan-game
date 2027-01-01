@@ -28,6 +28,7 @@ export default tileCity({
   glazed: GLAZED,
   sarais: SARAIS,
   bazaars: BAZAARS,
+  /* seen in the videos of 2026; which table stands where is by rule */ hawkers: ['Jada-e Maiwand'],
   yards: YARDS,
   banks: RIVER,
   rivers: [[1937, 6144, 'Kabul River', '', 12, 50]],

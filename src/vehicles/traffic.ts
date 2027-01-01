@@ -5,7 +5,7 @@ import { Brain } from './ai';
 import { Car, type Ctx } from './car';
 import { ParkedRows } from './parked';
 import { SPECS, clamp } from './specs';
-import { crush, curve, life, mixed, squareAt } from '../city/life';
+import { crush, curve, life, mixed, squareAt, stripAt } from '../city/life';
 const MIX: [VehicleKind, number][] = [
   ['corolla', 0.3],
   ['taxi', 0.22],
@@ -241,7 +241,7 @@ export class Traffic {
     this.lz = p.z;
     const open = x.roads.open(p.x, p.z),
       out = open * 120,
-      /* round a crowded square they come from near by, and go once they have left it */ full = squareAt(p.x, p.z, 60) ? crush(g.sky.time) : 0;
+      /* round a crowded square they come from near by, and go once they have left it */ /* a crowded street: a little of the same, more would be too much to draw */ full = (squareAt(p.x, p.z, 60) ? 1 : stripAt(p.x, p.z, 20) ? 0.3 : 0) * crush(g.sky.time);
     /* one road through empty country: few cars, seen from further away; none while he drives on a race track */ const want =
       x.player && g.world.raced(p.x, p.z)
       ? -2
