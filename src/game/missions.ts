@@ -8,7 +8,8 @@ import { Free, type Save } from './free';
 import { blank, mendSave } from './save';
 import { carried, tend } from './sangar/pieces/mend';
 import { wayBack } from '../core/lost';
-import { keepTown } from '../ui/front';
+import { keepTown, leave } from '../ui/front';
+import { isTown, type Town as Page } from '../ui/pick';
 import { LISTS } from './life/where';
 import { arrived, here, travel, type CityId, type Mode, type Spot as CitySpot, type Trip } from '../city';
 import { Journey } from './journey';
@@ -26,7 +27,7 @@ import { Fear } from './fear';
 import { next } from '../core/next';
 import { AREA, store, TESTERS } from '../core/testers';
 import type { HeroId, Town } from './sangar/info';
-import { COUNT, LEADS, OLD } from './sangar/words';
+import { COUNT, LEADS, OLD, STORY as TALE } from './sangar/words';
 import { football, item, mats, mesh, naanGeo, naanMat, note, Puffs, rugGeo, rugMat } from './life/things';
 import { ovenware } from './life/bakery';
 import { wares } from './own/bags';
@@ -80,7 +81,13 @@ class Missions implements MissionsApi {
     });
     if (g.q.has('qa'))
       g.on('game:start', () => {
-        const m = g.q.get('mission');
+        const m = g.q.get('mission'),
+          c = SANGAR.find((q) => q.id === m)?.city;
+        /* a test that named no city: the mission's own page */ if (c && c !== here.id && isTown(c)) {
+          const u = new URL(location.href);
+          u.searchParams.set('city', c);
+          return location.replace(u.href);
+        }
         if (m) this.start(m, Number(g.q.get('step') ?? 0));
         else this.roam(false);
       });
@@ -180,7 +187,7 @@ class Missions implements MissionsApi {
       road = trip?.by !== undefined;
     if (mode !== 'story') {
       this.body = this.lead.lead(this.me, true);
-      this.salsal = mode === 'free';
+      /* only Bamyan has a free play that the Dark Army holds: anywhere else the street is the peaceful one */ this.salsal = mode === 'free' || !here.core;
       this.easy = true;
       if (mode === 'tale') this.occupied(true);
     }
@@ -275,6 +282,7 @@ class Missions implements MissionsApi {
   private occupied(on: boolean) {
     const town = this.streets,
       s = this.saveData as unknown as Record<string, unknown>;
+    /* guns and soldiers are in another city only inside its missions (Bamyani, 2027-01-01) */ if (on && !here.core) return;
     if (on) {
       this.aside ??= JSON.stringify(s);
       town?.enter(this.tale.data.towns.bamyan);
@@ -298,6 +306,11 @@ class Missions implements MissionsApi {
   /** Sangar has its own list and its own save: nothing of it touches chapter one. */ tale = new Tale();
   /** Goes on where he was, or plays the named mission from its beginning. */
   playTale(id?: string) {
+    const to = this.cityOf(id);
+    /* out of play too: the page of that city shows its title with the rug that waits, and begins by itself */ if (to) {
+      this.save();
+      return leave(to, { row: id ? 'tale-' + id : 'sangar', wait: [TALE.title, (SANGAR.find((q) => q.id === id) ?? this.tale.from.m).title] });
+    }
     const fresh = !this.g.started;
     if (fresh) wayBack();
     const one = SANGAR.find((q) => q.id === id),
@@ -306,6 +319,12 @@ class Missions implements MissionsApi {
     this.g.started = true;
     if (fresh) this.g.emit('game:start', {});
     void this.go(m, step, step ? { keep } : {});
+  }
+  /** The page this mission of Salsal, or the one that is next, has to be played on, if that is not this one. A city without a title of its own is reached from Bamyan. */
+  cityOf(id?: string): Page | null {
+    const c = (SANGAR.find((q) => q.id === id) ?? this.tale.from.m).city,
+      to = isTown(c) ? c : 'bamyan';
+    return to === here.id ? null : to;
   }
   /** Writes down the checkpoint. A mission played again is not kept: Continue then leads to free roam. */
   private keepAt(r: Run) {
@@ -347,6 +366,7 @@ class Missions implements MissionsApi {
     void P.play(null);
     P.setControl(true);
     P.camera.release();
+    /* a city of tiles alone has no bazaar to go back to: its own free play, as peaceful as ever */ if (!here.core) return this.land(true);
     if (old.mission.tale && this.taleFree) this.occupied(true);
     this.town();
   }
