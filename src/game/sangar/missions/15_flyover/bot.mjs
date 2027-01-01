@@ -48,12 +48,13 @@ export const why = /badly hurt/;
 const side = async (t) => {
   await t.p.addInitScript(() => { window.__way = 'side'; }); let n = 0; await t.mission(ID, limit, async () => { if (!n++) await t.autopilot(bots); }, Q);
   const a = await t.ev(() => ({ did: window.__did, who: __game.player.who, fails: __bot.auto.fails, tele: __bot.auto.tele, err: __bot.auto.err })), d = a.did ?? {};
-  t.ok('played as Laila without help', a.who === 'roya' && !a.tele.length && !a.err, JSON.stringify(a)); t.ok('the second way was taken', d.plan === 'side', JSON.stringify(d)); t.ok('a man held from behind without a sound', d.hold && d.quiet, JSON.stringify(d));
+  t.ok('played as Arezu without help', a.who === 'roya' && !a.tele.length && !a.err, JSON.stringify(a)); t.ok('the second way was taken', d.plan === 'side', JSON.stringify(d)); t.ok('a man held from behind without a sound', d.hold && d.quiet, JSON.stringify(d));
   t.ok('rifle fired, loaded again, from low', d.shots > 3 && d.reload && d.low, JSON.stringify(d)); t.ok('her radio gave its false order', !!d.radio, String(d.radio)); t.ok('the fight went up on the deck', !!d.deck); t.ok('lost at most once', a.fails.length <= 1, a.fails.map((f) => f.join(' ')).join(' | '));
 };
 /** Once in her body what the jobs will ask: low behind sandbags, a thing carried in both hands, into a car by its door, a short drive and out again. */
 const her = async (t) => {
-  await t.open(`qa&mission=${ID}${Q}`); if (!(await begun(t))) return; t.ok('Laila leads', (await t.ev(() => __game.player.who)) === 'roya'); t.ok('rifle and pistol', await t.ev(() => __game.player.arms.own.map((w) => w.gun.id).join()) === 'ak,makarov');
+  await t.open(`qa&mission=${ID}${Q}`); if (!(await begun(t))) return; t.ok('Arezu leads', (await t.ev(() => __game.player.who)) === 'roya'); t.ok('rifle and pistol', await t.ev(() => __game.player.arms.own.map((w) => w.gun.id).join()) === 'ak,makarov');
+  await t.nap(1.5); const lap = await t.ev(() => { const r = (e) => e.getBoundingClientRect(), k = document.querySelector('.k-key'), rows = [...document.querySelectorAll('.s-team > *')].map(r).filter((q) => q.height); if (!k || !r(k).height || rows.length < 3) return 'missing ' + rows.length; const a = r(k); return rows.filter((q) => a.bottom > q.top + 1 && a.top < q.bottom - 1).length; }); t.ok('her radio key lies on no friend\'s name', lap === 0, String(lap));
   const sound = () => t.ev(() => { const r = __game.player.rig, b = r?.root.position; return !!r && [b.x, b.y, b.z].every(Number.isFinite); });
   await t.ev(() => { window.__bot.tap('KeyC'); }); await t.nap(1.2); t.ok('she goes low', await t.ev(() => __game.player.crouching)); await t.ev(() => { window.__bot.tap('KeyC'); }); await t.nap(1);
   await t.ev(async () => { const g = __game, P = g.player, o = (await import('/src/game/sangar/props.ts')).rack(); o.position.copy(P.position); g.scene.add(o); window.__load = o; P.carry(o); g.input.sim('KeyW', true); }); await t.nap(2.5);
@@ -81,6 +82,6 @@ const calm = async (t) => {
 const menu = async (t) => {
   await t.open(''); await t.nap(1); await t.p.click('[data-id=sangar-list]'); await t.nap(0.8); await t.p.click(`[data-id=tale-${ID}]`);
   const ok = await t.until('Kabul loads and the mission begins by itself', () => { const r = window.__game?.missions?.run; return new URLSearchParams(location.search).get('city') === 'kabul' && r && !r.over && r.mission.id === 's15_flyover' && !!r.data.world; }, 300); if (!ok) return;
-  t.ok('led by Laila', (await t.ev(() => __game.player.who)) === 'roya'); t.ok('kept for Continue', (await t.ev(() => JSON.parse(localStorage.getItem('bamyan.sangar') ?? '{}').at?.id)) === ID);
+  t.ok('led by Arezu', (await t.ev(() => __game.player.who)) === 'roya'); t.ok('kept for Continue', (await t.ev(() => JSON.parse(localStorage.getItem('bamyan.sangar') ?? '{}').at?.id)) === ID);
 };
 export const jobs = { ['side-' + ID]: side, ['her-' + ID]: her, ['calm-' + ID]: calm, ['menu-' + ID]: menu };
