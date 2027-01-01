@@ -8,6 +8,7 @@ import * as IDGAH from './landmarks/idgah/plan';
 import { GHAZI } from './landmarks/ghazi/plan';
 import { GATES } from './landmarks/gates/plan';
 import { HISSAR } from './landmarks/hissar/plan';
+import { HANDS as MOSQUES } from './landmarks/mosques/plan';
 import { MAZANG } from './landmarks/mazang/plan';
 import { OLDWALL } from './landmarks/oldwall/plan';
 import { STEPS } from './landmarks/steps/plan';
@@ -87,4 +88,4 @@ const HOZORI: ByHand = {
   over: true,
   grow: 0,
 };
-export const BYHAND: ByHand[] = [CLEARED, HOZORI, ...SHAHRNAW, ...ARG, ...SHAMSHIRA, KHISHTI, HALL_OF_IT, ...ASMAI, ...HISSAR, ...ID_GAH, ...SAKHI, ...ABDUL_RAHMAN, ...TIMUR, ...BABUR, ...BALA, ...ZARNEGAR, ...GATES, ...GHAZI, ...MAZANG, ...OLDWALL, ...STEPS, ...TOWN_SQUARES, ...SILO];
+export const BYHAND: ByHand[] = [CLEARED, HOZORI, ...SHAHRNAW, ...ARG, ...SHAMSHIRA, KHISHTI, HALL_OF_IT, ...ASMAI, ...HISSAR, ...ID_GAH, ...SAKHI, ...ABDUL_RAHMAN, ...TIMUR, ...BABUR, ...BALA, ...ZARNEGAR, ...GATES, ...GHAZI, ...MAZANG, ...OLDWALL, ...STEPS, ...TOWN_SQUARES, ...SILO, ...MOSQUES];
