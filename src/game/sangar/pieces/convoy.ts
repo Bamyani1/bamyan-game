@@ -227,6 +227,7 @@ export class Convoy {
     d.wheel = new Wheel(d.car, this.x, this.way!);
     d.wheel.most = 0;
     d.wheel.calm = 2.4;
+    d.wheel.meek = true;
     /* people step aside before every one of them */ this.helpers.set(d.car, new Street(this.x, this.way!, d.wheel, d.car));
   }
   get guns() {

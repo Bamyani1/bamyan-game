@@ -1,3 +1,4 @@
+import type { Person } from '../actors/person';
 import type { Pair } from '../core/read';
 import * as THREE from 'three';
 import type { Hero } from '../actors/player';
@@ -737,6 +738,11 @@ export function create(g: Game): System {
         if (boxDist(c, p) > 0.32 || (hitAt.get(n) ?? -9) > g.time - 1.2) continue;
         w.subVectors(p, c.position);
         if (w.dot(c.fwd) * c.speed < 0) continue;
+        if (!isMe && (c.brain as { meek?: boolean } | null)?.meek) {
+          const k = 4 * (Math.sign(w.dot(c.left)) || 1);
+          (n as unknown as Person).shove(c.left.x * k, c.left.z * k);
+          continue;
+        }
         hitAt.set(n, g.time);
         n.hit(V * 6.5, c.position);
         if (isMe) {

@@ -33,6 +33,7 @@ export class Wheel {
   /* what other drivers read of a driver (ai.ts) */ mode = 'path' as const;
   done = false;
   waiting = false;
+  /** whom it touches after all, pinned at a wall, is pushed aside and not run over */ meek = false;
   blocker: unknown = null;
   ghost = 0;
   hold = false;
