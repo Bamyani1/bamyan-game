@@ -1,10 +1,12 @@
 /** The hanging rug of the menus, and the loading screen on which it is woven. */
 import { canvas, rug, weave } from './kilim';
+import { ONLY } from '../core/edition';
 import { got } from '../core/get';
 import { dropped } from '../core/lost';
 import { DARI, dariOf, type Pair } from '../core/read';
 import { cap, useKeys } from '../core/keymap';
 import { button } from './keys';
+import { CITY } from './pick';
 const dpr = () => Math.min(2, devicePixelRatio || 1),
   byId = (id: string) => document.getElementById(id);
 /** Size of the text on the whole screen; 1 is normal. */
@@ -135,6 +137,8 @@ export function loom(menu = false) {
   w.style.backgroundSize = `${2 * r.K}px 100%`;
   byId('load-foot')!.style.left = `calc(5vw + ${r.w}px + 4rem)`;
   const city = new URLSearchParams(location.search).get('city') ?? 'bamyan';
+  /* the picture of the page's own city, and no other is fetched (index.html names none) */ byId('load')!.style.backgroundImage = `url(${import.meta.env.BASE_URL}assets/ui/${city === 'kabul' ? 'kabul' : 'valley'}.webp)`;
+  if (ONLY) n.firstElementChild!.textContent = CITY[ONLY].name[1];
   try {
     /* the build writes down what each city has to fetch (tools/pack) */ all = +(JSON.parse(byId('load')!.dataset.bytes ?? '{}')[city] ?? 0) || 0;
   } catch {
@@ -145,9 +149,9 @@ export function loom(menu = false) {
   beat = setInterval(show, 250);
   void over.offsetWidth;
   byId('load')!.classList.add('on');
-  let list = TIPS;
+  let list = ONLY ? CALM : TIPS;
   try {
-    if (!['', 'sangar'].includes(localStorage.getItem('bamyan.last') ?? '')) list = OLDER;
+    if (!ONLY && !['', 'sangar'].includes(localStorage.getItem('bamyan.last') ?? '')) list = OLDER;
   } catch {
     /* no store */
   }
@@ -191,6 +195,8 @@ const TIPS: Pair[] = [
   ['A strong wind swallows your steps. Come at soldiers against the wind, and they hear even less.'],
   ['With a low sun behind you, soldiers look into the light and miss more.'],
 ];
+/** For a city at peace: nothing of soldiers. */
+const CALM: Pair[] = [TIPS[0], ['Press J to see what you can do here.']];
 /** For the first story, if that is what was played last. */
 const OLDER: Pair[] = [
   ['Shops close in the evening. Sleep at home to skip to morning.', 'دکان‌ها شام بسته می‌شود. در خانه خواب کن تا صبح شود.'],
@@ -285,7 +291,7 @@ function show() {
     m = byId('load-msg');
   if (step < 1 && now - shown < 200 && told === doing) return;
   const slow = trouble(now),
-    text = slow || doing;
+    /* one plain line instead of the steps, most of which speak of the valley */ text = slow || (ONLY && doing !== 'Ready' ? 'Loading Kabul' : doing);
   /* called many times a second */ shown = now;
   told = doing;
   if (!seen.length || p >= seen[seen.length - 1][0] + 0.02) seen.push([p, now]);
@@ -297,7 +303,7 @@ function show() {
   }
   if (m && m.textContent !== text) {
     m.textContent = text;
-    m.dataset.fa = slow ? '' : (DOING[doing] ?? '');
+    m.dataset.fa = slow || ONLY ? '' : (DOING[doing] ?? '');
     /* a long line gets its Dari below it, not squeezed in behind */ m.classList.toggle('long', text.length > 26);
   }
   const l = byId('load'),

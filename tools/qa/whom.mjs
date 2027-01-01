@@ -19,7 +19,7 @@ const say = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(0).padStart
 p.on('pageerror', (e) => ok('no error in the page', false, e.message));
 await p.routeWebSocket(/.*/, () => {});
 const open = async () => {
-    await p.goto(BASE + '/');
+    /* the whole game: the version of Kabul alone asks nobody (src/core/edition.ts) */ await p.goto(BASE + '/?all');
     await p.waitForFunction(() => window.__ready, null, { timeout: 420000 });
     await p.click('[data-id=free]');
     await p.click('[data-id=city-bamyan]');

@@ -71,7 +71,7 @@ const nap = (s) => p.waitForTimeout(s * 1000),
     }
   },
   open = async (q) => {
-    await p.goto(`${BASE}/${q}`, { timeout: 200000 });
+    /* the whole game, not the version of Kabul alone (src/core/edition.ts) */ await p.goto(`${BASE}/${q || '?all'}`, { timeout: 200000 });
     await p.waitForFunction('window.__ready', null, { timeout: 600000, polling: 500 });
     log('ready');
   },
@@ -103,7 +103,7 @@ const nap = (s) => p.waitForTimeout(s * 1000),
   };
 const scenes = {
   async first() {
-    void p.goto(BASE + '/', { timeout: 200000 });
+    void p.goto(BASE + '/?all', { timeout: 200000 });
     for (const s of [2, 6, 12, 20, 30, 45, 60, 90, 120]) {
       while (Date.now() - t0 < s * 1000) await nap(0.3);
       if (await p.evaluate('!!window.__ready').catch(() => false)) break;
