@@ -267,7 +267,7 @@ const M: TaleMission = {
         column(m);
         hunters(m);
         await m.reach(...(k.two ? GOAL.run : GOAL.alone), spot(g, MANDAWI), { r: 15, car: t1, carName: ['into the truck'], stop: true, label: LABEL.mandawi, nudge: NUDGE.run });
-        if (w.hunt && !w.shook) await fight(m, GOAL.fight, () => (w.shook ? 0 : w.hunt!.cars.filter((d) => d.gun && !d.gun.fate).length));
+        if (w.hunt && !w.shook) await fight(m, GOAL.pickups, () => (w.shook ? 0 : w.hunt!.cars.filter((d) => d.gun && !d.gun.fate).length));
         w.conv?.stop();
         m.chat([TALK.near]);
       },
@@ -324,10 +324,10 @@ const M: TaleMission = {
         }
         void t;
         m.chat([TALK.blast]);
-        await m.wait(3.5);
+        await m.wait(5);
         music(m, 'explore');
         m.chat(TALK.over);
-        await m.wait(5);
+        await m.wait(10);
         m.facts = [
           [COUNT.time, took(k.t)],
           [FACTS.plan, PLAN.ways[k.plan ?? 'tunnel'].name],

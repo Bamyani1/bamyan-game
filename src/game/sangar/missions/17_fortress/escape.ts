@@ -164,7 +164,8 @@ export function hunters(m: Run) {
     const l = h.cars.filter((d) => d.gun && !d.gun.fate),
       near = Math.min(1e9, ...l.map((d) => flat(d.car.position, t.position)));
     if (!on) {
-      if (near > 50) return;
+      /* they wait until she is past them: then they are behind her, not before her nose */ const c = l[0]?.car as (Vehicle & { fwd: { x: number; z: number } }) | undefined;
+      if (!c || near > 90 || (t.position.x - c.position.x) * c.fwd.x + (t.position.z - c.position.z) * c.fwd.z < 14) return;
       on = true;
       h.go();
       h.hunt(t);

@@ -109,6 +109,7 @@ export const GOAL = {
   down: [['Go down the track to the yard'], ['Keep off the middle of the track.']] as [Pair, Pair],
   store: [['Cross the yard to the store without being seen'], ['Go when a light looks away. A man on his round can be taken from behind.']] as [Pair, Pair],
   fight: (n: number): [Pair, Pair] => [[`Clear the yard. ${men(n)} left`], ['They know the place. Use the crates and the trucks.']],
+  pickups: (n: number): [Pair, Pair] => [[`Stop the gun ${n === 1 ? 'pickup' : 'pickups'} before the porters come out. ${n} left`], ['Get out and shoot at the engine, or at the man behind the gun.']],
   load: (n: number): [Pair, Pair] => [[`Carry the rifle crates to the first truck. ${n} left`], ['Take a crate at the store with {E}, bring it to the tail of the truck.']],
   hold: [['Keep them off while the trucks are started'], ['Stay near the trucks.']] as [Pair, Pair],
   drive: [['Get into the first truck'], ['{F} at the driver\'s door.']] as [Pair, Pair],

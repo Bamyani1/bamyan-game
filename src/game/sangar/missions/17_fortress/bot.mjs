@@ -69,8 +69,10 @@ export function bots() {
     's17_fortress/gate': (t) => { const { g, drive, hold } = t, v = g.player.vehicle; if (!v) return hold(); const p = v.position; did.gate = true; drive(p.x < 5540 && p.z < 1948 ? { x: 5543, z: 1955.5 } : { x: 5600, z: 1955 }, 0, 12); },
     's17_fortress/run': (t) => {
       const { g, B, drive, out, hold } = t, w = world(B), v = g.player.vehicle, k = B.run().data.keep; did.two = k.two; if (w?.hunt) did.hunt = true; if (w?.shook) did.shook = true;
-      if (/^Clear/.test(B.obj())) { if (v) return out(); const l = w.hunt.cars.filter((d) => d.gun && !d.gun.fate), c = l[0]?.car; if (!c) return hold(); if (self(t)) return; look(g, c.position, 0.8); return fire(t, 0.5); }
-      if (!v) return /^Get back/.test(B.obj()) ? t.mount(w.trucks[0], 'truck') : hold(); const q = B.goal(); if (!q) return hold(); drive(q, 7, 15);
+      if (/^Stop the gun/.test(B.obj())) { if (v) return out(); const l = w.hunt.cars.filter((d) => d.gun && !d.gun.fate), c = l[0]?.car; if (!c) return hold(); if (self(t)) return; look(g, c.position, 0.8); return fire(t, 0.5); }
+      if (!v) return /^Get back/.test(B.obj()) ? t.mount(w.trucks[0], 'truck') : hold(); const q = B.goal(), p = v.position; if (!q) return hold();
+      /* a house stands at the very edge of the track down the hill: past it on the far side, slowly, by hand */ if (p.x > 5600 && p.z > 1800 && p.z < 1868) { const e = t.wrap(Math.atan2(5633.2 - p.x, -12) - v.yaw), k = []; if (Math.abs(e) > 0.05) k.push(e > 0 ? 'KeyA' : 'KeyD'); if (v.speed < 6) k.push('KeyW'); return hold(...k); }
+      drive(q, 7, 15);
     },
     's17_fortress/mandawi': () => false,
     's17_fortress/shore': (t) => { t.g.input.mouse.right = false; if (E(t, /^Set it off/)) { did.fire = true; return; } goal(t); },
