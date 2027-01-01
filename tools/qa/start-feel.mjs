@@ -1,6 +1,7 @@
 // How the start feels on a real computer, in numbers: the menu while the world builds behind it, the seconds until one can play, a second visit, the first minute of free play.
 // node tools/qa/start-feel.mjs [--dist dist] [--short] [--menu] [--url http://localhost:5199/]   on a computer with a graphics chip and a built game (npm run build); about 6 minutes. In the cloud it only proves that the script runs.
 //   --menu  only the four visits plain, bare, bare, plain: what makes the menu stutter, in a minute and a half
+//   --city kabul  two plain visits of another city of the built game, nothing else
 //   --url   a running game instead of the built one, one plain visit. With `npm run dev` the busy parts are named by file and function.
 //   --profile  with --url: what the game's own script did inside the long frames, from the browser's profiler: by part, by the step that began it, by innermost function
 // Each visit has a browser of its own that keeps its files on disk, as a player's does:
@@ -22,6 +23,7 @@ const av = process.argv.slice(2),
   MENU = av.includes('--menu'),
   URL_ = opt('--url', ''),
   PROFILE = av.includes('--profile'),
+  CITY = opt('--city', ''),
   LINE = 2.5e6 /* bytes a second */,
   TYPE = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', json: 'application/json', wasm: 'application/wasm', webp: 'image/webp', avif: 'image/avif', jpg: 'image/jpeg', png: 'image/png', woff2: 'font/woff2', glb: 'model/gltf-binary', m4a: 'audio/mp4' };
 if (!URL_ && !fs.existsSync(path.join(DIST, 'index.html'))) throw new Error(`${DIST} holds no built game`);
@@ -198,6 +200,11 @@ async function visit(name, query, { dir = fresh(), play = 0, bps = 0 } = {}) {
   }
 }
 async function all() {
+  if (CITY) {
+    const q = '?city=' + CITY,
+      r = [(await visit('plain, ' + CITY, q)).ready, (await visit('plain, ' + CITY, q)).ready];
+    return console.log(`the world stands in ${CITY}: ${r.map(s1).join(' and ')}`);
+  }
   const PLAY = SHORT ? 12 : 90,
     first = await visit(MENU || URL_ ? 'plain' : 'plain, with Play', '', { play: MENU || URL_ ? 0 : PLAY });
   if (URL_) return;

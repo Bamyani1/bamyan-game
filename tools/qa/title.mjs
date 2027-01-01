@@ -6,6 +6,7 @@
 // fail   a file that does not come: the screen says that it tries again, then that it stopped, and Try again loads the game
 // guns   free play stands without guns and arms; a start that needs them waits and then begins, gun in hand
 // cars   free play stands without the five rarer car bodies; the common ones drive and stand; who needs one by name waits and gets it; nothing that stands changes
+// mission  a mission chosen on the title waits for those five on the waiting panel, with a way back, not on a black screen; it begins when they are there
 import fs from 'fs';
 import { launch } from './browser.mjs';
 const [, , what = 'new'] = process.argv,
@@ -155,6 +156,30 @@ try {
     ok('no car that stood there has changed its body', first.every((l, i) => then[i] === l) || then.length < first.length, `${first.join(' ')} / ${then.join(' ')}`);
     ok('and nobody got a stand-in for a name', !warns.length, warns.join(' | '));
     await shot('all');
+  }
+  if (what === 'mission') {
+    /* a mission may put any of the five rarer cars somewhere by its name, so its start waits for them: on the panel, where he is told and can go back. Here they are kept at the door */ let letIn = () => {};
+    const held = new Promise((f) => (letIn = f));
+    await p.route(/vehicles\/(wagon|jeep|jingle|hatch|canter)\.glb/, async (r) => {
+      await held;
+      await r.continue().catch(() => {});
+    });
+    await open();
+    await ready();
+    await has('.b-items [data-id=new]', 30);
+    await tap('new');
+    ok('the first story waits on the panel, with a way back', (await has('#hold [data-id=back]', 20)) && !(await state()).started);
+    await nap(8);
+    const s = await state();
+    ok('and stays there while the cars are missing: nothing has begun, no Start yet', s.hold && !s.started && !s.active && !(await ev(() => !!document.querySelector('#hold [data-id=start]'))), JSON.stringify(s));
+    ok('the panel says what it waits for', /here/.test(await ev(() => document.querySelector('#hold p')?.textContent ?? '')));
+    await shot('waits');
+    letIn();
+    ok('they come', await until(() => !document.getElementById('hold') || !!document.querySelector('#hold [data-id=start]'), null, 180));
+    if (await ev(() => !!document.querySelector('#hold [data-id=start]'))) await tap('start');
+    ok('then the mission begins, all five there', await until(() => window.__game?.started === true && !!window.__game.missions.active && window.__game.vehicles.has(), null, 120), JSON.stringify(await state()));
+    await nap(4);
+    await shot('begins');
   }
   if (what === 'free') {
     const letIn = await door();
