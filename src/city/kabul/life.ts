@@ -1,6 +1,7 @@
 /** Street life of Kabul. Vehicles: shares and hours counted for JICA's survey of Kabul's traffic (openjicareport.jica.go.jp/pdf/12373098.pdf). People: nobody has counted them, so these numbers are estimates by the kind of quarter. */
 import { level } from '../index';
 import { curve, type Life, type Mix } from '../life';
+import { PARK } from './landmarks/citypark/plan';
 import { ASMAI } from './landmarks/asmai/plan';
 import { off } from '../../world/valley/byhand';
 import Z from './zones.json';
@@ -41,11 +42,14 @@ const CARS: Hours = [[0, 0.1], [4, 0.1], [5.5, 0.35], [6.5, 0.8], [7.5, 1.2], [8
   by = (L: typeof squares, x: number, z: number, fade: number) => L.reduce((m, s) => Math.max(m, 1 - Math.max(0, Math.hypot(s.x - x, s.z - z) - s.r) / fade), 0),
   near = (x: number, z: number) => Math.max(by(squares, x, z, 60), (ALONG / MEET) * by(strips, x, z, 40));
 const STREET = { full: [16, 0.6], road: [7, 0.32], quiet: [0, 0] } as const;
+/** City Park is open from nine, and fullest before and after sunset: a guess, press photos only show it well visited */ const RIDES: Hours = [[0, 0], [8.8, 0], [9.5, 0.35], [12, 0.6], [15, 0.8], [17, 1], [20, 1], [21.3, 0.75], [22.5, 0.3], [23, 0.05], [24, 0]];
 const STATIONS = ASMAI.filter((o) => o.walk);
 const life: Life = {
   people(x, z, h, crowd, friday) {
-    const [more] = STREET[level(x, z)];
-    return (
+    const [more] = STREET[level(x, z)],
+      fun = Math.max(0, 1 - off(PARK, x, z) / 45);
+    return Math.max(
+      84 * fun * curve(RIDES, h) * (friday ? 1.15 : 0.95),
       /* hardly anybody is up at the transmitters on the photos */ (STATIONS.some((o) => off(o.p, x, z) < 60) ? 0.3 : 1) *
       around(x, z, ([n, , c]) => n * curve(c, h) * (c === TRADE || c === EVENING ? crowd : c === OFFICE && friday ? 0.3 : 1)) + (more + MEET * near(x, z)) * around(x, z, (k) => curve(k[2] === EVENING ? EVENING : TRADE, h)) * (0.4 + 0.6 * crowd)
     );

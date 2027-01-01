@@ -239,6 +239,7 @@ export class CityNight {
     }
   }
   private street = new Map<Float32Array, Lamp[]>();
+  private stalls = new WeakMap<Float32Array, Lamp>();
   /** The nearest four of each kind; street lamps ahead come first, so that one sees where one goes. */
   private pick() {
     const g = this.g,
@@ -275,7 +276,15 @@ export class CityNight {
           open.push(q);
           near.push(q.x, q.y, q.z);
         }
-    const few = open.length < 4;
+    /* where one can buy something comes before any shop */ const first: Lamp[] = [];
+    for (const a of g.world.live.all('stalls'))
+      if (h < evening(a[3]) && Math.abs(a[0] - f.x) < 45 && Math.abs(a[2] - f.z) < 45) {
+        let q = this.stalls.get(a);
+        if (!q) this.stalls.set(a, (q = { x: a[0], y: a[1], z: a[2], c: BULB }));
+        first.push(q);
+        near.push(a[0], a[1], a[2]);
+      }
+    const few = open.length + first.length < 4;
     /* in streets of homes the lamps over the doors */ for (let i = -1; i < 2 && few; i++)
       for (let k = -1; k < 2; k++)
         for (const d of this.doors.get(square(f.x + i * 64, f.z + k * 64)) ?? [])
@@ -286,7 +295,7 @@ export class CityNight {
     this.near = new Float32Array(near);
     g.camera.getWorldDirection(this.look);
     const { x, z } = this.look,
-      lists = new Set(this.v.street()),
+      lists = new Set([...this.v.street(), ...(g.sky.time < 23 && g.sky.time > 5 ? g.world.live.all('lamps') : [])]),
       lamps: Lamp[] = [];
     for (const a of this.street.keys()) if (!lists.has(a)) this.street.delete(a);
     for (const a of lists) {
@@ -298,7 +307,7 @@ export class CityNight {
       }
       for (const q of L) if (Math.abs(q.x - f.x) < 110 && Math.abs(q.z - f.z) < 110) lamps.push(q);
     }
-    this.picks = [four(open, f.x, f.z, 0, 0, 45), four(lamps, f.x - x * 6, f.z - z * 6, x * 38, z * 38, 95)];
+    this.picks = [[...four(first, f.x, f.z, 0, 0, 45).slice(0, 2), ...four(open, f.x, f.z, 0, 0, 45)].slice(0, 4), four(lamps, f.x - x * 6, f.z - z * 6, x * 38, z * 38, 95)];
   }
   /** For tests. */
   get state() {
