@@ -150,6 +150,7 @@ export class Convoy {
       const behind = this.cars.slice(1).map(({ car: { position: a } }) => [a.x, a.z, this.up(a) ? 1 : 0]),
         { position: a, fwd: f } = first.car;
       /* out of a yard they leave one after the other, each through the places of those before it */ this.track = new Track(first.car, this.up, behind.length ? behind.reverse() : [[a.x - f.x * 9, a.z - f.z * 9]]);
+      this.track.wide = 3.4;
       this.way = this.track.way();
     }
     for (const d of this.cars) if (!d.mine) this.seat(d);
@@ -403,6 +404,8 @@ export class Convoy {
     if (this.prey) this.chase();
     /* whoever comes after the player is not left behind in a knot of cars */ for (const d of [...(this.track ? this.on : []), ...(this.prey?.pack ?? [])]) {
       const w = d.wheel;
+      /* what drives before them goes to the side */ const b = (w?.blocker as Car | null)?.brain as { mode?: string; dodge?: number } | null | undefined;
+      if (b?.mode === 'traffic') b.dodge = max(b.dodge ?? 0, 1.7);
       if (w) this.helpers.get(d.car)?.loose(d.car, 0, w.most > 3 && !(w.blocker && !(w.blocker as Car).traffic), T);
     }
     this.steer();

@@ -275,7 +275,7 @@ export class Wheel {
     /* a car that slips through the others holds nobody up */ const thin = (q: Car) => q.kin && q.traffic && ((q.brain as unknown as { ghost?: number } | null)?.ghost ?? 0) > 0;
     for (const q of this.x.list) if (q !== c && !thin(q)) put(q, q.position, q.vel.x, q.vel.z, q.model.hl, q.model.hw, q.fwd.x, q.fwd.z, 0.3);
     for (const p of this.x.g.npcs.list as unknown as Person[])
-      if (!p.down && !p.seated) {
+      if (!p.down && !p.seated && !p.aboard) {
         const w = p as unknown as { vx: number; vz: number };
         put(p, p.position, w.vx, w.vz, 0.3, 0.3, 1, 0, 0.55);
       }
