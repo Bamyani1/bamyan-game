@@ -7,6 +7,42 @@ const RISER = 0.17,
   FINE = 0.09,
   CS = 64,
   H = TILE / 2;
+const LANE = /^(residential|unclassified|service|footway|living_street)$/,
+  STEEP = 0.22;
+/** Steps along one side of a steep earth lane between houses, as Kabul's hills have them. The map does not say which lanes have some, so which and on what side is a guess. */
+export function beside(roads: Road[], ground: (x: number, z: number) => number): Road[] {
+  const out: Road[] = [];
+  for (const r of roads) {
+    if (r.steps || r.paved || !LANE.test(r.cls) || r.w < 2.2) continue;
+    const wide = r.w >= 3.5,
+      w = wide ? 1.4 : Math.min(1.4, r.w - 0.4),
+      o = wide ? (((r.a * 7 + r.b) & 1) * 2 - 1) * (r.w / 2 - w / 2 - 0.1) : 0,
+      at: [number, number, number][] = [];
+    for (let q = 0; q + 5 < r.p.length; q += 3) {
+      const dx = r.p[q + 3] - r.p[q],
+        dz = r.p[q + 5] - r.p[q + 2],
+        l = Math.hypot(dx, dz);
+      if (l < 0.01) continue;
+      for (let k = 0, n = Math.max(1, Math.round(l / 2)); k < n; k++) {
+        const x = r.p[q] + (dx * k) / n - (dz / l) * o,
+          z = r.p[q + 2] + (dz * k) / n + (dx / l) * o;
+        at.push([x, ground(x, z), z]);
+      }
+    }
+    const steep = at.map((_, i) => {
+      const a = at[Math.max(0, i - 2)],
+        b = at[Math.min(at.length - 1, i + 2)];
+      return Math.abs(b[1] - a[1]) > STEEP * (Math.hypot(b[0] - a[0], b[2] - a[2]) || 1e9);
+    });
+    for (let i = 0; i < at.length; i++) {
+      let e = i;
+      while (e < at.length && steep[e]) e++;
+      if (e - i > 4) out.push({ ...r, p: at.slice(i, e).flat(), w, steps: 1 });
+      i = e;
+    }
+  }
+  return out;
+}
 export function stairs(roads: Road[], ground: (x: number, z: number) => number): Laid[] {
   const cells = new Map<number, { v: number[]; f: number[]; e: number[] }>();
   for (const r of roads) if (r.steps) climb(r.p, r.w / 2, ground, cells);

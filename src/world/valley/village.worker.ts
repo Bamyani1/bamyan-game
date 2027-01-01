@@ -15,7 +15,7 @@ import { here as city, use } from '../../city';
 import { kept } from '../../game/life/kabul/spots';
 import { layWalk, LUMP, RISE, topAt, topsOf } from './walk';
 import { street } from '../town/street/walk';
-import { stairs } from './stairs';
+import { beside, stairs } from './stairs';
 import { ARM, HEAD, lampLine, type Spot } from './lampline';
 import { goodsNo, groupOf, shopSeed, spillShape } from '../town/lamps';
 import { hoursOf } from '../town/hours';
@@ -370,7 +370,7 @@ function lay(d: TileIn) {
   });
   T.trunks = local(Array.from(d.trees), 2, X, Z);
   T.posts = [...lines, ...lampsOf].flatMap((l) => l.flatMap((s): [number, number][] => (Math.abs(s.x - X) < R && Math.abs(s.z - Z) < R ? [[s.x - X, s.z - Z]] : [])));
-  const walk = [...layWalk(d.walk, T.ground, RISE), ...stairs(T.m.j.roads, T.ground)];
+  const walk = [...layWalk(d.walk, T.ground, RISE), ...stairs(city?.commerce ? [...T.m.j.roads, ...beside(T.m.j.roads, T.ground)] : T.m.j.roads, T.ground)];
   if (walk.length) T.tops = topsOf(walk);
   // Every thing is built by one tile: a yard with its house, all else by the spot where it stands. What the others build goes to the first cell of the grid, which is thrown away.
   const kin = new Map<House, House>(),
