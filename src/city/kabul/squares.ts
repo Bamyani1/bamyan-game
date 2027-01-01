@@ -67,7 +67,6 @@ export const squares: Square[] = [
     ranks: [
       { p: [[3429.4, -249.4], [3469, -223.6]], beside: true, mix: CARS },
       { p: [[3441.3, -267.9], [3481, -242]], beside: true, mix: CARS },
-      { p: [[3446, -251.7], [3471, -235.4]], beside: true, mix: CARS },
     ],
   },
   {

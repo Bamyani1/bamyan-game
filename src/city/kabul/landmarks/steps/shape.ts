@@ -17,13 +17,14 @@ export function build(b: string, lod: Lod): Built {
       v = i + 1 < N ? flight(i + 1).u : u,
       off = (p: P, w: P, d: number): P => [p[0] - w[1] * d, p[1] + w[0] * d];
     m.seed = i * 19;
-    stair(m, [x, z], top, HALF * 2, y, Y, { foot: y - 1.6, skin: 'rubble', side: 'rubble', rise: RISE });
+    const foot = i < 2 ? ROUTE[0][2] - 1 : y - 1.6;
+    stair(m, [x, z], top, HALF * 2, y, Y, { foot, skin: 'rubble', side: 'rubble', rise: RISE });
     /* the landing, turned into the next flight */
     const c: P[] = [off(top, u, HALF), off(next, v, HALF), off(next, v, -HALF), off(top, u, -HALF)];
     m.flat(c, Y, 'rubble');
     for (const [p, q] of [[c[1], c[0]], [c[3], c[2]], ...(i + 1 < N ? [] : [[c[2], c[1]]])] as [P, P][]) {
       const F = plane(p, q);
-      m.sheet(F, 0, F.len, Y - 2.2, Y, { skin: 'rubble' });
+      m.sheet(F, 0, F.len, Math.min(foot, Y - 2.2), Y, { skin: 'rubble' });
     }
     for (const e of [1, -1]) {
       for (const [p, q] of rails(i, e as 1 | -1)) rail(m, p, q, 1, 'red', 0.4);

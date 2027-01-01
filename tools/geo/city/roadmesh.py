@@ -123,7 +123,8 @@ class Shapes:
             for sg in (-1, 1):
                 ray = shapely.linestrings(np.stack([p + o * sg * h * .6, p + o * sg * (h + 30)], 1)); a, b = tree.query(ray, predicate="intersects"); d = np.full(n, 99.); np.minimum.at(d, a, shapely.distance(shapely.points(p + o * sg * h)[a], shapely.intersection(ray[a], wall[b]))); near = lambda v, k: np.array([v[max(0, q - k):q + k + 1].min() for q in range(n)])
                 town = city[i][np.minimum(np.linspace(0, len(city[i]), n).astype(int), len(city[i]) - 1)]; m = near(d, 3); hit = np.flatnonzero(d <= WALL); line = np.interp(np.arange(n), hit, d[hit]) if len(hit) else d; l, e = np.searchsorted(hit, np.arange(n), "right") - 1, np.searchsorted(hit, np.arange(n)); alley = (l >= 0) & (e < len(hit)); alley[alley] = hit[e[alley]] - hit[l[alley]] <= ALLEY
-                d = np.where(alley, line + .5, np.where(m <= WALL, np.minimum(m, deep), deep)); a, b = p + o * sg * (h - .3), p + o * sg * (h + np.maximum(d, .4))[:, None]
+                d = np.where(alley, line + .5, np.where(m <= WALL, np.minimum(m, deep), deep)); rise = lambda k: self.C.T.y(p + o * sg * np.reshape(h + k, (-1, 1))); d = np.where(near(-(np.abs(rise(d) - rise(np.zeros(n))) > .25 * d + .3).astype(float), 2) < 0, np.minimum(d, 5.), d)      # it does not climb the bank behind it
+                a, b = p + o * sg * (h - .3), p + o * sg * (h + np.maximum(d, .4))[:, None]
                 for q in np.flatnonzero(town[:-1] & town[1:]): out.append(Polygon([a[q], a[q + 1], b[q + 1], b[q]]))
         return list(shapely.make_valid(np.array(out, object)))
 

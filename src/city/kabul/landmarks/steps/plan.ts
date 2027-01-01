@@ -3,6 +3,7 @@
  * From its report (km.gov.af/?p=14910): 380 steps, 40 to 50 cm deep and 20 cm high, 17 planted spots of 20 to 80 m2 behind stone walls, with soil, saplings, flower shrubs and lawn. From its photo,
  * looked at only: rough grey stone beside boulders, red railings. The report was written while they were being built; that they are finished is taken for granted.
  * The exact place is a guess: no map has them and the open satellite pictures are older. They stand where the slope opposite the bridge takes 76 m of climb in one go past the fewest houses.
+ * The first flight climbs beside the widened street, along its pavement, and has 31 steps where the slope gave 20: 391 in all. It and the first bed stand on the street's own level ground (`street`), their walls go down to it.
  * site.json: landings (x, z, height, steps up to it), spots (corners with the ground there), boulders; measured on the ground of the tiles.
  */
 import type { ByHand } from '../../../../world/valley/byhand';
@@ -37,17 +38,20 @@ export const rails = (i: number, e: 1 | -1): [V, V][] => {
   ];
 };
 export const STEPS: ByHand[] = [
-  ...SPOTS.map((s, i): ByHand => ({ id: `asmai green ${i}`, p: s.p.flatMap(([x, z]) => [x, z]), walk: true, trees: 1 })),
+  ...SPOTS.map((s, i): ByHand => ({ id: `asmai green ${i}`, p: s.p.flatMap(([x, z]) => [x, z]), walk: true, trees: 1, street: !i })),
   ...ROUTE.slice(1).flatMap((_, i): ByHand[] => {
     const { x, z, y, n, u, len } = flight(i),
       at = (s: number, d: number) => [x + u[0] * s - u[1] * d, z + u[1] * s + u[0] * d],
       up = RISE / TREAD;
     const way = { walk: true, touch: true, trees: 1.5, soft: 1.5 },
       box = (a: number, b: number) => [at(a, -1.5), at(b, -1.5), at(b, 1.5), at(a, 1.5)].flat();
+    if (!i) return [{ id: 'asmai steps 0', p: box(0, len + 1.5), ...way, street: true }];
+    /* metres at its foot where the ground is left to the street */
+    const low = i === 1 ? 4.5 : 0;
     /* the even landing first, or its edge would lift the ground through the flight */
     return [
       { id: `asmai landing ${i}`, p: box(len, len + 1.5), ...way, level: y + n * RISE - 0.35 },
-      { id: `asmai steps ${i}`, p: box(0, len), ...way, level: y - (i === LAST ? 0.7 : 0.35), tilt: [u[0] * up, u[1] * up] },
+      { id: `asmai steps ${i}`, p: box(low, len), ...way, level: y + low * up - (i === LAST ? 0.7 : 0.35), tilt: [u[0] * up, u[1] * up] },
     ];
   }),
 ];
