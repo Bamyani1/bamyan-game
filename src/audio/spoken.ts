@@ -26,6 +26,7 @@ const WAYS: Record<VoiceWay, Tone> = {
 const KEPT = 8,
   /** s between the sets when one line comes out of several */ ECHO = 0.31;
 interface Part {
+  /** a voice out of the din of a street has lost its edge */ dull?: number;
   src: AudioBufferSourceNode;
   gain: GainNode;
   pan: PannerNode;
@@ -228,7 +229,7 @@ export class Voices {
       pan.connect(p.set.din ? m.crowd : m.speech);
       if (p.set.din) {
         /* in the street of a city the houses answer */ const back = c.createGain();
-        back.gain.value = 0.4;
+        back.gain.value = 1.1;
         gain.connect(back).connect(m.yard);
         nodes.push(back);
       }
@@ -239,7 +240,7 @@ export class Voices {
         send.connect(m.reverbIn);
         nodes.push(send);
       }
-      const part: Part = { src, gain, pan, air, at, seen: null, nodes };
+      const part: Part = { src, gain, pan, air, at, seen: null, nodes, dull: p.set.din ? 0.3 : 1 };
       p.parts.push(part);
       this.place(part, W, p.aside, true);
       src.start(c.currentTime + i * ECHO, Math.max(0, p.from - i * ECHO));
@@ -268,7 +269,7 @@ export class Voices {
       k = off > d ? d / off : 1;
     m.place(q.pan, m.lx + (p.x - m.lx) * k, m.ly + (p.y - m.ly) * k, m.lz + (p.z - m.lz) * k);
     const wall = d > 9 && (m.occluded?.(p.x, p.y, p.z) ?? false),
-      f = Math.min(18000, wall ? 4000 : 18000 * Math.exp(-Math.max(0, d - W.ref) / 60));
+      f = Math.min(18000, wall ? 4000 : 18000 * Math.exp(-Math.max(0, d - W.ref) / 60)) * (q.dull ?? 1);
     if (first) q.air.frequency.value = f;
     else q.air.frequency.setTargetAtTime(f, m.ctx.currentTime, 0.2);
   }

@@ -748,8 +748,8 @@ export class Day {
         if (d > 4.5 || (this.cool.get('g' + this.key(q)) ?? 0) > g.time) continue;
         this.cool.set('g' + this.key(q), g.time + 90);
         const f = this.feel(q);
-        if (f < 0 ? R() > 0.6 : f < 1 && R() > 0.55) continue;
-        this.said = 13 + R() * 11;
+        /* in a big city strangers seldom greet */ if (f < 0 ? R() > 0.6 : f < 1 && R() > (here.core ? 0.55 : 0.22)) continue;
+        this.said = (13 + R() * 11) * (here.core ? 1 : 2.5);
         q.said = this.name(q, s);
         const role = s.job === 'shop' ? 'shop' : q.model === 'boy' ? 'boy' : q.girl ? 'girl' : q.model.startsWith('woman') ? 'woman' : 'any';
         if (f < 0) {

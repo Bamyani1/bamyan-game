@@ -84,7 +84,7 @@ const bare = {
   },
 };
 
-const CRIES = [['grenade'], ['seen'], ['flank'], ['close'], ['loading', 'load'], ['loading', 'mag'], ['run'], ['help'], ['down'], ['give_up', 'quit']].map(([c, f]) => [c, 'warn_' + (f ?? c)]);
+const CRIES = [['grenade'], ['seen'], ['flank'], ['close'], ['loading', 'load'], ['loading', 'mag'], ['run'], ['help']].map(([c, f]) => [c, 'warn_' + (f ?? c)]);
 /** The calm sounds of a search, at 12 m. */
 const OTHERS = ['who', 'search', 'clear'].map((c) => [c, 'warn_' + c]);
 const SCENES = {

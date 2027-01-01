@@ -103,7 +103,7 @@ interface Spot {
   b: number;
   h: LoopHandle | null;
 }
-/** What rings out of the murmur under a roof. */ const LIGHT = ['coins', 'coins', 'dishes', 'glass_down', 'cloth_big', 'clap'];
+/** What rings out of the murmur under a roof. */ const LIGHT = ['coins', 'dishes', 'glass_down', 'cloth_big', 'coins', 'sheet', 'gear'];
 /** What hands do in a market. */ const TRADE = [
   'coins',
   'sack',
@@ -297,6 +297,7 @@ export class Ambience {
     }
   }
   /** A sound at a spot `d` metres away in a direction, `up` metres above the ground. */
+  private traded = ['', ''];
   at(name: string, a: number, d: number, vol: number, up: number, delay = 0, rate = 1) {
     if (this.m.live >= CAP - 4) return;
     const x = this.m.lx + Math.cos(a) * d,
@@ -874,7 +875,9 @@ export class Ambience {
     const roof = this.city?.roof ?? 0,
       birds = this.city?.birds ?? 0;
     if (p.market > 0.5 && this.due('trade', e, (2.6 - 1.2 * roof) * (1 + 3 * birds))) {
-      const n = roof > 0.5 ? LIGHT[(rnd() * LIGHT.length) | 0] : TRADE[(rnd() * TRADE.length) | 0];
+      let n = roof > 0.5 ? LIGHT[(rnd() * LIGHT.length) | 0] : TRADE[(rnd() * TRADE.length) | 0];
+      /* never the same thing three times running */ for (let i = 0; i < 6 && this.traded.includes(n); i++) n = roof > 0.5 ? LIGHT[(rnd() * LIGHT.length) | 0] : TRADE[(rnd() * TRADE.length) | 0];
+      this.traded = [this.traded[1], n];
       this.far(n, 5 - 2 * roof, 19 - 11 * roof, (0.5 + rnd() * 0.5) * (1 + 1.5 * roof * (1 - birds)) * p.market * (1 - 0.6 * p.rain) * out, 0.9);
     }
     if (p.market > 0.5 && this.due('cart', e, 30 - 14 * roof)) {
