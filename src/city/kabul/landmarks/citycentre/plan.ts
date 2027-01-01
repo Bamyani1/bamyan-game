@@ -5,6 +5,7 @@
  * Guesses: which side each front of the photo is on, everything of the tower below its roof but the colours, the signs over its door (none). The mall behind stays a house of the map with its shops, at 12 m instead of 40.
  */
 import type { ByHand } from '../../../../world/valley/byhand';
+import type { Yard } from '../../../../world/valley/yard';
 import type { P } from '../../../brick/mesh';
 import { pairs } from '../kit';
 export const MID: P = [3095, -920],
@@ -32,3 +33,6 @@ export const HANDS: ByHand[] = [
   },
   { id: 'glass tower', p: flat(TOWER) },
 ];
+/** The yard west of the tower, between it and the older houses; its paving is a guess. */
+const COURT = [3056, -857, 3088, -907, 3107, -899, 3073, -845];
+export const GROUNDS: Yard[] = [{ p: COURT, lay: [{ s: 'slab', p: COURT }] }];

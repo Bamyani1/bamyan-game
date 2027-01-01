@@ -1,6 +1,6 @@
 /** The column on its steps, the wheel of beds, the white squares and the terrace: plan.ts. Pure: runs in the worker. */
 import { lathe, slab } from '../../../brick/bits';
-import { Mesh, prism, type Built, type Lod, type P } from '../../../brick/mesh';
+import { HUE, Mesh, prism, type Built, type Lod, type P } from '../../../brick/mesh';
 import { Frame, lamp, rim, ring } from '../kit';
 import { AT, EAST, HEIGHT, R, SIZE, TERRACE, WEST, Y } from './plan';
 export const BLOCKS = ['column', 'place', 'terrace'] as const;
@@ -29,6 +29,10 @@ function column(m: Mesh) {
     const [a, b] = [cuts[i], cuts[i + 1]];
     lathe(m, AT, y, [[at(a), a], [at(b) - 0, b - 0.05], [at(b) - 0.025, b - 0.04], [at(b) - 0.025, b]], 'marble', k);
   }
+  /* rings of light, so that it is seen at night */ const keep = m.seed;
+  m.seed = HUE.white;
+  for (const h of [3.42, 4.95, 9.15]) lathe(m, AT, y, [[at(h), h - 0.05], [at(h) + 0.07, h], [at(h) + 0.07, h + 0.05], [at(h), h + 0.1]], 'glow', k);
+  m.seed = keep;
   if (m.lod < 2) for (const h of [4.7, 8.9]) lathe(m, AT, y, [[at(h), h - 0.1], [at(h) + 0.05, h - 0.06], [at(h) + 0.05, h + 0.06], [at(h), h + 0.1]], 'gold', k);
   lathe(m, AT, y, [[0.54, top], [0.62, top + 0.06], [0.62, top + 0.16], [0.56, top + 0.2], [0.7, top + 0.62], [0.86, top + 0.72]], 'white', k);
   box(0.84, top + 0.72, top + 0.9, 'white');
