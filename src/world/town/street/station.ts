@@ -12,22 +12,6 @@ const PAINT: RGB[] = [
   ],
   STEEL: RGB = [176, 180, 182],
   WHITE: RGB = [232, 232, 228];
-/** metres of a piece of its floor */ const CELL = 2;
-function floor(m: MB, o: Misc, P: ReturnType<typeof parts>) {
-  const l = o.a! + 3,
-    w = o.b! + 3,
-    n = Math.round(l / CELL),
-    k = Math.round(w / CELL),
-    at = (i: number, j: number): [number, number, number] => {
-      const a = -l / 2 + (l * i) / n,
-        b = -w / 2 + (w * j) / k;
-      return [a, P.G(a, b) - o.y + 0.05, b];
-    };
-  m.mat(L.CONCRETE, [190, 184, 173]).glow = 46;
-  for (let i = 0; i < n; i++)
-    for (let j = 0; j < k; j++) if (P.free(-l / 2 + (l * (i + 0.5)) / n, -w / 2 + (w * (j + 0.5)) / k, 1.5)) m.tq(...at(i, j + 1), ...at(i + 1, j + 1), ...at(i + 1, j), ...at(i, j));
-  m.glow = 0;
-}
 function pump(m: MB, a: number, b: number, y: number, paint: RGB, lod: number) {
   m.push().move(a, y, b);
   m.mat(L.CONCRETE).box(-ISLAND.hx, -0.3, -ISLAND.hz, ISLAND.hx, ISLAND.y, ISLAND.hz, 63 - 8);
@@ -69,11 +53,10 @@ export function station(m: MB, o: Misc, T: Town, lod: number) {
     name = here?.stations?.[o.c!]?.name ?? 'Fuel',
     /* half of its board */ wide = name.length > 6 ? 3 : 1.9,
     down = (y: number) => y - o.y;
-  if (lod < 2) floor(m, o, P);
   P.roof.forEach(({ a: [a, b], y }, i) => {
     const q = down(y);
     m.mat(L.METAL, WHITE).box(a, q, -w, b, q + 0.6, w, 63 - 8);
-    /* lit from its lamps at night, and the floor with it */ m.mat(L.METAL, [214, 212, 204]).glow = 120;
+    /* lit from its lamps at night */ m.mat(L.METAL, [214, 212, 204]).glow = 120;
     m.tq(a, q, -w, b, q, -w, b, q, w, a, q, w);
     m.glow = 0;
     for (const s of [0, 1]) {
