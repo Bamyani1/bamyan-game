@@ -25,6 +25,7 @@ export default tileCity({
   /* the whole of Chaman-e Hozori with the market on its south side, and two fuel stations north of it; the north side of Kolola Pushta */ nearer: [
     { x0: 5700, z0: -400, x1: 6144, z1: 1500, margin: 85 },
     { x0: 2640, z0: -2048, x1: 3020, z1: -1600, margin: 100 },
+    /* the north half of Bagh-e Bala's hill and the main road at its foot */ { x0: -900, z0: -2048, x1: 300, z1: -1700, margin: 70 },
   ],
   lamps: true,
   night: 1,
