@@ -11,11 +11,11 @@ from rehouse import light, read
 from slopes import CITIES, M, PAD, T, heights
 
 def wings(P: Polygon, holes: list[Polygon]) -> list[Polygon]:
-    """two cuts along the long sides of each court leave no piece that goes round it"""
+    """two cuts just inside the long sides of each court leave no piece that goes round it"""
     out = [q for q in shapely.get_parts(P.difference(shapely.union_all(holes))) if q.geom_type == "Polygon"]
     for h in holes:
         r = np.array(h.minimum_rotated_rectangle.exterior.coords)[:4]; r = r if np.hypot(*(r[1] - r[0])) >= np.hypot(*(r[2] - r[1])) else np.roll(r, -1, 0); u = (r[1] - r[0]) / np.hypot(*(r[1] - r[0]))
-        for a in (r[0], r[2]): out = [q for p in out for q in (shapely.get_parts(shapely.ops.split(p, LineString([a - u * 400, a + u * 400]))) if p.intersects(h.buffer(.5)) else [p])]
+        for a in (r[0] + (v := (r[2] - r[1]) / np.hypot(*(r[2] - r[1]))) * .4, r[2] - v * .4): out = [q for p in out for q in (shapely.get_parts(shapely.ops.split(p, LineString([a - u * 400, a + u * 400]))) if p.intersects(h.buffer(.5)) else [p])]
     out = [q.simplify(.15) for q in out]; small = [q for q in out if q.area < 12 or q.buffer(-.8).is_empty]; return [q for q in out if not any(q is s for s in small)]
 
 def main(name: str, D: Path, pbf: Path) -> None:
