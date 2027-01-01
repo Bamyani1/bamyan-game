@@ -342,7 +342,7 @@ export class KiteFight extends Act {
     if (!this.mind && a.w.len > 46 && a.w.el > 0.34 && this.phase === 'fly' && this.foe.up > 0.95) {
       const r = this.rival,
         won = this.kept.won[r.how] ?? 0;
-      this.mind = new Mind(b.w, r.how, clamp(0.15 + won * 0.25));
+      this.mind = new Mind(b.w, r.how, Math.min(0.65, 0.15 + won * 0.17));
       b.lent = true;
       Object.assign(b.w, { heat: 0, worn: 0, cut: false });
       this.say(r.name, won ? r.again : r.hello, 3.5);
