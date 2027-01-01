@@ -39,6 +39,7 @@ const SIGHTS: Partial<Record<CityId, Record<string, Sight>>> = {
     ruscentre: () => import('./kabul/landmarks/ruscentre/index'),
     weddings: () => import('./kabul/landmarks/weddings/index'),
     shahrara: () => import('./kabul/landmarks/shahrara/index'),
+    crags: () => import('./kabul/landmarks/crags/index'),
     silo: () => import('./kabul/landmarks/silo/index'),
     mosques: () => import('./kabul/landmarks/mosques/index'),
   },

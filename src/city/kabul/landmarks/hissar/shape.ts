@@ -273,7 +273,7 @@ function drum(m: Mesh, t: Drum, seed: number) {
     skin(m, n, 1, (i, j) => out(ang(i), mix(t.g, t.top, f) + j * 0.1, 0.09), (i, j) => [ang(i) * r, j * 0.1], 'dark', 0.8);
 }
 /** A boulder: a ball pushed out of shape, flat faces, half in the ground. */
-export function boulder(m: Mesh, x: number, z: number, y: number, size: number, seed: number, pale = false) {
+export function boulder(m: Mesh, x: number, z: number, y: number, size: number, seed: number, pale = false, skin: Skin = 'rock') {
   const less = Math.min(3, m.lod + (size < 1.5 ? 1 : 0)),
     nu = [13, 8, 5, 4][less],
     nv = [7, 5, 3, 2][less],
@@ -291,7 +291,7 @@ export function boulder(m: Mesh, x: number, z: number, y: number, size: number, 
   for (let i = 0; i < nu; i++)
     for (let j = 1; j < nv; j++) {
       const q: [V, V, V, V] = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)];
-      m.quad(q, q.flatMap((v) => [v[0] + v[1] * 0.6, v[2] + v[1] * 0.6]), 'rock', pale ? 0.58 : 0.95);
+      m.quad(q, q.flatMap((v) => [v[0] + v[1] * 0.6, v[2] + v[1] * 0.6]), skin, pale ? 0.58 : 0.95);
     }
 }
 export function build(b: Block, lod: Lod): Built {
