@@ -624,7 +624,7 @@ export class Models {
       return r;
     };
     this.single = /^(truck|jingle|tanker)/.test(spec.file);
-    this.fine = /^(bugatti|urus|utopia|patrol|wagon|hiace|hatch|canter)$/.test(spec.file);
+    this.fine = /^(bugatti|urus|utopia|patrol|wagon|hiace|hatch|canter|armored)$/.test(spec.file);
     this.low = spec.file === 'corolla';
     const special = (o: THREE.Object3D) => /^(wheel_|fork|steering_wheel|link_|move_)/.test(o.name);
     const I = new THREE.Matrix4();

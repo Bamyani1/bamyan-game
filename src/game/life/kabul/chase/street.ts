@@ -16,7 +16,7 @@ export class Street {
   /** people who had to jump, for the test */ jumps = 0;
   constructor(
     private x: Ctx,
-    private way: Way,
+    public way: Way,
     private thief: Wheel,
     private car: Car,
   ) {
@@ -34,14 +34,17 @@ export class Street {
     this.way.path.at(this.thief.s, o);
     p.shove(-o[3] * side * 4.2, o[2] * side * 4.2);
   }
-  /** how far along the way each of the two was when he last got on, and for how long he has not */ private held = [
-    { s: 0, t: 0 },
-    { s: 0, t: 0 },
+  /** where each of the two was when he last got on, and for how long he has not */ private held = [
+    { x: 0, z: 0, t: 0 },
+    { x: 0, z: 0, t: 0 },
   ];
   /** He stands in a knot of cars, or goes to and fro in it: those before him back off or drive on, and the knot comes loose. `i`: 0 the taxi, 1 the car behind it. */
-  private loose(c: Car, i: number, s: number, wants: boolean, dt: number) {
-    const a = this.held[i];
-    if (!wants || s > a.s + 5 || s < a.s - 40) Object.assign(a, { s, t: 0 });
+  loose(c: Car, i: number, wants: boolean, dt: number) {
+    const a = this.held[i],
+      { x, z } = c.position,
+      L = this.way.path;
+    L.at(L.project(x, z, this.thief.s, 200, pr), o);
+    /* only forward counts as getting on */ if (!wants || (x - a.x) * o[2] + (z - a.z) * o[3] > 5 || Math.hypot(x - a.x, z - a.z) > 40) Object.assign(a, { x, z, t: 0 });
     const h = (a.t += dt);
     if (h < 1.3) return;
     for (const q of this.x.list) {
@@ -59,18 +62,22 @@ export class Street {
   }
   /** Whoever is still before the bumper a moment ahead is out of the way in time. */
   guard(c = this.car) {
-    const v = c.speed,
+    const v = Math.abs(c.speed),
+      to = c.speed < 0 ? -1 : 1,
+      turn = c.body.angvel().y * to,
       { hl, hw } = c.model;
-    if (v < 2) return;
+    if (v < (to > 0 ? 2 : 1)) return;
     for (const p of this.x.g.npcs.list as unknown as Person[]) {
       const dx = p.position.x - c.position.x,
         dz = p.position.z - c.position.z,
-        f = dx * c.fwd.x + dz * c.fwd.z;
+        f = (dx * c.fwd.x + dz * c.fwd.z) * to;
       if (f < -hl || f > hl + v * 0.5 + 0.4 || p.down || p.seated || Math.abs(p.position.y - c.position.y) > 2.5) continue;
       const l = dx * c.left.x + dz * c.left.z,
-        need = hw + 0.65 - Math.abs(l);
+        side = Math.sign(l || 1),
+        t = Math.max(0.1, (f - hl - 0.4) / v),
+        /* a long nose swings towards him in a bend */ need = hw + 0.65 - Math.abs(l) + Math.max(0, turn * side * f) * Math.min(t, 0.5);
       if (need <= 0) continue;
-      const k = Math.sign(l || 1) * Math.min(8, Math.max(2.5, need / Math.max(0.1, (f - hl - 0.4) / v))),
+      const k = side * Math.min(8, Math.max(2.5, need / t)),
         q = p as unknown as { kx: number; kz: number };
       p.shove(c.left.x * k - q.kx, c.left.z * k - q.kz);
       if (this.shoved.get(p) === undefined) this.jumps++;
@@ -138,10 +145,9 @@ export class Street {
       me = x.player;
     const now = x.g.time,
       L = this.way.path,
-      mineAt = me ? L.project(me.position.x, me.position.z, thief.s, 200, pr) : 0,
-      behind = me ? Math.max(-70, mineAt - thief.s) : 0;
-    this.loose(car, 0, thief.s, !thief.over && thief.stall <= 0 && thief.most > 1 && thief.blocker !== me, 0.12);
-    if (me) this.loose(me, 1, mineAt, me.position.distanceTo(car.position) > 13, 0.12);
+      behind = me ? Math.max(-70, L.project(me.position.x, me.position.z, thief.s, 200, pr) - thief.s) : 0;
+    this.loose(car, 0, !thief.over && thief.stall <= 0 && thief.most > 1 && thief.blocker !== me, 0.12);
+    if (me) this.loose(me, 1, me.position.distanceTo(car.position) > 13, 0.12);
     for (const q of [...x.list]) {
       const b = q.brain as unknown as Driven | null;
       if (q === car || q === me || !q.traffic || b?.mode !== 'traffic') continue;
