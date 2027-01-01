@@ -23,9 +23,10 @@ function floor(m: MB, o: Misc, P: ReturnType<typeof parts>) {
         b = -w / 2 + (w * j) / k;
       return [a, P.G(a, b) - o.y + 0.05, b];
     };
-  m.mat(L.CONCRETE, [190, 184, 173]);
+  m.mat(L.CONCRETE, [190, 184, 173]).glow = 46;
   for (let i = 0; i < n; i++)
     for (let j = 0; j < k; j++) if (P.free(-l / 2 + (l * (i + 0.5)) / n, -w / 2 + (w * (j + 0.5)) / k, 1.5)) m.tq(...at(i, j + 1), ...at(i + 1, j + 1), ...at(i + 1, j), ...at(i, j));
+  m.glow = 0;
 }
 function pump(m: MB, a: number, b: number, y: number, paint: RGB, lod: number) {
   m.push().move(a, y, b);
@@ -71,8 +72,10 @@ export function station(m: MB, o: Misc, T: Town, lod: number) {
   if (lod < 2) floor(m, o, P);
   P.roof.forEach(({ a: [a, b], y }, i) => {
     const q = down(y);
-    m.mat(L.METAL, WHITE).box(a, q, -w, b, q + 0.6, w, 63);
-    m.mat(L.PLAIN, paint);
+    m.mat(L.METAL, WHITE).box(a, q, -w, b, q + 0.6, w, 63 - 8);
+    /* lit from its lamps at night, and the floor with it */ m.mat(L.METAL, [214, 212, 204]).glow = 120;
+    m.tq(a, q, -w, b, q, -w, b, q, w, a, q, w);
+    m.glow = 0;
     for (const s of [0, 1]) {
       m.push().ry(s * Math.PI);
       const [x0, x1] = s ? [-b, -a] : [a, b];

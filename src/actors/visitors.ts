@@ -148,13 +148,15 @@ export class Visitors {
     }
     /* a market on open ground does not ask the shops round it */ const hour = this.g.sky.time,
       field = here.markets?.some(({ p }) => Math.hypot(Math.max(Math.min(p[0], p[2]) - P.x, 0, P.x - Math.max(p[0], p[2])), Math.max(Math.min(p[1], p[3]) - P.z, 0, P.z - Math.max(p[1], p[3]))) < NEAR);
-    if (field && hour > 7.5 && hour < 20.5) {
-      /* its sellers and their customers come before those who only walk by */ let n = 0;
-      for (const l of this.g.world.live.all('tables')) for (let q = 0; q < l.length; q += 4) n += +(Math.hypot(l[q] - P.x, l[q + 2] - P.z) < NEAR);
-      this.near ||= n > 0;
-      this.posts += Math.max(0, Math.round(Math.min(n, SELLERS) * 1.6) - A.souls.filter((s) => s.job === 'stand').length);
-      this.tables(P, want);
-    } else if (!field && busy(street) > 0.3) this.tables(P, want);
+    let set = 0;
+    if (field && hour > 7.5 && hour < 20.5) for (const l of this.g.world.live.all('tables')) for (let q = 0; q < l.length; q += 4) set += +(Math.hypot(l[q] - P.x, l[q + 2] - P.z) < NEAR);
+    /* put down in the middle of it: its people are there at once */ this.fresh = set > 6 && !this.stands ? 4 : this.fresh - 0.4;
+    this.stands = set;
+    if (set) {
+      /* its sellers and their customers come before those who only walk by */ this.near = true;
+      this.posts += Math.max(0, Math.round(Math.min(set, SELLERS) * 1.6) - A.souls.filter((s) => s.job === 'stand').length);
+    }
+    if (field ? set : busy(street) > 0.3) this.tables(P, want);
     else if (!this.deep)
       for (const [q, s] of this.sellers) {
         this.sellers.delete(q);
@@ -349,11 +351,13 @@ export class Visitors {
     A.folk.plan(s, [A.folk.walk(s, ...to), ...this.stand(s, yaw + Math.PI, () => new THREE.Vector3(x, y + 0.9, z))]);
   }
   /** A seller behind each table in the road, now and then somebody before it. */
+  private stands = 0;
+  private fresh = 0;
   private tables(P: THREE.Vector3, want: number) {
     const A = this.amb;
     for (const [k, s] of this.sellers) if (!A.souls.includes(s)) this.sellers.delete(k);
     for (const l of this.g.world.live.all('tables'))
-      for (let q = 0; q < l.length && A.souls.length < want; q += 4) {
+      for (let q = 0; q < l.length && A.souls.length < want + (this.fresh > 0 ? 24 : 0); q += 4) {
         const [x, y, z, yaw] = l.subarray(q, q + 4),
           d = Math.hypot(x - P.x, z - P.z),
           key = `${Math.round(x)},${Math.round(z)}`;
@@ -364,7 +368,8 @@ export class Visitors {
           continue;
         }
         const [sx, sz] = at((R() - 0.5) * 0.7, -0.85);
-        if (this.sees(sx, y, sz) || A.solid(sx, sz)) continue;
+        /* on open ground one sees him from far: he is there before one comes near */ if ((this.stands ? this.fresh <= 0 && d < 36 : true) && this.sees(sx, y, sz)) continue;
+        if (A.solid(sx, sz)) continue;
         this.sellers.set(key, A.add('stand', A.model(MEN), sx, sz, yaw, { title: 'street seller' }));
         for (let i = R() < 0.7 ? (R() < 0.4 ? 2 : 1) : 0; i > 0; i--) {
           const [cx, cz] = at((i - 1.5) * 0.8 + (R() - 0.5) * 0.2, 0.95);
