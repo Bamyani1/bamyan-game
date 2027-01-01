@@ -352,7 +352,7 @@ function lay(d: TileIn) {
       for (let q = 0; q < g.f.length; q += 2) {
         const [ax, ay, az, bx, by, bz] = [g.f[q], g.f[q + 1]].flatMap((e) => [...g.v.subarray(e * 3, e * 3 + 3)]),
           l = Math.hypot(bx - ax, bz - az);
-        if (l > 0.05) T.box((ax + bx) / 2, (ay + by) / 2 + 0.21, (az + bz) / 2, l / 2, 0.21, 0.24, Math.atan2(az - bz, bx - ax));
+        if (l > 0.05) T.box((ax + bx) / 2, (ay + by) / 2 + 0.3, (az + bz) / 2, l / 2, 0.3, 0.24, Math.atan2(az - bz, bx - ax));
       }
   }
   T.shops = T.shops.filter((u) => mine(u.of!));

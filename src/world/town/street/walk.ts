@@ -9,7 +9,7 @@ const LOOK: Record<number, [number, RGB, number]> = {
   [EARTH]: [L.TOP, [166, 152, 134], 0.74],
   [GREEN]: [L.TOP, [122, 122, 88], 0.66],
   [KERB]: [L.TOP, GREY, 0.8],
-  [DRAIN]: [L.GUTTER, GREY, 0.66],
+  [DRAIN]: [L.GUTTER, GREY, 0.56],
 };
 const DIRT: RGB = [158, 134, 104],
   dirty = (c: RGB, t: number): RGB => [c[0] + (DIRT[0] - c[0]) * t, c[1] + (DIRT[1] - c[1]) * t, c[2] + (DIRT[2] - c[2]) * t],
@@ -18,7 +18,8 @@ const DIRT: RGB = [158, 134, 104],
     return s - Math.floor(s);
   },
   /** kerbstones are so long and so deep */ STONES = 0.95,
-  DEEP = 0.26;
+  DEEP = 0.26,
+  /** The city's wear lays a skirt of dust on the foot of every wall. A kerb or a lump is all foot and would turn brown, so its foot is said to lie this far below it. */ FOOT = 0.45;
 /** The way most of the kerbs of a cell run, so that the slabs lie along the street. */
 export function along(all: Laid[]) {
   let c = 0,
@@ -42,6 +43,7 @@ function kerb(m: MB, v: Float32Array, a: number, b: number, ox: number, oz: numb
     dz = v[b + 2] - v[a + 2],
     l = Math.hypot(dx, dz),
     tone = (x: number, z: number, k: number) => m.mat(L.TOP, dirty(GREY, 0.1 + 0.3 * Math.min(1, 1.5 * noise3((x + ox) * 0.21, 3, (z + oz) * 0.21))), k);
+  m.weather(Math.min(v[a + 1], v[b + 1]) - FOOT);
   tone(v[a], v[a + 2], stones ? 0.5 : 0.58);
   m.tq(v[a], v[a + 1] - 0.4, v[a + 2], v[b], v[b + 1] - 0.4, v[b + 2], v[b], v[b + 1], v[b + 2], v[a], v[a + 1], v[a + 2]);
   if (!stones || l < 0.3) return;
@@ -104,15 +106,17 @@ function lumps(m: MB, v: Float32Array, a: number, b: number, ox: number, oz: num
           return [x + px * C - pz * S, y + (top ? high * (0.72 + 0.28 * r(50 + q + e * 8)) : 0), z + px * S + pz * C];
         });
       m.mat(L.TOP, dirty(GREY, 0.14 * r(60 + e)), 0.6 + 0.3 * r(61 + e));
-      m.tq(...P[0], ...P[1], ...P[5], ...P[4]);
-      m.tq(...P[1], ...P[3], ...P[7], ...P[5]);
-      m.tq(...P[3], ...P[2], ...P[6], ...P[7]);
-      m.tq(...P[2], ...P[0], ...P[4], ...P[6]);
-      m.tq(...P[4], ...P[5], ...P[7], ...P[6]);
+      m.weather(y - FOOT);
+      m.tq(...P[0], ...P[4], ...P[5], ...P[1]);
+      m.tq(...P[1], ...P[5], ...P[7], ...P[3]);
+      m.tq(...P[3], ...P[7], ...P[6], ...P[2]);
+      m.tq(...P[2], ...P[6], ...P[4], ...P[0]);
+      m.tq(...P[4], ...P[6], ...P[7], ...P[5]);
     }
     s += w + (r(70) < 0.1 ? 0.25 * r(71) : 0.02);
   }
   m.cast = 0;
+  m.weather();
 }
 /** ox, oz: the middle of the tile, so that stains go on across its border. */
 export function walk(m: MB, w: Laid, ox: number, oz: number, turn: number, lod = 0) {
@@ -121,6 +125,7 @@ export function walk(m: MB, w: Laid, ox: number, oz: number, turn: number, lod =
   const { v, f } = w;
   if (w.kind === FACE || w.kind === BACK || w.kind === LUMP) {
     for (let q = 0; q < f.length; q += 2) (w.kind === LUMP ? lumps : kerb)(m, v, f[q] * 3, f[q + 1] * 3, ox, oz, w.kind === FACE && !lod);
+    m.weather();
     return;
   }
   const [layer, c, k] = LOOK[w.kind],
