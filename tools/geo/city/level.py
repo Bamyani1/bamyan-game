@@ -51,6 +51,15 @@ def level(g: object, H: np.ndarray, J: dict, lock: np.ndarray) -> tuple[np.ndarr
     for _ in range(10): H += np.where(soft, (np.roll(H, 1, 0) + np.roll(H, -1, 0) + np.roll(H, 1, 1) + np.roll(H, -1, 1)) / 4 - H, 0) * .8
     return H, np.abs(H - old) > .02, done
 
+def plant(name: str, rise: object) -> None:
+    """trees whose height is written down stand on the moved ground again"""
+    home = Path(__file__).resolve().parents[3] / f"src/city/{name}"
+    for f, wide, up in (("crowns.json", 5, 1), ("pines.json", 5, 1), ("landmarks/darulaman/strip.json", 3, 2)):
+        if not (home / f).exists(): continue
+        J = json.loads((home / f).read_text()); rows = [np.reshape(q["trees"] if wide == 5 else q, (-1, wide)) for q in (J if wide == 5 else [J])]
+        for q, a in zip(J, rows): a[:, up] = (a[:, up] + rise(a[:, 0], a[:, 3 - up])).round(2); q.update(trees=a.ravel().tolist()) if wide == 5 else None
+        (home / f).write_text(json.dumps(J if wide == 5 else rows[0].tolist(), separators=(",", ":")).replace(".0,", ",").replace(".0]", "]") + "\n")
+
 def main() -> None:
     a = argparse.ArgumentParser(); a.add_argument("name"); a.add_argument("out", type=Path); a.add_argument("--look", action="store_true"); a = a.parse_args(); t0 = time.time(); _, g = load(a.name, False); D = a.out / a.name; J = json.loads((D / "valley.json").read_text()); H, raw = read(g, D); old = H.copy()
     lock = np.zeros(g.shape, bool); rim = np.minimum(np.minimum(g.xs - g.wx, g.wx + g.wide - g.xs)[None], np.minimum(g.zs - g.wz, g.wz + g.deep - g.zs)[:, None]); lock |= rim < 24
@@ -70,6 +79,6 @@ def main() -> None:
         if m.any() and "dk" not in r: p[m, 1] = g.at(H, p[m, 0], p[m, 2]); r["p"] = [round(float(v), 2) for v in p.ravel()]
     for v in J["nodes"]:
         if g.at(on, np.array([v[0]]), np.array([v[2]]))[0] > .5: v[1] = round(float(g.at(H, np.array([v[0]]), np.array([v[2]]))[0]), 2)
-    keep(g, D, J, raw, H, moved); say("seconds", round(time.time() - t0))
+    keep(g, D, J, raw, H, moved); plant(a.name, lambda x, z: g.at(H, x, z) - g.at(old, x, z)); say("seconds", round(time.time() - t0))
 
 if __name__ == "__main__": main()
