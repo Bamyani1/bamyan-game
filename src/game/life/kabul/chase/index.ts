@@ -281,7 +281,7 @@ export class Chase extends Act {
       if (this.unseen > 5) this.word(W.GONE, 9);
       if (this.unseen > HIDE) end = 'lost';
 
-      /* his nerve */ if (this.clearView && !T.over) this.nerve -= dt * (d < 14 ? 0.62 : d < 30 ? 0.46 : d < 55 ? 0.24 : 0);
+      /* his nerve */ if (this.clearView && !T.over) this.nerve -= dt * (d < 14 ? 0.5 : d < 30 ? 0.44 : d < 55 ? 0.24 : 0);
       if (d > 95 || !this.clearView) this.nerve += dt * 0.25;
       this.nerve = clamp(this.nerve, 0, 100);
       const calm = this.nerve / 100,
@@ -304,10 +304,10 @@ export class Chase extends Act {
       if (near && v < 1.5) this.word(W.JAM, 14);
       if (T.backing && boxes === 0 && d < 9) {
         boxes = 1;
-        this.nerve -= 12;
+        this.nerve -= 9;
         this.word(W.BACK, 10);
       } else if (!T.backing && v > 4) boxes = 0;
-      /* early on he still finds a way out, backwards */ if (this.held > lerp(1.2, 8, (calm - 0.3) * 1.6)) {
+      /* early on he still finds a way out, backwards */ if (this.held > lerp(1.2, 9, Math.max((calm - 0.2) * 2, 1 - this.drove / 150))) {
         end = 'caught';
         this.how = 'boxed';
       }
