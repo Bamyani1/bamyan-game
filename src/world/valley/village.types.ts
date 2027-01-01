@@ -48,6 +48,7 @@ export interface LayoutOut {
   seats?: Seat[];
   /** its pavements, from the middle of the tile */ tops?: Tops;
   tables?: Float32Array;
+  /** its street cameras: x, y, z, yaw */ cams?: Float32Array;
   flues: number[];
   fires: number[];
   /** 16 x 16 cells with something in them */ occ: Uint8Array;

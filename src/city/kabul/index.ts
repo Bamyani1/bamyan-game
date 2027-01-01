@@ -28,6 +28,7 @@ export default tileCity({
     /* the north half of Bagh-e Bala's hill and the main road at its foot */ { x0: -900, z0: -2048, x1: 300, z1: -1700, margin: 70 },
   ],
   lamps: true,
+  cameras: true,
   night: 1,
   farmless: true,
   /* Bamyani, 2027-01-01: "there is no zarang bikes in kabul" */ zarangless: true,
