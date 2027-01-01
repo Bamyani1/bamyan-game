@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { CSM } from 'three/examples/jsm/csm/CSM.js';
-import type { Parts } from './parts';
+import { WAYS, type Parts } from './parts';
 type Sees = { intersectsFrustum(f: THREE.Frustum): boolean };
 const plain = (m: THREE.Mesh, f: THREE.Frustum) => (THREE.Mesh.prototype as unknown as Sees).intersectsFrustum.call(m, f),
   GAP = 300;
@@ -184,9 +184,21 @@ export class View {
       z = Math.max(b[k + 2] - p.z, p.z - b[k + 5], 0);
     return x * x + z * z;
   }
+  /** Can the eye be before a wall that looks this way (parts.ts) and stands somewhere in the box? A flat roof shows from above only. */
+  private faces(b: ArrayLike<number>, k: number, w: number) {
+    const c = this.cam.position;
+    if (w > 8) return true;
+    if (w === 8) return c.y > b[k + 1] - 0.5;
+    for (let q = w; q < w + 2; q++) {
+      const x = Math.cos((q * Math.PI) / 4),
+        z = Math.sin((q * Math.PI) / 4);
+      if (x * c.x + z * c.z - Math.min(x * b[k], x * b[k + 3]) - Math.min(z * b[k + 2], z * b[k + 5]) > -0.5) return true;
+    }
+    return false;
+  }
   private pick(R: Ranges, q: Parts, bytes: number, pass: number, use?: (key: number, group: number, pass: number) => boolean) {
     const N = q.start.length;
-    R.room(N);
+    R.room(q.turn ? N * WAYS : N);
     let n = 0,
       sum = 0,
       end = -1;
@@ -197,20 +209,27 @@ export class View {
         continue;
       }
       if (!this.box(q.box, i * 6)) continue;
-      const s = q.start[i],
-        e = s + q.count[i],
-        way = this.way(q.box, i * 6);
-      if (end >= 0 && s - end <= gap) {
-        R.len[n - 1] += e - end;
-        sum += e - end;
-        R.way[n - 1] = Math.min(R.way[n - 1], way);
-      } else {
-        R.way[n] = way;
-        R.at[n] = s * bytes;
-        R.len[n++] = e - s;
-        sum += e - s;
+      const way = this.way(q.box, i * 6),
+        /* in the picture a far house shows only the walls that look to the eye */ T = pass < 0 && !this.all ? q.turn : undefined;
+      for (let w = T ? 0 : WAYS - 1, from = 0; w < WAYS; w++) {
+        const to = T ? T[i * WAYS + w] : q.count[i];
+        if (to > from && (!T || this.faces(q.box, i * 6, w))) {
+          const s = q.start[i] + from,
+            e = q.start[i] + to;
+          if (end >= 0 && s - end <= gap) {
+            R.len[n - 1] += e - end;
+            sum += e - end;
+            R.way[n - 1] = Math.min(R.way[n - 1], way);
+          } else {
+            R.way[n] = way;
+            R.at[n] = s * bytes;
+            R.len[n++] = e - s;
+            sum += e - s;
+          }
+          end = e;
+        }
+        from = to;
       }
-      end = e;
     }
     R.n = n;
     R.sum = sum;
