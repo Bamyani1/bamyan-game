@@ -1,7 +1,7 @@
 import type { HeroId } from './info';
-/** The names of this story. What is spoken stands in the words.ts of each mission. Since December 2026 people are called differently than the code calls them: jan is Arman, latif Sohrab, roya Laila, ali Omid, enayat Farhad, qader Jawad, sardar Zamir, and Kaka Qurban is Kaka Rahim. The old missions keep the old names. */
+/** The names of this story. What is spoken stands in the words.ts of each mission. Since December 2026 people are called differently than the code calls them: jan is Arman, latif Sohrab, roya Arezu (Laila until January 2027), ali Omid, enayat Farhad, qader Jawad, sardar Zamir, and Kaka Qurban is Kaka Rahim. The old missions keep the old names. */
 export const STORY = { title: 'Salsal', dari: 'سنگر' };
-/** The four friends who fight back. Arman Mohsen leads them, Sohrab is with him from the first night; Laila joins in Mazar-e Sharif, Omid in Herat. The wolf Gorgak has his place in another mission. */
+/** The four friends who fight back. Arman Mohsen leads them, Sohrab is with him from the first night; Arezu joins in Mazar-e Sharif, Omid in Herat. The wolf Gorgak has his place in another mission. */
 export const TEAM = { name: 'Gorg-e Khakestari', en: 'the Grey Wolf', dari: 'گرگ خاکستری' };
 /** The enemy: an invented movement that began as a small band in the civil war and wants one law and one voice. Its men come from every province. No flag, no sign, no people and no faith belongs to it. */
 export const THEM = {
@@ -19,7 +19,7 @@ export const THEM = {
 export const LEADS: Record<HeroId, readonly [english: string, dari: string]> = {
   jan: ['Arman Mohsen', 'جان محسن'],
   latif: ['Sohrab', 'لطیف'],
-  roya: ['Laila', 'رویا'],
+  roya: ['Arezu', 'رویا'],
   ali: ['Omid', 'علی'],
 };
 /** Whoever leads this mission: as the speaker or inside a spoken line the game puts the name in. For the missions that Arman Mohsen leads alone, N. */
@@ -29,9 +29,11 @@ export const N = LEADS.jan[0],
   K = 'Kaka Rahim',
   B = THEM.boss;
 /** The street, the map and the hero himself belong to both games and are written with the names of the old missions. While Sangar is played (`on`, set in missions.ts), `called` gives them the names of this story. */
-export const OLD = { on: false, /** Laila is played */ she: false, me: 'Jan Mohsen', kaka: 'Kaka Qurban' };
+export const OLD = { on: false, /** Arezu is played */ she: false, me: 'Jan Mohsen', kaka: 'Kaka Qurban' };
+/** What people call the hero, a man or a woman. */
+const KIN = { son: ['son', 'daughter'], brother: ['brother', 'sister'], Brother: ['Brother', 'Sister'], uncle: ['uncle', 'auntie'] };
 /* his own tea house burns down in the first night: the one that is left is not his */ export const called = (s: string) => {
-  s = s.replaceAll('{son}', OLD.she ? 'daughter' : 'son').replaceAll('{brother}', OLD.she ? 'sister' : 'brother');
+  if (s.includes('{')) s = s.replace(/\{(son|brother|Brother|uncle)\}/g, (_, k: keyof typeof KIN) => KIN[k][+OLD.she]);
   if (OLD.she) s = s.replaceAll(OLD.me, LEADS.roya[0]);
   return OLD.on ? s.replaceAll(OLD.me, N).replaceAll(`${OLD.kaka}'s tea house`, 'The tea house').replaceAll(OLD.kaka, K) : s;
 };

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 /** The new Jan of the test version: head, clothes, gear and hair on one drawing program and its variants. His pictures hold what the others get painted on by look/shade.ts (sunburn, stubble, seams), so none of that is added here.
  *  Made by tools/characters/jan. Red of the roughness picture is the shade from around; `aFlow` of the hair holds the way of the strands and their shade. */
-/** Laila (tools/characters/laila) is drawn by the same program: her files have the same parts. */
+/** Arezu (tools/characters/laila) is drawn by the same program: her files have the same parts. */
 export const isJan = (name: string) => /^(jan|laila)_/.test(name);
 /** The hero of the game is the new Jan; ?hero=old shows him as he was, for comparing. The line-up pages have no such address: there `hero` is the old one and `jan` the new one. */
 export const heroFile = (q?: URLSearchParams) => (q && q.get('hero') !== 'old' ? 'jan' : 'hero');

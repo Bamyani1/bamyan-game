@@ -31,7 +31,7 @@ export abstract class Dress extends Act {
   }
   /** Clothes that fit him, under the name they have for him. */
   protected fit = (slot: Slot, c: Cloth) => fits(this.g.q, slot, c);
-  /** Laila keeps what she has on: nothing else is cut for her yet. */ private get his() {
+  /** Arezu keeps what she has on: nothing else is cut for her yet. */ private get his() {
     return this.L.hero.who === 'jan';
   }
   can() {

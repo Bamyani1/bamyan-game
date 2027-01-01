@@ -37,6 +37,8 @@ import { GRAV, HH, Over, R } from './over';
 import { Reach } from './reach';
 import { paving } from '../world/paving';
 import { ruffle } from './look/ruffle';
+import { here } from '../city';
+import { leadOf } from '../game/lead';
 
 const WALK = 1.5,
   JOG = 3.6,
@@ -229,7 +231,8 @@ export class Hero implements PlayerApi {
     });
   }
   async init() {
-    const [{ def, lib }, st] = await Promise.all([character(this.g, 'hero'), steps(this.g)]);
+    /* where Arezu is the main character she stands there from the start, and his files are not fetched */ const her = leadOf(here.id) === 'roya',
+      [{ def, lib }, st] = await Promise.all([character(this.g, her ? CAST.roya.is.m : 'hero'), steps(this.g)]);
     const r = (this.rig = new Rig(def, lib, this.root));
     if (this.g.q.get('scarf') === 'up') wears([...r.full, ...r.low], { up: true }); /* over his nose, to look at it */
     if (st) {
@@ -237,9 +240,10 @@ export class Hero implements PlayerApi {
       r.foresee = this.foresee;
     }
     this.watch(r);
+    if (her) this.dressed(r, (this.who = 'roya'));
     // own materials, so that the hero can be hidden from the camera while still casting a shadow
     const own = new Map<THREE.Material, THREE.Material>();
-    r.setMaterial((m) => {
+    if (!her) r.setMaterial((m) => {
       let c = own.get(m);
       if (!c) {
         c = dyed(m, 'hero', { age: 0.15, stubble: 0.35, dust: 0.5, glove: /_body/.test(m.name) });
@@ -296,14 +300,20 @@ export class Hero implements PlayerApi {
     const ok = await this.swap(
       async () => (l ? (await character(this.g, l.m)).def : outfit(this.g, w)),
       (r) => {
-        this.root.scale.setScalar(who === 'roya' ? CAST.roya.is.build![1] : 1);
-        if (!l) return r.setMaterial(colours(w));
-        if (who !== 'roya') Object.assign(r, l.way);
-        apparel(r, 'hero:' + who, l);
-        r.setMaterial((m) => dyed(m, 'hero:' + who, m.userData.dye ?? {})); /* his alone: the camera hides him by them */
+        if (who !== 'jan') return this.dressed(r, who);
+        this.root.scale.setScalar(1);
+        r.setMaterial(colours(w));
       },
     );
     if (ok) this.who = who;
+  }
+  /** One of his friends as the hero: the size, the way of walking and the colours. */
+  private dressed(r: Rig, who: Who) {
+    const l = CAST[who].is;
+    this.root.scale.setScalar(who === 'roya' ? l.build![1] : 1);
+    if (who !== 'roya') Object.assign(r, l.way);
+    apparel(r, 'hero:' + who, l);
+    r.setMaterial((m) => dyed(m, 'hero:' + who, m.userData.dye ?? {})); /* his alone: the camera hides him by them */
   }
   private slip = new THREE.Vector3();
   /** Only the rim of him rests on an edge, there is nothing under his middle: he slides off to the open side, unless he walks back. */
