@@ -3,13 +3,15 @@
 //   node tools/qa/chase.mjs 3 --box        he also tries to get before the thief's nose when the thief stands
 //   node tools/qa/chase.mjs 3+box             the same, as a name for npm run cloud: chase:3+box
 //   node tools/qa/chase.mjs 2 --at 2700 --secs 40 --trace   only the piece of way 2 that begins 2700 m along it
+//   node tools/qa/chase.mjs 2+at2700+secs40+times4   the same for npm run cloud
+//   --times 4                              each of them so often: cars come and go by chance
 //   node tools/qa/chase.mjs 2 --lose       he stops once: the thief gets away, and it goes on from the last crossing
 //   node tools/qa/chase.mjs look out '2,0,start,1,12;2,1800,lane,8'   pictures on a graphics chip: way, metres along it, name, seconds; with the triangles and draw calls up to there
 const LOOK = process.argv[2] === 'look';
 if (!LOOK) process.env.BLIND ??= '1'; if (!LOOK) { process.env.DARK ??= '1'; process.env.FAST ??= '1'; } process.env.LONG ??= '55';
 const { launch } = await import('./browser.mjs');
 const args = process.argv.slice(2), [from, to] = (args[0] ?? '1').split('+')[0].split('-').map(Number), has = (n) => args.includes('--' + n) || (args[0] ?? '').split('+').includes(n), base = process.env.URL_BASE ?? 'http://localhost:5199';
-const opt = (n, d) => (args.includes('--' + n) ? +args[args.indexOf('--' + n) + 1] : d), AT = opt('at', 0), MOST = opt('secs', 560), NERVE = opt('nerve', 0);
+const opt = (n, d) => (args.includes('--' + n) ? +args[args.indexOf('--' + n) + 1] : +((args[0] ?? '').split('+').find((q) => new RegExp(`^${n}\\d+$`).test(q))?.slice(n.length) ?? d)), AT = opt('at', 0), MOST = opt('secs', 560), NERVE = opt('nerve', 0), TIMES = opt('times', 1);
 const b = await launch(); let bad = 0; const all = [];
 const check = (ok, what, more = '') => { if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${what} ${typeof more === 'string' ? more : JSON.stringify(more)}`); };
 const p = await b.newPage({ viewport: LOOK ? { width: 1600, height: 900 } : { width: 480, height: 270 } }); p.on('pageerror', (e) => check(false, 'page error', e.message)); p.on('console', (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && console.log('console:', m.text().slice(0, 300)));
@@ -43,7 +45,7 @@ if (LOOK) {
   const out = args[1] ?? 'out'; (await import('fs')).mkdirSync(out, { recursive: true });
   await p.evaluate(() => { const I = T.g.engine.renderer.info, z = I.reset.bind(I); T.draw = []; I.reset = () => { if (I.render.calls) T.draw.push([I.render.triangles, I.render.calls]); z(); }; });
   for (const q of (args[2] ?? '2,0,start,1,12').split(';')) {
-    const [seed, at, name, ...ts] = q.split(','); if (!(await go(+seed, +at))) continue; /* his last seconds */ if (name === 'end') await p.evaluate(() => T.a.nerve = 2);
+    const [seed, at, name, ...ts] = q.split(','); if (!(await go(+seed, +at))) continue; /* his last seconds */ if (name === 'end') { await p.waitForFunction(() => T.a.moving && T.R.all > 0.5); await p.evaluate(() => (T.a.nerve = 4)); }
     for (const t of ts) {
       await p.waitForFunction((t) => T.R.all >= t || !T.a.on, +t, { timeout: 240000, polling: 30 }); await p.screenshot({ path: `${out}/${name}_${t}.jpg`, type: 'jpeg', quality: 88 });
       console.log(name, t, await p.evaluate(() => { const D = T.draw.splice(0), m = (k) => Math.max(...D.map((d) => d[k])), c = T.a.taxi; return `${(m(0) / 1e6).toFixed(2)} M triangles and ${m(1)} calls at most, in ${D.length} pictures, he is at ${c ? [c.position.x, c.position.z].map(Math.round) : 'an end'}`; }));
@@ -60,8 +62,8 @@ if (has('quit')) {
   check(await go(from + 1, 0), 'it starts again'); await pass(25); q = await see(); check(q.on && q.inCar && q.moving, 'and runs', q);
   await b.close(); process.exit(bad ? 1 : 0);
 }
-for (let seed = from; seed <= (to ?? from); seed++) {
-  const t0 = Date.now(); if (!(await go(seed, AT))) continue;
+for (let i = 0; i < ((to ?? from) - from + 1) * TIMES; i++) {
+  const seed = from + Math.floor(i / TIMES), t0 = Date.now(); if (!(await go(seed, AT))) continue;
   let r, told = 0; for (let i = 0; i < 700; i++) { await pass(2); r = await p.evaluate(() => { const { w, ...R } = T.R; return { ...R, on: T.a.on, how: T.a.how, s: Math.round(T.a.thief?.s ?? 0), money: T.a.L.save.money }; }); if (!r.on || (r.how && has('fast'))) break; if (r.secs > MOST) break; if (has('trace')) { for (const l of r.trace.slice(told)) console.log(l.join(' ')); told = r.trace.length; } }
   const secs = Math.round(r.secs); all.push(secs);
   if (!AT && MOST > 500) check(!r.on && !!r.how, `${seed}: ends`, `${r.how} after ${secs} s, ${Math.round((Date.now() - t0) / 1000)} s of work`); check(!r.stood.length && !r.slidT.length && !r.slidM.length, `${seed}: nobody stuck`, { stood: r.stood, taxi: r.slidT, mine: r.slidM }); check(!r.hit, `${seed}: nobody run over`, `${r.hit} hit, ${r.jumps} jumped`); check(has('lose') ? r.losses === 1 : !r.losses, `${seed}: lost ${r.losses} times`); if (!AT && MOST > 500) check(r.done >= 170 && r.done <= 310, `${seed}: takes 3 to 5 minutes`, `caught at ${r.done} s, all ${secs} s, top ${Math.round(r.top * 3.6)} and ${Math.round(r.topMe * 3.6)} km/h, near ${Math.round((r.near / r.secs) * 100)} %, far ${Math.round(r.far)} m, crashes ${r.crash}, cars ${r.cars}`);

@@ -93,7 +93,7 @@ export class Street {
       e = way.edges[way.on[Math.round(s / 2.5)]],
       r = e && x.g.world.roads[e.i];
     if (!r || s > L.len - 20) return;
-    const want = r.cls === 'residential' || r.w < 7 ? 2 : r.w > 11 ? 8 : 5;
+    const want = r.cls === 'residential' || r.w < 7 ? 2 : r.w > 11 ? 12 : 7;
     if (all.filter(on).length >= want) return;
     L.at(s, o);
     const back = !r.oneway && r.w >= 7 && Math.random() < 0.55,
@@ -140,7 +140,8 @@ export class Street {
     if (me) this.loose(me, 1, me.position.distanceTo(car.position) > 13, 0.12);
     const
       now = x.g.time,
-      L = this.way.path;
+      L = this.way.path,
+      behind = me ? Math.max(-70, L.project(me.position.x, me.position.z, thief.s, 200, pr) - thief.s) : 0;
     for (const q of [...x.list]) {
       const b = q.brain as unknown as Driven | null;
       if (q === car || q === me || !q.traffic || b?.mode !== 'traffic') continue;
@@ -149,15 +150,23 @@ export class Street {
       if (Math.min(d, mine) > 210) continue;
       const s = L.project(q.position.x, q.position.z, thief.s, 200, pr),
         ahead = s - thief.s;
-      if (pr[1] > 9 || Math.abs(q.position.y - car.position.y) > 9) continue;
-      /* a jam nobody sees is cleared before he runs into it */ if (!q.seen && ahead > 45 && b.idle > 2.5 && mine > 60) {
-        q.remove();
-        continue;
-      }
-      if (!((d < 55 && ahead > -6) || (mine < 32 && ahead > -60)) || b.halt) continue;
+      if (pr[1] > 26 || Math.abs(q.position.y - car.position.y) > 9) continue;
       L.at(s, o);
       const along = q.fwd.x * o[2] + q.fwd.z * o[3];
-      if (Math.abs(along) < 0.55) continue;
+      if (pr[1] > 9 || Math.abs(along) < 0.55) {
+        /* from a side street: he waits at the corner until both are past */ const wide = Math.max(this.way.right[Math.round(s / 2.5)] ?? 4, 3) + q.model.hl,
+          comes = (q.fwd.x * -o[3] + q.fwd.z * o[2]) * pr[0] < 0;
+        if (comes && Math.abs(pr[0]) > wide && Math.abs(pr[0]) < wide + 14 && ahead < 75 && ahead > behind - 8) b.stopped = Math.max(b.stopped, 0.4);
+        continue;
+      }
+      /* a jam ahead is cleared before he runs into it: taken away where nobody sees it, else far off they slip through each other */ if (ahead > 45 && b.idle > 2 && mine > 60) {
+        if (q.seen) b.ghost = Math.max(b.ghost, 1.5);
+        else {
+          q.remove();
+          continue;
+        }
+      }
+      if (!((d < 55 && ahead > -6) || (mine < 32 && ahead > -60)) || b.halt) continue;
       /* to his right, and slower */ b.dodge = Math.max(b.dodge, 1.7);
       if (d < 9 && car.speed > 8 && now > this.horn) {
         this.horn = now + 0.8 + Math.random() * 1.4;
