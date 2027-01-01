@@ -3,6 +3,7 @@ import { ahead, tidy } from './core/get';
 import { drained, stands } from './core/later';
 import { front, lastRow, lastTown, menuFirst } from './ui/front';
 import { handheld, loom, old, stuck } from './ui/loom';
+import { soundCard } from './audio/card';
 /** Fingers alone: neither a mouse nor a touchpad. A laptop with a touch screen has both. Phones also say what they are, some of them report a mouse that is only a pen. */
 const has = (q: string) => matchMedia(q).matches,
   fingers = (has('(any-pointer: coarse)') && !has('(any-pointer: fine)') && !has('(any-hover: hover)')) || /Android|iPhone|iPod/.test(navigator.userAgent),
@@ -26,6 +27,11 @@ const has = (q: string) => matchMedia(q).matches,
       void tidy();
     });
     import('./main').catch((e) => stuck(e));
+    try {
+      /* after the game is asked for and before the menu is drawn: nothing moves yet that could halt */ soundCard();
+    } catch {
+      /* the mixer asks again and says what is wrong */
+    }
   };
 /** The line works from the first moment: what this city is going to ask for, in the order of the game, is written into the page by the build (tools/pack/first.json). After the title, what the first minutes bring. */
 function early(city: string) {

@@ -5,6 +5,7 @@ import { divide, type Parts } from '../core/parts';
 import { inCore, middleOf, TILE, tileAt, tileKey } from './valley/format';
 import { pave } from './strips';
 import { crests } from './range';
+import { breath, inTurns } from '../core/steps';
 import { picture } from '../core/picture';
 import { both, small } from '../core/blob';
 import type { Asked, Beside } from '../core/beside';
@@ -245,6 +246,7 @@ export class Terrain {
         picture(import.meta.env.BASE_URL + 'data/macro.jpg', false),
       ]);
     mk.colorSpace = THREE.SRGBColorSpace;
+    /* the menu is up while the ground is built: `breath()` lets the page draw and answer between the pieces */ await breath();
     const { tx, water, ...rest } = pl;
     for (const l of water) {
       const p: number[] = [];
@@ -269,6 +271,7 @@ export class Terrain {
       return t;
     };
     this.shared = { tCol: { value: col }, tNor: { value: nor }, uAvg: { value: avg }, uTile: { value: LAYERS.map((l) => 1 / l[1]) } };
+    await breath();
     const wood = new THREE.DataTexture(plots.trees, 1024, 1024, THREE.RedFormat);
     wood.minFilter = wood.magFilter = THREE.LinearFilter;
     wood.needsUpdate = true;
@@ -287,6 +290,7 @@ export class Terrain {
     const c = (2 * w.half) / CH;
     for (let k = 0; k < c; k++)
       for (let i = 0; i < c; i++) {
+        await breath();
         const me = new THREE.Mesh(this.geo(i, k, 3), m);
         me.receiveShadow = true;
         me.name = 'terrain';
@@ -303,6 +307,7 @@ export class Terrain {
       }
     for (let k = 0; k < c; k += 2)
       for (let i = 0; i < c; i += 2) {
+        await breath();
         const me = new THREE.Mesh(this.geo(i, k, 3, 2), m);
         me.receiveShadow = true;
         me.name = 'terrain';
@@ -313,8 +318,11 @@ export class Terrain {
       }
     this.group.add(await this.farMesh());
     this.g.scene.add(this.group);
+    await breath();
     this.lod(true);
+    await breath();
     this.g.physics.heightfield(w.h, n, 2 * w.half);
+    await breath();
     this.fence();
   }
   /** The end of the world: an unseen wall 14 m inside every edge where no ground adjoins. */
@@ -749,7 +757,8 @@ export class Terrain {
       N = at.length - 1,
       v = N + 1;
     const p = new Float32Array(v * v * 3);
-    for (let k = 0; k < v; k++)
+    for (let k = 0; k < v; k++) {
+      if (!(k & 15)) await breath();
       for (let i = 0; i < v; i++) {
         const x = at[i],
           z = at[k],
@@ -759,12 +768,13 @@ export class Terrain {
         const y = town ? fh(x, z) + (w.heightAt(cx, cz) - fh(cx, cz)) * Math.exp(-d / 420) : fh(x, z);
         p.set([x, town && d === 0 ? w.heightAt(x, z) : y, z], (k * v + i) * 3);
       }
+    }
     const ix: number[] = [],
       back: number[] = [],
       fine: number[] = [];
     /* the tiles of Band-e Amir lie south of the town in the same numbers, but are never shown with it: the mountains go on there */ const tiled = (x: number, z: number) =>
       (!town || tileAt(z) < ROW) && this.tiles.has(tileKey(tileAt(x), tileAt(z)));
-    const line = town ? crests(w.far, n, F.half) : null,
+    const line = town ? await inTurns(crests(w.far, n, F.half)) : null,
       lined = (i: number, k: number) => {
         const g = (v: number) => Math.round((v + F.half) / fc);
         for (let b = g(at[k]); b <= g(at[k + 1]); b++) for (let a = g(at[i]); a <= g(at[i + 1]); a++) if (line![b * n + a]) return true;
@@ -830,7 +840,8 @@ export class Terrain {
       const m = w_ + s_ + e_ + n_;
       for (let t = 0; t < m; t++) to.push(o, o + 1 + t, o + 1 + ((t + 1) % m));
     };
-    for (let k = 0; k < N; k++)
+    for (let k = 0; k < N; k++) {
+      if (!(k & 7)) await breath();
       for (let i = 0; i < N; i++) {
         const x = at[i],
           z = at[k];
@@ -845,6 +856,8 @@ export class Terrain {
         if (n > 1 || split(i - 1, k) > 1 || split(i + 1, k) > 1 || split(i, k - 1) > 1 || split(i, k + 1) > 1) cut(i, k, n, to);
         else to.push(a, a + v, a + 1, a + 1, a + v, a + v + 1);
       }
+    }
+    await breath();
     /* stitched ring: every 4 m the far ground starts exactly at the edge of the near ground, with a 6 m skirt below for the coarse near pieces */
     const E = H + 1024 / 11,
       e1 = at.findIndex((x) => Math.abs(x - E) < 0.01),
@@ -885,6 +898,7 @@ export class Terrain {
                 else ix.push(a, b, c, c, b, d);
               }
         }
+    await breath();
     const pp = new Float32Array(p.length + fine.length + ring.length);
     pp.set(p);
     pp.set(fine, p.length);
@@ -892,7 +906,9 @@ export class Terrain {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pp, 3));
     g.setIndex(ix.concat(back));
+    await breath();
     g.computeVertexNormals();
+    await breath();
     const g2 = new THREE.BufferGeometry();
     g2.attributes = g.attributes;
     const squares = (g: THREE.BufferGeometry, ix: number[]) => {
@@ -904,7 +920,9 @@ export class Terrain {
       g.setIndex(new THREE.BufferAttribute(r.i, 1));
       g.userData.parts = r.parts;
     };
+    await breath();
     squares(g, ix);
+    await breath();
     squares(g2, back);
     const [nd, marks, ct] = await Promise.all([
       this.around,

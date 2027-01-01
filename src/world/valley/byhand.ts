@@ -45,8 +45,43 @@ export function edge(p: number[], x: number, z: number) {
   }
   return far;
 }
-const bare = (L: ByHand[], x: number, z: number) => L.some((o) => (o.trees ? off(o.p, x, z) <= o.trees : inside(o.p, x, z)));
-export const within = (L: { p: number[] }[] | undefined, x: number, z: number) => !!L?.some((o) => inside(o.p, x, z));
+const boxes = new WeakMap<number[], number[]>();
+/** The box round an outline, x from and to, z from and to. Worked out once: every house and every tree of a city asks every outline, and Kabul's start stood still for 7 s over that. */
+function box(p: number[]) {
+  let b = boxes.get(p);
+  if (!b) {
+    b = [1e9, -1e9, 1e9, -1e9];
+    for (let q = 0; q < p.length; q += 2) {
+      b[0] = Math.min(b[0], p[q]);
+      b[1] = Math.max(b[1], p[q]);
+      b[2] = Math.min(b[2], p[q + 1]);
+      b[3] = Math.max(b[3], p[q + 1]);
+    }
+    boxes.set(p, b);
+  }
+  return b;
+}
+const about = (p: number[], x: number, z: number, more = 0) => {
+  const b = box(p);
+  return x >= b[0] - more && x <= b[1] + more && z >= b[2] - more && z <= b[3] + more;
+};
+const bare = (L: ByHand[], x: number, z: number) => L.some((o) => about(o.p, x, z, o.trees ?? 0) && (o.trees ? off(o.p, x, z) <= o.trees : inside(o.p, x, z)));
+export const within = (L: { p: number[] }[] | undefined, x: number, z: number) => !!L?.some((o) => about(o.p, x, z) && inside(o.p, x, z));
+/** The outlines by squares of 64 m, each as far out as its trees go: the few that a point has to ask. */
+function bySquare<O extends { p: number[]; trees?: number }>(L: O[]) {
+  const G = 64,
+    m = new Map<number, O[]>();
+  for (const o of L) {
+    const b = box(o.p),
+      r = o.trees ?? 0;
+    for (let i = Math.floor((b[0] - r) / G); i <= Math.floor((b[1] + r) / G); i++)
+      for (let k = Math.floor((b[2] - r) / G); k <= Math.floor((b[3] + r) / G); k++) {
+        const q = i * 65536 + k;
+        (m.get(q) ?? m.set(q, []).get(q)!).push(o);
+      }
+  }
+  return (x: number, z: number) => m.get(Math.floor(x / G) * 65536 + Math.floor(z / G));
+}
 /** How much of a footprint (x, z pairs) lies in the outlines, 0 to 1, felt at 7 by 7 points of it. */
 function share(L: ByHand[], p: number[]) {
   let x0 = 1e9,
@@ -62,9 +97,8 @@ function share(L: ByHand[], p: number[]) {
     z1 = Math.max(z1, p[q + 1]);
   }
   const near = L.filter((o) => {
-    const X = o.p.filter((_, q) => !(q & 1)),
-      Z = o.p.filter((_, q) => q & 1);
-    return Math.min(...X) < x1 && Math.max(...X) > x0 && Math.min(...Z) < z1 && Math.max(...Z) > z0;
+    const b = box(o.p);
+    return b[0] < x1 && b[1] > x0 && b[2] < z1 && b[3] > z0;
   });
   if (!near.length) return 0;
   for (let a = 0.5; a < 7; a++)
@@ -109,6 +143,7 @@ export function clearList(v: ValleyJson) {
         if (cut) v.nodes[start ? r.a : r.b] = r.p.slice(end(), end() + 3) as (typeof v.nodes)[number];
       }
   for (const { wall } of v.byhand ?? []) if (wall) v.walls.push({ k: 'wall', h: 2.4, p: wall });
+  const near = bySquare<{ p: number[] }>(L);
   v.walls = v.walls.flatMap((w) => {
     const out: typeof v.walls = [];
     let run: number[] = [],
@@ -123,7 +158,9 @@ export function clearList(v: ValleyJson) {
         at = (s: number) => [a + ((c - a) * s) / n, b + ((d - b) * s) / n];
       let on = false;
       for (let s = 0; s < n; s++) {
-        if (within(L, ...(at(s + 0.5) as [number, number]))) {
+        const [x, z] = at(s + 0.5),
+          c = near(x, z);
+        if (c && within(c, x, z)) {
           end();
           cut = true;
           on = false;
@@ -305,8 +342,12 @@ export function clearTile(d: TileData, L: ByHand[] | undefined, wild?: ByHand[],
   d.own = d.own.filter(free);
   d.near = d.near.filter(free);
   for (const { homes } of L) d.own.push(...(homes ?? []).filter(({ p }) => Math.abs(p[0] - middleOf(d.i)) <= TILE / 2 && Math.abs(p[1] - middleOf(d.k)) <= TILE / 2));
-  /* no trunk stands there any more; the row stays, for the light layer has the same order */ const T = d.trees;
-  for (let e = 0; e < T.length; e += 6) if (bare(L, T[e], T[e + 2])) T[e + 3] = 3;
+  /* no trunk stands there any more; the row stays, for the light layer has the same order */ const T = d.trees,
+    at = bySquare(L);
+  for (let e = 0; e < T.length; e += 6) {
+    const c = at(T[e], T[e + 2]);
+    if (c && bare(c, T[e], T[e + 2])) T[e + 3] = 3;
+  }
 }
 /** The light layer: its boxes far away, and its trees, which go down like those of clearTrees. */
 export function clearLight(l: Light, L: ByHand[] | undefined) {
@@ -316,6 +357,22 @@ export function clearLight(l: Light, L: ByHand[] | undefined) {
       X = middleOf(t.i),
       Z = middleOf(t.k),
       keep: number[] = [];
+    /* only the outlines that a house of this tile can reach are asked house by house */ let x0 = 1e9,
+      x1 = -1e9,
+      z0 = 1e9,
+      z1 = -1e9;
+    for (let e = 0; e < H.length; e += 7) {
+      const r = Math.hypot(H[e + 2], H[e + 3]) / 16 + 0.1;
+      x0 = Math.min(x0, X + H[e] / 16 - r);
+      x1 = Math.max(x1, X + H[e] / 16 + r);
+      z0 = Math.min(z0, Z + H[e + 1] / 16 - r);
+      z1 = Math.max(z1, Z + H[e + 1] / 16 + r);
+    }
+    const here = L.filter((o) => {
+      const b = box(o.p);
+      return (b[0] <= x1 && b[1] >= x0 && b[2] <= z1 && b[3] >= z0) || (o.touch && o.p[0] >= x0 - 80 && o.p[0] <= x1 + 80 && o.p[1] >= z0 - 80 && o.p[1] <= z1 + 80);
+    });
+    if (!here.length) continue;
     for (let e = 0; e < H.length; e += 7) {
       const th = (H[e + 4] / 1e4) * Math.PI * 2,
         C = Math.cos(th) / 16,
@@ -323,13 +380,17 @@ export function clearLight(l: Light, L: ByHand[] | undefined) {
         at = (u: number, v: number) => [X + H[e] / 16 + u * C - v * S, Z + H[e + 1] / 16 + u * S + v * C],
         a = H[e + 2],
         b = H[e + 3];
-      if (!goes(L, [...at(-a, -b), ...at(a, -b), ...at(a, b), ...at(-a, b)])) keep.push(e);
+      if (!goes(here, [...at(-a, -b), ...at(a, -b), ...at(a, b), ...at(-a, b)])) keep.push(e);
     }
     if (keep.length * 7 === H.length) continue;
     if (t.roofs) t.roofs = Int16Array.from(keep, (e) => t.roofs![e / 7]);
     t.houses = new Int16Array(keep.length * 7);
     keep.forEach((e, q) => t.houses.set(H.subarray(e, e + 7), q * 7));
   }
-  const T = l.trees;
-  for (let e = 0; e < T.length; e += 6) if (bare(L, T[e], T[e + 2])) T[e + 1] = -500;
+  const T = l.trees,
+    at = bySquare(L);
+  for (let e = 0; e < T.length; e += 6) {
+    const c = at(T[e], T[e + 2]);
+    if (c && bare(c, T[e], T[e + 2])) T[e + 1] = -500;
+  }
 }
