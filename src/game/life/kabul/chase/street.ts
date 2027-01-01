@@ -59,13 +59,14 @@ export class Street {
   }
   /** Whoever is still before the bumper a moment ahead is out of the way in time. */
   guard(c = this.car) {
-    const v = c.speed,
+    const v = Math.abs(c.speed),
+      to = c.speed < 0 ? -1 : 1,
       { hl, hw } = c.model;
-    if (v < 2) return;
+    if (v < (to > 0 ? 2 : 1)) return;
     for (const p of this.x.g.npcs.list as unknown as Person[]) {
       const dx = p.position.x - c.position.x,
         dz = p.position.z - c.position.z,
-        f = dx * c.fwd.x + dz * c.fwd.z;
+        f = (dx * c.fwd.x + dz * c.fwd.z) * to;
       if (f < -hl || f > hl + v * 0.5 + 0.4 || p.down || p.seated || Math.abs(p.position.y - c.position.y) > 2.5) continue;
       const l = dx * c.left.x + dz * c.left.z,
         need = hw + 0.65 - Math.abs(l);

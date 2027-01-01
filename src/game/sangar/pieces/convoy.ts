@@ -357,7 +357,6 @@ export class Convoy {
       w.haste = 1.3;
       w.done = false;
       w.most = d.gun!.fate ? 0 : clamp(max(0, me.speed) + (air - want) * 0.5, 0, 25);
-      if (!d.gun!.fate && abs(d.car.speed) > 2) this.guard(d.car);
     });
   }
   private lose(d: Driven, how: Fate | 'out') {
@@ -380,7 +379,7 @@ export class Convoy {
     this.track?.tick();
     for (const d of this.cars) if (!d.out && !d.mine && d.wheel && d.car.brain !== (d.wheel as unknown)) this.lose(d, 'out');
     if (this.street && this.state !== 'stand' && this.state !== 'lost') this.street.tick(dt);
-    for (const d of this.on) if (!d.mine && d.wheel && abs(d.car.speed) > 2) this.guard(d.car);
+    for (const d of this.cars) if (!d.mine && d.wheel && abs(d.car.speed) > 1) this.guard(d.car);
     this.jam(dt);
     if ((this.t += dt) < 0.1) return;
     const T = this.t;
