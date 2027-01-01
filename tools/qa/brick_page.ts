@@ -17,6 +17,7 @@ const SIGHTS: Record<string, () => Promise<{ BLOCKS: readonly string[]; MID: P; 
   timur: () => import('../../src/city/kabul/landmarks/timur/shape'),
   zoo: () => import('../../src/city/kabul/landmarks/gates/zoo'),
   campus: () => import('../../src/city/kabul/landmarks/gates/campus'),
+  crags: () => import('../../src/city/kabul/landmarks/crags/shape'),
   asmai: () => import('../../src/city/kabul/landmarks/asmai/shape'),
 };
 const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -52,6 +53,7 @@ const mat = brickMaterial(sh, { lo: { value: 0 }, hi: { value: 1e9 } }),
 mat.onBeforeCompile = (s, r) => {
   s.uniforms.tNoise = tNoise;
   own.call(mat, s, r);
+  /* the city's wear is drawn by the game alone */ s.fragmentShader = 'vec4 gWearK;\n' + s.fragmentShader;
 };
 const have = new Map<Lod, THREE.Group>();
 function group(lod: Lod) {
@@ -126,6 +128,23 @@ if (location.search.includes('babur')) {
   const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true }));
   m.receiveShadow = true;
   S.add(m);
+} else if (location.search.includes('crags')) {
+  const { unpack, inflate, sample, PAD, edgeOf } = await import('../../src/world/valley/format');
+  for (const [cx, cz] of [[2712, 620], [2895, 1768]]) {
+    const [i, k] = [cx, cz].map((v) => Math.floor((v + 2048) / 1024)),
+      d = unpack(await inflate(await fetch(`/data/kabul/${i}_${k}.bin`))),
+      g = new THREE.PlaneGeometry(180, 180, 90, 90);
+    g.rotateX(-Math.PI / 2);
+    const p = g.attributes.position;
+    for (let q = 0; q < p.count; q++) {
+      const [x, z] = [p.getX(q) + cx, p.getZ(q) + cz];
+      p.setXYZ(q, x, sample(d.h, x - edgeOf(i) + PAD, z - edgeOf(k) + PAD), z);
+    }
+    g.computeVertexNormals();
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x8a7a62 }));
+    m.receiveShadow = true;
+    S.add(m);
+  }
 } else if (!steelTurn) {
   const g = new THREE.PlaneGeometry(2000, 2000);
   g.rotateX(-Math.PI / 2);
