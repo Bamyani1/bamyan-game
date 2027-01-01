@@ -28,7 +28,7 @@ function front(m: Mesh, F: Side, foot: number, roof: number, holes: Hole[]) {
 function shops(m: Mesh, F: Side, foot: number, h = 4.2) {
   glass(m, F, 0.5, F.len - 0.5, foot, foot + h - 0.9, 'greenpane', 2.4, h - 0.9, 0.04);
   slab(m, F, 0.3, F.len - 0.3, foot + h - 0.9, foot + h, 0, 0.35, 'zinc');
-  slab(m, F, 0.3, F.len - 0.3, foot + h - 0.12, foot + h, 0.35, 1.9, 'mint');
+  /* not in the level that people walk on, or the crowd of the pavement stands on top */ if (m.lod !== 2) slab(m, F, 0.3, F.len - 0.3, foot + h - 0.12, foot + h, 0.35, 1.9, 'mint');
   if (m.lod < 2) for (let a = 0.5; a < F.len; a += (F.len - 1) / Math.max(1, Math.round((F.len - 1) / 4.8))) slab(m, F, a - 0.22, a + 0.22, foot - 0.5, foot + h - 0.9, 0, 0.16, 'tan');
 }
 function roofOf(m: Mesh, pts: P[], y: number) {
