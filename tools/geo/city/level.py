@@ -69,11 +69,11 @@ def main() -> None:
     lock = np.zeros(g.shape, bool); rim = np.minimum(np.minimum(g.xs - g.wx, g.wx + g.wide - g.xs)[None], np.minimum(g.zs - g.wz, g.wz + g.deep - g.zs)[:, None]); lock |= rim < 24
     def shut(p: np.ndarray, far: np.ndarray) -> None:
         for (x, z), r in zip(p, far): s = g.box(x - r, z - r, x + r, z + r); X, Z = np.meshgrid(g.xs[s[1]], g.zs[s[0]]); lock[s] |= np.hypot(X - x, Z - z) < r
-    done = water.spans(g, H, J)
+    own = np.zeros(g.shape, bool); hand = shapely.union_all([shapely.make_valid(shapely.Polygon(np.reshape(o["p"], (-1, 2)))).buffer(2) for o in json.loads(subprocess.run(["node", str(Path(__file__).parent / "byhand.mjs"), a.name], capture_output=True, check=True).stdout) if len(o["p"]) > 5 and not o.get("street")])      # their heights were measured on the ground as it is
+    for q in shapely.get_parts(hand): x0, z0, x1, z1 = q.bounds; s = g.box(x0, z0, x1, z1); X, Z = np.meshgrid(g.xs[s[1]], g.zs[s[0]]); own[s] |= shapely.contains_xy(q, X, Z)
+    done = water.spans(g, H, J, own); lock |= own
     for b in J["bridges"]: o, u, v = water.frame(b); f = b["len"] / 2 + 14 + b["w"]; s = g.box(o[0] - f, o[1] - f, o[0] + f, o[1] + f); X, Z = np.meshgrid(g.xs[s[1]] - o[0], g.zs[s[0]] - o[1]); lock[s] |= (np.abs(X * u[0] + Z * u[1]) < b["w"] / 2 + 3) & (np.abs(X * v[0] + Z * v[1]) < b["len"] / 2 + 14)
     for k in J.get("decks", []): p = np.reshape(k["p"], (-1, 5))[:, :2]; q = dense(p, 3.)[0]; shut(q, np.full(len(q), k["half"] + (22 if k["k"] == "fly" else 3)))
-    hand = shapely.union_all([shapely.make_valid(shapely.Polygon(np.reshape(o["p"], (-1, 2)))).buffer(2) for o in json.loads(subprocess.run(["node", str(Path(__file__).parent / "byhand.mjs"), a.name], capture_output=True, check=True).stdout) if len(o["p"]) > 5 and not o.get("street")])      # their heights were measured on the ground as it is
-    for q in shapely.get_parts(hand): x0, z0, x1, z1 = q.bounds; s = g.box(x0, z0, x1, z1); X, Z = np.meshgrid(g.xs[s[1]], g.zs[s[0]]); lock[s] |= shapely.contains_xy(q, X, Z)
     if (f := Path(__file__).resolve().parents[3] / f"src/city/{a.name}/river.json").exists(): v = np.array(json.loads(f.read_text())["at"]); shut((v[:, :2] + v[:, 4:6]) / 2, np.hypot(*(v[:, :2] - v[:, 4:6]).T) / 2 + 4)      # so were the tops of the river walls
     open_, Q, shore = {i for i, _, _ in water.rivers(J, a.name)}, [], np.zeros(g.shape, bool)
     for i, w in enumerate(J["rivers"]):       # a street may take a part of the river's guessed width; the reach between walls stays as it is

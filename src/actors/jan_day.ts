@@ -17,7 +17,7 @@ export class JanDay {
       room = world.roomSound?.kind ?? '',
       B = p.board,
       /* he takes the backpack through the door with him */ seat = B?.t && p.reach.boardOn ? !OPEN.test(p.reach.boardOn.kind) && !B.outside : null,
-      car = seat ?? (!!p.vehicle && !OPEN.test(p.vehicle.kind)),
+      car = seat ?? ((!!p.vehicle && !OPEN.test(p.vehicle.kind)) || !!p.aboard?.bare),
       snow = room || car ? 0 : sky.snow;
     SNOWY.value = snow > 0.1 ? Math.min(MOST, SNOWY.value + (dt * snow) / 110) : Math.max(0, SNOWY.value - dt / (sky.season !== 'winter' ? 4 : room || car ? 24 : 240));
     this.t -= dt;

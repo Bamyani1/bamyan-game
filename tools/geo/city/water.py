@@ -70,8 +70,8 @@ def crossings(C: object) -> None:
         if len(V) > 2: k = (min(V) + max(V)) / 2; b.update(x=round(b["x"] + math.sin(b["yaw"]) * k, 1), z=round(b["z"] + math.cos(b["yaw"]) * k, 1), len=round(max(V) - min(V), 1), add=1, mid=[]); print("longer over a slanting stream", b)
     C.B[:] = rest
 
-def spans(g: object, H: np.ndarray, J: dict) -> np.ndarray:
-    """the river goes on under a new deck, and the street reaches its ends level; gives the places that were shaped"""
+def spans(g: object, H: np.ndarray, J: dict, own: np.ndarray) -> np.ndarray:
+    """the river goes on under a new deck, and the street reaches its ends level; gives the places that were shaped; grounds of hand-built places (own) stay"""
     done = np.zeros(H.shape, bool); W = [(LineString(np.reshape(r["p"], (-1, 2))), r["w"] / 2, r) for r in J["rivers"]]; tree = STRtree([L for L, _, _ in W])
     for b in J["bridges"]:
         if "add" not in b: continue
@@ -83,5 +83,5 @@ def spans(g: object, H: np.ndarray, J: dict) -> np.ndarray:
             L = LineString(np.reshape(e["p"], (-1, 3))[:, [0, 2]])
             if "dk" in e or e["cls"] == "path" or not L.intersects(deck(b)) or L.intersection(deck(b)).length > .7 * b["len"] or not L.intersects(shapely.union_all([LineString([o + u * k * b["w"] / 2 - v * (b["len"] / 2 - 2), o + u * k * b["w"] / 2 + v * (b["len"] / 2 - 2)]) for k in (-1, 1)])): continue
             h = np.where((off > 0) & ~wet, h + (b["y"] - h) * (1 - ss(off / 28)) * (1 - ss((shapely.distance(L, q) - e["w"] / 2 - 1) / 5)), h)
-        H[s] = h.reshape(X.shape); done[s] |= (np.abs(h - was) > .02).reshape(X.shape)
+        h = np.where(own[s].ravel() & ((l > 0) | (a > 0)), was, h); H[s] = h.reshape(X.shape); done[s] |= (np.abs(h - was) > .02).reshape(X.shape)
     return done

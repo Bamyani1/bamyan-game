@@ -1,14 +1,13 @@
 #!/bin/sh
-# All tools for Kabul's streets in their order, after new outlines in byhand.ts, new houses or new measurements: sh tools/geo/city/again.sh [name] [open data]   about 7 minutes
+# All tools for Kabul's streets in their order, after new outlines in byhand.ts, new houses or new measurements: sh tools/geo/city/again.sh [name] [open data]   about 8 minutes
 # Works on a copy and puts it back only when streets and ground came through. Needs numpy, scipy, shapely, pillow, numba, rasterio and npm install. Then look at pictures (tools/qa/survey.mjs) and run tools/qa/city-ways.mjs.
 set -e
 cd "$(dirname "$0")/../../.."
 name=${1:-kabul}; data=${2:-/mnt/project-files/$name/data}; tmp=$(mktemp -d); p="python3 -W ignore"
 cp -r "public/data/$name" "$tmp/"
 $p tools/geo/city/roadform.py "$name" "$tmp"
-# the second run evens out what the first one left between streets that touch
-$p tools/geo/city/level.py "$name" "$tmp"
-$p tools/geo/city/level.py "$name" "$tmp"
+# each run evens out what the one before left between streets that touch
+for _ in 1 2 3 4; do $p tools/geo/city/level.py "$name" "$tmp"; done
 cp -r "$tmp/$name/." "public/data/$name/"
 rm -r "$tmp"
 node tools/geo/city/shops.mjs "$name"
