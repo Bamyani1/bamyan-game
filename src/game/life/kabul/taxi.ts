@@ -122,10 +122,10 @@ export class Taxi extends Act {
   label(): Pair {
     return ['Drive a taxi'];
   }
-  /** The car has to stand here. */
+  /** The car has to stand here, or where he can still walk to it. */
   private get back() {
     const c = this.car;
-    return !!c && !c.dead && flat(c.position, this.spot) < 30;
+    return !!c && !c.dead && flat(c.position, this.spot) < 100;
   }
   can() {
     return super.can() && (!this.root || this.back);
@@ -247,7 +247,7 @@ export class Taxi extends Act {
   }
   private async work(run: Run, car: Cab) {
     const g = this.g;
-    await run.ride(['Get in the taxi'], ['It stands at the kerb'], car, ['Taxi']);
+    await run.ride(['Get in the taxi'], [flat(car.position, this.home) < 12 ? 'It stands at the kerb' : 'It stands where you left it'], car, ['Taxi']);
     for (;;) {
       this.offers = [];
       const kinds = (['plain', 'hurry', 'cake', 'lost', 'two'] as Kind[]).filter((k) => k !== this.was).sort(() => Math.random() - 0.5);
