@@ -3,8 +3,8 @@
  *  The engine adds it to every lit material that also takes snow. A city turns it on with `wear` in its record (engine.worn); elsewhere it is not compiled, for it costs every material one of its 16 pictures. */
 import * as THREE from 'three';
 import { picture } from './picture';
-/** gLitter: how many scraps of paper and plastic lie on a floor (0: none, the rule for all that is not street). gWearK, set by a material before the light is worked out: metres above the foot of its wall and below its top (less than 0: not known, the height above the ground is taken and no curtain hangs from the top), how much wear it takes (0: none, as lit signs and rooms), 1 for glass. */
-export const WEAR_PARS = '\nuniform float uGTidy;\n#ifdef WEAR\nuniform sampler2D tWear; uniform vec4 uGWear;\n#endif\nvec4 gWearK = vec4(-1.0, -1.0, 1.0, 0.0); float gLitter = 0.0;';
+/** gLitter: how many scraps of paper and plastic lie on a floor (0: none, the rule for all that is not street). gWearK, set by a material before the light is worked out: metres above the foot of its wall and below its top (less than 0: not known, the height above the ground is taken and no curtain hangs from the top), how much wear it takes (0: none, as lit signs and rooms), 1 for glass. gWearRun: how much of the rain runs, so that one house shows many and the next hardly any. */
+export const WEAR_PARS = '\nuniform float uGTidy;\n#ifdef WEAR\nuniform sampler2D tWear; uniform vec4 uGWear;\n#endif\nvec4 gWearK = vec4(-1.0, -1.0, 1.0, 0.0); float gLitter = 0.0, gWearRun = 1.0;';
 /** Needs gWp and the engine's ground heights. uGWear: how much, and the colour of the dust there. */
 export const WEAR = /* glsl */ `
 #if defined(STANDARD) && defined(WEAR) && !defined(PLANT)
@@ -23,7 +23,7 @@ export const WEAR = /* glsl */ `
      float wH = gWearK.x >= 0.0 ? gWearK.x : gGround.x > 0.0 ? max(gWp.y - texture2D(tGroundH, (gWp.xz + wN.xz * 0.7) / gGround.x + 0.5).r, 0.0) : 9.0;
      /* rain runs, few on a clean stretch and many on a grimy one */
      float wT = mix(0.7, 0.25, wM), wRun = smoothstep(wT, wT + 0.5, wA.g) * wWall;
-     wC *= 1.0 - wK * 0.3 * wRun;
+     wC *= 1.0 - wK * 0.26 * gWearRun * wRun;
      /* what the ground throws up: a ragged skirt of dust, damp at the very foot */
      float wSk = mix(0.5, 1.5, wS), wV = wH / wSk;
      float wFt = textureGrad(tWear, vec2(wU.x / 4.3 + 0.21, clamp(wV * 0.82, 0.004, 0.9)), wUx / 4.3, vec2(wUy.x / 4.3, wUy.y * 0.82 / wSk)).b * (1.0 - smoothstep(0.85, 1.05, wV));
@@ -33,7 +33,7 @@ export const WEAR = /* glsl */ `
      if (gWearK.y >= 0.0) { /* a curtain of streaks below the top of a wall */
        float wTp = mix(1.3, 3.4, wS), wW = gWearK.y / wTp;
        float wCu = textureGrad(tWear, vec2(wU.x / 5.1 + 0.57, clamp(wW * 0.8, 0.004, 0.9)), wUx / 5.1, vec2(wUy.x / 5.1, wUy.y * 0.8 / wTp)).b * (1.0 - smoothstep(0.85, 1.05, wW));
-       wC *= 1.0 - wK * 0.46 * wCu * wWall * (1.0 - 0.5 * wGlass);
+       wC *= 1.0 - wK * 0.4 * gWearRun * (0.3 + 0.7 * smoothstep(0.36, 0.56, wS)) * wCu * wWall * (1.0 - 0.5 * wGlass);
      }
      /* dust lies on what slopes */ wDu = max(wDu, 0.5 * smoothstep(0.25, 0.7, wN.y) * (0.5 + wA.r));
    } else if (wN.y > 0.0) {

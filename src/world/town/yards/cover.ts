@@ -1,7 +1,7 @@
 /** Roofs in their real colour, read from open 1 m pictures (tools/geo/city/roofs.py): which are of sheet metal and which are flat ones of mud or concrete follows from the colour. */
 import { L, type MB, type RGB } from '../mb';
 import type { House } from '../layout';
-import { isMud } from './shape';
+import { isMud, trim } from './shape';
 export interface Cover {
   c: RGB;
   sheet: boolean;
@@ -26,5 +26,5 @@ export function hipped(H: House): boolean {
   if (H.roof === undefined) return (H.k === 'civic' && H.s < 0.8) || (H.k === 'modern' && (H.s * 13.7) % 1 < 0.14);
   const w = Math.hypot(H.p[2] - H.p[0], H.p[3] - H.p[1]),
     d = Math.hypot(H.p[4] - H.p[2], H.p[5] - H.p[3]);
-  return !isMud(H) && H.k !== 'mosque' && H.h < 11 && Math.min(w, d) > 5 && Math.min(w, d) < 22 && !H.shops && cover(H)!.sheet && (H.s * 13.7) % 1 < (H.k === 'shop' ? 0.25 : 0.75);
+  return !isMud(H) && !trim(H) && H.k !== 'mosque' && H.h < 11 && Math.min(w, d) > 5 && Math.min(w, d) < 22 && !H.shops && cover(H)!.sheet && (H.s * 13.7) % 1 < (H.k === 'shop' ? 0.25 : 0.75);
 }

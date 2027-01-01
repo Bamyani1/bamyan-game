@@ -26,7 +26,7 @@ export function flight(i: number) {
   return { x, z, y, n, u, len: n * TREAD, top: [x + u[0] * n * TREAD, z + u[1] * n * TREAD] as P };
 }
 const LAST = ROUTE.length - 2;
-/** The point `d` metres to the left of p, seen along w (x east, z south). */
+/** The point `d` metres to the right of p, seen along w (x east, z south). */
 const off = (p: P, w: P, d: number): P => [p[0] - w[1] * d, p[1] + w[0] * d];
 /** The landing above flight i: from the head of the flight to the foot of the next, one edge on each side. Where the way turns back on itself, its outer edge (`1`) goes round a corner. */
 export function landing(i: number, half = HALF): Record<1 | -1, P[]> {

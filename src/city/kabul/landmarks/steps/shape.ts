@@ -23,7 +23,7 @@ export function build(b: string, lod: Lod): Built {
       m.flat([...wide, near[1]], Y, 'rubble');
       m.flat([wide[0], near[1], near[0]], Y, 'rubble');
     } else m.flat([...wide, near[1], near[0]], Y, 'rubble');
-    for (const [p, q] of [...wide.slice(1).map((c, k) => [c, wide[k]]), near, ...(i + 1 < N ? [] : [[near[1], wide[end]]])] as [P, P][]) {
+    for (const [p, q] of [...wide.slice(1).map((c, k) => [wide[k], c]), [near[1], near[0]], ...(i + 1 < N ? [] : [[wide[end], near[1]]])] as [P, P][]) {
       const F = plane(p, q);
       m.sheet(F, 0, F.len, Math.min(foot, Y - 2.2), Y, { skin: 'rubble' });
     }

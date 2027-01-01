@@ -1,7 +1,10 @@
 /** What makes one mud house differ from the next: surface, roof edge, foot, height steps, upper rooms, towers. The same at every distance and for the colliders. */
 import { L, hex, noise3, pick, rng, type MB, type RGB } from '../mb';
+import { here } from '../../../city';
 import { inPoly, type House } from '../layout';
-export const isMud = (H: { k: string }) => H.k === 'mud' || H.k === 'home';
+/** A house of mud brick in Kabul: straight walls with framed windows, not the worn farmhouse of the valleys. */
+export const trim = (H: { k: string; dome?: boolean }) => H.k === 'mud' && !H.dome && !!here?.commerce;
+export const isMud = (H: { k: string; dome?: boolean }) => (H.k === 'mud' || H.k === 'home') && !trim(H);
 /** eave: 0 poles under brushwood, 1 plain rounded edge, 2 ragged brushwood, 3 raised rim. base: top of the stone foot over the floor, null = mud down to the ground. */
 export interface Look {
   eave: number;

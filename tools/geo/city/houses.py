@@ -11,6 +11,7 @@ from valley_houses import parts, square
 from valley_lib import say
 import added
 import kinds
+import slopes
 from frame import Frame
 from lines import rows
 
@@ -26,7 +27,7 @@ def outlines(g: Frame, raw: Path, name: str) -> tuple[np.ndarray, list[dict]]:
     added.outlines(name, out, tag); public(g, raw, out, tag); say("outlines", len(out)); return np.array(out, object), tag
 
 def split(name: str, P: np.ndarray, tag: list[dict]) -> np.ndarray:
-    """cities/<name>_parts.json: one outline of the map that is a tall and a low house becomes both; cities/<name>_traced.json: houses that the map lacks, traced from the satellite picture (trace.py)"""
+    """cities/<name>_parts.json: one outline of the map that is a tall and a low house becomes both; cities/<name>_traced.json: houses that the map lacks, traced from the satellite picture (trace.py), and cities/<name>_slopes.json on the hillsides (slopes.py)"""
     new = []; no = dict(h=None, n=None, sub=None, cls=None)
     def add(q: list[float], key: str, t: dict) -> None: new.append(Polygon(list(zip(q[::2], q[1::2])))); tag.append(t | dict(id=key, s=zlib.crc32(key.encode()) / 2**32))
     if (f := kinds.HERE / f"{name}_parts.json").exists():
@@ -37,6 +38,7 @@ def split(name: str, P: np.ndarray, tag: list[dict]) -> np.ndarray:
             for e, q in enumerate(j.get("parts", [])): add(q["p"], f"{t['id']}/{q.get('as', e + 1)}", t | dict(whole=t["s"], part=(q["n"], q["h"], q["t"])))
     if (f := kinds.HERE / f"{name}_traced.json").exists():
         for q in json.loads(f.read_text())["houses"]: add(q, f"sat/{q[0]:.0f}/{q[1]:.0f}", no)
+    for q, roof in slopes.listed(name): add(q, f"sat/{q[0]:.0f}/{q[1]:.0f}", no | dict(roof=roof))
     say("houses added to the map's", len(new)); return np.array([*P, *new], object)
 
 def public(g: Frame, raw: Path, P: list[Polygon], tag: list[dict]) -> None:
@@ -87,5 +89,5 @@ def houses(g: Frame, P: list[Polygon | None], tag: list[dict], H: np.ndarray, sl
         elif t["sub"] in CIVIC and a > 60: k, kind = "civic", CIVIC[t["sub"]]
         elif (hill and t["s"] < .75 or n == 1 and t["s"] < .6) and n < 3: k = "mud"
         elif a > 170: kind = "compound"
-        out.append(dict(k=k, h=round(float(h), 1), y=round(max(float(v[:len(p)].mean()), float(v.max()) - h * .5), 2), lo=round(float(v.min()), 2), p=[float(w) for w in p.ravel()], s=round(t["s"], 4), n="", c=kind) | ({"t": t["t"]} if "t" in t else {}) | ({"f": t["n"]} if t.get("known") and h > 7.4 and round(h / 3.2) != t["n"] else {}) | ({"dome": 1} if t.get("dome") else {}) | ({"r": t["roof"]} if "roof" in t else {}))
+        out.append(dict(k=k, h=round(float(h), 1), y=round(max(float(v[:len(p)].mean()), float(v.max()) - h * .5), 2), lo=round(float(v.min()), 2), p=[float(w) for w in p.ravel()], s=round(t["s"], 4), n="", c=kind) | ({"t": t["t"]} if "t" in t else {}) | ({"f": t["n"]} if "t" in t and h > 7.4 and round(h / 3.2) != t["n"] else {}) | ({"dome": 1} if t.get("dome") else {}) | ({"r": t["roof"]} if "roof" in t else {}))
     out.sort(key=lambda b: (round(b["p"][0] / 64), b["p"][0], b["p"][1])); say("houses", len(out), dict(Counter(b.get("t", b["k"]) for b in out)), "over 7.4 m", sum(b["h"] > 7.4 for b in out), "mean height", round(float(np.mean([b["h"] for b in out])), 1)); return out
