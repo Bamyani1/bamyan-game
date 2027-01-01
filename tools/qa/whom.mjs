@@ -1,4 +1,4 @@
-// Free play asks whom one plays, Arman or Laila, and remembers it; a saved game from before her opens with Arman. Then she stands, walks, runs and crouches in the bazaar, seen as the player sees her (_a) and from near by (_b).
+// Free play asks whom one plays, Arman or Arezu, and remembers it; a saved game from before her opens with Arman. Then she stands, walks, runs and crouches in the bazaar, seen as the player sees her (_a) and from near by (_b).
 // node tools/qa/whom.mjs [--out out]   needs a running game on port 5199, or URL_BASE. BLIND=1: only the rules, no pictures. Looks: npm run cloud -- --mac <branch> whom.mjs
 import fs from 'fs';
 import path from 'path';
@@ -59,7 +59,7 @@ await p.addInitScript(() => {
 ok('an old saved game: Arman stands in front', (await open()) === 'lead-jan');
 if (!BLIND) await p.screenshot({ path: `${OUT}/0_page.jpg`, type: 'jpeg', quality: 88 });
 let r = await choose('roya');
-ok('chosen Laila: she walks there', r.who === 'roya' && r.size < 1, JSON.stringify(r));
+ok('chosen Arezu: she walks there', r.who === 'roya' && r.size < 1, JSON.stringify(r));
 ok('and it is saved', r.me === 'roya');
 await p.evaluate(() => __game.ui.menus.pause());
 ok('the pause menu is the pause menu, not the question again', await p.evaluate(() => !document.querySelector('[data-id^=lead-]') && !!document.querySelector('[data-id=resume]')));
@@ -80,7 +80,7 @@ await nap(1);
 await p.keyboard.press('KeyC');
 await nap(1.5);
 await see('4_crouches');
-ok('after a new start Laila stands in front', (await open()) === 'lead-roya');
+ok('after a new start Arezu stands in front', (await open()) === 'lead-roya');
 r = await choose('jan');
 ok('chosen Arman: he walks there', r.who === 'jan' && r.size === 1 && r.me === null, JSON.stringify(r));
 await nap(BLIND ? 1 : 12);

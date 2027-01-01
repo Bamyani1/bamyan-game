@@ -18,7 +18,8 @@ import { loadStars } from './world/stars';
 import { Terrain } from './world/terrain';
 import { Beside } from './core/beside';
 import { DARI, dariOf } from './core/read';
-import { pick, turnBack } from './city';
+import { here, pick, turnBack } from './city';
+import { leadOf } from './game/lead';
 import { stuck, weaving, woven } from './ui/loom';
 import type { EventKey, Events, Game, Interactable, Settings, System } from './core/types';
 /** Each module exports `create(g: Game): System`. A module that fails to load or start is reported and skipped; the rest keeps running. */
@@ -241,7 +242,7 @@ async function boot() {
     nature: 'Planting poplars',
     heritage: 'Carving the cliff',
     town: 'Opening the bazaar',
-    player: `Getting ${story === 'sangar' ? 'Arman' : 'Jan'} Mohsen ready`,
+    player: `Getting ${leadOf(here.id) === 'roya' ? 'Arezu' : story === 'sangar' ? 'Arman Mohsen' : 'Jan Mohsen'} ready`,
     npcs: 'Waking the neighbours',
     vehicles: 'Starting engines',
     audio: 'Tuning the dambura',

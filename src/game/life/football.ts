@@ -699,7 +699,7 @@ export class Football extends Act {
           )[this.score[0] % 3]
         : this.other
           ? ['Goal for us! Wake up over there!']
-          : ['Goal for us! Wake up, uncle!', 'گل زدیم! بیدار شو، کاکا!'],
+          : ['Goal for us! Wake up, {uncle}!', 'گل زدیم! بیدار شو، کاکا!'],
       undefined,
       2,
     );

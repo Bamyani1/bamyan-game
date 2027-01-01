@@ -2,7 +2,7 @@
  * Kabul river between Deh Mazang and Pul-e Mahmud Khan, 3.7 km: walls on both sides and a nearly dry bed with a narrow stream.
  * Real: where walls and stream run, traced on the open satellite picture of December 2022 (tools/geo/cities/kabul_river.json); steep walls of stone, a low grey parapet with one pipe on short posts,
  * silt, gravel and rubbish in the bed: notes from videos of 2025 and 2026 (looked at only). A wall that would stand in the tar of a street was moved off it, by up to 8 m.
- * The north wall along City Park (from above the trees hide it) was moved by hand in river.json, by up to 13 m, to five metres past the park's edge on OpenStreetMap: writing the file again with the tool would put it back into the park.
+ * The north wall along City Park (from above the trees hide it) stands five metres past the park's edge on OpenStreetMap, up to 13 m from the traced line; so it is written in tools/geo/cities/kabul_river.json.
  * Guesses: how high the walls are (the ground of the map gives 3 to 5 m), that all of it looks like the stretches in the videos, how much water it has in spring, every stone and every bag, and where stairs lead down to the bed
  * (one about every 500 m on each side, so that nobody who climbs or falls in is caught).
  */
