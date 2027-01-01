@@ -26,7 +26,7 @@ const pass = async (s) => { for (let i = 0; i < 400 && !(await p.evaluate('T.lan
 await pass(2);
 const go = async (seed, at) => {
   await p.evaluate(([seed, at]) => { const { g, a } = T; a.skip = at; if (a.on) a.L.stop(); if (g.player.vehicle) g.vehicles.exit(); a.seed = seed; g.player.teleport(a.spot.x, a.spot.z, a.spot.yaw); }, [seed, at]);
-  await pass(3); const began = await p.evaluate(() => { const { a } = T; if (!a.root || !a.manned) return 'not built'; a.L.start(a); return a.on; }); if (began !== true) { check(false, `${seed}: starts`, String(began)); await pass(4); return false; }
+  await pass(3); for (let i = 0; i < 80 && !(await p.evaluate('!!T.a.root && !!T.a.manned')); i++) await p.waitForTimeout(500); const began = await p.evaluate(() => { const { a } = T; if (!a.root || !a.manned) return 'not built'; a.L.start(a); return a.on; }); if (began !== true) { check(false, `${seed}: starts`, String(began)); await pass(4); return false; }
   await p.evaluate(([box, lose, nerve, why]) => {
     const pr = [0, 0], { g, a, Wheel } = T, R = (T.R = { all: 0, secs: 0, hit: 0, jumps: 0, slidT: [], slidM: [], stood: [], far: 0, losses: 0, near: 0, top: 0, topMe: 0, trace: [], crash: 0, cars: 0 }); let w = null, thief = null, still = {}, stillM = {}, lost = !lose, hold = 0; T.off?.();
     const off1 = g.on('npc:hit', ({ npc }) => { const t = a.taxi; if (t && npc.position.distanceTo(t.position) < 4 && t.position.distanceTo(npc.position) < (a.mine?.position.distanceTo(npc.position) ?? 99)) R.hit++; }), off2 = g.on('vehicle:crash', (e) => { if (e.v === a.taxi && e.power > 4) R.crash++; });

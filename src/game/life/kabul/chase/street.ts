@@ -43,7 +43,7 @@ export class Street {
     const a = this.held[i],
       { x, z } = c.position,
       L = this.way.path;
-    L.at(L.project(x, z, this.thief.s, 200, pr), o);
+    /* the one behind may be far back */ L.at(L.project(x, z, Math.max(0, this.thief.s - i * 150), 200, pr), o);
     /* only forward counts as getting on */ if (!wants || (x - a.x) * o[2] + (z - a.z) * o[3] > 5 || Math.hypot(x - a.x, z - a.z) > 40) Object.assign(a, { x, z, t: 0 });
     const h = (a.t += dt);
     if (h < 1.3) return;
