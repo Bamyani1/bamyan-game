@@ -9,7 +9,7 @@ interface Ask {
   a: string;
   /** the thing to do that he means: it gets the marker */ to?: string;
 }
-interface One {
+export interface One {
   id: string;
   who: string;
   title: string;
@@ -118,7 +118,7 @@ const LIST: One[] = [
     ],
   },
 ];
-class Meeting extends Act {
+export class Meeting extends Act {
   info: Info;
   r = 2.3;
   room: [number, number] = [1.5, 0.7];
@@ -126,7 +126,7 @@ class Meeting extends Act {
   private sel = 0;
   constructor(
     L: Life,
-    private p: One,
+    protected p: One,
   ) {
     super(L);
     this.info = { id: p.id, title: p.title, icon: 'talk', note: [p.note], hours: [8, 19] };
