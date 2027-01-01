@@ -7,7 +7,7 @@ import type { Way } from './ways';
 import type { Wheel } from './wheel';
 const pr = [0, 0],
   o = [0, 0, 0, 0, 0, 0, 0];
-type Driven = { mode: string; dodge: number; stopped: number; halt: number; idle: number };
+type Driven = { mode: string; dodge: number; stopped: number; halt: number; idle: number; rev: number; blocked: number; ghost: number; nextTry: number };
 export class Street {
   private t = 0;
   private horn = 0;
@@ -33,6 +33,24 @@ export class Street {
     this.jumps++;
     this.way.path.at(this.thief.s, o);
     p.shove(-o[3] * side * 4.2, o[2] * side * 4.2);
+  }
+  private held = [0, 0];
+  /** He stands in a knot of cars: those before him back off or drive on, and the knot comes loose. `i`: 0 the taxi, 1 the car behind it. */
+  private loose(c: Car, i: number, stands: boolean, dt: number) {
+    const h = (this.held[i] = stands ? this.held[i] + dt : 0);
+    if (h < 0.9) return;
+    for (const q of this.x.list) {
+      const b = q.brain as unknown as Driven | null;
+      if (!q.traffic || b?.mode !== 'traffic' || q.position.distanceToSquared(c.position) > 340 || Math.abs(q.position.y - c.position.y) > 3) continue;
+      const dx = q.position.x - c.position.x,
+        dz = q.position.z - c.position.z,
+        f = dx * c.fwd.x + dz * c.fwd.z;
+      if (f < -2 || Math.abs(dx * c.left.x + dz * c.left.z) > 6) continue;
+      b.stopped = b.nextTry = 0;
+      if (q.fwd.x * c.fwd.x + q.fwd.z * c.fwd.z < 0.35 && !q.kin && b.rev <= 0 && h < 4) b.rev = 1.3;
+      if (h > 4.5 && f < 12) b.ghost = Math.max(b.ghost, 1.5);
+      if (Math.random() < 0.25) q.horn();
+    }
   }
   /** Whoever is still before the bumper a moment ahead is out of the way in time. */
   private guard() {
@@ -71,7 +89,7 @@ export class Street {
       e = way.edges[way.on[Math.round(s / 2.5)]],
       r = e && x.g.world.roads[e.i];
     if (!r || s > L.len - 20) return;
-    const want = r.cls === 'residential' || r.w < 7 ? 3 : r.w > 11 ? 8 : 5;
+    const want = r.cls === 'residential' || r.w < 7 ? 2 : r.w > 11 ? 8 : 5;
     if (all.filter(on).length >= want) return;
     L.at(s, o);
     const back = !r.oneway && r.w >= 7 && Math.random() < 0.55,
@@ -113,7 +131,10 @@ export class Street {
     if ((this.t -= dt) > 0) return;
     this.t = 0.12;
     const { x, thief, car } = this,
-      me = x.player,
+      me = x.player;
+    this.loose(car, 0, car.speed < 1.5 && !thief.over && thief.stall <= 0 && thief.most > 1 && !!thief.blocker && thief.blocker !== me, 0.12);
+    if (me) this.loose(me, 1, Math.abs(me.speed) < 1.5 && me.position.distanceTo(car.position) > 13, 0.12);
+    const
       now = x.g.time,
       L = this.way.path;
     for (const q of [...x.list]) {
@@ -130,9 +151,10 @@ export class Street {
         continue;
       }
       if (!((d < 55 && ahead > -6) || (mine < 32 && ahead > -60)) || b.halt) continue;
-      /* to his right, and slower */ b.dodge = Math.max(b.dodge, 1.7);
       L.at(s, o);
-      if (q.fwd.x * o[2] + q.fwd.z * o[3] < -0.3 && d < 32 && Math.abs(pr[0] - thief.lat) < 3) b.stopped = Math.max(b.stopped, 0.5);
+      const along = q.fwd.x * o[2] + q.fwd.z * o[3];
+      if (Math.abs(along) < 0.55) continue;
+      /* to his right, and slower */ b.dodge = Math.max(b.dodge, 1.7);
       if (d < 9 && car.speed > 8 && now > this.horn) {
         this.horn = now + 0.8 + Math.random() * 1.4;
         q.horn();

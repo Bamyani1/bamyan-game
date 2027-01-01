@@ -354,7 +354,7 @@ export class Wheel {
       for (const q of all) {
         const t = q.near > 0 ? q.near / Math.max(3, v - Math.min(q.v, v - 3)) : 0,
           lat = q.lat + clamp(q.side * Math.min(t, 1.5), -3, 3),
-          room = q.half + hw + q.air,
+          /* in a knot he scrapes along them */ room = q.half + hw + (q.air < 0.5 ? q.air - Math.min(0.5, this.press * 0.12) : q.air),
           mine = this.going(y, Math.max(0, q.near));
         if (q.near <= 0.2) {
           /* beside him: not into it */ if (q.far > -c.model.hl && Math.abs(q.lat - this.lat) > room - 0.5 && (q.lat - this.lat) * (y - this.lat) > 0 && Math.abs(y - this.lat) > Math.abs(q.lat - this.lat) - room) bad += 14;
