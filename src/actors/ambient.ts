@@ -95,6 +95,7 @@ interface Slot {
 export class Ambient {
   density = 1;
   /** people of a mission who take the place of some of the street, so that there are never more */ apart = 0;
+  /** places kept for people who are still to come to a park, out of the same number */ spare = 0;
   souls: Soul[] = [];
   private t = 0;
   private at: Map<number, [number, number][]> = new Map();
@@ -104,7 +105,7 @@ export class Ambient {
   private lastModel: NpcModel | null = null;
   private frus = new THREE.Frustum();
   private m = new THREE.Matrix4();
-  private want = 0;
+  want = 0;
   props: {
     spade: THREE.BufferGeometry;
     bundle: THREE.BufferGeometry;
@@ -557,7 +558,7 @@ export class Ambient {
       this.want = g.player.vehicle && g.world.raced(P.x, P.z) ? -2 : Math.max(0, this.want - this.apart);
       const adults = this.adults,
         V = this.visitors,
-        /* the rest are visitors of a market */ all = Math.max(0, this.want - V.room - V.posts - this.commons.room);
+        /* the rest are visitors of a market */ all = Math.max(0, this.want - V.room - V.posts - this.spare - this.commons.room);
       for (const s of [...this.souls]) {
         const d = Math.hypot(s.p.position.x - P.x, s.p.position.z - P.z);
         if (s.job === 'inside' || (d < 98 && this.talks.mine(s))) continue;
