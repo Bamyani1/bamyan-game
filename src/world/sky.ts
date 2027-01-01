@@ -809,7 +809,7 @@ export class Sky implements Weather {
     for (const m of [this.mat, this.envMat]) {
       m.uniforms.night.value = night;
       m.uniforms.glow.value = glow;
-      m.uniforms.urban.value = this.urban * (m === this.envMat ? 1.8 : 1);
+      m.uniforms.urban.value = m === this.envMat ? 2.4 * Math.sqrt(this.urban) : this.urban;
       m.uniforms.storm.value = st;
       m.uniforms.dim.value = S(0.1 - el, 0, 0.12);
       /* the high sky stays blue after sunset */ m.uniforms.dusty.value = a.dust;

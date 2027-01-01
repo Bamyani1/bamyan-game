@@ -102,6 +102,7 @@ interface Lamp {
   y: number;
   z: number;
   c: number;
+  /** over the door of a house: the only light in its lane, so it reaches further */ door?: boolean;
 }
 /** lights 0 to 3 are for shops, 4 to 7 for the street: strength, reach, fall-off */ const KINDS = [
   [22, 13, 1.7],
@@ -137,7 +138,7 @@ export class CityNight {
         const key = square(P[n * 3], P[n * 3 + 2]),
           off = A[n * 4 + 1] > 254 ? 99 : BED[0] + (BED[1] * A[n * 4 + 1]) / 250 + 1;
         if (!this.doors.has(key)) this.doors.set(key, []);
-        this.doors.get(key)!.push({ l: { x: P[n * 3], y: P[n * 3 + 1], z: P[n * 3 + 2], c: A[n * 4 + 2] === DOOR ? TUBE : BULB }, off });
+        this.doors.get(key)!.push({ l: { x: P[n * 3], y: P[n * 3 + 1], z: P[n * 3 + 2], c: A[n * 4 + 2] === DOOR ? TUBE : BULB, door: true }, off });
       }
     if (tiles.length > MOST) console.error('night: more tiles than the far lights can tell apart');
     this.far = new THREE.Points(q, farMaterial(this.own));
@@ -193,9 +194,10 @@ export class CityNight {
           this.has[i] = q;
           l.position.set(q.x, q.y, q.z);
           l.color.setHex(q.c);
+          l.distance = q.door ? 28 : KINDS[i >> 2][1];
         }
       }
-      const want = this.has[i] && on ? full * n : 0;
+      const want = this.has[i] && on ? full * n * (this.has[i]!.door ? 2 : 1) : 0;
       l.intensity = want ? l.intensity + (want - l.intensity) * Math.min(1, dt * 3) : Math.max(0, l.intensity - full * dt * 1.6);
     });
   }
