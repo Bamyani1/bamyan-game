@@ -163,6 +163,9 @@ if not PEEK:
         for l in list(i.links): m.node_tree.links.remove(l)
         i.default_value=1. if m.get("kind")=="paint" else 0.
     isp=run("EMIT","Metallic")[...,0]>.5
+    # the dashboard is nearly black in the source: in the shade of the shutter nothing of it would be seen
+    for m in MS: m.node_tree.nodes["Principled BSDF"].inputs["Metallic"].default_value=1. if m.get("kind")=="interior" else 0.
+    isi=run("EMIT","Metallic")[...,0]>.5;col[isi]=np.clip(col[isi]*2.1+.022,0,.5);ao=np.where(isi,ao*.5+.5,ao)
     col[isp]=1;rough=np.where(isp,.5,np.clip(rough,.25,1));metal=np.where(isp,.1,np.clip(metal,0,.85));shade=1-np.clip(1-ao,0,1)*.45;col=col*shade[...,None]
     def save(x,n,srgb=False):
         x=np.clip(x,0,1)
