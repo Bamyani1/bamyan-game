@@ -81,6 +81,7 @@ export interface WorldJson {
     len: number;
     /** another road meets it there: metres without railing at its corners, left start, left end, right start, right end */ cut?: number[];
     /** other roads run through its railings: stretches without one on the left and on the right, metres from its middle */ open?: [[number, number][], [number, number][]];
+    /** kerbs between the lanes of a wide bridge: from, to, metres from its middle */ mid?: [number, number][];
   }[];
   nodes: [number, number, number][];
   roads: Road[];

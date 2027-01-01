@@ -11,9 +11,9 @@ import water
 ROOM, KEEP = 2.8, 9.                    # a wall stands so far from the tar of a street; more free ground than KEEP is not looked at
 name = sys.argv[1]; root = Path(__file__).resolve().parents[3]; J = json.loads((root / f"public/data/{name}/valley.json").read_text()); D = json.loads((root / f"tools/geo/cities/{name}_river.json").read_text()); T = Tiles(root / f"public/data/{name}", name)
 L, R, S, yw = (np.array(D[k], float) for k in "LRSy"); B = [b for b in J["bridges"] if np.hypot(*(S - [b["x"], b["z"]]).T).min() < 25]
-for b in B:                             # a station at both edges of each bridge
+for b in B:                             # a station at both edges of each bridge, and one beside it, where the parapet begins
     s, c = math.sin(b["yaw"]), math.cos(b["yaw"]); off = (S[:, 0] - b["x"]) * c - (S[:, 1] - b["z"]) * s; near = np.hypot(*(S - [b["x"], b["z"]]).T) < 40; h = b["w"] / 2 + .5; b["h"] = h
-    for e in (-h, h):
+    for e in (-h - .8, -h, h, h + .8):
         i = next(i for i in range(len(S) - 1) if near[i] and (off[i] - e) * (off[i + 1] - e) <= 0); t = (e - off[i]) / (off[i + 1] - off[i])
         L, R, S = (np.insert(q, i + 1, [q[i] + (q[i + 1] - q[i]) * t], 0) for q in (L, R, S)); yw = np.insert(yw, i + 1, yw[i] + (yw[i + 1] - yw[i]) * t); off = np.insert(off, i + 1, e); near = np.insert(near, i + 1, True)
 under = np.zeros(len(S), int); mid = lambda: (L + R) / 2
