@@ -160,10 +160,10 @@ function stage() {
     ],
     city: [
       /* over the middle row of the street, where no car passes under the lens */
-      { name: 'dawn', secs: 5.5, hour: [5.6, 5.85], free: true, set: town(4165, 1175), cam: () => glide([4200.3, 4.2, 1143, 4500, 6, 1120, 46], [4206, 5, 1142.6, 4500, 7, 1120, 44]) },
-      { name: 'dome', secs: 4.5, hour: [6.35, 6.5], free: true, set: town(4580, 925), cam: () => glide([4560, 10, 907, 4453, 13, 903, 50], [4556, 11.5, 907, 4453, 14, 903, 49]) },
+      { name: 'dawn', secs: 5.5, hour: [5.6, 5.85], free: true, warm: 300, set: town(4165, 1175), cam: () => glide([4200.3, 4.2, 1143, 4500, 6, 1120, 46], [4206, 5, 1142.6, 4500, 7, 1120, 44]) },
+      { name: 'dome', secs: 4.5, hour: [6.35, 6.5], free: true, warm: 300, set: town(4580, 925), cam: () => glide([4560, 10, 907, 4453, 13, 903, 50], [4556, 11.5, 907, 4453, 14, 903, 49]) },
       { name: 'hill', secs: 4.5, /* the far ground takes its light in steps: the sun nearly stands, or the hill jumps from shade to light */ hour: [7.8, 7.82], free: true, /* three seconds after the camera has come, the far hill gets its fine ground, with one picture of no ground between: look on for five before filming */ warm: 300, set: town(3590, 1235), cam: () => glide([3574, 14, 1212, 2300, 112, 500, 28], [3572, 15.5, 1211, 2300, 118, 500, 27.5]) },
-      { name: 'dusk', secs: 7, hour: [18.95, 19.4], free: true, set: town(4237, 1173), cam: () => glide([4200.3, 4.2, 1143, 3900, 6, 1180, 46], [4195.3, 5.4, 1143.6, 3900, 8, 1180, 48]) },
+      { name: 'dusk', secs: 7, hour: [18.95, 19.4], free: true, warm: 300, set: town(4237, 1173), cam: () => glide([4200.3, 4.2, 1143, 3900, 6, 1180, 46], [4195.3, 5.4, 1143.6, 3900, 8, 1180, 48]) },
     ],
     wild: [
       { name: 'niche', secs: 5, hour: [5.0, 5.5], set: mounted, each: gallop, cam: () => glide([-700, 7, -474, -978, -6, -708, 22], [-703, 9, -477, -978, -6, -708, 21.5]) },
@@ -218,7 +218,7 @@ function stage() {
       look = shot.cam();
       if (shot.free) { P.camera.mode = 'free'; aim(0); await settle(); }
       /* a few pictures nobody sees: shadows, lamps and late textures come in */ pic = true;
-      for (let k = 0; k < (shot.warm ?? 6); k++) { await window.__clock.step(() => shot.each?.()); t += 1 / 60; if (shot.free) aim(0); }
+      /* a free camera also looks on until nothing has been loading for half a second: the near ground and houses come by where it stands */ for (let k = 0, calm = 0; k < 1500 && (k < (shot.warm ?? 6) || (shot.free && calm < 30)); k++) { await window.__clock.step(() => shot.each?.()); t += 1 / 60; if (shot.free) aim(0); calm = window.__valley?.busy ? 0 : calm + 1; }
       pic = false;
       return kept;
     },
