@@ -2048,9 +2048,12 @@ const RENDER: [RGB, RGB][] = [
 function rendered(m: MB, w: Wall, T: Town, lod: number, l: number) {
   const n = lod > 1 ? 1 : Math.max(1, Math.round(l / (lod ? 6 : 3))),
     t = w.t / 2,
-    [c, base] = RENDER[((w.s * 41.3) % 1) * RENDER.length | 0],
-    ly = (w.s * 17.9) % 1 < 0.2 ? L.BRICK : L.PLASTER,
-    tin = (w.s * 23.7) % 1 < 0.34,
+    poor = w.k === 8,
+    u = (w.s * 17.9) % 1,
+    ly = poor ? (u < 0.3 ? L.BUFF : u < 0.42 ? L.BRICK : u < 0.72 ? L.MUD : L.PLASTER) : u < 0.2 ? L.BRICK : L.PLASTER,
+    [c, base]: [RGB, RGB] = poor ? [ly === L.BUFF ? [214, 208, 204] : ly === L.MUD ? [238, 220, 194] : hex(0xb9b2a6), hex(0xa8a196)] : RENDER[((w.s * 41.3) % 1) * RENDER.length | 0],
+    cap = (k = 1) => (ly === L.MUD ? m.mat(L.MUD, c, 0.92 * k) : m.mat(L.CONCRETE, [226, 220, 208], k)),
+    tin = !poor && (w.s * 23.7) % 1 < 0.34,
     g: number[] = [];
   for (let i = 0; i <= n; i++) g.push(T.height(w.x0 + ((w.x1 - w.x0) * i) / n, w.z0 + ((w.z1 - w.z0) * i) / n));
   m.frame(w.x0, 0, w.z0, (w.x1 - w.x0) / l, (w.z1 - w.z0) / l);
@@ -2073,11 +2076,13 @@ function rendered(m: MB, w: Wall, T: Town, lod: number, l: number) {
       a = g[i] + w.h,
       b = g[i + 1] + w.h,
       e = lod ? t : t + 0.05;
-    m.mat(L.CONCRETE, [226, 220, 208]).tq(x0, a + 0.06, e, x1, b + 0.06, e, x1, b + 0.06, -e, x0, a + 0.06, -e);
+    cap().tq(x0, a + 0.06, e, x1, b + 0.06, e, x1, b + 0.06, -e, x0, a + 0.06, -e);
     m.cast = 0;
     if (!lod) strip(i, w.h - 0.05, w.h + 0.06, e);
-    m.mat(L.PLASTER, base);
-    strip(i, -0.1, 0.75, t + 0.012);
+    if (!poor || u < 0.6) {
+      m.mat(L.PLASTER, base);
+      strip(i, -0.1, poor ? 0.45 : 0.75, t + 0.012);
+    }
     m.cast = 2;
   }
   if (tin)
@@ -2097,7 +2102,7 @@ export function wall(m: MB, w: Wall, T: Town, lod: number) {
     dz = w.z1 - w.z0,
     l = Math.hypot(dx, dz);
   if (l < 0.2) return;
-  if (w.k === 7) return rendered(m, w, T, lod, l);
+  if (w.k > 6) return rendered(m, w, T, lod, l);
   const [ly, tint] = WALLK[w.k];
   const ax = dx / l,
     az = dz / l,
@@ -2342,7 +2347,7 @@ export function gate(m: MB, G: Gate, lod: number) {
   if (G.steel) {
     /* bars and a small door in one leaf, posts with caps */ m.mat(L.PLAIN, c, 0.7);
     for (const y of [0.5, h - 0.45]) m.box(0.05, y, 0.03, w - 0.05, y + 0.06, 0.06, 4 | 8 | 16);
-    for (const x of [w / 2 - 0.02, w / 2 + 0.25, w / 2 + 1.05]) m.box(x, x < w / 2 ? 0.08 : 0.18, 0.03, x + 0.035, h - (x < w / 2 ? 0.02 : 0.62), 0.055, 1 | 2 | 16);
+    for (const x of w < 2.4 ? [] : [w / 2 - 0.02, w / 2 + 0.25, w / 2 + 1.05]) m.box(x, x < w / 2 ? 0.08 : 0.18, 0.03, x + 0.035, h - (x < w / 2 ? 0.02 : 0.62), 0.055, 1 | 2 | 16);
     const post = pick(r, RENDER)[0];
     for (const x of [-0.42, w]) {
       m.mat(L.PLASTER, post).weather(G.y, G.y + h + 0.4);
