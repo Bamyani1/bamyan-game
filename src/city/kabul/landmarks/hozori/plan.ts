@@ -3,7 +3,7 @@
  * Real: the outline, the rows of stalls along Sulh Road and on the south side, the pale car tracks on both long sides, the path across the middle and the line of bushes, all read off the open satellite picture of October 2022;
  * that people play football there (the municipality laid out training pitches in 2011, km.gov.af/19132, which soon wore off again).
  * Guesses: where the pitches with their goals lie, what each stall sells, its cloth, how many people are about.
- * Kept free: 36 m round 5785, 815 for the football match, and the middle of the field for kites. The museum's old aircraft beside it are left out.
+ * Kept free: 36 m round 5785, 815 for the football match, the middle of the field for kites, and a strip of 450 by 25 m from 5795, 714 to 5975, 1126 (a mission lands a drone there). The museum's old aircraft beside it are left out.
  */
 import type { Market } from '../../../types';
 import type { ByHand } from '../../../../world/valley/byhand';
