@@ -15,6 +15,7 @@ const SIGHTS: Partial<Record<CityId, Record<string, Sight>>> = {
     arg: () => import('./kabul/landmarks/arg/index'),
     idgah: () => import('./kabul/landmarks/idgah/index'),
     babur: () => import('./kabul/landmarks/babur/index'),
+    bala: () => import('./kabul/landmarks/bala/index'),
     rahman: () => import('./kabul/landmarks/rahman/index'),
     ghazi: () => import('./kabul/landmarks/ghazi/index'),
     zarnegar: () => import('./kabul/landmarks/zarnegar/index'),

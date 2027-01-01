@@ -4,6 +4,7 @@ import { Bakery } from '../bakery';
 import { BolaniStall, FruitCart } from '../food';
 import type { Life } from '../index';
 import { BigWheel, BumperCars } from './citypark';
+import { BalaTea } from './bala';
 import { people } from './people';
 import { Room } from './room';
 import { SPOTS } from './spots';
@@ -32,5 +33,7 @@ export const kabul = (L: Life): Act[] => [
   new TeaPlace(L, 'tea_surkh', 'Tea in Pul-e Surkh', ...SPOTS.tea_surkh),
   /* City Park by the river */ new BigWheel(L),
   new BumperCars(L),
+  /* Bagh-e Bala, the court of the palace over the west of the city */
+  new BalaTea(L, 'tea_bala', 'Tea at Bagh-e Bala', ...SPOTS.tea_bala),
   ...people(L),
 ];

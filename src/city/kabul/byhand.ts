@@ -3,6 +3,7 @@ import { KIND } from '../../world/plots';
 import type { ByHand } from '../../world/valley/byhand';
 import { ARG } from './landmarks/arg/plan';
 import { BABUR } from './landmarks/babur/plan';
+import { HANDS as BALA } from './landmarks/bala/plan';
 import * as IDGAH from './landmarks/idgah/plan';
 import { GHAZI } from './landmarks/ghazi/plan';
 import { GATES } from './landmarks/gates/plan';
@@ -87,4 +88,4 @@ const HOZORI: ByHand = {
   over: true,
   grow: 0,
 };
-export const BYHAND: ByHand[] = [CLEARED, HOZORI, ...SHAHRNAW, ...CITYPARK, ...ARG, ...SHAMSHIRA, KHISHTI, HALL_OF_IT, ...ASMAI, ...HISSAR, ...ID_GAH, ...SAKHI, ...ABDUL_RAHMAN, ...TIMUR, ...BABUR, ...ZARNEGAR, ...GATES, ...GHAZI, ...MAZANG, ...OLDWALL, ...STEPS, ...TOWN_SQUARES, ...SILO];
+export const BYHAND: ByHand[] = [CLEARED, HOZORI, ...SHAHRNAW, ...CITYPARK, ...ARG, ...SHAMSHIRA, KHISHTI, HALL_OF_IT, ...ASMAI, ...HISSAR, ...ID_GAH, ...SAKHI, ...ABDUL_RAHMAN, ...TIMUR, ...BABUR, ...BALA, ...ZARNEGAR, ...GATES, ...GHAZI, ...MAZANG, ...OLDWALL, ...STEPS, ...TOWN_SQUARES, ...SILO];

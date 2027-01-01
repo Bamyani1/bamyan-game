@@ -20,6 +20,7 @@ export default tileCity({
   /* where the minivan from Bamyan lets people out, before Kote Sangi (world/amir/stops.ts) */ start: { x: -1483, z: 1109, yaw: 0.95 },
   season: 'spring',
   /* so that the east side of Ghazi Stadium and the road along it can be reached */ margin: 240,
+  /* the north half of Bagh-e Bala's hill and the main road at its foot */ nearer: [{ x0: -900, z0: -2048, x1: 300, z1: -1700, margin: 70 }],
   lamps: true,
   night: 1,
   farmless: true,
