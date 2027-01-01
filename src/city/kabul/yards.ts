@@ -1,5 +1,6 @@
 /** Kabul's grounds laid out by hand (world/valley/yard.ts). */
 import type { Yard } from '../../world/valley/yard';
+import { FORECOURTS } from './fuel';
 import { YARDS as ARG } from './landmarks/arg/plan';
 import { YARDS as BABUR } from './landmarks/babur/plan';
 import { GROUNDS as BALA, wood } from './landmarks/bala/plan';
@@ -16,4 +17,4 @@ import { CORNER, world } from './landmarks/rahman/plan';
 import { PARK as TIMUR } from './landmarks/timur/plan';
 /** The planted hills, tree by tree (tools/geo/city/green.py). */
 const HILLS: Yard[] = PINES.filter((o) => o.id !== 'shahrnaw').map(({ id, p, trees }) => ({ p, trees: id === 'baghbala' ? wood(trees) : trees }));
-export const YARDS: Yard[] = [...SHAHRNAW, ...CITYPARK, ...HILLS, ...ARG, ...SAKHI, TIMUR, ...BABUR, ...BALA, ...ZARNEGAR, ...GATE_YARDS, ...GHAZI, ...PLANTED.map((y) => (y.trees ? { ...y, trees: kept(y.trees) } : y)), ...MOSQUES, { p: world(CORNER), lay: [{ s: 'slab', p: world(CORNER) }] }];
+export const YARDS: Yard[] = [...SHAHRNAW, ...CITYPARK, ...HILLS, ...ARG, ...SAKHI, TIMUR, ...BABUR, ...BALA, ...ZARNEGAR, ...GATE_YARDS, ...GHAZI, ...PLANTED.map((y) => (y.trees ? { ...y, trees: kept(y.trees) } : y)), ...FORECOURTS, ...MOSQUES, { p: world(CORNER), lay: [{ s: 'slab', p: world(CORNER) }] }];

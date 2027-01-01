@@ -9,6 +9,7 @@ import type { Life } from '../index';
 export class TeaPlace extends Tea {
   info: Info;
   room: [number, number] = [2.2, 1.2];
+  protected hangs: readonly [number, number, number, number] | null = [0, 2.15, Z, 1];
   constructor(
     L: Life,
     id: string,
