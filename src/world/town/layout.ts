@@ -498,6 +498,7 @@ export class Town {
   }
   /** flyovers of a city of tiles, and which spots of them this tile builds; see street/deck.ts */ decks: import('../decks').Decks | null = null;
   mine: (x: number, z: number) => boolean = () => true;
+  /** Poles and lamps that will stand along the roads of a city of tiles (x, z): what is laid out before them keeps off. */ posts: [number, number][] = [];
   /** Grounds laid out by hand: no walled yards or field walls there. */ tended: ((x: number, z: number) => boolean) | null = null;
   /** Yards and what stands about keep off the edge of a hand-built place (x, z pairs). */
   keepOff(p: number[]) {
