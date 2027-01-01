@@ -8,9 +8,9 @@ export function bots() {
   /** Round the house that stands alone in the fork, along its west side. */
   const round = (p, q) => (p.z < 925 && q.z > 925 ? (p.x > -1238.5 && p.z < 911 ? { x: -1240, y: p.y, z: 909 } : { x: -1240, y: p.y, z: 927 }) : q);
   const fire = (t, every = 1.2) => { const { g, T } = t; g.input.mouse.right = true; t.hold(); if (g.player.arms?.load >= 0) return; if (T() - (fire.t ?? 0) > every) { fire.t = T(); g.input.mouse.leftHit = true; did.shots = (did.shots ?? 0) + 1; } };
-  /** An empty gun is loaded, and once in a fight her radio lies. */
+  /** An empty gun is loaded, the rifle already with ten rounds left, and once in a fight her radio lies. */
   const self = (t) => {
-    const { g, tap } = t, P = g.player, A = P.arms, w = A?.now; if (w && !w.rounds && w.spare) { did.empty = true; if (A.load < 0) tap('KeyR', 1.5); return true; } if (did.empty && w?.rounds) did.reload = true; const R = g.missions.lead.skill; if (R && !R.spent && 'order' in R && g.time - (self.t ?? 0) > 2) { self.t = g.time; tap('KeyT', 0.1); } if (R?.spent) did.radio = R.told; return false;
+    const { g, tap } = t, P = g.player, A = P.arms, w = A?.now; if (w && w.spare && (!w.rounds || (w.rounds <= 10 && w.spare >= 30))) { did.empty = true; if (A.load < 0) tap('KeyR', 1.5); return true; } if (did.empty && w?.rounds) did.reload = true; const R = g.missions.lead.skill; if (R && !R.spent && 'order' in R && g.time - (self.t ?? 0) > 2) { self.t = g.time; tap('KeyT', 0.1); } if (R?.spent) did.radio = R.told; return false;
   };
   /** Badly hurt, she goes where none of them sees her and stays low: there the general robot binds her. False when she is well or there is no such place. */
   const cover = (t, men) => {

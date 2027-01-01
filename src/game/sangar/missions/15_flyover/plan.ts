@@ -20,7 +20,8 @@ const MID: P2 = [-1212, 948],
   WAYS: Record<keyof typeof START, P2[]> = {
     street: [
       [START.street.x, START.street.z],
-      [-1238, 928],
+      /* round the house in the fork */ [-1239.5, 909],
+      [-1238.5, 928],
       [-1237, 944],
     ],
     side: [
