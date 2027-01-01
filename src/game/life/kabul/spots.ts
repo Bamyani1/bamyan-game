@@ -17,6 +17,7 @@ export const SPOTS: Record<string, [number, number]> = {
   tea_naw: [3289.4, -1083.9],
   room_naw: [3073.2, -995],
   tea_surkh: [1123.1, 1988.1],
+  chase_kote: [-1240, 1150],
   meet_kote: [-1284.7, 1190.2],
   meet_surkh: [1135.6, 2206.3],
   meet_mandawi: [4197.7, 919.1],
