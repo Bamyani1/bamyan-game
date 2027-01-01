@@ -21,6 +21,7 @@ export interface Hall {
   hue: Hue;
   edge: Hue;
   crown: 'domes' | 'ring' | 'arches';
+  /** how far the portal comes out, 4.6 m if not given */ out?: number;
   /** metres between the light trees of the forecourt, and how far out it goes */ court: [number, number];
 }
 export const HALLS: Hall[] = [
@@ -64,6 +65,20 @@ export const before = (h: Hall) => {
     [x, z] = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
   return Object.assign((u: number, d: number): P => [a[0] + x * u - z * d, a[1] + z * u + x * d], { l });
 };
+const KINDS = ['corolla', 'corolla', 'van', 'corolla', 'taxi'];
+/** Guests' cars, square to the front, on the forecourts deep enough for them, clear of the door. */
+const parked = (h: Hall): NonNullable<ByHand['cars']> => {
+  const f = before(h),
+    [a, b] = [f(0, 0), f(0, 1)],
+    l: NonNullable<ByHand['cars']> = [];
+  if (h.court[1] < 13) return l;
+  for (let i = 0; i < 7; i++) {
+    const u = 2.2 + (i * (f.l - 4.4)) / 6;
+    if (Math.abs(u - f.l / 2) < 5 || i === 5) continue;
+    l.push([...f(u, h.court[1] - 3.2), Math.atan2(b[0] - a[0], b[1] - a[1]) + (i % 2) * Math.PI + 0.04 * i, KINDS[i % 5]]);
+  }
+  return l;
+};
 export const HANDS: ByHand[] = HALLS.flatMap((h): ByHand[] => {
   const f = before(h),
     c = h.court[1],
@@ -72,7 +87,7 @@ export const HANDS: ByHand[] = HALLS.flatMap((h): ByHand[] => {
   return [
     ...h.body.map((p, i) => ({ id: `hall ${h.id} ${i}`, p })),
     { id: `hall ${h.id} front`, p: [f(0, -(h.deep ?? 2)), f(0, 1), f(m - 8, 1), f(m - 8, o), f(m + 8, o), f(m + 8, 1), f(f.l, 1), f(f.l, -(h.deep ?? 2))].flat() },
-    /* guests' cars, square to the front */ { id: `hall ${h.id} court`, walk: true, over: true, trees: 1, p: [f(0.5, 1), f(0.5, c), f(f.l - 0.5, c), f(f.l - 0.5, 1)].flat() },
+    /* guests' cars, square to the front */ { id: `hall ${h.id} court`, walk: true, over: true, trees: 1, cars: parked(h), p: [f(0.5, 1), f(0.5, c), f(f.l - 0.5, c), f(f.l - 0.5, 1)].flat() },
   ];
 });
 export const GROUNDS: Yard[] = HALLS.map((h) => {
