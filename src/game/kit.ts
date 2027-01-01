@@ -62,8 +62,8 @@ export const spot = (g: Game, n: At): Spot => {
 };
 export const vec = (s: { x: number; y: number; z: number }) => new THREE.Vector3(s.x, s.y, s.z);
 /** Nearest wide road to a point, with the road's direction. */
-export function onRoad(g: Game, x: number, z: number, minW = 0, max = 260): Spot {
-  const r = g.world.nearestRoad(x, z, max, minW);
+export function onRoad(g: Game, x: number, z: number, minW = 0, max = 260, y?: number): Spot {
+  const r = g.world.nearestRoad(x, z, max, minW, y);
   if (!r) return { x, z, y: g.world.heightAt(x, z), yaw: 0 };
   const p = r.road.p,
     k = r.k,

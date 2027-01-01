@@ -7,17 +7,18 @@
 //   lose, why      async (t) => loses on purpose, and what the game must say then (a pattern)
 //   jobs           { name: async (t) => ... } more tests of its own
 //   later          the same, but only by name: what the mission can't hold yet, and what plays one place again and again (rude.mjs)
+//   city           the city it plays in, when that is not Bamyan: its pages are opened with ?city=
 // The jobs: <id> (start to end), back-<id> (leaves half way, goes on from the title), fail-<id>; the folder's name, 08_dust, stands for all of them. A sound in sounds.json without its file stops everything.
 import fs from 'fs'; import path from 'path'; import { pathToFileURL } from 'url';
-const DIR = path.resolve(import.meta.dirname, '../../src/game/sangar/missions');
+const DIR = path.resolve(import.meta.dirname, '../../src/game/sangar/missions'), town = (b) => (b.city ? '&city=' + b.city : '');
 const play = (id, b) => async (t) => {
-  let n = 0; const seen = new Set(); await t.mission(id, b.limit ?? 900, async (s) => { if (!n++) await t.autopilot(b.bots); await b.look?.(t, s, seen); }, process.env.STEP ? '&step=' + process.env.STEP : '');
+  let n = 0; const seen = new Set(); await t.mission(id, b.limit ?? 900, async (s) => { if (!n++) await t.autopilot(b.bots); await b.look?.(t, s, seen); }, (process.env.STEP ? '&step=' + process.env.STEP : '') + town(b));
   console.log('   wounds', JSON.stringify(await t.ev(() => __bot.wounds))); const a = await t.ev(() => { __bot.auto.on = false; return { fails: __bot.auto.fails, tele: __bot.auto.tele, err: __bot.auto.err }; }); t.ok('played without help', !a.tele.length && !a.err, JSON.stringify(a)); t.ok(b.losses ? `lost at most ${b.losses} times on the way` : 'never lost on the way', a.fails.length <= (b.losses ?? 0), a.fails.map((f) => f.join(': ')).join(' | '));
   t.ok(id + ' is saved', await t.ev((i) => !!JSON.parse(localStorage.getItem('bamyan.sangar') ?? '{}').done?.includes(i), id));
 };
 const back = (id, b) => async (t) => {
-  await t.open('qa'); const step = await t.ev(([id, half]) => { const S = __game.missions.tale.steps(id), c = S.map((s, i) => (s.back ? i : -1)).filter((i) => i > 0), h = S.findIndex((s) => s.id === half); return h >= 0 ? h : (c[c.length >> 1] ?? 0); }, [id, b.half ?? '']); await t.open(`qa&mission=${id}&step=${step}`);
-  const at = await t.until('in the middle', () => { const r = __bot.run(), a = JSON.parse(localStorage.getItem('bamyan.sangar') ?? '{}').at; return r && !r.over && getComputedStyle(document.querySelector('.b-fade')).opacity < 0.1 && a?.id === r.mission.id && a.step; }, 90); if (!at) return; await t.open(''); await t.nap(1); await t.p.click('[data-id=sangar]');
+  await t.open('qa' + town(b)); const step = await t.ev(([id, half]) => { const S = __game.missions.tale.steps(id), c = S.map((s, i) => (s.back ? i : -1)).filter((i) => i > 0), h = S.findIndex((s) => s.id === half); return h >= 0 ? h : (c[c.length >> 1] ?? 0); }, [id, b.half ?? '']); await t.open(`qa&mission=${id}&step=${step}${town(b)}`);
+  const at = await t.until('in the middle', () => { const r = __bot.run(), a = JSON.parse(localStorage.getItem('bamyan.sangar') ?? '{}').at; return r && !r.over && getComputedStyle(document.querySelector('.b-fade')).opacity < 0.1 && a?.id === r.mission.id && a.step; }, 90); if (!at) return; await t.open(town(b).slice(1)); await t.nap(1); await t.p.click('[data-id=sangar]');
   const s = await t.until('goes on', () => { const r = __bot.run(); return r && !r.over && __bot.step(); }, 60); t.ok(`goes on in ${id}/${at}`, s === `${id}/${at}`, s); await t.nap(3); t.ok('and plays', await t.ev(() => !!__bot.run() && !__bot.run().over));
 };
 const fail = (id, b) => async (t) => { await b.lose(t); await t.failure('fail-' + id, 120, b.why ?? /./); };
