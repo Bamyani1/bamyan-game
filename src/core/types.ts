@@ -188,6 +188,7 @@ export interface Vehicle {
   surface: Surface;
   health: number;
   maxHealth: number;
+  /** bullets stay outside */ readonly proof?: boolean;
   dead: boolean;
   locked: boolean;
   driver: 'player' | 'ai' | null;
