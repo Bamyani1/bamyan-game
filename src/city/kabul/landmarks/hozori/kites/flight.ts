@@ -198,3 +198,57 @@ export class Cross {
     this.t = 0;
   }
 }
+/** A kite without a hand: it sinks with the wind in wide swings and trails what is left of its line. Just before the ground a gust carries it a little further, so who keeps his eyes on it gets there first. */
+export class Loose {
+  x: number;
+  y: number;
+  z: number;
+  t = 0;
+  /** how far it leans, for the picture */ bank = 0;
+  nod = 0;
+  /** metres of line that hang from it */ tail = 13;
+  down = false;
+  private x0: number;
+  private y0: number;
+  private z0: number;
+  constructor(
+    w: Wing,
+    /** where it will come down */ public to: [number, number],
+    /** seconds until then */ public T: number,
+    /** the last gust: metres east and south */ private late: [number, number],
+    /** a bend in the way */ private via: [number, number] | null = null,
+  ) {
+    this.x0 = this.x = w.kx;
+    this.y0 = this.y = w.ky;
+    this.z0 = this.z = w.kz;
+  }
+  /** Where it will be, as far as one can see now. */
+  get aim(): [number, number] {
+    const g = soft(0.62, 0.86, this.t / this.T);
+    return [this.to[0] + this.late[0] * g, this.to[1] + this.late[1] * g];
+  }
+  step(dt: number, ground: (x: number, z: number) => number) {
+    if (this.down) return;
+    this.t += dt;
+    const u = Math.min(1, this.t / this.T),
+      q = 1 - u,
+      [ax, az] = this.aim,
+      a = (this.t * 2 * Math.PI) / 4.4,
+      wide = 5 * Math.min(1, this.t / 2) * Math.min(1, q * 3),
+      [mx, mz] = this.via ?? [(this.x0 + ax) / 2, (this.z0 + az) / 2],
+      swing = wide * Math.sin(a);
+    this.x = q * q * this.x0 + 2 * q * u * mx + u * u * ax + ACROSS[0] * swing;
+    this.z = q * q * this.z0 + 2 * q * u * mz + u * u * az + ACROSS[1] * swing;
+    const g = ground(this.x, this.z) + 0.25,
+      top = this.y0 - ground(this.x0, this.z0) - 0.25;
+    this.y = Math.max(g, g + top * q ** 0.9 + 0.32 * wide * Math.cos(2 * a) - 0.32 * wide);
+    this.bank = (0.9 * Math.cos(a) * wide) / 5;
+    this.nod = 0.5 + (0.5 * Math.sin(2 * a) * wide) / 5;
+    if (u >= 1) {
+      this.down = true;
+      this.y = g;
+      this.bank = 0;
+      this.nod = 1.35;
+    }
+  }
+}

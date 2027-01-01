@@ -6,6 +6,7 @@ import type { KeyBone } from '../actors/rig';
 import { freeSpot, onRoad, outside, sherd, spot, vec } from './kit';
 import { Run, Stop, type Mission } from './run';
 import { Life } from './life';
+import type { Kept } from './life/kabul/kites/set';
 import { PhotoMode } from './photo';
 import { FIRST, type Wear } from '../actors/outfits';
 import { lakeStop } from '../world/amir/stops';
@@ -44,6 +45,7 @@ export interface Save {
   /** who knows him in the other cities, as `faces` and `deeds` for Bamyan */ towns?: Record<string, { faces?: Record<string, number>; deeds?: Record<string, string> }>;
   /** clothes, vehicles and a house */ own?: Own;
   /** the best skis that he has bought (ski/gear.ts) */ skis?: number;
+  /** Kabul's kite fights: his kites, and whom he beat */ kites?: Kept;
   /** the mission in hand: its last checkpoint and what that needs */ at?: { id: string; step: string; from?: number; seen?: boolean };
 }
 /** Hiding places: anchor or x,z, an offset, and a hint for the toast. */

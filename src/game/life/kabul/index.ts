@@ -8,6 +8,7 @@ import { BalaTea } from './bala';
 import { climbs } from './climb';
 import { HandCart } from './cart';
 import { JuiceStand, KebabGrill, MantuSteamer } from './eat';
+import { KiteFight } from './kites';
 import { people } from './people';
 import { pitches } from './pitch';
 import { ClothesRack } from './rack';
@@ -57,4 +58,5 @@ export const kabul = (L: Life): Act[] => [
   new HandCart(L),
   ...taxis(L),
   ...pitches(L),
+  new KiteFight(L),
 ];
