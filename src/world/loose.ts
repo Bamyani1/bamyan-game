@@ -1,4 +1,5 @@
 /** Loose things that keep every place alive: leaves and poplar fluff on the wind, leaves on the channels, scraps of paper in the street, butterflies, dancing midges, kites over the roofs. One mesh and one material for all of them, moved on the graphics chip; nothing is drawn while there is none. */
+import { PINE } from './treekinds';
 import * as THREE from 'three';
 import type { Game, System } from '../core/types';
 import { light } from './air';
@@ -259,7 +260,7 @@ class Loose implements System {
     if (!l) return;
     const i = pick(l),
       kind = T[i + 3];
-    if (Math.hypot(T[i] - P.x, T[i + 2] - P.z) > 60 || (fluff && kind !== 0) || (petal && kind < 2)) return;
+    if (Math.hypot(T[i] - P.x, T[i + 2] - P.z) > 60 || (fluff && kind !== 0) || (petal && kind !== 2 && kind !== 3) || kind === PINE) return;
     const s = T[i + 4],
       H = (kind === 0 ? 13 : kind === 1 ? 8 : 4) * s,
       R = (kind === 0 ? 1.3 : kind === 1 ? 2.8 : 1.7) * s,

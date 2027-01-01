@@ -16,7 +16,7 @@ export function create(g: Game): System {
     if (!n || Math.hypot(n[0] - x, n[1] - z) > 9) return;
     for (let k = 1; k < 4; k++) low.push([x + ((n[0] - x) * k) / 4, y + ((n[2] - y) * k) / 4, z + ((n[1] - z) * k) / 4, 0.5 + ((i * 3 + k * 5) % 7) / 20, 'bush']);
   });
-  const green = [pines(g, T.map(([x, z, y], i) => [x, y, z, 2 + ((i * 7) % 11) / 6]), 420), shrubs(g, low)];
+  const green = [pines(g, T.map(([x, z, y], i) => [x, y, z, 2 + ((i * 7) % 11) / 6])), shrubs(g, low)];
   return {
     name: 'darulaman',
     init() {
