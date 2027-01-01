@@ -6,13 +6,14 @@ import { off } from '../../world/valley/byhand';
 import Z from './zones.json';
 import { squares, strips } from './squares';
 type Hours = [number, number][];
-export const TRADE: Hours = [[0, 0.02], [4.5, 0.04], [6, 0.25], [7.5, 0.6], [9, 0.95], [11, 1], [13, 0.85], [16, 1], [17.5, 0.9], [19, 0.45], [20.5, 0.18], [22, 0.05], [24, 0.02]];
+export const TRADE: Hours = [[0, 0.02], [4.5, 0.04], [6, 0.25], [7.5, 0.6], [9, 0.95], [11, 1], [13, 0.85], [16, 1], [17.5, 0.9], [19, 0.6], [20.5, 0.36], [22, 0.08], [24, 0.02]];
+/** Shahr-e Naw lives in the evening, with its restaurants, ice cream and clothes shops. Nobody has counted it: an estimate for a mild night */ const EVENING: Hours = [[0, 0.03], [4.5, 0.03], [6, 0.18], [7.5, 0.45], [9, 0.75], [11, 0.9], [13, 0.85], [16, 0.95], [18, 1.05], [20, 1], [21.3, 0.75], [22.5, 0.25], [24, 0.05]];
 const HOMES: Hours = [[0, 0.02], [4.5, 0.08], [6, 0.5], [7.5, 0.95], [9, 0.65], [12, 0.75], [14, 0.6], [16.5, 1], [18.5, 0.85], [20, 0.35], [22, 0.06], [24, 0.02]];
 const OFFICE: Hours = [[0, 0.03], [6, 0.2], [7.5, 1], [9, 0.7], [12.5, 0.9], [14, 0.6], [16, 1], [17.5, 0.5], [20, 0.12], [24, 0.03]];
 /** people at the best hour within 95 m, 0..1 town, hours, share of motorbikes and bicycles in the traffic */
 const KIND: Record<string, [people: number, town: number, hours: Hours, bikes: number]> = {
   BAZAAR: [74, 1, TRADE, 0.26],
-  NAW: [46, 0.75, TRADE, 0.1],
+  NAW: [52, 0.75, EVENING, 0.1],
   OLD: [34, 0.6, TRADE, 0.28],
   PANEL: [18, 0.25, HOMES, 0.14],
   INFORMAL: [16, 0.2, HOMES, 0.2],
@@ -34,7 +35,7 @@ const around = (x: number, z: number, f: (k: (typeof KIND)[string]) => number) =
   for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) s += f(KIND[zone(x + a * Z.cell, z + b * Z.cell)] ?? OPEN);
   return s / 9;
 };
-const CARS: Hours = [[0, 0.1], [4, 0.1], [5.5, 0.35], [6.5, 0.8], [7.5, 1.2], [8.5, 1.15], [10.5, 1.1], [12.5, 0.85], [13.5, 0.82], [14.5, 0.9], [16.5, 1.08], [17.5, 1.06], [18.5, 0.95], [19.5, 0.8], [20.5, 0.6], [21.5, 0.35], [23, 0.15], [24, 0.1]];
+const CARS: Hours = [[0, 0.1], [4, 0.1], [5.5, 0.35], [6.5, 0.8], [7.5, 1.2], [8.5, 1.15], [10.5, 1.1], [12.5, 0.85], [13.5, 0.82], [14.5, 0.9], [16.5, 1.08], [17.5, 1.06], [18.5, 1], [19.5, 0.9], [20.5, 0.78], [21.5, 0.55], [22.5, 0.3], [23.5, 0.15], [24, 0.1]];
 /** more people on a square */ const MEET = 34,
   /** and along a crowded street */ ALONG = 44,
   by = (L: typeof squares, x: number, z: number, fade: number) => L.reduce((m, s) => Math.max(m, 1 - Math.max(0, Math.hypot(s.x - x, s.z - z) - s.r) / fade), 0),
@@ -46,7 +47,7 @@ const life: Life = {
     const [more] = STREET[level(x, z)];
     return (
       /* hardly anybody is up at the transmitters on the photos */ (STATIONS.some((o) => off(o.p, x, z) < 60) ? 0.3 : 1) *
-      around(x, z, ([n, , c]) => n * curve(c, h) * (c === TRADE ? crowd : c === OFFICE && friday ? 0.3 : 1)) + (more + MEET * near(x, z)) * curve(TRADE, h) * (0.4 + 0.6 * crowd)
+      around(x, z, ([n, , c]) => n * curve(c, h) * (c === TRADE || c === EVENING ? crowd : c === OFFICE && friday ? 0.3 : 1)) + (more + MEET * near(x, z)) * around(x, z, (k) => curve(k[2] === EVENING ? EVENING : TRADE, h)) * (0.4 + 0.6 * crowd)
     );
   },
   town: (x, z) => Math.max(STREET[level(x, z)][1], around(x, z, (k) => k[1])),

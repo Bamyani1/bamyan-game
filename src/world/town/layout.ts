@@ -189,6 +189,7 @@ export interface Misc {
   /** a bridge that carries a dirt road */ dirt?: boolean;
   /** or a main street with kerbs, as clean as the street */ swept?: boolean;
   /** its number when it goes home at night, see street/goes.ts */ no?: number;
+  /** a seller's table: the number of its goods, packed up in the evening, see goodsNo */ pack?: number;
   /** the market a piece of a roofed lane belongs to; a: which piece */ of?: import('./street/sarai_plan').Inside;
 }
 export interface Cell {

@@ -525,6 +525,7 @@ export class Sky implements Weather {
           time: e.uniforms.gTime,
           night: { value: 0 },
           glow: { value: 0 },
+          urban: { value: 0 },
           storm: { value: 0 },
           bow: { value: 0 },
           dusty: { value: 0 },
@@ -543,7 +544,7 @@ export class Sky implements Weather {
           gain: { value: 1 },
         },
         vertexShader: `varying vec3 d; void main(){ d=position; vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.); gl_Position=${env ? 'p' : 'p.xyww'}; }`,
-        fragmentShader: /* glsl */ `varying vec3 d; uniform sampler2D tLut; uniform vec3 sun,moon,lit,sunCol,ground; uniform float time,night,glow,storm,bow,dusty,dim,veil; uniform float flash; uniform vec4 bolt; uniform vec3 veilC,veilS; uniform float moonless,frost; uniform vec4 met; uniform vec3 metD; ${STARS} ${LOOKUP}
+        fragmentShader: /* glsl */ `varying vec3 d; uniform sampler2D tLut; uniform vec3 sun,moon,lit,sunCol,ground; uniform float time,night,glow,urban,storm,bow,dusty,dim,veil; uniform float flash; uniform vec4 bolt; uniform vec3 veilC,veilS; uniform float moonless,frost; uniform vec4 met; uniform vec3 metD; ${STARS} ${LOOKUP}
       float h2(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
       float n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y); }
       uniform sampler2D tFbm; float fbm(vec2 p){ return texture2D(tFbm,p/8.).r; }
@@ -552,6 +553,7 @@ export class Sky implements Weather {
       vec3 after(vec3 r){ float s=.5+.5*dot(normalize(r.xz+1e-4),normalize(sun.xz)), y=max(r.y,0.); return (mix(vec3(.03,.082,.135),vec3(.13,.2,.2),exp(-y*4.)*(.35+.65*s))+vec3(1.35,.76,.12)*s*s*s*exp(-y*9.))*glow; }
       void main(){ vec3 r=normalize(d); float a=atan(r.z,r.x)/6.2831853+.5; vec3 c=tab(a,r.y)*mix(vec3(1.),vec3(.74,.98,1.12),dim*smoothstep(-.05,.45,r.y))*mix(vec3(1.),vec3(.66,.90,1.12),moonless*smoothstep(.02,.6,r.y)*(1.-glow))+after(r); /* thin air at 2,900 m: a deeper blue */
         c+=vec3(.0062,.0142,.0325)*(1.+vec3(2.2,2.,1.6)*pow(1.-abs(r.y),3.))*(.4+.6*stary.y)*night; /* moonlit air, thicker low down */
+        c+=vec3(.030,.0225,.0145)*urban*night*exp(-max(r.y,0.)*3.2); /* lamps of a city in its own dust */
         if(r.y>0.){
           vec3 stars=${env ? 'vec3(0.)' : 'starlight(r,length(fwidth(r))*.7071,time)'};
           if(met.w>0.){ /* a shooting star */ vec3 o=r-met.xyz; float u=dot(o,metD), e=(met.w*.5-u)/.17; if(e>0.&&e<1.) stars+=vec3(.72,.88,1.)*sin(met.w*3.1416)*pow(1.-e,3.)*(2.6*exp(-(dot(o,o)-u*u)*4e5)+.12*exp(-(dot(o,o)-u*u)*2.5e4)); }
@@ -596,6 +598,7 @@ export class Sky implements Weather {
   }
   /** height of the lowest ground round the camera, where mist gathers; air.ts keeps it */ floor = 0;
   /** 1 where houses stand close together round the camera, 0 in the open; how much haze there is for sunbeams: less in the clear air of the lakes. air.ts keeps both */ town = 0;
+  /** 0..1 the light of a big city's own lamps in the air over it; 0 everywhere else (valley/night.ts) */ urban = 0;
   haze = 1;
   private held = '';
   /** The hour and the weather picked in the settings hold in free roam. The story keeps its own. */
@@ -687,7 +690,7 @@ export class Sky implements Weather {
       north = Math.cos(lat) * Math.sin(dec) - Math.sin(lat) * Math.cos(dec) * Math.cos(ha);
     this.sunDir.set(east, sy, -north).normalize();
     const a = this.air.now,
-      now = a.storm * 3 + a.dust * 2 + a.haze + this.air.after + (a.fog + a.sand + a.snow) * 4 + this.air.lie * 3,
+      now = a.storm * 3 + a.dust * 2 + a.haze + this.air.after + (a.fog + a.sand + a.snow) * 4 + this.air.lie * 3 + this.urban * THREE.MathUtils.smoothstep(-this.sunDir.y, 0.005, 0.17),
       st = a.storm,
       white = THREE.MathUtils.smoothstep(this.air.lie, 0.1, 0.8),
       veil = (this.murk() + this.dense) * this.fogBase * 1.1 * 420; /* as thick as the air over the ground, straight up */
@@ -806,6 +809,7 @@ export class Sky implements Weather {
     for (const m of [this.mat, this.envMat]) {
       m.uniforms.night.value = night;
       m.uniforms.glow.value = glow;
+      m.uniforms.urban.value = this.urban;
       m.uniforms.storm.value = st;
       m.uniforms.dim.value = S(0.1 - el, 0, 0.12);
       /* the high sky stays blue after sunset */ m.uniforms.dusty.value = a.dust;

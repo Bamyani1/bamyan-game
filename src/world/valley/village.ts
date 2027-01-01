@@ -10,7 +10,7 @@ import { DROP0, DROP1, REACH, SPAN, townTex } from '../town';
 import { nightPoints, toGeometry, townDepth, townMaterial, wireMaterial, wireMesh } from '../town/material';
 import type { Ramp } from '../town/layout';
 import { GOODS } from '../town/faces';
-import { lampShine, lampSpills } from '../town/lamps';
+import { lampShine, spillMesh } from '../town/lamps';
 import { through } from './through';
 import { sparse } from '../town/yards/hotel';
 import { topAt, type Tops } from './walk';
@@ -191,6 +191,14 @@ export class Village {
     const t = this.tiles.get(tileKey(i, k));
     return !!t?.L && t.solid >= t.L.boxes.length / 7 + t.L.hulls.length + t.L.ramps.length;
   }
+  /** Heads of the street lamps of every tile that is here. */
+  *street() {
+    for (const t of this.tiles.values()) if (t.L) yield t.L.street;
+  }
+  /** Its own street lamps are in the scene. */
+  litAt(i: number, k: number) {
+    return !!this.tiles.get(tileKey(i, k))?.lights;
+  }
   /** Doors, lamps and what else the plan of a tile holds: for people, lights and props to come. */
   layout(i: number, k: number) {
     return this.tiles.get(tileKey(i, k))?.L ?? null;
@@ -369,8 +377,9 @@ export class Village {
   /** Its lights and wires, which do not wait for the thousands of colliders of the tiles before it. */
   private lamps(t: Tile) {
     const L = t.L!;
-    if (L.night.length) {
-      const o = nightPoints(L.night);
+    /* there the houses' lights are in night.ts, for the whole city at once */ const night = here.night ? L.night.filter((_, q, a) => a[q | 3] > 0.9) : L.night;
+    if (night.length) {
+      const o = nightPoints(night);
       if (this.lightMat) {
         (o.material as THREE.Material).dispose();
         o.material = this.lightMat;
@@ -385,9 +394,8 @@ export class Village {
       this.root.add(o);
       t.lights = o;
     }
-    if (L.street.length) {
-      const w = this.g.world,
-        o = lampSpills(new Float32Array(0), L.street, (x, z, y) => (w.onDeck(x, z, y - 5) && w.decks!.floor(x, z, y)) || w.heightAt(x, z), 0.95, 12 /* no real lights stand under these, as in the bazaar */);
+    if (L.spill) {
+      const o = spillMesh(L.spill, !!here.night);
       if (this.spillMat) {
         (o.material as THREE.Material).dispose();
         o.material = this.spillMat;
