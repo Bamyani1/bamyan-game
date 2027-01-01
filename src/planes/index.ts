@@ -867,7 +867,7 @@ export function create(g: Game): System {
             [small, -99, 1117, 0.337],
             [twin, -133, 1129, 0.337],
           ]
-        : [[small, 5900, 970, -Math.PI / 2]];
+        : [[small, 5840, 740, 0.35]];
       for (const [t, x, z, yaw] of stands as [Type, number, number, number][]) {
         void later(async () => {
           const m = await g.assets.model(`planes/${t.file}.glb`);
