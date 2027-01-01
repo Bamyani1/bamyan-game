@@ -822,6 +822,12 @@ export function badge(x: CanvasRenderingContext2D, kind: string, r: number, dim 
       x.fillStyle = B;
       O(0, 0, 2.3);
       break;
+    case 'talk':
+      F(-5.6, -4.6, 5.6, -4.6, 5.6, 2.2, 0.4, 2.2, -3, 5.6, -3, 2.2, -5.6, 2.2);
+      blue();
+      L(-3, -2.4, 3, -2.4);
+      L(-3, 0, 1.4, 0);
+      break;
     case 'ticket':
       F(-5.6, -3, 5.6, -3, 5.6, 3, -5.6, 3);
       blue();

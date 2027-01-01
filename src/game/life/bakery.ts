@@ -6,7 +6,8 @@ import type { NpcModel } from '../../core/types';
 import type { Person } from '../../actors/person';
 import type { Rig } from '../../actors/rig';
 import type { Panel } from '../../ui/panel';
-import { Act, type Info } from './act';
+import { Act, shop, type Info, type Shop } from './act';
+import type { Life } from './index';
 import { Hands, V, clamp, ease, palmAt } from './hands';
 import { Puffs, box, crustMat, lathe, mats, mesh, money, naanGeo, naanMat, note, rod, std, wallGeo } from './things';
 /** Mouth of the oven and the board, stage space. */
@@ -137,6 +138,15 @@ export function ovenware() {
 const BEST: [number, number] = [0.69, 0.81];
 /** Shape the dough, slap it on the tandoor wall, hook it out when it is golden, sell it. */
 export class Bakery extends Act {
+  constructor(
+    L: Life,
+    private other?: Shop,
+  ) {
+    super(L);
+    this.info = shop(this.info, other);
+    if (other) this.who = other.who;
+  }
+  private who = 'The baker';
   info: Info = {
     id: 'bakery',
     title: 'Bake naan',
@@ -174,7 +184,8 @@ export class Bakery extends Act {
   private bt = 0;
   private told = false;
   find() {
-    return this.L.stand('bakery_oven', 120, -230);
+    const o = this.other;
+    return o ? this.L.stand(o.id, o.x, o.z, true, o.road) : this.L.stand('bakery_oven', 120, -230);
   }
   label(): Pair {
     return ['Help the baker', 'با نانوا کمک کن'];
@@ -318,7 +329,7 @@ export class Bakery extends Act {
     this.heat.o.position.set(MX, LIP, MZ);
     root.add(this.heat.o);
     this.solid(cx, TOP / 2, (F0 + F1) / 2, w / 2 + 0.02, TOP / 2, (F1 - F0) / 2 + 0.02);
-    const s = this.person('elder_man', 'The baker', 0.72, 1.9, Math.PI);
+    const s = this.person('elder_man', this.who, 0.72, 1.9, Math.PI);
     s.position.y = s.floor = this.spot.y + TOP + 0.012;
     void s.play('sit_ground', { loop: true });
     this.bh.upright = true;
@@ -468,7 +479,7 @@ export class Bakery extends Act {
     if (this.dough) this.dough.visible = true;
     this.L.view(this.w(-1.75, 1.75, -0.35), this.w(0.04, 0.62, 1.0), 50);
     void this.g.ui.say(
-      'The baker',
+      this.who,
       [
         'Are your hands clean? Good. Stretch the dough, then slap it on the wall of the oven.',
         'دست‌هایت پاک است؟ خوب. خمیر را دراز کن، باز در دیوار تندور بزن.',
@@ -572,7 +583,7 @@ export class Bakery extends Act {
         this.loaves.push({ m, mat, slot: this.slot, b: 0, good: this.luck });
         this.g.audio.play('dough_slap', { pos: this.w(MX, 0.35, MZ) });
         if (this.luck < 1)
-          void this.g.ui.say('The baker', ["That one's crooked! It'll bake, but it's not pretty.", 'این کج شد! پخته می‌شود، مگر مقبول نیست.'], undefined, 2.6);
+          void this.g.ui.say(this.who, ["That one's crooked! It'll bake, but it's not pretty.", 'این کج شد! پخته می‌شود، مگر مقبول نیست.'], undefined, 2.6);
       }
       if (this.t > 1.5) {
         this.taps = 0;
@@ -630,7 +641,7 @@ export class Bakery extends Act {
       /* seen for a moment, but never for sale */ this.pile.pop();
       setTimeout(() => m?.removeFromParent(), 1200);
       void this.g.ui.say(
-        'The baker',
+        this.who,
         b < 0.45 ? ["It's still raw. Give it time.", 'هنوز خام است. کمی صبر کن.'] : ["It's burnt! Nobody will buy that.", 'سوخت! این را هیچ کس نمی‌خرد.'],
         undefined,
         2.4,
@@ -643,7 +654,7 @@ export class Bakery extends Act {
     this.L.pay(pay);
     if (ok && !this.told) {
       this.told = true;
-      void this.g.ui.say('The baker', ['Look at that colour. Well done!', 'رنگش را ببین. شاباش!'], undefined, 2.4);
+      void this.g.ui.say(this.who, ['Look at that colour. Well done!', 'رنگش را ببین. شاباش!'], undefined, 2.4);
     }
   }
   /** Somebody comes to buy when there is bread. */
@@ -873,8 +884,8 @@ export class Bakery extends Act {
       this.shape(0);
     }
     if (this.earned) {
-      this.L.done('bakery', this.good);
-      this.L.friend('The baker', this.good >= 3 ? 1 : 0);
+      this.L.done(this.info.id, this.good);
+      this.L.friend(this.who, this.good >= 3 ? 1 : 0);
       this.L.put('naan');
       this.L.rest(-3);
       this.g.ui.toast(

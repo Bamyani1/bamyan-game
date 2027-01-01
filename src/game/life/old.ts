@@ -4,6 +4,7 @@ import type { Rig } from '../../actors/rig';
 import type { Person } from '../../actors/person';
 import { keep, pictures } from '../../ui/album';
 import { Print, judge, shotOf } from '../chapter2/print';
+import { here } from '../../city';
 import { Act, type Info } from './act';
 import { Hands, V, ease, palmAt } from './hands';
 import type { Life } from './index';
@@ -43,7 +44,7 @@ export class Envelope {
     return this.L.save.old;
   }
   get left() {
-    const s = this.save;
+    const s = here.core ? this.save : null;
     return s ? OLD.filter((q) => !s.got.includes(q.id)) : [];
   }
   get now() {

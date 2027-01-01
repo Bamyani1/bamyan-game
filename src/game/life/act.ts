@@ -17,6 +17,20 @@ export interface Info {
   /** one line for the journal */ note: Pair;
   /** opening hours, for the journal and the prompt */ hours?: [number, number];
 }
+/** The same trade at another place, with its own name, people and hours. */
+export interface Shop {
+  id: string;
+  title: string;
+  who: string;
+  x: number;
+  z: number;
+  /** narrowest road to stand at */ road?: number;
+  model?: NpcModel;
+  note?: string;
+  hours?: [number, number];
+}
+/** What the journal says of it. */
+export const shop = (i: Info, s?: Shop): Info => (s ? { ...i, id: s.id, title: s.title, dari: '', note: s.note ? [s.note] : [i.note[0]], hours: s.hours ?? i.hours } : i);
 export const hour = (h: number) => `${Math.floor(h)}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
 /** One thing to do. `show` builds it when the player is near, `hide` removes it; `begin` to `end` is the time the player is busy with it. */
 export abstract class Act {
@@ -28,6 +42,7 @@ export abstract class Act {
   /** the player is held in place */ locks = true;
   /** he goes there on his own feet before it begins */ walks = false;
   /** a small thing along the way, not in the journal */ small = false;
+  /** a counter with food: B opens the bag there, Escape walks away */ food = false;
   protected cols: RAPIER.Collider[] = [];
   constructor(public L: Life) {}
   get g() {
