@@ -22,6 +22,7 @@ export default tileCity({
   /* so that the east side of Ghazi Stadium and the road along it can be reached */ margin: 240,
   lamps: true,
   farmless: true,
+  green: 'assets/nature/kabul_green.webp',
   wear: 1,
   byhand: BYHAND,
   pale: PALE,

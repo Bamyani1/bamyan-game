@@ -15,6 +15,7 @@ import * as RAHMAN from './landmarks/rahman/plan';
 import { AT, COURT, FRONT, HALL, toWorld } from './landmarks/khishti/plan';
 import { SAKHI } from './landmarks/sakhi/plan';
 import { HANDS as ZARNEGAR } from './landmarks/zarnegar/plan';
+import { HANDS as SHAHRNAW } from './landmarks/shahrnaw/plan';
 import { SHAMSHIRA } from './landmarks/shamshira/plan';
 import { SQUARES as TOWN_SQUARES } from './landmarks/squares/plan';
 import { TIMUR } from './landmarks/timur/plan';
@@ -76,4 +77,12 @@ const CLEARED: ByHand = {
   lay: 'free',
   grow: 0,
 };
-export const BYHAND: ByHand[] = [CLEARED, ...ARG, ...SHAMSHIRA, KHISHTI, HALL_OF_IT, ...ASMAI, ...HISSAR, ...ID_GAH, ...SAKHI, ...ABDUL_RAHMAN, ...TIMUR, ...BABUR, ...ZARNEGAR, ...GATES, ...GHAZI, ...MAZANG, ...OLDWALL, ...STEPS, ...TOWN_SQUARES];
+/** Chaman-e Hozori: trodden earth from edge to edge on the satellite pictures of 2022, with wheel tracks and a few dry patches. */
+const HOZORI: ByHand = {
+  id: 'hozori',
+  p: [5628, 762, 5690, 740, 5830, 695, 5876, 680, 5895, 750, 5940, 900, 5990, 1000, 6060, 1190, 6082, 1300, 6040, 1305, 5815, 1290, 5790, 1220, 5700, 1000],
+  walk: true,
+  over: true,
+  grow: 0,
+};
+export const BYHAND: ByHand[] = [CLEARED, HOZORI, ...SHAHRNAW, ...ARG, ...SHAMSHIRA, KHISHTI, HALL_OF_IT, ...ASMAI, ...HISSAR, ...ID_GAH, ...SAKHI, ...ABDUL_RAHMAN, ...TIMUR, ...BABUR, ...ZARNEGAR, ...GATES, ...GHAZI, ...MAZANG, ...OLDWALL, ...STEPS, ...TOWN_SQUARES];

@@ -1,5 +1,6 @@
 /** Places somebody builds by hand in a city of tiles (city/<id>/byhand.ts): inside their outlines the map's own houses, walls, trees, poles and lamps are left out, near and far. Pure: workers use it too. */
 import { edgeOf, middleOf, N, PAD, sample, STEP, TILE, type TileData, type ValleyJson } from './format';
+import { lush, type Green } from './green';
 import type { Light } from './light';
 import { KIND } from '../plots';
 import type { Sarai } from '../../city/types';
@@ -269,11 +270,18 @@ function sow(d: TileData, p: number[], kind: number, built: boolean) {
     }
 }
 /** A city without farms: clover and what stands under trees are the lawns of its parks, schools and gardens, all other crops are bare ground. */
-export function fallow(d: TileData) {
+export function fallow(d: TileData, G?: Green) {
+  const x0 = edgeOf(d.i) - PAD,
+    z0 = edgeOf(d.k) - PAD;
   for (let q = 0; q < d.A.length; q += 4) {
-    const kind = d.P[q] >> 4,
-      lawn = kind === KIND.clover || kind === KIND.alfalfa || kind === KIND.orchard || kind === KIND.lawn;
+    const kind = d.P[q] >> 4;
+    let lawn = kind === KIND.clover || kind === KIND.alfalfa || kind === KIND.orchard || kind === KIND.lawn;
     if (!kind && !d.A[q]) continue;
+    /* half of that is green for some weeks in spring only: a dry October tells which has water */ if (G) {
+      const g = lush(G, x0 + ((q / 4) % N) * STEP, z0 + Math.floor(q / 4 / N) * STEP);
+      lawn = g > (lawn ? 0.15 : 0.5);
+      d.A[q] *= 0.42 + 0.58 * g;
+    }
     if (!lawn) d.A[q] = 0;
     d.E[q] = lawn ? KIND.clover * 40 : 0;
     d.E[q + 1] = 255;
