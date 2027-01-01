@@ -51,10 +51,10 @@ const OWN: Record<Slot, Record<string, { name: string; trousers?: number; cloth?
 /** Arezu's trousers in other colours, under the same ids: nothing else is cut for her yet. */
 const HERS: Record<string, { name: string; cloth?: number }> = {
   beige: { name: 'Sand trousers' },
-  white: { name: 'Light grey trousers', cloth: 0x8d8b86 },
-  blue: { name: 'Dark blue trousers', cloth: 0x2c3850 },
-  olive: { name: 'Olive trousers', cloth: 0x45482f },
-  grey: { name: 'Black trousers', cloth: 0x202022 },
+  white: { name: 'Light grey trousers', cloth: 0xa8a294 },
+  blue: { name: 'Dark blue trousers', cloth: 0x2b303d },
+  olive: { name: 'Olive trousers', cloth: 0x45442f },
+  grey: { name: 'Black trousers', cloth: 0x1f1e1e },
 };
 export const wearHers = (w: Wear) => dyeHers(HERS[w.suit]?.cloth);
 /** The name in the shop of what fits the hero of this game; undefined: it does not fit him. */

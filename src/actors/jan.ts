@@ -17,7 +17,7 @@ export const DYES = { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 0, 0
 /** The same for Arezu, in whose files only the trousers are marked. */ const HERS = { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 0, 0)) };
 export function dyeHers(trousers?: number) {
   const k = new THREE.Color(trousers ?? 0);
-  HERS.value[1].set(k.r, k.g, k.b, trousers == null ? 0 : 0.17);
+  HERS.value[1].set(k.r, k.g, k.b, trousers == null ? 0 : 0.3);
 }
 const BRIGHT = [0.0223, 0.0211, 0.0094, 0.0730], GEAR = 5;
 /** Which piece a point belongs to is what its mark has behind the point, in twentieths: 1 to 4 as in DYES, 5 his backpack. */
