@@ -1,4 +1,4 @@
-// City Park of Kabul, played without drawing: people in it, a ride on the big wheel, a bumper car, closing time. node tools/qa/kabul-citypark.mjs, with npm run dev running; about two minutes. Pictures, on a graphics chip: node tools/qa/kabul-citypark.mjs look <outdir>
+// City Park of Kabul, played without drawing: people in it, a ride on the big wheel, a bumper car, closing time. node tools/qa/kabul-citypark.mjs, with npm run dev running; about two minutes. Pictures, on a graphics chip: node tools/qa/kabul-citypark.mjs look <outdir> [inside,gate]: all, or only these places without the rides
 const look = process.argv[2] === 'look', out = process.argv[3] ?? 'out';
 if (!look) process.env.BLIND = '1';
 const { launch } = await import('./browser.mjs');
@@ -12,8 +12,10 @@ const pictures = async (p) => {
   const A = [2665, 1510], U = [0.851543639265913, -0.5242837308421504], w = (s, o) => [A[0] + U[0] * s - U[1] * o, A[1] + U[1] * s + U[0] * o];
   /* name, where he stands, where he looks, height of his feet (or the ground), a car beside him, pitch */
   const L = [['first', 186, 20, 160, 2], ['carplane', 186, 20, 166, -1, 0, [182, 13.5, 1.2]], ['carwheel', 245, 4.6, 260, 12.5, 0, [249.5, 3.6, 0.9]], ['inside', 166, -1.9, 180, -2.1, 21.6], ['carousel', 157, 26.5, 150.7, 21.6], ['riders', 176.6, 20.6, 171, 15.4], ['river', 262, 33, 262, 60], ['hallfront', 288, 34.6, 292, 42], ['gate', 148, -13, 149, 10], ['east', 312, 12, 285, 14], ['west', -9, 3, 20, 4]];
-  for (const [n, s, o, ts, to, y, car] of L) { const a = w(s, o), t = w(ts, to), c = car && w(car[0], car[1]);
+  const only = process.argv[4]?.split(',');
+  for (const [n, s, o, ts, to, y, car] of L) { if (only && !only.includes(n)) continue; const a = w(s, o), t = w(ts, to), c = car && w(car[0], car[1]);
     await p.evaluate(async ({ a, t, y, c, k }) => { const { g, nap, till } = T, P = g.player, yaw = Math.atan2(t[0] - a[0], t[1] - a[1]); if (T.car) g.vehicles.remove?.(T.car); P.teleport(a[0], a[1], yaw); await till(() => g.world.there(a[0], a[1]), 60); await nap(T.warm ? 8 : 30); T.warm = true; if (c) T.car = g.vehicles.spawn('corolla', { x: c[0], z: c[1], yaw: yaw + k, id: 'scale_' + Math.round(c[0]), color: 0xd9d6cc }); if (y) P.place(a[0], y, a[1], yaw); P.camera.yaw = yaw; await nap(5); }, { a, t, y, c, k: car?.[2] }); await shot(n); }
+  if (only) return;
   const ride = async (id) => p.evaluate(async (id) => { const { g, tap, till, go } = T, a = await go(id); await tap('KeyE'); return till(() => a.on && g.player.aboard, 10); }, id);
   const turn = (yaw, pitch) => p.evaluate(async ([y, q]) => { const C = T.g.player.camera; C.yaw = y; C.pitch = q; await T.nap(0.5); }, [yaw, pitch]);
   console.log('wheel', await ride('ride_wheel')); await p.waitForTimeout(3000); await shot('ride_low');

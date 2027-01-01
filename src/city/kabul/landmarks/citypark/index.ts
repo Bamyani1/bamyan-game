@@ -162,7 +162,7 @@ export function create(g: Game): System {
       inside = new THREE.Mesh(room(), within);
       inside.name = 'citypark cabin';
       inside.visible = false;
-      inside.receiveShadow = true;
+      /* nor light thrown up from the sunny ground (core/engine.ts, BOUNCE) */ inside.receiveShadow = false;
       inside.matrixAutoUpdate = false;
       root.add(inside);
       spokes = steel(g, [0, 0], [{ id: 'citypark wheel', bars: wheelBars(), faces: new Faces(), far: 1e9 }], []);

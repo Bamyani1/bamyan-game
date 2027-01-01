@@ -270,7 +270,7 @@ export function cabin(k: Kit) {
     RED: Ink = { c: 0x9c2f2b, rough: 0.75, glow: 0.05 },
     WOOD: Ink = { c: 0x7c5433, rough: 0.5, glow: 0.05 },
     DAY: Ink = { c: 0xdfeaf2, rough: 0.3, glow: 0.1 },
-    at = (t: number, g: number) => skinAt(t, g, -0.09),
+    at = (t: number, g: number) => skinAt(t, g, -0.16),
     ts = [3.5, DOOR.t0, DOOR.t1, ...Array.from({ length: 13 }, (_, i) => 7.5 + i * 2), 33];
   aboard(k, () => {
     const rows = ts.map((t) => Array.from({ length: 19 }, (_, i) => at(t, ((i / 18) * 1.36 - 0.68) * Math.PI)));
@@ -284,12 +284,12 @@ export function cabin(k: Kit) {
     k.face([[3.52, F, 1.6], [3.52, F, -1.6], [3.52, 3.6, -1.6], [3.52, 3.6, 1.6]], WOOD);
     k.face([[31.6, F, -1.6], [31.6, F, 1.6], [31.6, 3.6, 1.6], [31.6, 3.6, -1.6]], WOOD);
     k.face([[3.54, F, 0.4], [3.54, F, -0.4], [3.54, F + 1.8, -0.4], [3.54, F + 1.8, 0.4]], { c: 0xc9c4b6, rough: 0.5, glow: 0.05 });
-    /* a band of light along the ceiling */ for (const w of [-0.5, 0.5]) k.face([[6, 3.42, w - 0.07], [31, 3.42, w - 0.07], [31, 3.42, w + 0.07], [6, 3.42, w + 0.07]], { c: 0xfff0d2, rough: 0.4, glow: 1 });
+    /* a band of light along the ceiling */ for (const w of [-0.5, 0.5]) k.face([[6, 3.3, w - 0.07], [31, 3.3, w - 0.07], [31, 3.3, w + 0.07], [6, 3.3, w + 0.07]], { c: 0xfff0d2, rough: 0.4, glow: 1 });
     for (const s of [1, -1]) {
       for (let t = PANES.from; t < 31; t += PANES.every) {
         const q = (a: number, h: number): V => {
             const e = (h - 1.908) / (3.6 - 1.908);
-            return [t + a, h, s * (1.58 * Math.sqrt(1 - e * e) - 0.012)];
+            return [t + a, h, s * (1.51 * Math.sqrt(1 - e * e) - 0.015)];
           },
           ring: V[] = [[-0.13, -0.19], [0.13, -0.19], [0.13, 0.19], [-0.13, 0.19]].map(([a, h]) => q(a, PANES.h + h));
         k.face(s > 0 ? ring.reverse() : ring, DAY);

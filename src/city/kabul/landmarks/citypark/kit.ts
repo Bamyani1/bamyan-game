@@ -176,7 +176,7 @@ export function gloss(within = false) {
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvT=aT*aT; vK=aK;\n#ifdef USE_INSTANCING_COLOR\n if(min(aT.r,min(aT.g,aT.b))>.99) vT=instanceColor;\n#endif`);
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vT; varying vec2 vK; uniform float uLit;')
-      .replace('#include <map_fragment>', 'diffuseColor.rgb=vT; gWearK.z=.45; /* painted and wiped: less of the city\'s dirt (core/wear.ts) */')
+      .replace('#include <map_fragment>', 'diffuseColor.rgb=vT; gWearK.z=' + (within ? '0.' : '.45') + '; /* painted and wiped: less of the city\'s dirt (core/wear.ts) */')
       .replace('#include <color_fragment>', '')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vK.y;')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=vT*vK.x*uLit*1.5;');
