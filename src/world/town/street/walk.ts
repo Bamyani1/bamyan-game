@@ -117,7 +117,7 @@ function lumps(m: MB, v: Float32Array, a: number, b: number, ox: number, oz: num
         top = rings[rings.length - 1],
         mid = top.reduce((c, p) => [c[0] + p[0] / n, c[1] + p[1] / n, c[2] + p[2] / n], [0, 0.015, 0] as P);
       m.mat(L.CONCRETE, ROUGH, 0.62 + 0.3 * R(61));
-      m.weather(y - FOOT);
+      /* all of a lump would lie in the dust skirt of the city's wear; only its top takes dust */ m.weather(y - 1.7);
       for (let g = 1; g < rings.length; g++) for (let q = 0; q < n; q++) m.tq(...rings[g - 1][(q + 1) % n], ...rings[g - 1][q], ...rings[g][q], ...rings[g][(q + 1) % n]);
       if (n === 4) m.tq(...top[0], ...top[3], ...top[2], ...top[1]);
       else {
