@@ -47,3 +47,5 @@ export const squares: Square[] = [
   { x: -967, z: -964, r: 45 },
   { x: -1679, z: -811, r: 45 },
 ];
+/** Jada-e Maiwand from end to end, after the videos of 2026 (/mnt/project-files/video-jada-e-maiwand.md): pavements taken up by sellers, people everywhere. Middles of the map's road every 105 m. */
+export const strips: Square[] = [[3700, 1194], [3805, 1185], [3910, 1173], [4015, 1161], [4120, 1152], [4225, 1140], [4330, 1128], [4435, 1117], [4540, 1106], [4645, 1093], [4750, 1082], [4855, 1070], [4960, 1058], [5065, 1047], [5170, 1035], [5275, 1022], [5380, 1011], [5485, 1000], [5590, 990], [5695, 981]].map(([x, z]) => ({ x, z, r: 62 }));

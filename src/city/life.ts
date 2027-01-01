@@ -12,6 +12,7 @@ export interface Life {
   /** moving cars round him at such an hour, at most */ most: number;
   /** what stands before the houses */ parked: Mix;
   /** where its streets meet and everything stops: see Square */ squares?: Square[];
+  /** streets that are as full of people and sellers from end to end, as circles along them; no ranks */ strips?: Square[];
 }
 /** A crowded square or roundabout. By day the traffic crawls there in all its lanes, people cross between the cars, and vehicles wait for passengers. */
 export interface Square {
@@ -33,6 +34,8 @@ export async function loadLife(id: CityId) {
 }
 /** The square a place belongs to. */
 export const squareAt = (x: number, z: number, pad = 0) => life?.squares?.find((s) => (s.x - x) ** 2 + (s.z - z) ** 2 < (s.r + pad) ** 2);
+/** The piece of a crowded street a place belongs to. */
+export const stripAt = (x: number, z: number, pad = 0) => life?.strips?.find((s) => (s.x - x) ** 2 + (s.z - z) ** 2 < (s.r + pad) ** 2);
 /** 0: a square is as empty as any street, 1: full. */
 export const crush = (h: number) => (life ? Math.min(1, Math.max(0, (life.cars(h) - 0.45) / 0.4)) : 0);
 /** One of a mix; u: 0..1. */

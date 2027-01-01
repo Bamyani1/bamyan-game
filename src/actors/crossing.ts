@@ -1,7 +1,7 @@
-/** On a crowded square (`squares` of the city's life) people cross the streets wherever they like, between the cars, which brake for them. They are part of the usual number. */
+/** On a crowded square or street (`squares` and `strips` of the city's life) people cross the streets wherever they like, between the cars, which brake for them. They are part of the usual number. */
 import type { Game, NpcModel } from '../core/types';
 import type { Ambient, Soul } from './ambient';
-import { crush, life, squareAt, type Square } from '../city/life';
+import { crush, life, squareAt, stripAt, type Square } from '../city/life';
 
 const MOST = 15,
   /** a wider street has no place to cross at a run */ WIDE = 34,
@@ -64,11 +64,12 @@ export class Crossing {
     for (const s of this.on) if (!s.steps || !this.amb.souls.includes(s)) this.on.delete(s);
     const A = this.amb,
       P = this.g.player.position,
-      q = free && life ? squareAt(P.x, P.z, 40) : undefined;
+      sq = free && life ? squareAt(P.x, P.z, 40) : undefined,
+      q = sq ?? (free && life ? stripAt(P.x, P.z, 20) : undefined);
     if (!q) return;
     let L = this.ways.get(q);
     if (!L) this.ways.set(q, (L = this.find(q)));
-    const most = Math.min(MOST, want * 0.35) * crush(this.g.sky.time);
+    const most = Math.min(MOST, want * 0.35) * crush(this.g.sky.time) * (sq ? 1 : 0.6);
     for (let i = 0, c = A.arriving ? 6 : 1; i < 20 && c > 0 && this.on.size < most; i++) {
       const way = L[Math.floor(R() * L.length)];
       if (!way || Math.hypot((way[0] + way[2]) / 2 - P.x, (way[1] + way[3]) / 2 - P.z) > 62 || !this.free(way)) continue;

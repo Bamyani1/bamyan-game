@@ -16,7 +16,7 @@ import { Overways, type Over } from './overway';
 import { Crossing } from './crossing';
 import type { Front } from '../world/town/fronts';
 import { ditchCells, ditchKey } from '../world/ground';
-import { life } from '../city/life';
+import { life, stripAt } from '../city/life';
 import { here } from '../city';
 import { Pave } from './pave';
 import { piled, solids, type ShopAt } from '../world/town/rooms/plan';
@@ -549,7 +549,7 @@ export class Ambient {
       );
       this.want += this.indoors.n;
       if (this.pave) this.want += this.souls.filter((s) => s.job === 'shop').length;
-      this.want = Math.min(this.busy > 1.1 ? 104 : 96, Math.round(this.want * (1 - 0.55 * this.rain)));
+      this.want = Math.min((this.busy > 1.1 ? 104 : 96) + /* a street full from end to end */ (L && stripAt(P.x, P.z, 20) ? 28 : 0), Math.round(this.want * (1 - 0.55 * this.rain)));
       this.want = g.player.vehicle && g.world.raced(P.x, P.z) ? -2 : Math.max(0, this.want - this.apart);
       const adults = this.adults,
         V = this.visitors,

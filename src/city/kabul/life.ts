@@ -4,7 +4,7 @@ import { curve, type Life, type Mix } from '../life';
 import { ASMAI } from './landmarks/asmai/plan';
 import { off } from '../../world/valley/byhand';
 import Z from './zones.json';
-import { squares } from './squares';
+import { squares, strips } from './squares';
 type Hours = [number, number][];
 export const TRADE: Hours = [[0, 0.02], [4.5, 0.04], [6, 0.25], [7.5, 0.6], [9, 0.95], [11, 1], [13, 0.85], [16, 1], [17.5, 0.9], [19, 0.45], [20.5, 0.18], [22, 0.05], [24, 0.02]];
 const HOMES: Hours = [[0, 0.02], [4.5, 0.08], [6, 0.5], [7.5, 0.95], [9, 0.65], [12, 0.75], [14, 0.6], [16.5, 1], [18.5, 0.85], [20, 0.35], [22, 0.06], [24, 0.02]];
@@ -36,7 +36,9 @@ const around = (x: number, z: number, f: (k: (typeof KIND)[string]) => number) =
 };
 const CARS: Hours = [[0, 0.1], [4, 0.1], [5.5, 0.35], [6.5, 0.8], [7.5, 1.2], [8.5, 1.15], [10.5, 1.1], [12.5, 0.85], [13.5, 0.82], [14.5, 0.9], [16.5, 1.08], [17.5, 1.06], [18.5, 0.95], [19.5, 0.8], [20.5, 0.6], [21.5, 0.35], [23, 0.15], [24, 0.1]];
 /** more people on a square */ const MEET = 34,
-  near = (x: number, z: number) => squares.reduce((m, s) => Math.max(m, 1 - Math.max(0, Math.hypot(s.x - x, s.z - z) - s.r) / 60), 0);
+  /** and along a crowded street */ ALONG = 30,
+  by = (L: typeof squares, x: number, z: number, fade: number) => L.reduce((m, s) => Math.max(m, 1 - Math.max(0, Math.hypot(s.x - x, s.z - z) - s.r) / fade), 0),
+  near = (x: number, z: number) => Math.max(by(squares, x, z, 60), (ALONG / MEET) * by(strips, x, z, 40));
 const STREET = { full: [16, 0.6], road: [7, 0.32], quiet: [0, 0] } as const;
 const STATIONS = ASMAI.filter((o) => o.walk);
 const life: Life = {
@@ -53,26 +55,29 @@ const life: Life = {
       day = h > 6 && h < 21,
       centre = around(x, z, (k) => (k[2] === HOMES ? 0 : 1)),
       /* lorries come into the city at night */ truck = day ? 0.045 * (1 - 0.8 * centre) : 0.2 * (1 - 0.4 * centre),
-      rest = 1 - bikes - truck;
+      rest = 1 - bikes - truck,
+      /* the survey counted the whole city. Where people trade, the videos show more taxis and three-wheelers among the cars: how many more is a guess */ trade = around(x, z, (k) => k[1]);
     /* the survey's shares without two wheels and lorries: cars and jeeps, taxis, small buses, three wheels */ return [
       ['motorbike', bikes],
       ['truck', truck],
-      ['corolla', rest * 0.65],
+      ['corolla', rest * (0.65 - 0.26 * trade)],
       ['hilux', rest * 0.115],
-      ['taxi', rest * 0.095],
+      ['taxi', rest * (0.095 + 0.18 * trade)],
       ['van', rest * 0.115],
-      ['zarang', rest * 0.025],
+      ['zarang', rest * (0.025 + 0.08 * trade)],
     ] satisfies Mix;
   },
   cars: (h) => curve(CARS, h),
   most: 25,
   squares,
+  strips,
   parked: [
-    ['corolla', 0.56],
+    ['corolla', 0.49],
     ['motorbike', 0.2],
     ['hilux', 0.1],
     ['van', 0.07],
     ['zarang', 0.07],
+    ['taxi', 0.07],
   ],
 };
 export default life;
