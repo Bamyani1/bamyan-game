@@ -27,7 +27,7 @@ export interface Roof {
 export function roofline(u: Unit, oh: number): Roof {
   if (u.face === 1) return { d: BAND, y0: oh + 0.1, l: oh + 0.1, r: oh + 0.1, at: () => oh + 0.1 };
   const d0 = 1.1 + 0.85 * q(u, 31.7),
-    /* over a wide city pavement it reaches further out, and stays 2.4 m short of the kerb */ d = u.biz && u.walk ? Math.max(d0, Math.min(u.walk - 2.4, 1.5 + 0.9 * q(u, 31.7))) : d0,
+    /* over a wide city pavement it reaches further out and stays 2.4 m short of the kerb; over a narrow one it ends before the poles */ d = u.biz && u.walk ? Math.min(Math.max(d0, Math.min(u.walk - 2.4, 1.5 + 0.9 * q(u, 31.7))), Math.max(0.9, u.walk - 1.5)) : d0,
     y0 = oh + 0.08,
     low = Math.min(2.08, oh - 0.1),
     l = Math.max(low, oh - 0.55 + 0.6 * q(u, 43.3)),

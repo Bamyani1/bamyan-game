@@ -23,6 +23,7 @@ export interface TileIn {
   own: Building[];
   near: Building[];
   /** its pavements and kerbs */ walk: Piece[];
+  /** where its trees stand: x, z */ trees: Float32Array;
 }
 /** Everything in world coordinates; see Layout in town/layout.ts. */
 export interface LayoutOut {

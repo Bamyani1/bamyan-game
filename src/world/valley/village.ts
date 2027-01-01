@@ -363,7 +363,7 @@ export class Village {
       return (P[o] * (1 - s) + P[o + 3] * s) * (1 - u) + (P[o + w] * (1 - s) + P[o + w + 3] * s) * u;
     });
   }
-  /** Its lights, which do not wait for the thousands of colliders of the tiles before it. */
+  /** Its lights and wires, which do not wait for the thousands of colliders of the tiles before it. */
   private lamps(t: Tile) {
     const L = t.L!;
     if (L.night.length) {
@@ -393,8 +393,16 @@ export class Village {
       this.root.add(o);
       t.spill = o;
     }
+    if (L.wires.length) {
+      const m = new THREE.Mesh(wireMesh(Array.from(L.wires)), this.wireMat);
+      m.renderOrder = 2;
+      m.matrixAutoUpdate = false;
+      m.visible = false;
+      this.root.add(m);
+      t.wires = m;
+    }
   }
-  /** Hands some of the colliders to the physics, then the wires. True when all is done. */
+  /** Hands some of the colliders to the physics. True when all is done. */
   private harden(t: Tile) {
     const L = t.L!,
       B = L.boxes,
@@ -439,16 +447,7 @@ export class Village {
         );
       }
     }
-    if (t.solid < all) return false;
-    if (L.wires.length) {
-      const m = new THREE.Mesh(wireMesh(Array.from(L.wires)), this.wireMat);
-      m.renderOrder = 2;
-      m.matrixAutoUpdate = false;
-      m.visible = false;
-      this.root.add(m);
-      t.wires = m;
-    }
-    return true;
+    return t.solid >= all;
   }
   /** Eight corners, or a footprint between two heights, cut into triangles. */
   private hull(t: Tile, h: number[]) {

@@ -271,7 +271,10 @@ async function load(i: number, k: number) {
     const h = d.h.slice(),
       field = new Uint8Array(S);
     for (let q = 0; q < S; q++) field[q] = d.A[q * 4];
-    port.postMessage({ t: 'tile', i, k, h, field, own: d.own, near: d.near, walk: walk.filter((g) => g.kind !== TAR) }, [h.buffer, field.buffer]);
+    const T = d.trees,
+      trees = new Float32Array((T.length / 6) * 2).fill(1e9);
+    for (let q = 0; q < T.length; q += 6) if (T[q + 3] !== 3 && T[q + 1] > -400) trees.set([T[q], T[q + 2]], q / 3);
+    port.postMessage({ t: 'tile', i, k, h, field, own: d.own, near: d.near, walk: walk.filter((g) => g.kind !== TAR), trees }, [h.buffer, field.buffer, trees.buffer]);
   }
   const w = new World();
   w.res = N;
