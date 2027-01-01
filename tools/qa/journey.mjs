@@ -17,7 +17,7 @@ try {
   const over = () => until(() => !window.__game.missions.journey.busy, null, 150000);
   /** the scene of leaving, the new page, the scene of arriving */
   const travel = async (to, tag) => {
-    await ev(() => { const u = new URL(location.href); u.searchParams.delete('qa'); history.replaceState(null, '', u.href); }); /* there the page opens as a player sees it: the name of the city, and it waits for a key */
+    await ev(() => { const u = new URL(location.href); u.searchParams.delete('qa'); u.searchParams.set('all', ''); history.replaceState(null, '', u.href); }); /* there the page opens as a player of the whole game sees it (`all`, src/core/edition.ts): the name of the city, and it waits for a key */
     await key('KeyE');
     ok(`${tag}: he sets out`, await until(() => window.__game.missions.journey.busy, null, 5000));
     if (pre) for (let i = 0; i < 5; i++) { await p.waitForTimeout(900); if (await ev(() => !window.__ready)) break; await look(`${tag}-away${i}`); }
