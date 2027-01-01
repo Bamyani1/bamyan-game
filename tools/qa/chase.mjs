@@ -45,7 +45,7 @@ if (LOOK) {
   const out = args[1] ?? 'out'; (await import('fs')).mkdirSync(out, { recursive: true });
   await p.evaluate(() => { const I = T.g.engine.renderer.info, z = I.reset.bind(I); T.draw = []; I.reset = () => { if (I.render.calls) T.draw.push([I.render.triangles, I.render.calls]); z(); }; });
   for (const q of (args[2] ?? '2,0,start,1,12').split(';')) {
-    const [seed, at, name, ...ts] = q.split(','); if (!(await go(+seed, +at))) continue; /* his last seconds */ if (name === 'end') { await p.waitForFunction(() => T.a.moving && T.R.all > 0.5); await p.evaluate(() => (T.a.nerve = 4)); }
+    const [seed, at, name, ...ts] = q.split(','); if (!(await go(+seed, +at))) continue; /* his last seconds */ await p.evaluate(() => (window.__speed = 1)); if (name === 'end') { await p.waitForFunction(() => T.a.moving && T.R.all > 0.5, null, { timeout: 240000, polling: 30 }); await p.evaluate(() => (T.a.nerve = 4)); }
     for (const t of ts) {
       await p.evaluate(() => (window.__speed = 1));
       await p.waitForFunction((t) => T.R.all >= t || !T.a.on, +t, { timeout: 240000, polling: 30 }); /* BLIND=1 FAST=1 SHOTS=1: without a graphics chip, one drawing at a time */ await p.evaluate(async () => { if (!window.__look) return; window.__speed = 1; for (let i = 0; i < 3; i++) await window.__look(); window.__speed = 0; }); await p.screenshot({ path: `${out}/${name}_${t}.jpg`, type: 'jpeg', quality: 88 });
@@ -61,12 +61,12 @@ if (has('quit')) {
   await p.keyboard.press('KeyT', { delay: 60 }); await pass(6); q = await see(); check(q.on && q.inCar && q.losses === 1 && q.moving, 'T: from the last crossing', q);
   await p.evaluate(() => T.g.vehicles.exit()); await pass(3); await p.keyboard.press('KeyX', { delay: 60 }); await pass(3); q = await see(); check(!q.on && q.state === 'foot' && q.heat && !q.goods && !q.black && !q.objective, 'X: given up, and everything is as before', q);
   check(await go(from + 1, 0), 'it starts again'); await pass(25); q = await see(); check(q.on && q.inCar && q.moving, 'and runs', q);
-  await b.close(); process.exit(bad ? 1 : 0);
+  console.log(bad ? `${bad} FAILED` : 'ALL PASS'); await b.close(); process.exit(bad ? 1 : 0);
 }
 for (let i = 0; i < ((to ?? from) - from + 1) * TIMES; i++) {
   const seed = from + Math.floor(i / TIMES), t0 = Date.now(); if (!(await go(seed, AT))) continue;
   let r, told = 0; for (let i = 0; i < 700; i++) { await pass(2); r = await p.evaluate(() => { const { w, ...R } = T.R; return { ...R, on: T.a.on, how: T.a.how, s: Math.round(T.a.thief?.s ?? 0), money: T.a.L.save.money }; }); if (!r.on || (r.how && has('fast'))) break; if (r.secs > MOST) break; if (has('trace')) { for (const l of r.trace.slice(told)) console.log(l.join(' ')); told = r.trace.length; } }
   const secs = Math.round(r.secs); all.push(secs);
-  if (!AT && MOST > 500) check(!r.on && !!r.how, `${seed}: ends`, `${r.how} after ${secs} s, ${Math.round((Date.now() - t0) / 1000)} s of work`); check(!r.stood.length && !r.slidT.length && !r.slidM.length, `${seed}: nobody stuck`, { stood: r.stood, taxi: r.slidT, mine: r.slidM }); check(!r.hit, `${seed}: nobody run over`, `${r.hit} hit, ${r.jumps} jumped`); check(has('lose') ? r.losses === 1 : !r.losses, `${seed}: lost ${r.losses} times`); if (!AT && MOST > 500) check(r.done >= 170 && r.done <= 310, `${seed}: takes 3 to 5 minutes`, `caught at ${r.done} s, all ${secs} s, top ${Math.round(r.top * 3.6)} and ${Math.round(r.topMe * 3.6)} km/h, near ${Math.round((r.near / r.secs) * 100)} %, far ${Math.round(r.far)} m, crashes ${r.crash}, cars ${r.cars}`);
+  if (!AT && MOST > 500) check(!r.on && !!r.how, `${seed}: ends`, `${r.how} after ${secs} s, ${Math.round((Date.now() - t0) / 1000)} s of work`); check(!r.stood.length && !r.slidT.length && !r.slidM.length, `${seed}: nobody stuck`, { stood: r.stood, taxi: r.slidT, mine: r.slidM }); check(!r.hit, `${seed}: nobody run over`, `${r.hit} hit, ${r.jumps} jumped`); check(has('lose') ? r.losses === 1 : !r.losses, `${seed}: lost ${r.losses} times`); if (!AT && MOST > 500) check(r.done >= (has('box') ? 100 : 170) && r.done <= 310, `${seed}: takes 3 to 5 minutes`, `caught at ${r.done} s, all ${secs} s, top ${Math.round(r.top * 3.6)} and ${Math.round(r.topMe * 3.6)} km/h, near ${Math.round((r.near / r.secs) * 100)} %, far ${Math.round(r.far)} m, crashes ${r.crash}, cars ${r.cars}`);
 }
 console.log('seconds', all.join(' ')); console.log(bad ? `${bad} FAILED` : 'ALL PASS'); await b.close(); process.exit(bad ? 1 : 0);

@@ -1,6 +1,7 @@
 /** Goods put out along the back streets he cuts through: crates of tomatoes and cartons before the shops. He drives through them and they fly. Three drawings for all of it, no bodies: nobody can get stuck on a tomato. */
 import * as THREE from 'three';
 import { white } from '../../../../core/plain';
+import { canvasTex } from '../../things';
 import { clamp } from '../../../../vehicles/specs';
 import type { Car, Ctx } from '../../../../vehicles/car';
 import type { Way } from './ways';
@@ -44,6 +45,21 @@ export class Goods {
       }
     if (this.spots.length) void this.build();
   }
+  /** Brown card with a strip of tape, a fold and soft corners. */
+  private card() {
+    return canvasTex(64, 64, (x) => {
+      for (const [c, ...r] of [
+        ['#6f532f', 0, 0, 64, 64],
+        ['#8f6e43', 2, 2, 60, 60],
+        ['#b39665', 26, 0, 12, 64],
+        ['#7b5d36', 2, 31, 60, 1.5],
+        ['#4f3c24', 8, 44, 13, 9],
+      ] as [string, number, number, number, number][]) {
+        x.fillStyle = c;
+        x.fillRect(...r);
+      }
+    });
+  }
   private async build() {
     const { g } = this.x,
       crate = await g.assets.model('props/crate_tomatoes.glb'),
@@ -54,7 +70,7 @@ export class Goods {
       ball = new THREE.IcosahedronGeometry(0.036, 1);
     this.mesh = [
       new THREE.InstancedMesh(parts[0].geometry, parts[0].material, SIZE[0]),
-      new THREE.InstancedMesh(box, new THREE.MeshStandardMaterial({ color: 0x8a6a42, roughness: 0.95, map: white() }), SIZE[1]),
+      new THREE.InstancedMesh(box, new THREE.MeshStandardMaterial({ roughness: 0.95, map: this.card() }), SIZE[1]),
       new THREE.InstancedMesh(ball, new THREE.MeshStandardMaterial({ color: 0xa31c0e, roughness: 0.45, map: white() }), SIZE[2]),
     ];
     for (const q of this.mesh) {
@@ -170,6 +186,7 @@ export class Goods {
       q.removeFromParent();
       q.dispose();
     }
+    (this.mesh[1]?.material as THREE.MeshStandardMaterial | undefined)?.map?.dispose();
     for (const q of this.mesh.slice(1)) {
       q.geometry.dispose();
       (q.material as THREE.Material).dispose();
