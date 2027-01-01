@@ -42,7 +42,7 @@ export function kerbside(T: Town, X: number, Z: number, names: string[]) {
         dz = p[q + 5] - p[q + 2],
         l = Math.hypot(dx, dz);
       for (let a = 2; a < l - 1; a += 6.4)
-        for (const side of [-1, 1]) {
+        /* a one-way road is half of the street: its pavement is on the outer side, where the lamps stand */ for (const side of r.oneway ? [1] : [-1, 1]) {
           const nx = (-dz / l) * side,
             nz = (dx / l) * side,
             at = (d: number): [number, number] => [p[q] + (dx / l) * a + nx * (r.w / 2 + d), p[q + 2] + (dz / l) * a + nz * (r.w / 2 + d)],
@@ -50,13 +50,13 @@ export function kerbside(T: Town, X: number, Z: number, names: string[]) {
             u = hash(x + X, z + Z, 3),
             v = hash(x + X, z + Z, 4);
           if (u > 0.62) continue;
-          /* a pavement before houses: nothing built for 4 m, no other road, and a wall not far behind */ let wall = 0;
+          /* a pavement before houses: nothing built for 5 m, no other road, and a wall not far behind */ let wall = 0;
           for (let d = 0.4; d < 15 && !wall; d += 0.6) {
             const c = at(d);
             if (T.houseAt(...c) >= 0) wall = d;
             else if (d > 0.9 && d < 6.5 && T.edge(...c).d < 0.4) break;
           }
-          if (wall < 4.2 || T.solidAt(x, z, 1) || T.edge(x, z).d < 1.1 || T.river(x, z) < 3) continue;
+          if (wall < 4.8 || !T.mine(x, z) || T.solidAt(x, z, 1, false) || T.edge(x, z).d < 1.1 || T.river(x, z) < 3) continue;
           const y = T.height(x, z);
           if ([-0.9, 0.9].some((s) => Math.abs(T.height(x + (dx / l) * s, z + (dz / l) * s) - y) > 0.12)) continue;
           if (T.cellAt(x, z).misc.some((m) => Math.hypot(m.x - x, m.z - z) < 1.9)) continue;
