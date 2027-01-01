@@ -82,6 +82,11 @@ export const SKINS = [
   'crag',
   'limed',
   'worn',
+  'azure',
+  'mint',
+  'panel',
+  'lime',
+  'pane',
   'lawn',
   'block',
   'tile',
@@ -255,7 +260,7 @@ export class Mesh {
         }
         if (!open || (L > 1 && !h.door)) {
           const e = side ? -d : -0.02,
-            u = (p: number, y: number) => (dark === 'glass' ? [(p - h.a + h.w) / (h.w * 2), (y - h.y) / (h.h + (h.rise ?? 0))] : [p, y]);
+            u = (p: number, y: number) => (dark === 'glass' || dark === 'pane' ? [(p - h.a + h.w) / (h.w * 2.002) + (dark === 'pane' ? Math.round(h.a * 3) : 0), (y - h.y) / (h.h + (h.rise ?? 0)) + (dark === 'pane' ? this.seed % 97 : 0)] : [p, y]);
           this.quad(
             [f(a, h.y, e), f(b, h.y, e), f(b, hb, e), f(a, ha, e)],
             [...u(a, h.y), ...u(b, h.y), ...u(b, hb), ...u(a, ha)],

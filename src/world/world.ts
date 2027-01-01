@@ -449,7 +449,7 @@ export class World {
     await breath();
     this.prints = new Footprints(this);
     this.valley = v;
-    this.end = new End(v.tiles, c.margin);
+    this.end = new End(v.tiles, c.margin, c.nearer);
     this.nodes = v.nodes;
     this.rivers = v.rivers;
     this.bridges = v.bridges;
