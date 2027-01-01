@@ -7,7 +7,7 @@ const { launch } = await import('./browser.mjs');
 const base = process.env.URL_BASE ?? 'http://localhost:5199', b = await launch();
 let bad = 0;
 const check = (ok, what, more = '') => { if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${what} ${typeof more === 'string' ? more : JSON.stringify(more)}`); };
-const OLD = { v: 1, done: ['chai', 'kachalu'], money: 777, sherds: [1, 4], fares: 3, bag: { naan: 2 }, energy: 50, friends: { 'The baker': 4 }, faces: { a: 2 }, deeds: { a: 'gift' }, log: { bakery: { n: 2, best: 5 } }, old: { got: [] }, own: { home: true, cars: [{ id: 'own-1', look: 'corolla', color: 0xffffff, hp: 1, x: 300, y: 0, z: -240, yaw: 0 }] } };
+const OLD = { v: 1, done: ['chai', 'kachalu'], money: 777, sherds: [1, 4], fares: 3, bag: { naan: 2 }, energy: 50, friends: { 'The baker': 4 }, faces: { a: 2 }, deeds: { a: 'gift' }, log: { bakery: { n: 2, best: 5 } }, old: { got: [] }, own: { home: true, cars: [{ id: 'own-1', look: 'wagon', color: 0xffffff, hp: 1, x: 300, y: 0, z: -240, yaw: 0 }] } };
 const HELP = () => {
   const g = window.__game, M = g.missions, L = M.life, S = M.saveData, nap = (s) => new Promise((r) => setTimeout(r, s * 1000)); if (!g.q.has('look')) g.engine.gate.on = false;
   const till = async (f, s = 12) => { const t = performance.now(); while (performance.now() - t < s * 1000) { if (f()) return true; await nap(0.1); } return false; };
@@ -47,7 +47,7 @@ const old = async () => {
   let p = await open(c, 'kabul');
   const k = await p.evaluate(async () => { T.M.resume(); await T.nap(1.5); const r = { money: T.S.money, bag: { ...T.L.bag }, rides: T.L.wheels.rides.length, cars: T.g.vehicles.list.filter((v) => v.id.startsWith('own-')).length }; const a = await T.go('fruit_kote'); await T.start(a); await T.nap(0.5); await T.tap('KeyE'); await T.till(() => T.L.bag.apricot, 8); await T.tap('KeyX'); await T.nap(0.3); return { ...r, now: T.S.money, saved: T.saved() }; });
   check(k.money === 777 && k.bag.naan === 2 && !k.rides && !k.cars, 'an old save brings its money and its bag, its cars stay in Bamyan', { money: k.money, bag: k.bag, rides: k.rides });
-  check(k.saved.own.cars.length === 1 && k.saved.sherds.length === 2 && k.saved.faces.a === 2 && k.saved.at === undefined && k.saved.done.length === 2, 'nothing of Bamyan is lost in the save');
+  check(k.saved.own.cars.length === 1 && k.saved.sherds.length === 2 && k.saved.faces.a === 2 && k.saved.at === undefined && k.saved.done.length === 2, 'nothing of Bamyan is lost in the save', { cars: k.saved.own.cars.length, sherds: k.saved.sherds, faces: k.saved.faces, done: k.saved.done });
   await p.close(); p = await open(c, 'bamyan');
   const h = await p.evaluate(async () => { T.M.resume(); await T.nap(3); return { money: T.S.money, bag: T.L.bag, rides: T.L.wheels.rides.length, acts: T.L.acts.length, kabul: T.L.acts.some((a) => /kote|mandawi|maiwand|naw$/.test(a.info.id)), guide: !!T.L.guide, faces: T.S.faces.a, towns: Object.keys(T.S.towns ?? {}) }; });
   check(h.money === k.now && h.bag.apricot === 1 && h.rides === 1 && h.guide && !h.kabul && h.acts > 60 && h.faces === 2 && h.towns[0] === 'kabul', 'back in Bamyan the purse is the same and all that belongs there is there', h);
