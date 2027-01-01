@@ -2,6 +2,8 @@
  *  Every face is a sheet: (a, y, d) gives its place, a along it to the right as seen from outside, y up, d out of it. */
 /** 0 finest to 3 far away */
 export type Lod = 0 | 1 | 2 | 3;
+/** Colours of the skins `glow` and `mirror` at night: put one into Mesh.seed before drawing. */
+export const HUE = { warm: 0, white: 1, blue: 2, red: 3, violet: 4, gold: 5, green: 6 } as const;
 /** Height of a pointed Persian arch over its spring, 0 to 1, for t from -1 to 1. tip: how straight its shoulders run. */
 export const bow = (t: number, tip = 0.24) => {
   const q = Math.min(1, Math.abs(t));
@@ -87,6 +89,15 @@ export const SKINS = [
   'panel',
   'lime',
   'pane',
+  'greenpane',
+  'bluepane',
+  'mirror',
+  'glow',
+  'leaf',
+  'gold',
+  'sand',
+  'powder',
+  'tan',
   'lawn',
   'block',
   'tile',
@@ -105,8 +116,10 @@ export const SKINS = [
   'brown',
   'rose',
   'dun',
+  'madder',
 ] as const;
 export type Skin = (typeof SKINS)[number];
+/** windows: one room for each whole number along them */ const PANES = new Set<Skin>(['pane', 'greenpane', 'bluepane']);
 export type P = [number, number];
 export type V = [number, number, number];
 export type Face = (a: number, y: number, d: number) => V;
@@ -260,7 +273,7 @@ export class Mesh {
         }
         if (!open || (L > 1 && !h.door)) {
           const e = side ? -d : -0.02,
-            u = (p: number, y: number) => (dark === 'glass' || dark === 'pane' ? [(p - h.a + h.w) / (h.w * 2.002) + (dark === 'pane' ? Math.round(h.a * 3) : 0), (y - h.y) / (h.h + (h.rise ?? 0)) + (dark === 'pane' ? this.seed % 97 : 0)] : [p, y]);
+            u = (p: number, y: number) => (dark === 'glass' || PANES.has(dark) ? [(p - h.a + h.w) / (h.w * 2.002) + (PANES.has(dark) ? Math.round(h.a * 3) : 0), (y - h.y) / (h.h + (h.rise ?? 0)) + (PANES.has(dark) ? this.seed % 97 : 0)] : [p, y]);
           this.quad(
             [f(a, h.y, e), f(b, h.y, e), f(b, hb, e), f(a, ha, e)],
             [...u(a, h.y), ...u(b, h.y), ...u(b, hb), ...u(a, ha)],
