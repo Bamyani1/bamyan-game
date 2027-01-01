@@ -27,6 +27,7 @@ function png(b) {
 globalThis.ImageData = class { constructor(w, h) { this.width = w; this.height = h; this.data = new Uint8ClampedArray(w * h * 4); } };
 globalThis.createImageBitmap = async (s) => { const b = s instanceof Blob ? Buffer.from(await s.arrayBuffer()) : null; return b && b[0] === 0x89 ? { ...png(b), close() {} } : { width: 1, height: 1, close() {} }; }; // other pictures are colour only
 globalThis.OffscreenCanvas = class { constructor(w, h) { this.width = w; this.height = h; } getContext() { let im = null; return { drawImage: (b) => (im = b.data ? b : null), getImageData: () => im ?? new ImageData(this.width, this.height), clearRect() {} }; } };
+/* core/unpack.worker.ts */ globalThis.Worker ??= class { postMessage({ id, bytes, type }) { createImageBitmap(new Blob([bytes], { type })).then((pic) => this.onmessage({ data: { id, pic } })); } };
 const vite = await createServer({ root: ROOT, configFile: false, logLevel: 'error', appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false, watch: null }, optimizeDeps: { noDiscovery: true } });
 const load = (f) => vite.ssrLoadModule('/src/' + f);
 globalThis.fetch = async (u) => { const f = path.join(ROOT, 'public', String(u).replace(/^[./]+/, '')); return fs.existsSync(f) ? new Response(fs.readFileSync(f)) : new Response(null, { status: 404 }); };
