@@ -12,4 +12,5 @@
  {"ways": [4293685], "why": "From Jada-e Maiwand to the south: 18 m from wall to wall, grey ground, full of sellers and walkers (same picture)", "off": -1.5, "set": {"w": 11, "paved": true}}],
 "earth_lots": {"why": "Car parks of the map that the picture of 2022 shows as bare earth, yards or trees, not tar: the middle of each", "at": [[3046, -677], [-824, -1489], [223, 811], [192, 1318], [4241, 1402], [1885, 2856], [5928, 839], [6000, 1050], [6113, -950]]},
 "dry": [{"from": [2212.1, 1639.4], "why": "The canal Joy Sheer from Deh Mazang to the river: no open water on the pictures of 2022, a promenade with trees and the road lie on it; the municipality speaks of canals built with the road (km.gov.af/?p=25701)"},
- {"from": [5412.9, 331.2], "why": "Beside the main road west and south of Ghazi Stadium: no open water on the picture of 2022, but stalls, trees and bare ground"}]}
+ {"from": [5412.9, 331.2], "why": "Beside the main road west and south of Ghazi Stadium: no open water on the picture of 2022, but stalls, trees and bare ground"}],
+"one_deck": [{"at": [4090, 599], "why": "The bridge at the east end of Asmai Road: the picture of 2022 shows one deck from wall to wall of about 40 m with parked cars, where the open map draws a street, a lane and two pavements"}]}
