@@ -12,7 +12,8 @@ import { lightHeight, type Light } from './light';
 import type { Village } from './village';
 /** share of the houses with a light in the evening: a guess, photos of Kabul's hills show one at nearly every house */ const LIT = 0.8,
   /** lights that burn all night, over a door or a yard */ ALL = 0.12,
-  /** tiles the shader can tell apart */ MOST = 64;
+  /** tiles the shader can tell apart */ MOST = 64,
+  /** added to the kind: a lamp over a door, to be seen from near too */ DOOR = 4;
 const rnd = (a: number, b: number) => {
   const s = Math.sin(a * 91.7 + b * 47.3) * 43758.5453;
   return s - Math.floor(s);
@@ -56,7 +57,8 @@ function farLights(L: Light, J: ValleyJson) {
           b = roof ? up + 0.4 : up > 7.4 ? 2 + rnd(h, 12 + q) * (up - 3) : Math.max(1.8, up * 0.6);
         p.push(x + c * r - d * s, y + b, z + d * r + c * s);
         const k = rnd(h, 15 + q);
-        a.push(110 + 145 * rnd(h, 18 + q), roof && rnd(h, 21) < ALL * 4 ? 255 : 250 * rnd(h, 24 + q), k < 0.5 ? 0 : k < 0.9 ? 1 : 2, 255);
+        const door = !q && !roof && up <= 7.4 && rnd(h, 27) < 0.6;
+        a.push(110 + 145 * rnd(h, 18 + q), (roof && rnd(h, 21) < ALL * 4) || (door && rnd(h, 21) < ALL) ? 255 : 250 * rnd(h, 24 + q), (k < 0.5 ? 0 : k < 0.9 ? 1 : 2) + (door ? DOOR : 0), 255);
       }
     }
   }
@@ -82,10 +84,10 @@ function farMaterial(own: { value: number[] }) {
       .replace('#include <common>', `#include <common>\nattribute vec4 aL; varying vec3 vN; uniform float gNight,gHour,gTime,uOwn[${MOST}];`)
       .replace(
         'gl_PointSize = size;',
-        /* glsl */ `float dd=-mvPosition.z, w=aL.x/255., lamp=step(2.5,aL.z); gl_PointSize=clamp(1500./dd,1.7,6.)*(.7+w*.5);
+        /* glsl */ `float dd=-mvPosition.z, w=aL.x/255., door=step(3.5,aL.z), kind=aL.z-4.*door, lamp=step(2.5,kind); gl_PointSize=clamp(1500./dd,1.7,6.)*(.7+w*.5);
         float on=aL.y>254.5?1.:smoothstep(0.,.05,${BED[0]}.+${BED[1]}*aL.y/250.-gHour); if(aL.w<254.5) on*=1.-uOwn[int(aL.w+.5)];
-        /* near by the windows and lamps themselves are to be seen; far away the air takes some, and makes them tremble */ on*=w*smoothstep(.1,.8,gNight)*(lamp>.5?1.:smoothstep(160.,420.,dd))*clamp(1400./dd,.3,1.)*(1.-.22*smoothstep(900.,2500.,dd)*(.5+.5*sin(gTime*(2.5+3.*fract(aL.y*.37))+aL.x+aL.y)));
-        vN=(aL.z<.5?vec3(.86,.95,1.1):aL.z<1.5?vec3(1.15,.74,.4):aL.z<2.5?vec3(.75,1.05,.85):vec3(1.05,1.05,1.05))*on*2.2; if(on<.004) gl_Position=vec4(2.,2.,2.,1.);`,
+        /* near by the windows and lamps themselves are to be seen; far away the air takes some, and makes them tremble */ on*=w*smoothstep(.1,.8,gNight)*(lamp>.5?1.:mix(smoothstep(160.,420.,dd),1.,door))*clamp(1400./dd,.3,1.)*(1.-.22*smoothstep(900.,2500.,dd)*(.5+.5*sin(gTime*(2.5+3.*fract(aL.y*.37))+aL.x+aL.y)));
+        vN=(kind<.5?vec3(.86,.95,1.1):kind<1.5?vec3(1.15,.74,.4):kind<2.5?vec3(.75,1.05,.85):vec3(1.05,1.05,1.05))*on*2.2; if(on<.004) gl_Position=vec4(2.,2.,2.,1.);`,
       );
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vN;')
@@ -93,6 +95,7 @@ function farMaterial(own: { value: number[] }) {
   };
   return m;
 }
+const square = (x: number, z: number) => Math.floor(x / 64) * 4096 + Math.floor(z / 64);
 /** What can have one of the real lights: where it hangs and its colour. */
 interface Lamp {
   x: number;
@@ -101,7 +104,7 @@ interface Lamp {
   c: number;
 }
 /** lights 0 to 3 are for shops, 4 to 7 for the street: strength, reach, fall-off */ const KINDS = [
-  [30, 13, 1.7],
+  [22, 13, 1.7],
   [62, 30, 1.6],
 ] as const;
 export class CityNight {
@@ -115,6 +118,7 @@ export class CityNight {
   private shops = new Map<number, { u: ShopAt; off: number; l: Lamp }[]>();
   /** sellers' tables: their bulbs, by list */ private tables = new Map<Float32Array, Lamp[]>();
   /** groups of sellers whose goods are packed up */ private gone = new Array<boolean>(GROUPS).fill(false);
+  /** lamps over the doors of houses, by squares of 64 m */ private doors = new Map<number, { l: Lamp; off: number }[]>();
   private hour = -1;
   private t = 1;
   private look = new THREE.Vector3();
@@ -126,6 +130,15 @@ export class CityNight {
   ) {
     const { g: q, tiles } = farLights(L, J);
     this.order = tiles;
+    const P = q.attributes.position.array,
+      A = q.attributes.aL.array;
+    for (let n = 0; n < A.length / 4; n++)
+      if (A[n * 4 + 2] >= DOOR) {
+        const key = square(P[n * 3], P[n * 3 + 2]),
+          off = A[n * 4 + 1] > 254 ? 99 : BED[0] + (BED[1] * A[n * 4 + 1]) / 250 + 1;
+        if (!this.doors.has(key)) this.doors.set(key, []);
+        this.doors.get(key)!.push({ l: { x: P[n * 3], y: P[n * 3 + 1], z: P[n * 3 + 2], c: A[n * 4 + 2] === DOOR ? TUBE : BULB }, off });
+      }
     if (tiles.length > MOST) console.error('night: more tiles than the far lights can tell apart');
     this.far = new THREE.Points(q, farMaterial(this.own));
     this.far.name = 'citynight';
@@ -260,6 +273,14 @@ export class CityNight {
           open.push(q);
           near.push(q.x, q.y, q.z);
         }
+    const few = open.length < 4;
+    /* in streets of homes the lamps over the doors */ for (let i = -1; i < 2 && few; i++)
+      for (let k = -1; k < 2; k++)
+        for (const d of this.doors.get(square(f.x + i * 64, f.z + k * 64)) ?? [])
+          if (h < d.off && Math.abs(d.l.x - f.x) < 45 && Math.abs(d.l.z - f.z) < 45) {
+            open.push(d.l);
+            near.push(d.l.x, d.l.y, d.l.z);
+          }
     this.near = new Float32Array(near);
     g.camera.getWorldDirection(this.look);
     const { x, z } = this.look,
