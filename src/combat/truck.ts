@@ -22,7 +22,7 @@ type P2 = { x: number; z: number };
 /** How it ended: the car burnt, or the man behind the gun fell. */
 export type Fate = 'burnt' | 'gunner';
 export interface TruckSpec {
-  from: P2;
+  /** with `y` it begins up on a flyover's deck */ from: P2 & { y?: number };
   /** drives there first, whatever it sees on the way; else to a place on the road near `known` */ to?: P2 | null;
   /** where it takes them to be; left out: where the player is */ known?: P2;
   id?: string;
@@ -107,7 +107,7 @@ export class GunTruck implements Fighter {
     const g = m.g,
       w = (this.war = combat(g)),
       id = (this.id = spec.id ?? 'guntruck'),
-      r = onRoad(g, spec.from.x, spec.from.z, 5, 120),
+      r = onRoad(g, spec.from.x, spec.from.z, 5, 120, spec.from.y),
       at = spec.known ?? g.player.position;
     this.known.set(at.x, g.world.floorAt(at.x, at.z), at.z);
     this.firm = spec.to ?? null;
@@ -251,7 +251,7 @@ export class GunTruck implements Fighter {
     for (let i = 0; i < 12; i++) {
       const w = (i / 12) * 2 * PI,
         l = i % 2 ? 15 : 25,
-        r = onRoad(g, k.x + sin(w) * l, k.z + cos(w) * l, 5, 45),
+        r = onRoad(g, k.x + sin(w) * l, k.z + cos(w) * l, 5, 45, this.car.position.y),
         d = flat(r, k);
       if (d < 9 || !room(g, r)) continue;
       a.set(r.x, r.y + 2.3, r.z);
@@ -270,7 +270,7 @@ export class GunTruck implements Fighter {
       }
     }
     if (s < -1e8) {
-      const r = onRoad(g, k.x, k.z, 5, 160);
+      const r = onRoad(g, k.x, k.z, 5, 160, this.car.position.y);
       best = { x: r.x, z: r.z };
     }
     this.been.push(best);
@@ -279,7 +279,8 @@ export class GunTruck implements Fighter {
   private way(s: P2, e: P2) {
     const g = this.m.g,
       H = g.world,
-      p = g.vehicles.route(V(s.x, H.heightAt(s.x, s.z), s.z), V(e.x, H.heightAt(e.x, e.z), e.z));
+      /* the floor it drives on: a flyover's deck while it is up there */ y = (q: P2) => (H.decks ? H.floorAt(q.x, q.z, (this.car?.position.y ?? this.spec.from.y ?? 1e9) + 1.5) : H.heightAt(q.x, q.z)),
+      p = g.vehicles.route(V(s.x, y(s), s.z), V(e.x, y(e), e.z));
     return p?.length > 1
       ? p
       : ([
@@ -306,7 +307,7 @@ export class GunTruck implements Fighter {
       v = this.car,
       P = this.known,
       l = flat(v.position, P) || 1,
-      r = onRoad(g, v.position.x + ((v.position.x - P.x) / l) * far, v.position.z + ((v.position.z - P.z) / l) * far, 5, 160);
+      r = onRoad(g, v.position.x + ((v.position.x - P.x) / l) * far, v.position.z + ((v.position.z - P.z) / l) * far, 5, 160, v.position.y);
     v.setAi({ mode: 'path', points: this.way(v.position, r), speed });
   }
   private gone() {
