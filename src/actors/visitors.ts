@@ -148,7 +148,13 @@ export class Visitors {
     }
     /* a market on open ground does not ask the shops round it */ const hour = this.g.sky.time,
       field = here.markets?.some(({ p }) => Math.hypot(Math.max(Math.min(p[0], p[2]) - P.x, 0, P.x - Math.max(p[0], p[2])), Math.max(Math.min(p[1], p[3]) - P.z, 0, P.z - Math.max(p[1], p[3]))) < NEAR);
-    if (field ? hour > 7.5 && hour < 20.5 : busy(street) > 0.3) this.tables(P, want);
+    if (field && hour > 7.5 && hour < 20.5) {
+      /* its sellers and their customers come before those who only walk by */ let n = 0;
+      for (const l of this.g.world.live.all('tables')) for (let q = 0; q < l.length; q += 4) n += +(Math.hypot(l[q] - P.x, l[q + 2] - P.z) < NEAR);
+      this.near ||= n > 0;
+      this.posts += Math.max(0, Math.round(Math.min(n, SELLERS) * 1.6) - A.souls.filter((s) => s.job === 'stand').length);
+      this.tables(P, want);
+    } else if (!field && busy(street) > 0.3) this.tables(P, want);
     else if (!this.deep)
       for (const [q, s] of this.sellers) {
         this.sellers.delete(q);

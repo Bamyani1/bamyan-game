@@ -1,7 +1,8 @@
 /** Draws a fuel station of a city of tiles, from the pieces station_plan.ts lays out. The pumps and the board are those of Bamyan's stations. */
+import { here } from '../../../city';
 import type { Misc, Town } from '../layout';
-import { L, signBoard, type MB, type RGB } from '../mb';
-import { nameId } from '../sites';
+import { L, type MB, type RGB } from '../mb';
+import { board } from './board';
 import { ISLAND, parts } from './station_plan';
 const PAINT: RGB[] = [
     [60, 110, 160],
@@ -64,6 +65,8 @@ export function station(m: MB, o: Misc, T: Town, lod: number) {
   const P = parts(T, o),
     w = o.b! / 2,
     paint = PAINT[o.c! % PAINT.length],
+    name = here?.stations?.[o.c!]?.name ?? 'Fuel',
+    /* half of its board */ wide = name.length > 6 ? 3 : 1.9,
     down = (y: number) => y - o.y;
   if (lod < 2) floor(m, o, P);
   P.roof.forEach(({ a: [a, b], y }, i) => {
@@ -74,7 +77,7 @@ export function station(m: MB, o: Misc, T: Town, lod: number) {
       m.push().ry(s * Math.PI);
       const [x0, x1] = s ? [-b, -a] : [a, b];
       m.mat(L.PLAIN, paint).face(x0, q + 0.1, x1, q + 0.42, w + 0.012);
-      if (lod < 2 && i === (P.roof.length >> 1)) signBoard(m, nameId('FUEL'), (x0 + x1) / 2 - 1.7, q - 0.02, (x0 + x1) / 2 + 1.7, q + 0.82, w + 0.1, paint, 140);
+      if (lod < 2 && i === (P.roof.length >> 1)) board(m, { kind: 'fuel', name, line: '', real: true }, (x0 + x1) / 2 - wide, q - 0.1, (x0 + x1) / 2 + wide, q + 0.9, w + 0.14, lod, o.s, 140);
       m.pop();
     }
     if (lod < 2)

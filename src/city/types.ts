@@ -101,6 +101,7 @@ export interface Station {
   l: number;
   w: number;
   turn: number;
+  /** on its board */ name: string;
 }
 /** A row of stalls: its line as x, z pairs, on which side of it the customers walk (1: on the right), metres from one stall to the next, how many of the places are taken, and whether they are umbrellas and tarpaulins more than booths. */
 export interface Market {

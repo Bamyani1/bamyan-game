@@ -42,7 +42,7 @@ const CARS: Hours = [[0, 0.1], [4, 0.1], [5.5, 0.35], [6.5, 0.8], [7.5, 1.2], [8
   by = (L: typeof squares, x: number, z: number, fade: number) => L.reduce((m, s) => Math.max(m, 1 - Math.max(0, Math.hypot(s.x - x, s.z - z) - s.r) / fade), 0),
   near = (x: number, z: number) => Math.max(by(squares, x, z, 60), (ALONG / MEET) * by(strips, x, z, 40));
 const STREET = { full: [16, 0.6], road: [7, 0.32], quiet: [0, 0] } as const;
-/** more on the field of Hozori and in its market */ const GROUND = 30,
+/** more on the field of Hozori and in its market */ const GROUND = 40,
   STATIONS = ASMAI.filter((o) => o.walk);
 const life: Life = {
   people(x, z, h, crowd, friday) {
