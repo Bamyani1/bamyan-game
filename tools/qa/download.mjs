@@ -58,7 +58,7 @@ try {
       if (/missing/.test(m.text()) && !/^clip missing/.test(m.text())) (bad++, console.log(m.text().slice(0, 200)));
     });
     await p.addInitScript(`performance.setResourceTimingBufferSize(3000); Object.defineProperty(window, '__ready', { get: () => window.__at, set: () => { window.__at ??= (${seen})(); } });`);
-    await p.goto(new URL(city === 'bamyan' ? '' : '?city=' + city, url).href);
+    /* Bamyan is in the whole game only (src/core/edition.ts) */ await p.goto(new URL(city === 'bamyan' ? '?all&city=bamyan' : '?city=' + city, url).href);
     await p.waitForFunction('window.__ready', null, { timeout: 420000, polling: 500 });
     const r = await p.evaluate('window.__ready'),
       late = await p.waitForFunction('window.__drained', null, { timeout: +opt('--after', 240) * 1000, polling: 1000 }).then(() => true, () => false),

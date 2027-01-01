@@ -46,7 +46,7 @@ try {
       sessionStorage.setItem('bamyan.trip', JSON.stringify({ city: 'kabul', from: 'bamyan', at: null, hour: 12, by: null, mode }));
     }, how);
     const kind = () => ev(() => { const g = window.__game, m = g.missions; return { tale: m.inTale, salsal: m.salsal, town: typeof g.town?.state === 'string' ? g.town.state : null, active: m.active }; });
-    await p.goto(`${url}/?city=kabul`); await ready();
+    await p.goto(`${url}/?all&city=kabul`); await ready();
     await until(() => !!document.getElementById('arrive')); if (how === 'free') await ev(() => { window.__game.missions.me = 'roya'; }); await key('KeyF'); await until(() => window.__game.missions.journey.busy, null, 8000); await over(); await p.waitForTimeout(1500);
     let s = await now(), k = await kind(); ok('in Kabul as before', fine(s, false) && k.tale === (how === 'tale') && k.salsal === (how === 'free'), JSON.stringify([k, s]));
     await ev(() => { const g = window.__game, o = g.missions.journey.stop; g.player.teleport(o.foot.x, o.foot.z, o.foot.yaw); }); await p.waitForTimeout(2500);

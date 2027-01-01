@@ -4,7 +4,7 @@ import { launch } from './browser.mjs';
 const part = process.argv[2] ?? 'menu', si = process.argv.indexOf('--shots'), dir = si > 0 ? process.argv[si + 1] : null, base = process.env.URL_BASE ?? 'http://localhost:5199';
 if (dir) fs.mkdirSync(dir, { recursive: true });
 const B = { cross: 0, circle: 1, square: 2, triangle: 3, l1: 4, r1: 5, l2: 6, r2: 7, create: 8, options: 9, l3: 10, r3: 11, up: 12, down: 13, left: 14, right: 15 };
-const url = { menu: '/', foot: '/?qa&mission=gholghola&step=0', car: '/?qa&mission=dust&step=0', ride: '/?qa&notraffic&crowd=0&t=10&off=nature,heritage,animals', photo: '/?qa&mission=niche&step=3' }[part];
+const url = { menu: '/?all', foot: '/?qa&mission=gholghola&step=0', car: '/?qa&mission=dust&step=0', ride: '/?qa&notraffic&crowd=0&t=10&off=nature,heritage,animals', photo: '/?qa&mission=niche&step=3' }[part];
 const b = await launch(); let bad = 0; const check = (n, ok, more = '') => { if (!ok) bad++; console.log(ok ? 'PASS' : 'FAIL', n, more); };
 try {
   const p = await b.newPage({ viewport: { width: 1440, height: 900 } }); p.on('pageerror', (e) => check('no page error', false, e.message));
