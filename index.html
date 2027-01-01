@@ -11,7 +11,7 @@
       html, body { margin: 0; height: 100%; background: #14100c; overflow: hidden; } body { font-family: system-ui, sans-serif; }
       #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
       /* the loading screen: the title picture in the dark, and the rug of the title being woven */
-      #load { position: fixed; inset: 0; z-index: 90; background: #14100c url('./assets/ui/valley.webp') center / cover; color: #eadfc9; font: 400 1.1rem/1.4 'Load Kufi', system-ui, sans-serif; transition: opacity .9s; overflow: hidden; }
+      #load { position: fixed; inset: 0; z-index: 90; background: #14100c center / cover; color: #eadfc9; font: 400 1.1rem/1.4 'Load Kufi', system-ui, sans-serif; transition: opacity .9s; overflow: hidden; }
       #load * { box-sizing: border-box; } #load::before { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(14,9,5,.9), rgba(14,9,5,.62) 45%, rgba(14,9,5,.7)); }
       #load.done { opacity: 0; pointer-events: none; }
       #load-warp { position: absolute; left: 5vw; top: 0; bottom: 0; background: linear-gradient(90deg, rgba(226,211,177,.34) 1px, transparent 1px) 0 0 / 10px 100%; }

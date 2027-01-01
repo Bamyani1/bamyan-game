@@ -7,7 +7,7 @@ import type { Mission } from '../game/run';
 import { STORY } from '../game/sangar/words';
 import { heroes, portraits } from './heroes';
 import { hold, holding, keepRows, lastRow, leave, playLine, taken, type Go } from './front';
-import { cityPage, isTown, whoPage, type Town } from './pick';
+import { CITY, cityPage, isTown, whoPage, type Town } from './pick';
 import { C, canvas, rug, teeth, weave } from './kilim';
 import { arrow, badge, glyph, line, TINT, type Layers, type View } from './mapdraw';
 import { AREA, TESTERS } from '../core/testers';
@@ -18,6 +18,7 @@ import { landOf } from './valleymap';
 import { at, calm, el, looks, type Hud } from './index';
 import { creditLines } from './credits';
 import { coming, here, turnBack } from '../city';
+import { lines, ONLY } from '../core/edition';
 import { guns, stands } from '../core/later';
 import { hang, measure, settle } from './loom';
 import { roams } from '../world/amir/trip';
@@ -338,7 +339,7 @@ export class Menus {
     const g = this.g;
     this.mode = 'title';
     g.audio.music('title');
-    void portraits(g, ['jan', 'latif', 'roya']);
+    /* for the cards that ask whom he plays */ if (!ONLY) void portraits(g, ['jan', 'latif', 'roya']);
     if (!g.q.get('t')) {
       g.sky.set(14.8);
       g.sky.frozen = true;
@@ -418,7 +419,7 @@ export class Menus {
   private called(fresh: boolean | 'tale' | 'free' | 'tale-free' | 'range', id?: string): [string, string] {
     const T = this.story.tale;
     if (fresh === 'tale') return [STORY.title, (T.list.find((q) => q.id === id) ?? T.next).title];
-    if (fresh === 'free') return ['Free play', playLine(here.id as Town, this.story.me)];
+    if (fresh === 'free') return ONLY ? [CITY[ONLY].name[0], ''] : ['Free play', playLine(here.id as Town, this.story.me)];
     if (fresh === 'tale-free') return ['Free play', STORY.title];
     if (fresh === 'range') return ['Shooting range', ''];
     return ['The Light of Salsal', fresh ? '' : 'Continue'];
@@ -584,7 +585,10 @@ export class Menus {
         this.sheet = this.sheet === s ? null : s;
         this.draw(s!);
       },
-      n = g.missions.list,
+      last = [{ id: 'settings', t: 'Settings', f: sh('settings') }, { id: 'controls', t: 'Controls', f: sh('controls') }, { id: 'credits', t: 'Credits', f: sh('credits') }];
+    /* the version of one city (core/edition.ts): its free life, its jobs that can be played, and the names of those that come */ if (ONLY)
+      return [...lines().map((l) => ({ ...l, f: l.id === 'play' ? () => this.begin('free') : l.mission ? () => this.begin('tale', l.mission) : () => {} })), ...last];
+    const n = g.missions.list,
       d = n.filter((m) => m.done).length,
       T = st.tale.list,
       /* the stories begin in Bamyan: from another city the page goes there first, and opens the line there */ home = (id: string, f: () => void) =>
@@ -625,7 +629,7 @@ export class Menus {
         },
         { id: 'range', t: 'Shooting range', fa: 'میدان نشان‌زنی', f: home('range', () => this.begin('range')) },
       );
-    return [...a, { id: 'settings', t: 'Settings', f: sh('settings') }, { id: 'controls', t: 'Controls', f: sh('controls') }, { id: 'credits', t: 'Credits', f: sh('credits') }];
+    return [...a, ...last];
   }
   private items(): { t: string; /** in Dari */ fa?: string; s?: string; sfa?: string; f: () => void; off?: boolean; id: string }[] {
     const g = this.g,
@@ -760,7 +764,7 @@ export class Menus {
       const t = el('div', '', inn);
       /* the name itself is woven into the rug */ t.style.cssText = 'display:flex;justify-content:flex-end;padding:0 .1rem';
       t.className = 'b-head';
-      const f = el('div', 'b-title-fa fa', t, 'بامیان');
+      const f = el('div', 'b-title-fa fa', t, ONLY ? CITY[ONLY].name[1] : 'بامیان');
       f.style.fontFamily = 'Kufi';
     } else {
       const t = el('div', 'b-title-fa', inn, 'Paused');
@@ -1862,7 +1866,10 @@ export class Menus {
     const g = this.g,
       L = lifeOf(g);
     if (L?.cur?.food) L.stop();
-    if (t === 'guide' && L?.on && !L.guide) return g.ui.toast(['Guide book'], ['It tells of Bamyan. J opens the journal.']);
+    if (t === 'guide' && L?.on && !L.guide) {
+      if (!ONLY) return g.ui.toast(['Guide book'], ['It tells of Bamyan. J opens the journal.']);
+      t = 'journal';
+    }
     /* what was bought can be eaten at once */ if (L?.on && !L.cur) return this.book(t);
     if (g.player.state === 'scripted' && !L?.cur) return;
     if (g.missions.active)
