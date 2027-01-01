@@ -12,6 +12,7 @@ import { Indoors } from './indoors';
 import { Guests } from './guests';
 import { Talks } from './talks';
 import { Visitors } from './visitors';
+import { Commons } from './commons';
 import { Overways, type Over } from './overway';
 import { Crossing } from './crossing';
 import type { Front } from '../world/town/fronts';
@@ -125,6 +126,7 @@ export class Ambient {
   talks: Talks;
   visitors: Visitors;
   overways: Overways;
+  commons: Commons;
   private crossing: Crossing;
   constructor(
     private g: Game,
@@ -245,6 +247,7 @@ export class Ambient {
     this.talks = new Talks(g, this);
     this.visitors = new Visitors(g, this);
     this.overways = new Overways(g, this);
+    this.commons = new Commons(g, this);
     this.crossing = new Crossing(g, this);
     const self = this;
     g.interact.add({
@@ -555,7 +558,7 @@ export class Ambient {
       this.want = g.player.vehicle && g.world.raced(P.x, P.z) ? -2 : Math.max(0, this.want - this.apart);
       const adults = this.adults,
         V = this.visitors,
-        /* the rest are visitors of a market */ all = Math.max(0, this.want - V.room - V.posts - this.spare);
+        /* the rest are visitors of a market */ all = Math.max(0, this.want - V.room - V.posts - this.spare - this.commons.room);
       for (const s of [...this.souls]) {
         const d = Math.hypot(s.p.position.x - P.x, s.p.position.z - P.z);
         if (s.job === 'inside' || (d < 98 && this.talks.mine(s))) continue;
@@ -565,7 +568,7 @@ export class Ambient {
           ((d > 42 || (V.deep && d > 10 && !V.inner(s))) &&
             (this.souls.length > all + 2 || (this.day.on && shop > 7 && d > 98)) &&
             this.hidden(s.p.position.x, s.p.position.y, s.p.position.z, d)) ||
-          /* the shops of the place have only just come: room for their keepers */ (V.near && this.open > 0 && this.souls.length > all + 2 && !V.mine(s) && !s.steps) ||
+          /* the shops of the place have only just come: room for their keepers */ (V.near && this.open > 0 && this.souls.length > all + 2 && !V.mine(s) && !this.commons.mine(s) && !s.steps) ||
           (s.p.stuck > 6 && this.hidden(s.p.position.x, s.p.position.y, s.p.position.z, d))
         )
           this.drop(s);
@@ -594,6 +597,7 @@ export class Ambient {
     this.guests.update(dt);
     this.talks.update(dt);
     this.visitors.update(dt, this.want, this.day.on || typeof g.missions?.active !== 'string');
+    this.commons.update(dt, this.want, this.day.on || typeof g.missions?.active !== 'string');
     this.overways.update(dt, this.want, this.day.on || typeof g.missions?.active !== 'string');
     this.crossing.update(dt, this.want, this.day.on || typeof g.missions?.active !== 'string');
   }
