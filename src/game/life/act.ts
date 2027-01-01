@@ -22,8 +22,7 @@ export interface Shop {
   id: string;
   title: string;
   who: string;
-  x: number;
-  z: number;
+  at: [number, number];
   /** narrowest road to stand at */ road?: number;
   model?: NpcModel;
   note?: string;

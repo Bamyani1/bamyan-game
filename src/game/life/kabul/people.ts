@@ -3,6 +3,7 @@ import type { NpcModel } from '../../../core/types';
 import type { Person } from '../../../actors/person';
 import { Act, type Info } from '../act';
 import type { Life } from '../index';
+import { SPOTS } from './spots';
 interface Ask {
   q: string;
   a: string;
@@ -15,8 +16,6 @@ interface One {
   note: string;
   model: NpcModel;
   look?: number;
-  x: number;
-  z: number;
   road?: number;
   /** the first time, and afterwards */ hello: [string, string];
   asks: Ask[];
@@ -29,8 +28,6 @@ const LIST: One[] = [
     note: 'A driver who waits for passengers. He knows the west of the city.',
     model: 'man_a',
     look: 2,
-    x: -1290,
-    z: 1195,
     hello: ['Salaam! Fresh from the road? Everybody from the west gets out at Kote Sangi.', 'Ah, you again. Still on foot?'],
     asks: [
       { q: 'Where can I eat?', a: 'The bolani cook, across the square. Follow the smell of hot oil.', to: 'bolani_kote' },
@@ -45,8 +42,6 @@ const LIST: One[] = [
     note: 'She studies near by and spends her money on books.',
     model: 'woman_b',
     look: 1,
-    x: 1138,
-    z: 2202,
     hello: ['Salaam. You look lost. Pul-e Surkh is a good place for that.', 'Salaam! I finished that book. Now I need another.'],
     asks: [
       { q: 'What is this quarter?', a: 'Students, cafes and bookshops. People sit over one glass of tea for three hours and call it work.' },
@@ -60,8 +55,6 @@ const LIST: One[] = [
     note: 'He has carried loads through the market for thirty years.',
     model: 'elder_man',
     look: 3,
-    x: 4202,
-    z: 925,
     road: 3,
     hello: ['Mind your back! In Mandawi whoever stands still gets carried along.', 'My young friend! Still no donkey cart? Good, more work for me.'],
     asks: [
@@ -77,8 +70,6 @@ const LIST: One[] = [
     note: 'His father had the same shop on the same street.',
     model: 'man_c',
     look: 1,
-    x: 4300,
-    z: 1130,
     hello: ['Come, look. Looking costs nothing. My father said that here, and his father too.', 'Welcome back! You still owe me a look at the blue one.'],
     asks: [
       { q: 'How is the street?', a: 'Loud. When I was small it was all rubble. Loud is better.' },
@@ -92,8 +83,6 @@ const LIST: One[] = [
     note: 'He carves windows for the old houses by the river.',
     model: 'elder_man',
     look: 1,
-    x: 4687,
-    z: 488,
     hello: ['You see these old houses? We dug them out of the rubbish, carried it away and mended the wood.', 'Good that you are back. My eyes get worse, tell me if that line is straight.'],
     asks: [
       { q: 'How long does a window take?', a: 'Three months, if nobody asks me questions.' },
@@ -107,8 +96,6 @@ const LIST: One[] = [
     note: 'Carpets, lapis and a story for every pot.',
     model: 'man_b',
     look: 3,
-    x: 3469,
-    z: -265,
     hello: ['Carpets, lapis, old pots! No chickens, no. Not for fifty years.', 'My friend! For you the pot is still two hundred years old.'],
     asks: [
       { q: 'Is that pot really old?', a: 'It is as old as the customer wants it to be.' },
@@ -122,8 +109,7 @@ const LIST: One[] = [
     note: 'She draws the people who go by.',
     model: 'woman_c',
     look: 2,
-    x: 3330,
-    z: -1035,
+    road: 1.5,
     hello: ['Stay like that. A moment more. Thank you, now you are in my book.', 'I have drawn you again from memory. The nose was wrong.'],
     asks: [
       { q: 'Why here?', a: 'Everybody comes to Shahr-e Naw once a day to be seen. I only have to sit.' },
@@ -146,7 +132,7 @@ class Meeting extends Act {
     this.info = { id: p.id, title: p.title, icon: 'talk', note: [p.note], hours: [8, 19] };
   }
   find() {
-    return this.L.stand(this.p.id, this.p.x, this.p.z, true, this.p.road);
+    return this.L.stand(this.p.id, ...SPOTS[this.p.id], true, this.p.road);
   }
   label(): [string] {
     return [`Talk to ${this.p.who.split(',')[0]}`];

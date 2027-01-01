@@ -185,7 +185,7 @@ export class Bakery extends Act {
   private told = false;
   find() {
     const o = this.other;
-    return o ? this.L.stand(o.id, o.x, o.z, true, o.road) : this.L.stand('bakery_oven', 120, -230);
+    return o ? this.L.stand(o.id, ...o.at, true, o.road) : this.L.stand('bakery_oven', 120, -230);
   }
   label(): Pair {
     return ['Help the baker', 'با نانوا کمک کن'];

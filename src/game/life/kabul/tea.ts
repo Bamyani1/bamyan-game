@@ -15,6 +15,7 @@ export class TeaPlace extends Tea {
     title: string,
     private x: number,
     private z: number,
+    /** narrowest road to stand at */ private road = 6,
   ) {
     super(L);
     this.info = { id, title, icon: 'tea', note: ['Sit down for a glass of green tea, 20 afghani. Gives energy and health.'], hours: [6, 21] };
@@ -26,7 +27,7 @@ export class TeaPlace extends Tea {
     return [["Sit, sit. The street won't run away."], ['Hot and green. It washes the dust down.'], ['You again? Good. Your glass is clean already.']];
   }
   find() {
-    return this.L.stand(this.info.id, this.x, this.z, true);
+    return this.L.stand(this.info.id, this.x, this.z, true, this.road);
   }
   label(): [string] {
     return ['Drink tea, 20 afghani'];

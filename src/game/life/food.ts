@@ -56,7 +56,7 @@ export abstract class Stall extends Act {
   }
   protected at_(anchor: string, x: number, z: number) {
     const o = this.other;
-    return o ? this.L.stand(o.id, o.x, o.z, true, o.road) : this.L.stand(anchor, x, z);
+    return o ? this.L.stand(o.id, ...o.at, true, o.road) : this.L.stand(anchor, x, z);
   }
   label(): Pair {
     return [this.info.title, this.info.dari];
