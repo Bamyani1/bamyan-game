@@ -391,6 +391,10 @@ export class Convoy {
     }
     for (const d of this.cars) if (!d.out && d.car.dead) this.lose(d, 'burnt');
     if (this.prey) this.chase();
+    /* whoever comes after the player is not left behind in a knot of cars */ for (const d of [...(this.track ? this.on : []), ...(this.prey?.pack ?? [])]) {
+      const w = d.wheel;
+      if (w) this.helpers.get(d.car)?.loose(d.car, 0, w.most > 3 && !(w.blocker && !(w.blocker as Car).traffic), T);
+    }
     this.steer();
     if (this.state !== 'stand' && this.state !== 'there' && this.state !== 'lost') this.watch(T);
   }

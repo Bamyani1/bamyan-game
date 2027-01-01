@@ -39,7 +39,7 @@ export class Street {
     { x: 0, z: 0, t: 0 },
   ];
   /** He stands in a knot of cars: those before him back off or drive on, and the knot comes loose. `i`: 0 the taxi, 1 the car behind it. */
-  private loose(c: Car, i: number, wants: boolean, dt: number) {
+  loose(c: Car, i: number, wants: boolean, dt: number) {
     const a = this.held[i];
     if (!wants || Math.hypot(c.position.x - a.x, c.position.z - a.z) > 5) Object.assign(a, { x: c.position.x, z: c.position.z, t: 0 });
     const h = (a.t += dt);
@@ -61,6 +61,7 @@ export class Street {
   guard(c = this.car) {
     const v = Math.abs(c.speed),
       to = c.speed < 0 ? -1 : 1,
+      turn = c.body.angvel().y * to,
       { hl, hw } = c.model;
     if (v < (to > 0 ? 2 : 1)) return;
     for (const p of this.x.g.npcs.list as unknown as Person[]) {
@@ -69,9 +70,11 @@ export class Street {
         f = (dx * c.fwd.x + dz * c.fwd.z) * to;
       if (f < -hl || f > hl + v * 0.5 + 0.4 || p.down || p.seated || Math.abs(p.position.y - c.position.y) > 2.5) continue;
       const l = dx * c.left.x + dz * c.left.z,
-        need = hw + 0.65 - Math.abs(l);
+        side = Math.sign(l || 1),
+        t = Math.max(0.1, (f - hl - 0.4) / v),
+        /* a long nose swings towards him in a bend */ need = hw + 0.65 - Math.abs(l) + Math.max(0, turn * side * f) * Math.min(t, 0.5);
       if (need <= 0) continue;
-      const k = Math.sign(l || 1) * Math.min(8, Math.max(2.5, need / Math.max(0.1, (f - hl - 0.4) / v))),
+      const k = side * Math.min(8, Math.max(2.5, need / t)),
         q = p as unknown as { kx: number; kz: number };
       p.shove(c.left.x * k - q.kx, c.left.z * k - q.kz);
       if (this.shoved.get(p) === undefined) this.jumps++;
