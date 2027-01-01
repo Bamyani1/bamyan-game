@@ -7,6 +7,8 @@ import { noisePicture } from '../../src/core/noise';
 import type { Built, Lod, P } from '../../src/city/brick/mesh';
 const SIGHTS: Record<string, () => Promise<{ BLOCKS: readonly string[]; MID: P; build(b: never, l: Lod): Built }>> = {
   arg: () => import('../../src/city/kabul/landmarks/arg/shape'),
+  bala: () => import('../../src/city/kabul/landmarks/bala/palace'),
+  intercon: () => import('../../src/city/kabul/landmarks/bala/hotel'),
   ghazi: () => import('../../src/city/kabul/landmarks/ghazi/shape'),
   hissar: () => import('../../src/city/kabul/landmarks/hissar/shape'),
   babur: () => import('../../src/city/kabul/landmarks/babur/shape'),
@@ -52,6 +54,8 @@ const mat = brickMaterial(sh, { lo: { value: 0 }, hi: { value: 1e9 } }),
 mat.onBeforeCompile = (s, r) => {
   s.uniforms.tNoise = tNoise;
   own.call(mat, s, r);
+  /* the engine's own, where the wear of a city is laid on */ s.fragmentShader = `vec4 gWearK;\n${s.fragmentShader}`;
+  s.uniforms.gNight = { value: +(new URLSearchParams(location.search).get('night') ?? 0) };
 };
 const have = new Map<Lod, THREE.Group>();
 function group(lod: Lod) {
