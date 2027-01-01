@@ -3,6 +3,7 @@ import type { Act } from '../act';
 import { Bakery } from '../bakery';
 import { BolaniStall, FruitCart } from '../food';
 import type { Life } from '../index';
+import { Chase } from './chase';
 import { BigWheel, BumperCars } from './citypark';
 import { BalaTea } from './bala';
 import { HandCart } from './cart';
@@ -21,6 +22,7 @@ export const kabul = (L: Life): Act[] => [
   new BolaniStall(L, { id: 'bolani_kote', title: 'Hot bolani at Kote Sangi', who: 'The bolani cook at Kote Sangi', at: SPOTS.bolani_kote }),
   new FruitCart(L, { id: 'fruit_kote', title: 'Fruit at Kote Sangi', who: 'The fruit seller at Kote Sangi', at: SPOTS.fruit_kote }),
   new Room(L, 'room_kote', 'A room south of Kote Sangi', 100, ...SPOTS.room_kote),
+  new Chase(L),
   /* Mandawi, the lanes between the river and Jada-e Maiwand */
   new FruitCart(L, { id: 'fruit_mandawi', title: 'Fruit in Mandawi', who: 'The fruit seller in Mandawi', at: SPOTS.fruit_mandawi, road: 3, hours: [6, 18] }),
   new BolaniStall(L, { id: 'bolani_mandawi', title: 'Hot bolani in Mandawi', who: 'The bolani cook in Mandawi', at: SPOTS.bolani_mandawi, road: 3, hours: [8, 18] }),
