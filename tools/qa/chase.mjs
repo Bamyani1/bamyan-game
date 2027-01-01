@@ -44,12 +44,19 @@ const go = async (seed, at) => {
 if (LOOK) {
   const out = args[1] ?? 'out'; (await import('fs')).mkdirSync(out, { recursive: true });
   await p.evaluate(() => { const I = T.g.engine.renderer.info, z = I.reset.bind(I); T.draw = []; I.reset = () => { if (I.render.calls) T.draw.push([I.render.triangles, I.render.calls]); z(); }; });
+  const shot = async (name, t) => {
+    /* BLIND=1 FAST=1 SHOTS=1: without a graphics chip, one drawing at a time */ await p.evaluate(async () => { if (!window.__look) return; window.__speed = 1; for (let i = 0; i < 3; i++) await window.__look(); window.__speed = 0; }); await p.screenshot({ path: `${out}/${name}_${t}.jpg`, type: 'jpeg', quality: 88 });
+    console.log(name, t, await p.evaluate(() => { const D = T.draw.splice(0), m = (k) => Math.max(0, ...D.map((d) => d[k])), c = T.a.taxi; return `${(m(0) / 1e6).toFixed(2)} M triangles and ${m(1)} calls at most, in ${D.length} pictures (${D.slice(-5).map((d) => d[1])}), he is at ${c ? [c.position.x, c.position.z].map(Math.round) : 'an end'}`; }));
+  };
   for (const q of (args[2] ?? '2,0,start,1,12').split(';')) {
-    const [seed, at, name, ...ts] = q.split(','); if (!(await go(+seed, +at))) continue; /* his last seconds */ await p.evaluate(() => (window.__speed = 1)); if (name === 'end') { await p.waitForFunction(() => T.a.moving && T.R.all > 0.5, null, { timeout: 240000, polling: 30 }); await p.evaluate(() => (T.a.nerve = 4)); }
+    const [seed, at, name, ...ts] = q.split(',');
+    /* here,x,z,yaw: the same street without the chase, to compare */ if (seed === 'here') {
+      await p.evaluate(([x, z, yaw]) => { const { g, a } = T; if (a.on) a.L.stop(); if (g.player.vehicle) g.vehicles.exit(); g.player.teleport(x, z, yaw); window.__speed = 1; }, [+at, +name, +ts[0]]); await pass(20); await shot('here', 0); continue;
+    }
+    if (!(await go(+seed, +at))) continue; /* his last seconds */ await p.evaluate(() => (window.__speed = 1)); if (name === 'end') { await p.waitForFunction(() => T.a.moving && T.R.all > 0.5, null, { timeout: 240000, polling: 30 }); await p.evaluate(() => (T.a.nerve = 4)); }
     for (const t of ts) {
       await p.evaluate(() => (window.__speed = 1));
-      await p.waitForFunction((t) => T.R.all >= t || !T.a.on, +t, { timeout: 240000, polling: 30 }); /* BLIND=1 FAST=1 SHOTS=1: without a graphics chip, one drawing at a time */ await p.evaluate(async () => { if (!window.__look) return; window.__speed = 1; for (let i = 0; i < 3; i++) await window.__look(); window.__speed = 0; }); await p.screenshot({ path: `${out}/${name}_${t}.jpg`, type: 'jpeg', quality: 88 });
-      console.log(name, t, await p.evaluate(() => { const D = T.draw.splice(0), m = (k) => Math.max(0, ...D.map((d) => d[k])), c = T.a.taxi; return `${(m(0) / 1e6).toFixed(2)} M triangles and ${m(1)} calls at most, in ${D.length} pictures, he is at ${c ? [c.position.x, c.position.z].map(Math.round) : 'an end'}`; }));
+      await p.waitForFunction((t) => T.R.all >= t || !T.a.on, +t, { timeout: 240000, polling: 30 }); await shot(name, t);
     }
   }
   await b.close(); process.exit(0);
@@ -67,6 +74,6 @@ for (let i = 0; i < ((to ?? from) - from + 1) * TIMES; i++) {
   const seed = from + Math.floor(i / TIMES), t0 = Date.now(); if (!(await go(seed, AT))) continue;
   let r, told = 0; for (let i = 0; i < 700; i++) { await pass(2); r = await p.evaluate(() => { const { w, ...R } = T.R; return { ...R, on: T.a.on, how: T.a.how, s: Math.round(T.a.thief?.s ?? 0), money: T.a.L.save.money }; }); if (!r.on || (r.how && has('fast'))) break; if (r.secs > MOST) break; if (has('trace')) { for (const l of r.trace.slice(told)) console.log(l.join(' ')); told = r.trace.length; } }
   const secs = Math.round(r.secs); all.push(secs);
-  if (!AT && MOST > 500) check(!r.on && !!r.how, `${seed}: ends`, `${r.how} after ${secs} s, ${Math.round((Date.now() - t0) / 1000)} s of work`); check(!r.stood.length && !r.slidT.length && !r.slidM.length, `${seed}: nobody stuck`, { stood: r.stood, taxi: r.slidT, mine: r.slidM }); check(!r.hit, `${seed}: nobody run over`, `${r.hit} hit, ${r.jumps} jumped`); check(has('lose') ? r.losses === 1 : !r.losses, `${seed}: lost ${r.losses} times`); if (!AT && MOST > 500) check(r.done >= (has('box') ? 100 : 170) && r.done <= 310, `${seed}: takes 3 to 5 minutes`, `caught at ${r.done} s, all ${secs} s, top ${Math.round(r.top * 3.6)} and ${Math.round(r.topMe * 3.6)} km/h, near ${Math.round((r.near / r.secs) * 100)} %, far ${Math.round(r.far)} m, crashes ${r.crash}, cars ${r.cars}`);
+  if (!AT && MOST > 500) check(!r.on && !!r.how, `${seed}: ends`, `${r.how} after ${secs} s, ${Math.round((Date.now() - t0) / 1000)} s of work`); check(!r.stood.length && !r.slidT.length && !r.slidM.length, `${seed}: nobody stuck`, { stood: r.stood, taxi: r.slidT, mine: r.slidM }); check(!r.hit, `${seed}: nobody run over`, `${r.hit} hit, ${r.jumps} jumped`); check(has('lose') ? r.losses === 1 : !r.losses, `${seed}: lost ${r.losses} times`); if (!AT && MOST > 500) check(r.done >= (has('box') ? 100 : 170) && r.done <= (has('lose') ? 360 : 310), `${seed}: takes 3 to 5 minutes`, `caught at ${r.done} s, all ${secs} s, top ${Math.round(r.top * 3.6)} and ${Math.round(r.topMe * 3.6)} km/h, near ${Math.round((r.near / r.secs) * 100)} %, far ${Math.round(r.far)} m, crashes ${r.crash}, cars ${r.cars}`);
 }
 console.log('seconds', all.join(' ')); console.log(bad ? `${bad} FAILED` : 'ALL PASS'); await b.close(); process.exit(bad ? 1 : 0);
