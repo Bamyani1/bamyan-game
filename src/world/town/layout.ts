@@ -1970,10 +1970,12 @@ export class Town {
           let ok = true,
             lo = 1e9,
             hi = -1e9;
-          for (let a = -4; a <= 4 && ok; a++)
-            for (let b = -2; b <= 2; b++) {
-              const px = x + (ax * q.hw * a) / 4 - (az * q.hd * b) / 2,
-                pz = z + (az * q.hw * a) / 4 + (ax * q.hd * b) / 2;
+          /* in Kabul close enough that no lane slips through a long yard */ const na = here?.commerce ? Math.max(4, Math.ceil(q.hw / 1.5)) : 4,
+            nb = here?.commerce ? Math.max(2, Math.ceil(q.hd / 1.5)) : 2;
+          for (let a = -na; a <= na && ok; a++)
+            for (let b = -nb; b <= nb; b++) {
+              const px = x + (ax * q.hw * a) / na - (az * q.hd * b) / nb,
+                pz = z + (az * q.hw * a) / na + (ax * q.hd * b) / nb;
               if (this.edge(px, pz).d < 0.9 || this.river(px, pz) < 3.4 || onWay(px + this.ox, pz + this.oz, 3)) {
                 ok = false;
                 break;
