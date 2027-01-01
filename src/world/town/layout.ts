@@ -2365,7 +2365,8 @@ export class Town {
       );
     }
   }
-  solidAt(x: number, z: number, pad = 0.4) {
+  /** kept: also where a place is only kept free, as before a shop. */
+  solidAt(x: number, z: number, pad = 0.4, kept = true) {
     for (const [a, b] of [
       [0, 0],
       [pad, 0],
@@ -2376,7 +2377,7 @@ export class Town {
       if (this.houseAt(x + a, z + b) >= 0) return true;
     const q: Rect = { x, z, ax: 1, az: 0, hw: pad, hd: pad };
     if (this.nearRow(q, 0)) return true;
-    for (const R of this.res) if (overlap(R, q)) return true;
+    if (kept) for (const R of this.res) if (overlap(R, q)) return true;
     for (const i of this.cg.get(this.k32(x, z)) ?? []) if (overlap(this.rects[i], q)) return true;
     return false;
   }

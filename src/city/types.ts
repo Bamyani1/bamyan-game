@@ -84,6 +84,7 @@ export interface City {
   /** its river between walls, nearly dry */ banks?: Banks;
   /** roofed markets one can walk through, inside houses of the map: see world/town/street/sarai.ts */ sarais?: Sarai[];
   /** roads that stalls fill and no car takes, by their ends: x, z, x, z */ bazaars?: [number, number, number, number][];
+  /** streets whose pavements sellers take up with tables under umbrellas, by the name the map shows */ hawkers?: string[];
   /** its grounds laid out by hand: paving, lawns, trees */ yards?: Yard[];
   /** main roads closed at the edge */ edges: { id: string; x: number; z: number }[];
 }
