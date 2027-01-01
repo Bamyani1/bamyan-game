@@ -6,14 +6,14 @@ const GREY: RGB = [164, 157, 182];
 /** Broken concrete, not a flat layer: plain grey. */
 const ROUGH: RGB = [150, 149, 146];
 /** Kerbstones: cast concrete, greyer than the walls. */
-const CAST: RGB = [172, 172, 169];
+const CAST: RGB = [184, 188, 192];
 /** The same concrete swept (street.clean): no dust lies on it, and the blue would show. */
 const SWEPT: RGB = [172, 169, 170];
 const LOOK: Record<number, [number, RGB, number]> = {
   [SLAB]: [L.WALK, [194, 180, 176], 0.76],
   [STONE]: [L.TOP, [216, 211, 202], 0.82],
-  [EARTH]: [L.TOP, [166, 152, 134], 0.74],
-  [GREEN]: [L.TOP, [122, 122, 88], 0.66],
+  /* trodden earth, and grass on it */ [EARTH]: [L.ROOF, [176, 160, 140], 0.8],
+  [GREEN]: [L.ROOF, [126, 138, 82], 0.78],
   [KERB]: [L.CONCRETE, CAST, 0.86],
   [DRAIN]: [L.GUTTER, GREY, 0.42],
 };
@@ -50,9 +50,9 @@ function kerb(m: MB, v: Float32Array, a: number, b: number, ox: number, oz: numb
   const dx = v[b] - v[a],
     dz = v[b + 2] - v[a + 2],
     l = Math.hypot(dx, dz),
-    tone = (x: number, z: number, k: number) => m.mat(L.CONCRETE, dirty(CAST, 0.2 * Math.min(1, 1.5 * noise3((x + ox) * 0.21, 3, (z + oz) * 0.21))), k);
+    tone = (x: number, z: number, k: number) => m.mat(L.CONCRETE, dirty(CAST, 0.12 * Math.min(1, 1.5 * noise3((x + ox) * 0.21, 3, (z + oz) * 0.21))), k);
   m.weather(Math.min(v[a + 1], v[b + 1]) - FOOT);
-  tone(v[a], v[a + 2], stones && !street.clean ? 0.6 : 0.78);
+  tone(v[a], v[a + 2], stones && !street.clean ? 0.75 : 0.9);
   m.tq(v[a], v[a + 1] - 0.4, v[a + 2], v[b], v[b + 1] - 0.4, v[b + 2], v[b], v[b + 1], v[b + 2], v[a], v[a + 1], v[a + 2]);
   if (!stones || l < 0.3 || street.clean) return;
   const ux = dx / l,
@@ -75,7 +75,7 @@ function kerb(m: MB, v: Float32Array, a: number, b: number, ox: number, oz: numb
       b0 = at(s0, o0 - DEEP, h[2]),
       b1 = at(s1, o1 - DEEP, h[3]),
       low = (p: [number, number, number], d: number): [number, number, number] => [p[0], p[1] - d, p[2]];
-    tone(x, z, 0.82 + 0.16 * r(8) - (r(9) < 0.08 ? 0.14 : 0));
+    tone(x, z, 0.88 + 0.12 * r(8) - (r(9) < 0.08 ? 0.08 : 0));
     m.tq(...f0, ...f1, ...b1, ...b0);
     m.tq(...low(f0, 0.4), ...low(f1, 0.4), ...f1, ...f0);
     m.tq(...low(b1, 0.05), ...low(b0, 0.05), ...b0, ...b1);

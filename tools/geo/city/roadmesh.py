@@ -93,7 +93,7 @@ class Shapes:
                 here = len(ring.query(h.representative_point(), predicate="within")) > 0
                 if not here and h.area > 900 or len(self.ht.query(h, predicate="intersects")) or shapely.intersection(h, self.side).area > .1 * h.area or shapely.intersection(h, self.wet).area > 1: continue
                 own = [] if h.area < SCRAP else [q for k, q in self.C.T.lay if k in ("green", "stone") and q.intersects(h)]      # an island laid by hand, or a round one: the rest of the hole is tar
-                if not own and here and h.area > 60: c = shapely.maximum_inscribed_circle(h); own = [Point(c.coords[0]).buffer(c.length, quad_segs=12)] if math.pi * c.length ** 2 > .6 * h.area else []; got[GREEN if h.area > 120 else STONE] += own
+                if not own and h.area > 60: c = shapely.maximum_inscribed_circle(h); own = [Point(c.coords[0]).buffer(c.length, quad_segs=12)] if math.pi * c.length ** 2 > (.6 if here else .7) * h.area else []; got[GREEN if h.area > 120 else STONE] += own
                 if own or h.area < SCRAP: rest.append(shapely.difference(h.buffer(.05), unary_union(own)))
                 else: got[GREEN if h.area > 120 else STONE].append(h.buffer(-.03))
         for k, q in self.C.T.lay:
