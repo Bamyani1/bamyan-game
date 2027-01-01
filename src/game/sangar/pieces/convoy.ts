@@ -55,22 +55,16 @@ const strange = (q: unknown): q is Car => !!q && typeof q === 'object' && 'spec'
 /** The track of a car driven by the player. Whoever follows him drives where he drove, not where a plan says. */
 class Track {
   private p: [number, number, number][] = [];
+  /** metres beside it that one may use */ wide = 2.6;
   /** grows with each new point */ n = 0;
+  /** before: how one gets to him, from where the follower is */
   constructor(
     private c: Car,
     private deck: (p: V3) => boolean,
+    before: number[][],
   ) {
-    const { position: q, fwd: f } = c;
-    for (let d = 60; d > 0; d -= 2.5) this.p.push([q.x - f.x * d, q.z - f.z * d, 0]);
-  }
-  /** Begins further back, at a car that stands behind him already. */
-  from(q: Car) {
-    const a = this.p.length - 1,
-      [x, z] = this.p[a],
-      n = Math.ceil(hypot(q.position.x - x, q.position.z - z) / 2.5);
-    const l: [number, number, number][] = [];
-    for (let i = 0; i < n; i++) l.push([q.position.x + ((x - q.position.x) * i) / n, q.position.z + ((z - q.position.z) * i) / n, 0]);
-    this.p = [...l, this.p[a]];
+    for (const [x, z, k] of before) this.p.push([x, z, k ?? 0]);
+    this.p.push([c.position.x, c.position.z, deck(c.position) ? 1 : 0]);
   }
   tick() {
     const q = this.c.position,
@@ -78,19 +72,29 @@ class Track {
       d = hypot(q.x - e[0], q.z - e[1]);
     if (d < 2.5 || (q.x - e[0]) * this.c.fwd.x + (q.z - e[1]) * this.c.fwd.z < 0) return;
     this.p.push([q.x, q.z, this.deck(q) ? 1 : 0]);
-    if (this.p.length > 220) this.p.splice(0, 40);
+    if (this.p.length > 260) this.p.splice(0, 40);
     this.n++;
   }
   way(): Way {
+    /* his little swerves are no corners to brake for */ const l = this.p.map((q) => [...q]);
+    for (let t = 0; t < 8; t++)
+      for (const k of [0, 1]) {
+        let p = l[0][k];
+        for (let i = 1; i < l.length - 1; i++) {
+          const c = l[i][k];
+          l[i][k] = (p + 2 * c + l[i + 1][k]) / 4;
+          p = c;
+        }
+      }
     const path = new Path(
-        this.p.map(([x, z, k]) => [x, z, 4, 24, 1, k]),
+        l.map(([x, z, k]) => [x, z, 4, 24, 1, k]),
         0,
         5,
         4,
       ),
       n = Math.ceil(path.len / 2.5) + 1,
       all = (v: number) => new Float32Array(n).fill(v);
-    return { path, left: all(-2.6), right: all(2.6), home: all(0), forks: [], bridge: [0, 0], lanes: [], edges: [], on: all(0) };
+    return { path, left: all(-this.wide), right: all(this.wide), home: all(0), forks: [], bridge: [0, 0], lanes: [], edges: [], on: all(0) };
   }
 }
 /**
@@ -140,9 +144,9 @@ export class Convoy {
     });
     const first = this.cars[0];
     if (first.mine) {
-      this.track = new Track(first.car, (p) => !!g.world.onDeck(p.x, p.z, p.y));
-      const last = this.cars[this.cars.length - 1];
-      if (last !== first) this.track.from(last.car);
+      const a = this.cars[this.cars.length - 1].car.position,
+        b = first.car.position;
+      this.track = new Track(first.car, this.up, a === b ? [[a.x - first.car.fwd.x * 9, a.z - first.car.fwd.z * 9]] : [[a.x, a.z, this.up(a) ? 1 : 0]]);
       this.way = this.track.way();
     }
     for (const d of this.cars) if (!d.mine) this.seat(d);
@@ -160,6 +164,7 @@ export class Convoy {
       /* one scratch happens in this traffic */ if ((this.knocks += power > 5 ? 2 : 1) >= 2) this.alarm('knock', P.position);
     });
   }
+  private up = (p: V3) => !!this.g.world.onDeck(p.x, p.z, p.y);
   private half(q: Member) {
     if (q.car) return (q.car as Car).model.hl;
     return SPECS[q.kind === 'gun' ? 'hilux' : q.kind].size[2] / 2;
@@ -205,7 +210,7 @@ export class Convoy {
     d.wheel = new Wheel(d.car, this.x, this.way!);
     d.wheel.most = 0;
     d.wheel.calm = 2.4;
-    d.wheel.onPerson = () => {};
+    /* people step aside before every one of them */ this.helpers.set(d.car, new Street(this.x, this.way!, d.wheel, d.car));
   }
   get guns() {
     return this.cars.filter((d) => d.gun && !d.gun.fate).map((d) => d.gun!);
@@ -290,15 +295,53 @@ export class Convoy {
     this.lose(d, 'out');
     return c as Vehicle;
   }
-  /** The pickups leave their way and go after this car, with the guns. */
-  hunt(v: () => V3, speed = 21) {
-    for (const d of this.cars) {
-      if (!d.gun || d.gun.fate || d.out) continue;
-      d.wheel = null;
+  private prey: { car: Car; track: Track; seen: number; pack: Driven[] } | null = null;
+  /** The pickups leave the others and go after this car, in its track and with their guns; the first one close, the next further back. Where it stops they stop and rake it. */
+  hunt(v: Vehicle) {
+    const car = v as Car,
+      pack = this.cars.filter((d) => d.gun && !d.gun.fate && !d.out && d.wheel);
+    if (!pack.length) return false;
+    const L = this.way!.path,
+      me = pack[pack.length - 1],
+      p = car.position,
+      a = this.along(me),
+      b = L.project(p.x, p.z, a, 400, pr),
+      before: number[][] = [];
+    /* along their own way if he is on it, else by the shortest streets */ if (pr[1] < 16 && b > a) for (let s = a; s < b - 3; s += 3) before.push((L.at(s, o), [o[0], o[1], o[6]]));
+    else before.push([me.car.position.x, me.car.position.z, this.up(me.car.position) ? 1 : 0], ...this.x.roads.route(me.car.position.x, me.car.position.z, p.x, p.z, me.car.position.y, p.y).map(([X, Z, k]) => [X, Z, k ?? 0]));
+    const track = new Track(car, this.up, before);
+    track.wide = 4.2;
+    this.prey = { car, track, seen: track.n, pack };
+    const w = track.way();
+    for (const d of pack) {
       d.out = true;
-      d.gun.still = false;
-      d.car.setAi({ mode: 'chase', target: v, speed });
+      d.gun!.still = false;
+      d.wheel!.lures = [];
+      this.onto(d.wheel!, w, d.car);
     }
+    return true;
+  }
+  private chase() {
+    const q = this.prey!,
+      me = q.car;
+    q.track.tick();
+    if (q.track.n > q.seen + 3) {
+      q.seen = q.track.n;
+      const w = q.track.way();
+      for (const d of q.pack) if (d.wheel) this.onto(d.wheel, w, d.car);
+    }
+    q.pack.forEach((d, i) => {
+      const w = d.wheel;
+      if (!w) return;
+      if (d.car.dead || d.car.brain !== (w as unknown)) return void (d.wheel = null);
+      const air = w.way.path.len - w.s - me.model.hl - d.car.model.hl,
+        want = 9 + i * 11;
+      w.calm = 0.8;
+      w.haste = 1.3;
+      w.done = false;
+      w.most = d.gun!.fate ? 0 : clamp(max(0, me.speed) + (air - want) * 0.5, 0, 25);
+      if (!d.gun!.fate && abs(d.car.speed) > 2) this.guard(d.car);
+    });
   }
   private lose(d: Driven, how: Fate | 'out') {
     if (d.out) return;
@@ -331,15 +374,14 @@ export class Convoy {
       for (const d of this.on) if (d.wheel) this.onto(d.wheel, w, d.car);
     }
     for (const d of this.cars) if (!d.out && d.car.dead) this.lose(d, 'burnt');
+    if (this.prey) this.chase();
     this.steer();
     if (this.state !== 'stand' && this.state !== 'there' && this.state !== 'lost') this.watch(T);
   }
-  private helper: Street | null = null;
+  private helpers = new Map<Car, Street>();
   /** Nobody is run over. */
   private guard(c: Car) {
-    const w = this.cars.find((d) => d.wheel)?.wheel;
-    if (!w) return;
-    (this.street ?? (this.helper ??= new Street(this.x, this.way!, w, c))).guard(c);
+    this.helpers.get(c)?.guard(c);
   }
   /** How fast each may go: the first waits for those behind, the others keep their distance. */
   private steer() {
