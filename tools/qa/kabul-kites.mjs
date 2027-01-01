@@ -16,7 +16,7 @@ const HELP = (press) => {
   const go = async () => { const s = a.spot; P.teleport(s.x - 1, s.z - 0.5, s.yaw); await till(() => g.world.there(s.x, s.z), 60); await till(() => a.root && a.manned && a.can(), 30); P.teleport(s.x, s.z, s.yaw); await nap(0.5); return a.can(); };
   /** Sends the kite up and fights: `way` is what he does line on line. */
   const duel = async (way, stop = () => false) => {
-    if (a.phase === 'ready') { await nap(0.4); await tap('KeyE'); await till(() => a.phase === 'fly', 3); }
+    for (let i = 0; i < 8 && a.phase === 'ready'; i++) { await nap(0.4); await tap('KeyE'); await till(() => a.phase === 'fly', i ? 1 : 3); }
     const o = { who: a.rival.how, t: 0, on: 0, meets: 0, high: 0, long: [200, 0] }; let was = false;
     for (; (a.phase === 'fly' || a.phase === 'throw') && o.t < 240 && !stop(o); o.t += 0.05) {
       const w = a.mine.w, c = a.cross, s = Math.sign(lane(a.foe.at[0], a.foe.at[1]) - lane(w.x, w.z)); let pull = 0, steer = 0;
