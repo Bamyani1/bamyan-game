@@ -279,7 +279,7 @@ export class GunTruck implements Fighter {
   private way(s: P2, e: P2) {
     const g = this.m.g,
       H = g.world,
-      /* the floor it drives on: a flyover's deck while it is up there */ y = (q: P2) => H.floorAt(q.x, q.z, (this.car?.position.y ?? this.spec.from.y ?? 1e9) + 1.5),
+      /* the floor it drives on: a flyover's deck while it is up there */ y = (q: P2) => (H.decks ? H.floorAt(q.x, q.z, (this.car?.position.y ?? this.spec.from.y ?? 1e9) + 1.5) : H.heightAt(q.x, q.z)),
       p = g.vehicles.route(V(s.x, y(s), s.z), V(e.x, y(e), e.z));
     return p?.length > 1
       ? p

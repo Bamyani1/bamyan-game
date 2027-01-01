@@ -1,3 +1,4 @@
+import { PLACES } from '../../../town/places';
 /** The north foot of the Kote Sangi flyover, as numbers of the real map. West lane up to the bridge, east lane down from it, a strip of bare ground between them that is six to sixteen metres wide: there the post stands, so that both lanes stay free. */
 export type P2 = [x: number, z: number];
 export const FOOT: P2 = [-1241.5, 991.2],
@@ -21,7 +22,7 @@ export const BAGS: Bags[] = [
 ];
 export const RACK: P2 = [-1237.6, 962],
   POWER: P2 = [-1238, 971],
-  /** the middle of the post, for those who keep it */ POST: P2 = [-1237, 958];
+  /** the middle of the post, for those who keep it: Kabul's first place for one */ POST: P2 = PLACES.kabul!.posts[0];
 /** Who stands where: the machine gun behind the front wall, a runner at the mouth of the ramp. */
 export const CREW: { kind: 'guard' | 'gunner' | 'runner'; at: P2 }[] = [
   { kind: 'gunner', at: [-1236.5, 953.5] },
