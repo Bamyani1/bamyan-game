@@ -25,6 +25,12 @@ def shore(p: np.ndarray, n: np.ndarray, water: list, tree: STRtree) -> tuple[int
 def frame(b: dict) -> tuple[np.ndarray, np.ndarray, np.ndarray]: s, c = math.sin(b["yaw"]), math.cos(b["yaw"]); return np.array([b["x"], b["z"]]), np.array([c, -s]), np.array([s, c])
 def deck(b: dict, more: float = 0) -> Polygon: o, u, v = frame(b); u, v = u * (b["w"] / 2 + more), v * (b["len"] / 2 + more); return Polygon([o + u + v, o + u - v, o - u - v, o - u + v])
 
+def clear(b: dict, U: list, V: list, water: list, room: float) -> list[float]:
+    """how much further a deck has to reach, so that the banks of a slanting river clear its corners"""
+    o, u, v = frame(b); near = [(W, w) for _, W, w in water if W.distance(Point(o)) < 60]; more = []
+    for k, far in ((-1, min(V)), (1, max(V))): more += [far + k * n for n in range(1, 16) if any(W.distance(Point(o + u * e + v * (far + k * (n - 1)))) < w / 2 + room for e in (min(U), max(U)) for W, w in near)]
+    return more
+
 def crossings(C: object) -> None:
     """a deck for every street that goes through a river without one"""
     water = [(i, LineString(np.reshape(r["p"], (-1, 2))), r["w"]) for i, r in enumerate(C.J["rivers"]) if r["w"] < LAKE]; tree = STRtree([L for _, L, _ in water]); new = []; old = [deck(b, .5) for b in C.B]
@@ -49,8 +55,7 @@ def crossings(C: object) -> None:
                 for b in [b for b in l if deck(a).distance(deck(b)) < (6 if min(a["w"], b["w"]) > 4 or any(math.dist(h, (b["x"], b["z"])) < 30 for h in one) else 1) and abs(math.sin(a["yaw"] - b["yaw"])) < .45]: l.remove(b); G.append(b)
         big = max(G, key=lambda b: ("add" not in b and b["w"] > 4, b["w"])); o, u, v = frame(big); U, V = [], []
         for b in G: m = (np.array([b["x"], b["z"]]) - o); h = b["w"] / 2 + min(b["len"], 36) / 2 * abs(math.sin(b["yaw"] - big["yaw"])); U += [m @ u - h, m @ u + h]; V += [m @ v - b["len"] / 2, m @ v + b["len"] / 2]
-        for k, far in ((-1, min(V)), (1, max(V))):      # where the river runs slantwise its bank has to clear both corners
-            V += [far + k * n for n in range(1, 16) if any(W.distance(Point(o + u * e + v * (far + k * (n - 1)))) < w / 2 + 3.5 for e in (min(U), max(U)) for _, W, w in water if W.distance(Point(o)) < 60)] if len(G) > 1 else []
+        if len(G) > 1: V += clear(big, U, V, water, 3.5)
         m = o + u * (min(U) + max(U)) / 2 + v * (min(V) + max(V)) / 2; b = dict(x=round(float(m[0]), 1), z=round(float(m[1]), 1), y=big["y"], yaw=round(big["yaw"], 3), w=round(float(max(U) - min(U)), 1), len=round(float(max(V) - min(V)), 1), road=big["road"], add=len(G)); rest.append(b)
         lanes = sorted((float((np.array(LineString(C.P[g["road"]]).interpolate(LineString(C.P[g["road"]]).project(Point(m))).coords[0]) - m) @ u), C.R[g["road"]]["w"] / 2) for g in G if C.R[g["road"]]["w"] >= 3); b["mid"] = []
         for (p, a), (q, c) in zip(lanes, lanes[1:]):      # a kerb between the lanes, as wide as the strip beside the bridge
@@ -58,6 +63,11 @@ def crossings(C: object) -> None:
         if b["w"] < 4:                       # a path bends off behind the railing, not through it
             o, _, v = frame(b); p = C.P[b["road"]] = np.array(C.P[b["road"]], float); s = (p - o) @ v; end = b["len"] / 2 + .8; m = (np.abs(s) > end - 5) & (np.abs(s) < end); p[m] = o + np.outer(np.sign(s[m]) * end, v)
         print("new deck", b, "roads", [(C.R[g["road"]]["cls"], C.R[g["road"]]["w"]) if "add" in g else "had one" for g in G])
+    for b in rest:                            # so do the map's own short bridges over a slanting stream
+        small = [q for q in water if q[2] <= 7 and q[1].intersects(deck(b))]
+        if "add" in b or b["w"] < 4 or not small: continue
+        V = [-b["len"] / 2, b["len"] / 2]; V += clear(b, [-b["w"] / 2, b["w"] / 2], V, small, .8)
+        if len(V) > 2: k = (min(V) + max(V)) / 2; b.update(x=round(b["x"] + math.sin(b["yaw"]) * k, 1), z=round(b["z"] + math.cos(b["yaw"]) * k, 1), len=round(max(V) - min(V), 1), add=1, mid=[]); print("longer over a slanting stream", b)
     C.B[:] = rest
 
 def spans(g: object, H: np.ndarray, J: dict) -> np.ndarray:

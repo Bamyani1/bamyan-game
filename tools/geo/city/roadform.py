@@ -307,7 +307,7 @@ class City:
                 for j in near:
                     w = self.R[j]["w"]; d = shapely.distance(at, L[j]); hit = d < (.9 if j in own else w / 2 + .3)
                     if w < 3 and hit.any():
-                        l = L[j].project(at[int(np.argmin(d))]); p, q = L[j].interpolate(max(0, l - 2)), L[j].interpolate(min(L[j].length, l + 2)); hit &= abs(math.sin(math.atan2(q.x - p.x, q.y - p.y) - b["yaw"])) > .5
+                        l = L[j].project(at[int(np.argmin(d))]); p, q = L[j].interpolate(max(0, l - 2)), L[j].interpolate(min(L[j].length, l + 2)); hit &= abs(math.sin(math.atan2(q.x - p.x, q.y - p.y) - b["yaw"])) > .5 or "add" in b and abs(v[int(np.argmin(d))]) > h - 5
                     on |= hit
                 gap = [[float(v[q[0]]) - .4, float(v[q[-1]]) + .4] for q in np.split(np.arange(len(v)), np.flatnonzero(np.diff(on)) + 1) if on[q[0]]]; runs = []
                 for g in gap:
