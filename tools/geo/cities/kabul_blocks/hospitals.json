@@ -203,7 +203,7 @@
   },
   "noor": {
     "houses": [
-      ["w795762734", null, 3, 3.4, "white", "flat", "modern", [[-1205, -86]], {"sign": ["NOOR EYE HOSPITAL", "blue", "white"], "at": [-1205, -88], "tall": 0.8}]
+      ["w795762734", null, 3, 3.4, "white", "flat", "modern", [[-1205, -86]], {"sign": ["AMAN EYE HOSPITAL", "blue", "white"], "at": [-1205, -88], "tall": 0.8}]
     ],
     "who": "sick"
   },

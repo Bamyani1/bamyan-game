@@ -177,7 +177,6 @@ a37ea64f-2b88,kind,clinic
 4dc7dc9f-27eb,board,NU Medical Faculty
 4dc7dc9f-27eb,kind,university
 w991171093,drop,foreign aid hospital (names rules)
-w1337059818,board,Ataturk Hospital
 n5210419221,drop,not a shopfront
 faa3c25f-77f7,board,Sayara-e Zamin
 n8639558097,board,Islamic Bank of Afghanistan
@@ -268,7 +267,6 @@ n8612135510,board,Yummy
 n8933552044,board,Bank-e-Millie Afghan
 n5757375021,board,Orbik Doner Kebab
 57f3b48d-3ae5,drop,same business twice
-w25966581,board,Esteqlal Hospital
 7ad21186-da34,board,Tolo Sehat Maternity Centre
 8521bee9-e1d4,drop,not a shopfront
 n11455452069,kind,lab
@@ -332,7 +330,6 @@ efcf1d01-1d0b,drop,same business twice
 n8904974104,board,Bukhara Restaurant
 96b70d70-c62e,kind,building
 n8904998999,board,Galaxy Restaurant
-w815024179,board,Ghazi High School
 2f58b9b7-849a,kind,clinic
 a6bdeeb0-72c8,board,Nusrat Dental Implant Clinic
 n730444258,board,AWCC
@@ -369,7 +366,6 @@ n8651487252,kind,driedfruit
 80b75bc0-0ba6,kind,office
 n7076747972,board,Shamsi Plaza
 n7076747972,kind,mall
-w1360073109,board,Aliabad Hospital
 n7041884371,board,Bolani
 n7041884371,kind,fastfood
 75d8a2b0-23c5,board,Machal
@@ -424,7 +420,6 @@ bb2b8a9d-aed0,board,Sherzad Mesh and Insulation
 bb2b8a9d-aed0,kind,building
 b940b7df-8fec,kind,dentist
 358c61e6-f315,kind,optician
-w613766019,board,Malalai Maternity Hospital
 612a8411-11c2,board,Roshan
 612a8411-11c2,kind,mobile
 bc6526ff-0114,drop,closed or demolished
@@ -712,10 +707,8 @@ n6572895467,board,
 n6572895467,why,community word
 3e6fcfc2-259d,drop,not a shopfront
 12c77c82-3310,drop,not a shopfront
-w199047716,board,Ayesha Durrani High School
 f8b37eac-13ba,drop,same business twice
 n12215453831,drop,"government, military or armed"
-w560978711,board,Ibn Sina Hospital
 69448459-a70d,drop,religious institution
 n8027544381,board,New Luqman Hakim Hospital
 9f2931c1-405c,kind,driedfruit
@@ -726,7 +719,6 @@ f7a4523a-10af,kind,office
 w127503167,drop,closed or demolished
 42ef8391-dc49,board,Jamal Eye Hospital
 42ef8391-dc49,kind,hospital
-w928106729,board,Maiwand Teaching Hospital
 2075a883-c2c3,board,Noor Printing
 w1150855216,board,Sarai Chaqarak
 w1150842867,board,Mahjuba Herawi High School
@@ -753,7 +745,6 @@ w815860827,board,Tolo Travel
 9d36a510-9e19,board,Ghazanfar Health Sciences Institute
 9d36a510-9e19,kind,course
 w990675535,drop,same business twice
-w303804159,board,Kabul Orthopaedic Hospital
 b39dae71-dd8d,drop,same business twice
 81f6aaf2-c3a0,drop,same business twice
 w815860830,board,Jamil Mangal Travel
@@ -767,11 +758,9 @@ n13536535700,drop,"government, military or armed"
 d5e38566-3f27,board,Hanafi 3D Dental Clinic
 d5e38566-3f27,kind,dentist
 65ccad94-ef4e,board,Dr Rahmat Salah Noorzai
-w251882016,board,Amani High School
 c69ce437-cda3,board,Nart Telecom
 c69ce437-cda3,kind,mobile
 w1494767333,drop,same business twice
-w26132528,board,Rabia Balkhi Hospital
 5fe595bd-eba1,board,Khalili Travel
 5fe595bd-eba1,kind,travel
 w200234891,board,Serena Hotel
@@ -886,7 +875,6 @@ n13597229855,kind,carparts
 n13624666337,kind,carparts
 n13597210780,kind,hardware
 n4237033591,kind,birds
-w815024179,kind,school
 e97cd2b3-29f3,kind,computer
 cabbb3b2-8acc,drop,inside Gul Bahar Shopping Mall
 630f9f2c-3901,kind,office
@@ -904,7 +892,6 @@ f7a19685-7bfb,board,Afghan-Turk Maarif Girls' School
 cab76c39-e836,board,Afghan-Turk Maarif Boys' School
 fc98339b-0466,board,Khana-e Noor High School
 fc98339b-0466,kind,school
-7adeb7c6-4811,board,Indira Gandhi Children's Hospital
 fcf3796c-93b8,board,Abu Ali Sina Maternity Hospital
 e2540460-f620,board,Speenzar-e Danish High School
 w1094691383,board,Nawi Qalandar Baba
@@ -989,3 +976,35 @@ a7f2c9b2-6004,drop,built by hand with its own sign or inside a house built by ha
 iba-mirwais,plain,the money truck job plays beside it
 aib-mirwais,plain,the money truck job plays beside it
 nkb-mirwais,plain,the money truck job plays beside it
+w201345553,drop,built by hand with its own sign or inside a house built by hand
+n7916807385,drop,built by hand with its own sign or inside a house built by hand
+n9855907388,drop,built by hand with its own sign or inside a house built by hand
+9cf42355-b192,drop,built by hand with its own sign or inside a house built by hand
+w25966704,drop,built by hand with its own sign or inside a house built by hand
+cb8ad9d0-b110,drop,built by hand with its own sign or inside a house built by hand
+2f5a34d7-12e1,drop,built by hand with its own sign or inside a house built by hand
+3778140f-b598,drop,built by hand with its own sign or inside a house built by hand
+cc229b33-9ad7,drop,built by hand with its own sign or inside a house built by hand
+f3b6d503-1403,drop,built by hand with its own sign or inside a house built by hand
+w200364383,drop,built by hand with its own sign or inside a house built by hand
+w915474483,drop,built by hand with its own sign or inside a house built by hand
+w1337059818,drop,built by hand with its own sign or inside a house built by hand
+w25966581,drop,built by hand with its own sign or inside a house built by hand
+w613766019,drop,built by hand with its own sign or inside a house built by hand
+w199047716,drop,built by hand with its own sign or inside a house built by hand
+w560978711,drop,built by hand with its own sign or inside a house built by hand
+w928106729,drop,built by hand with its own sign or inside a house built by hand
+w303804159,drop,built by hand with its own sign or inside a house built by hand
+w26132528,drop,built by hand with its own sign or inside a house built by hand
+w815024179,drop,built by hand with its own sign or inside a house built by hand
+w251882016,drop,built by hand with its own sign or inside a house built by hand
+w1360073109,drop,built by hand with its own sign or inside a house built by hand
+7adeb7c6-4811,drop,built by hand with its own sign or inside a house built by hand
+cea96fdf-77ac,drop,built by hand with its own sign or inside a house built by hand
+dc15ebcd-a46e,drop,built by hand with its own sign or inside a house built by hand
+54b255bd-5eea,drop,built by hand with its own sign or inside a house built by hand
+cfb22a48-b760,drop,built by hand with its own sign or inside a house built by hand
+754ebc55-a3ed,drop,built by hand with its own sign or inside a house built by hand
+a515ac89-ae24,drop,built by hand with its own sign or inside a house built by hand
+567eb2b1-2561,drop,built by hand with its own sign or inside a house built by hand
+5997bbd7-c019,drop,built by hand with its own sign or inside a house built by hand
