@@ -63,6 +63,7 @@ export interface CameraRig {
   /** Plays shots back to back; resolves after the last one (or when skipped). Returns control to follow mode afterwards. From play it glides into a first shot that begins near the present view; `cut` forbids that. */
   cinematic(shots: CameraShot[], opts?: { hold?: boolean; cut?: boolean }): Promise<void>;
   /** Back to play: a short glide when the view of play is near and in sight, a cut otherwise or with `cut`. */ release(opts?: { cut?: boolean }): void;
+  /** Straight behind the player, at once. */ reset(yaw?: number): void;
   /** Handheld camera (first person, zoomable). `onShot` fires on left click. */
   photo(on: boolean, onShot?: () => void): void;
 }
