@@ -734,7 +734,7 @@ export class Man implements Soldier {
       Held.free(r);
       return;
     }
-    /* no gun in the air before the man is there */ h.o.visible = r.there;
+    /* no gun in the air before the man is there */ h.o.visible = r.bodied;
     h.o.matrixAutoUpdate = true;
     const D = n.camD,
       back = this.resting && r.kneel > 0.02 && !this.knee;

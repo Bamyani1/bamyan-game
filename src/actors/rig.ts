@@ -498,7 +498,7 @@ export class Rig {
     return this.full.every((m) => !m.visible || !m.layers.isEnabled(0) || frames.drawn(m));
   }
   /** Some body of his is in the picture, the full one or the one that stands in. */
-  get there() {
+  get bodied() {
     return this.late > 0 || this.shown;
   }
   private arrive(dt: number) {
