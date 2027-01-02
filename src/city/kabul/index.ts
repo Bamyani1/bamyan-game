@@ -7,6 +7,7 @@ import { CARTS, NAMES, RAILS } from './landmarks/rounds/plan';
 import { YARDS } from './yards';
 import { MARKETS } from './landmarks/hozori/plan';
 import { RIVER } from './landmarks/river/plan';
+import { MAP_NAMES, RENAMED } from './mapnames';
 import L from './level.json';
 import shops from './shops.json';
 import signs from './streets.json';
@@ -49,9 +50,11 @@ export default tileCity({
   marks: [
     { n: 'Chaman-e Hozori', x: 5820, z: 930, k: 'ball', r: 260 },
     { n: 'Kolola Pushta', x: 2827, z: -1779, k: 'fort', r: 130 },
+    ...MAP_NAMES,
     ...NAMES,
   ],
   rails: RAILS,
+  renamed: RENAMED,
   yards: YARDS,
   banks: RIVER,
   rivers: [[1937, 6144, 'Kabul River', '', 12, 50]],

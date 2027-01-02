@@ -91,32 +91,16 @@ export const HANDS: ByHand[] = [
   { id: 'milli bus', p: DEPOT.p, walk: true, lay: 'free', grow: 0 },
   /* the minibuses of Kote Sangi stand level with the road, no longer on the bank beside it */ { id: 'kote sangi stand', p: [-1115.5, 333, -1106.5, 333, -1103.5, 296, -1112.5, 296], level: 31.88, tilt: [0, 0.03], soft: 3, lay: 'free', grow: 0, ...on },
 ];
-const square = (n: string, x: number, z: number) => ({ n, x, z, k: '', r: 110, imp: 2 }),
-  bridge = (n: string, x: number, z: number) => ({ n, x, z, k: '', r: 70, imp: 1 });
-/** Squares and bridges for the map screen, by their present names. */
+const square = (n: string, x: number, z: number) => ({ n, x, z, k: '', r: 110, i: 2 }),
+  bridge = (n: string, x: number, z: number) => ({ n, x, z, k: '', r: 70, i: 1 });
+/** Squares and bridges for the map screen that mapnames.ts lacks. */
 export const NAMES: NonNullable<City['marks']> = [
-  square('Dahan-e Bagh', 1701, -1112),
-  square('Public Health Square', 5600, -1450),
-  square('Mahmud Khan Square', 5371, 281),
-  square('Bagh-e Qazi', 4004, 1487),
-  square('Quran Square', -1396, 2099),
-  square('Malik Asghar Square', 3898, 111),
-  square('Ansari Square', 3100, -1019),
-  square('Turabaz Khan Square', 3642, -630),
-  square('Zanbaq Square', 4267, -722),
-  square('Wazir Akbar Khan Square', 4411, -1283),
-  square('Ariana Square', 4903, -356),
   square('Shama Square', -1678, -811),
   square('Karte Mamurin Square', -966, -965),
-  square('Pul-e Surkh', 191, 2143),
   square('Deh Bori Square', -519, 1328),
-  square('Cinema Pamir', 3668, 1194),
-  bridge('Pul-e Nejat', -1377, 1992),
-  bridge('Pul-e Bagh-e Omumi', 4088, 599),
   bridge('Pul-e Khishti', 4484, 860),
   bridge('Sarai Shahzada footbridge', 4338, 641),
   bridge('Pul-e Mahmud Khan', 5343, 262),
-  bridge('Asmayi Bridge', 2966, 1400),
 ];
 /** Bagh-e Omumi: photo of about 2010 on Wikimedia Commons ("Pol bridge baghe omoomi", looked at only). The footbridge: another of the same row ("Pol larzanak"); that it is this one is a guess. */
 export const RAILS: NonNullable<City['rails']> = [

@@ -337,12 +337,14 @@ function balconies(m: MB, H: House, K: Look, e: Edge, r: Rnd, lod: number, { n, 
       }
   }
 }
+/** A company's board hangs under this window. */
+const named = (H: House, e: Edge, o: Op) => o.y0 < H.y + 5.5 && !!H.shops?.some((s) => s.bays.some((u) => u.biz?.brand && Math.abs((u.x - e.x) * e.az - (u.z - e.z) * e.ax) < 0.1 && (u.x - e.x) * e.ax + (u.z - e.z) * e.az < o.x1 && (u.x - e.x) * e.ax + (u.z - e.z) * e.az + u.w > o.x0));
 /** Coolers under the windows, a rain pipe, washing. */
 function things(m: MB, H: House, K: Look, e: Edge, r: Rnd, lod: number, { n, fh, c, w }: Grid, up: Op[]) {
   const gal = K.kind === 'gallery',
     z = outOf(H);
   for (const o of up) {
-    if (o.door || K.kind === 'glass' || r() > (K.kind === 'band' ? 0.4 : 0.16)) continue;
+    if (o.door || K.kind === 'glass' || r() > (K.kind === 'band' ? 0.4 : 0.16) || named(H, e, o)) continue;
     const a = o.x0 + 0.1 + r() * Math.max(0, o.x1 - o.x0 - 1),
       y = o.y0 - 0.72,
       q = gal ? 0.05 : z - 0.05;

@@ -3,7 +3,7 @@
 /** 0 finest to 3 far away */
 export type Lod = 0 | 1 | 2 | 3;
 /** Colours of the skins `glow` and `mirror` at night: put one into Mesh.seed before drawing. */
-export const HUE = { warm: 0, white: 1, blue: 2, red: 3, violet: 4, gold: 5, green: 6, /** green light in a white cord */ mint: 7 } as const;
+export const HUE = { warm: 0, white: 1, blue: 2, red: 3, violet: 4, gold: 5, green: 6, amber: 7, /** green light in a white cord */ mint: 8 } as const;
 /** Height of a pointed Persian arch over its spring, 0 to 1, for t from -1 to 1. tip: how straight its shoulders run. */
 export const bow = (t: number, tip = 0.24) => {
   const q = Math.min(1, Math.abs(t));
@@ -98,11 +98,15 @@ export const SKINS = [
   'sand',
   'powder',
   'tan',
+  'clad',
+  'slate',
+  'tealpane',
   'office',
   'home',
   'lawn',
   'block',
   'tile',
+  'honey',
   'render',
   'maroon',
   'faded',
@@ -121,7 +125,7 @@ export const SKINS = [
   'madder',
 ] as const;
 export type Skin = (typeof SKINS)[number];
-/** windows: one room for each whole number along them */ const PANES = new Set<Skin>(['pane', 'greenpane', 'bluepane']);
+/** windows: one room for each whole number along them */ const PANES = new Set<Skin>(['pane', 'greenpane', 'bluepane', 'tealpane']);
 export type P = [number, number];
 export type V = [number, number, number];
 export type Face = (a: number, y: number, d: number) => V;

@@ -191,9 +191,8 @@ export function valleyPlaces(w: World): Place[] {
   v.places.forEach((p, i) => {
     const t = p.t as Record<string, string>;
     const A = land();
-    if (NOT.has(p.n) || p.x < A.x0 || p.x > A.x1 || p.z < A.z0 || p.z > A.z1 || t.highway) return;
+    if (NOT.has(p.n) || here.renamed?.includes(p.n) || p.x < A.x0 || p.x > A.x1 || p.z < A.z0 || p.z > A.z1 || t.highway) return;
     if (!here.core) {
-      if (here.marks?.some((m) => Math.hypot(m.x - p.x, m.z - p.z) < 40)) return;
       const [k, imp, r] = ofCity(t);
       out.push({ id: 'v' + i, en: p.n, fa: p.d ?? '', x: p.x, z: p.z, k, imp, r });
       return;
@@ -218,7 +217,7 @@ export function valleyPlaces(w: World): Place[] {
       at = INSIDE[p.n] ?? [p.x, p.z];
     out.push({ id: 'v' + i, en: p.n, fa: p.d ?? '', x: at[0], z: at[1], k: k as string, imp: MAIN.has(p.n) ? 3 : (imp as number), r: r as number });
   });
-  if (here.marks) for (const { n, x, z, k, r, imp = 3 } of here.marks) out.push({ id: 'm' + n, en: n, x, z, k, imp, r });
+  if (here.marks) for (const { n, x, z, k, r, i } of here.marks) out.push({ id: 'm' + n, en: n, x, z, k, imp: i ?? 3, r });
   if (here.stations) here.stations.forEach((s, i) => out.push({ id: 'fuel' + i, en: s.name, x: s.x, z: s.z, k: 'fuel', imp: 0, r: 30 }));
   return out;
 }

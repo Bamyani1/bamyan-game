@@ -13,7 +13,7 @@ export interface Shared {
   nor: THREE.DataArrayTexture;
   mean: { value: THREE.Vector3[] };
 }
-/** dark, iron, glass, white, red and grey sheet roofs, cream paint, bare rock, plain cement, orange and bright blue paint, clipped hedge, pink plaster, faded red sheet roof, pinkish tan plaster, new sheet iron, varnished wood, ochre plaster, teal paint, bronze, still water, dark broken rock, whitewash and cement plaster after many winters, sky-blue sheet domes, mint paint, ribbed pale concrete, white plaster and hotel windows (these five are lit at night); green, blue and mirror curtain walls, lamps, bright green sheet roof, gold, pale sandstone, grey-blue paint, tan stone panels; windows of offices and of homes, mown lawn, grey stone blocks, pale floor slabs; of a sports ground: buff render, dark red and faded red paint, red, pale and grey plastic seats, pale roof sheets, poured concrete, artificial turf, track, court, wire mesh: colour in linear light, roughness */
+/** dark, iron, glass, white, red and grey sheet roofs, cream paint, bare rock, plain cement, orange and bright blue paint, clipped hedge, pink plaster, faded red sheet roof, pinkish tan plaster, new sheet iron, varnished wood, ochre plaster, teal paint, bronze, still water, dark broken rock, whitewash and cement plaster after many winters, sky-blue sheet domes, mint paint, ribbed pale concrete, white plaster and hotel windows (these five are lit at night); green, blue and mirror curtain walls, lamps, bright green sheet roof, gold, pale sandstone, grey-blue paint, tan stone panels; windows of offices and of homes, mown lawn, grey stone blocks, pale floor slabs, honey brown stone slabs; of a sports ground: buff render, dark red and faded red paint, red, pale and grey plastic seats, pale roof sheets, poured concrete, artificial turf, track, court, wire mesh: colour in linear light, roughness */
 const PLAIN = [
   [0.012, 0.011, 0.01, 0.95],
   [0.56, 0.5, 0.38, 0.45],
@@ -53,11 +53,15 @@ const PLAIN = [
   [0.53, 0.44, 0.32, 0.9],
   [0.27, 0.34, 0.42, 0.9],
   [0.47, 0.33, 0.245, 0.75],
+  [0.69, 0.68, 0.65, 0.45],
+  [0.05, 0.055, 0.062, 0.45],
+  [0.012, 0.05, 0.056, 0.1],
   [0.045, 0.06, 0.068, 0.12],
   [0.045, 0.055, 0.06, 0.15],
   [0.15, 0.155, 0.036, 0.95],
   [0.27, 0.3, 0.335, 0.7],
   [0.47, 0.455, 0.42, 0.65],
+  [0.48, 0.3, 0.165, 0.8],
   [0.47, 0.385, 0.275, 0.93],
   [0.135, 0.04, 0.036, 0.75],
   [0.33, 0.185, 0.15, 0.88],
@@ -83,7 +87,7 @@ const PLAIN = [
   OCHRE = LAYERS + 17,
   CRAG = LAYERS + 21,
   /** the five that are lit at night, the last one is windows: one room for each whole number along them */ AZURE = CRAG + 3,
-  /** and nine after them: three curtain walls, lamps, a green roof, gold, painted and clad walls */ NEW = AZURE + 5;
+  /** and ten after them: three curtain walls, lamps, a green roof, gold, painted and clad walls, white panels, slate, teal glass */ NEW = AZURE + 5;
 
 export function shared(p: Pictures): Shared {
   const tex = (d: Uint8Array, srgb: boolean) => {
@@ -107,14 +111,14 @@ export function shared(p: Pictures): Shared {
 const STONES = /* glsl */ `vec2 z=bId==${CUT}?vec2(1.15):vec2(.9,.6), c=vBu/z; if(bId!=${CUT}) c.x+=.5*mod(floor(c.y),2.); vec2 f=fract(c), e=min(f,1.-f)*z, w=max(fwidth(vBu),vec2(1e-4)), l=(1.-smoothstep(vec2(.006),vec2(.006)+w*1.2,e))*clamp(vec2(.02)/w,0.,1.);
   float a=bns(bp.xz*.31), b=bns(bp.xz*1.7+9.), h=bns(bp.xz*vec2(9.,7.)); bc*=.78+.3*bns(floor(c)*5.37+.4)+.16*(b-.5)+.12*(h-.5); bc=mix(bc,vec3(.25,.21,.155),smoothstep(.45,.8,a*.5+b*.5)*.5); bc*=1.-.25*smoothstep(.6,.85,bns(bp.xz*.9+31.)); bc*=1.-.55*max(l.x,l.y);`;
 /** Curtain walls: a panel for each whole number, a band at every floor; the mirror in metres. Seams of the green roof, joints of cladding. */
-const CLAD = /* glsl */ `int ne=bId-${NEW}; float n1=bns(bp.xz*.23+bp.y*.19+vK.z*9.), n2=bns(vec2(dot(bp.xz,vec2(.7,.71))*1.9,bp.y*.21+vK.z*5.));
+const CLAD = /* glsl */ `int ne=bId-${NEW}; if(ne==11) ne=1; float n1=bns(bp.xz*.23+bp.y*.19+vK.z*9.), n2=bns(vec2(dot(bp.xz,vec2(.7,.71))*1.9,bp.y*.21+vK.z*5.));
   if(ne<3){ vec2 q=ne==2?vBu/vec2(1.5,1.6):vBu, f=fract(q), c=floor(q), w=fwidth(q)+1e-4, e=min(f,1.-f), l=(1.-smoothstep(vec2(.02,.012),vec2(.02,.012)+w*1.3,e))*clamp(vec2(.05)/w,0.,1.); bc*=.72+.5*bns(c*vec2(7.1,3.7)+.4)+.25*n1; if(ne<2) bc*=1.-.35*step(f.y,.26)*(1.-clamp(w.y*1.5,0.,1.)); bc=mix(bc,ne==0?vec3(.12,.16,.13):vec3(.11,.12,.13),max(l.x,l.y)); }
-  else if(ne==3){ if(abs(vK.z*255.-6.)<.5) bc=vec3(.03,.13,.08); }
+  else if(ne==3){ if(vK.z*255.>7.5) bc*=1.; else if(vK.z*255.>6.5) bc=vec3(.66,.36,.05); else if(vK.z*255.>5.5) bc=vec3(.03,.13,.08); }
   else if(ne==4){ float g=abs(fract(vBu.x/.45)-.5), w=fwidth(vBu.x)/.45; bc*=(.84+.34*n1)*(1.-.38*smoothstep(.4-w,.46+w,g)*clamp(.12/max(w,.01),0.,1.)); bc=mix(bc,vec3(.2,.3,.16),.25*n2); }
-  else if(ne==6||ne==8){ vec2 z=ne==6?vec2(.9,.45):vec2(1.2,.9), c=vBu/z; c.x+=ne==6?.5*mod(floor(c.y),2.):0.; vec2 f=fract(c), e=min(f,1.-f)*z, w=max(fwidth(vBu),vec2(1e-4)), l=(1.-smoothstep(vec2(.005),vec2(.005)+w*1.2,e))*clamp(vec2(.02)/w,0.,1.); bc*=.82+.2*bns(floor(c)*5.37+.4)+.14*n1; bc*=1.-.4*max(l.x,l.y); bc*=1.-.18*smoothstep(.55,.9,n2); }
+  else if(ne==6||ne==8||ne==9){ vec2 z=ne==6?vec2(.9,.45):vec2(1.2,.9), c=vBu/z; c.x+=ne==6?.5*mod(floor(c.y),2.):0.; vec2 f=fract(c), e=min(f,1.-f)*z, w=max(fwidth(vBu),vec2(1e-4)), l=(1.-smoothstep(vec2(.005),vec2(.005)+w*1.2,e))*clamp(vec2(.02)/w,0.,1.); bc*=.82+.2*bns(floor(c)*5.37+.4)+.14*n1; bc*=1.-.4*max(l.x,l.y); bc*=1.-.18*smoothstep(.55,.9,n2); }
   else if(ne==7) bc*=(.84+.28*n1)*(1.-.16*smoothstep(.55,.9,n2));`;
 /** Lamps and strings of lights on the mirror in the colour of Mesh.seed, rooms behind the curtain walls. */
-const GLOW = /* glsl */ `if(bId>=${NEW}&&bId<${NEW}+4&&gNight>.01){ int hu=int(vK.z*255.+.5); vec3 hc=hu==0?vec3(1.,.72,.4):hu==1?vec3(.85,.93,1.):hu==2?vec3(.1,.28,1.):hu==3?vec3(1.,.08,.05):hu==4?vec3(.55,.12,1.):hu==5?vec3(1.,.5,.08):vec3(.1,1.,.3);
+const GLOW = /* glsl */ `if((bId>=${NEW}&&bId<${NEW}+4||bId==${NEW}+11)&&gNight>.01){ int hu=int(vK.z*255.+.5); vec3 hc=hu==0?vec3(1.,.72,.4):hu==1?vec3(.85,.93,1.):hu==2?vec3(.1,.28,1.):hu==3?vec3(1.,.08,.05):hu==4?vec3(.55,.12,1.):hu==5||hu==7?vec3(1.,.5,.08):vec3(.1,1.,.3);
   if(bId==${NEW}+3) totalEmissiveRadiance+=hc*gNight*1.5;
   else if(bId==${NEW}+2){ vec2 z=vec2(.5,.28), p=(fract(vBu/z)-.5)*z; float w=max(fwidth(vBu.x),fwidth(vBu.y)), d=smoothstep(.045+w,.02,length(p))*clamp(.09/w,0.,1.)+.1*clamp(w/.1,0.,1.); totalEmissiveRadiance+=hc*gNight*(d*1.7+.03); }
   else { vec2 c=floor(vBu); float o=bns(vec2(floor(c.x/3.),c.y)*vec2(5.31,9.17)+2.7), q=bns(c*3.1); totalEmissiveRadiance+=mix(vec3(1.,.72,.42),vec3(.8,.92,1.),step(.62,q))*gNight*step(.57,o)*(.35+.4*q)*smoothstep(.02,.08,min(fract(vBu.x),1.-fract(vBu.x)))*.55; } }`;
@@ -147,7 +151,7 @@ const PAINT = /* glsl */ `float cd=length(vViewPosition); { float zn=fract(52.98
     if(bId==${CRAG}&&vK.w<.5){ /* weathered stone of the slope round it, warm and calmer */ bc=mix(bc,vec3(.118,.094,.069),.4)*vec3(3.,2.85,2.6); }
     if((bId==${CRAG}||bId==${ROCK})&&cd<40.){ /* somebody climbs on it: the grain of the earth's photo, finer and drawn out along the beds */ float f=smoothstep(40.,12.,cd); vec2 s=vec2(.85,.95), u=vec2(vBu.x,-vBu.y+vBu.x*.3)*s, gx=vec2(bGx.x,-bGx.y+bGx.x*.3)*s, gy=vec2(bGy.x,-bGy.y+bGy.x*.3)*s; bc*=mix(vec3(1.),clamp(textureGrad(tBc,vec3(u,4),gx,gy).rgb/bMean[4],.35,1.9),f*.85); bn.xy=mix(vec2(.5),textureGrad(tBn,vec3(u,4),gx,gy).xy,f); }
     if(bId==${ROCK}||bId==${CRAG}) bc*=(bId==${ROCK}&&vK.y<.62?vec3(1.5,1.63,1.9):vec3(1.))*(.7+.6*bns(vBu*.9+vK.z))*(.8+.4*bns(vBu*vec2(3.1,4.3)))*(.9+.2*bns(vBu*11.)); else if(bId==${HEDGE}) bc*=.45+1.5*bns(vBu*vec2(7.,8.)+vK.z*9.)*(.35+bns(vBu*21.)); else if(bId==${OCHRE}){ /* limewash: sun-bleached patches, runs of soot from the bricks above, dust at its foot, flakes gone to the grey plaster */ float al=dot(bp.xz,vec2(.7,.71)), p1=bns(vec2(al*.37,bp.y*.6)), p2=bns(vec2(al*1.9,bp.y*2.3)+5.), p3=bns(vec2(al*7.,bp.y*8.)); bc*=.78+.26*p1+.12*p2; bc=mix(bc,vec3(dot(bc,vec3(.35,.55,.1)))*vec3(1.12,1.,.78),smoothstep(.45,.8,p2*.5+p1*.5)*.4); bc*=1.-.38*smoothstep(.45,.85,bns(vec2(al*2.9,bp.y*.21))*.75+bns(vec2(al*9.,bp.y*.4))*.25)*smoothstep(1.2,.0,vW.y); bc=mix(bc,vec3(.33,.27,.19),smoothstep(1.55,.9,vW.x+p2*.35)*.5); bc=mix(bc,vec3(.37,.31,.23)*(.75+.5*p3),smoothstep(.7,.712,p2*.4+p3*.3+p1*.3)*.85); }
-    else if(bId==${OFFICE}||bId==${OFFICE + 1}){ ${WINDOW} } else if(bId>=${SPORT}){ ${sport(SPORT)} } else if(bId>=${CUT}){ ${STONES} } else if(bId>=${NEW}&&bId<${NEW}+9){ ${CLAD} } else if(bId>=${AZURE}&&bId<${AZURE}+5){ ${LIT} } else if(bId==${CUT - 1}) bc*=.55+.5*bns(vBu*vec2(43.,37.))+.25*bns(vBu*9.)+.2*bns(bp.xz*.4); else if(bId>=${RED}){ bc*=.8+.4*bns(vBu*vec2(1.7,.35)+vK.z); if(bId<${RED + 2}||bId==${BLUSH}){ /* seams of the sheets */ float g=abs(fract(vBu.x/.62)-.5), w=fwidth(vBu.x)/.62; bc*=1.-.45*smoothstep(.44-w,.47+w,g)*clamp(.12/max(w,.01),0.,1.); } } }
+    else if(bId==${OFFICE}||bId==${OFFICE + 1}){ ${WINDOW} } else if(bId>=${SPORT}){ ${sport(SPORT)} } else if(bId>=${CUT}){ ${STONES} } else if(bId>=${NEW}&&bId<${NEW}+12){ ${CLAD} } else if(bId>=${AZURE}&&bId<${AZURE}+5){ ${LIT} } else if(bId==${CUT - 1}) bc*=.55+.5*bns(vBu*vec2(43.,37.))+.25*bns(vBu*9.)+.2*bns(bp.xz*.4); else if(bId>=${RED}){ bc*=.8+.4*bns(vBu*vec2(1.7,.35)+vK.z); if(bId<${RED + 2}||bId==${BLUSH}){ /* seams of the sheets */ float g=abs(fract(vBu.x/.62)-.5), w=fwidth(vBu.x)/.62; bc*=1.-.45*smoothstep(.44-w,.47+w,g)*clamp(.12/max(w,.01),0.,1.); } } }
   { /* the wear of a city (core/wear.ts): none in dark openings and on water, little on rock and on the skins that bring their own */ gWearK=vec4(-1.,vW.y<8.5?vW.y:-1.,bId==${LAYERS}||bId==${CRAG - 1}||bId==${NEW}+3?0.:bId==${ROCK}||bId==${OCHRE}||(bId>=${CRAG}&&bId<${CRAG}+3)||(bId>=${AZURE}&&bId<${AZURE}+4)?.3:bId==15?.45:1.,bId==${GLASS}||bId==${OFFICE}||bId==${OFFICE + 1}||(bId>=${AZURE}+4&&bId<${NEW}+3)?1.:0.); }
   diffuseColor.rgb=bc;`;
 export function brickMaterial(s: Shared, r: Range): THREE.MeshStandardMaterial {
@@ -186,7 +190,7 @@ export function brickMaterial(s: Shared, r: Range): THREE.MeshStandardMaterial {
       '#include <roughnessmap_fragment>',
       `float roughnessFactor=bId<${LAYERS}||bId==${GLASS}||bId==${OFFICE}||bId==${OFFICE + 1}?clamp(bn.z,.08,1.):bPlain[bId-${LAYERS}].a;`,
     );
-    /* curtain walls throw the sky back */ put('fragmentShader', '#include <metalnessmap_fragment>', `float metalnessFactor=bId>=${NEW}&&bId<${NEW}+3?.62:bId==${NEW}+5?.8:0.; if(bId>=${NEW}&&bId<${NEW}+3) diffuseColor.rgb=diffuseColor.rgb*1.5+vec3(.05);`);
+    /* curtain walls throw the sky back */ put('fragmentShader', '#include <metalnessmap_fragment>', `float metalnessFactor=bId>=${NEW}&&bId<${NEW}+3?.62:bId==${NEW}+11?.5:bId==${NEW}+5?.8:0.; if(bId>=${NEW}&&bId<${NEW}+3) diffuseColor.rgb=diffuseColor.rgb*1.5+vec3(.05);`);
     put(
       'fragmentShader',
       '#include <normal_fragment_maps>',
