@@ -50,7 +50,7 @@ export function bots() {
   };
   const goal = (t) => { const q = t.B.goal(); if (!q) return t.hold(); t.walk(q, 'goal', flat(q, t.g.player.position) > 6, 0.5); };
   Object.assign(window.__ch2, {
-    's17_fortress/plan': (t) => { const { g, hold, walk } = t; if (!document.querySelector('.m17-plan')) return hold(); did.sheet = true; const i = { wall: 1, tanker: 2 }[window.__way] ?? 0, q = g.ui.marks.get('way' + i); if (!q) return hold(); if (E(t, /^Take way/)) return; walk(typeof q.pos === 'function' ? q.pos() : q.pos, 'way', false, 0.3); },
+    's17_fortress/plan': (t) => { const { g, hold, walk } = t; if (!document.querySelector('.m17-plan')) return hold(); did.sheet = true; const i = { wall: 1, tanker: 2 }[window.__way] ?? 0, q = g.ui.marks.get('way' + i); if (!q) return hold(); if (E(t, new RegExp('^Take way ' + (i + 1)))) return; walk(typeof q.pos === 'function' ? q.pos() : q.pos, 'way', false, 0.3); },
     's17_fortress/fetch': (t) => { const { g, B } = t, r = B.run(), s = r.data.lone; did.plan = r.data.keep.plan; p = g.player.position; g.input.mouse.right = false; /* a house stands between the start and the hut: round its south end */ if (did.plan === 'tunnel' && s?.alive && p.x < 5395.5) return void t.walk(p.z < 1885.5 ? { x: 5385.5, y: p.y, z: 1887 } : { x: 5398, y: p.y, z: 1887 }, 'round the house', true, 0.5); if (s?.alive && behind(t, s)) return; low(t, false); if (E(t, /^(Take the picks|Go down|Get into the tank)/)) return; goal(t); },
     's17_fortress/in': (t) => {
       const { g, B, hold } = t, D = B.run().data, ears = D.ears, F = D.face; if (D.keep.plan !== 'tunnel') return false; if (!key.on && E(t, /^Climb up/)) return; if (!F || !ears || F.through || !/^Dig/.test(B.obj())) { key(g, false); return goal(t); }
@@ -71,7 +71,7 @@ export function bots() {
       const { g, B, hold, mount } = t, w = world(B), b = w?.base, P = g.player; if (!b) return hold(); const men = b.squad.men.map((q) => q.s), t1 = w.trucks[0]; did.crates = B.run().data.keep.carried;
       if (/^Get into/.test(B.obj())) { g.input.mouse.right = false; low(t, false); return P.vehicle ? hold() : mount(t1, 'truck'); }
       if (b.loud && men.some((s) => s.alive)) { did.held = true; return shoot(t, men, 60, { x: t1.position.x, y: t1.position.y, z: t1.position.z + 4, r: 45 }); }
-      g.input.mouse.right = false; low(t, false); if (/^Keep them off/.test(B.obj())) return hold(); /* the mark is the truck itself: walking to it ends in "stuck" and a jump into the truck */ if (E(t, /^(Pick up a crate|Put the crate)/)) return; goal(t);
+      g.input.mouse.right = false; low(t, false); if (E(t, /^(Pick up a crate|Put the crate)/)) return; /* the goal is the truck's own middle: who pushes against it for 22 s is set down inside it */ if (/^Keep them off/.test(B.obj())) return hold(); goal(t);
     },
     's17_fortress/gate': (t) => { const { g, drive, hold } = t, v = g.player.vehicle; if (!v) return hold(); const p = v.position; did.gate = true; const turn = p.x < 5540 && p.z < 1948; drive(turn ? { x: 5541, z: 1954 } : { x: 5600, z: 1955 }, 0, turn ? 6 : 12); },
     's17_fortress/run': (t) => {

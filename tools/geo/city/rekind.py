@@ -36,7 +36,8 @@ def main(name: str, D: Path, pbf: Path) -> None:
             if shapely.area(shapely.intersection(Q[j], p)) > .7 * shapely.area(shapely.union(Q[j], p)): ids[int(j)] = i; floors[j] = n
     d = np.load(HERE / f"{name}_roofs.npz"); c = np.clip(d["rgb"].astype(int) + 4 >> 3, 0, 31); roof = np.where(d["rgb"].any(1), c[:, 0] << 10 | c[:, 1] << 5 | c[:, 2], -1); seen: dict = {}
     for i, r, m in zip(d["id"], roof, d["dm"]): seen.setdefault((round(int(i) / 2**32, 4), int(r)), []).append(m / 10)
-    m = np.array([v[0] if len(v := seen.get((h["s"], h.get("r", -1)), [])) == 1 else 0. for h in H])      # two houses may share a number: then neither counts
+    def shade(h: dict) -> float: v = seen.get((h["s"], h.get("r", -1)), []); return v[0] if len(v) == 1 else next((m for m in v if abs(m - .6 - h["h"]) < .6), 0.)      # two houses may share a number: then only a height that the tile has already counts (tall.py)
+    m = np.array([shade(h) for h in H])
     stay = np.array([bool(h.get("hand")) or h.get("t") in (None, "T13", "T15") or csv_.get(ids.get(j, ""), (0, 0, None))[0] > 0 for j, h in enumerate(H)]); mud = brown([dict(roof=h.get("r", -1), s=h["s"]) for h in H], zone); K = old.copy()
     for j in np.flatnonzero(~stay):
         if old[j] == "T01" and zone[j] not in ("OPEN", *own.get("floors", {})) or zone[j] == "INFORMAL" and old[j] in ("T02", "T16") and not at[j]: K[j] = kind(zone[j], size[j], long[j], False, dict(n=0, sub=None), f"{s[j]}", own, mud[j] if zone[j] == "INFORMAL" else s[j])
