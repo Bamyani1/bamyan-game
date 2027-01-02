@@ -60,6 +60,7 @@ export interface World {
   /** seconds since the last bang */ bang: number;
   loud: boolean;
   /** 0..1: how sure the drivers are that she has no business there */ heat: number;
+  /** what gave them away, for tests */ why?: string;
   convoy: Convoy | null;
   hunters: Convoy | null;
   /** pickups that gave up or were wrecked */ rid: number;
@@ -494,6 +495,7 @@ export function alarm(m: Run, why: 'seen' | 'fight' | 'shot' | 'heard' | 'late' 
     C = combat(g);
   if (w.loud) return;
   w.loud = true;
+  w.why = why;
   if (!w.out) k.loud = true;
   C.me.safe = 0;
   for (const q of w.team?.mates ?? []) if (q.soldier) (q.soldier as unknown as { safe: number }).safe = 0;
@@ -533,7 +535,7 @@ export function board(m: Run) {
       await m.guard(m.wait(0.7));
       busy = false;
       if (watched(m, P.position)) return void alarm(m, 'seen');
-      const i = (w.way === 'wall' ? [4, 3, 2, 1, 0] : [0, 1, 2, 3, 4]).find((j) => !ready(w, j)) ?? -1;
+      /* her own car first, then from the far end: Sohrab comes from the near one */ const i = [0, 4, 3, 2, 1].find((j) => !ready(w, j)) ?? -1;
       if (i < 0) return;
       w.keyed[i] = true;
       if (w.rings[k.keys]) w.rings[k.keys].visible = false;
@@ -543,9 +545,7 @@ export function board(m: Run) {
   });
   m.after(() => g.interact.remove('keys'));
 }
-/** In which order Sohrab takes the cars; her keys open them from the other end. Over the wall he has all five to do, so he goes from one to the next. */
-const order = (w: World) => (w.way === 'wall' ? [0, 1, 2, 3, 4] : [0, 4, 3, 2, 1]);
-/** Sohrab opens what has no key yet, her car first: twelve seconds a car, and he waits while the man on his round is near. */
+/** Sohrab opens what has no key yet, one car after the other along the row: twelve seconds a car, and he waits while the man on his round is near. */
 export function locks(m: Run) {
   const g = m.g,
     w = W(m),
@@ -558,7 +558,7 @@ export function locks(m: Run) {
     if (!s.able) return;
     sent += dt;
     if (on < 0 || ready(w, on)) {
-      on = order(w).find((i) => !ready(w, i)) ?? -1;
+      on = w.cars.findIndex((_, i) => !ready(w, i));
       if (on < 0) return;
       sent = 99;
     }
