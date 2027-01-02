@@ -69,6 +69,7 @@ export class Car implements Vehicle {
   locked: boolean;
   /** no key and no word for getting in */ quiet = false;
   driver: 'player' | 'ai' | null = null;
+  /** a real person sits at the wheel: no plain figure there */ manned = false;
   story: boolean;
   look: Look;
   mute: boolean;
@@ -1394,7 +1395,7 @@ export class Car implements Vehicle {
     }
     const bare = this.mute && this.driver !== 'ai' && D < 30;
     const boy = this.mate && this.driver !== 'ai';
-    this.vis.driver.visible = bare || (boy && D < 70) || (this.driver === 'ai' && D < (S.bike || this.kind === 'zarang' ? 260 : 70));
+    this.vis.driver.visible = bare || (boy && D < 70) || (this.driver === 'ai' && !this.manned && D < (S.bike || this.kind === 'zarang' ? 260 : 70));
     this.lights = (!!this.driver || this.beam) && (night > /* from sunset on */ 0.02 || (this.x.g.sky.rain ?? 0) > 0.2) && !this.dead;
     if (S.bike && D < 90) {
       prop(this.vis, !!this.driver);

@@ -10,12 +10,21 @@ export const JOBS: { id: string; t: string; mission?: string }[] = [
   { id: 'drone', t: 'Their drone' },
   { id: 'wedding', t: 'The wedding cars' },
 ];
+/** Jobs he left half way, out of the saved game of Salsal (game/sangar/save.ts). */
+const half = (): Record<string, unknown> => {
+  try {
+    return JSON.parse(localStorage.getItem('bamyan.sangar') ?? '{}')?.jobs ?? {};
+  } catch {
+    return {};
+  }
+};
 /** The title of that version, as both menus draw it (ui/front.ts before the game is there, ui/menus.ts after): Play, a line for each job that can be played, and the names of those that come next. */
 export const lines = (): { id: string; t: string; s?: string; off?: boolean; mission?: string }[] => {
-  const soon = JOBS.filter((j) => !j.mission);
+  const soon = JOBS.filter((j) => !j.mission),
+    left = half();
   return [
     { id: 'play', t: 'Play', s: 'Kabul' },
-    ...JOBS.filter((j) => j.mission).map((j) => ({ id: 'job-' + j.id, t: j.t, mission: j.mission })),
+    ...JOBS.filter((j) => j.mission).map((j) => ({ id: 'job-' + j.id, t: j.t, s: left[j.mission!] ? 'Continue where you left it' : undefined, mission: j.mission })),
     ...(soon.length ? [{ id: 'next', t: 'Coming next', s: soon.map((j) => j.t).join('\n'), off: true }] : []),
   ];
 };

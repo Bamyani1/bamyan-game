@@ -13,7 +13,7 @@ import { Papers } from '../../pieces/papers';
 import { THEM } from '../../words';
 import { HALT, LOT, STOP, TAIL as T, WAYS } from './place';
 import { help, idlers, post } from './post';
-import { alive, flat, keep, move, on, route, spot, W } from './stage';
+import { alive, flat, keep, move, on, route, spot, toBus, W } from './stage';
 import { ASKS, mine, ORDERS, pick, wheels } from './steal';
 import { CARS } from './tail';
 import { FAIL2, GUARD, LABEL, STEAL, STOPS, type Plan } from './words';
@@ -107,6 +107,7 @@ async function block(m: Run, c: Convoy, way: Way, at: number, car: Car, plan: Pl
   w.team.sign('come');
   g.audio.music('tense');
   m.chat([STOPS.won]);
+  if (plan === 'deck') toBus(m, car);
   return true;
 }
 /** In their own pickup: the order is read at the post, the old rear pickup pulls out, she rides behind the truck, and on top one false order sends the front pickup away. */
@@ -246,6 +247,7 @@ export async function stop(m: Run) {
     if (truck.dead && !burnt) (burnt = true), m.fail(...FAIL2.truck);
   });
   if (!(plan === 'escort' ? await escort(m, c, way, foot, car) : await block(m, c, way, at, car, plan))) return;
+  /* they hold the road: nobody looks for a seat in the truck */ for (const q of W(m).team.mates) q.order('stay');
   const v = c.free('truck') ?? (truck as Vehicle);
   await m.ride(...STOPS.truck, v, LABEL.truck, { way: false });
 }
