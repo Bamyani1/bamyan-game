@@ -1,7 +1,7 @@
 // The graphics chip drops the game: it loads again by itself, and Continue leads back to the same spot, in the town, at the lakes and in a mission. node tools/qa/lost.mjs [town|lakes|mission|twice]   Needs a server (URL_BASE, default http://localhost:5199). BLIND=1 works without a graphics chip.
 import { launch } from './browser.mjs';
 const how = process.argv[2] ?? 'town', b = await launch(), t0 = Date.now(); let bad = 0; const ok = (n, v, d = '') => { if (!v) bad++; console.log(((Date.now() - t0) / 1000).toFixed(0).padStart(4), v ? 'PASS' : 'FAIL', n, d); };
-const URL0 = `${process.env.URL_BASE ?? 'http://localhost:5199'}/`, done = how === 'mission' ? [] : ['chai', 'kachalu', 'niche', 'dust', 'gholghola', 'light'];
+const URL0 = `${process.env.URL_BASE ?? 'http://localhost:5199'}/?all`, done = how === 'mission' ? [] : ['chai', 'kachalu', 'niche', 'dust', 'gholghola', 'light'];
 try {
   const p = await b.newPage({ viewport: { width: 1200, height: 750 } }); p.on('pageerror', (e) => ok('no errors', false, e.message));
   await p.addInitScript((d) => { if (!localStorage.getItem('bamyan.save')) localStorage.setItem('bamyan.save', JSON.stringify({ v: 1, done: d, money: 700, sherds: [3], fares: 0, ...(d.length ? {} : { at: { id: 'chai', step: 'home' } }) })); }, done);

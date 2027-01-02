@@ -98,7 +98,7 @@ const HOOK = (glass: boolean) => (s: THREE.WebGLProgramParametersWithUniforms) =
     f = f.replace(
       '#include <color_fragment>',
       `
-    diffuseColor.a*=vM.w*(1.-vB.w); diffuseColor.rgb=mix(bc,vec3(.42,.335,.235),vDust*.85); if(vM.z<.5&&vM.w<.2){ diffuseColor.rgb*=.1; diffuseColor.a*=.3; } else if(vM.z<.5){ float fr=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),3.5); diffuseColor.a=max(diffuseColor.a,(.2+.62*fr)*(1.-vB.w)); } diffuseColor.a=max(diffuseColor.a,vDust*(gl_FrontFacing?.72:.3)*(1.-vB.w)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.09,.06,.037),vMud*.8); diffuseColor.a=max(diffuseColor.a,vMud*.8*(1.-vB.w)); float sg=clamp(uGSnow.x*smoothstep(.72,1.,lay)*(.35+1.6*smoothstep(.1,.45,upk))*1.6-.8*nz,0.,1.)*(1.-vB.w); vSnow=sg; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.82,.85,.9),sg); diffuseColor.a=max(diffuseColor.a,sg*.96);
+    diffuseColor.a*=vM.w*(1.-vB.w); diffuseColor.rgb=mix(bc,vec3(.42,.335,.235),vDust*.85); if(vM.z<.5&&vM.w<.2){ diffuseColor.rgb*=.1; diffuseColor.a*=.3; } else if(vM.z<.5){ float fr=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),3.5); diffuseColor.a=max(diffuseColor.a,(.2+.62*fr)*(1.-vB.w)); if(vM.w>.9) diffuseColor.a=(gl_FrontFacing?.996:.6)*(1.-vB.w); /* black film: even the sun on the seats stays inside, and he still sees out */ } diffuseColor.a=max(diffuseColor.a,vDust*(gl_FrontFacing?.72:.3)*(1.-vB.w)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.09,.06,.037),vMud*.8); diffuseColor.a=max(diffuseColor.a,vMud*.8*(1.-vB.w)); float sg=clamp(uGSnow.x*smoothstep(.72,1.,lay)*(.35+1.6*smoothstep(.1,.45,upk))*1.6-.8*nz,0.,1.)*(1.-vB.w); vSnow=sg; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.82,.85,.9),sg); diffuseColor.a=max(diffuseColor.a,sg*.96);
     float ck=smoothstep(.3,.8,vB.x); if(ck>0.){ vec3 cp=vL-vec3(.25*sign(vL.x),1.1,vL.z>0.?vL.z:vL.z); float an=atan(cp.y,cp.x+vL.z*.6)*6.; float rr=length(vec2(cp.x+vL.z*.35,cp.y))*9.; float w=vn(vL*14.); float c1=abs(fract(an+w*1.3)-.5), c2=abs(fract(rr+w*2.)-.5); float ln=max(smoothstep(.05,.0,c1),smoothstep(.06,.0,c2)*step(.45,vn(vL*5.))); ln*=ck; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.75),ln); diffuseColor.a=max(diffuseColor.a,ln*.75*(1.-vB.w)); }`,
     );
   else
@@ -624,7 +624,7 @@ export class Models {
       return r;
     };
     this.single = /^(truck|jingle|tanker)/.test(spec.file);
-    this.fine = /^(bugatti|urus|utopia|patrol|wagon|hiace|hatch|canter|armored)$/.test(spec.file);
+    this.fine = /^(bugatti|urus|utopia|patrol|wagon|hiace|hatch|canter|armored|cruiser)$/.test(spec.file);
     this.low = spec.file === 'corolla';
     const special = (o: THREE.Object3D) => /^(wheel_|fork|steering_wheel|link_|move_)/.test(o.name);
     const I = new THREE.Matrix4();

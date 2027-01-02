@@ -202,7 +202,7 @@ async function visit(name, query, { dir = fresh(), play = 0, bps = 0 } = {}) {
 }
 async function all() {
   if (CITY) {
-    const q = '?city=' + CITY,
+    /* a city by name is in the whole game (src/core/edition.ts); without --city the visits are those of the version that is shown */ const q = '?all&city=' + CITY,
       r = [(await visit('plain, ' + CITY, q)).ready];
     if (URL_) return;
     r.push((await visit('plain, ' + CITY, q)).ready);

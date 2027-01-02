@@ -1,4 +1,5 @@
 /** The road between Bamyan and Kabul: a minivan or his own car pulls out, the page loads the other city, and there it rolls in. The list of the bus station (world/amir/rides.ts) begins it; the stop at Kote Sangi brings him back. */
+import { ONLY } from '../../core/edition';
 import * as THREE from 'three';
 import { here, type By, type CityId, type Trip } from '../../city';
 import type { Pair } from '../../core/read';
@@ -47,6 +48,7 @@ export class Journey {
       drop = kabulIn(g.world);
     g.vehicles.keepClear(drop.x, drop.z, 7);
     /* the lane alone: the minivan waits beside it */ g.vehicles.keepClear(q.x, q.z, 1);
+    /* the version of Kabul alone has no way home (core/edition.ts) */ if (ONLY) return;
     const why = () =>
       heldBack(g) ??
       (Math.abs(g.player.vehicle?.speed ?? 0) > 3 ? ([['slow down'], ['Drive slower to start the trip.']] as [Pair, Pair]) : null);
@@ -384,7 +386,7 @@ export class Journey {
       this.waits = this.waits.filter((w) => !due.includes(w));
       for (const w of due) w.ok();
     }
-    if (here.id !== 'kabul' || this.signed || !REDCITY) return;
+    if (here.id !== 'kabul' || this.signed || !REDCITY || ONLY) return;
     const q = KABUL.stop(this.g.world);
     if (![-15, 15].every((d) => this.g.world.known(q.x + d, q.z + d) && this.g.world.known(q.x + d, q.z - d))) return;
     this.signed = true;
