@@ -42,6 +42,7 @@ export default tileCity({
   sarais: SARAIS,
   bazaars: BAZAARS,
   /* seen in the videos of 2026; which table stands where is by rule */ hawkers: ['Jada-e Maiwand'],
+  traders: ['Chicken Street', 'Flower Street'],
   markets: MARKETS,
   stations: STATIONS,
   marks: [

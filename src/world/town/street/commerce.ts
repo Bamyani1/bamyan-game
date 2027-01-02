@@ -111,6 +111,16 @@ function room(T: Town, f: { x: number; z: number; ax: number; az: number }, l: n
     w = Math.min(way(0.2), way(0.5), way(0.8));
   return [w, road];
 }
+/** how far behind the kerb a house may stand on a street of traders and still have shops */ const YARD = 7;
+let lines: { of: unknown; p: number[][] } | null = null;
+/** Does a street of traders (City.traders) pass within r metres? */
+function trades(T: Town, x: number, z: number, r: number) {
+  const names = here!.traders,
+    R = T.m.j.roads;
+  if (!names) return false;
+  if (lines?.of !== R) lines = { of: R, p: R.flatMap((q) => (q.en && names.includes(q.en) ? [q.p] : [])) };
+  return lines.p.some((p) => p.some((_, q) => q % 3 === 0 && Math.hypot(p[q] - x, p[q + 2] - z) < r + 5));
+}
 /** Hands the stalls and the lanes of a roofed market to the cells they lie in. */
 function market(T: Town, H: House) {
   const I = H.sarai!;
@@ -154,8 +164,9 @@ function house(T: Town, C: Commerce, H: House, id: number, X: number, Z: number)
     row = !!H.t && ROWS.test(H.t);
   let R = 0;
   for (let q = 0; q < p.length; q += 2) R = Math.max(R, Math.hypot(p[q] - H.cx, p[q + 1] - H.cz));
-  const list = near(C, H.cx + X, H.cz + Z, R + 1);
-  if (!row && !list.length) return;
+  const list = near(C, H.cx + X, H.cz + Z, R + 1),
+    /* a street of traders: shops under every house, whatever kind the map makes of it */ traders = H.k !== 'mud' && trades(T, H.cx, H.cz, R + YARD);
+  if (!row && !list.length && !traders) return;
   const r = rng((H.s * 3.71 + 0.13) % 1),
     floors = isTall(H) ? floorsOf(H) : H.h > 5 ? 2 : 1,
     fh = H.h / floors;
@@ -176,8 +187,9 @@ function house(T: Town, C: Commerce, H: House, id: number, X: number, Z: number)
         })
         .filter((q) => !!q)
         .sort((a, b) => a[0] - b[0]);
-    if (!here2.length && (!row || l < 3)) continue;
+    if (!here2.length && ((!row && !traders) || l < 3)) continue;
     const [walk, road] = room(T, f, l, id),
+      lined = row || (traders && walk < YARD && here!.traders!.includes(road)),
       at = (a: number) => Town.pt(f, a, 0),
       put = (s: Omit<Sign, 'e'>) => void (H.boards ??= []).push({ e, ...s });
     const said = () => words(H.boards?.map((b) => b.b) ?? []);
@@ -186,8 +198,9 @@ function house(T: Town, C: Commerce, H: House, id: number, X: number, Z: number)
     const high = here2.filter(([, q]) => SIZES[q[3]] === 'up'),
       low = here2.filter(([, q]) => SIZES[q[3]] !== 'up'),
       c = Math.floor((l - 0.4) / (l < 7.6 ? 3 : BAY)),
-      shops = walk >= 1.2 && c > 0 && H.k !== 'mud' && (row || low.some(([, q]) => SIZES[q[3]] !== 'house'));
+      shops = walk >= 1.2 && c > 0 && H.k !== 'mud' && (lined || low.some(([, q]) => SIZES[q[3]] !== 'house'));
     for (const [x, q] of high) put({ x, f: floors > 1 ? 1 + Math.floor(r() * Math.min(3, floors - 1)) : 1, w: 2.8, b: upstairs(known(C, q, r, said())) });
+    if (!here2.length && !lined) continue;
     if (!shops) {
       for (const [x, q] of low) put({ x, f: SIZES[q[3]] === 'house' && floors > 2 ? floors - 1 : 0, w: SIZES[q[3]] === 'house' ? 5 : 3, b: known(C, q, r) });
       if (low.length) H.blind &= ~(1 << e);
@@ -248,7 +261,7 @@ function house(T: Town, C: Commerce, H: House, id: number, X: number, Z: number)
         W = w * N;
       let d = 0.6;
       while (d < 4.6 && [0.1, 0.5, 0.9].every((a) => inPoly(...Town.pt(f, 0.2 + i * w + a * W, -d - 0.4), p))) d += 0.4;
-      if (i === way || (who === null && (!row || i === door)) || !fits(i) || d < 1.4) {
+      if (i === way || (who === null && (!lined || i === door)) || !fits(i) || d < 1.4) {
         if (who !== null) put({ x: 0.2 + i * w + W / 2, f: 0, w: Math.min(W - 0.3, 4), b: known(C, low[who][1], r) });
         if (prev) prev.last = true;
         prev = null;
@@ -303,7 +316,7 @@ function house(T: Town, C: Commerce, H: House, id: number, X: number, Z: number)
       T.out.stats.fronts++;
       if (biz.gate && floors > 1) put({ x: 0.2 + i * w + W / 2, f: Math.min(floors - 1, 2), w: Math.min(l - 0.6, 4 + 2 * r() + (size === 'mall' ? 3 : 0)), b: biz, big: true });
     }
-    if (row) above(H, floors, l, w, c, r, put);
+    if (lined) above(H, floors, l, w, c, r, put);
     if (!bays.length) continue;
     (H.shops ??= []).push({ e, bays, door: door < 0 ? -1 : 0.2 + (door + 0.5) * w });
     H.blind &= ~(1 << e);
