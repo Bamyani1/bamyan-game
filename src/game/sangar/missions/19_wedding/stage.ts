@@ -314,8 +314,8 @@ export function equip(m: Run, way: Way, p: { x: number; z: number; yaw: number }
     void C.guns.give('makarov', { spare: 16, draw: false });
     m.after(() => rifle.drop());
     const c = put(m, crates(), CRATES, 0);
-    solid(m, [CRATES[0], CRATES[1] - 0.45], c.position.y + 0.5, 0.55, 0.5, 0.45, 0, 'wood');
-    solid(m, [CRATES[0] + 0.05, CRATES[1] + 0.42], c.position.y + 0.25, 0.5, 0.25, 0.4, 0, 'wood');
+    solid(m, [CRATES[0], CRATES[1] - 0.45], c.position.y + 0.5, 1.7, 0.5, 0.45, 0, 'wood');
+    solid(m, [CRATES[0] + 0.05, CRATES[1] + 0.42], c.position.y + 0.25, 1.56, 0.25, 0.4, 0, 'wood');
     if (w.walker) {
       quiet(m, w.walker);
       /* while she climbs he stands before the hall, and goes on his round once she is in the yard (`patrol`) */ const [x, z] = ROUND[2];

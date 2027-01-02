@@ -20,7 +20,7 @@ export function bots() {
         if (/^Get out/.test(o)) return t.out(); return hold();
       }
       /* the wall: onto the crates from the lane, then up and over */ if (P.position.z < -1558.9 && P.position.y < g.world.floorAt(1093.8, -1561.3) + 0.6) { did.over = true; return q ? void walk(q, 'land', false, 0.6) : hold(); }
-      const c = pt(g, 1093.8, -1555.2); if (!did.at && flat(P.position, c) > 0.7) return void walk(c, 'crates', true, 0.5); did.at = true; P.camera.yaw = Math.PI; hold('KeyW'); tap('Space', 0.8);
+      const c = pt(g, 1093.8, -1555.2); const d = flat(P.position, c); if (!did.at && d > 0.5) return void walk(c, 'crates', d > 3, 0.3); if (!did.at) { did.at = true; did.since = g.time; } /* beside the crates: back, then again */ if (g.time - did.since > 8) did.at = false; P.camera.yaw = Math.PI; hold('KeyW'); tap('Space', 0.8);
     },
     's19_wedding/keys': (t) => {
       const { g, B, hold, tap, walk } = t, w = world(B), P = g.player, k = B.run().data.keep; if (!w?.team) return hold(); did.keys = k.keys; did.ready = w.keyed.filter((q, i) => q || w.opened[i] >= 1).length;

@@ -66,14 +66,13 @@ export function tray() {
   mesh(one(...[0, 1, 2, 3, 4].map((i) => tube(0.022, 0.06, -0.1 + Math.cos(i * 1.3) * 0.1, 0.066, Math.sin(i * 1.3) * 0.13, 0.027))), M.dough, 0, 0, 0, o);
   return o;
 }
-/** Two crates against a wall, as a step: the low one before the high one (-z is the wall's side). */
+/** Crates against a wall, as steps, three wide so that nobody walks past them in the dark: low ones before high ones (-z is the wall's side). */
 export function crates() {
   const o = new THREE.Group(),
     M = mats(),
     slats = (w: number, h: number, d: number, x: number, z: number) =>
       one(box(w, h, d, x, h / 2, z), box(w + 0.03, 0.07, d + 0.03, x, 0.06, z), box(w + 0.03, 0.07, d + 0.03, x, h - 0.06, z));
-  mesh(slats(1.1, 1.0, 0.9, 0, -0.45), M.wood, 0, 0, 0, o);
-  mesh(slats(1.0, 0.5, 0.8, 0.05, 0.42), M.wood, 0, 0, 0, o);
+  mesh(one(...[-1.16, 0, 1.15].map((x) => slats(1.1, 1.0, 0.9, x, -0.45)), ...[-1.02, 0.05, 1.1].map((x) => slats(1.0, 0.5, 0.8, x, 0.42))), M.wood, 0, 0, 0, o);
   return o;
 }
 /** The front of the dealer's yard: sheet panels on posts, `from` to `to` along x, with an open gate round `gate`; two lamps on the gate's posts. */
