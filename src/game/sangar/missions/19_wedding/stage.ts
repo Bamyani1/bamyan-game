@@ -632,6 +632,7 @@ export function embark(m: Run, now = false) {
     jobs.push(
       q.n.getIn(c, 0, { run: true, now }).then((ok) => {
         (c as Car).locked = true;
+        /* he is seen at the wheel himself */ (c as Car).manned = !!ok;
         if (ok) return;
         w.manned[i + 1] = false;
         (q as unknown as { deed: string }).deed = 'stay';
