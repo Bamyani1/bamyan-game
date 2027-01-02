@@ -8,7 +8,8 @@ import { Free, type Save } from './free';
 import { blank, mendSave } from './save';
 import { carried, tend } from './sangar/pieces/mend';
 import { wayBack } from '../core/lost';
-import { keepTown } from '../ui/front';
+import { keepTown, leave } from '../ui/front';
+import { isTown, type Town as Page } from '../ui/pick';
 import { LISTS } from './life/where';
 import { arrived, here, travel, type CityId, type Mode, type Spot as CitySpot, type Trip } from '../city';
 import { Journey } from './journey';
@@ -27,7 +28,7 @@ import { Fear } from './fear';
 import { next } from '../core/next';
 import { AREA, store, TESTERS } from '../core/testers';
 import type { HeroId, Town } from './sangar/info';
-import { COUNT, LEADS, OLD } from './sangar/words';
+import { COUNT, LEADS, OLD, STORY as TALE } from './sangar/words';
 import { football, item, mats, mesh, naanGeo, naanMat, note, Puffs, rugGeo, rugMat } from './life/things';
 import { ovenware } from './life/bakery';
 import { wares } from './own/bags';
@@ -81,7 +82,13 @@ class Missions implements MissionsApi {
     });
     if (g.q.has('qa'))
       g.on('game:start', () => {
-        const m = g.q.get('mission');
+        const m = g.q.get('mission'),
+          c = SANGAR.find((q) => q.id === m)?.city;
+        /* a test that named no city: the mission's own page */ if (c && c !== here.id && isTown(c)) {
+          const u = new URL(location.href);
+          u.searchParams.set('city', c);
+          return location.replace(u.href);
+        }
         if (m) this.start(m, Number(g.q.get('step') ?? 0));
         else this.roam(false);
       });
@@ -181,7 +188,7 @@ class Missions implements MissionsApi {
       road = trip?.by !== undefined;
     if (mode !== 'story') {
       this.body = this.lead.lead(this.me, true);
-      this.salsal = mode === 'free';
+      /* only Bamyan has a free play that the Dark Army holds: anywhere else the street is the peaceful one */ this.salsal = mode === 'free' || !here.core;
       this.easy = true;
       if (mode === 'tale') this.occupied(true);
     }
@@ -277,6 +284,7 @@ class Missions implements MissionsApi {
   private occupied(on: boolean) {
     const town = this.streets,
       s = this.saveData as unknown as Record<string, unknown>;
+    /* guns and soldiers are in another city only inside its missions (Bamyani, 2027-01-01) */ if (on && !here.core) return;
     if (on) {
       this.aside ??= JSON.stringify(s);
       town?.enter(this.tale.data.towns.bamyan);
@@ -298,16 +306,27 @@ class Missions implements MissionsApi {
     return a && !this.saveData.done.includes(a.id) ? (STORY.find((m) => m.id === a.id) ?? null) : null;
   }
   /** Sangar has its own list and its own save: nothing of it touches chapter one. */ tale = new Tale();
-  /** Goes on where he was, or plays the named mission from its beginning. */
+  /** Goes on where he was, or plays the named mission: from its beginning, a job of Kabul from where he left it. */
   playTale(id?: string) {
+    const to = this.cityOf(id);
+    /* out of play too: the page of that city shows its title with the rug that waits, and begins by itself */ if (to) {
+      this.save();
+      return leave(to, { row: id ? 'tale-' + id : 'sangar', wait: [TALE.title, (SANGAR.find((q) => q.id === id) ?? this.tale.from.m).title] });
+    }
     const fresh = !this.g.started;
     if (fresh) wayBack();
     const one = SANGAR.find((q) => q.id === id),
-      { m, step, hero, keep } = one ? { m: one, step: 0, hero: undefined, keep: undefined } : this.tale.from;
+      { m, step, hero, keep } = one ? this.tale.begin(one) : this.tale.from;
     if (hero) this.tale.choose(hero);
     this.g.started = true;
     if (fresh) this.g.emit('game:start', {});
     void this.go(m, step, step ? { keep } : {});
+  }
+  /** The page this mission of Salsal, or the one that is next, has to be played on, if that is not this one. A city without a title of its own is reached from Bamyan. */
+  cityOf(id?: string): Page | null {
+    const c = (SANGAR.find((q) => q.id === id) ?? this.tale.from.m).city,
+      to = isTown(c) ? c : 'bamyan';
+    return to === here.id ? null : to;
   }
   /** Writes down the checkpoint. A mission played again is not kept: Continue then leads to free roam. */
   private keepAt(r: Run) {
@@ -349,6 +368,7 @@ class Missions implements MissionsApi {
     void P.play(null);
     P.setControl(true);
     P.camera.release();
+    /* a city of tiles alone has no bazaar to go back to: its own free play, as peaceful as ever */ if (!here.core) return this.land(true);
     if (old.mission.tale && this.taleFree) this.occupied(true);
     this.town();
   }
@@ -490,6 +510,8 @@ class Missions implements MissionsApi {
     if (m.tale) {
       r.data.hero = this.tale.leader(m);
       r.data.past = { ...this.tale.data.past };
+      const eye = m.city === 'kabul' && m.id !== 's20_drone' ? r.data.past.drone : 0;
+      if (eye) void import('./sangar/pieces/eye').then((q) => r.over || q.eye(r, eye === 1));
     }
     r.data.night = (h: number) => {
       if (!g.q.get('t')) g.sky.set(h);
@@ -512,12 +534,16 @@ class Missions implements MissionsApi {
     this.busy = false;
     try {
       await r.play(from, async () => {
-        await this.built(r, loss);
-        this.sweep();
+        const city = (m as { city?: string }).city;
+        if (!city) {
+          await this.built(r, loss);
+          this.sweep();
+        }
         if (loss) await r.until(() => loss.read || g.time - loss.t0 >= LOSS.read);
         this.cardOff(loss);
         this.light(r, loss?.tip);
-        void g.ui.fade(0, loss ? LOSS.up : 0.8);
+        if (city) this.arrives(r, loss ? LOSS.up : 0.8);
+        else void g.ui.fade(0, loss ? LOSS.up : 0.8);
         if (from === 0 && !again) {
           this.t0 = g.time;
           this.whole = true;
@@ -543,7 +569,11 @@ class Missions implements MissionsApi {
     let n = loss ? loss.houses : -1,
       calm = 0,
       all = 0;
-    return r.until((dt) => {
+    const E = this.g.engine;
+    E.rush = true;
+    const end = () => void (E.rush = false);
+    r.after(end);
+    const wait = r.until((dt) => {
       all += dt;
       const k = this.houses();
       if (k !== n) {
@@ -555,6 +585,47 @@ class Missions implements MissionsApi {
       if (loss) return (!trees && calm > (n === loss.houses ? 0.15 : 0.5)) || this.g.time - loss.t0 > LOSS.light;
       return trees ? all > 8 : calm > 0.5 || all > 3;
     });
+    wait.then(end, end);
+    return wait;
+  }
+  /** A job in a city puts the player in his place as it begins. The picture stays black and time nearly stands still until ground, street, houses and friends are there, ten seconds at most: of pictures, so that a halt while the page loads does not count. */
+  private arrives(r: Run, secs: number) {
+    const g = this.g,
+      E = g.engine;
+    g.ui.cover(true);
+    E.rush = g.still = true;
+    let open = false,
+      n = -1,
+      all = 0,
+      calm = 0,
+      last = performance.now();
+    /* a slow computer of the tests may be given longer */ const most = +(g.q.get('black') ?? 10);
+    const lift = () => {
+      if (open) return;
+      open = true;
+      g.still = false;
+      E.rush = false;
+      g.ui.cover(false, secs);
+    };
+    r.after(lift);
+    r.each(() => {
+      if (open) return;
+      const now = performance.now(),
+        dt = Math.min(0.25, (now - last) / 1000),
+        P = g.player.position,
+        k = this.houses();
+      last = now;
+      all += dt;
+      calm = k === n && (r.stood || all > 2.5) ? calm + dt : 0;
+      n = k;
+      const near = [...r.people.values()].filter((q) => q.position.distanceTo(P) < 15) as unknown as { whole?: boolean }[],
+        there = calm > 0.4 && g.world.known(P.x, P.z) && g.world.built?.() !== false && near.every((q) => q.whole !== false);
+      if (!there && all < most) return;
+      /* for tests: how long it took, and whether all was there */ r.data.came = [+all.toFixed(1), there, k];
+      this.sweep();
+      /* it was placed before there were walls */ if (g.player.camera.mode === 'follow') g.player.camera.reset();
+      lift();
+    }, true);
   }
   private houses() {
     let k = 0;
@@ -933,7 +1004,7 @@ class Missions implements MissionsApi {
     const r = this.run;
     if (r && !r.over) {
       if (r.data.gone > (this.saveData.at?.from ?? 0) + 150) this.keepAt(r);
-      /* how far the chase has come */ if (g.input.pressed('KeyT') && !g.ui.blocking && g.player.state !== 'scripted' && g.player.camera.mode === 'follow')
+      /* taxi work starts in a car; on foot T is the radio */ if (g.input.pressed('KeyT') && !r.data.ownT && !g.ui.blocking && g.player.state === 'vehicle' && g.player.camera.mode === 'follow')
         g.ui.toast(['Not during a mission', 'در وقت ماموریت نی'], ['You can do taxi work between missions.', 'تکسی‌رانی برای وقت بین ماموریت‌هاست.']);
     }
     this.free.camera((this.run && !this.run.over ? this.run.data.shoot : null) ?? null);

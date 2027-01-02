@@ -148,6 +148,7 @@ export class Man implements Soldier {
         if (this.over || this.lies) return;
         const h = (this.held = new Held(this.gun, m, (q) => g.audio.play(q, { pos: n.position, vol: 0.8 })));
         g.engine.adopt(h.o);
+        /* his body may not be there yet: pose() shows it */ h.o.visible = false;
         n.root.add(h.o);
       })
       .catch((e) => console.error('gun of', this.id, e));
@@ -734,7 +735,7 @@ export class Man implements Soldier {
       Held.free(r);
       return;
     }
-    h.o.visible = true;
+    /* no gun in the air before the man is there */ h.o.visible = r.bodied;
     h.o.matrixAutoUpdate = true;
     const D = n.camD,
       back = this.resting && r.kneel > 0.02 && !this.knee;

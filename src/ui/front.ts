@@ -1,4 +1,5 @@
 /** The title before the game is there. The first file of the page draws the menu at once, on its rug and over a still picture, while the game is fetched and built behind it. What is chosen here waits: the menu of the game (menus.ts) takes it over as soon as it stands, and `hold` keeps a start back until the world does. */
+import { lines, ONLY } from '../core/edition';
 import { stands } from '../core/later';
 import { DARI, dariOf } from '../core/read';
 import { store, TESTERS } from '../core/testers';
@@ -15,6 +16,7 @@ export interface Go {
 /** What a page leaves for the one that loads after it: a line to open, or the question whom he plays in this city. */
 interface Note extends Partial<Go> {
   ask?: 'who';
+  /** a mission of Salsal that plays in the city he goes to: what the rug says while that page loads */ wait?: [what: string, line: string];
 }
 export interface Row {
   id: string;
@@ -22,6 +24,7 @@ export interface Row {
   /** in Dari */ fa?: string;
   s?: string;
   sfa?: string;
+  /** named only: it cannot be chosen */ off?: boolean;
 }
 const NOTE = 'bamyan.go',
   ROWS = store('bamyan.rows'),
@@ -41,8 +44,12 @@ const read = <T>(s: Storage, k: string): T | null => {
     return null;
   }
 };
+/** Under the list of Salsal's missions as long as none is done: a job of another city is open from the first day. */
+export const JOBS = 'Every mission, city by city';
 /** The lines of somebody new, as menus.ts draws them: tools/qa/title.mjs holds the two against each other. */
-const NEW: Row[] = TESTERS
+const NEW: Row[] = ONLY
+  ? lines()
+  : TESTERS
   ? [
       { id: 'sangar', t: STORY.title, s: 'A new story: The Night They Came' },
       { id: 'free', t: 'Free play', s: 'Your story is kept.' },
@@ -52,6 +59,7 @@ const NEW: Row[] = TESTERS
       { id: 'play', t: 'Play' },
       { id: 'free', t: 'Free play', s: 'Your story is kept.' },
       { id: 'sangar', t: STORY.title, s: 'A new story: The Night They Came' },
+      { id: 'sangar-list', t: `${STORY.title} missions`, s: JOBS },
       { id: 'new', t: 'The Light of Salsal', s: 'The first story' },
       { id: 'range', t: 'Shooting range' },
     ];
@@ -70,6 +78,7 @@ let root: HTMLElement | null = null,
 const me = (): Who => leadOf(town, read<{ me?: string }>(localStorage, store('bamyan.save'))?.me);
 /** The line that stands ready: what he played last, and Play after free play. */
 export const lastRow = () => {
+  if (ONLY) return 'play';
   try {
     const l = localStorage.getItem('bamyan.last') ?? '';
     return !l || l === 'free' ? 'play' : l;
@@ -97,6 +106,7 @@ export function keepTown(t: string) {
 }
 /** The title as the game drew it last, for the first second of the next visit. */
 export function keepRows(rows: Row[]) {
+  if (ONLY) return;
   try {
     localStorage.setItem(ROWS, JSON.stringify(rows.map(({ id, t, fa, s, sfa }) => ({ id, t, fa, s, sfa }))));
   } catch {
@@ -115,6 +125,7 @@ export function leave(to: Town, note: Note) {
   location.assign(u.href);
 }
 const rows = (): Row[] => {
+  if (ONLY) return [...NEW, ...END];
   const kept = read<Row[]>(localStorage, ROWS),
     list = Array.isArray(kept) && kept.length > 3 && kept.every((r) => r?.id && r.t) ? kept : [...NEW, ...END];
   return list.map((r) => (r.id === 'play' ? { ...r, s: playLine(town, me()) } : r));
@@ -149,7 +160,7 @@ function draw(focus?: string) {
   inn.style.cssText = `left:${9 * K}px;right:${9 * K}px;top:${size.top}px`;
   const t = el('div', 'b-head', inn);
   t.style.cssText = 'display:flex;justify-content:flex-end;padding:0 .1rem';
-  el('div', 'b-title-fa fa', t, 'بامیان').style.fontFamily = 'Kufi';
+  el('div', 'b-title-fa fa', t, ONLY ? CITY[ONLY].name[1] : 'بامیان').style.fontFamily = 'Kufi';
   const list = el('div', 'b-items', inn),
     all = rows();
   let first: HTMLElement | null = null,
@@ -162,12 +173,14 @@ function draw(focus?: string) {
     const s = i.s ? el('small', '', b, i.s) : null;
     if (i.sfa) el(s && i.s!.length < 24 ? 'span' : 'small', 'fa', s && i.s!.length < 24 ? s : b, i.sfa);
     if (go?.row === i.id) b.setAttribute('aria-busy', 'true');
+    b.disabled = !!i.off;
     b.onclick = () => press(i.id);
     b.onpointerenter = () => b.focus({ preventScroll: true });
-    first ??= b;
+    if (!i.off) first ??= b;
     if (i.id === focus) first = b;
   }
-  box.prepend(hang(true, settle(inn, list, size, text)).c);
+  settle(inn, list, size, text);
+  box.prepend(hang(true).c);
   first?.focus({ preventScroll: true });
 }
 function press(id: string) {
@@ -179,12 +192,12 @@ function press(id: string) {
   /* everything else is drawn by the game: it opens the moment its menu stands */ go = { row: id };
   draw(id);
 }
-/** Free play is chosen: it begins when the world stands. */
-function commit(g: Go) {
+/** Free play is chosen, or a mission sent him to this city: it begins when the world stands. */
+function commit(g: Go, says?: [string, string]) {
   go = g;
   page = null;
   draw(g.row);
-  void hold('Free play', playLine(town, g.me ?? me())).then((ok) => {
+  void (says ? hold(...says) : ONLY ? hold(CITY[town].name[0]) : hold('Free play', playLine(town, g.me ?? me()))).then((ok) => {
     if (ok || !root) return;
     go = null;
     draw(g.row);
@@ -192,7 +205,7 @@ function commit(g: Go) {
 }
 /** The next button, or the one before. */
 function move(box: HTMLElement, step: number) {
-  const f = [...box.querySelectorAll<HTMLElement>('button')],
+  const f = [...box.querySelectorAll<HTMLElement>('button:not([disabled])')],
     i = f.indexOf(document.activeElement as HTMLElement);
   f[i < 0 ? 0 : (i + step + f.length) % f.length]?.focus({ preventScroll: true });
 }
@@ -257,9 +270,10 @@ export function front(city: string) {
   addEventListener('keydown', key, true);
   addEventListener('resize', again);
   pads = setInterval(pad, 50);
-  for (const f of [...Object.values(CITY).map((c) => c.img), 'hero_jan.jpg', 'hero_roya.jpg']) new Image().src = `${import.meta.env.BASE_URL}assets/ui/${f}`;
+  /* the cards of the pages that ask where and as whom: that version asks neither */ if (!ONLY) for (const f of [...Object.values(CITY).map((c) => c.img), 'hero_jan.jpg', 'hero_roya.jpg']) new Image().src = `${import.meta.env.BASE_URL}assets/ui/${f}`;
   draw(go?.row ?? lastRow());
   if (go?.row === 'play') commit(go);
+  else if (go && note?.wait) commit(go, note.wait);
 }
 /** The menu of the game stands and takes over: what was chosen here, the page that is open and the line that has the focus. Once. */
 export function taken() {
@@ -305,7 +319,13 @@ void stands.then(() => {
 });
 /** Keeps a start back until the world stands, and `more` is here, and says so on the rug. `what` begins, `line` says more. False: he went back to the menu. */
 export function hold(what: string, line = '', more?: More): Promise<boolean> {
-  if (held) return held.p;
+  if (held) {
+    /* the panel stood before anybody knew what else the start needs */ if (more && !held.more) {
+      held.more = more;
+      if (!more.here) void more.need().then(ripe, ripe);
+    }
+    return held.p;
+  }
   const ui = document.getElementById('ui');
   if ((up && (!more || more.here)) || !ui) return Promise.resolve(true);
   if (more && !more.here) void more.need().then(ripe, ripe);
@@ -315,7 +335,7 @@ export function hold(what: string, line = '', more?: More): Promise<boolean> {
   e.id = 'hold';
   e.style.pointerEvents = 'auto';
   box.style.cssText = `width:${size.w}px;height:${size.h}px`;
-  box.append(hang(true, true).c);
+  box.append(hang(true).c);
   const inn = el('div', 'b-in', box);
   inn.style.cssText = `left:${9 * size.K}px;right:${9 * size.K}px;top:${size.top}px`;
   el('div', 'b-head', inn);

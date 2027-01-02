@@ -1,0 +1,29 @@
+[
+ {
+  "what": "sangar/20_drone/drone.glb",
+  "title": "Low-Poly UAV",
+  "author": "Konstantinos.Simantiras (Sketchfab)",
+  "link": "https://sketchfab.com/3d-models/9d1c8f03c156419790c1ed803e4ef34e",
+  "copied from": "Objaverse, https://huggingface.co/datasets/allenai/objaverse",
+  "licence": "CC BY 4.0",
+  "licence link": "https://creativecommons.org/licenses/by/4.0/",
+  "changes": "brought to size; missiles, their pylons and the nose probe taken off; wings cut off at the roots and the propeller made a part of its own; three wheels on legs added; plain grey colours",
+  "retrieved": "2027-01-02"
+ },
+ {
+  "what": "sangar/20_drone/drone_far.m4a",
+  "title": "The Designer's Choice UCS Collection, Machines: MACHGrdn-Samsung Galaxy Smartphone, CU_Weed Eater, Start, Run, Stop_Nicholas Judy_TDC",
+  "author": "Nicholas A. Judy, The Designer's Choice",
+  "link": "https://archive.org/details/Designers-Choice-Collection-Machines",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, looped, loudness matched, pitch lowered (tools/audio/drone.py)"
+ },
+ {
+  "what": "sangar/20_drone/drone_near.m4a",
+  "title": "The Designer's Choice UCS Collection, Machines: MACHGrdn-Samsung Galaxy Smartphone, CU_Weed Eater, Start, Run, Stop_Nicholas Judy_TDC",
+  "author": "Nicholas A. Judy, The Designer's Choice",
+  "link": "https://archive.org/details/Designers-Choice-Collection-Machines",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, looped, loudness matched (tools/audio/drone.py)"
+ }
+]

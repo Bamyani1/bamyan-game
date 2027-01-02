@@ -352,6 +352,8 @@ export class Abseil {
   /** strength in the hands, 0..1 */ grip = 1;
   /** extra pull along the wall, m/s2 */ wind = 0;
   /** somebody on the back */ heavy = false;
+  /** what the feet sound on, and how fast he pulls himself up, m/s */ foot = 'step_rock';
+  haul = 0.5;
   rest = false;
   slips = 0;
   private slip = 0;
@@ -452,7 +454,7 @@ export class Abseil {
       const walk = this.heavy ? 0.85 : 1.25,
         k = Math.max(-3.5, Math.min(3.5, (w.side * walk - this.vx) * 7));
       /* braced feet hold him, up to an angle */ ax += k;
-      vl = w.down * 0.95 - w.up * (this.heavy ? 0.95 : 0.5);
+      vl = w.down * 0.95 - w.up * (this.heavy ? 0.95 : this.haul);
       if (w.push && this.grip > 0.05) {
         this.vo = 2.9;
         this.off = 0.04;
@@ -503,7 +505,7 @@ export class Abseil {
           this.to[i].lerp(_a, 0.35);
           this.feet[i].lerpVectors(this.from[i], this.to[i], e).addScaledVector(this.wall.n(this.x, this.y, _n), Math.sin(u * Math.PI) * 0.12);
           if (u >= 1) {
-            g.audio.play('step_rock', { pos: this.wall.front.out(_a.copy(this.feet[i])), vol: 0.45 });
+            g.audio.play(this.foot, { pos: this.wall.front.out(_a.copy(this.feet[i])), vol: 0.45 });
             this.onStep(this.feet[i].x, this.feet[i].y);
           }
         } else if (this.step[1 - i] >= 1 && this.aim(i, _a).distanceTo(this.feet[i]) > (this.vx || this.vl ? 0.24 : 0.1)) this.plant(i);

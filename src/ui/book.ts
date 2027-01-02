@@ -7,6 +7,7 @@ import { arrow, badge, TINT } from './mapdraw';
 import { keyed } from './keys';
 import { GUIDE_DARI } from './guidedari';
 import { TESTERS } from '../core/testers';
+import { ONLY } from '../core/edition';
 import { here } from '../city';
 import { called, home, KABUL } from '../world/amir/rides';
 import { away, farTo, GUIDE, km, PLACES, TRIP, wayTo, type Place } from './places';
@@ -301,7 +302,7 @@ function journal(body: HTMLElement, g: Game, L: Life, go: (x: number, z: number)
   }
   if (TESTERS) return;
   if (!here.core) {
-    if (here.id !== 'kabul') return;
+    if (here.id !== 'kabul' || ONLY) return;
     const s = KABUL.stop(w),
       to = called(home(KABUL)[0]);
     return part('Days out', [

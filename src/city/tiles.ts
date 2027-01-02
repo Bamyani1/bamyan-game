@@ -1,7 +1,8 @@
 /** A city of tiles alone: no hand-made square. */
 import type { City, Place, Street } from './types';
 /** The parts of main.ts that run there; the others stand on Bamyan's town. */
-export const MODULES = ['ground', 'valley', 'nature', 'town', 'landmarks', 'animals', 'player', 'npcs', 'vehicles', 'audio', 'ui', 'missions'];
+/** `combat` and `fight` are there for the missions of Salsal alone: free play in such a city hands out no gun and meets no soldier (Missions.occupied). */
+export const MODULES = ['ground', 'valley', 'nature', 'town', 'landmarks', 'animals', 'combat', 'player', 'npcs', 'vehicles', 'audio', 'ui', 'fight', 'missions'];
 type Frame = City['frame'];
 const xz = (f: Frame, lat: number, lon: number): [number, number] => [
   (lon - f.lon) * 111320 * Math.cos((f.lat * Math.PI) / 180) - 2048 + 1024 * f.i,
@@ -35,7 +36,7 @@ export function levelOf(
 /** The record of a city whose tiles begin at (i, k) and are n by m. */
 export function tileCity(
   c: Pick<City, 'id' | 'name' | 'frame' | 'base' | 'start'> & { size: [number, number]; folder?: string } & Pick<City, 'streets' | 'places'> &
-    Partial<Pick<City, 'edges' | 'shops' | 'signs' | 'commerce' | 'buff' | 'season' | 'lamps' | 'night' | 'farmless' | 'zarangless' | 'green' | 'wear' | 'rivers' | 'byhand' | 'banks' | 'pale' | 'glazed' | 'yards' | 'sarais' | 'bazaars' | 'hawkers' | 'markets' | 'stations' | 'marks' | 'margin' | 'nearer'>>,
+    Partial<Pick<City, 'edges' | 'shops' | 'signs' | 'commerce' | 'buff' | 'season' | 'lamps' | 'cameras' | 'night' | 'farmless' | 'zarangless' | 'plate' | 'green' | 'wear' | 'rivers' | 'byhand' | 'banks' | 'pale' | 'glazed' | 'yards' | 'sarais' | 'bazaars' | 'hawkers' | 'markets' | 'stations' | 'marks' | 'margin' | 'nearer'>>,
 ): City {
   const { size, folder, ...rest } = c,
     f = c.frame,

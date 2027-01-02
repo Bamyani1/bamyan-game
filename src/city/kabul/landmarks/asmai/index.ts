@@ -19,6 +19,8 @@ export function create(g: Game): System {
   let turn = () => {};
   /** One cannot walk through a leg. */
   const solid = (m: Mast) => {
+    const w = (m.foot + m.top) / 4;
+    /* over their heads: stops what flies */ g.physics.stream(m.x, m.z, w, () => g.physics.boxDesc(m.x, m.y + 5 + (m.h - 5) / 2, m.z, w, (m.h - 5) / 2, w, (m.turn ?? 0) * 2 * Math.PI));
     if (m.y > 308.9 + 7) return; /* on a roof */
     const n = m.ropes ? 1 : (m.legs ?? 4),
       r = m.ropes ? 0 : (m.foot / 2) * Math.SQRT2,

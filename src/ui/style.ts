@@ -37,7 +37,7 @@ html:not(.dari) .fa{display:none!important}
 @keyframes b-in{from{opacity:0;transform:translateY(.9rem)}}@keyframes b-side-in{from{opacity:0;transform:translateX(-1.4rem)}}@keyframes b-drop{from{transform:translateY(-3.2rem);opacity:0}}@keyframes b-show{from{opacity:0}}
 /* objective */
 .b-obj{position:absolute;left:2rem;top:1.8rem;max-width:25rem;padding-left:1.15rem;text-shadow:var(--sh)}.b-obj::before{content:'';position:absolute;inset:-2rem -4rem -1.4rem -3rem;z-index:-1;background:radial-gradient(closest-side,rgba(18,12,6,.4),rgba(18,12,6,.22) 55%,rgba(18,12,6,0))}
-#ui.busy .b-obj,#ui.titled .b-obj,#ui.titled .b-mk,#ui.titled .b-teach{visibility:hidden}
+#ui.busy .b-obj,#ui.titled .b-obj,#ui.titled .b-mk,#ui.titled .b-teach,#ui.titled .s-team,#ui.titled .k-key,#ui.titled .k-air{visibility:hidden}
 .b-obj canvas{position:absolute;left:0;top:.25rem;width:.55rem;height:calc(100% - .4rem)}
 .b-obj.new{animation:b-side-in .45s cubic-bezier(.2,.8,.2,1)}.b-obj.new canvas{animation:b-weave .7s cubic-bezier(.3,.1,.1,1)}@keyframes b-weave{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}.b-obj b{display:block;font:500 1.32rem/1.25 Kufi}
 .b-obj>span{display:block;font-size:1.1rem;line-height:1.55;margin-top:.2rem}
@@ -160,7 +160,7 @@ html:not(.dari) .fa{display:none!important}
 .b-item:before{content:'';position:absolute;left:.35rem;top:50%;width:.62rem;height:.62rem;margin-top:-.31rem;transform:rotate(45deg) scale(0);background:${C.ochre};transition:transform .15s}
 #ui .b-item[aria-current]{color:#ffd592}.b-item[aria-current]:before{transform:rotate(45deg) scale(1)}#ui .b-item:focus{outline:none;color:#ffd592}.b-item:focus:before{transform:rotate(45deg) scale(1)}
 #ui .b-item:focus-visible{outline:none}
-#ui .b-item[disabled]{opacity:.45;cursor:default}.b-item>span.fa{font-size:1.12rem;margin-left:.7rem;color:#d8cdb5}.b-toast .fa{display:block}.b-toast b .fa{display:inline;margin-left:.4rem}
+#ui .b-item[disabled]{opacity:.45;cursor:default}#ui .b-item[data-id=next]{opacity:1;font-size:1.12rem;color:#f2bd6b;margin-top:.5rem}#ui .b-item[data-id=next] small{white-space:pre-line;line-height:1.6;font-size:1.08rem;color:#d8cdb5}.b-item>span.fa{font-size:1.12rem;margin-left:.7rem;color:#d8cdb5}.b-toast .fa{display:block}.b-toast b .fa{display:inline;margin-left:.4rem}
 .b-item small{display:block;word-spacing:0;font:400 1.02rem/1.3 'Alegreya Sans';margin-top:.35rem;color:#d8cdb5}
 .b-sheet{position:absolute;background:${C.night};top:0;bottom:0;left:38rem;right:0;padding:3rem min(5rem,5vw) 2rem min(3.6rem,3.6vw);container-type:inline-size;overflow:auto;scrollbar-color:${C.ochre} transparent}
 .b-sheet h2{font:500 2.3rem/1.1 Kufi;margin:0 0 1rem}

@@ -306,7 +306,6 @@ const MAKE: Record<Thing, (root: THREE.Object3D) => Step> = {
     o.matrixAutoUpdate = o.visible = false;
     o.receiveShadow = true;
     o.raycast = () => {};
-    root.add(o);
     let on: THREE.Object3D | undefined;
     return (r) => {
       const body = named(r, /_body/),
@@ -322,6 +321,7 @@ const MAKE: Record<Thing, (root: THREE.Object3D) => Step> = {
         o.boundingSphere = body.boundingSphere;
         o.boundingBox = body.boundingBox;
         o.visible = true;
+        /* not before: without bones three.js cannot draw it, and the warm-up tries everything that hangs on him */ root.add(o);
       }
     };
   },

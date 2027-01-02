@@ -687,7 +687,7 @@ export function create(g: Game): System {
     },
     update(dt) {
       if (!T) return;
-      acc += dt;
+      acc += g.still ? dt * 10 : dt;
       jumped -= dt;
       flush(jumped > 0 ? 4e6 : PIECE);
       if (coming.some((m) => g.engine.gate.has(m))) refresh();

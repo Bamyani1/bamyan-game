@@ -33,6 +33,7 @@ export class Wheel {
   /* what other drivers read of a driver (ai.ts) */ mode = 'path' as const;
   done = false;
   waiting = false;
+  /** whom it touches after all, pinned at a wall, is pushed aside and not run over */ meek = false;
   blocker: unknown = null;
   ghost = 0;
   hold = false;
@@ -271,9 +272,10 @@ export class Wheel {
         if (near > reach || s + a < this.s - c.model.hl) return;
         l.push({ near, far: s + a - this.s, lat, half: hl * n + hw * k, v: vx * o2[2] + vz * o2[3], side: -vx * o2[3] + vz * o2[2], who, air });
       };
-    for (const q of this.x.list) if (q !== c) put(q, q.position, q.vel.x, q.vel.z, q.model.hl, q.model.hw, q.fwd.x, q.fwd.z, 0.3);
+    /* a car that slips through the others holds nobody up */ const thin = (q: Car) => q.kin && q.traffic && ((q.brain as unknown as { ghost?: number } | null)?.ghost ?? 0) > 0;
+    for (const q of this.x.list) if (q !== c && !thin(q)) put(q, q.position, q.vel.x, q.vel.z, q.model.hl, q.model.hw, q.fwd.x, q.fwd.z, 0.3);
     for (const p of this.x.g.npcs.list as unknown as Person[])
-      if (!p.down && !p.seated) {
+      if (!p.down && !p.seated && !p.aboard) {
         const w = p as unknown as { vx: number; vz: number };
         put(p, p.position, w.vx, w.vz, 0.3, 0.3, 1, 0, 0.55);
       }

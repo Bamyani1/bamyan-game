@@ -4,7 +4,7 @@ import type { Game, Surface, Vehicle, VehicleAi, VehicleKind, VehicleSpawn } fro
 import { G, RAPIER, SOLID, groups } from '../core/physics';
 import { cabinOf, doorOf, seatAt } from './riders';
 import type { Cabin } from '../actors/board';
-import { BASE, SPECS, GRIP, SLIP, clamp, wrap, type Look, type Spec } from './specs';
+import { BASE, SPECS, GRIP, SLIP, clamp, lorry, wrap, type Look, type Spec } from './specs';
 import { TURNS, Visual, type Model, type Models } from './model';
 import type { Rig } from '../actors/rig';
 import { Hands, Sway } from './cabin';
@@ -69,6 +69,7 @@ export class Car implements Vehicle {
   locked: boolean;
   /** no key and no word for getting in */ quiet = false;
   driver: 'player' | 'ai' | null = null;
+  /** a real person sits at the wheel: no plain figure there */ manned = false;
   story: boolean;
   look: Look;
   mute: boolean;
@@ -154,6 +155,8 @@ export class Car implements Vehicle {
     this.id = o.id ?? `v${++seq}`;
     seq++;
     this.maxHealth = this.health = o.health ?? S.hp;
+    this.lorry = lorry(S);
+    if (S.clean) this.dust *= S.clean;
     this.locked = !!o.locked;
     this.story = !!o.story;
     this.born = g.time;
@@ -330,6 +333,7 @@ export class Car implements Vehicle {
   } | null = null;
   /** The line last driven, so the same order given again goes on from here. */ trip: { points: unknown; path: Path | null; s: number } | null = null;
   setAi(ai: VehicleAi | null) {
+    /* its body is no longer in the physics: a touch brings the whole game down */ if (this.gone) return;
     if (!ai) {
       this.brain?.stop();
       this.brain = null;
@@ -631,7 +635,7 @@ export class Car implements Vehicle {
     if (this.driver === 'player') {
       // his hand on the wheel: quick when slow, calmer the faster it goes, and back to the middle sooner than out of it. A stick is followed more closely than a key.
       // The turn grows evenly with the hand: first what the bend needs, and only near full lock the extra angle that makes the front tyres slide.
-      const T = (0.2 + 0.16 * clamp((V - 8) / 22, 0, 1)) * (S.mass > 3000 ? 1.6 : S.bike ? 1.4 : 1) * (this.x.g.input.usingPad ? 0.5 : 1) * (S.quick ?? 1),
+      const T = (0.2 + 0.16 * clamp((V - 8) / 22, 0, 1)) * (this.lorry ? 1.6 : S.bike ? 1.4 : 1) * (this.x.g.input.usingPad ? 0.5 : 1) * (S.quick ?? 1),
         home = Math.abs(C.steer) < Math.abs(this.arm) || C.steer * this.arm < 0,
         r = (dt / T) * (home ? 1.7 : 1);
       this.arm += clamp(C.steer - this.arm, -r, r);
@@ -653,12 +657,12 @@ export class Car implements Vehicle {
       this.arm = 0;
       const want = clamp(C.steer * lim, -S.steer, S.steer),
         back = Math.abs(want) < Math.abs(this.steer),
-        rate = clamp(lim * (S.bike ? 3 : 7), 0.45, 2.6) * (back ? 1.6 : 1) * (S.mass > 3000 ? 0.6 : 1) * dt;
+        rate = clamp(lim * (S.bike ? 3 : 7), 0.45, 2.6) * (back ? 1.6 : 1) * (this.lorry ? 0.6 : 1) * dt;
       this.steer += clamp(want - this.steer, -rate, rate);
     }
     // drive line: the engine follows the pedal, the gear decides how hard it can pull
     const gas = this.dead || (this.health <= 0 && !this.story) ? 0 : C.gas,
-      top = gas < 0 ? (S.bike ? 1.3 : Math.min(S.mass > 3000 ? 4 : 6.5, S.top * 0.28)) : (Z?.top ?? S.top),
+      top = gas < 0 ? (S.bike ? 1.3 : Math.min(this.lorry ? 4 : 6.5, S.top * 0.28)) : (Z?.top ?? S.top),
       dry = this.driver === 'player' && this.fuel <= 0 && !this.mute,
       weak = dry
         ? this.x.g.time % 1.7 < 0.45 || V > 6
@@ -994,7 +998,7 @@ export class Car implements Vehicle {
       }
     }
     const idle = 850,
-      max = S.mass > 3000 ? 2900 : S.bike || this.kind === 'zarang' ? 7800 : 5800;
+      max = this.lorry ? 2900 : S.bike || this.kind === 'zarang' ? 7800 : 5800;
     const th = this.kin ? 0.35 : this.throttle;
     let t = idle + (max - idle) * clamp(V / G[this.gear - 1], 0, 1.05);
     if (this.gear === 1) t = Math.max(t, idle + th * (max - idle) * 0.42);
@@ -1159,7 +1163,7 @@ export class Car implements Vehicle {
     b.y = 0;
     if (Math.abs(b.x) / this.model.hw > Math.abs(b.z) / this.model.hl) b.set(-Math.sign(b.x), 0, 0);
     else b.set(0, 0, -Math.sign(b.z));
-    const soft = b.z < 0 ? 1 - this.bar : 1;
+    const soft = b.z < 0 ? 1 - Math.max(this.bar, this.spec.bar ?? 0) : 1;
     this.damage(Math.max(0, pw - 1.8) * 1.7 * this.frail * soft);
     this.brain?.onHit(pw, o);
     a.copy(pos);
@@ -1245,6 +1249,10 @@ export class Car implements Vehicle {
   goods = 0;
   private stiff = 1;
   /** a steel bar in front takes this part of a knock */ bar = 0;
+  private lorry = false;
+  get proof() {
+    return !!this.spec.proof;
+  }
   /** fresh oil and tight snow chains: 1 is the usual hold in snow */ chains = 1;
   /** The dents it has, the last eight: where, from which side, how deep and how wide. */ dents: number[][] = [];
   /** Puts back the dents of an earlier game. */
@@ -1388,7 +1396,7 @@ export class Car implements Vehicle {
     }
     const bare = this.mute && this.driver !== 'ai' && D < 30;
     const boy = this.mate && this.driver !== 'ai';
-    this.vis.driver.visible = bare || (boy && D < 70) || (this.driver === 'ai' && D < (S.bike || this.kind === 'zarang' ? 260 : 70));
+    this.vis.driver.visible = bare || (boy && D < 70) || (this.driver === 'ai' && !this.manned && D < (S.bike || this.kind === 'zarang' ? 260 : 70));
     this.lights = (!!this.driver || this.beam) && (night > /* from sunset on */ 0.02 || (this.x.g.sky.rain ?? 0) > 0.2) && !this.dead;
     if (S.bike && D < 90) {
       prop(this.vis, !!this.driver);
@@ -1407,7 +1415,7 @@ export class Car implements Vehicle {
     }
     this.trailer?.frame(alpha, D);
     const tail = (this.lights ? 0.22 : 0) + (this.brakeOn && !asleep ? 1 : 0) + (this.driver === 'ai' && this.brain && V < 0.3 && this.brain.waiting ? 1 : 0);
-    this.dust = clamp(this.dust + (this.surface === 'water' ? -0.25 : GRIP[this.surface][2] * V * 0.00035 * Math.max(0, 1 - this.dust / 0.62)) * dt, 0, 1); /* the wind takes some off again: its colour always shows */
+    this.dust = clamp(this.dust + (this.surface === 'water' ? -0.25 : GRIP[this.surface][2] * V * 0.00035 * Math.max(0, 1 - this.dust / (this.spec.clean ?? 0.62))) * dt, 0, 1); /* the wind takes some off again: its colour always shows */
     if (this.dead && !this.story) this.dust = Math.min(this.dust, 0.3);
     this.soil(dt, V);
     this.swing(dt);
@@ -1653,7 +1661,7 @@ export class Car implements Vehicle {
               px,
               p.y,
               pz,
-              S.bike ? 0.05 : S.mass > 3000 ? 0.16 : this.drift.on > 0.3 && !this.hubs[i].front ? 0.15 : 0.09,
+              S.bike ? 0.05 : this.lorry ? 0.16 : this.drift.on > 0.3 && !this.hubs[i].front ? 0.15 : 0.09,
               asp ? 0.01 : 0.2,
               asp ? 0.01 : 0.145,
               asp ? 0.01 : 0.09,
@@ -1680,7 +1688,7 @@ export class Car implements Vehicle {
           0.2,
           -this.fwd.z * 1.2 + this.vel.z * 0.5,
           0.12,
-          (S.mass > 3000 ? 3 : 1) * (0.5 + this.throttle),
+          (this.lorry ? 3 : 1) * (0.5 + this.throttle),
           this.sunny,
         );
       }
