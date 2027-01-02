@@ -2,7 +2,8 @@
 import type { Market } from '../../../city/types';
 import type { Town } from '../layout';
 /** `a` of a 'tent' that is a booth (booth.ts) */
-export const BOOTH = 2;
+export const BOOTH = 2,
+  /** or a cloth from wall to wall over a lane (birds.ts) */ ACROSS = 3;
 const hash = (x: number, z: number, k: number) => Math.abs(Math.sin(Math.round(x) * 12.9898 + Math.round(z) * 78.233 + k) * 43758.5453) % 1;
 export function tents(T: Town, X: number, Z: number) {
   const R = T.m.j.roads,
@@ -96,4 +97,26 @@ export function markets(T: Town, X: number, Z: number, L: Market[]) {
         T.out.stats.tents = (T.out.stats.tents ?? 0) + 1;
       }
     }
+}
+/** Cloths over the lanes of traders, wherever a wall stands on both sides; b: half the way between the walls. */
+export function cloths(T: Town, X: number, Z: number, L: (string | number[])[]) {
+  for (const p of L)
+    if (typeof p !== 'string')
+      for (let q = 0; q + 3 < p.length; q += 2) {
+        const [dx, dz] = [p[q + 2] - p[q], p[q + 3] - p[q + 1]],
+          l = Math.hypot(dx, dz);
+        for (let a = 2; a < l - 1; a += 4.4) {
+          const x = p[q] + (dx / l) * a - X,
+            z = p[q + 1] + (dz / l) * a - Z,
+            v = hash(x + X, z + Z, 7),
+            wall = (s: number) => {
+              for (let d = 0.8; d < 5; d += 0.1) if (T.houseAt(x - (dz / l) * s * d, z + (dx / l) * s * d) >= 0) return d;
+              return 0;
+            },
+            [b, c] = [wall(1), wall(-1)];
+          if (v > 0.72 || !b || !c || !T.mine(x, z)) continue;
+          const o = (b - c) / 2;
+          T.add('tent', x - (dz / l) * o, z + (dx / l) * o, Math.atan2(-dx, -dz), v, undefined, ACROSS, (b + c) / 2);
+        }
+      }
 }

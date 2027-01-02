@@ -1,8 +1,9 @@
 /** Draws the stalls of tents_plan.ts: umbrellas and tarpaulins over tables. */
 import type { Misc } from '../layout';
 import { hex, L, pick, rng, type MB, type RGB } from '../mb';
+import { across } from './birds';
 import { booth } from './booth';
-import { BOOTH } from './tents_plan';
+import { ACROSS, BOOTH } from './tents_plan';
 import { bulb } from '../shop';
 import { parasol } from './draw';
 import { SHEETS } from './sarai';
@@ -13,6 +14,7 @@ import { counterful } from './sarai_ware';
 /** Along a street, after the videos of Jada-e Maiwand: pink, red, yellow, green and blue, faded. */ const KERB: RGB[] = [0xc96a8c, 0xb8382f, 0xd0a83a, 0x3f7a52, 0x35609a, 0xc4473a, 0xd9d4c4].map(hex);
 export function tent(m: MB, o: Misc, lod: number) {
   if (o.a === BOOTH) return booth(m, o, lod);
+  if (o.a === ACROSS) return across(m, o, lod);
   const r = rng((o.s * 7.7 + 0.13) % 1),
     top = pick(r, o.a ? KERB : TOPS),
     flat = r() < 0.3,
