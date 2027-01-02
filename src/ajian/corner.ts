@@ -80,6 +80,11 @@ export async function start(g: Game) {
     if (!e.side && (e.high < 0.72 || e.high > 1.32)) return false;
     const m = ready(p, r, e.side ? name : low(e.high)),
       go = place(m);
+    /* something stands in her way */ const walk = new THREE.Vector3(go.x - P.x, 0, go.z - P.z),
+      far = walk.length(),
+      blocked = (h: number, side: number) => g.physics.raycast(_p.set(P.x + walk.z * side, P.y + h, P.z - walk.x * side), walk, far + 0.1, SOLID | G.PROP | G.VEHICLE | G.FACE);
+    walk.normalize();
+    if (far > 0.05 && [-0.2, 0, 0.2].some((side) => blocked(0.45, side) || blocked(1.1, side))) return false;
     q.guide = go;
     L = {
       e,
@@ -168,7 +173,7 @@ export async function start(g: Game) {
       held && g.input.down('KeyQ') && !moves() && q.ready && q.ground && !q.gun && !q.lock && !q.staggered && !q.crouching && g.missions.kids !== false;
     if (L) {
       /* taken off by somebody else, or she is led elsewhere */ if (!(L.lay as { on?: boolean }).on || (!L.leaving && q.guide !== L.go)) stop();
-      else if (!now || (L.t > 2.2 && !L.act)) leave();
+      else if (!now || (!L.act && (L.t > 2.2 || (L.t > 0.9 && q.real < 0.05)))) leave();
     } else if (now && !was && !q.posing && !q.guide && idle(r) && r.speed < 1) begin(r);
     was = g.input.down('KeyQ');
     return !!L && !L.leaving;

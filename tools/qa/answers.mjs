@@ -41,22 +41,24 @@ try {
     }
   }
   if (want.includes('corners')) {
-    /* three quarters with lanes and shops */ const list = [];
-    for (const [x0, z0] of [[4202.7, 919], [3289.4, -1083.9], [3806.6, -1018.9]]) list.push(...await p.evaluate(async ([x0, z0]) => {
-      const g = window.__game, P = g.player, found = [], V = P.position.constructor; P.teleport(x0, z0, 0); await nap(3); const c = P.position.clone();
-      for (let i = 0; i < 3000 && found.length < 6; i++) {
-        const a = i * 2.39996, r = 3 + Math.sqrt(i) * 1.1, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r, y = g.world.floorAt?.(x, z) ?? g.world.heightAt(x, z);
-        const at = new V(x, y, z);
-        if (g.physics.raycast(new V(x, y + 1, z), new V(0, 1, 0), 2) || found.some((f) => Math.hypot(f.x - x, f.z - z) < 4)) continue;
-        for (let k = 0; k < 8; k++) { const e = edge(g, at, (k * Math.PI) / 4, 1); if (e && found.filter((f) => !f.e.side === !e.side).length < 4) { found.push({ x, y, z, yaw: (k * Math.PI) / 4, e }); break; } }
+    /* walls are laid only round her: four places among houses, and who stands free there */ const list = [];
+    for (const [x0, z0] of [[4202.9, 905.4], [3792.6, -1018.9], [3806, -1005.3], [3806.6, -1032.9]]) list.push(...await p.evaluate(async ([x0, z0]) => {
+      const g = window.__game, P = g.player, found = [], V = P.position.constructor, o = new V(), D = new V(), ray = (x, y, z, dx, dy, dz, l) => g.physics.raycast(o.set(x, y, z), D.set(dx, dy, dz), l, 1 | 2 | 16 | 32 | 512); P.teleport(x0, z0, 0); await nap(5); const c = P.position.clone();
+      for (let i = 0; i < 700; i++) {
+        const a = i * 2.39996, r = Math.sqrt(i) * 0.35, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r, f = ray(x, c.y + 1.2, z, 0, -1, 0, 2), y = c.y + 1.2 - (f?.dist ?? 9), at = { x, y, z };
+        if (!f || f.dist < 0.3 || ray(x, y + 1, z, 0, 1, 0, 1.2) || [0, 1, 2, 3, 4, 5, 6, 7].some((k) => ray(x, y + 0.9, z, Math.sin(k * 0.785), 0, Math.cos(k * 0.785), 0.35)) || found.some((f) => Math.hypot(f.x - x, f.z - z) < 2)) continue;
+        for (let k = 0; k < 16; k++) { const yaw = (k * Math.PI) / 8, e = edge(g, at, yaw, 1); if (e) { found.push({ ...at, yaw, e }); break; } }
       }
       return found;
     }, [x0, z0]));
     console.log('places', list.length, 'ends', list.filter((q) => q.e.side).length, 'low walls', list.filter((q) => !q.e.side).length);
     for (const q of list) {
-      const start = await p.evaluate(async (q) => { const P = __game.player; P.teleport(q.x, q.z, q.yaw); P.camera.yaw = q.yaw; P.camera.pitch = -0.1; await nap(1.2); __game.input.sim('KeyQ', true); await nap(2.2);
+      const start = await p.evaluate(async (q) => { const P = __game.player; P.teleport(q.x, q.z, q.yaw); P.camera.yaw = q.yaw; P.camera.pitch = -0.1; await nap(1.2);
+        /* what is drawn there ends elsewhere */ if (!edge(__game, P.position, P.camera.yaw, P.camera.shoulder)) return null;
+        __game.input.sim('KeyQ', true); await nap(2.2);
         const r = P.rig, V = P.position.constructor, v = new V(), e = q.e, n = new V(Math.sin(e.yaw), 0, Math.cos(e.yaw)), l = new V(Math.cos(e.yaw), 0, -Math.sin(e.yaw)), o = (b) => { r.bone(b, v); const x = v.x - e.x, z = v.z - e.z; return [+(x * l.x + z * l.z).toFixed(2), +(x * n.x + z * n.z).toFixed(2), +(v.y - P.position.y).toFixed(2)]; };
         return { moved: +Math.hypot(P.position.x - q.x, P.position.z - q.z).toFixed(2), clips: r.over.map((x) => x.c.name), guard: P.guarding, head: o('Head'), hands: [o('L_Hand'), o('R_Hand')], palms: r.palms.map((x) => [+x.w.toFixed(1), +x.miss.toFixed(2)]), cam: P.camera.lean.length().toFixed(2), teach: document.querySelector('.b-teach:not([hidden])')?.textContent ?? '' }; }, q);
+      if (!start) { console.log('none left'); continue; }
       const after = await p.evaluate(async () => { const P = __game.player; __game.input.sim('KeyQ', false); await nap(1.2); return { clips: P.rig.over.map((x) => x.c.name), lean: +P.camera.lean.length().toFixed(2), led: !!P.guide, posing: P.posing, palms: P.rig.palms.map((x) => x.w) }; });
       const ok = /corner_|over_/.test(start.clips.join()) && !after.clips.length && !after.led && !after.posing && !after.lean;
       if (!ok) bad++;
@@ -73,7 +75,7 @@ try {
         const g = __game, P = g.player, { moves } = await import('/src/ajian/index.ts'), now = () => ({ clips: P.rig.over.filter((x) => !x.out).map((x) => x.c.name), led: !!P.guide, posing: P.posing, lean: +P.camera.lean.length().toFixed(2), limp: !!P.rig.limp, limit: P.limit });
         P.teleport(q.x, q.z, q.yaw); P.camera.yaw = q.yaw; await nap(1); g.input.sim('KeyQ', true); await nap(1.8);
         const a = now(); await moves(g, false); await nap(0.5); const b = now(); g.input.sim('KeyQ', false);
-        await nap(0.3); P.shove(2, 0); await nap(0.2); const c = now(); await nap(1); await moves(g, true); P.shove(2, 0); await nap(0.2); const d = now(); await moves(g, false); await nap(0.3); return { a, b, ours: c, theirs: d, end: now() };
+        P.teleport(4202.7, 919, 0); await nap(2); P.shove(2, 0); await nap(0.2); const c = now(); await nap(1); await moves(g, true); P.shove(2, 0); await nap(0.2); const d = now(); await moves(g, false); await nap(0.3); return { a, b, ours: c, theirs: d, end: now() };
       }, list[0]);
       console.log('switch', JSON.stringify(r));
       if (!/corner_|over_/.test(r.a.clips.join()) || r.b.led || r.b.posing || r.b.lean || r.b.limp || /^[sml]_/.test(r.ours.clips.join()) || !/^[sml]_/.test(r.theirs.clips.join()) || r.end.limp) (bad++, console.log('FAIL the switch'));

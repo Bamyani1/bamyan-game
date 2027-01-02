@@ -23,9 +23,10 @@ export interface Edge {
 /** Is there such an end or such a top where he looks? `shoulder`: the side that is tried first. Nothing but rays, once for a press of the key. */
 export function edge(g: Game, p: V3, yaw: number, shoulder: number): Edge | null {
   const P = g.physics,
+    /* a car may drive off */ STAYS = SOLID | G.PROP | G.FACE,
     D = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)),
     o = V(),
-    hit = (h: number) => P.raycast(o.set(p.x, p.y + h, p.z), D, 1.25, WHAT),
+    hit = (h: number) => P.raycast(o.set(p.x, p.y + h, p.z), D, 1.25, STAYS),
     tall = hit(1.32),
     w = tall ?? hit(0.7);
   if (!w || Math.abs(w.normal.y) > 0.3) return null;
@@ -36,11 +37,11 @@ export function edge(g: Game, p: V3, yaw: number, shoulder: number): Edge | null
     at = (l: number, out: number, h: number) => o.set(w.point.x + left.x * l + n.x * out, p.y + h, w.point.z + left.z * l + n.z * out);
   /* he looks past it, not at it */ if (D.dot(to) < 0.45) return null;
   if (!tall) {
-    const t = P.raycast(at(0, -0.07, 1.7), new THREE.Vector3(0, -1, 0), 1, WHAT),
+    const t = P.raycast(at(0, -0.07, 1.7), new THREE.Vector3(0, -1, 0), 1, STAYS),
       high = t && t.normal.y > 0.8 ? 1.7 - t.dist : 0;
     return high > 0.78 && high < 1.26 && !P.raycast(at(0, 0.3, high + 0.24), to, 2.2, WHAT) ? { x: w.point.x, z: w.point.z, yaw: a, side: 0, high } : null;
   }
-  const wall = (l: number) => !!P.raycast(at(l, 0.3, 1.32), to, 0.42, WHAT);
+  const wall = (l: number) => !!P.raycast(at(l, 0.3, 1.32), to, 0.42, STAYS);
   for (const s of shoulder < 0 ? [1, -1] : [-1, 1]) {
     const way = left.clone().multiplyScalar(s);
     let l = 0;
