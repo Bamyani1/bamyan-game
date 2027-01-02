@@ -827,13 +827,14 @@ export class Cellars {
     o.visible = deep > 0.01;
   }
   /** Under the ground: other lamps, no weather, the rain only as a murmur over the hatch. */
-  down(on: boolean) {
+  /** `rain`: the rain of Bamyan's autumn is heard on the roofs above. */
+  down(on: boolean, rain = true) {
     const g = this.m.g;
     if (on === this.below) return;
     this.below = on;
     if (on) {
       this.lights.take();
-      this.rain = g.audio.loop('rain_roof', { vol: 0.16 });
+      this.rain = rain ? g.audio.loop('rain_roof', { vol: 0.16 }) : null;
     } else {
       this.lights.give();
       g.world.below = null;
