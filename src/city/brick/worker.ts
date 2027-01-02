@@ -3,7 +3,7 @@ import { draw } from './pictures';
 import type { Built, Lod } from './mesh';
 import { divide, type Parts } from '../../core/parts';
 export type Cut = Built & { parts: Parts };
-export type SightId = 'schools' | 'arg' | 'asmai' | 'babur' | 'ghazi' | 'hissar' | 'hozori' | 'kolola' | 'mazang' | 'oldwall' | 'river' | 'steps' | 'timur' | 'bala' | 'intercon' | 'zoo' | 'campus' | 'squares' | 'crags' | 'column' | 'serena' | 'citycentre' | 'mansions' | 'ruscentre' | 'weddings' | 'shahrara' | 'university' | 'polytechnic';
+export type SightId = 'schools' | 'arg' | 'asmai' | 'babur' | 'ghazi' | 'hissar' | 'hozori' | 'kolola' | 'mazang' | 'oldwall' | 'river' | 'steps' | 'timur' | 'bala' | 'intercon' | 'zoo' | 'campus' | 'squares' | 'crags' | 'column' | 'serena' | 'citycentre' | 'mansions' | 'ruscentre' | 'weddings' | 'shahrara' | 'towers' | 'university' | 'polytechnic';
 const SIGHTS: Record<SightId, () => Promise<{ build(b: never, l: Lod): Built }>> = {
   arg: () => import('../kabul/landmarks/arg/shape'),
   asmai: () => import('../kabul/landmarks/asmai/shape'),
@@ -31,6 +31,7 @@ const SIGHTS: Record<SightId, () => Promise<{ build(b: never, l: Lod): Built }>>
   mansions: () => import('../kabul/landmarks/mansions/shape'),
   ruscentre: () => import('../kabul/landmarks/ruscentre/shape'),
   weddings: () => import('../kabul/landmarks/weddings/shape'),
+  towers: () => import('../kabul/landmarks/towers/shape'),
   shahrara: () => import('../kabul/landmarks/shahrara/shape'),
   crags: () => import('../kabul/landmarks/crags/shape'),
 };
