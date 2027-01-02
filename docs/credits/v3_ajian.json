@@ -1,0 +1,12 @@
+{
+  "note": "Ajian's movements, for a comparison with ours: Settings, Game, Movements, or ?moves=ajian. Made with tools/characters/ajian, put on the game's skeleton, cut and re-timed; played by src/ajian. Their character is not used.",
+  "sources": [
+    {
+      "name": "Ajian Motion 6.5",
+      "author": "Ajian Motion contributors",
+      "licence": "MIT",
+      "url": "https://github.com/Ajian-Motion/ajian-motion",
+      "used": "public/assets/characters/ajian. Changed: put on our skeleton, hands and feet led to our heights, cut and re-timed"
+    }
+  ]
+}

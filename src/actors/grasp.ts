@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Game, V3 } from '../core/types';
 import { link } from '../combat/view/link';
+import { aj, type Bend } from '../ajian/aj';
 import type { Person } from './person';
 import type { Hero, Lay } from './player';
 import { BRISK, LIFTED, LOW, PICK, PICKED, row, UP_WITH, when } from './look/loads';
@@ -76,6 +77,7 @@ const ON = [
     ],
   ],
   /** before his chest, muzzle up to the left, in the space of his body */ CHEST: Place = { p: V(-0.12, 1.08, 0.3), q: aimed(V(0.6, 0.62, 0.5)) };
+/** his elbows hang a little beside him, left and right */ const HANGS = [V(0.25, -0.65, -0.7), V(-0.25, -0.65, -0.7)];
 /** Barrel along `d`, the sights up. */
 function aimed(d: V3) {
   const z = d.clone().normalize(),
@@ -111,18 +113,25 @@ class Body {
   /** the hands are on a long gun: fingers and palms, seen from him */ on2: [V3, V3][] | null = null;
   /** the feet keep their place while the back bends: the legs hang on it */ private foot = [V(), V()];
   private firm = 0;
-  /** He bends as in a recording: which one, how far into it he goes down, and from where he comes up again. */ private as: { name: string; down: number; from: number; rises: boolean; short: number } | null = null;
+  /** He bends as in a recording: which one, how far into it he goes down, and from where he comes up again. */ private as: Bend | null = null;
+  /** he bends as in one of Ajian's clips (aj.take): back, eyes and pace are right in it */ get whole() {
+    return !!this.as?.whole;
+  }
   /** The recorded way down to something as low as this, if there is one. */
-  bends(r: Rig, y: number) {
+  bends(r: Rig, y: number): Bend | null {
     const two = this.hands.length > 1,
       name = two ? 'lift' : this.hands[0] ? 'pick' : 'pick_l',
       L = two ? UP_WITH : PICK,
       low = two ? LOW.lift : LOW.pick,
       size = r.tall * r.bs,
       h = y / size + (two ? 0 : 0.06);
-    if (this.hero?.state !== 'foot' || this.on2 || h > 0.8 || !r.lib.clips.has(name)) return null;
+    if (this.hero?.state !== 'foot' || this.on2) return null;
+    const theirs = !two && (h <= 0.8 || this.how === 'take' || (this.how === 'turn' && h <= 1.05)) && aj.take?.(r, !this.hands[0], y / size);
+    if (theirs) return theirs;
+    if (h > 0.8 || !r.lib.clips.has(name)) return null;
     const from = when(L, h, 0, low + 1, L.length - 1);
-    return { name, down: when(L, h, 0, 0, low), from, rises: false, short: 0, far: row(L, from, 1) * size, secs: ((two ? LIFTED : PICKED) - from) / BRISK };
+    const to = two ? LIFTED : PICKED;
+    return { name, down: when(L, h, 0, 0, low), from, to, speed: BRISK, rises: false, short: 0, far: row(L, from, 1) * size, secs: (to - from) / BRISK };
   }
   constructor(
     readonly who: Hero | Person,
@@ -215,16 +224,16 @@ class Body {
     o.elbow = undefined;
     o.w = o.dir = ease((low - 0.4) / 0.5);
   }
-  private recorded(r: Rig, dt: number, A: NonNullable<Body['as']>) {
+  private recorded(r: Rig, dt: number, A: Bend) {
     if (!this.bent) {
       this.bent = true;
       void r.play(A.name, { speed: 0, fade: 0.3, hold: true });
     }
     if (!A.rises) {
-      r.seek(A.name, A.down * ease(this.u));
+      r.seek(A.name, A.down * (A.whole ? this.u : ease(this.u)));
       if (this.up > 0) {
         A.rises = true;
-        void r.play(A.name, { from: A.from, to: this.hands.length > 1 ? LIFTED : PICKED, speed: BRISK, fade: 0.2, fadeOut: 0.3 });
+        void r.play(A.name, { from: A.from, to: A.to, speed: A.speed, fade: 0.2, fadeOut: 0.3 });
       } else if (this.u >= 1) A.short = clamp(A.short + clamp(r.palms[this.hands[0]].miss - 0.01, 0, 0.2) * 9 * dt, 0, 0.5);
     }
     /* he walks on with it */ if (A.rises && this.up > 0.3 && (this.who as Hero).wish.m > 0.2) r.let(A.name, 0.25);
@@ -235,6 +244,7 @@ class Body {
   private bent = false;
   /** his eyes are on it until he has it */
   private sees(r: Rig, dt: number) {
+    if (this.whole) return;
     this.look += ((this.up > 0.35 ? 0 : 1) - this.look) * (1 - Math.exp(-dt * 10));
     const g = this.goal[this.hands[0]],
       e = r.local('Head', a),
@@ -349,13 +359,14 @@ class Body {
       /* out first, then in: no straight line through his own knee */ o.p.lerpVectors(this.from[i], g, u);
       o.p.x += s * 0.05 * Math.sin(Math.PI * u);
       if (g.y > 0.8) o.p.z += 0.03 * Math.sin(Math.PI * u);
+      /* up first, then over the edge of the table */ if (this.whole && g.y > 0.7) o.p.y += (g.y - this.from[i].y) * (ease(this.u * 1.5) - u) + 0.07 * Math.sin(Math.PI * u);
       if (this.on2) [o.f, o.n].forEach((v, k) => v.copy(this.on2![i][k]));
       else this.turned(o.f, o.n, i, g);
       o.dir = ease(this.u * 1.4) * (1 - ease((this.v - 0.45) / 0.55));
       o.w = ease(this.u * 2.2) * (1 - ease((this.v - 0.5) / 0.5));
       o.grip = this.fist();
-      o.elbow = undefined;
-      if (this.hero && !this.on2 && this.hands.length < 2) o.body = 1;
+      o.elbow = this.whole ? HANGS[i] : undefined;
+      if (this.hero && !this.on2 && this.hands.length < 2) o.body = this.whole ? 0 : 1;
     }
     if (this.u < 1) this.miss = 1;
   }
@@ -681,7 +692,10 @@ class Grasp {
       else if (how === 'press' || how === 'turn') {
         if (how === 'press' || B.v > 0.45)
           p.copy(f).lerp(a.set(s * 0.2, Math.min(f.y, 1.05), f.z - 0.16), ease(how === 'press' ? B.v * 1.3 : (B.v - 0.45) * 1.8));
-      } else p.copy(f).lerp(a.set(s * 0.17, 1, 0.24), k);
+      } else {
+        p.copy(f).lerp(a.set(s * 0.17, 1, 0.24), k);
+        if (B.whole && f.y > 0.7) p.y += 0.06 * Math.sin(Math.PI * k) + Math.max(0, f.y - 1) * (k - k * k * k);
+      }
     }
   }
   private held = new Map<V3, V3>();

@@ -29,6 +29,7 @@ export class Leap extends Lead {
   /** pushing off, in the air, landing */ private doing: '' | 'off' | 'air' | 'down' = '';
   private j: Take | null = null;
   private jumps_: Take[];
+  /** the fastest run any of them begins in, m/s */ private top = 0;
   /** he runs on when he is down: the moment in which a foot comes down, else both feet do */ private touch = -1;
   private runs = false;
   /** seconds in the air so far, and still to go */ private t = 0;
@@ -43,6 +44,13 @@ export class Leap extends Lead {
   constructor(s: Store) {
     super(s);
     this.jumps_ = s.leaps;
+    this.top = Math.max(3.1, ...s.leaps.map((j) => j.v));
+  }
+  override renew() {
+    this.jumps_ = this.s.leaps;
+    this.top = Math.max(3.1, ...this.jumps_.map((j) => j.v));
+    this.comes = null;
+    super.renew();
   }
   /** a recording shows him in the air */ get flies() {
     return this.doing === 'air';
@@ -97,7 +105,7 @@ export class Leap extends Lead {
       wait = run ? 0.16 : 0.26,
       pace = (j: Take) => (run ? clamp(v / j.v, 0.85, 1.45) : 1.35),
       b = this.best(
-        (j) => (j.fall > 0.2 || this.s.sp[j.off - 13] > 0.8 !== run ? 1e9 : (Math.min(3.1, wish) - j.v) ** 2 * 1.5),
+        (j) => (j.fall > 0.2 || this.s.sp[j.off - 13] > 0.8 !== run ? 1e9 : (Math.min(this.top, wish) - j.v) ** 2 * 1.5),
         (j) => j.off - (run ? 10 : 16),
         (j) => j.off - (run ? 3 : 6),
         (i, j) => (((j.off - i) / FPS / pace(j) - wait) * 9) ** 2,

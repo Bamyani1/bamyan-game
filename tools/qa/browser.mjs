@@ -74,10 +74,13 @@ export async function lasting(dir, args = []) {
   if (process.env.BLIND) { await c.addInitScript(BLINDFOLD); if (process.env.DARK && !process.env.SHOTS) await c.addInitScript(DARKNESS); }
   c.on('close', () => { clearTimeout(end); free(); }); return c;
 }
+/** MOVES=ours: every page of the test has our own movements in place of Ajian's (src/ajian). MOVES=ajian PARTS=store,hands: only these parts of theirs. */
+const MOVED = ([m, parts]) => { const u = new URL(location.href); if (!/^http/.test(u.protocol) || u.searchParams.has('moves')) return; u.searchParams.set('moves', m); if (parts) u.searchParams.set('ajparts', parts); history.replaceState(null, '', u); };
 export async function launch(args = [], more = {}) {
   const free = await slot('browser'); const b = await chromium.launch({ headless: true, timeout: 45000, executablePath: CHROME, args: ARGS(args), ...more }).catch((e) => { free(); throw e; });
   // A hung run must not keep its slot: closed after 8 minutes (LONG=<minutes> for the whole story).
   const end = setTimeout(() => { console.log('STOPPED: over the time limit, result not complete'); process.exitCode = 1; b.close().catch(() => {}); }, (+process.env.LONG || 8) * 60000); end.unref();
+  if (process.env.MOVES) { const as = [process.env.MOVES, process.env.PARTS], nc = b.newContext.bind(b), np = b.newPage.bind(b); b.newContext = async (o) => { const c = await nc(o); await c.addInitScript(MOVED, as); return c; }; b.newPage = async (o) => { const p = await np(o); await p.addInitScript(MOVED, as); return p; }; }
   if (process.env.LEAD) { const np = b.newPage.bind(b); b.newPage = async (o) => { const p = await np(o); await p.addInitScript(LEADER, [process.env.LEAD, fs.readdirSync(path.resolve(import.meta.dirname, '../../src/game/sangar/missions')).filter((f) => /^\d/.test(f)).map((f) => 's' + f)]); return p; }; }
   const dark = process.env.DARK && !process.env.SHOTS; if (process.env.BLIND) { const nc = b.newContext.bind(b); b.newContext = async (o) => { const c = await nc(o); await c.addInitScript(BLINDFOLD); if (dark) await c.addInitScript(DARKNESS); return c; }; const np = b.newPage.bind(b); b.newPage = async (o) => { const p = await np(o); await p.addInitScript(BLINDFOLD); if (dark) await p.addInitScript(DARKNESS); if (+process.env.FAST) await hurry(p); return p; }; }
   b.on('disconnected', () => { clearTimeout(end); free(); }); return b;

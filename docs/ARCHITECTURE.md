@@ -428,3 +428,13 @@ All of it is in the table `DAYS` at the top of `actors/week.ts`; change a number
 
 ## From the street to a cushion
 `actors/guests.ts` walks people between the street and their places in the tea houses and the bakery; `actors/indoors.ts` says who sits where and at which hour (`free`, `take`, `leave`, `release`). Only trips the player could see are walked; all other places fill and empty unseen.
+
+## Ajian's movements (`src/ajian`)
+
+Movements from [Ajian Motion](https://github.com/Ajian-Motion/ajian-motion) (MIT; its character is not free and is not used) in place of ours wherever one fits, the standard since 2027-01-02. Back to ours: Settings, Game, Movements (`settings.ours`), or `?moves=ours`. `?ajparts=store,hands`: only these parts of theirs. Where their recordings come from is not answered (issue 17 there): ask again before anything is published.
+
+- `aj.ts` is the only file the game imports: empty hooks (`aj.climb?.()` and so on). `index.ts` fills them with the parts `store` (walk, run, crouch), `people`, `hands`, `vault`, `react`, `trip`, `corner`, `work`, and each part takes its own back when it is switched off.
+- Packs: `public/assets/characters/ajian/`, not loaded with ours. Made by `tools/characters/ajian/*.py`; their left is at -x, which `base.py` mirrors.
+- Stay ours: hills and stairs, standing, sitting, talk, doors, falls, fists, swimming. A wall is vaulted from 0.5 to 1 m.
+- Tests play theirs. Ours: `MOVES=ours node tools/qa/<test>.mjs`, `npm run replay -- ours:s15_flyover`, `npm run cloud -- <branch> ours:s15_flyover`; it fails when theirs came on all the same.
+- To take it all out: `src/ajian`, `public/assets/characters/ajian`, `tools/characters/ajian`, `docs/credits/v3_ajian.json`, then every line `grep -rn "aj\b\|ajian" src tools` shows.
