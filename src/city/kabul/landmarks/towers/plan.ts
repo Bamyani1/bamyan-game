@@ -19,7 +19,8 @@
 import type { ByHand } from '../../../../world/valley/byhand';
 import type { Yard } from '../../../../world/valley/yard';
 import type { P } from '../../../brick/mesh';
-import { Frame, pairs, way } from '../kit';
+import { Frame, pairs } from '../kit';
+import { HOUSES } from './houses';
 export const MID: P = [3000, -500];
 const flat = (l: P[]) => l.flat();
 /** C: middle of the round nose, N: the way it looks; A: the wing on the road, B: the other, each from the front on; the podium's corners from the west corner along the road */
@@ -82,6 +83,7 @@ export const HANDS: ByHand[] = [
   { id: 'kabul tower', p: flat(KT.p) },
   { id: 'spinzar hotel', p: flat(SPIN.p) },
   { id: 'ariana site', p: flat(ARIANA.p), lay: 'free', grow: 0, trees: 1 },
+  ...Object.entries(HOUSES).flatMap(([k, l]) => l.map((b, i) => ({ id: `${k} ${i}`, p: flat(b.p) }))),
   { id: 'azim sign', p: flat(AZIM.sign.box(-1.8, 7, -0.5, 1.6)) },
 ];
 export const GROUNDS: Yard[] = [
