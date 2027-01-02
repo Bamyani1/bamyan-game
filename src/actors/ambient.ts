@@ -257,7 +257,9 @@ export class Ambient {
       get label() {
         return self.day.label(self.near);
       },
-      /* the nearer one wins between a person and a car; F is always the car */ priority: 0.06,
+      /* the nearer one wins between a person and a car; F is always the car. In a mission a passer-by never stands in the way of anything else */ get priority() {
+        return g.missions?.active ? -1 : 0.06;
+      },
       enabled: () => !!this.near && !shared.engaged && !this.busyTalk && g.player.state === 'foot',
       run: () => this.greet(),
     });
