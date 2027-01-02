@@ -18,7 +18,7 @@ export async function start(g: Game) {
       swap(p, Object.fromEntries(SAME.map((n) => [n, n]))),
       /* there two men hold the second moment of ours still, over the wounded one */ swap(p, { pickup: 'pickup' }, () => g.missions?.active !== 's01_night'),
     ];
-  aj.upper = (n, lib) => (n === 'pickup' ? p.clip(lib, 'aj_reach', n) : undefined);
+  /* their digging comes out of the knees: the arms alone would hold the spade to the sky */ aj.upper = (n, lib) => (n === 'pickup' ? p.clip(lib, 'aj_reach', n) : n === 'work_dig' ? lib.clips.get(n) : undefined);
   aj.take = (r, left, h) => {
     if (h > 1.45) return;
     const m = takes.filter((x) => x.hand === (left ? 'L' : 'R')).reduce((a, b) => (Math.abs((b.high as number) - h) < Math.abs((a.high as number) - h) ? b : a)),

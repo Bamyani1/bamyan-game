@@ -69,7 +69,7 @@ for i, h in enumerate(HIGH):
 
 # a load: up with it, down with it ------------------------------------------------------------------------------------------
 B = dict(turn=0., inbound=0., approach_turn=0., walk_off=0., leave_turn=0., destination=0., room='simple', departure=None, put_inset=0., take_inset=0., load=.5)
-up, dn, way, sit, rise, dig = ask([('freight/HandsAcross14', tuple({**B, 'height': 0., 'finish': 'hold', 'travel': 0.}.items())), ('freight/HandsAcross14', tuple({**B, 'height': -1., 'finish': 'put', 'travel': 0.}.items())), ('freight/HandsAcross14', tuple({**B, 'height': -1., 'finish': 'hold', 'travel': 4.2}.items())), ('sit/Short', tuple(dict(height=.49, end='sit', wait=.94, hands='thighs').items())), ('sit/Short', tuple(dict(height=.49, start='sit', wait=.94, hands='thighs').items())), ('@shovel', (('cycles', 3),))])
+up, dn, way, sit, rise, dig = ask([('freight/HandsAcross14', tuple({**B, 'height': 0., 'finish': 'hold', 'travel': 0.}.items())), ('freight/HandsAcross14', tuple({**B, 'height': -1., 'finish': 'put', 'travel': 0.}.items())), ('freight/HandsAcross14', tuple({**B, 'height': -1., 'finish': 'hold', 'travel': 4.2}.items())), ('sit/Short', tuple(dict(height=.49, end='sit', wait=.94, hands='thighs').items())), ('sit/Short', tuple(dict(height=.49, start='sit', wait=.94, hands='thighs').items())), ('@shovel', (('cycles', 3), ('handle', 1.11)))])
 WIDE = dict(L=(.03, .03), R=(-.06, -.01)); SEAT, RISE = tuple(x[-1:].copy() for x in ours('to_chair')), tuple(x[:1].copy() for x in ours('from_chair'))
 def report(n, R, hip, at): X = sk.fk(R, hip); f = round(at * FPS); print(f'{n}: {len(R)} rows, at {at} hands {X[f, I["L_Hand"]].round(2)} {X[f, I["R_Hand"]].round(2)} hips {hip[f].round(2)} lean {seat(R)[f]}')
 def both(R, hip, t, low, w=None, wide=.2):
@@ -91,11 +91,15 @@ def loop(R, hip, a, n, over=6):
     """`n` rows from `a`, the last ones led into the ones before the first."""
     w = ease((np.arange(n) - (n - 1 - over)) / over); i = a + np.arange(n); j = np.maximum(i - n + 1, 0); return mix(R[i], R[j], w), hip[i] + (hip[j] - hip[i]) * w[:, None]
 def carried(R, hip, ahead=.05):
-    """Hands 40 cm apart, the thing a little further ahead: our people are broader there."""
-    X = sk.fk(R, hip)
-    for s, x in (('L', .2), ('R', -.2)): P = X[:, I[s + '_Hand']]; reach(R, hip, s, np.stack([.25 * (P[:, 0] - P[:, 0].mean()) + x, P[:, 1] + .02, P[:, 2] + ahead], 1))
+    """Hands 40 cm apart, the thing a little further ahead: our people are broader there. The palms lie as ours do, for planks as well as crates."""
+    X = sk.fk(R, hip); O = ours('carry_idle')[0][0]
+    for s, x in (('L', .2), ('R', -.2)): P = X[:, I[s + '_Hand']]; reach(R, hip, s, np.stack([.25 * (P[:, 0] - P[:, 0].mean()) + x, P[:, 1] + .02, P[:, 2] + ahead], 1)); R[:, I[s + '_Hand']] = O[I[s + '_Hand']]
     return R, hip
+def begun(R, hip):
+    """The loop begins where his arms are nearest to how they hang, so that nothing turns the long way round when it fades in."""
+    L = np.stack([np.swapaxes(R[:, sk.par[i]], -1, -2) @ R[:, i] for i in range(1, len(BODY))], 1); O = np.stack([IDLE[0][0, sk.par[i]].T @ IDLE[0][0, i] for i in range(1, len(BODY))]); far = np.arccos(np.clip((np.einsum('fbij,bij->fb', L, O) - 1) / 2, -1, 1)).max(1); a = int(np.argmin(far[:-1])); print('   begins at row', a, 'turn', np.degrees(far[a]).round(), 'most', np.degrees(far.max()).round()); k = np.r_[np.arange(a, len(R) - 1), np.arange(a + 1)]; return R[k], hip[k]
 R, hip, t = body(way); v = np.linalg.norm(hip[150] - hip[60]) / 3; R, hip, _ = spot(R, hip); R, hip = carried(*loop(R, hip, 77, 34)); put('carry_walk', R, hip, loop=True, speed=round(float(v), 2), cycles=1, phase=.25); report('carry_walk', R, hip, .5); print('   speed', v)
 R, hip = (x[62:63] for x in (clips['lift']['R'], clips['lift']['hip'])); A, h = ours('idle'); n = len(A); R = (A @ np.swapaxes(A.mean(0), -1, -2)) @ np.repeat(R, n, 0); hip = hip + (h - h.mean(0)); R, hip = carried(R, hip, 0); R, hip = stands(R, hip); put('carry_idle', R, hip, loop=True); report('carry_idle', R, hip, 1)
-R, hip, t = body(dig); miss = [reach(R, hip, s, wrist(t, s)).max() for s in 'LR']; R, hip = loop(R, hip, 41, 153, 10); hip[:, [0, 2]] -= hip[:, [0, 2]].mean(0); put('work_dig', R, hip, loop=True, hand='both'); print('dig', len(R), 'rows, short', np.round(miss, 3)); [report('work_dig', R, hip, x) for x in (0, .5, 1, 1.5, 2)]
+R, hip, t = body(dig); L, Q = wrist(t, 'L'), wrist(t, 'R'); rod = unit(L - Q); deep = -.07 - (Q + rod * 1.46)[:, 1]; slip = soft(np.maximum(0, deep / np.maximum(.3, -rod[:, 1])), 2); print('the blade slips up by', slip.max().round(2), 'm') # our spade is longer than theirs
+miss = [reach(R, hip, s, P - rod * slip[:, None]).max() for s, P in (('L', L), ('R', Q))]; R, hip = loop(R, hip, 41, 153, 10); R, hip = begun(R, hip); hip[:, [0, 2]] -= hip[:, [0, 2]].mean(0); put('work_dig', R, hip, loop=True, hand='both'); print('dig', len(R), 'rows, short', np.round(miss, 3)); [report('work_dig', R, hip, x) for x in (0, .5, 1, 1.5, 2)]
 save('hands', clips)
