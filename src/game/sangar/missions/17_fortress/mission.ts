@@ -327,8 +327,8 @@ const M: TaleMission = {
         await m.wait(0.7);
         const at = (i: number) => V(S.x + (i % 3) * 2.4 - 2.4, g.world.floorAt(S.x, S.z) + 1.2, S.z + (i % 2) * 2 - 1);
         for (let i = 0; i < 6; i++) {
+          /* before the shock wave, which would only stop a car of the mission */ if (!i) g.vehicles.burst?.(t.position, t);
           combat(g).blast(at(i), i ? 13 : 20, i ? 400 : 2500, null);
-          /* what stood on its bed tears it apart */ if (!i) g.vehicles.burst?.(t.position, t);
           await m.wait(i < 2 ? 0.5 : 0.28);
         }
         m.chat([TALK.blast]);
