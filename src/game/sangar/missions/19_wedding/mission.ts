@@ -599,13 +599,9 @@ const M: TaleMission = {
         });
         for (const c of w.cars) if (!here.includes(c)) c.remove();
         const d = YARD.dealer;
-        m.person('dealer', 'elder_man', DEALER, { x: d[0], z: d[1], y: g.world.floorAt(...d), yaw: Math.PI * 0.75 }, { look: 7 });
-        m.put({
-          x: d[0] - 2.2,
-          z: d[1] + 0.6,
-          yaw: Math.PI / 2,
-          y: g.world.floorAt(d[0] - 2.2, d[1] + 0.6),
-        });
+        m.person('dealer', 'elder_man', DEALER, { x: d[0], z: d[1], y: g.world.floorAt(...d), yaw: -0.6 }, { look: 7 });
+        const e = YARD.her;
+        m.put({ x: e[0], z: e[1], yaw: -2.9, y: g.world.floorAt(...e) });
         music(m, 'explore');
         await m.wait(0.8);
         void g.ui.fade(0, 1.2);

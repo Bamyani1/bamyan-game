@@ -76,5 +76,6 @@ export const YARD = {
   west: -480,
   east: -451,
   /** where the five stand in the end, nose to the houses */ bays: [0, 1, 2, 3, 4].map((i): [number, number, number] => [-474.5 + i * 4.2, 1448.5, Math.PI]),
-  dealer: [-455.5, 1455] as P2,
+  /** in the gate at the end, she and the dealer before the row of cars */ her: [-463.6, 1457.4] as P2,
+  dealer: [-462.2, 1455.4] as P2,
 };
