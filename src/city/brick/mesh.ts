@@ -100,6 +100,7 @@ export const SKINS = [
   'tan',
   'clad',
   'slate',
+  'tealpane',
   'office',
   'home',
   'lawn',
@@ -123,7 +124,7 @@ export const SKINS = [
   'madder',
 ] as const;
 export type Skin = (typeof SKINS)[number];
-/** windows: one room for each whole number along them */ const PANES = new Set<Skin>(['pane', 'greenpane', 'bluepane']);
+/** windows: one room for each whole number along them */ const PANES = new Set<Skin>(['pane', 'greenpane', 'bluepane', 'tealpane']);
 export type P = [number, number];
 export type V = [number, number, number];
 export type Face = (a: number, y: number, d: number) => V;

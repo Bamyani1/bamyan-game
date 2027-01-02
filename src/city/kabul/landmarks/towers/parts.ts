@@ -81,7 +81,7 @@ export function tanks(m: Mesh, y: number, l: P[], s: Skin = 'azure') {
   if (m.lod < 3) for (const c of l) lathe(m, c, y, [[0.75, 0], [0.75, 1.5], [0.25, 1.75], [0, 1.75]], s, [12, 9, 6, 4][m.lod]);
 }
 /** Shop fronts at a foot: glass between piers under a fascia. */
-export function shops(m: Mesh, F: Wall, foot: number, h: number, pier: Skin, fascia: Skin, back: Skin = 'bluepane', gap = 5) {
+export function shops(m: Mesh, F: Wall, foot: number, h: number, pier: Skin, fascia: Skin, back: Skin = 'tealpane', gap = 5) {
   glass(m, F, 0.3, F.len - 0.3, foot, foot + h - 0.8, back, 2.2, h - 0.8, 0.03);
   slab(m, F, 0.1, F.len - 0.1, foot + h - 0.8, foot + h, 0, 0.3, fascia, false);
   if (m.lod > 2) return;

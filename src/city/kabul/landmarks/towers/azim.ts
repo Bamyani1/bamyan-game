@@ -19,9 +19,9 @@ function podiumWall(m: Mesh, F: Wall) {
     holes: Hole[] = [];
   for (let k = 0; k < 3; k++) for (let i = 0; i < n; i++) holes.push(span(0.55 + i * w + 0.12, 0.55 + (i + 1) * w - 0.12, y0 + 0.15 + k * ST, 2.3));
   m.sheet(F, 0, L, G - 2.5, G, { skin: 'slate', foot: G - 1 });
-  shops(m, F, G, y0 - G - 0.9, W, W, 'bluepane', 6);
+  shops(m, F, G, y0 - G - 0.9, W, W, 'tealpane', 6);
   if (m.lod < 3) slab(m, F, 0.3, L - 0.3, G + 4.3, G + 4.9, 0, 0.16, W, false);
-  glazed(m, F, y0 - 1, H.podium + 0.7, G, W, holes, 'bluepane', 1.6, 1.2);
+  glazed(m, F, y0 - 1, H.podium + 0.7, G, W, holes, 'tealpane', 1.6, 1.2);
 }
 /** A long side: glass strip near the nose, then flats with a recess of balconies, two dark floors on top. */
 function longSide(m: Mesh, F: Wall, near: 'left' | 'right') {
@@ -46,7 +46,7 @@ function longSide(m: Mesh, F: Wall, near: 'left' | 'right') {
   if (m.lod > 2) {
     m.sheet(F, 0, L, T.y, Y, { skin: W, foot: G });
     for (let k = 0; k < T.n; k++) {
-      far(m, F, Math.min(at(0.9), at(9.4)), Math.max(at(0.9), at(9.4)), y(k) + 0.95, 2.45, 5, 'bluepane');
+      far(m, F, Math.min(at(0.9), at(9.4)), Math.max(at(0.9), at(9.4)), y(k) + 0.95, 2.45, 5, 'tealpane');
       if (k < top) far(m, F, u0, u1, y(k) + 1.25, 0.95, Math.round((u1 - u0) / 2.6), 'home');
     }
   } else {
@@ -72,13 +72,13 @@ function glazedTop(m: Mesh, F: Wall, a0: number, a1: number, y: number) {
   const h = (H.wings - 0.6 - y) / 2,
     o = m.seed % 40,
     n = Math.round((a1 - a0) / 1.5);
-  for (const k of [0, 1]) m.quad([F(a0, y + k * h, 0.08), F(a1, y + k * h, 0.08), F(a1, y + (k + 1) * h - 0.35, 0.08), F(a0, y + (k + 1) * h - 0.35, 0.08)], [o, 0, o + n, 0, o + n, 2, o, 2], 'bluepane');
+  for (const k of [0, 1]) m.quad([F(a0, y + k * h, 0.08), F(a1, y + k * h, 0.08), F(a1, y + (k + 1) * h - 0.35, 0.08), F(a0, y + (k + 1) * h - 0.35, 0.08)], [o, 0, o + n, 0, o + n, 2, o, 2], 'tealpane');
   if (m.lod < 2) for (const k of [0, 1]) slab(m, F, a0, a1, y + (k + 1) * h - 0.35, y + (k + 1) * h, 0, 0.2, W, false);
 }
 /** Like glazed(), on a piece of a wall. */
 function glazedPart(m: Mesh, F: Wall, a0: number, a1: number, y0: number, y1: number, skin: Skin, holes: Hole[]) {
   const g: Face = (a, y, d) => F(a + a0, y, d);
-  glazed(m, Object.assign(g, { len: a1 - a0 }), y0, y1, G, skin, holes.map((h) => ({ ...h, a: h.a - a0 })), 'bluepane', 1.45, 1.25, 0.18);
+  glazed(m, Object.assign(g, { len: a1 - a0 }), y0, y1, G, skin, holes.map((h) => ({ ...h, a: h.a - a0 })), 'tealpane', 1.45, 1.25, 0.18);
 }
 /** Backs and the court between the wings. */
 function plain(m: Mesh, F: Wall, o: { balconies?: boolean } = {}) {
@@ -100,7 +100,7 @@ function plain(m: Mesh, F: Wall, o: { balconies?: boolean } = {}) {
 /** The narrow face of a wing beside the nose: one window a storey. */
 function beside(m: Mesh, F: Wall) {
   m.seed += 3;
-  glazed(m, F, T.y, H.wings - 0.5, G, W, Array.from({ length: T.n }, (_, k) => span(F.len * 0.19, F.len * 0.83, T.y + k * T.st + 0.85, 2.75)), 'bluepane', 1.3, 1.25, 0.18);
+  glazed(m, F, T.y, H.wings - 0.5, G, W, Array.from({ length: T.n }, (_, k) => span(F.len * 0.19, F.len * 0.83, T.y + k * T.st + 0.85, 2.75)), 'tealpane', 1.3, 1.25, 0.18);
 }
 function noseLow(m: Mesh) {
   const F = roundFront(C, N, foot),
@@ -109,11 +109,11 @@ function noseLow(m: Mesh) {
     at: Face = (a, y, d) => F(a / foot, y, d);
   for (const [d, h] of [[3.4, 0.28], [2.9, 0.14]] as const) belt(m, F, foot, -e, e, G - 2.5, G - h, -3, d, 'slab');
   belt(m, F, foot, -e, e, G - 2.5, G, -3, 2.4, 'slab');
-  roundGlass(m, F, foot, -e, e, G, y0 - 0.9, 'bluepane', 2.2, 2.5, -0.7);
+  roundGlass(m, F, foot, -e, e, G, y0 - 0.9, 'tealpane', 2.2, 2.5, -0.7);
   belt(m, F, foot, -e, e, y0 - 1.1, y0 + 0.9, -0.8, 0.35, W);
   for (let k = 0; k < 3; k++) {
     const y = y0 + k * ST;
-    roundGlass(m, F, foot, -e, e, y + 0.9, y + ST, 'bluepane', 1.6, 1.35, -0.2);
+    roundGlass(m, F, foot, -e, e, y + 0.9, y + ST, 'tealpane', 1.6, 1.35, -0.2);
     belt(m, F, foot, -e, e, y + ST - (k < 2 ? 0.45 : 0.5), y + ST + (k < 2 ? 0.9 : 0.75), -0.3, 0.12, W);
   }
   /* columns, the dark portal with its lintel */
@@ -143,7 +143,7 @@ function noseHigh(m: Mesh) {
       }
     };
   /* glass from wing to wing, then what lies on it */
-  roundGlass(m, F, r, -e, e, y0, low, 'bluepane', 1.25, T.st / 3);
+  roundGlass(m, F, r, -e, e, y0, low, 'tealpane', 1.25, T.st / 3);
   const steps = m.lod > 2 ? 4 : 15;
   for (let n = 0; n < steps; n++) for (const s of [-1, 1]) leg(s, mix(y0, y1, n / steps), mix(y0, y1, (n + 1) / steps));
   for (let n = 0; n < T.n; n++) {
