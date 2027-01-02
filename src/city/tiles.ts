@@ -36,7 +36,7 @@ export function levelOf(
 /** The record of a city whose tiles begin at (i, k) and are n by m. */
 export function tileCity(
   c: Pick<City, 'id' | 'name' | 'frame' | 'base' | 'start'> & { size: [number, number]; folder?: string } & Pick<City, 'streets' | 'places'> &
-    Partial<Pick<City, 'edges' | 'shops' | 'signs' | 'commerce' | 'buff' | 'season' | 'lamps' | 'night' | 'farmless' | 'zarangless' | 'plate' | 'green' | 'wear' | 'rivers' | 'byhand' | 'banks' | 'pale' | 'glazed' | 'yards' | 'sarais' | 'bazaars' | 'hawkers' | 'markets' | 'stations' | 'marks' | 'margin' | 'nearer'>>,
+    Partial<Pick<City, 'edges' | 'shops' | 'signs' | 'commerce' | 'buff' | 'season' | 'lamps' | 'cameras' | 'night' | 'farmless' | 'zarangless' | 'plate' | 'green' | 'wear' | 'rivers' | 'byhand' | 'banks' | 'pale' | 'glazed' | 'yards' | 'sarais' | 'bazaars' | 'hawkers' | 'markets' | 'stations' | 'marks' | 'margin' | 'nearer'>>,
 ): City {
   const { size, folder, ...rest } = c,
     f = c.frame,

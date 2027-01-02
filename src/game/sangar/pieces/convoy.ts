@@ -390,7 +390,7 @@ export class Convoy {
     this.track?.tick();
     for (const d of this.cars) if (!d.out && !d.mine && d.wheel && d.car.brain !== (d.wheel as unknown)) this.lose(d, 'out');
     if (this.street && this.state !== 'stand' && this.state !== 'lost') this.street.tick(dt);
-    for (const d of this.cars) if (!d.mine && d.wheel && abs(d.car.speed) > 1) this.guard(d.car);
+    for (const d of this.cars) if (!d.mine && d.wheel && !d.car.gone && abs(d.car.speed) > 1) this.guard(d.car);
     this.jam(dt);
     if ((this.t += dt) < 0.1) return;
     const T = this.t;

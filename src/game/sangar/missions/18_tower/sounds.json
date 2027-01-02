@@ -1,0 +1,23 @@
+{
+ "quad_hum": {
+  "loop": [
+   0.12,
+   9.5
+  ]
+ },
+ "cradle_winch": {
+  "loop": [
+   0.12,
+   8.0
+  ]
+ },
+ "lift_ride": {},
+ "phone_buzz": {
+  "half": 1
+ },
+ "step_glass": {
+  "slot": 0.32,
+  "takes": 6,
+  "half": 1
+ }
+}
