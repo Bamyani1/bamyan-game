@@ -27,6 +27,8 @@ def over(d, hands='', before=14, after=12):
     """One way over a wall. Kept on its spot: `z` metres the hips are past the near edge, `up` how high the whole of him is lifted, `top` the wall; off, land: rows in which the last foot leaves and the first one is down; `legs` both ankles under him, go: the row in which our own steps take over, `know` what that moment is known by in their store."""
     R, hip, t = body(d); a, b, top = wall(d, t.k); X = sk.fk(R, hip); mid = int(np.argmin(np.abs(hip[:, 2] - (a + b) / 2))); on = {s: stands(X, hip, s) for s in 'LR'}
     off, push = max((int(np.flatnonzero(on[s][:mid]).max()), s) for s in 'LR'); land, foot = min((mid + int(np.flatnonzero(on[s][mid:]).min()), s) for s in 'LR'); touch = []
+    for s in 'LR':   # no knee goes through the near corner: he comes up a little sooner and over it a little later
+        for _ in range(3): k = sk.fk(R, hip)[:, I[s + '_Calf']]; m = np.minimum(np.minimum(top + .03 - k[:, 1], k[:, 2] - a + .05), .2) * (k[:, 2] < b) * (np.arange(len(hip)) > off); m = soft(np.maximum(m, 0), 1.2); hip[:, 1] += m * .7; hip[:, 2] -= m * .5
     for s in hands:
         p = t.at(SIDE[s] + 'MiddleProximal'); m = (np.abs(p[:, 1] - top) < .09) & (p[:, 2] > a - .04) & (p[:, 2] < b + .06); i, j = max(runs(m, 1), key=lambda r: r[1] - r[0]); x = float(p[i:j, 0].mean()); touch.append([s, i, j, round(x, 3), np.array([x - .04 * np.sign(x), top + .05, a + FAR - .085])])
     if touch: lean(R, hip, [c[4] for c in touch], [c[0] for c in touch], min(c[1] for c in touch) - 1, max(c[1] for c in touch) + HOLD)

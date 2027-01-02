@@ -124,12 +124,15 @@ class Vault extends Climb {
   private hold = [false, false, true, true];
   private across: THREE.Vector3;
   /** the foot he pushes off with stands where it stood */ private stand: THREE.Vector3 | null = null;
+  /** where each hand was before it reached out, as he sees it */ private rest: (THREE.Vector3 | null)[] = [null, null];
+  private elbow = [V(), V()];
   private lift = [1e9, 1e9];
   private limb: number;
   private down: THREE.Vector3 | null = null;
   private begun = false;
   private over = false;
   /** rows since he is down */ private past = 0;
+  /** how fast the clip goes on then */ private beat: number;
   /** the row from which a hand can hold no longer */ private gone = [1e9, 1e9];
   private ends = false;
   private name: string;
@@ -147,7 +150,8 @@ class Vault extends Climb {
     this.near = (DEEP * S - Math.min(DEEP * S, thick)) / 2;
     this.more = h - w.top * S;
     this.across = new THREE.Vector3(e.dir.z, 0, -e.dir.x);
-    this.limb = (build(r).leg * 0.985) / r.root.scale.y;
+    this.beat = clamp((v * 0.9) / (((w.z[w.go] - w.z[w.land]) / (w.go - w.land)) * FPS * S), 0.8, 1.6);
+    this.limb = (build(r).leg * 1.012) / r.root.scale.y;
     this.name = `aj_${w.name}${p.mir ? '_m' : ''}`;
     /* he comes with the speed he has, and the clip takes it over */ const own = Math.max(0.5, (at(w.z, row + 1) - at(w.z, row)) * FPS * S),
       from = clamp(v / own, 0.8, 1.5),
@@ -187,7 +191,7 @@ class Vault extends Climb {
       .setY(e.from.y + up + this.more * high + (y - this.more) * ease((k - mid) / (w.land - mid)));
     if (u >= 1 && !this.ends) {
       this.ends = true;
-      if (this.r.steps) runsOn(this.r.steps, this.p.mir ? turned(w.know) : w.know, (this.v * 0.9) / S, (w.foot === 'L') !== this.p.mir, w.go - w.land);
+      if (this.r.steps) runsOn(this.r.steps, this.p.mir ? turned(w.know) : w.know, (this.v * 0.9) / S, (w.foot === 'L') !== this.p.mir, Math.round((w.go - w.land) / this.beat));
     }
     return out;
   }
@@ -197,7 +201,7 @@ class Vault extends Climb {
       this.begun = true;
       void r.play(this.name, { hold: true, fade: 0.13, fadeOut: 0.16, speed: 0 });
     }
-    /* he is down and his steps lead him again; the clip still shows the first of them */ if (u >= 1) this.past += dt * FPS;
+    /* he is down and his steps lead him again; the clip still shows the first of them */ if (u >= 1) this.past += dt * FPS * this.beat;
     const k = u < 1 ? this.row(u) : w.land + this.past;
     /* his steps go on unseen under it */ r.stepping = true;
     if (u < 1) r.speed = this.at(Math.min(1, u + 0.01), _a).sub(this.at(u, _b)).setY(0).length() / (0.01 * this.dur);
@@ -225,24 +229,33 @@ class Vault extends Climb {
       o = r.palms[i];
     this.hold[i] = false;
     if (!t) return;
-    const [, a, b, x] = t,
+    const [, first, b, x] = t,
+      /* never faster than an arm is */ a = Math.max(first, this.p.row + 6),
       end = Math.min(b - 0.5, this.gone[i]),
-      n = ease((k - a + 3.5) / 3.5) * (1 - ease((k - end) / 4)),
+      from = Math.max(this.p.row, a - 6),
+      near = ease((k - from) / (a - from)),
+      n = ease((k - from) / (a - from) / 0.7) * (1 - ease((k - end) / 4)),
       far = clamp(0.24 * S - this.near, 0.05, Math.max(0.05, DEEP * S - 2 * this.near - 0.06));
     /* the arm is at its end: he lets go */ if (k > a + 2 && o.w > 0.95 && o.miss > 0.012) this.gone[i] = Math.min(k, this.gone[i]);
     this.hold[i] = k >= a && k <= Math.min(end, this.gone[i]);
-    root.worldToLocal(
-      o.p
-        .copy(e.edge)
-        .addScaledVector(e.dir, far)
-        .addScaledVector(this.across, x * S * (mir ? -1 : 1))
-        .setY(e.top + 0.015 + 0.12 * (k < a + 1 ? 1 - n : 0)) /* from above, never through the edge */,
-    );
+    o.p
+      .copy(e.edge)
+      .addScaledVector(e.dir, far)
+      .addScaledVector(this.across, x * S * (mir ? -1 : 1))
+      .setY(e.top + 0.015);
+    root.worldToLocal(o.p);
+    /* it comes down on it from above, never through the edge */ if (k < from || !this.rest[i]) this.rest[i] = root.worldToLocal(r.bone(i ? 'R_Hand' : 'L_Hand', V()));
+    if (near < 1) o.p.lerp(this.rest[i]!, 1 - near).y += 0.16 * Math.sin(Math.PI * Math.sqrt(near));
+    /* and not past his own shoulder */ if (near < 1) {
+      const d = o.p.distanceTo(r.local(i ? 'R_UpperArm' : 'L_UpperArm', _c)),
+        least = 0.4 * this.S;
+      if (d < least) o.p.addScaledVector(_b.set(i ? -0.25 : 0.25, 0.1, 1).normalize(), least - d);
+    }
     o.f.set(i ? -0.5 : 0.5, -0.1, 1).normalize();
     o.n.set(0, -1, -0.07).normalize();
     o.dir = 1;
     o.grip = 0.14;
-    o.elbow = undefined;
+    /* out to the side: the forearm stands over the wall */ o.elbow = this.elbow[i].set((i ? -1 : 1) * (0.6 + 0.33 * near), -0.4 + 0.72 * near, -0.7 + 0.52 * near).normalize();
     o.w = n;
   }
   /** The foot that carries him before the wall does not slide while the clip takes him over. */
@@ -282,7 +295,7 @@ class Vault extends Climb {
   /** How far a foot still holds on to its place: up to this row, or until the leg is at its end. */
   private keeps(r: Rig, root: THREE.Object3D, i: number, k: number, till: number) {
     const far = root.worldToLocal(r.bone(i ? 'R_Thigh' : 'L_Thigh', _c)).distanceTo(r.footT[i]);
-    if (far > this.limb) this.lift[i] = Math.min(this.lift[i], k);
+    if (far > this.limb && k > till - 4) this.lift[i] = Math.min(this.lift[i], k);
     return 1 - ease((k - Math.min(till, this.lift[i])) / 3.5);
   }
   override holds() {
@@ -379,7 +392,7 @@ export async function start(g: Game) {
             const j = (mir ? 1 - i : i) * 3;
             c += (w.legs[row * 6 + j + 2] - feet[i].z) ** 2 * 5 + (w.legs[row * 6 + j + 1] - feet[i].y) ** 2 * 5;
           }
-          /* two hands for what is high, none for what is low and fast */ c += w.touch_.length > 1 ? 0.3 - clamp((h - 0.85) * 6) * 0.5 : w.touch_.length ? 0 : 0.35 - clamp((v - 4) / 1.5) * 0.5;
+          /* two hands for what is high, none for what is low and fast */ c += w.touch_.length > 1 ? 0.3 - clamp((h - 0.82) * 9) * 0.8 : w.touch_.length ? 0 : 0.35 - clamp((v - 4) / 1.5) * 0.5;
           /* time for the hands to get there */ if (w.touch_.length) c += Math.max(0, 6 - w.touch_[0][1] + row) ** 2 * 0.06;
           if (c < least) {
             least = c;
