@@ -133,7 +133,9 @@ export function column(m: Run) {
   }, true);
   return c;
 }
-/** A patrol of two gun pickups stands where the track from the fort meets the big road. When she comes past, they pull out behind her. They turn back before the bazaar. */
+/** The pickups that are still after her: not stopped, not driven off. */
+export const after = (h: Convoy | null) => (h ? h.cars.filter((d) => d.gun && !d.gun.fate && d.gun.mode !== 'done') : []);
+/** A patrol of two gun pickups stands where the track from the fort meets the big road. When she comes past, they pull out behind her. Before the bazaar they turn back; only one that hangs close behind her comes along. */
 export function hunters(m: Run) {
   const w = W(m),
     g = m.g,
@@ -164,13 +166,13 @@ export function hunters(m: Run) {
     if (over) return;
     over = true;
     w.shook = true;
-    h.end();
+    for (const d of after(h)) d.gun!.leave();
     if (say) m.chat([TALK.shook]);
     g.audio.music('tense');
   };
   m.each((dt) => {
     if (over) return;
-    const l = h.cars.filter((d) => d.gun && !d.gun.fate),
+    const l = after(h),
       near = Math.min(1e9, ...l.map((d) => flat(d.car.position, t.position)));
     if (!on) {
       /* they wait until she is past them: then they are behind her, not before her nose */ const c = l[0]?.car as (Vehicle & { fwd: { x: number; z: number } }) | undefined;
@@ -186,7 +188,11 @@ export function hunters(m: Run) {
     hid = P.state === 'foot' && !l.some((d) => sees(d.car)) ? hid + dt : 0;
     if (hid > 20) return end(true);
     if (!l.length || away > 12) end(true);
-    else if (near > 110 && flat(t.position, { x: MANDAWI[0], z: MANDAWI[1] }) < 330) end(false);
+    else if (flat(t.position, { x: MANDAWI[0], z: MANDAWI[1] }) < 330) {
+      if (near > 45) end(true);
+      else for (const d of l) if (flat(d.car.position, t.position) > near) d.gun!.leave();
+      /* she is out of it: they aim at her, not at the truck */ if (P.state === 'foot') for (const d of l) d.gun!.prey = [];
+    }
   }, true);
   return h;
 }

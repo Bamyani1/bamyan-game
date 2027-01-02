@@ -8,7 +8,7 @@ import type { TaleMission } from '../../info';
 import { GUN } from '../../keys';
 import { barrier, generator, rack, sandbags, searchlight, wirebox } from '../../props';
 import { COUNT } from '../../words';
-import { board2, column, hunters, loading, second, tail } from './escape';
+import { after, board2, column, hunters, loading, second, tail } from './escape';
 import { GATE, MANDAWI, OUT, OUTSIDE, PICK, PORTERS, ROAD, SHORE, START, STORE, TANKER_IN, TRACK, TRUCKS, UP, type At } from './place';
 import { sheet } from './plan';
 import { Base, flat, keep, on, put, spot, stage, trucks, V, W, type World } from './stage';
@@ -268,7 +268,7 @@ const M: TaleMission = {
         column(m);
         hunters(m);
         await m.reach(...(k.two ? GOAL.run : GOAL.alone), spot(g, MANDAWI), { r: 15, car: t1, carName: ['into the truck'], stop: true, label: LABEL.mandawi, nudge: NUDGE.run });
-        if (w.hunt && !w.shook) await fight(m, GOAL.pickups, () => (w.shook ? 0 : w.hunt!.cars.filter((d) => d.gun && !d.gun.fate).length));
+        if (w.hunt && !w.shook) await fight(m, GOAL.pickups, () => (w.shook ? 0 : after(w.hunt).length));
         w.conv?.stop();
         m.chat([TALK.near]);
       },
