@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Game, MarkerOpts, System, UiApi, V3, Settings } from '../core/types';
-import { C, canvas, rug, strip, teeth, weave, type Dye } from './kilim';
+import { C, canvas, strip, teeth, weave, type Dye } from './kilim';
 import { arrow, badge, glyph, line, M, MapArt } from './mapdraw';
 import { CSS } from './style';
 import { Menus } from './menus';
@@ -1553,4 +1553,4 @@ export function create(g: Game): System {
   g.ui = h;
   return { name: 'ui', init: () => h.init(), warm: () => [h.beams.sample(), h.arrows()], late: (dt) => h.late(dt) };
 }
-export { M, rug };
+export { M };
