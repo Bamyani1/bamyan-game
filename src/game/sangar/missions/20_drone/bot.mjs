@@ -55,7 +55,7 @@ export function bots() {
     if (q.f > -DEEP - 1.5 && Math.abs(q.l) < WIDE + 2.5) to = [DEEP + 7, L]; else if (q.f > -DEEP - 3.5 && !(q.l > WIDE + 2.5 && q.f < DEEP + 9)) to = [DEEP + 6, L]; else if (q.f > -DEEP - 3.5) to = [-DEEP - 5, L]; else to = Math.abs(q.l - 9) > 1 ? [-DEEP - 4.5, 9] : [-DEEP + 1.6, 9];
     const near = q.f < -DEEP && q.l < WIDE; if (near && !P.crouching) return void (t.hold(), tap('KeyC', 0.9));
     /* in only behind the back of the man on his round: till then beside the sheet, behind the fence */ const w = t.B.run().data.world.men.find((s) => s.alive && s.person.id === 'yard1'), b = w && inn(y, w.position); if (near && w && !(b.f > 4 || (b.f > -7 && Math.cos(w.person.yaw - y.yaw) > 0.5))) return flat(P.position, at(g, y, -DEEP - 2.6, 5)) > 0.7 ? void go(t, at(g, y, -DEEP - 2.6, 5), 'hide', false, 0.5) : t.hold();
-    go(t, at(g, y, ...to), 'round' + to, !near, 0.5);
+    go(t, at(g, y, ...to), 'round' + to, /* beside the fence her steps are heard */ q.f > DEEP + 9, 0.5);
   };
   /** A man from behind: low, and out of the way of those who eat. He who walks is met where he stands and looks away. */
   const behind = (t, y, s) => {
