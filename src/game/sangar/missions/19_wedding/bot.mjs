@@ -42,7 +42,7 @@ export function bots() {
     },
     's19_wedding/run': (t) => {
       const { g, B, hold, drive } = t, w = world(B), v = g.player.vehicle, o = B.obj(), q = B.goal(); if (!v || !w) return hold(); did.loud = !!w.loud; did.hunters = Math.max(did.hunters ?? 0, w.hunters?.cars.length ?? 0); did.rid = w.rid; did.left = w.convoy?.cars.filter((d) => !d.out || d.mine).length;
-      if (/^Drive into the yard/.test(o)) { /* from the side road in one bow through the gate: first to where the bow begins */ const p = v.position, west = p.x < -463, a = pt(g, west ? -471.5 : -454.5, 1465); if (!did.lined && flat(p, a) < 3.5) did.lined = true; return void steer(t, did.lined || Math.abs(p.x + 463) < 2.5 ? pt(g, -463, 1451) : a, 4.5, 1.5); }
+      if (/^Drive into the yard/.test(o)) { /* from the side road in one bow through the gate: first to where the bow begins */ const p = v.position, west = p.x < -463, a = pt(g, west ? -471.5 : -454.5, 1465); if (!did.lined && flat(p, a) < 3.5) did.lined = true; /* still in the streets round the corner: along them */ if (!did.lined && flat(p, a) > 15) return void drive(a, 0, 9); return void steer(t, did.lined || Math.abs(p.x + 463) < 2.5 ? pt(g, -463, 1451) : a, 4.5, 1.5); }
       if (/^Lose/.test(o)) return void drive(pt(g, -1170, 587), 0, 22); if (!q) return hold(); drive(q, 0, 21);
     },
   });

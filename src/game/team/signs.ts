@@ -249,7 +249,7 @@ export class Signs {
         el('span', 'fa', r.e).dir = 'rtl';
         this.rows.set(m, r);
       }
-      /* at the wheel of a car of his own the team has let him go: he is no loss */ const deed = m.deed === 'gone' && m.n.seated ? 'ride' : m.deed,
+      /* at the wheel of a car of his own, or on his way there, the team has let him go: he is no loss */ const deed = m.deed === 'gone' && m.n.ride ? (m.n.seated ? 'ride' : 'go') : m.deed,
         w = DEEDS[deed],
         k = deed + this.g.settings.dari;
       if (r.was !== k) {

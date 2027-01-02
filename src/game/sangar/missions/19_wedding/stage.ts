@@ -581,7 +581,7 @@ export function fireworks(m: Run, secs: number) {
     w = W(m);
   w.showIn = Math.min(w.showIn, secs);
   if (w.fire) return;
-  const from = { x: 1040, y: g.world.floorAt(1040, -1592) + 16, z: -1592 };
+  const from = { x: 1028, y: g.world.floorAt(1028, -1590) + 14, z: -1590 };
   w.fire = new Fireworks(g, from, (kind, p) => {
     if (kind === 'burst') w.bang = 0;
     g.audio.play(kind === 'burst' ? 'w19_burst' : 'w19_rise', {
