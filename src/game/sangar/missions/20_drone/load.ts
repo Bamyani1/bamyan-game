@@ -66,7 +66,7 @@ function wreck(b: Body, at: At, y: number) {
   b.root.position.set(at.x, y - 0.28, at.z);
   b.root.rotation.set(0.14, at.yaw, 0.32, 'YXZ');
   /* torn off, flat on the ground beside it */ b.wings[0].rotation.set(0.12, 0.75, -0.36);
-  b.wings[0].position.set(2.3, -0.28, -1.6);
+  b.wings[0].position.set(2.3, -0.46, -1.6);
   b.wings[1].rotation.set(0, -0.25, 0.1);
   b.lamp.visible = false;
 }
