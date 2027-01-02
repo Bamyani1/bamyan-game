@@ -35,7 +35,7 @@ function hungRug(m: MB, [t, c]: [number, RGB], x0: number, x1: number, y0: numbe
   for (let i = 0; i < n; i++) m.face(x0 + ((i + 0.2) * (x1 - x0)) / n, y0 - 0.06, x0 + ((i + 0.75) * (x1 - x0)) / n, y0, z);
   if (back) m.mat(t, c, k * 0.45).quad(x1, y0, z - 0.012, x0, y0, z - 0.012, x0, y1, z - 0.012, x1, y1, z - 0.012, 0, 0, 1, 1);
 }
-/** A narrow balcony over the board with carpets over its rail. */
+/** A narrow balcony over the board with carpets over its rail, which come in with the other goods: gives the mark from which on. */
 function balcony(m: MB, u: Unit, lod: number) {
   const r = rng(q(u, 71.3)),
     y = topOf(u) + 0.06,
@@ -45,14 +45,16 @@ function balcony(m: MB, u: Unit, lod: number) {
   m.mat(L.PLAIN, c).box(0, y - 0.1, 0, w, y, 0.62, lod ? 8 | 16 : 4 | 8 | 16 | 3);
   m.mat(L.METAL, c).box(0, top, 0.57, w, top + 0.04, 0.61, lod ? 16 : 63 - 3);
   if (!lod) for (let i = 0; i <= 8; i++) m.box((i * (w - 0.03)) / 8, y, 0.58, (i * (w - 0.03)) / 8 + 0.03, top, 0.6, 1 | 2 | 16);
-  for (let x = 0.12 + r() * 0.25; x < w - 0.8; ) {
+  const a = m.here();
+  for (let x = 0.12 + r() * 0.25; u.open && x < w - 0.8; ) {
     const l = Math.min(w - 0.08 - x, 0.85 + r() * 0.6),
       rug = pick(r, RUGS),
       k = 0.86 + r() * 0.14;
-    hungRug(m, rug, x, x + l, y - 0.2 - r() * 0.3, top + 0.05, 0.635, k, lod);
+    hungRug(m, rug, x, x + l, y - 0.06 + r() * 0.2, top + 0.05, 0.635, k, lod);
     if (!lod) m.mat(rug[0], rug[1], k).quad(x, top + 0.05, 0.635, x + l, top + 0.05, 0.635, x + l, top + 0.05, 0.55, x, top + 0.05, 0.55, 0, 0, 1, 0.1);
     x += l + 0.06 + (r() < 0.3 ? 0.7 : r() * 0.15);
   }
+  return a;
 }
 /** Folded carpets, one on the other, on two beams. */
 function folded(m: MB, x: number, z: number, w: number, d: number, n: number, r: Rnd) {
@@ -183,23 +185,23 @@ function under(m: MB, u: Unit, oh: number, r: Rnd, f: (x: number, y: number, z: 
     Z = R.d - 0.16;
   for (let x = 0.3; x < u.w - 0.25; x += d * (0.85 + r() * 0.4)) f(x, R.at(x, Z) - 0.12, Z);
 }
-/** True if it has set out the goods of this shop, so that the common piles stay away. */
-export function outside(m: MB, u: Unit, oh: number, lod: number): boolean {
+/** Sets out the goods of a shop and gives the mark of the first of them, so that the common piles stay away; null if it leaves the shop to those. */
+export function outside(m: MB, u: Unit, oh: number, lod: number): number[] | null {
   const b = u.biz!,
     w = u.w,
     t = b.kind,
     roof = kindOf(u) !== 5,
     wide = b.step >= 2,
     r = rng(q(u, 97.7));
-  if (!b.trader) return false;
+  if (!b.trader) return null;
   m.cast = lod ? 0 : 1;
   m.glow = 0;
-  if (b.trader === 'rail') balcony(m, u, lod);
-  if (!u.open || !/carpet|handicraft|jewel/.test(t)) return false;
+  const a = b.trader === 'rail' ? balcony(m, u, lod) : m.here();
+  if (!u.open || !/carpet|handicraft|jewel/.test(t)) return null;
   m.glow = 60;
   if (t === 'carpet') {
     /* beside the way in, and two small ones from the board where nobody has painted a name */ hungRug(m, pick(r, RUGS), w - 1.2, w - 0.16, 0.42, oh - 0.02, 0.13, 0.95, lod);
-    if (lod) return true;
+    if (lod) return a;
     if (wide) {
       folded(m, w - 1.45, 1.2, 1.25, 0.75, 6 + ((r() * 6) | 0), r);
       if (r() < 0.6) rolled(m, 0.3, 1.5, 3 + ((r() * 3) | 0), r);
@@ -211,11 +213,11 @@ export function outside(m: MB, u: Unit, oh: number, lod: number): boolean {
       hungRug(m, pick(r, RUGS), x, x + 0.95, 0.75, R.at(x, Z) - 0.08, Z, 1, 0, true);
     }
   } else if (t === 'jewel') {
-    if (lod) return true;
+    if (lod) return a;
     vitrine(m, 0.28, Math.min(1.65, w - 1.6), Math.min(0.72, b.step - 0.1), r, r() < 0.4);
   } else {
     const k = q(u, 173);
-    if (lod) return true;
+    if (lod) return a;
     if (k < 0.36) {
       if (wide) antiques(m, 0.2, 1.5, 2, r);
       if (roof) under(m, u, oh, r, (x, y, z) => lantern(m, x, y, z, r), 0.45);
@@ -228,5 +230,5 @@ export function outside(m: MB, u: Unit, oh: number, lod: number): boolean {
       if (roof) under(m, u, oh, r, (x, y, z) => beads(m, x, y, z, 0.25 + r() * 0.2, pick(r, [...LAPIS, ...BLUE, ...TRIM]), r), 0.16);
     }
   }
-  return true;
+  return a;
 }

@@ -300,8 +300,8 @@ export function cityUnit(m: MB, u: Unit, T: Town, lod: number) {
   }
   if (b.gate) return;
   awning(m, u, oh, 0);
-  const a = m.here(),
-    own = outside(m, u, oh, 0);
+  const own = outside(m, u, oh, 0),
+    a = own ?? m.here();
   m.glow = 0;
   m.cast = 2;
   if (step < 2 && !own) return;
