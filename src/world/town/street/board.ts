@@ -121,7 +121,7 @@ export const pairOf = (b: Pick<Business, 'kind'>, s: number) => {
   return c[Math.floor(((s * 7.31) % 1) * c.length)];
 };
 /** The pair whose letters serve as a stencil for a company's own colours: dark ground, light letters. */ const STENCIL = 8;
-/** Light of a company's board by night; from 148 on material.ts would make it shine by day too. */ export const LIT = 145;
+/** Light of a company's board by night; from 148 on material.ts would make it shine by day too. */ export const LIT = 105;
 /** Two colours as #rrggbb in one corner colour, 4 bits a channel; the layer BRAND of material.ts takes them apart. */
 export const twoColours = (ground: string, ink: string): RGB => [1, 3, 5].map((i) => (Math.round(parseInt(ground.slice(i, i + 2), 16) / 17) << 4) | Math.round(parseInt(ink.slice(i, i + 2), 16) / 17)) as unknown as RGB;
 /** Board and letters change places. */ const turned = (c: RGB) => c.map((q) => ((q & 15) << 4) | (q >> 4)) as unknown as RGB;
