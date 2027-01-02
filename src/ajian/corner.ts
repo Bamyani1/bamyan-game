@@ -40,10 +40,9 @@ export async function start(g: Game) {
     told = 0;
   const moves = () => Math.hypot(g.input.move.x, g.input.move.y) > 0.3;
   /** Each palm on the wall a hand before its end, or both on its top. */
-  const spots = (e: Edge): Look['spots'] => {
+  const spots = (e: Edge, y: number): Look['spots'] => {
     const c = Math.cos(e.yaw),
       s = Math.sin(e.yaw),
-      y = h().position.y,
       at = (left: number, ahead: number, up: number) => new THREE.Vector3(e.x + c * left + s * ahead, y + up, e.z - s * left + c * ahead);
     if (!e.side) return [at(0.24, 0.07, e.high), at(-0.16, 0.07, e.high)];
     const o = at(-e.side * 0.1, -0.4, 1.16),
@@ -57,23 +56,45 @@ export async function start(g: Game) {
       e = edge(g, P, c.yaw, c.shoulder) ?? edge(g, P, q.yaw, c.shoulder);
     if (!e) return false;
     const size = r.bs * r.root.scale.y * r.tall,
-      name = e.side ? `corner_${e.side > 0 ? 'l' : 'r'}` : `over_${[86, 100, 116].reduce((a, b) => (Math.abs(b / 100 - e.high / size) < Math.abs(a / 100 - e.high / size) ? b : a))}`,
-      m = ready(p, r, name),
-      [x, z] = m.spot as [number, number],
-      k = e.side || 1,
-      left = x * k * size,
-      back = Math.min(z * size, -0.3),
-      go = {
-        x: e.x + Math.cos(e.yaw) * left + Math.sin(e.yaw) * back,
-        z: e.z - Math.sin(e.yaw) * left + Math.cos(e.yaw) * back,
-        yaw: e.yaw + (m.turn as number) * k,
-        hand: null,
-        side: 0,
+      place = (m: Move) => {
+        const [x, z] = m.spot as [number, number],
+          k = e.side || 1,
+          left = x * k * size,
+          back = Math.min(z * size, -0.3);
+        return {
+          x: e.x + Math.cos(e.yaw) * left + Math.sin(e.yaw) * back,
+          z: e.z - Math.sin(e.yaw) * left + Math.cos(e.yaw) * back,
+          yaw: e.yaw + (m.turn as number) * k,
+          hand: null,
+          side: 0,
+        };
       },
-      down = g.physics.raycast(_p.set(go.x, P.y + 0.6, go.z), _n.set(0, -1, 0), 1.1, SOLID);
-    /* she would stand in a ditch or on a step */ if (!down || Math.abs(down.dist - 0.6) > 0.2) return false;
+      low = (high: number) => `over_${[86, 100, 116].reduce((a, b) => (Math.abs(b / 100 - high / size) < Math.abs(a / 100 - high / size) ? b : a))}`,
+      name = e.side ? `corner_${e.side > 0 ? 'l' : 'r'}` : low(e.high),
+      there = place(ready(p, r, name)),
+      down = g.physics.raycast(_p.set(there.x, P.y + 0.8, there.z), _n.set(0, -1, 0), 1.5, SOLID);
+    /* she would stand in a ditch or on a step; a slope is no step */ if (!down || Math.abs(down.dist - 0.8) > (down.normal.y > 0.97 ? 0.2 : 0.45))
+      return false;
+    const y = P.y + 0.8 - down.dist;
+    e.high -= y - P.y;
+    if (!e.side && (e.high < 0.72 || e.high > 1.32)) return false;
+    const m = ready(p, r, e.side ? name : low(e.high)),
+      go = place(m);
     q.guide = go;
-    L = { e, m, go, act: null, t: 0, run: 0, at: 0, on: 0, hand: 0, spots: spots(e), leaving: false, lay: q.lay(pose) };
+    L = {
+      e,
+      m,
+      go,
+      act: null,
+      t: 0,
+      run: 0,
+      at: 0,
+      on: 0,
+      hand: 0,
+      spots: spots(e, y),
+      leaving: false,
+      lay: q.lay(pose),
+    };
     return true;
   };
   const leave = () => {
@@ -101,7 +122,8 @@ export async function start(g: Game) {
     L.on = to(L.on, L.act && !L.leaving ? 1 : 0, dt / (L.leaving ? 0.36 : 0.5));
     L.hand = to(L.hand, L.act && !L.leaving && L.at > 0.02 ? 1 : 0, dt / 0.45);
     const k = soft(L.on);
-    /* the clip looks along the wall's front by itself; she looks about from there */ r.lookYaw += (THREE.MathUtils.clamp(wrap(c.yaw - e.yaw), -0.5, 0.5) * 0.8 - r.lookYaw) * k;
+    /* the clip looks along the wall's front by itself; she looks about from there */ r.lookYaw +=
+      (THREE.MathUtils.clamp(wrap(c.yaw - e.yaw), -0.5, 0.5) * 0.8 - r.lookYaw) * k;
     c.lean.set(Math.cos(e.yaw) * e.side * OUT * k, e.side ? -0.04 * k : 0, -Math.sin(e.yaw) * e.side * OUT * k);
     c.leanTo = L.on > 0 ? -e.side : 0;
     r.root.updateMatrixWorld();
@@ -142,10 +164,11 @@ export async function start(g: Game) {
     const q = h(),
       r = q.rig;
     if (who !== g.player || !r) return false;
-    const now = held && g.input.down('KeyQ') && !moves() && q.ready && q.ground && !q.gun && !q.lock && !q.staggered && !q.crouching && g.missions.kids !== false;
+    const now =
+      held && g.input.down('KeyQ') && !moves() && q.ready && q.ground && !q.gun && !q.lock && !q.staggered && !q.crouching && g.missions.kids !== false;
     if (L) {
       /* taken off by somebody else, or she is led elsewhere */ if (!(L.lay as { on?: boolean }).on || (!L.leaving && q.guide !== L.go)) stop();
-      else if (!now || L.t > 2.2 && !L.act) leave();
+      else if (!now || (L.t > 2.2 && !L.act)) leave();
     } else if (now && !was && !q.posing && !q.guide && idle(r) && r.speed < 1) begin(r);
     was = g.input.down('KeyQ');
     return !!L && !L.leaving;
@@ -153,7 +176,24 @@ export async function start(g: Game) {
   /** The first times she stands at such an end for a moment, the key is told. */
   const tick = setInterval(() => {
     const q = h();
-    if (told > 1 || g.paused || !g.started || g.missions.active || L || !q.rig || q.posing || q.guide || !q.ready || q.gun || q.lock || q.peaceful || moves() || q.real > 0.1 || g.interact.current || g.ui.blocking === true) {
+    if (
+      told > 1 ||
+      g.paused ||
+      !g.started ||
+      g.missions.active ||
+      L ||
+      !q.rig ||
+      q.posing ||
+      q.guide ||
+      !q.ready ||
+      q.gun ||
+      q.lock ||
+      q.peaceful ||
+      moves() ||
+      q.real > 0.1 ||
+      g.interact.current ||
+      g.ui.blocking === true
+    ) {
       if (told === 1 && (L || moves())) {
         g.ui.teach(null, !!L);
         told = 2;

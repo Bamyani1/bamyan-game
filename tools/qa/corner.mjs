@@ -1,4 +1,4 @@
-// Q held beside the end of a wall and behind a low one, in numbers and pictures: MOVES=ajian node tools/qa/corner.mjs <outdir> [left,right,low90,low105,low118,none] [--who roya] [--every n]
+// Q held beside the end of a wall and behind a low one, in numbers and pictures: MOVES=ajian node tools/qa/corner.mjs <outdir> [left,right,low90,low105,low118,none,hillright,hillleft] [--who roya] [--every n]
 // Only ground and people are loaded, the clock is moved by hand, 60 steps a second. `none`: no end in reach, Q stays the guard.
 import fs from 'fs';
 import path from 'path';
@@ -24,6 +24,16 @@ async function stage(who) {
     g.scene.add(m);
     things.push(() => (g.physics.world.removeCollider(col, false), m.removeFromParent()));
   };
+  /* a slope of `deg` under her, up towards the wall or along it */ const hill = (deg, along) => {
+    const col = g.physics.staticBox(X, g.world.floorAt(X, Z) + 0.9, Z, 5, 0.5, 5), a = (deg * Math.PI) / 360, q = { x: along ? Math.sin(a) : 0, y: 0, z: along ? 0 : Math.sin(a), w: Math.cos(a) }, m = new T.Mesh(new T.BoxGeometry(10, 1, 10), new T.MeshStandardMaterial({ color: 0x9a8a66, roughness: 1 }));
+    col.setRotation(q);
+    m.position.copy(col.translation());
+    m.quaternion.copy(q);
+    g.scene.add(m);
+    const c = col.translation(), t = Math.tan((deg * Math.PI) / 180), top = c.y + 0.5 / Math.cos((deg * Math.PI) / 180), floor = (x, z) => (Math.abs(x - X) < 4.5 && Math.abs(z - Z) < 4.5 ? top + (along ? -(z - Z) : x - X) * t : null);
+    g.world.floors.push(floor);
+    things.push(() => (g.physics.world.removeCollider(col, false), m.removeFromParent(), g.world.floors.splice(g.world.floors.indexOf(floor), 1)));
+  };
   const W = 0.75; /* from her to the wall's face */
   const S = {
     left: { wall: () => box(X + W + 0.15, Z - 0.45 + 2, 2.6, 0.15, 2), from: [1.9, -2.6], side: -1 },
@@ -31,12 +41,16 @@ async function stage(who) {
     low90: { wall: () => box(X + W + 0.15, Z, 0.9, 0.15, 2.5), from: [0.4, -3.2], side: 0 },
     low105: { wall: () => box(X + W + 0.15, Z, 1.05, 0.15, 2.5), from: [0.4, -3.2], side: 0 },
     low118: { wall: () => box(X + W + 0.15, Z, 1.18, 0.15, 2.5), from: [0.4, -3.2], side: 0 },
+    hillright: { hill: [16, false], wall: () => box(X + W + 0.15, Z + 0.45 - 2, 4.6, 0.15, 2), from: [1.9, 2.6], side: 1 },
+    hillleft: { hill: [16, true], wall: () => box(X + W + 0.15, Z - 0.45 + 2, 4.6, 0.15, 2), from: [1.9, -2.6], side: -1 },
     none: { wall: () => box(X + W + 0.15, Z, 2.6, 0.15, 4), from: [-0.4, -3.2], side: 0 },
   };
   const cv = document.createElement('canvas'), x2 = cv.getContext('2d'), PW = 300, PH = 300;
   window.__corner = async (name, every) => {
     for (const f of things.splice(0)) f();
     const s = S[name], N = 230, f = [];
+    if (s.hill) hill(...s.hill);
+    await C.step();
     P.respawn?.(X, Z, yaw); P.teleport(X, Z, yaw); P.camera.yaw = yaw; P.camera.pitch = -0.1;
     s.wall();
     look = () => {};

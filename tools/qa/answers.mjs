@@ -41,16 +41,17 @@ try {
     }
   }
   if (want.includes('corners')) {
-    const list = await p.evaluate(() => {
-      const g = window.__game, P = g.player, c = P.position.clone(), found = [], V = c.constructor;
-      for (let i = 0; i < 6000 && found.length < 14; i++) {
+    /* three quarters with lanes and shops */ const list = [];
+    for (const [x0, z0] of [[4202.7, 919], [3289.4, -1083.9], [3806.6, -1018.9]]) list.push(...await p.evaluate(async ([x0, z0]) => {
+      const g = window.__game, P = g.player, found = [], V = P.position.constructor; P.teleport(x0, z0, 0); await nap(3); const c = P.position.clone();
+      for (let i = 0; i < 3000 && found.length < 6; i++) {
         const a = i * 2.39996, r = 3 + Math.sqrt(i) * 1.1, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r, y = g.world.floorAt?.(x, z) ?? g.world.heightAt(x, z);
         const at = new V(x, y, z);
         if (g.physics.raycast(new V(x, y + 1, z), new V(0, 1, 0), 2) || found.some((f) => Math.hypot(f.x - x, f.z - z) < 4)) continue;
-        for (let k = 0; k < 8; k++) { const e = edge(g, at, (k * Math.PI) / 4, 1); if (e && found.filter((f) => !f.e.side === !e.side).length < 9) { found.push({ x, y, z, yaw: (k * Math.PI) / 4, e }); break; } }
+        for (let k = 0; k < 8; k++) { const e = edge(g, at, (k * Math.PI) / 4, 1); if (e && found.filter((f) => !f.e.side === !e.side).length < 4) { found.push({ x, y, z, yaw: (k * Math.PI) / 4, e }); break; } }
       }
       return found;
-    });
+    }, [x0, z0]));
     console.log('places', list.length, 'ends', list.filter((q) => q.e.side).length, 'low walls', list.filter((q) => !q.e.side).length);
     for (const q of list) {
       const start = await p.evaluate(async (q) => { const P = __game.player; P.teleport(q.x, q.z, q.yaw); P.camera.yaw = q.yaw; P.camera.pitch = -0.1; await nap(1.2); __game.input.sim('KeyQ', true); await nap(2.2);
@@ -61,7 +62,8 @@ try {
       if (!ok) bad++;
       console.log(ok ? 'ok  ' : 'FAIL', q.e.side ? (q.e.side > 0 ? 'left ' : 'right') : `low ${q.e.high.toFixed(2)}`, JSON.stringify(start), ok ? '' : JSON.stringify(after));
     }
-    for (const [n, q] of list.slice(0, opt('look', 0)).entries()) {
+    const some = opt('look', 0);
+    for (const [n, q] of list.filter((_, i) => i % Math.ceil(list.length / (some || 1)) === 0).slice(0, some).entries()) {
       await p.evaluate(async (q) => { const P = __game.player; P.teleport(q.x, q.z, q.yaw); P.camera.yaw = q.yaw; P.camera.pitch = -0.1; await nap(1.2); __game.input.sim('KeyQ', true); await nap(2.2); for (let i = 0; i < 2; i++) await window.__look?.(); }, q);
       await p.screenshot({ path: `${out}/corner${n + 1}.jpg`, type: 'jpeg', quality: 85, timeout: 240000 }).catch((e) => console.log('no picture', n + 1, e.message.slice(0, 60)));
       await p.evaluate(async () => { __game.input.sim('KeyQ', false); await nap(1); });
