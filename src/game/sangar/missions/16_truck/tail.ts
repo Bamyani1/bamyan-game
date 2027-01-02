@@ -55,6 +55,7 @@ export async function tail(m: Run) {
     said = { road: false, post: false, deck: false },
     halt = 0;
   m.mark('truck', () => c.get('truck')!.car.position, 'vehicle', LABEL.truck);
+  m.after(() => g.ui.meter(null), true);
   await m.until((dt) => {
     const P = g.player,
       p = (P.vehicle ?? P).position,

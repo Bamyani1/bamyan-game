@@ -58,6 +58,7 @@ const M: TaleMission = {
         music(m, 'tense');
         w.team.fire = 'hold';
         w.team.sign('stay');
+        m.each(() => w.team.mates.forEach((q) => q.n.faceTo(m.g.player.position)));
         m.chat(PLAN.talk);
         k.plan = await choose(
           m,

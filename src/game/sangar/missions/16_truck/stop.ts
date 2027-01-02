@@ -159,6 +159,7 @@ async function escort(m: Run, c: Convoy, way: Way, foot: number, car: Car) {
   m.did();
   c.go();
   m.goal(...STOPS.follow, { way: false });
+  m.after(() => g.ui.meter(null), true);
   let miss = 0,
     asked = false;
   await m.until((dt) => {

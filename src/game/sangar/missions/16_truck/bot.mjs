@@ -25,6 +25,10 @@ export function bots() {
   };
   /** Behind another car: about `gap` metres, never nearer than `least`. */
   const follow = (t, v, gap, least, top = 19) => { const c = t.g.player.vehicle, d = flat(v.position, c.position); if (d < least) { t.hold(c.speed > 0.5 ? 'KeyS' : ''); return d; } t.drive({ x: v.position.x, z: v.position.z, v }, 0, Math.max(3, Math.min(top, Math.abs(v.speed) + (d - gap) * 0.35))); return d; };
+  /** Close behind another car, on a road that forks: straight after its back, no route of his own. */
+  const tow = (t, v, gap, top) => {
+    const c = t.g.player.vehicle, d = flat(v.position, c.position), e = t.wrap(Math.atan2(v.position.x - c.position.x, v.position.z - c.position.z) - c.yaw), want = Math.max(0, Math.min(top, Math.abs(v.speed) + (d - gap) * 0.5)), k = []; if (Math.abs(e) > 0.03 && (Math.abs(e) > 0.14 || Math.random() < 0.5)) k.push(e > 0 ? 'KeyA' : 'KeyD'); if (c.speed < want - 0.2) k.push('KeyW'); else if (c.speed > want + 1 && c.speed > 0.4) k.push('KeyS'); t.hold(...k);
+  };
   /** A bag for the pickup that is close behind, while there are enough. */
   const bag = (t, r) => { const c = r.data.chase, k = r.data.keep; did.bags = k.bags; if (c && c.near(38) && k.bags > 8 && t.tap('KeyG', 6)) did.drop = (did.drop ?? 0) + 1; };
   /** The third order names the rear pickup and Thursday. While the orders lie over the picture the robot's steps rest, so this runs beside them. */
@@ -62,7 +66,7 @@ export function bots() {
       if (/^Get into the money truck/.test(o)) { g.input.mouse.right = false; if (v) return v === truck ? hold() : out(); if (P.crouching) tap('KeyC', 0.9); return void board(t, truck, 'truck'); }
       if (/^Get back into the pickup/.test(o)) return v ? hold() : board(t, mine, 'mine');
       if (/^Take the place behind/.test(o) && v) { const q = { x: truck.position.x - truck.fwd.x * 10.5, z: truck.position.z - truck.fwd.z * 10.5, v: truck }; return void drive(q, 1.5, 6); }
-      if (/^(Ride behind|Send the false)/.test(o) && v) { if (/^Send/.test(o) && tap('KeyT', 0.8)) did.order = true; return void follow(t, truck, 13, 10, 16); }
+      if (/^(Ride behind|Send the false)/.test(o) && v) { if (/^Send/.test(o) && tap('KeyT', 0.8)) did.order = true; return void tow(t, truck, 12.5, 16); }
       if (/^Take the truck from its crew/.test(o)) { if (v) return out(); return void walk({ x: truck.position.x + truck.left.x * 4, y: truck.position.y, z: truck.position.z + truck.left.z * 4 }, 'crew', true, 1.5); }
       hold();
     },
