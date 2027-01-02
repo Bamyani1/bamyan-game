@@ -15,7 +15,6 @@ const patch = (g: THREE.BufferGeometry, [a, b, c, d]: number[]) => {
   return g;
 };
 export const MEDIC = {
-  white: 0xf2f1ec,
   g() {
     if (geo) return geo;
     const l: THREE.BufferGeometry[] = [];

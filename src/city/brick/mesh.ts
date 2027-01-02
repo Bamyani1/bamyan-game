@@ -107,6 +107,8 @@ export const SKINS = [
   'lawn',
   'block',
   'tile',
+  'honey',
+  'salmon',
   'render',
   'maroon',
   'faded',

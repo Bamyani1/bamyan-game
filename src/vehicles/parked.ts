@@ -3,6 +3,7 @@ import type { VehicleKind } from '../core/types';
 import { G, RAPIER, groups } from '../core/physics';
 import { Car, type Ctx } from './car';
 import { MEDIC } from './ambulance';
+import { bridal } from './bridal';
 import { SIGN, cluster, signTop } from './model';
 import { BASE, SPECS, SURF_BLUE, type Look } from './specs';
 import { PARKING } from '../world/town/places/list';
@@ -31,7 +32,6 @@ interface Spot {
   /** tile of the valleys it stands in */ tile?: number;
   /** waits on a square by day only; away: it is night and it has gone */ day?: boolean;
   away?: boolean;
-  /** an ambulance (ambulance.ts) */ medic?: boolean;
   /** what is tied on its roof (loads.ts), none: -1 */ load?: number;
 }
 interface List {
@@ -43,7 +43,8 @@ interface List {
   /** which vehicle the buffers hold in each place, and whether that is new for the graphics chip */ has: (Spot | null)[];
   fresh: boolean;
 }
-const REAL = 27,
+const BRIDAL = 'bridal',
+  REAL = 27,
   L1 = 46,
   L2 = 115,
   SHOW = 420;
@@ -87,8 +88,9 @@ export class ParkedRows {
   private grid = new Map<number, Spot[]>();
   private lists = new Map<string, { near: List; mid: List; far: List; glass: List[]; shade: List }>();
   private sign!: List;
-  private medic!: List;
   private loads: List[] = [];
+  /** flowers for a wedding car, among the loads */ private wedding = -1;
+  /** band, word and lamps of an ambulance */ private medic = -1;
   /** Half of those with a rack are loaded while they wait, always the same ones. */
   private loadOf(s: Spot) {
     return (s.load ??= this.x.models.loads.pick(SPECS[s.look].file, Math.abs(Math.sin(s.x * 12.9898 + s.z * 78.233) * 43758.5) % 1, 0.5));
@@ -131,14 +133,15 @@ export class ParkedRows {
     for (const { cars } of W.valley?.byhand ?? [])
       for (const [x, z, yaw, kind] of cars ?? [])
         if (Math.abs(x - X) < 512 && Math.abs(z - Z) < 512) {
-          const medic = kind === 'ambulance',
-            s = this.put(x, z, yaw, medic ? 'van' : (kind as VehicleKind), 0, 0.4, medic ? 'hiace' : undefined, true);
-          if (!s) continue;
-          s.tile = key;
-          if (medic) {
-            s.medic = true;
-            s.load = -1;
-            s.color.set((s.hex = MEDIC.white));
+          const wed = kind === BRIDAL,
+            medic = kind === 'ambulance',
+            s = this.put(x, z, yaw, wed ? 'corolla' : medic ? 'van' : (kind as VehicleKind), 0, 0.4, wed ? 'corolla' : medic ? 'hiace' : undefined, true);
+          if (s) s.tile = key;
+          if (s && (wed || medic)) {
+            s.load = wed ? this.wedding : this.medic;
+            /* white and washed for the day */ s.hex = 0xf1eee6;
+            s.color.setHex(s.hex);
+            s.dust = wed ? 0.04 : 0.2;
           }
         }
     if (!H) return;
@@ -695,10 +698,14 @@ export class ParkedRows {
     for (const [file, n] of count) make(file, n);
     /* a tile can bring a kind of car that stood nowhere at the start */ this.late = (file) => make(file, 120);
     this.sign = list(SIGN.g, own(SIGN.mat()), 80);
-    this.medic = list(MEDIC.g(), own(MEDIC.mat()), 16);
+    if (this.x.g.world.valley?.byhand?.some((b) => b.cars?.some((c) => c[3] === BRIDAL))) {
+      const f = bridal(M.get('corolla').far.body[2]);
+      this.wedding = M.loads.add(BRIDAL, f.g, f.mat);
+    }
+    if (this.x.g.world.valley?.byhand?.some((b) => b.cars?.some((c) => c[3] === 'ambulance'))) this.medic = M.loads.add('ambulance', MEDIC.g(), MEDIC.mat());
     if (M.loads.mat) {
       const m = own(M.loads.mat);
-      this.loads = M.loads.all.map((l) => list(l.g, m, 24));
+      this.loads = M.loads.all.map((l) => list(l.g, l.mat ? own(l.mat) : m, 24));
     }
   }
   /** A body that came after the title: with the next tile it may stand here, so its rows are made now. */
@@ -794,7 +801,7 @@ export class ParkedRows {
         c.trailer?.remove();
         c.trailer = null;
         c.dust = s.dust;
-        c.vis.carry(s.medic ? new THREE.Mesh(MEDIC.g(), MEDIC.mat()) : x.models.loads.mesh(this.loadOf(s)));
+        c.vis.carry(x.models.loads.mesh(this.loadOf(s)));
         s.car = c;
       }
     }
@@ -805,7 +812,7 @@ export class ParkedRows {
       c = cam.position;
     cam.updateMatrixWorld();
     this.f.setFromProjectionMatrix(this.pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
-    const all: List[] = [this.sign, this.medic, ...this.loads];
+    const all: List[] = [this.sign, ...this.loads];
     for (const l of this.lists.values()) all.push(l.near, l.mid, l.far, l.shade, ...l.glass);
     for (const l of all) l.n = 0;
     const add = (l: List, s: Spot, m: THREE.Matrix4, sign = false) => {
@@ -841,7 +848,6 @@ export class ParkedRows {
       if (d < 160) for (const g of l.glass) add(g, s, s.m);
       const load = d < 200 ? this.loadOf(s) : -1;
       if (load >= 0) add(this.loads[load], s, s.m, true);
-      if (s.medic && d < 200) add(this.medic, s, s.m, true);
       if (s.kind === 'taxi' && d < 130) add(this.sign, s, _m.copy(s.m).multiply(_m2.makeTranslation(...this.top(s.look))), true);
     }
     for (const l of all) {
