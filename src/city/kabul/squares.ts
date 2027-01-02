@@ -19,6 +19,18 @@ export const squares: Square[] = [
       { p: [[-1254, 1282.9], [-1236, 1287.6], [-1219, 1290]], mix: TAXI },
     ],
   },
+  /* the stand on the road to the university: minibuses side by side on the open ground, taxis and minibuses along both kerbs */ {
+    x: -1135,
+    z: 305,
+    r: 48,
+    ranks: [
+      { p: [[-1113.2, 329], [-1109.5, 301]], beside: true, mix: VANS },
+      { p: [[-1120.4, 326], [-1117.6, 306]], mix: VANS },
+      { p: [[-1116.6, 299], [-1113.2, 277]], mix: TAXI },
+      { p: [[-1162, 262], [-1165.2, 285], [-1168.4, 308]], mix: TAXI },
+    ],
+  },
+  { x: 1699, z: -1112, r: 50 },
   /* Maiwand roundabout */ {
     x: 4554,
     z: 1101,

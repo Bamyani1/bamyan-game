@@ -8,6 +8,7 @@ import { createTrees, undergrowth } from './trees';
 import { breath } from '../core/steps';
 import { KIND, plots } from './plots';
 import { laid as pavedAt } from './valley/yard';
+import { within } from './valley/byhand';
 import { ditchCells, ditchKey } from './ground';
 import { Field, LEVEL, type Cell } from './field';
 import { harvest } from './harvest';
@@ -983,6 +984,7 @@ export function create(g: Game): System {
       kept.some(
         (c) => Math.hypot(c[0] - x, c[1] - z) < c[2] + (c[2] === 3 ? 1.7 : 0) /* the citadel path is wider than its row of circles */ - rnd(x, z, 33) * 0.7,
       );
+    /* squares of tar between the roads */ const tarred = here.byhand?.filter((o) => o.lay === 'tar');
     const bare = W.fieldAt(x0 + 4, z0 + 4) < 0.05 && W.wetAt(x0 + 4, z0 + 4) < 0.05;
     const lake = z0 > 12000; /* Band-e Amir: wet meadows of sedge and reeds, no hedges, whips or weeds as in the fields of the town */
     if (!bare) {
@@ -1129,7 +1131,7 @@ export function create(g: Game): System {
           z = z0 + rnd(ck, ci, i + 50) * CELL,
           r = rnd(x, z, 2),
           s = W.slopeAt(x, z);
-        if (over.some((q) => onBridge(q, x, z, 0.4)) || W.surfaceAt(x, z) === 'asphalt' || W.urbanAt(x, z) > 0.75 || !W.isClear(x, z)) continue;
+        if (over.some((q) => onBridge(q, x, z, 0.4)) || W.surfaceAt(x, z) === 'asphalt' || W.urbanAt(x, z) > 0.75 || !W.isClear(x, z) || within(tarred, x, z)) continue;
         const rd = W.nearestRoad(x, z, 7);
         if (rd && rd.dist < rd.road.w / 2 + 0.6) continue;
         if (dry) {
@@ -1164,7 +1166,7 @@ export function create(g: Game): System {
           const e = rd.dist - rd.road.w / 2,
             q = rnd(x, z, 12),
             town = W.urbanAt(x, z);
-          if (e < 0.15 || e > 0.3 + 2.4 * rnd(x, z, 13) || W.roadAt(x, z) > 0.75 || !W.isClear(x, z, 1)) continue;
+          if (e < 0.15 || e > 0.3 + 2.4 * rnd(x, z, 13) || W.roadAt(x, z) > 0.75 || !W.isClear(x, z, 1) || within(tarred, x, z)) continue;
           if (q < 0.62) put(id.stone[((q * 300) | 0) % 3], x, z, 0.03 + Math.pow(rnd(x, z, 14), 4) * (town > 0.5 ? 0.09 : 0.2), 1, 1, 0.95, -0.012);
           else if (town < 0.5 || q > 0.9) put(id.dry[q < 0.8 ? 0 : 1], x, z, 0.45 + rnd(x, z, 15) * 0.6);
         }

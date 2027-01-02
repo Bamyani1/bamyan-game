@@ -191,6 +191,7 @@ export interface Misc {
   /** kerbs between the lanes of a wide bridge: from, to, metres from its middle */ mid?: [number, number][];
   /** a bridge that carries a dirt road */ dirt?: boolean;
   /** or a main street with kerbs, as clean as the street */ swept?: boolean;
+  /** of a bridge: see City.rails */ rail?: 'pipes' | 'bars';
   /** its number when it goes home at night, see street/goes.ts */ no?: number;
   /** a seller's table: the number of its goods, packed up in the evening, see goodsNo */ pack?: number;
   /** the market a piece of a roofed lane belongs to; a: which piece */ of?: import('./street/sarai_plan').Inside;
@@ -2680,6 +2681,7 @@ export class Town {
       const road = this.m.tile && this.m.j.roads[this.edge(b.x, b.z).id];
       m.dirt = !!road && !road.paved;
       m.swept = !!road && !!road.lanes;
+      m.rail = here?.rails?.find(([x, z]) => Math.hypot(x - b.x, z - b.z) < 30)?.[2];
       const ax = Math.cos(b.yaw),
         az = -Math.sin(b.yaw),
         fx = Math.sin(b.yaw),

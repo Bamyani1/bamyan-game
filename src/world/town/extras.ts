@@ -796,6 +796,10 @@ function bridge(m: MB, o: Misc, T: Town, lod: number) {
   for (const v of [-1, 1]) {
     const x = v * (s - 0.17);
     for (const [z0, z1] of railing(l, o, v)) {
+      if (o.rail) {
+        seen(m, o.rail, x, z0, z1, lod);
+        continue;
+      }
       const n = Math.max(1, Math.round((z1 - z0) / 2.5));
       m.mat(L.CONCRETE, [250, 245, 235]);
       for (let i = 0; i <= n; i++) {
@@ -810,6 +814,30 @@ function bridge(m: MB, o: Misc, T: Town, lod: number) {
       for (const y of [0.5, 0.78, 1.02]) m.rod(x, y, z0, x, y, z1, 0.032, 7);
     }
   }
+}
+/** Railings as photos show them: see City.rails. */
+function seen(m: MB, kind: 'pipes' | 'bars', x: number, z0: number, z1: number, lod: number) {
+  const pipes = kind === 'pipes',
+    l = z1 - z0,
+    posts = Math.max(1, Math.round(l / (pipes ? 2.1 : 1.9))),
+    paint: RGB = pipes ? [128, 146, 166] : [98, 66, 54];
+  m.mat(L.METAL, pipes ? [188, 88, 50] : paint);
+  for (let i = 0; i <= posts; i++) {
+    const z = z0 + 0.06 + ((l - 0.12) * i) / posts;
+    m.box(x - 0.045, 0.2, z - 0.045, x + 0.045, pipes ? 1.06 : 1.12, z + 0.045);
+  }
+  if (lod) {
+    m.mat(L.METAL, paint).box(x - 0.025, pipes ? 0.9 : 0.35, z0, x + 0.025, 1.1, z1);
+    return;
+  }
+  const [lo, hi, gap] = pipes ? [0.74, 1.08, 0.36] : [0.3, 1.08, 0.14],
+    n = Math.max(1, Math.round(l / gap));
+  for (let i = 1; i < n; i++) {
+    const z = z0 + (l * i) / n;
+    m.rod(x, lo, z, x, hi, z, pipes ? 0.02 : 0.011, 4);
+  }
+  m.mat(L.METAL, paint);
+  for (const [y, r] of pipes ? [[1.1, 0.055], [0.74, 0.04], [0.34, 0.045]] : [[1.1, 0.03], [0.3, 0.02]]) m.rod(x, y, z0, x, y, z1, r, 7);
 }
 /** Building shell with an open front; returns with the frame at the front line, floor level. */
 /** Rooms with a hearth or oven: where the pipe goes through the roof, in the place's own frame. */

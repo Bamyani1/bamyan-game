@@ -6,7 +6,10 @@
  * Which way the arm stands comes from the hill behind it on two of the photos, good to about 20 degrees. Guesses: number of posts. Left out: the flag over Afghanistan, all words, the police emblem on the head.
  */
 import type { ByHand } from '../../../../world/valley/byhand';
+import type { City, Market } from '../../../types';
+import type { Yard } from '../../../../world/valley/yard';
 import type { P } from '../../../brick/mesh';
+import { circle } from '../squares/plan';
 export const GLOBE = {
     at: [1699, -1112] as P,
     /** ground */ y: 5.36,
@@ -24,6 +27,24 @@ export const GLOBE = {
     { a: [-1405.5, 1958.5] as P, b: [-1366, 1964.7] as P, mid: 20.2, y: 29.05 },
   ],
   MID: P = [2000, 300];
+/** Planted islands: middle, ground there with its slope to the east and to the south, height of the kerb. */
+export interface Isle {
+  id: string;
+  at: P;
+  ground: [number, number, number];
+  kerb: number;
+  /** outline, when it is no circle */ p?: number[];
+  /** rings from outside in: radius outside, radius inside, what lies there */ rings: [number, number, 'lawn' | 'pave' | 'earth'][];
+  /** ways across the planted rings: turns from the south against the clock in parts of a whole one, metres wide */ ways?: { at: number[]; w: number };
+  /** low shrubs and roses: how many, in which ring */ shrubs?: [number, number][];
+}
+export const ISLES: Isle[] = [
+  { id: 'health', at: [5607, -1435], ground: [5.3, -0.0145, 0.0214], kerb: 0.3, rings: [[15.5, 14.2, 'pave'], [14.2, 8.4, 'lawn'], [8.4, 0, 'pave']], ways: { at: [0.1, 0.36, 0.61, 0.87], w: 2.6 }, shrubs: [[90, 1]] },
+  { id: 'shama', at: [-1678.3, -811.4], ground: [37.16, -0.02, -0.0122], kerb: 0.3, rings: [[12.8, 11.9, 'pave'], [11.9, 9.5, 'lawn'], [9.5, 7.9, 'pave'], [7.9, 5.6, 'lawn'], [5.6, 0, 'pave']], ways: { at: [0.02, 0.27, 0.52, 0.77], w: 1.2 }, shrubs: [[56, 1], [30, 3]] },
+  { id: 'mamurin', at: [-971, -925], ground: [33.24, -0.0565, -0.0167], kerb: 0.3, rings: [[5.9, 0, 'pave']] },
+  { id: 'dehbori', at: [-522, 1331], ground: [27.1, 0.0556, -0.0317], kerb: 0.28, rings: [[5.9, 5.5, 'pave'], [5.5, 0, 'earth']], shrubs: [[14, 1]] },
+  { id: 'mahmud', at: [5365, 277.5], ground: [6.29, -0.055, -0.0216], kerb: 0.45, rings: [[7.5, 7.15, 'pave'], [7.15, 0, 'lawn']], shrubs: [[46, 1]] },
+];
 /** What drivers go round: see Life.posts. */
 export const POSTS: [number, number, number][] = [
   [...QAZI.at, QAZI.foot],
@@ -32,7 +53,57 @@ export const POSTS: [number, number, number][] = [
     return [[...a, 1.8], [a[0] + ((b[0] - a[0]) * mid) / l, a[1] + ((b[1] - a[1]) * mid) / l, 2.6], [...b, 1.8]];
   }),
 ];
+/** The yard of Milli Bus: buses as they stood on the picture of 2022, middle and way of the nose (0 south, against the clock). The map took such buses for houses. */
+export const DEPOT = {
+  p: [-1262, 96, -1232, 95, -1186, 103, -1189, 129, -1190, 150, -1191, 164, -1193, 190, -1262, 190],
+  y: [29.5, -0.028, -0.012] as [number, number, number],
+  at: [-1235, 137] as P,
+  buses: [[-1228, 103.5, 0.05], [-1217, 104.2, 0.05], [-1217, 147.6, 1.66], [-1215.6, 164, 0.04], [-1197.2, 170, 0.1], [-1201.5, 180.5, 0.1], [-1192.3, 113, 0.03]] as [number, number, number][],
+};
+/** The stand at Kote Sangi's northern end: tea and snack carts behind the waiting minibuses and on the far pavement. */
+export const CARTS: Market[] = [
+  { p: [-1103.2, 300, -1105.5, 322], side: -1, every: 4.2, full: 0.75, loose: true },
+  { p: [-1170.5, 304, -1174, 330], side: 1, every: 5, full: 0.6, loose: true },
+];
+export const YARDS: Yard[] = [{ p: DEPOT.p, lay: [{ s: 'slab', p: DEPOT.p }] }];
 const on = { walk: true, over: true } as const;
 export const HANDS: ByHand[] = [
   { id: 'dahan-e bagh', p: [1650, -1135, 1690, -1160, 1730, -1140, 1752, -1106, 1742, -1080, 1705, -1068, 1668, -1078, 1650, -1100], lay: 'tar', ...on },
+  { id: 'mahmud khan tower', p: circle(CLOCK.at, 3.7, 12) },
+  { id: 'bagh-e qazi tower', p: circle(QAZI.at, 3.9, 8) },
+  ...POSTS.slice(1).map(([x, z, r], i): ByHand => ({ id: 'nejat gate ' + i, p: circle([x, z], r, 8) })),
+  ...ISLES.map((o): ByHand => ({ id: 'isle ' + o.id, p: circle(o.at, o.rings[0][0]), ...on })),
+  { id: 'milli bus', p: DEPOT.p, walk: true, lay: 'free', grow: 0 },
+];
+const square = (n: string, x: number, z: number) => ({ n, x, z, k: '', r: 110, imp: 2 }),
+  bridge = (n: string, x: number, z: number) => ({ n, x, z, k: '', r: 70, imp: 1 });
+/** Squares and bridges for the map screen, by their present names. */
+export const NAMES: NonNullable<City['marks']> = [
+  square('Dahan-e Bagh', 1701, -1112),
+  square('Public Health Square', 5600, -1450),
+  square('Mahmud Khan Square', 5371, 281),
+  square('Bagh-e Qazi', 4004, 1487),
+  square('Quran Square', -1396, 2099),
+  square('Malik Asghar Square', 3898, 111),
+  square('Ansari Square', 3100, -1019),
+  square('Turabaz Khan Square', 3642, -630),
+  square('Zanbaq Square', 4267, -722),
+  square('Wazir Akbar Khan Square', 4411, -1283),
+  square('Ariana Square', 4903, -356),
+  square('Shama Square', -1678, -811),
+  square('Karte Mamurin Square', -966, -965),
+  square('Pul-e Surkh', 191, 2143),
+  square('Deh Bori Square', -519, 1328),
+  square('Cinema Pamir', 3668, 1194),
+  bridge('Pul-e Nejat', -1377, 1992),
+  bridge('Pul-e Bagh-e Omumi', 4088, 599),
+  bridge('Pul-e Khishti', 4484, 860),
+  bridge('Sarai Shahzada footbridge', 4338, 641),
+  bridge('Pul-e Mahmud Khan', 5343, 262),
+  bridge('Asmayi Bridge', 2966, 1400),
+];
+/** Bagh-e Omumi: photo of about 2010 on Wikimedia Commons ("Pol bridge baghe omoomi", looked at only). The footbridge: another of the same row ("Pol larzanak"); that it is this one is a guess. */
+export const RAILS: NonNullable<City['rails']> = [
+  [4088.5, 598.9, 'pipes'],
+  [4337.7, 641.2, 'bars'],
 ];
