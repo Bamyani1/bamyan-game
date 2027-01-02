@@ -191,7 +191,7 @@ for (const [name, line] of places) {
           if (m) n.position.set(a[0], y(a), a[1]);
           const who = m || n,
             hp = who.health,
-            /* two metres off, with nothing between */ q = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => new V(a[0] + 2 * Math.sin(i * 0.785), y(a) + 1.5, a[1] + 2 * Math.cos(i * 0.785))).find((v) => !g.physics.raycast(v, dir(v, new V(a[0], y(a) + 1.1, a[1])), 2)) ?? new V(a[0], y(a) + 1.5, a[1] + 1);
+            /* two metres off, with nothing between, and not in there itself */ q = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => new V(a[0] + 2 * Math.sin(i * 0.785), y(a) + 1.5, a[1] + 2 * Math.cos(i * 0.785))).find((v) => (where === 'in' || !holy(v.x, v.z)) && !g.physics.raycast(v, dir(v, new V(a[0], y(a) + 1.1, a[1])), 2)) ?? new V(a[0], y(a) + 1.5, a[1] + 1);
           let down = false;
           HARMS[k](n, q);
           await nap(0.6, () => (down ||= n.down || n.floored));
