@@ -9,7 +9,7 @@ from valley_lib import C, F32, HALF, T, Grid
 class Frame(Grid):
     """The 2 m grid over all tiles of the city (see Grid), and the way from longitude and latitude into it."""
     def __init__(self, city: dict, at: tuple[int, int]) -> None:
-        self.city = city; self.la, self.lo = city["corner"]; self.mx, self.mz = 111320 * math.cos(math.radians(self.la)), 110940
+        self.city = city; self.la, self.lo = city["corner"]; self.mx, self.mz = 111320 * math.cos(math.radians(city.get("metres_at", self.la))), 110940      # metres_at: the latitude of the city these tiles go on from, or its metres and ours drift apart
         n, m = city["size"]; self.i0, self.k0 = at; super().__init__([(at[0] + i, at[1] + k) for i in range(n) for k in range(m)])
         self.wx, self.wz = -HALF + T * at[0], -HALF + T * at[1]; self.wide, self.deep = n * T, m * T; self.zone = box(self.wx, self.wz, self.wx + self.wide, self.wz + self.deep)
         self.cx, self.cz = self.wx + self.wide / 2, self.wz + self.deep / 2
@@ -31,4 +31,4 @@ class Frame(Grid):
         return map_coordinates(a, [v - .5, u - .5], order=order, mode="nearest", output=F32)
 
 def load(name: str, bamyan: bool) -> tuple[dict, Frame]:
-    c = json.loads((Path(__file__).resolve().parents[1] / "cities" / f"{name}.json").read_text()); return c, Frame(c, tuple(c["place_in_bamyan"]) if bamyan else (0, 0))
+    c = json.loads((Path(__file__).resolve().parents[1] / "cities" / f"{name}.json").read_text()); return c, Frame(c, tuple(c["place_in_bamyan"]) if bamyan else tuple(c.get("at", (0, 0))))

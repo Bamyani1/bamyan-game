@@ -47,16 +47,24 @@ export class Lead extends Sets {
   private rest = 0;
   protected man: number;
   /** how many moments he goes on standing from each one, at most 120 */ private stood: Uint8Array;
-  private static stands = new WeakMap<Store, Uint8Array>();
+  private static stands = new WeakMap<Float32Array, Uint8Array>();
   constructor(s: Store) {
     super(s);
     this.man = s.only('man');
     this.every = 0.1;
-    this.stood = Lead.stands.get(s) ?? new Uint8Array(s.n);
-    if (!Lead.stands.has(s)) {
-      Lead.stands.set(s, this.stood);
-      for (let i = s.n - 2; i >= 0; i--) if (s.sp[i] < 0.12) this.stood[i] = i < s.end[i] - 8 ? Math.min(120, this.stood[i + 1] + 1) : 0;
-    }
+    this.stood = Lead.stands.get(s.sp) ?? Lead.stand(s);
+  }
+  private static stand(s: Store) {
+    const to = new Uint8Array(s.n);
+    Lead.stands.set(s.sp, to);
+    for (let i = s.n - 2; i >= 0; i--) if (s.sp[i] < 0.12) to[i] = i < s.end[i] - 8 ? Math.min(120, to[i + 1] + 1) : 0;
+    return to;
+  }
+  override renew() {
+    this.man = this.s.only('man');
+    this.stood = Lead.stands.get(this.s.sp) ?? Lead.stand(this.s);
+    super.renew();
+    this.f = this.at;
   }
   /** he is seen as recorded, with nothing laid over it */ get shows() {
     return this.leading;

@@ -1,0 +1,17 @@
+{
+ "about": "The ground beside today's Kabul, made in one go and joined to it by tools/geo/city/join.py: Dasht-e Barchi in the west and Darulaman in the south, as far as the open 1 m picture of 2022 reaches. The box takes in some of today's tiles so that streets and ground run on; those stay as they are. Same metres as Kabul.",
+ "corner": [34.51454935640887, 69.05350284639547],
+ "metres_at": 34.54224,
+ "at": [-5, 3],
+ "size": [10, 7],
+ "of": "kabul",
+ "take": [[-5, 3], [-5, 4], [-5, 5], [-5, 6], [-5, 7], [-4, 3], [-4, 4], [-4, 5], [-4, 6], [-4, 7], [-3, 3], [-3, 4], [-3, 5], [-3, 6], [-3, 7], [-2, 3], [-2, 4], [-2, 5], [-2, 6], [-2, 7], [-1, 3], [-1, 4], [-1, 5], [-1, 6], [-1, 7], [-1, 8], [-1, 9], [0, 6], [0, 7], [0, 8], [0, 9], [1, 6], [1, 7], [1, 8], [1, 9], [2, 6], [2, 7], [2, 8], [2, 9], [3, 6], [3, 7], [3, 8], [3, 9], [4, 6], [4, 7], [4, 8], [4, 9]],
+ "base": 1790,
+ "far_dem": ["N34_00_E068_00", "N34_00_E069_00"],
+ "canopy": "123102032",
+ "above": {"year": 2020, "colour": [3], "wide": ["03-15", "04-10", 25]},
+ "roofs": {"utm": "42N", "gain": [1.7, 1.7, 1.9], "order": [["newsat24"], ["newsat28", "newsat30"], ["newsat16"]], "move": {"2022-10-29_newsat16": [2, -5], "2022-10-29_newsat24": [0, -3], "2022-11-30_newsat28": [-1, 0], "2022-12-04_newsat16": [3.5, -4], "2022-12-16_newsat30": [-1.5, -2]}},
+ "fields_below": 150,
+ "main_rivers": {"4297048": 16},
+ "houses": {"about": "60 houses seen from the lanes of Asheqan wa Arefan and Chindawol (Azizi 2016, IJRET 5/11): 6 of adobe, all of two floors, 54 of burnt brick and cement of one, two, three and four floors (8, 31, 12, 3). Taken for the whole Old City, also north and east of those two quarters; houses under 30 m2 count as sheds of one floor. Heights measured from shadows go first. The slopes (T04) were outside the survey and stay as they were. Which house it is, is chance.", "road": [["OLD", 150, "T10 30 T05 6 T16 14 T11 50"]], "rest": [["OLD", 300, "T16 1"], ["OLD", 30, "T05 10 T16 90"], ["OLD", 0, "T16 1"], ["BAZAAR", 150, "T10 1"], ["BAZAAR", 0, "T11 50 T05 5 T16 45"]], "floors": {"OLD": {"T05": [[2, 1]]}, "BAZAAR": {"T05": [[2, 1]]}}}
+}

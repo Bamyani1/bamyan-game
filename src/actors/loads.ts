@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Person } from './person';
 import { Hands } from '../game/life/hands';
+import { aj } from '../ajian/aj';
 
 /** What people carry through the street: a basin on the head, a sack on the shoulder, a shopping bag in the hand. */
 export type Load = 'basin' | 'sack' | 'bag';
@@ -178,6 +179,7 @@ export function give(p: Person, what: Load) {
       sw = Math.max(-0.5, Math.min(0.5, sw + sv * Math.min(dt, 0.05)));
       o.position.set(_h.x - 0.01, _h.y - 0.075, _h.z + 0.01);
       o.rotation.set(-sw, 0, 0);
+      aj.bag?.(r, hs);
     }
     hs.apply(r, dt);
   };
