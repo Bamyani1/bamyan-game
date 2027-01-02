@@ -1,5 +1,7 @@
 import * as THREE from 'three';
+import { combat } from '../../../../combat';
 import { foe } from '../../../../combat/foe';
+import { minds } from '../../../../combat/mind';
 import { GunTruck } from '../../../../combat/truck';
 import type { Vehicle } from '../../../../core/types';
 import { mats, mesh } from '../../../life/things';
@@ -101,7 +103,8 @@ export async function load(m: Run) {
   hands.order('stay');
   later(m, () => b.root.removeFromParent());
   /* who comes, and when */ let t = 0,
-    came = 0;
+    came = 0,
+    /** seconds until somebody tells those who are still far off where she is */ call = 0;
   const gone = { gun: null as GunTruck | null },
     here = { x: at.x, z: at.z, r: 34 },
     squad = (n: number, from: number) => {
@@ -111,11 +114,15 @@ export async function load(m: Run) {
         return foe(m, i === 2 ? 'runner' : 'guard', from + i + 8, { x: x + sin(a) * 1.5, z: z + cos(a) * 1.5, y: g.world.floorAt(x, z), yaw: atan2(at.x - x, at.z - z) }, { id: `come${from}_${i}`, name: THEM.one, squad: 'come' + from, leader: i === 0, post: here });
       });
       w.men.push(...l);
-      for (const s of l) void s.go([{ x: at.x + sin(at.yaw) * 14, z: at.z + cos(at.yaw) * 14 }], { run: true, stop: 26 });
+      call = 0;
     };
   m.each((dt) => {
     t += dt;
     if (truck.dead) return void m.fail(...LOST.truck);
+    if (came && (call -= dt) <= 0) {
+      call = 5;
+      if (w.men.some((s) => s.alive && flat(s.position, at) > 45)) minds(g).alarm(combat(g).me, 'them');
+    }
     if (came === 0 && t > F.soon[0]) {
       came = 1;
       squad(k.loud ? 4 : 3, 0);
@@ -213,14 +220,13 @@ export async function load(m: Run) {
   m.after(() => g.ui.meter(null));
   m.chat([TALK.on]);
   truck.locked = false;
-  hands.order('come');
   const crew = ['omid', 'farhad', 'sohrab'].map((id) => mate(m, id)),
     arman = mate(m, 'arman');
+  /* the seat beside her is Arman's; the three take the van */ for (const q of crew) q.order('stay');
   w.team.sign('come', undefined, [arman]);
   await m.ride(...GOAL.seat, truck, LABEL.truck, { way: false });
   k.health = undefined;
   m.data.ready = true;
-  /* the three take the van */ for (const q of crew) q.order('stay');
 }
 /** The winch: along the ground, up the planks, and level again on the bed. The wheels follow what is under them. */
 async function pull(m: Run, b: Body, truck: Vehicle, at: At, y0: number) {
