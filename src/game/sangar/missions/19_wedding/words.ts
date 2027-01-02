@@ -13,7 +13,7 @@ export type Said = [who: string, en: string];
 export type Way = 'staff' | 'guest' | 'wall';
 export const MISSION: { title: string; sub: Pair; why: Pair } = {
   title: 'The Wedding Cars',
-  sub: ['A wedding night at the Taj Continental. Five armoured cars.'],
+  sub: ['A night of weddings. Five armoured cars.'],
   why: [`The chiefs of ${THEM.group} feast at a wedding. Their five armoured cars stand in the car park. Drive off with them while the fireworks cover the engines.`],
 };
 export const HINT: Pair = ['Five armoured cars out of a wedding hall, under the noise of the fireworks, and across the night city.'];
@@ -102,7 +102,7 @@ export const SHOUT = {
   cars: [DRIVER, 'Our cars! Guards, the cars!'] as Said,
 };
 export const PLAN = {
-  title: ['The wedding at the Taj Continental'] as Pair,
+  title: ['The wedding hall'] as Pair,
   ask: ['How do we get in?'] as Pair,
   goal: [['Choose the way in'], ['Read the sheet. Go to 1, 2 or 3 and press {E}.']] as [Pair, Pair],
   key: ['Take this way'] as Pair,

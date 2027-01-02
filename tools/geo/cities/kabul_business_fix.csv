@@ -276,7 +276,7 @@ n11455452069,kind,lab
 8bb7b03b-fac6,kind,travel
 0b1053b6-a9b9,kind,office
 06697da8-2c87,kind,sports
-n7418906588,board,Taj Continental
+n7418906588,plain,the wedding cars job plays in its yard
 w440188212,board,Baraki Fuel Station
 7f2c2998-4b8e,kind,clinic
 n13519328920,kind,building
@@ -640,7 +640,8 @@ n1732050345,board,Afghanistan International Bank
 81fd74fd-0bb6,board,Gand Afghani Jewellery
 n7883090742,board,Shamshad Hotel
 c8331307-75e5,drop,not a shopfront
-n8616833199,board,Bank Alfalah
+n8616833199,board,Ghazanfar Bank
+n8616833199,dari,غضنفر بانک
 f2e4934f-7013,kind,shop
 beb75461-0de8,kind,electronics
 n5582693213,kind,grocer
@@ -973,3 +974,32 @@ w415200743,drop,built by hand with its own sign or inside a house built by hand
 ecb857d7-18aa,drop,built by hand with its own sign or inside a house built by hand
 c7265488-b87d,drop,built by hand with its own sign or inside a house built by hand
 w200234891,drop,built by hand with its own sign or inside a house built by hand
+510b27f0-c7b7,board,New Kabul Bank
+w746945396,size,building
+n730444258,size,wide
+n2053881451,size,wide
+612a8411-11c2,size,wide
+w713727066,size,wide
+w713727066,dari,
+n7514453326,dari,
+f7f01efa-f27a,size,wide
+a7f2c9b2-6004,drop,built by hand with its own sign or inside a house built by hand
+9c460a2a-a631,drop,built by hand with its own sign or inside a house built by hand
+0d0d2281-450b,drop,built by hand with its own sign or inside a house built by hand
+iba-mirwais,plain,the money truck job plays beside it
+aib-mirwais,plain,the money truck job plays beside it
+nkb-mirwais,plain,the money truck job plays beside it
+n4679914826,drop,a test entry of the map
+n7911815685,drop,an office of the state
+n5537100453,drop,same business twice
+w1093349306,board,Ramoz Eye Hospital
+n5973865240,board,Barchi Business Center
+n5973865240,kind,mall
+n5973871588,board,Barchi City Center
+n5973871588,kind,mall
+w1336509472,board,
+d7616361-4853,drop,built by hand
+79ab070b-a0cf,board,
+w928045449,drop,not a shopfront
+n5907561801,drop,a garden or orchard; not a shop
+aae74938-b488,board,

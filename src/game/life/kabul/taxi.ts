@@ -13,7 +13,7 @@ import { SPOTS } from './spots';
 /** Where people want to go: a real place, the road nearest to it, and how somebody describes it who has forgotten its name. */
 const TO: [name: string, x: number, z: number, clue?: string][] = [
   ['Kote Sangi', -1262, 1214],
-  ['Pul-e Sokhta', -1360, 1985],
+  ['Pul-e Nejat', -1360, 1985],
   ['the Old Grain Silo', -1060, 60, 'The tall old building where they kept the grain. You can see it from half the west of the city.'],
   ['Deh Buri', -430, 1512],
   ['Dehbori', -520, 1326],

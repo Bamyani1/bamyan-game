@@ -40,7 +40,7 @@ export function tileCity(
       /** its first tile, when that is not the one of `frame`: the city has grown to the west or north */ at?: [number, number];
       folder?: string;
     } & Pick<City, 'streets' | 'places'> &
-    Partial<Pick<City, 'edges' | 'shops' | 'signs' | 'commerce' | 'buff' | 'season' | 'lamps' | 'cameras' | 'night' | 'farmless' | 'zarangless' | 'plate' | 'green' | 'wear' | 'rivers' | 'byhand' | 'banks' | 'pale' | 'glazed' | 'yards' | 'sarais' | 'bazaars' | 'hawkers' | 'markets' | 'traders' | 'stations' | 'marks' | 'margin' | 'nearer'>>,
+    Partial<Pick<City, 'edges' | 'shops' | 'signs' | 'commerce' | 'buff' | 'season' | 'lamps' | 'cameras' | 'night' | 'farmless' | 'zarangless' | 'plate' | 'green' | 'wear' | 'rivers' | 'byhand' | 'banks' | 'pale' | 'glazed' | 'yards' | 'sarais' | 'bazaars' | 'hawkers' | 'markets' | 'traders' | 'stations' | 'marks' | 'renamed' | 'margin' | 'nearer'>>,
 ): City {
   const { size, at = [c.frame.i, c.frame.k], folder, ...rest } = c,
     x0 = -2048 + 1024 * at[0],

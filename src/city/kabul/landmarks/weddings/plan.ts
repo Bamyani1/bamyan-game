@@ -30,7 +30,7 @@ export const HALLS: Hall[] = [
   { id: 'marriott', name: 'MARRIOTT', body: [[695.2, 2062, 673.8, 2066.2, 682.1, 2108.5, 703.5, 2104.3]], front: [[695.2, 2062], [673.8, 2066.2]], y: 20.6, h: 13, stone: 'tan', hue: 'warm', edge: 'red', crown: 'arches', out: 2.6, court: [7, 4.6] },
   {
     id: 'taj',
-    name: 'TAJ CONTINENTAL',
+    /* the real hall is the Taj Continental; a job steals cars in its yard, so it goes without its name */ name: 'WEDDING HALL',
     body: [[1021.8, -1601.3, 1012.4, -1577.4, 1064.1, -1557, 1073.5, -1580.9], [1030.9, -1623.6, 1022.5, -1602.2, 1073.4, -1582.1, 1081.9, -1603.5]],
     front: [[1066.2, -1554.8], [1085, -1603.6]],
     deep: 5,
