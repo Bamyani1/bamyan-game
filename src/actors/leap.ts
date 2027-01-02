@@ -44,6 +44,11 @@ export class Leap extends Lead {
     super(s);
     this.jumps_ = s.leaps;
   }
+  override renew() {
+    this.jumps_ = this.s.leaps;
+    this.comes = null;
+    super.renew();
+  }
   /** a recording shows him in the air */ get flies() {
     return this.doing === 'air';
   }

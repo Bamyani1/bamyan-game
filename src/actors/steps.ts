@@ -1,7 +1,6 @@
 import type { Game } from '../core/types';
 import { get } from '../core/get';
 import type { Take } from './leap';
-import { aj } from '../ajian/aj';
 
 /** How many numbers a moment is known by: both feet (place, speed), the speed of the hips, the way ahead and the direction ahead in 1/3, 2/3 and one second. */
 /** one spread of a number, in the store */ const ONE = 28,
@@ -225,6 +224,18 @@ export class Store {
     }
     return out;
   }
+  /** everybody who walks with it */ private readonly users: WeakRef<Steps>[] = [];
+  /** `s` walks with this store from now on */ walks(s: Steps) {
+    this.users.push(new WeakRef(s));
+  }
+  /** From now on this is the other store, for whoever walks with it too: nobody asks for it twice. Gives back what it was. */
+  become(o: Store) {
+    const was = Object.assign(Object.create(Store.prototype) as Store, this),
+      { users } = this;
+    Object.assign(this, o, { users });
+    for (const w of users) w.deref()?.renew();
+    return was;
+  }
   /** which recordings may be used */
   only(...t: string[]) {
     let m = 0;
@@ -243,7 +254,7 @@ export function steps(g: Game) {
   ])
     .then(([b, j]) => (b && j ? new Store(b, j) : null))
     .catch(() => null);
-  return loading.then((s) => s && (aj.store?.(s) ?? s));
+  return loading;
 }
 
 /** A speed that eases to another one, as in the recordings: [place moved, speed, push] after t seconds. `half` is the time for half of the way. */
@@ -391,13 +402,28 @@ export class Steps {
     this.o = new Float64Array(this.B * 3);
     this.w = new Float64Array(this.B * 3);
     this.pose = new Float64Array(this.B * 4);
+    this.guns = this.low = this.floor = this.fast = this.aims = this.up = 0;
+    this.sort();
+    this.allow = this.up & ~this.guns;
+    s.walks(this);
+  }
+  private sort() {
+    const { s } = this;
     this.guns = s.only('gun', 'gunrun', 'gunaim', 'gunlow');
     this.low = s.only('crouch', 'gunlow');
     this.floor = s.only('crawl');
     this.fast = s.only('run', 'gunrun');
     this.aims = s.only('gunaim');
     this.up = 0xffff & ~(this.low | this.floor | s.only('man'));
-    this.allow = this.up & ~this.guns;
+  }
+  /** His store has become another one: he begins anew where he is, upright or crouched as before. */
+  renew() {
+    const { ducks, fours, s } = this;
+    this.sort();
+    this.choose(ducks ? this.low : fours ? this.floor : this.up);
+    this.seen = new Float32Array((s.n >> 4) + 1);
+    this.at = s.parts.find((p) => s.tag[p.from] & this.allow)?.from ?? 0;
+    this.reset(this.x, this.z, this.yaw);
   }
   protected low: number;
   /** on hands and knees */ protected floor: number;

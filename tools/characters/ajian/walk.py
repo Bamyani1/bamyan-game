@@ -1,0 +1,80 @@
+"""Walking and running: makes public/assets/characters/ajian/steps.bin and steps.json, the parts that src/ajian/store.ts puts in the place of ours. Same form as steps.py writes, measured by the mean and spread of our store, so that the search of steps.ts weighs theirs and ours alike.
+python walk.py [name ...]    names: only these are made and described, nothing is written. AJKEEP=<folder> keeps what the generator made, for the next time."""
+import sys, os, json, hashlib
+from concurrent.futures import ProcessPoolExecutor
+from multiprocessing import get_context
+HERE = os.path.dirname(os.path.abspath(__file__)); ONLY = sys.argv[1:]; sys.argv = sys.argv[:1] + ['none']; sys.path[:0] = [HERE, f'{HERE}/..']
+from base import *
+from motion import ground
+w = lambda v: round(v / K, 3)
+KEEP = os.environ.get('AJKEEP')
+
+# ---- what is asked for: name, tag, preset, settings. Speeds are ours.
+JOBS = []
+def job(name, tag, preset, **set): JOBS.append((name, tag, preset, set))
+def levels(*l): return [[w(v) if v else 0, t] for v, t in l]
+for i, (st, sg) in enumerate([(.184, .073), (.211, -.045), (.19, .02), (.2, .05)]): job(f'std{i}', 'man', 'move/shift', seconds=14, seed=500 + i, stance=st, stagger=sg, transfer=[[0, -.04 + .02 * i], [5, -.03], [6.5, .04], [14, .03]], gaze=[[0, 0], [4, 6], [9, -5], [14, 0]])
+for n, v in enumerate((.9, 1.5, 2.0, 2.8, 3.6, 4.6)):
+    for lead, sharp in ((False, .5), (True, .9)): job(f'go{v}_{int(lead)}', 'man', 'move/StandingRush', levels=levels((0, 1.0), (v, 2.2), (0, 1.2)), effort=0., seed=700 + 2 * n + lead, left_lead=lead, sharp=sharp)
+for i, L in enumerate(([1.5, 2.9, 1.5, 2.6, 1.9, 2.9], [1.9, 2.5, 3.3, 2.5, 1.9, 2.9], [2.2, 2.8, 2.2, 3.3, 2.2], [1.0, 1.6, 2.1, 1.5, 3.0])): job(f'chg{i}', 'man', 'move/Cooldown', levels=levels((0, .6), *((v, 1.9) for v in L), (0, 1.0)), seed=4200 + i if i < 3 else 802)
+for v in (1.0, 1.5, 1.9): job(f'even{v}', 'man', 'move/firstwalk', speed=w(v), seconds=12, seed=900 + int(v * 10))
+for v in (2.0, 2.5, 2.9, 3.3, 4.0, 5.0, 5.8, 6.3): job(f'even{v}', 'man', 'move/naturalRun', speed=w(v), seconds=12, seed=4000 + int(v * 10)) if v != 2.0 else job('run2.0', 'man', 'move/naturalRun', speed=w(v), seconds=12, seed=4020)
+for i, L in enumerate(([[0, 3.3], [3, 3.3], [4.2, 6.3], [10, 6.3], [11.5, 3.3], [14, 3.3]], [[0, 4.4], [2, 4.4], [3, 6.3], [6, 6.3], [7.5, 4.8], [10, 4.8], [11, 6.3], [14, 6.3]], [[0, 2.4], [3, 2.4], [4, 3.3], [7, 3.3], [8, 2.4], [10, 2.9], [14, 2.9]])): job(f'mix{i}', 'man', 'move/naturalRun', speed=w(L[0][1]), seconds=14, seed=4100 + i, speeds=[[t, w(v)] for t, v in L])
+for v, g, R in ((1.5, 'firstwalk', (20, 45, 80)), (3.3, 'naturalRun', (30, 70)), (5.8, 'naturalRun', (25, 50))):
+    for i, r in enumerate(R): job(f'curve{v}_{r}', 'man', f'move/{g}', speed=w(v), seconds=9, seed=950 + i if v == 1.5 else 4300 + r, angles=[[0, 0], [1, 0], [4.5, r * 3.5], [5, r * 3.5], [8.5, 0], [9, 0]])
+for a in (45, 90, 135, 175): job(f'off{a}', 'man', 'move/arc', speed=w(1.5), distance=3.6, bearing_profile=[[0, 0], [.22, a], [1, a]], seed=1000 + a); job(f'corner{a}', 'man', 'move/arc', speed=w(1.5), distance=5.5, bearing_profile=[[.35, 0], [.55, a]], seed=1100 + a)
+for a in (35, 60, 90, 120, 150, 180): job(f'pivot{a}', 'man', 'move/p180', angle=a, seed=1200 + a)
+for a in (60, 120): job(f'dash{a}', 'man', 'move/StandingRush', levels=levels((0, .5), (3.6, 2.2), (0, 1.0)), turns=[[0, 0], [.05, 0], [.3, a], [1, a]], effort=0., seed=1300 + a)
+for a in (90, 120, 150): job(f'cut3.6_{a}', 'man', 'ways/CutLeft', speed=w(3.6), exit=w(3.3), degrees=float(a), seed=2000 + a)
+for v in (3.0, 3.6, 4.6):
+    for a in (60., 110., 170.): job(f'sweep{v}_{a:g}', 'man', 'ways/SweepBack', enter=w(v), exit=w(v), turn=a)
+for v in (3.0, 3.6, 4.6): job(f'back{v}', 'man', 'reverse/ApprovedReverse', speed=w(v), exit=w(min(v, 4.5)), degrees=176.)
+
+def hung(R, hip, k=.25):
+    """On our skeleton the legs hang on the lowest bone of the back, on theirs on the hips: with the turn of their back our hips would rock twice as far as theirs."""
+    X = sk.fk(R, hip); feet = {s: X[:, I[f'{s}_Foot']].copy() for s in 'LR'}; mid = X[:, I['L_Thigh']] + X[:, I['R_Thigh']]; i = I['Spine']
+    a, b = m2q(R[:, 0] @ sk.R0[0].T), m2q(R[:, i] @ sk.R0[i].T); b *= np.where((a * b).sum(-1, keepdims=True) < 0, -1, 1); R[:, i] = q2m(unit(a * (1 - k) + b * k)) @ sk.R0[i]
+    X = sk.fk(R, hip); hip += (mid - X[:, I['L_Thigh']] - X[:, I['R_Thigh']]) / 2
+    for s in 'LR': solve(sk, R, hip, s, feet[s])
+
+def made(area, jobs):
+    """All clips of one family: their solver wants a process for each."""
+    out = []
+    for name, tag, preset, set in jobs:
+        f = KEEP and f'{KEEP}/{hashlib.md5(json.dumps([preset, set]).encode()).hexdigest()}.json'
+        try:
+            if f and os.path.exists(f): d = json.load(open(f))
+            else:
+                d = ready(preset) if set.get('ready') else make(preset, **set)
+                if f: json.dump(d, open(f, 'w'))
+            R, hip, _ = body(d); hung(R, hip); out.append((name, tag, R, hip, d.get('events')))
+        except Exception as e: print(f'{name} FAILS: {type(e).__name__} {str(e)[:150]}', flush=True)
+    return out
+def all_made():
+    areas = {}
+    for j in JOBS:
+        if not ONLY or j[0] in ONLY: areas.setdefault(j[2].split('/')[0], []).append(j)
+    with ProcessPoolExecutor(3, mp_context=get_context('spawn')) as P: got = {x[0]: x[1:] for r in P.map(made, areas, areas.values()) for x in r}
+    return [(j[0], *got[j[0]]) for j in JOBS if j[0] in got]
+
+if __name__ == '__main__':
+    import steps as ST
+    def speed(hip): return gaussian_filter1d(np.linalg.norm(np.gradient(gaussian_filter1d(hip[:, [0, 2]], 4, axis=0), axis=0), axis=1) * FPS, 3)
+    def lean(R, hip, yaw): X = sk.fk(R, hip); d = X[:, I['Head']] - X[:, 0]; return np.degrees(np.arctan2(d[:, 0] * np.sin(yaw) + d[:, 2] * np.cos(yaw), d[:, 1]))
+    def rock(R, hip):
+        X = sk.fk(R, hip); d = X[:, I['L_Thigh']] - X[:, I['R_Thigh']]; return np.ptp(np.percentile(np.degrees(np.arctan2(d[:, 1], np.hypot(d[:, 0], d[:, 2]))), (3, 97)))
+    def straight(R, hip, v, yaw):
+        """In a sprint their trunk leans further than ours and than a runner's."""
+        m = v > .9 * np.percentile(v, 90); top = np.median(v[m]); more = lean(R, hip, yaw)[m].mean() - np.interp(top, (2.3, 3.6, 6.4), (5, 7.5, 10.5))
+        if top > 2.3 and more > 0: ST.posture(sk, R, hip, -np.radians(more) * 1.2, 0.)
+    Q, parts, at = [], [], 0; J = json.load(open(f'{HERE}/../../../public/assets/characters/steps.json')); mean, std = np.array(J['mean']), np.array(J['std'])
+    for name, tag, R, hip, events in all_made():
+        v = speed(hip); p, yaw = ST.root(sk, R, hip); r0 = rock(R, hip); l0 = lean(R, hip, yaw)
+        straight(R, hip, v, yaw); con = ground(sk, R, hip, lift=(0, .004)); p, yaw = ST.root(sk, R, hip); cut = slice(None)
+        if name.startswith(('go', 'chg', 'dash', 'off')): cut = slice(max(0, int(np.argmax(np.linalg.norm(np.gradient(p, axis=0), axis=1) * FPS > .06)) - 2), None)
+        q, h, V, f = ST.moments(sk, R, hip, sk.fk(R, hip), p, yaw); x = [y[cut] for y in (q, h, V, con, f)]; n = len(x[0]); Q.append(x); parts.append(dict(name=f'aj_{name}', from_=at, to=at + n, tag=tag, sec=0)); at += n
+        m = v > .9 * np.percentile(v, 90); print(f'{name:14s} {tag:6s} {n:5d} rows, {np.median(v[m]):.2f} m/s at most, turns {np.degrees(yaw[-1] - yaw[0]):5.0f}, rocks {r0:3.0f} > {rock(R, hip):3.0f}, leans {l0[m].mean():4.1f} > {lean(R, hip, yaw)[m].mean():4.1f}', flush=True)
+    if not ONLY:
+        Q, H, V, C, F = (np.concatenate(y) for y in zip(*Q)); G = np.clip((F - mean) / std * 28, -127, 127).round().astype('i1'); os.makedirs(OUT, exist_ok=True)
+        with open(f'{OUT}/steps.bin', 'wb') as o: o.write(b''.join([ST.pack(Q), (H * 16384).round().astype('<i2').tobytes(), (V * 1024).round().astype('<i2').tobytes(), G.tobytes(), (C[:, 0] + 2 * C[:, 1]).astype('u1').tobytes()]))
+        json.dump(dict(frames=at, parts=ST.name(parts), leaps=[]), open(f'{OUT}/steps.json', 'w'), separators=(',', ':')); print(at, 'rows', round(at / FPS), 's', round(os.path.getsize(f'{OUT}/steps.bin') / 1e6, 2), 'MB')
