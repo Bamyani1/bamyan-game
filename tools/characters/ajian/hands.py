@@ -60,7 +60,7 @@ def taken(d, s, start, down, whole, end=.45, z=None):
     R, hip, t = body(d); e = evs(d); miss = reach(R, hip, s, wrist(t, s)); hip, by = here(R, hip); top = min(len(R) - 1, e['回稳']); R, hip = timed(R, hip, [(start, 0), (e['拾起'], down), (e['回收'], down + (e['回收'] - e['拾起']) / FPS), (top, whole)])
     R, hip = joined(R, hip, IDLE, min(8, int(down * FPS * .6)), IDLE, int(end * FPS)); R, hip = stands(R, hip); X = sk.fk(R, hip); f = round(down * FPS); print(f'   {s} touch {down:.2f} s wrist {X[f, I[s + "_Hand"]].round(2)} hips {hip[f].round(2)} lean {seat(R)[f]} miss {miss.max():.3f} speed down {(e["拾起"] - start) / FPS / down:.2f} up {(top - e["拾起"]) / FPS / (whole - down):.2f}'); return R, hip
 def far(R, hip, s, t): return round(float(sk.fk(R, hip)[round(t * FPS), I[s + '_Hand'], 2]), 3)
-SIDES = ['R', 'L']; g = ask([grab(0., 'R', 1.45, 'stow'), grab(.8, 'R', 1.2, 'stow'), *(grab(h, s, 1.45) for h in HIGH for s in SIDES)])
+SIDES = ['R', 'L']; g = ask([grab(.1, 'R', 1.45, 'stow'), grab(.8, 'R', 1.2, 'stow'), *(grab(h, s, 1.45) for h in HIGH for s in SIDES)])
 print('pickup'); R, hip = taken(g[0], 'R', 11, .5, 43 / FPS, .4); put('pickup', R, hip, moment=.5, hand='R')
 print('pickup with the arms alone'); R, hip = taken(g[1], 'R', 10, .5, 43 / FPS, .4); put('aj_reach', R, hip, moment=.5, hand='R')
 for i, h in enumerate(HIGH):

@@ -114,6 +114,9 @@ class Body {
   /** the feet keep their place while the back bends: the legs hang on it */ private foot = [V(), V()];
   private firm = 0;
   /** He bends as in a recording: which one, how far into it he goes down, and from where he comes up again. */ private as: Bend | null = null;
+  /** he bends as in one of Ajian's clips (aj.take): back, eyes and pace are right in it */ get whole() {
+    return !!this.as?.whole;
+  }
   /** The recorded way down to something as low as this, if there is one. */
   bends(r: Rig, y: number): Bend | null {
     const two = this.hands.length > 1,
@@ -241,7 +244,7 @@ class Body {
   private bent = false;
   /** his eyes are on it until he has it */
   private sees(r: Rig, dt: number) {
-    if (this.as?.whole) return;
+    if (this.whole) return;
     this.look += ((this.up > 0.35 ? 0 : 1) - this.look) * (1 - Math.exp(-dt * 10));
     const g = this.goal[this.hands[0]],
       e = r.local('Head', a),
@@ -356,13 +359,14 @@ class Body {
       /* out first, then in: no straight line through his own knee */ o.p.lerpVectors(this.from[i], g, u);
       o.p.x += s * 0.05 * Math.sin(Math.PI * u);
       if (g.y > 0.8) o.p.z += 0.03 * Math.sin(Math.PI * u);
+      /* up first, then over the edge of the table */ if (this.whole && g.y > 0.7) o.p.y += (g.y - this.from[i].y) * (ease(this.u * 1.5) - u) + 0.07 * Math.sin(Math.PI * u);
       if (this.on2) [o.f, o.n].forEach((v, k) => v.copy(this.on2![i][k]));
       else this.turned(o.f, o.n, i, g);
       o.dir = ease(this.u * 1.4) * (1 - ease((this.v - 0.45) / 0.55));
       o.w = ease(this.u * 2.2) * (1 - ease((this.v - 0.5) / 0.5));
       o.grip = this.fist();
-      o.elbow = this.as?.whole ? HANGS[i] : undefined;
-      if (this.hero && !this.on2 && this.hands.length < 2) o.body = this.as?.whole ? 0 : 1;
+      o.elbow = this.whole ? HANGS[i] : undefined;
+      if (this.hero && !this.on2 && this.hands.length < 2) o.body = this.whole ? 0 : 1;
     }
     if (this.u < 1) this.miss = 1;
   }
@@ -688,7 +692,10 @@ class Grasp {
       else if (how === 'press' || how === 'turn') {
         if (how === 'press' || B.v > 0.45)
           p.copy(f).lerp(a.set(s * 0.2, Math.min(f.y, 1.05), f.z - 0.16), ease(how === 'press' ? B.v * 1.3 : (B.v - 0.45) * 1.8));
-      } else p.copy(f).lerp(a.set(s * 0.17, 1, 0.24), k);
+      } else {
+        p.copy(f).lerp(a.set(s * 0.17, 1, 0.24), k);
+        if (B.whole && f.y > 0.7) p.y += 0.06 * Math.sin(Math.PI * k) + Math.max(0, f.y - 1) * (k - k * k * k);
+      }
     }
   }
   private held = new Map<V3, V3>();
