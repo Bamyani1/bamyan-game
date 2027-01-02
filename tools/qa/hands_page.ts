@@ -1,0 +1,62 @@
+// Hands on things without the game: the same rig, Grasp, Lift and Release on a plain ground, so a reach, a load, a chair or a tool can be looked at and measured in seconds.
+import * as THREE from 'three';
+import { Assets } from '../../src/core/assets'; import { theirs } from './theirs';
+import type { Game } from '../../src/core/types';
+import { Rig, character, dyed, type KeyBone } from '../../src/actors/rig';
+import { CAST, type Who } from '../../src/actors/cast'; import { apparel, variant } from '../../src/actors/person';
+import { steps } from '../../src/actors/steps'; import { Sets } from '../../src/actors/sets';
+import { BODY } from '../../src/actors/ways'; import { reach, type How } from '../../src/actors/grasp';
+import { Push, Reach } from '../../src/actors/reach';
+
+THREE.ShaderChunk.common += '\nuniform vec4 uGSnow;';
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 0.05, 100); r.shadowMap.enabled = true; r.toneMapping = THREE.ACESFilmicToneMapping; document.body.append(r.domElement); scene.background = new THREE.Color(0xa9bccb);
+const sun = new THREE.DirectionalLight(0xfff0dc, 3.2); sun.position.set(4, 7, 5); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 0.1, far: 30 }); scene.add(sun, new THREE.HemisphereLight(0xd4e2f0, 0xa08a68, 2));
+const cv = document.createElement('canvas'); cv.width = cv.height = 128; { const x = cv.getContext('2d')!; x.fillStyle = '#a38d6d'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#8d785b'; x.fillRect(0, 0, 64, 64); x.fillRect(64, 64, 64, 64); } const tile = new THREE.CanvasTexture(cv); tile.wrapS = tile.wrapT = THREE.RepeatWrapping; tile.repeat.set(40, 40); tile.colorSpace = THREE.SRGBColorSpace;
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: tile, roughness: 1 })); ground.receiveShadow = true; scene.add(ground);
+const box = (w: number, h: number, d: number, c: number, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d).translate(0, h / 2, 0), new THREE.MeshStandardMaterial({ color: c, roughness: 0.9 })); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; scene.add(o); return o; };
+let now = 0, rig: Rig, store: any, sets: Sets, pushed = 0; const things: THREE.Object3D[] = [], put = <T extends THREE.Object3D>(o: T) => (things.push(o), o);
+const g = { scene, camera: cam, assets: new Assets(), q: new URLSearchParams(), get time() { return now; }, on: () => () => {}, input: { get move() { return { x: 0, y: pushed }; }, mouse: {}, pressed: () => false }, engine: { placed: [], adopt() {}, adoptMaterial() {} }, physics: { raycast: () => null }, world: { floorAt: () => 0 } } as unknown as Game;
+/** As much of the hero as grasp.ts and reach.ts ask for. */
+class Me {
+  camera = {}; rig = rig; root = rig.root; p = rig.root.position; position = rig.root.position; velocity = V(); state = 'foot'; wish = { m: 0 }; guide: any = null; limit = 9; resist = 0; down = 0; ready = true; vehicle = null; aboard = null; mount = null; arms = null; riding = false; crouching = false; pose = null; g = g; lays: any[] = []; reach: Reach; endAttack() {}
+  constructor() { this.reach = new Reach(this as any); }
+  get yaw() { return this.root.rotation.y; }
+  lay(pose: any, posed: any = null) { const L = { pose, posed, on: true, off: () => { L.on = false; this.lays = this.lays.filter((l) => l !== L); } }; this.lays.push(L); return L; }
+}
+const PARTS: KeyBone[] = ['Pelvis', 'Spine2', 'Head', 'L_Hand', 'R_Hand', 'L_Foot', 'R_Foot', 'L_Toe0', 'R_Toe0', 'L_Forearm', 'R_Forearm', 'L_Calf', 'R_Calf'], v = V(), w = V();
+interface Do { /** seconds */ secs: number; /** t, clip, options: null ends it */ play?: [number, string | null, any?][]; /** a thing at this height, in reach of this hand */ take?: { h: number; side?: 'left' | 'right'; how?: How; far?: number; x?: number }; /** a box comes up from this height at .2 s and goes down again at 3 s */ lift?: number; /** m/s from 1 s on */ walk?: number; carry?: [number, number, number]; chair?: boolean; tool?: 'spade'; door?: number; /** the switch: seconds, theirs or not */ flip?: [number, boolean][] }
+Object.assign(window, {
+  THREE,
+  async __load(model: string) {
+    await theirs(g); const who = CAST[model as Who]?.is ?? (/#/.test(model) ? variant(model.split('#')[0], +model.split('#')[1]) : undefined), [{ def, lib }, s] = await Promise.all([character(g, who?.m ?? model), steps(g)]);
+    store = s; if (rig) scene.remove(rig.root); rig = new Rig(def, lib); if (who) { apparel(rig, model, who); if (who.build) rig.root.scale.set(who.build[1], who.build[0], who.build[1]); } else rig.setMaterial((m) => dyed(m, 'hero', { age: 0.15, stubble: 0.35, dust: 0.5 })); scene.add(rig.root); return { tall: rig.tall, size: rig.root.scale.y };
+  },
+  /** Our clips as numbers, for the maker: turns of the bones against their parents and the way of the hips from rest. */
+  __clip(n: string) { const L = rig.lib, c = L.get(n), at = BODY.map((k) => L.names.findIndex((x) => x.replace(/^Bip01[_ ]/, '') === k)), q: number[] = []; for (let f = 0; f < c.n; f++) for (const b of at) for (let k = 0; k < 4; k++) q.push(+c.q[(f * L.names.length + b) * 4 + k].toFixed(5)); return { dur: c.dur, n: c.n, loop: c.loop, speed: c.speed, cycles: c.cycles, phase: c.phase, q, p: [...c.p].map((x) => +x.toFixed(4)) }; },
+  async __run(o: Do, shots: number[], view: { w: number; h: number; from: number; dist: number; up?: number; close?: number }) {
+    for (const t of things.splice(0)) t.removeFromParent(); const k = rig.root.scale.y, P = rig.root.position, dt = 1 / 60, pics: string[] = [], log: any[] = [];
+    rig.stop(undefined, 0.01); rig.bend = rig.pitch = rig.roll = rig.squat = rig.crouch = rig.carry = rig.laden = rig.busy = 0; for (const p of rig.palms) { p.w = 0; p.elbow = undefined; } rig.footW[0] = rig.footW[1] = rig.footK = 0; rig.sits = ''; sets = rig.steps = new Sets(store); rig.stepping = true; rig.loose = false; rig.heading = 0; rig.speed = 0; P.set(0, 0, 0); rig.root.rotation.set(0, 0, 0); rig.foresee = (A) => { [0.2, 0.4, 0.6, 0.8, 1, 1.2].forEach((t, i) => { if (i * 3 + 2 < A.length) { A[i * 3] = P.x; A[i * 3 + 1] = P.z + rig.speed * t; A[i * 3 + 2] = rig.root.rotation.y; } }); };
+    for (let n = 0; n < 90; n++) { rig.update(dt); rig.root.updateMatrixWorld(true); }
+    const me = new Me(); let thing: THREE.Object3D | null = null, tool: THREE.Object3D | null = null, touched = -1, off = -1, ended = -1, ok: boolean | null = null, leaf: any = null; const push = new Push();
+    if (o.take) { const T = o.take, far = T.far ?? 0.55, x = T.x ?? 0; thing = put(box(0.07, 0.07, 0.07, 0xc2452d, x, T.h * k - 0.035, far * k)); if (T.h > 0.1) { const t = put(box(0.5, 0.03, 0.4, 0x7a5a3a, x, T.h * k - 0.07, (far + 0.13) * k)); t.castShadow = true; } const at = thing.getWorldPosition(V()).add(V(0, 0.035, 0)); void reach(me as any, { how: T.how ?? 'take', at, side: T.side, thing: T.how === 'press' ? undefined : thing, touch: () => { touched = now; } }).then((q) => (ok = q)); }
+    if (o.lift !== undefined) { thing = put(box(0.44, 0.28, 0.32, 0x94784e, 0, o.lift * k, 0.55 * k)); if (o.lift > 0.05) put(box(0.6, o.lift * k - 0.01, 0.4, 0x7a5a3a, 0, 0, 0.55 * k)); }
+    if (o.carry) { thing = put(box(...o.carry, 0x94784e)); } if (o.chair) { put(box(0.44, 0.04, 0.42, 0x3f7a6a, 0, 0.43, -0.42)); put(box(0.44, 0.45, 0.04, 0x3f7a6a, 0, 0.47, -0.64)); for (const x of [-0.19, 0.19]) for (const z of [-0.25, -0.6]) put(box(0.04, 0.43, 0.04, 0x3f7a6a, x, 0, z)); }
+    if (o.tool) { tool = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.02, 1.25, 7), new THREE.MeshStandardMaterial({ color: 0xa07b4a })); const b = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.24, 0.014).translate(0, -0.72, 0.01), new THREE.MeshStandardMaterial({ color: 0x666a70 })); tool.add(b); rig.root.add(tool); things.push(tool); tool.traverse((x) => (x.castShadow = true)); }
+    let door: THREE.Mesh | null = null; if (o.door) { door = put(box(0.9, 2, 0.04, 0x6b4a2e, -0.45, 0, o.door)); door.geometry.translate(0.45, 0, 0); }
+    let lifted = false, dropped = false, D = 0; const t0 = now, plays = [...(o.play ?? [])], flips = [...(o.flip ?? [])];
+    for (let n = 0; n < o.secs * 60; n++) {
+      const t = n * dt; now = t0 + t; while (flips.length && flips[0][0] <= t) await (await import('../../src/ajian')).moves(g, flips.shift()![1]); while (plays.length && plays[0][0] <= t) { const [, c, q] = plays.shift()!; if (c) void rig.play(c, q); else rig.stop(undefined, q?.fade); }
+      await null; const goal = o.walk && t > 1 && t < o.secs - 1 ? o.walk : 0; rig.speed += (goal - rig.speed) * (1 - Math.exp(-7 * dt)); P.z += rig.speed * dt; me.velocity.set(0, 0, rig.speed); me.wish.m = goal ? 0.5 : 0;
+      const G = me.guide; if (G) { const dx = G.x - P.x, dz = G.z - P.z, d = Math.hypot(dx, dz), s = Math.min(d, (d > 0.4 ? 1.4 : 0.9) * dt); if (d > 1e-4) { P.x += (dx / d) * s; P.z += (dz / d) * s; } const a = Math.atan2(Math.sin(G.yaw - me.yaw), Math.cos(G.yaw - me.yaw)); rig.root.rotation.y += a * (1 - Math.exp(-9 * dt)); rig.heading = rig.root.rotation.y; }
+      rig.root.updateMatrixWorld(true); const R = me.reach; if (o.carry && !n) { thing!.removeFromParent(); R.carry(thing); R.lift = null; } if (o.lift !== undefined && !lifted && t >= 0.2) { lifted = true; R.carry(thing); } if (o.lift !== undefined && !dropped && t >= 3) { dropped = true; R.carry(null); D = t; w.copy(thing!.position); } if (dropped) { const u = Math.min(1, (t - D) / 0.83), q = u * u * (3 - 2 * u); thing!.position.set(w.x * (1 - q), w.y + (o.lift! * k - w.y) * q, w.z + (0.6 * k - w.z) * q); thing!.updateMatrixWorld(); }
+      /* as in player.ts */ if (R.lift) rig.carry = R.lift.held; else rig.carry += ((R.arms ? 1 : 0) - rig.carry) * (1 - Math.exp(-9 * dt)); rig.bend = 0; rig.crouch = 0; rig.squat = 0; rig.lookYaw *= 0.9; rig.lookPitch *= 0.9;
+      if (door) { const gap = o.door! - P.z, want = Math.max(0, Math.min(1, (0.78 - gap) / 0.5)); leaf ??= { k: 0 }; leaf.k = Math.max(leaf.k, Math.min(want, leaf.k + 4.5 * dt)); const a = -leaf.k * leaf.k * (3 - 2 * leaf.k) * 1.75; door.rotation.y = a; Object.assign(leaf, { hx: -0.45 + Math.cos(a) * 0.78, hy: 1.05, hz: o.door! - Math.sin(a) * 0.78, nx: Math.sin(a), nz: Math.cos(a), lx: -Math.cos(a), lz: Math.sin(a) }); push.pose(rig, rig.root, leaf, 0, rig.speed, dt); }
+      R.bear(rig, dt); for (const l of [...me.lays]) l.pose(rig, dt); const L = R.lift; L?.before(rig, rig.root, dt); if (R.letGo && !R.letGo.before(rig, rig.root, dt, !!goal)) { R.letGo = null; R.free(rig); }
+      rig.update(dt); rig.root.updateMatrixWorld(true); if (L) { L.after(rig, rig.root, 0.02, 0.06); if (L.done) R.lift = null; } else if (R.arms && !R.close) rig.hold(R.load!, R.across ? 0 : 0.02, R.across ? 0.02 : 0.06); for (const l of [...me.lays]) l.posed?.(rig); if (tool) rig.shaft(tool, true);
+      if (ok !== null && ended < 0) ended = t; const row: any = { t: +t.toFixed(3), clips: rig.over.map((x) => x.c.name + (x.out ? '-' : '')).join(' ') }; for (const b of PARTS) row[b] = rig.bone(b, v).toArray().map((x) => +x.toFixed(4)); row.palms = [0, 1].map((i) => rig.root.localToWorld(rig.palm(i, v)).toArray().map((x) => +x.toFixed(4))); if (thing?.parent) row.thing = thing.getWorldPosition(v).toArray(); if (o.take && touched >= 0 && off < 0) off = Math.min(...row.palms.map((q: number[]) => Math.hypot(q[0] - (o.take!.x ?? 0), q[1] - o.take!.h * k, q[2] - (o.take!.far ?? 0.55) * k))); log.push(row);
+      if (shots.some((s) => s >= t - 1e-9 && s < t + dt - 1e-9)) { const a = view.from, m = V(P.x, (view.up ?? 0.9) * k, P.z + 0.15); r.setSize(view.w, view.h); cam.aspect = view.w / view.h; sun.position.set(P.x + 4, 7, P.z + 5); sun.target.position.copy(P); sun.target.updateMatrixWorld(); cam.position.set(m.x + Math.sin(a) * view.dist, m.y + 0.35, m.z + Math.cos(a) * view.dist); cam.lookAt(m); cam.updateProjectionMatrix(); r.render(scene, cam); pics.push(r.domElement.toDataURL('image/jpeg', 0.88)); }
+    }
+    for (const l of [...me.lays]) l.off(); return { log, pics, touch: touched < 0 ? null : touched - t0, end: ended < 0 ? null : ended, off, ok };
+  },
+});
+document.title = 'ready';
