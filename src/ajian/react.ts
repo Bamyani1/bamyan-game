@@ -60,7 +60,7 @@ export class Act {
     const old = of(r);
     if (old) this.feet = old.feet.map((f) => ({ ...f, on: true, home: 0 }));
     this.fresh = !old;
-    /* led by `seek` it has next to no speed of its own */ void r.play(m.name, { from: this.t, speed: o.at ? 1e-4 : (o.rate?.(this) ?? 1), fade: o.fade ?? 0.1, fadeOut: o.fadeOut ?? 0.28, hold: !!o.at });
+    /* led by `seek` it has next to no speed of its own */ void r.play(m.name, { from: this.t, speed: o.at ? 1e-4 : (o.rate?.(this) ?? 1), fade: o.fade ?? 0.1, fadeOut: o.fadeOut ?? 0.28, hold: !!o.at, /* in a fight every movement goes over into the next like this */ soft: r.fighting ? 0.18 : 0 });
     r.limp = this.step;
     acts.set(r, this);
   }
@@ -129,6 +129,15 @@ export class Act {
     this.pz = P.z;
     const walks = this.taken || ((!!p || this.over) && this.real > 0.15 && this.v > 0.7);
     if (walks && !this.over) this.end(0.22);
+    /* in a fight his feet are looked after already (fight/feet.ts): the clip has the hips */ if (r.footing?.on) {
+      for (const f of this.feet) Object.assign(f, { on: false, ox: 0, oz: 0, oa: 0, home: 0 });
+      this.fresh = true;
+      if (!this.over) return;
+      this.gone?.();
+      this.gone = null;
+      if (!r.playing(m.name) && (this.out += dt) > (o.fadeOut ?? 0.28)) this.drop();
+      return;
+    }
     const T = r.stepping ? r.steps : null;
     let busy = false;
     this.feet.forEach((f, i) => {
@@ -234,6 +243,46 @@ export function ready(p: Pack, r: Rig, name: string) {
   if (!r.lib.clips.has(name)) add(p, r.lib, [name]);
   return p.moves.get(name)!;
 }
+/** How far his hips are turned while his fists are up: to the right, one foot ahead. */ const sidelong = new WeakMap<Rig['lib'], number>();
+/** The same clip, turned as he stands in a fight. */
+function squared(r: Rig, m: Move): Move {
+  const { lib, key: k } = r,
+    name = `${m.name}_fists`,
+    a = turned(r);
+  if (!lib.clips.has(name)) {
+    const c = lib.clips.get(m.name)!,
+      B = lib.names.length,
+      q = c.q.slice(),
+      p = c.p.slice(),
+      top = new THREE.Quaternion(),
+      b = k.Pelvis;
+    for (let i = r.def.bones[b].parent; i >= 0; i = r.def.bones[i].parent) top.premultiply(qb.fromArray(q, i * 4));
+    const by = top.clone().invert().multiply(qa.setFromAxisAngle(UP, a)).multiply(top);
+    for (let f = 0; f < c.n; f++) {
+      qb.fromArray(q, (f * B + b) * 4).premultiply(by).toArray(q, (f * B + b) * 4);
+      const x = p[f * 3],
+        z = p[f * 3 + 2];
+      p[f * 3] = x * Math.cos(a) + z * Math.sin(a);
+      p[f * 3 + 2] = z * Math.cos(a) - x * Math.sin(a);
+    }
+    lib.clips.set(name, { ...c, name, q, p });
+  }
+  const [x, z] = (m.far as [number, number] | undefined) ?? [0, 0];
+  return { ...m, name, far: [x * Math.cos(a) + z * Math.sin(a), z * Math.cos(a) - x * Math.sin(a)] };
+}
+function turned(r: Rig) {
+  let a = sidelong.get(r.lib);
+  if (a === undefined) {
+    a = r.tries(() => {
+      r.poseAt(r.lib.get('b_ready'), 0);
+      const l = r.key.L_Thigh * 3,
+        n = r.key.R_Thigh * 3;
+      return Math.atan2(r.mp[n + 2] - r.mp[l + 2], r.mp[l] - r.mp[n]);
+    }, true);
+    sidelong.set(r.lib, a);
+  }
+  return a;
+}
 /** Nobody else has his body, and he stands on his feet. */
 export const idle = (r: Rig) => !(r.limp && !of(r)) && (!r.whole || !!of(r)) && r.crouch < 0.3 && r.kneel < 0.05 && r.hunker < 0.05;
 type Who = { child?: boolean; turnTo?: number | null; speed?: number; yaw?: number; safe?: () => boolean; shove?(x: number, z: number): void; carry?: unknown };
@@ -253,10 +302,11 @@ export async function start(g: Game) {
     if (l < 1e-4) return false;
     const size = r.bs * r.root.scale.y * r.tall,
       far = kind === 'bump' ? 0 : v / DIE / size,
-      /* who is hit turns to the other one meanwhile */ yaw = !h && typeof q.turnTo === 'number' ? q.turnTo : (r.heading ?? r.root.rotation.y),
+      /* who is hit turns to the other one meanwhile */ fists = !!r.footing?.on,
+      yaw = (!h && typeof q.turnTo === 'number' ? q.turnTo : (r.heading ?? r.root.rotation.y)) + (fists ? turned(r) : 0),
       a = Math.round((-wrap(Math.atan2(dir.x, dir.z) - yaw) * 4) / Math.PI) * 45,
       m = ready(p, r, `${far < 0.16 ? 'sway' : far < 0.43 ? 's' : far < 0.63 ? 'm' : 'l'}_${(a + 360) % 360}`);
-    new Act(r, m, { push: far < 0.16 ? { x: 0, z: 0 } : { x: (dir.x / l) * v, z: (dir.z / l) * v }, fade: 0.17 });
+    new Act(r, fists ? squared(r, m) : m, { push: far < 0.16 ? { x: 0, z: 0 } : { x: (dir.x / l) * v, z: (dir.z / l) * v }, fade: 0.17 });
     return true;
   });
   /** s he has waited so, and how far he is in the clip */ type Wait = { t: number; at: number; act: Act | null; up: boolean };

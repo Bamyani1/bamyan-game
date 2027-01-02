@@ -7,6 +7,7 @@ import { Sets } from '../../src/actors/sets';
 import { Steps, ease, steps, turn } from '../../src/actors/steps';
 import { aj } from '../../src/ajian/aj';
 import { Assets } from '../../src/core/assets';
+import { Boxer } from '../../src/fight/boxer';
 import { shadePass } from '../../src/core/shade';
 import type { Game } from '../../src/core/types';
 import { theirs } from './theirs';
@@ -50,6 +51,7 @@ interface Case {
   /** m/s she runs at */ run?: number;
   kind?: 'shove' | 'bump' | 'blast';
   /** after so many seconds she walks away */ walk?: number;
+  /** her fists are up */ fists?: boolean;
   trip?: 'land' | 'bump' | 'slope';
   secs?: number;
   /** crouched, and so long he waits */ knee?: number;
@@ -88,6 +90,9 @@ Object.assign(window, {
     rig.steps = T = new Sets(store);
     rig.heading = 0;
     rig.loose = false;
+    const box = new Boxer(rig);
+    if (q.fists) box.guard(0.01);
+    rig.fight = q.fists ? 1 : 0;
     rig.foresee = (A) =>
       Steps.times.forEach((t, i) => {
         ease(P.vz, P.az, want, 0.17, t, o);
@@ -124,6 +129,8 @@ Object.assign(window, {
       rig.root.position.set(P.x, 0, P.z);
       rig.root.rotation.y = P.yaw;
       rig.speed = Math.abs(P.vz);
+      box.step(!!q.fists, !!q.fists, dt);
+      if (q.fists && did && !rig.playing('b_ready') && !rig.playing('hit')) box.guard();
       rig.update(dt);
       rig.root.updateMatrixWorld(true);
       log.push([t - at, P.x, P.z, ...PARTS.flatMap((b) => (rig.bone(b, v3), [v3.x, v3.y, v3.z]))]);
