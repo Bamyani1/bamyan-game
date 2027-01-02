@@ -19,6 +19,7 @@ export interface Business {
   /** a board without words: pictures of the goods, plain paint, or none at all */ bare?: 'goods' | 'plain' | 'none';
   /** metres of its step before the wall */ step: number;
   /** the entrance of a market, a mall or a big house */ gate?: 'market' | 'mall' | 'house';
+  /** on a street of traders: sets out goods, 'rail' with carpets over a balcony (outside.ts) */ trader?: 'step' | 'rail';
 }
 type At = Commerce['at'][number];
 /** Business blocks, houses of the older centre with shops below, and rows of shops. */ const ROWS = /^T(08|10|11)$/;
@@ -317,6 +318,12 @@ function house(T: Town, C: Commerce, H: House, id: number, X: number, Z: number)
       if (biz.gate && floors > 1) put({ x: 0.2 + i * w + W / 2, f: Math.min(floors - 1, 2), w: Math.min(l - 0.6, 4 + 2 * r() + (size === 'mall' ? 3 : 0)), b: biz, big: true });
     }
     if (lined) above(H, floors, l, w, c, r, put);
+    if (traders && lined)
+      for (const u of bays) {
+        const x = (u.x - f.x) * f.ax + (u.z - f.z) * f.az + u.w / 2,
+          free = !u.biz!.gate && floors > 1 && /carpet|handicraft/.test(u.biz!.kind) && !H.boards?.some((b) => b.e === e && b.f === 1 && Math.abs(b.x - x) < (b.w + u.w) / 2);
+        u.biz!.trader = free && (u.s * 53) % 1 < 0.55 ? 'rail' : 'step';
+      }
     if (!bays.length) continue;
     (H.shops ??= []).push({ e, bays, door: door < 0 ? -1 : 0.2 + (door + 0.5) * w });
     H.blind &= ~(1 << e);

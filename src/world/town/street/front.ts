@@ -17,6 +17,7 @@ import { METALS } from '../yards/palette';
 import { FACES, board, goods, letters, openOf, pairOf, plain, topOf } from './board';
 import { dressed, lookOf } from './facade';
 import { KINDS } from './kinds';
+import { outside } from './outside';
 import { stall } from './sarai';
 const ALU: RGB[] = [
     [196, 198, 196],
@@ -187,7 +188,7 @@ export function cityUnit(m: MB, u: Unit, T: Town, lod: number) {
     /* a low house carries its board on the edge of the roof */ low = top < 4.4,
     by = oh + (b.gate ? 0.03 : 0.1),
     bh = topOf(u) - by,
-    lamps = !low && !b.gate && q(u, 23) > (K2.f === 'g' ? 0.75 : 0.35) && q(u, 87) < 0.6,
+    lamps = !low && !b.gate && b.trader !== 'rail' && q(u, 23) > (K2.f === 'g' ? 0.75 : 0.35) && q(u, 87) < 0.6,
     lit = lamps ? 60 : q(u, 23) < (b.gate ? 1 : K2.f === 'g' ? 0.75 : 0.35) ? 150 + q(u, 29) * 70 : 0,
     /* a low roof with an edge of sheet or stone: the board stands before it */ edge = low && u.of && dressed(u.of) ? lookOf(u.of).rim : '',
     bz = edge === 'sheet' ? 0.9 : edge === 'cornice' ? 0.46 : b.gate ? 0.27 : 0.33;
@@ -198,6 +199,7 @@ export function cityUnit(m: MB, u: Unit, T: Town, lod: number) {
     m.cast = 0;
     m.mat(L.PLAIN, u.open ? [58, 54, 50] : [120, 118, 112]).face(0.1, 0, w - 0.1, oh, 0.1);
     board(m, b, 0.05, by, w - 0.05, by + bh, bz, 2, u.s, lit);
+    outside(m, u, oh, 2);
     m.cast = 2;
     return;
   }
@@ -224,6 +226,9 @@ export function cityUnit(m: MB, u: Unit, T: Town, lod: number) {
     pavement(m, u, T, 1, step);
     board(m, b, 0.05, by, w - 0.05, by + bh, bz, 1, u.s, lit);
     if (!b.gate) awning(m, u, oh, 1);
+    outside(m, u, oh, 1);
+    m.glow = 0;
+    m.cast = 2;
     return;
   }
   // full detail
@@ -282,7 +287,7 @@ export function cityUnit(m: MB, u: Unit, T: Town, lod: number) {
       m.box(x - 0.07, by + bh + 0.075, bz + 0.38, x + 0.07, by + bh + 0.09, bz + 0.48, 8);
       m.glow = 0;
     }
-  if (q(u, 211) < 0.16 && !b.gate && !b.bare && !low) {
+  if (q(u, 211) < 0.16 && b.trader !== 'rail' && !b.gate && !b.bare && !low) {
     /* a second board across the pavement */ m.push()
       .move(q(u, 7) < 0.5 ? 0.15 : w - 0.15, by + bh + 0.12, 0.3)
       .ry(1.5708);
@@ -295,9 +300,12 @@ export function cityUnit(m: MB, u: Unit, T: Town, lod: number) {
   }
   if (b.gate) return;
   awning(m, u, oh, 0);
-  if (step < 2) return;
-  const a = m.here();
-  spill(m, u, oh);
+  const a = m.here(),
+    own = outside(m, u, oh, 0);
+  m.glow = 0;
+  m.cast = 2;
+  if (step < 2 && !own) return;
+  if (!own) spill(m, u, oh);
   if (u.open) {
     goodsCover(m, u, a, 2.2, u.no);
     if (u.no !== undefined) m.takeIn(a, u.no, frameOf(u), (_lo, hi) => hi[2] + 0.25);
@@ -307,7 +315,7 @@ export function cityUnit(m: MB, u: Unit, T: Town, lod: number) {
     bulb(m, x, (roof ? roofline(u, oh).at(x, 0.9) - 0.1 : oh) - 0.2, roof ? 0.9 : 0.14, 0.2);
     if (u.no !== undefined) m.takeIn(c, u.no, frameOf(u), () => 1.2);
   }
-  if (benched(u)) {
+  if (benched(u) && !own) {
     m.glow = 60;
     m.frame(u.x, u.fy, u.z, u.ax, u.az);
     bench(m, 0.3, 1.75, 1.2, r);
