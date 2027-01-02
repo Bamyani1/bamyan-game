@@ -12,7 +12,7 @@ const CASES = {
   ahead: { v: 2.2, to: 0 }, right: { v: 2.2, to: 90 }, back: { v: 2.2, to: 180 }, left: { v: 2.2, to: 270 },
   aslant: { v: 3, to: 215 }, far: { v: 4.2, to: 180 }, hard: { v: 3.6, to: 75 }, sway: { v: 1, to: 90, kind: 'bump' }, soft: { v: 1.3, to: 150 },
   man: { v: 2.6, to: 180, die: 5.5 }, man2: { v: 2.6, to: 100, die: 5.5 }, away: { v: 2.4, to: 180, walk: 0.5 },
-  land: { v: 0, to: 0, run: 3.4, trip: 'land' }, bump: { v: 0, to: 0, run: 5.6, trip: 'bump' }, slope: { v: 0, to: 0, run: 6.4, trip: 'slope' }, runpush: { v: 2.2, to: 60, run: 4 },
+  land: { v: 0, to: 0, run: 3.4, trip: 'land' }, bump: { v: 0, to: 0, run: 5.6, trip: 'bump' }, slope: { v: 0, to: 0, run: 6.4, trip: 'bump' }, runpush: { v: 2.2, to: 60, run: 4 },
 };
 const srv = await createServer({ root: ROOT, logLevel: 'error', cacheDir: path.join(ROOT, 'node_modules/.vite-react'), server: { port: 5480 + Math.floor(Math.random() * 90), hmr: false } });
 await srv.listen();

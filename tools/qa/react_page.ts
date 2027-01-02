@@ -28,7 +28,7 @@ scene.add(sun, sun.target, new THREE.HemisphereLight(0xbfd4ea, 0x8a7558, 1.1), n
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(100, 100).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xa38d6d, roughness: 1 }));
 ground.receiveShadow = true;
 scene.add(ground);
-const g = { scene, camera: cam, assets: new Assets(), on: () => () => {}, player: {}, engine: { adopt() {}, adoptMaterial() {}, view: { only() {} } } } as unknown as Game;
+const g = { scene, camera: cam, assets: new Assets(), on: () => () => {}, player: {}, time: 1e3, physics: { raycast: (o: THREE.Vector3) => ({ dist: o.y }) }, engine: { adopt() {}, adoptMaterial() {}, view: { only() {} } } } as unknown as Game;
 let rig: Rig, T: Steps, store: ConstructorParameters<typeof Sets>[0];
 const v3 = new THREE.Vector3(),
   PARTS = ['L_Toe0', 'R_Toe0', 'L_Hand', 'R_Hand', 'Head', 'Pelvis', 'L_Foot', 'R_Foot'] as const;
@@ -80,6 +80,7 @@ Object.assign(window, {
       die = q.die ?? 6.5,
       at = q.run ? 1.5 : 0.5,
       who = {};
+    (g as { time: number }).time += 400;
     let did = false,
       want = 0;
     rig.stop(undefined, 0.01);
@@ -116,6 +117,7 @@ Object.assign(window, {
       P.kz *= Math.exp(-die * dt);
       rig.root.position.set(P.x, 0, P.z);
       rig.root.rotation.y = P.yaw;
+      rig.speed = Math.abs(P.vz);
       rig.update(dt);
       rig.root.updateMatrixWorld(true);
       log.push([t - at, P.x, P.z, ...PARTS.flatMap((b) => (rig.bone(b, v3), [v3.x, v3.y, v3.z]))]);

@@ -32,19 +32,19 @@ interface Foot {
   /** on its way home, 0 to 1; 2: it is there */ home: number;
 }
 export interface Play {
-  /** how fast the clip runs; asked each picture */ rate?: () => number;
+  /** how fast the clip runs; asked each picture */ rate?: (a: Act) => number;
   from?: number;
   fade?: number;
   fadeOut?: number;
   /** m/s in the world with which the game pushes him, dying away */ push?: { x: number; z: number };
-  /** the clip ends here although it goes on, asked each picture */ ends?: (t: number) => boolean;
+  /** the clip ends here although it goes on, asked each picture */ ends?: (a: Act) => boolean;
   /** the clip waits for somebody: it is led to this moment, s */ at?: () => number;
 }
 /** A clip of theirs on a body whose feet must not slide. It lives in `rig.limp`, after the pose and before cloth and hair, and goes by itself. */
 export class Act {
   t: number;
   private feet: Foot[];
-  private real = 0;
+  /** s since it began */ real = 0;
   /** the clip fades */ over = false;
   private px = 0;
   private pz = 0;
@@ -60,13 +60,19 @@ export class Act {
     const old = of(r);
     if (old) this.feet = old.feet.map((f) => ({ ...f, on: true, home: 0 }));
     this.fresh = !old;
-    /* led by `seek` it has next to no speed of its own */ void r.play(m.name, { from: this.t, speed: o.at ? 1e-4 : (o.rate?.() ?? 1), fade: o.fade ?? 0.1, fadeOut: o.fadeOut ?? 0.28, hold: !!o.at });
+    /* led by `seek` it has next to no speed of its own */ void r.play(m.name, { from: this.t, speed: o.at ? 1e-4 : (o.rate?.(this) ?? 1), fade: o.fade ?? 0.1, fadeOut: o.fadeOut ?? 0.28, hold: !!o.at });
     r.limp = this.step;
     acts.set(r, this);
   }
   private fresh: boolean;
+  /** somebody else moves him now */ private taken = false;
   private get steps() {
     return this.m.steps as [number, number, number][];
+  }
+  /** asked once, when the clip no longer leads */ gone: (() => void) | null = null;
+  /** the foot he stands on alone just now, 0 the left one; else -1 */ get stands() {
+    const up = [0, 1].map((i) => this.steps.some(([j, u, w]) => j === i && this.t >= u && this.t < w));
+    return up[0] === up[1] ? -1 : up[0] ? 1 : 0;
   }
   /** Lets the clip go; the feet still find home. */
   end(fade = 0.2) {
@@ -78,11 +84,13 @@ export class Act {
   drop() {
     if (this.done) return;
     this.end(0.15);
+    this.gone?.();
+    this.gone = null;
     this.done = true;
     if (this.r.limp === this.step) this.r.limp = null;
     if (of(this.r) === this) acts.delete(this.r);
   }
-  private step = (dt: number) => {
+  readonly step = (dt: number) => {
     const { r, o, m } = this,
       dur = (m.n - 1) / 30;
     if (this.done || dt <= 0) return;
@@ -90,13 +98,16 @@ export class Act {
     if (!this.over) {
       if (o.at) r.seek(m.name, (this.t = o.at()));
       else {
-        const k = o.rate?.() ?? 1;
+        const k = o.rate?.(this) ?? 1;
         r.tempo(m.name, k);
         this.t += dt * k;
       }
-      /* another movement has his body, or this one is at its end */ if (!r.playing(m.name) || Math.abs(r.time() - this.t) > 0.12) this.over = true;
-      else if (!o.at && (this.t > dur - (o.fadeOut ?? 0.28) || o.ends?.(this.t))) this.end(o.fadeOut);
-    } else this.t = Math.min(dur, this.t + dt);
+      /* another movement has his body, or this one is at its end */ if (!r.playing(m.name) || Math.abs(r.time() - this.t) > 0.12) this.over = this.taken = true;
+      else if (!o.at && (this.t > dur - (o.fadeOut ?? 0.28) || o.ends?.(this))) this.end(o.fadeOut);
+    } else {
+      this.t = Math.min(dur, this.t + dt);
+      this.taken ||= r.whole;
+    }
     this.tread(dt);
   };
   private tread(dt: number) {
@@ -116,7 +127,7 @@ export class Act {
     this.v = this.fresh ? 0 : this.v + (Math.min(9, Math.hypot(vx, vz)) - this.v) * (1 - Math.exp(-20 * dt));
     this.px = P.x;
     this.pz = P.z;
-    const walks = !!p && this.real > 0.15 && this.v > 0.7;
+    const walks = this.taken || ((!!p || this.over) && this.real > 0.15 && this.v > 0.7);
     if (walks && !this.over) this.end(0.22);
     const T = r.stepping ? r.steps : null;
     let busy = false;
@@ -143,7 +154,7 @@ export class Act {
         f.oz = f.fz + (tz - f.fz) * u;
         f.oa = f.fa * (1 - u);
         up = Math.min(0.09, 0.03 + 0.12 * Math.hypot(f.fx - tx, f.fz - tz)) * Math.sin(Math.PI * u);
-      } else if (!this.over || (f.on && !f.home && (!walks || (this.out < 0.35 && T?.down[i])))) {
+      } else if (!this.over || (f.on && !f.home && (!walks || (!this.taken && this.out < 0.35 && T?.down[i])))) {
         if (!f.on) {
           Object.assign(f, { on: true, x: wx + f.ox, z: wz + f.oz, a: wrap(wa + f.oa) });
           r.onStep?.(i === 0);
@@ -160,7 +171,7 @@ export class Act {
         f.oz *= e;
         f.oa *= e;
       }
-      /* he walks on from where he stands */ if (T && f.on && walks) r.stands(i, f.x, f.z);
+      /* he walks on from where he stands */ if (T && f.on && walks && !this.taken) r.stands(i, f.x, f.z);
       if (this.over && !walks) {
         if (f.home > 0 && f.home < 1) {
           f.home = Math.min(1, f.home + dt / HOME);
@@ -198,6 +209,8 @@ export class Act {
     }
     this.fresh = false;
     if (!this.over) return;
+    this.gone?.();
+    this.gone = null;
     /* the clip is gone: one foot after the other goes to where he stands by himself */ const gone = !r.playing(m.name) && (this.out += dt) > (o.fadeOut ?? 0.28);
     if (gone && !walks && !this.feet.some((f) => f.home > 0 && f.home < 1)) {
       const [l, n] = this.feet,
@@ -211,7 +224,10 @@ export class Act {
   /** the steps under the clip have begun anew, in a stand */ private calm = false;
 }
 const acts = new Map<Rig, Act>(),
-  of = (r: Rig) => (acts.get(r)?.done ? undefined : acts.get(r));
+  of = (r: Rig) => {
+    const a = acts.get(r);
+    return a && !a.done && r.limp === a.step ? a : undefined;
+  };
 /** What of theirs moves this body now. */ export const acting = of;
 /** Their clip for these bones, in the library under its own name. */
 export function ready(p: Pack, r: Rig, name: string) {
@@ -225,8 +241,8 @@ type Who = { child?: boolean; turnTo?: number | null; speed?: number; yaw?: numb
 export async function start(g: Game) {
   const p = await pack(g, 'react'),
     hero = () => g.player as unknown as Hero;
-  /** She: no gun up, nothing in her arms, both feet on the ground. */
-  const can = (h: Hero) => h.ready && h.ground && !h.gun?.aim && !h.crouching && h.dodge <= 0 && !h.hop && !h.posing && !h.skid.on && !h.over.vault && !h.mount && !h.aboard && !h.striking;
+  /** She: no gun in her hands, nothing in her arms, both feet on the ground. */
+  const can = (h: Hero) => h.ready && h.ground && !h.gun && !h.crouching && h.dodge <= 0 && !h.hop && !h.posing && !h.skid.on && !h.over.vault && !h.mount && !h.aboard && !h.striking;
   const react = (aj.react = (who, r, kind, dir, v) => {
     const q = who as Who,
       h = who === g.player ? hero() : null;

@@ -39,6 +39,7 @@ import { paving } from '../world/paving';
 import { ruffle } from './look/ruffle';
 import { here } from '../city';
 import { leadOf } from '../game/lead';
+import { aj } from '../ajian/aj';
 
 const WALK = 1.5,
   JOG = 3.6,
@@ -675,8 +676,7 @@ export class Hero implements PlayerApi {
     const dx = this.p.x - from.x,
       dz = this.p.z - from.z,
       l = Math.hypot(dx, dz) || 1;
-    this.kx += (dx / l) * v;
-    this.kz += (dz / l) * v;
+    this.shove((dx / l) * v, (dz / l) * v);
   }
   private die(from?: THREE.Vector3) {
     const was = this.riding ? 'vehicle' : 'foot';
@@ -799,6 +799,8 @@ export class Hero implements PlayerApi {
     this.kx += x;
     this.kz += z;
     this.stun = Math.max(this.stun, stun);
+    /* his feet answer */ const v = Math.hypot(this.kx, this.kz);
+    if (this.rig && v > 0.8 && this.state === 'foot') aj.react?.(this, this.rig, 'shove', _w.set(this.kx, 0, this.kz), v);
   }
   private foes() {
     const l = this.g.npcs?.list;
@@ -1320,6 +1322,7 @@ export class Hero implements PlayerApi {
         Math.abs(this.p.y - hy) < 0.4
           ? (w.heightAt(this.p.x + sx, this.p.z + sz) - w.heightAt(this.p.x - sx, this.p.z - sz)) / (2 * e)
           : -(this.gn.x * sx + this.gn.z * sz) / (e * this.gn.y);
+      if (this.sprinting && this.ground && this.slope < -0.45 && this.rig) aj.trip?.(this, this.rig, 'slope', this.real);
     }
     const up = this.reach.lift;
     const free = this.state === 'foot' && !this.boarding && !this.mounting && !this.busy && this.stun <= 0 && this.down <= 0 && !up;
@@ -1479,6 +1482,7 @@ export class Hero implements PlayerApi {
         ux = dx / d,
         uz = dz / d,
         o = (0.583 - d) / dt;
+      /* a shoulder at a sprint */ if (this.rig && this.real > 4.6 && -(this.mx * ux + this.mz * uz) > 1.5) aj.trip?.(this, this.rig, 'bump', this.real);
       // a body in the way: he goes round it on the side where he already is; between two he squeezes through
       if (!n.hostile && !this.atk) {
         const c = -(this.mx * ux + this.mz * uz);
