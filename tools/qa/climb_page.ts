@@ -21,7 +21,7 @@ const heard: [string, (e: any) => void][] = [], g = { scene, camera: cam, assets
 interface Shape { /** height */ h: number; /** thickness, metres */ thick: number; /** m/s when he comes */ speed: number; /** metres before the wall */ gap: number; /** ground behind it, over the ground here */ far?: number; /** something in his right hand */ armed?: boolean }
 /** the same walls for whoever feels for them with rays */ const phys = new Physics(); let blocks: RAPIER.Collider[] = [];
 const block = (x: number, y: number, z: number, w: number, h: number, d: number) => blocks.push(phys.world.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, h / 2, d / 2).setTranslation(x, y + h / 2, z).setCollisionGroups(groups(G.STATIC, 0xffff))));
-const behind = new THREE.Mesh(new THREE.BoxGeometry(6, 1, 12), ground.material); behind.receiveShadow = true; scene.add(behind);
+const behind = new THREE.Mesh(new THREE.BoxGeometry(6, 1, 12), ground.material); behind.receiveShadow = true; behind.visible = false; scene.add(behind);
 Object.assign(window, {
   async __load(who = 'hero') { await phys.init(); (g as any).physics = phys; await theirs(g); const [{ def, lib }, s] = await Promise.all([character(g, who), steps(g)]); store = s; rig = new Rig(def, lib); if (who === 'hero') rig.setMaterial((m) => dyed(m, 'hero', { age: 0.15, stubble: 0.35, dust: 0.5 })); scene.add(rig.root); rig.limits = new Limits(rig, () => ({ how: 'climbs', lean: 1.7, room: null, arms: false, stands: false, back: 0, state: 'climb' })); return build(rig); },
   /** One clip on the spot, as it is played now; `v`: he has just come down so fast. */
