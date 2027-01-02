@@ -333,6 +333,7 @@ export class Car implements Vehicle {
   } | null = null;
   /** The line last driven, so the same order given again goes on from here. */ trip: { points: unknown; path: Path | null; s: number } | null = null;
   setAi(ai: VehicleAi | null) {
+    /* its body is no longer in the physics: a touch brings the whole game down */ if (this.gone) return;
     if (!ai) {
       this.brain?.stop();
       this.brain = null;
