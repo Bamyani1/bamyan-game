@@ -6,6 +6,7 @@ Reads kabul_business_fix.csv (decisions by hand, id = first 13 characters), kabu
 names it and where its spot comes from; dari only as the source writes it) and kabul_trades.json (areas); writes kabul_business.csv:
 kind, the game trade that can draw it (draw, empty: needs a new front), size, board (the English name on it, empty: the trade word),
 dari (the same for its Dari line, letter for letter from the source, empty if it has none; set "dari" in the fix file only takes one away),
+"plain" in the fix file: this one board says only its trade, because a job with a robbery or a fight plays beside it,
 show (name: a big place or a company of kabul_majors.json, its board carries its name; trade: a small shop, its board says only what it sells; see BIG),
 name_local (all Arabic letters the source has), name_from, game x/z, lat/lon, nearest named road, area of kabul_trades.json, why a name was blanked, major (its id in kabul_majors.json).
 A list with data of OpenStreetMap is itself under the ODbL."""
@@ -132,6 +133,8 @@ SMALL = r"clinic|private"
 
 def shows(r, known):
     """A place to eat is well known if both maps have it, if Overture is all but sure of it, or if the research of 31 Dec found it too ("known" in the fix file)."""
+    if r.get("plain"):
+        return "trade"
     if r["major"]:
         return "name"
     if r["kind"] in BIG:
@@ -332,8 +335,8 @@ def main(data: Path, out: Path):
         why = f.get("why", why)
         if why:
             board, local = "", ""
-        big = next((m for m in majors if re.fullmatch(m["match"], board, re.I)), None)
-        r["major"] = big["id"] if big else ""
+        big = None if "plain" in f else next((m for m in majors if re.fullmatch(m["match"], board, re.I)), None)
+        r["major"], r["plain"] = big["id"] if big else "", "plain" in f
         if big and r["kind"] != "atm":
             board, r["kind"] = big["board"], big.get("kind", r["kind"])
         r["board"], r["local"], r["why"] = short(board), local, why
