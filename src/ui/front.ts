@@ -1,4 +1,5 @@
 /** The title before the game is there. The first file of the page draws the menu at once, on its rug and over a still picture, while the game is fetched and built behind it. What is chosen here waits: the menu of the game (menus.ts) takes it over as soon as it stands, and `hold` keeps a start back until the world does. */
+import { lines, ONLY } from '../core/edition';
 import { stands } from '../core/later';
 import { DARI, dariOf } from '../core/read';
 import { store, TESTERS } from '../core/testers';
@@ -23,6 +24,7 @@ export interface Row {
   /** in Dari */ fa?: string;
   s?: string;
   sfa?: string;
+  /** named only: it cannot be chosen */ off?: boolean;
 }
 const NOTE = 'bamyan.go',
   ROWS = store('bamyan.rows'),
@@ -45,7 +47,9 @@ const read = <T>(s: Storage, k: string): T | null => {
 /** Under the list of Salsal's missions as long as none is done: a job of another city is open from the first day. */
 export const JOBS = 'Every mission, city by city';
 /** The lines of somebody new, as menus.ts draws them: tools/qa/title.mjs holds the two against each other. */
-const NEW: Row[] = TESTERS
+const NEW: Row[] = ONLY
+  ? lines()
+  : TESTERS
   ? [
       { id: 'sangar', t: STORY.title, s: 'A new story: The Night They Came' },
       { id: 'free', t: 'Free play', s: 'Your story is kept.' },
@@ -74,6 +78,7 @@ let root: HTMLElement | null = null,
 const me = (): Who => leadOf(town, read<{ me?: string }>(localStorage, store('bamyan.save'))?.me);
 /** The line that stands ready: what he played last, and Play after free play. */
 export const lastRow = () => {
+  if (ONLY) return 'play';
   try {
     const l = localStorage.getItem('bamyan.last') ?? '';
     return !l || l === 'free' ? 'play' : l;
@@ -101,6 +106,7 @@ export function keepTown(t: string) {
 }
 /** The title as the game drew it last, for the first second of the next visit. */
 export function keepRows(rows: Row[]) {
+  if (ONLY) return;
   try {
     localStorage.setItem(ROWS, JSON.stringify(rows.map(({ id, t, fa, s, sfa }) => ({ id, t, fa, s, sfa }))));
   } catch {
@@ -119,6 +125,7 @@ export function leave(to: Town, note: Note) {
   location.assign(u.href);
 }
 const rows = (): Row[] => {
+  if (ONLY) return [...NEW, ...END];
   const kept = read<Row[]>(localStorage, ROWS),
     list = Array.isArray(kept) && kept.length > 3 && kept.every((r) => r?.id && r.t) ? kept : [...NEW, ...END];
   return list.map((r) => (r.id === 'play' ? { ...r, s: playLine(town, me()) } : r));
@@ -153,7 +160,7 @@ function draw(focus?: string) {
   inn.style.cssText = `left:${9 * K}px;right:${9 * K}px;top:${size.top}px`;
   const t = el('div', 'b-head', inn);
   t.style.cssText = 'display:flex;justify-content:flex-end;padding:0 .1rem';
-  el('div', 'b-title-fa fa', t, 'بامیان').style.fontFamily = 'Kufi';
+  el('div', 'b-title-fa fa', t, ONLY ? CITY[ONLY].name[1] : 'بامیان').style.fontFamily = 'Kufi';
   const list = el('div', 'b-items', inn),
     all = rows();
   let first: HTMLElement | null = null,
@@ -166,9 +173,10 @@ function draw(focus?: string) {
     const s = i.s ? el('small', '', b, i.s) : null;
     if (i.sfa) el(s && i.s!.length < 24 ? 'span' : 'small', 'fa', s && i.s!.length < 24 ? s : b, i.sfa);
     if (go?.row === i.id) b.setAttribute('aria-busy', 'true');
+    b.disabled = !!i.off;
     b.onclick = () => press(i.id);
     b.onpointerenter = () => b.focus({ preventScroll: true });
-    first ??= b;
+    if (!i.off) first ??= b;
     if (i.id === focus) first = b;
   }
   box.prepend(hang(true, settle(inn, list, size, text)).c);
@@ -184,11 +192,11 @@ function press(id: string) {
   draw(id);
 }
 /** Free play is chosen, or a mission sent him to this city: it begins when the world stands. */
-function commit(g: Go, says: [string, string] = ['Free play', playLine(town, g.me ?? me())]) {
+function commit(g: Go, says?: [string, string]) {
   go = g;
   page = null;
   draw(g.row);
-  void hold(...says).then((ok) => {
+  void (says ? hold(...says) : ONLY ? hold(CITY[town].name[0]) : hold('Free play', playLine(town, g.me ?? me()))).then((ok) => {
     if (ok || !root) return;
     go = null;
     draw(g.row);
@@ -196,7 +204,7 @@ function commit(g: Go, says: [string, string] = ['Free play', playLine(town, g.m
 }
 /** The next button, or the one before. */
 function move(box: HTMLElement, step: number) {
-  const f = [...box.querySelectorAll<HTMLElement>('button')],
+  const f = [...box.querySelectorAll<HTMLElement>('button:not([disabled])')],
     i = f.indexOf(document.activeElement as HTMLElement);
   f[i < 0 ? 0 : (i + step + f.length) % f.length]?.focus({ preventScroll: true });
 }
@@ -261,7 +269,7 @@ export function front(city: string) {
   addEventListener('keydown', key, true);
   addEventListener('resize', again);
   pads = setInterval(pad, 50);
-  for (const f of [...Object.values(CITY).map((c) => c.img), 'hero_jan.jpg', 'hero_roya.jpg']) new Image().src = `${import.meta.env.BASE_URL}assets/ui/${f}`;
+  /* the cards of the pages that ask where and as whom: that version asks neither */ if (!ONLY) for (const f of [...Object.values(CITY).map((c) => c.img), 'hero_jan.jpg', 'hero_roya.jpg']) new Image().src = `${import.meta.env.BASE_URL}assets/ui/${f}`;
   draw(go?.row ?? lastRow());
   if (go?.row === 'play') commit(go);
   else if (go && note?.wait) commit(go, note.wait);

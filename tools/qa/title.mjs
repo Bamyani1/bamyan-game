@@ -7,6 +7,7 @@
 // guns   free play stands without guns and arms; a start that needs them waits and then begins, gun in hand
 // cars   free play stands without the five rarer car bodies; the common ones drive and stand; who needs one by name waits and gets it; nothing that stands changes
 // mission  a mission chosen on the title waits for those five on the waiting panel, with a way back, not on a black screen; it begins when they are there
+// only   the version people see, Kabul alone (src/core/edition.ts): Play and what comes next, nobody is asked where or as whom, an address of Bamyan opens Kabul, no way home from there
 import fs from 'fs';
 import { launch } from './browser.mjs';
 const [, , what = 'new'] = process.argv,
@@ -43,7 +44,7 @@ const log = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1).padStart
     });
     return letIn;
   },
-  /** the page from its first byte: nothing waits for the game here */ open = (q = '') => p.goto(`${BASE}/${q}`, { waitUntil: 'commit', timeout: 60000 }),
+  /** the page from its first byte: nothing waits for the game here. All parts but `only` ask for the whole game (`all`, src/core/edition.ts) */ open = (q = '') => p.goto(`${BASE}/${what === 'only' ? q : q ? q + '&all' : '?all'}`, { waitUntil: 'commit', timeout: 60000 }),
   ready = () => until(() => !!window.__ready, null, 420),
   /** the lines of the title as they are read: name, words, and the line below */ lines = () =>
     ev(() => [...document.querySelectorAll('.b-items [data-id]')].filter((e) => !e.closest('#hold')).map((e) => [e.dataset.id, e.firstChild?.textContent ?? '', e.querySelector('small')?.firstChild?.textContent ?? ''].join('|'))),
@@ -89,6 +90,38 @@ try {
     const s = await state();
     ok('free play in Bamyan as Arman, no mission', s.started && !s.active && s.me === 'jan' && s.kept === 'bamyan' && s.last === 'free', JSON.stringify(s));
     await shot('plays');
+  }
+  if (what === 'only') {
+    const letIn = await door();
+    await open('?city=bamyan');
+    ok('the menu is there', await has('#front [data-id=play]', 30));
+    ok('asked for Bamyan, the page is Kabul', (await state()).city === 'kabul');
+    const early = await lines();
+    ok('Play, what comes next, and the three last lines: no city, nobody to pick, no story', early.map((l) => l.split('|')[0]).join() === 'play,next,settings,controls,credits' && early[0] === 'play|Play|Kabul', early.join('  '));
+    ok('what comes next names the five jobs and cannot be chosen', await ev(() => ((n) => n.disabled && n.querySelector('small').textContent.split('\n').length === 5)(document.querySelector('#front [data-id=next]'))));
+    await shot('early');
+    await tap('next');
+    await nap(0.5);
+    ok('a click on it does nothing', !(await state()).hold);
+    await tap('play');
+    ok('Play waits for the world at once, with a way back', (await has('#hold [data-id=back]', 5)) && !(await state()).started);
+    letIn();
+    ok('the game takes the menu over', await until(() => !document.getElementById('front') && !!document.querySelector('.b-items [data-id=play]'), null, 240));
+    const late = await lines();
+    ok('with the same lines', early.join() === late.join(), `\n      early ${early.join('  ')}\n      game  ${late.join('  ')}`);
+    await shot('waits');
+    ok('it begins when the world stands', await begins());
+    const s = await state();
+    ok('Kabul as Arezu, no mission', s.started && !s.active && s.me === 'roya' && s.city === 'kabul', JSON.stringify(s));
+    await shot('plays');
+    await ev(() => ((g, o) => g.player.teleport(o.x, o.z, o.yaw))(window.__game, window.__game.missions.journey.stop.foot));
+    await nap(3);
+    ok('the minivan stop offers no way to Bamyan', await ev(() => window.__game.interact.current?.id !== 'trip-home'));
+    await p.keyboard.press('Escape');
+    await nap(2);
+    const pause = await lines();
+    ok('the pause menu has no city and no story either', pause.length > 3 && !pause.some((l) => /bamyan|story|mission|free play/i.test(l)), pause.join('  '));
+    await shot('pause');
   }
   if (what === 'guns') {
     /* in free play guns and arms come after the title; a start with guns must wait for them: here they are kept at the door until asked for */ let letIn = () => {};

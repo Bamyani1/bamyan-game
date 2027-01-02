@@ -30,6 +30,7 @@ export default tileCity({
   lamps: true,
   night: 1,
   farmless: true,
+  plate: 'KBL',
   /* Bamyani, 2027-01-01: "there is no zarang bikes in kabul" */ zarangless: true,
   green: 'assets/nature/kabul_green.webp',
   wear: 1,

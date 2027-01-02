@@ -1,5 +1,6 @@
 /** First thing the browser runs: small, so that the menu or the loading screen is there while the game itself is still on its way. */
 import { ahead, tidy } from './core/get';
+import { ONLY } from './core/edition';
 import { drained, stands } from './core/later';
 import { front, lastRow, lastTown, menuFirst } from './ui/front';
 import { handheld, loom, old, stuck } from './ui/loom';
@@ -10,8 +11,8 @@ const has = (q: string) => matchMedia(q).matches,
   go = () => {
     const q = new URLSearchParams(location.search),
       menu = menuFirst(q);
-    /* an address without a city, after free play: the city of that free play. The game reads it from the address. After a story it is Bamyan, where the stories are */ if (menu && !q.get('city') && lastRow() === 'play') {
-      const t = lastTown();
+    /* an address without a city, after free play: the city of that free play. The game reads it from the address. After a story it is Bamyan, where the stories are. The version of one city opens that city whatever the address says */ if (menu && (ONLY ? q.get('city') !== ONLY : !q.get('city') && lastRow() === 'play')) {
+      const t = ONLY ?? lastTown();
       if (t && t !== 'bamyan') {
         const u = new URL(location.href);
         u.searchParams.set('city', t);

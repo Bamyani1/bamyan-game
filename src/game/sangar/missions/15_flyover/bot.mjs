@@ -80,7 +80,7 @@ const calm = async (t) => {
 };
 /** From Bamyan's title: Salsal's list, the mission of Kabul, and the page of Kabul loads and begins it by itself. */
 const menu = async (t) => {
-  await t.open(''); await t.nap(1); await t.p.click('[data-id=sangar-list]'); await t.nap(0.8); await t.p.click(`[data-id=tale-${ID}]`);
+  /* the title with everything: the version people see names only the jobs (core/edition.ts) */ await t.open('all'); await t.nap(1); await t.p.click('[data-id=sangar-list]'); await t.nap(0.8); await t.p.click(`[data-id=tale-${ID}]`);
   const ok = await t.until('Kabul loads and the mission begins by itself', () => { const r = window.__game?.missions?.run; return new URLSearchParams(location.search).get('city') === 'kabul' && r && !r.over && r.mission.id === 's15_flyover' && !!r.data.world; }, 300); if (!ok) return;
   t.ok('led by Arezu', (await t.ev(() => __game.player.who)) === 'roya'); t.ok('kept for Continue', (await t.ev(() => JSON.parse(localStorage.getItem('bamyan.sangar') ?? '{}').at?.id)) === ID);
 };
