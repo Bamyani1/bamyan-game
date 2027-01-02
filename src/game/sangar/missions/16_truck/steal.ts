@@ -9,7 +9,7 @@ import type { Run } from '../../../run';
 import { Papers, type Ask, type Paper } from '../../pieces/papers';
 import { THEM } from '../../words';
 import { LOT } from './place';
-import { alive, hero, keep, move, on } from './stage';
+import { alive, flat, hero, keep, move, on } from './stage';
 import { FAIL2, STEAL, type Plan } from './words';
 /** Step three: out of the Dark Army's car yard comes what the plan needs. A lorry or a bus may cost shots; their own pickup only counts if nobody heard it go. */
 const O = STEAL.order,
@@ -49,12 +49,13 @@ function quiet(m: Run, s: Soldier, then?: () => void) {
     n = s.person,
     id = 'hold-' + n.id,
     behind = () => Math.sin(n.yaw) * (P.position.x - n.position.x) + Math.cos(n.yaw) * (P.position.z - n.position.z) < 0.15,
-    sure = () => (minds(g).of(s)?.senses.of(combat(g).me).sure ?? 0) >= 1,
+    trace = () => minds(g).of(s)?.senses.of(combat(g).me),
+    sure = () => (trace()?.sure ?? 0) >= 1,
     off = () => g.interact.remove(id);
   g.interact.add({
     id,
     pos: () => n.position,
-    r: 1.8,
+    r: 2.1,
     label: STEAL.hold,
     priority: 6,
     enabled: () => s.alive && !s.resting && !sure() && behind() && P.state === 'foot',
@@ -68,7 +69,9 @@ function quiet(m: Run, s: Soldier, then?: () => void) {
   });
   m.after(off, true);
   m.each(() => {
-    if (!s.alive) off();
+    if (!s.alive) return off();
+    /* who creeps up straight behind him has the time to press the key */ const t = trace();
+    if (t && P.crouching && behind() && flat(P.position, n.position) < 3.5) t.sure = Math.min(t.sure, 0.5);
   });
 }
 /** She looks through the three orders and takes one. */
