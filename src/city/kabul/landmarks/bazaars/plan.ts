@@ -21,7 +21,17 @@ export const ground = (u: number) => 11.55 - 0.0375 * u;
 /** and under the roof */
 export const under = (u: number) => 11.45 - 0.0435 * u;
 const COURT = [4319.5, 763.5, 4357.5, 731.3, 4361, 730, 4368, 740, 4370.5, 752, 4356, 768.5, 4342, 786, 4331, 783.5, 4328, 778, 4327, 770, 4323, 764];
-export const HANDS: ByHand[] = [{ id: 'sarai shahzada', p: COURT, walk: true, over: true, grow: 0, trees: 2 }];
+/** Cars dressed for weddings wait in the gaps between the houses of Flower Street; which gaps is a guess. */
+const BRIDES: [number, number, number, string][] = [
+  [3719.3, -748.1, -0.67, 'bridal'],
+  [3804.3, -867.9, -0.67, 'bridal'],
+  [3787.4, -843, -0.57, 'bridal'],
+  [3828.8, -899.9, -0.6, 'bridal'],
+];
+export const HANDS: ByHand[] = [
+  { id: 'sarai shahzada', p: COURT, walk: true, over: true, grow: 0, trees: 2 },
+  { id: 'flower street cars', p: [3804, -868.4, 3804.8, -868, 3804.2, -867.4], walk: true, over: true, lay: 'free', cars: BRIDES },
+];
 /** paved from wall to wall */
 export const GROUNDS: Yard[] = [
   {
@@ -47,4 +57,21 @@ export const CROWD: Common = {
   free: [0, 0, 0],
   most: { lane: 30, talk: 12 },
   women: 0.06,
+};
+/** Wholesale on Mandawi Road: what stands there is a guess after the usual look of such a street (travellers tell of sacks, carts and porters); the road and its width are the map's. Both rows leave the road free. */
+export const WHOLESALE: Market[] = [
+  { p: [4272, 861.6, 4243.5, 883], side: -1, every: 3.1, full: 0.9, goods: 'sacks' },
+  { p: [4226.5, 905.8, 4170, 952], side: 1, every: 3, full: 0.95, goods: 'sacks' },
+];
+/** and its porters */
+export const PORTERS: Common = {
+  p: [4281, 862, 4233, 900, 4170, 950, 4166, 944, 4229, 893, 4276, 857],
+  lanes: [
+    [4274, 865, 4233, 895.6],
+    [4229, 898.5, 4172, 944.5],
+  ],
+  free: [0, 0, 0],
+  most: { lane: 12 },
+  women: 0.1,
+  load: 'sack',
 };

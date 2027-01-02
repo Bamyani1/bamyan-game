@@ -5,7 +5,7 @@ import { PARK } from './landmarks/citypark/plan';
 import { ASMAI } from './landmarks/asmai/plan';
 import { off } from '../../world/valley/byhand';
 import Z from './zones.json';
-import { CROWD } from './landmarks/bazaars/plan';
+import { CROWD, PORTERS } from './landmarks/bazaars/plan';
 import { COMMONS } from './landmarks/hozori/plan';
 import { squares, strips } from './squares';
 type Hours = [number, number][];
@@ -81,7 +81,7 @@ const life: Life = {
   most: 25,
   squares,
   strips,
-  commons: [COMMONS, CROWD],
+  commons: [COMMONS, CROWD, PORTERS],
   parked: [
     ['corolla', 0.44],
     ['motorbike', 0.2],

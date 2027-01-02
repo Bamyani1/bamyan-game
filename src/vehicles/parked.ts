@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { VehicleKind } from '../core/types';
 import { G, RAPIER, groups } from '../core/physics';
 import { Car, type Ctx } from './car';
+import { bridal } from './bridal';
 import { SIGN, cluster, signTop } from './model';
 import { BASE, SPECS, SURF_BLUE, type Look } from './specs';
 import { PARKING } from '../world/town/places/list';
@@ -41,7 +42,8 @@ interface List {
   /** which vehicle the buffers hold in each place, and whether that is new for the graphics chip */ has: (Spot | null)[];
   fresh: boolean;
 }
-const REAL = 27,
+const BRIDAL = 'bridal',
+  REAL = 27,
   L1 = 46,
   L2 = 115,
   SHOW = 420;
@@ -86,6 +88,7 @@ export class ParkedRows {
   private lists = new Map<string, { near: List; mid: List; far: List; glass: List[]; shade: List }>();
   private sign!: List;
   private loads: List[] = [];
+  /** flowers for a wedding car, among the loads */ private wedding = -1;
   /** Half of those with a rack are loaded while they wait, always the same ones. */
   private loadOf(s: Spot) {
     return (s.load ??= this.x.models.loads.pick(SPECS[s.look].file, Math.abs(Math.sin(s.x * 12.9898 + s.z * 78.233) * 43758.5) % 1, 0.5));
@@ -128,8 +131,13 @@ export class ParkedRows {
     for (const { cars } of W.valley?.byhand ?? [])
       for (const [x, z, yaw, kind] of cars ?? [])
         if (Math.abs(x - X) < 512 && Math.abs(z - Z) < 512) {
-          const s = this.put(x, z, yaw, kind as VehicleKind, 0, 0.4, undefined, true);
+          const wed = kind === BRIDAL,
+            s = this.put(x, z, yaw, wed ? 'corolla' : (kind as VehicleKind), 0, 0.4, wed ? 'corolla' : undefined, true);
           if (s) s.tile = key;
+          if (s && wed) {
+            s.load = this.wedding;
+            s.color.set(0xf1eee6);
+          }
         }
     if (!H) return;
     const seed = this.seed;
@@ -685,9 +693,13 @@ export class ParkedRows {
     for (const [file, n] of count) make(file, n);
     /* a tile can bring a kind of car that stood nowhere at the start */ this.late = (file) => make(file, 120);
     this.sign = list(SIGN.g, own(SIGN.mat()), 80);
+    if (this.x.g.world.valley?.byhand?.some((b) => b.cars?.some((c) => c[3] === BRIDAL))) {
+      const f = bridal(M.get('corolla').far.body[2]);
+      this.wedding = M.loads.add(BRIDAL, f.g, f.mat);
+    }
     if (M.loads.mat) {
       const m = own(M.loads.mat);
-      this.loads = M.loads.all.map((l) => list(l.g, m, 24));
+      this.loads = M.loads.all.map((l) => list(l.g, l.mat ? own(l.mat) : m, 24));
     }
   }
   /** A body that came after the title: with the next tile it may stand here, so its rows are made now. */

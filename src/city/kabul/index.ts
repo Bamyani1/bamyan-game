@@ -4,7 +4,7 @@ import { BYHAND, GLAZED, PALE } from './byhand';
 import { STATIONS } from './fuel';
 import { BAZAARS, KA_FAROSHI, SARAIS } from './sarais';
 import { YARDS } from './yards';
-import { COUNTERS } from './landmarks/bazaars/plan';
+import { COUNTERS, WHOLESALE } from './landmarks/bazaars/plan';
 import { MARKETS } from './landmarks/hozori/plan';
 import { RIVER } from './landmarks/river/plan';
 import L from './level.json';
@@ -44,7 +44,7 @@ export default tileCity({
   bazaars: BAZAARS,
   /* seen in the videos of 2026; which table stands where is by rule */ hawkers: ['Jada-e Maiwand'],
   traders: ['Chicken Street', 'Flower Street', ...KA_FAROSHI],
-  markets: [...MARKETS, ...COUNTERS],
+  markets: [...MARKETS, ...COUNTERS, ...WHOLESALE],
   stations: STATIONS,
   marks: [
     { n: 'Chaman-e Hozori', x: 5820, z: 930, k: 'ball', r: 260 },

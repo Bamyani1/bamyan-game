@@ -35,7 +35,6 @@
     {"id": "siddique-omar", "name": "Siddique Omar Market", "sure": "good", "circles": [[34.517848, 69.180936, 35]], "mix": {"computer": 70, "electronics": 20, "mobile": 10}},
     {"id": "central-electronics", "name": "Central Electronics Market", "sure": "good", "circles": [[34.535173, 69.162222, 45]], "mix": {"electronics": 75, "solar": 15, "hardware": 10}},
     {"id": "lasani", "name": "Lasani Wood Market", "sure": "good", "circles": [[34.52889, 69.159724, 40]], "mix": {"timber": 70, "carpenter": 15, "hardware": 10, "building": 5}},
-    {"id": "bush-bazaar", "name": "Bush Bazaar", "sure": "good", "circles": [[34.531522, 69.148088, 90]], "mix": {"surplus": 65, "shoes": 10, "supermarket": 15, "electronics": 10}},
     {"id": "silo-car-parts", "name": "Car-parts markets east of the Silo", "sure": "weak", "circles": [[34.5316, 69.1537, 110], [34.5297, 69.1595, 120]], "roads": [], "mix": {"carparts": 75, "tyres": 10, "garage": 10, "tea": 5}},
     {"id": "silo-tools", "name": "Power-tool market", "sure": "weak", "circles": [[34.5309, 69.1573, 80]], "roads": [], "mix": {"hardware": 85, "electronics": 5, "metalwork": 5, "tea": 5}},
     {"id": "silo-fruit", "name": "Fruit market", "sure": "weak", "circles": [[34.5349, 69.1493, 120]], "roads": [], "mix": {"greens": 85, "driedfruit": 5, "grocer": 5, "tea": 5}},

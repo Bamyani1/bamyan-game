@@ -3,18 +3,41 @@ import type { Misc } from '../layout';
 import { hex, L, pick, rng, type MB, type RGB } from '../mb';
 import { across } from './birds';
 import { booth } from './booth';
-import { ACROSS, BOOTH, MONEY, ROOFED } from './tents_plan';
+import { ACROSS, BOOTH, MONEY, ROOFED, SACKS } from './tents_plan';
 import { bulb } from '../shop';
-import { parasol } from './draw';
+import { bed, parasol } from './draw';
+import { openSack, sack } from '../house';
 import { SHEETS } from './sarai';
 import { counterful } from './sarai_ware';
 /** Mostly red as seen from above, some orange, white and blue. */ const TOPS: RGB[] = [0xb8382f, 0xa93232, 0xc4473a, 0xd06a34, 0xdcd8cc, 0x35609a, 0xd9d4c4].map(hex),
   GOODS = ['cloth', 'socks', 'house', 'yarn', 'hats', 'cosmetics', 'trims', 'socks'];
+const JUTE: RGB[] = [0xf2efe6, 0xe6dcc4, 0xd8c8a0, 0xeae6da, 0xc8b48c].map(hex),
+  CART: RGB[] = [[120, 160, 190], [215, 195, 165], [140, 175, 140], [200, 120, 90]];
+/** Flour, rice and sugar by the sack: in a pile on boards, or on a hand cart (karachi) that somebody pushes away. */
+function sacks(m: MB, o: Misc, lod: number) {
+  const r = rng((o.s * 9.1 + 0.37) % 1),
+    cart = r() < 0.5,
+    c = pick(r, JUTE),
+    rows = cart ? 2 + ((r() * 2) | 0) : 3 + ((r() * 3) | 0),
+    y = cart ? 0.77 : 0.1;
+  m.yawFrame(o.x, o.y, o.z, o.yaw);
+  m.cast = lod ? 0 : 1;
+  if (cart) bed(m, r, pick(r, CART), lod);
+  else m.mat(L.PLANKS, [186, 164, 134]).box(-1, 0, -0.5, 1, 0.1, 0.5, 63 - 8);
+  const from = m.vn;
+  if (lod) m.mat(L.SACK, c, 0.9).box(-0.84, y, -0.44, 0.84, y + rows * 0.27, 0.44, 63 - 8);
+  else {
+    for (let k = 0; k < rows; k++) for (let i = 0; i < 4 - (k === rows - 1 ? ((r() * 3) | 0) : 0); i++) sack(m, -0.63 + i * 0.42, y + k * 0.27 - 0.03, 0.02, r, true, r() < 0.8 ? c : pick(r, JUTE), 1.5708 + (r() - 0.5) * 0.12);
+    if (!cart) openSack(m, 1.25, 0, 0.2, r, L.NUTS, [236, 226, 200], 0.55);
+  }
+  if (o.pack) m.owned(from, o.pack);
+}
 /** x runs along the lane; buyers come from both sides. */
 /** Along a street, after the videos of Jada-e Maiwand: pink, red, yellow, green and blue, faded. */ const KERB: RGB[] = [0xc96a8c, 0xb8382f, 0xd0a83a, 0x3f7a52, 0x35609a, 0xc4473a, 0xd9d4c4].map(hex);
 export function tent(m: MB, o: Misc, lod: number) {
   if (o.a === BOOTH) return booth(m, o, lod);
   if (o.a === ACROSS) return across(m, o, lod);
+  if (o.a === SACKS) return sacks(m, o, lod);
   const money = o.a === MONEY || o.a === ROOFED,
     r = rng((o.s * 7.7 + 0.13) % 1),
     top = pick(r, o.a ? KERB : TOPS),

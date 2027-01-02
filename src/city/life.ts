@@ -23,6 +23,7 @@ export interface Common {
   free: [number, number, number];
   /** how many at the best hour, in place of those of a big field, and the share of women */ most?: Partial<Record<'cross' | 'lane' | 'sit' | 'kid' | 'talk', number>>;
   women?: number;
+  /** most of those in its lanes carry one */ load?: 'sack';
 }
 /** A crowded square or roundabout. By day the traffic crawls there in all its lanes, people cross between the cars, and vehicles wait for passengers. */
 export interface Square {

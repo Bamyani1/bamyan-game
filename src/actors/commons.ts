@@ -116,9 +116,10 @@ export class Commons {
     const A = this.amb,
       m = A.model(R() < (c.women ?? 0.34) ? WOMEN : MEN),
       s = this.join(A.add('walk', m, x, z, 0, { t: 300, dir: R() < 0.5 ? 1 : -1, off: side }), 'lane');
-    if (R() < 0.45) give(s.p, 'bag');
+    const load = c.load && !m.startsWith('woman') && R() < 0.75;
+    if (load || R() < 0.45) give(s.p, load ? c.load! : 'bag');
     A.folk.plan(s, this.stroll(s, c));
-    if (R() > 0.35) return 1;
+    if (load || R() > 0.35) return 1;
     /* a friend beside him */ const o = side > 0 ? side - 0.8 : side + 0.8,
       e = this.join(A.add('walk', A.model(m.startsWith('woman') ? WOMEN : MEN), x + ((l[3] - l[1]) / d) * (side - o), z - ((l[2] - l[0]) / d) * (side - o), 0, { t: 300, dir: s.dir, off: o }), 'lane');
     A.folk.plan(e, this.stroll(e, c));

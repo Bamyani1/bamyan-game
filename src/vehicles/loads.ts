@@ -3,7 +3,7 @@ import type { Game } from '../core/types';
 
 /** What is tied on the roof: bundles, bedding, sacks and rugs (vehicles/loads.glb), shapes named after the file of the car they fit. */
 export class Loads {
-  all: { file: string; g: THREE.BufferGeometry }[] = [];
+  all: { file: string; g: THREE.BufferGeometry; mat?: THREE.Material }[] = [];
   mat: THREE.Material | null = null;
   async init(g: Game) {
     const m = await g.assets.model('vehicles/loads.glb');
@@ -20,9 +20,14 @@ export class Loads {
     if (!n || r >= full) return -1;
     return this.all.findIndex((l) => l.file === file) + Math.floor((r / full) * n);
   }
+  /** One with its own material, never picked by chance: gives its number. */
+  add(file: string, g: THREE.BufferGeometry, mat: THREE.Material) {
+    return this.all.push({ file, g, mat }) - 1;
+  }
   mesh(i: number) {
-    if (!this.all[i] || !this.mat) return null;
-    const m = new THREE.Mesh(this.all[i].g, this.mat);
+    const mat = this.all[i]?.mat ?? this.mat;
+    if (!this.all[i] || !mat) return null;
+    const m = new THREE.Mesh(this.all[i].g, mat);
     m.receiveShadow = true;
     return m;
   }

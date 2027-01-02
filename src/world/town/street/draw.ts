@@ -154,7 +154,7 @@ const box = (m: MB, x: number, y: number, z: number, w: number, h: number, d: nu
   m.box(x - w / 2, y, z - d / 2, x + w / 2, y + h, z + d / 2, 59);
 };
 /** Handcart: a flat bed on four bicycle wheels. y 0.76 is the top of the bed. */
-function bed(m: MB, r: Rnd, c: RGB, lod: number, w = 0.95, d = 0.55) {
+export function bed(m: MB, r: Rnd, c: RGB, lod: number, w = 0.95, d = 0.55) {
   m.mat(L.PLANKS, c).box(-w, 0.7, -d, w, 0.76, d);
   for (const z of [-d, d]) m.box(-w, 0.76, z - 0.018, w, 0.87, z + 0.018);
   for (const x of [-w, w]) m.box(x - 0.018, 0.76, -d, x + 0.018, 0.87, d);

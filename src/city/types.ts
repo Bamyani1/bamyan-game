@@ -114,7 +114,7 @@ export interface Market {
   every: number;
   full: number;
   loose?: boolean;
-  /** tables of money changers; roofed: no umbrella over them */ goods?: 'money';
+  /** tables of money changers (roofed: no umbrella over them), or sacks in piles and on hand carts before wholesale shops */ goods?: 'money' | 'sacks';
   roofed?: boolean;
 }
 /** A roofed market in the ground floor of a house of the map. Its lanes and doors are measured from the left end of the front, as one looks at it: metres along the front, metres into the house. */

@@ -5,7 +5,8 @@ import type { Town } from '../layout';
 export const BOOTH = 2,
   /** or a cloth from wall to wall over a lane (birds.ts) */ ACROSS = 3,
   /** or a money changer's table, under an umbrella or under a roof */ MONEY = 4,
-  ROOFED = 5;
+  ROOFED = 5,
+  /** or what a wholesaler has before his door */ SACKS = 6;
 const hash = (x: number, z: number, k: number) => Math.abs(Math.sin(Math.round(x) * 12.9898 + Math.round(z) * 78.233 + k) * 43758.5453) % 1;
 export function tents(T: Town, X: number, Z: number) {
   const R = T.m.j.roads,
@@ -76,6 +77,7 @@ export function kerbside(T: Town, X: number, Z: number, names: string[]) {
 }
 /** Rows of stalls on open ground (City.markets): booths, and between them umbrellas and tarpaulins. */
 export function markets(T: Town, X: number, Z: number, L: Market[]) {
+  const lanes = new Set(T.m.j.roads.flatMap((r, i) => (r.cls === 'pedestrian' ? [i] : [])));
   for (const { p, side, every, full, loose, goods, roofed } of L)
     for (let q = 0; q + 3 < p.length; q += 2) {
       const [a, b, c, d] = p.slice(q, q + 4),
@@ -90,11 +92,12 @@ export function markets(T: Town, X: number, Z: number, L: Market[]) {
         const o = (v - 0.5) * (loose ? 1.6 : 0.3),
           x = a + ux * s - uz * o - X,
           z = b + uz * s + ux * o - Z;
-        if (Math.abs(x) > 520 || Math.abs(z) > 520 || T.edge(x, z).d < 2 || T.houseAt(x, z) >= 0) continue;
+        if (Math.abs(x) > 520 || Math.abs(z) > 520 || T.edge(x, z, undefined, goods === 'sacks' ? (id) => lanes.has(id) : undefined).d < 2 || T.houseAt(x, z) >= 0) continue;
+        if (goods === 'sacks' && ([-1.1, 1.1].some((s) => T.houseAt(x + ux * s, z + uz * s) >= 0 || T.houseAt(x - uz * s, z + ux * s) >= 0) || T.solidAt(x, z, 1.2))) continue;
         const yaw = Math.atan2(-uz * side, ux * side) + (u - full / 2) * (loose ? 0.3 : 0.05),
           tent = goods ? true : loose ? u < full * 0.55 : u < full * 0.1,
           y = T.height(x, z);
-        T.add('tent', x, z, yaw, v, y, goods ? (roofed ? ROOFED : MONEY) : tent ? 1 : BOOTH);
+        T.add('tent', x, z, yaw, v, y, goods === 'sacks' ? SACKS : goods ? (roofed ? ROOFED : MONEY) : tent ? 1 : BOOTH);
         T.box(x, y + 0.45, z, tent ? 0.95 : 1.35, 0.45, 0.45, yaw);
         T.out.stats.tents = (T.out.stats.tents ?? 0) + 1;
       }
