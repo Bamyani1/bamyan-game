@@ -259,6 +259,33 @@ export async function start(g: Game) {
     new Act(r, m, { push: far < 0.16 ? { x: 0, z: 0 } : { x: (dir.x / l) * v, z: (dir.z / l) * v }, fade: 0.17 });
     return true;
   });
+  /** s he has waited so, and how far he is in the clip */ type Wait = { t: number; at: number; act: Act | null; up: boolean };
+  const waiting = new WeakMap<Rig, Wait>();
+  const knee = (aj.knee = (who, r, dt, waits) => {
+    let w = waiting.get(r);
+    if (!w) waiting.set(r, (w = { t: 0, at: 0, act: null, up: false }));
+    const still = waits && r.speed < 0.1;
+    if (!w.act) {
+      w.t = still ? w.t + dt : 0;
+      if (w.t < 4 || (who as Who).child || (who as Who).carry || r.lod > 0 || r.whole || r.limp || r.kneel > 0.05) return;
+      const q: Wait = { t: 0, at: 0, act: null, up: false },
+        m = ready(p, r, 'knee');
+      waiting.set(r, q);
+      q.act = new Act(r, m, { at: () => q.at, fade: 0.35, fadeOut: 0.3 });
+      return;
+    }
+    const m = w.act.m,
+      end = (m.n - 1) / 30;
+    if (w.act.over) return void (w.act.done && waiting.delete(r));
+    w.up ||= !still && w.at >= (m.low as number);
+    /* he looks to one side and back for as long as it takes, and then stands up */ w.t += dt;
+    const long = (m.up as number) - (m.low as number) - 0.05,
+      s = w.t - (m.low as number);
+    if (w.up) w.at = Math.min(end, Math.max(w.at, m.up as number) + dt);
+    else w.at = s < 0 ? w.t : (m.low as number) + long - Math.abs(((s * 0.45) % (2 * long)) - long);
+    if (w.at >= end - 0.02) w.act.end(0.3);
+    else if (r.speed > 0.9) w.act.end(0.25);
+  });
   /* a blast near by that did not hurt her throws her back a step too */ const off = g.on('combat:blast', (e) => {
     const h = hero(),
       { at, radius } = e as unknown as { at: THREE.Vector3; radius: number },
@@ -276,6 +303,7 @@ export async function start(g: Game) {
   return () => {
     off();
     if (aj.react === react) delete aj.react;
+    if (aj.knee === knee) delete aj.knee;
     for (const a of [...acts.values()]) a.drop();
   };
 }

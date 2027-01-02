@@ -52,6 +52,7 @@ interface Case {
   /** after so many seconds she walks away */ walk?: number;
   trip?: 'land' | 'bump' | 'slope';
   secs?: number;
+  /** crouched, and so long he waits */ knee?: number;
 }
 Object.assign(window, {
   async __load(model: string) {
@@ -98,7 +99,12 @@ Object.assign(window, {
     for (let n = -30; n < ((q.secs ?? 2.6) + at) * 60; n++) {
       const t = n * dt;
       want = t < 0 ? 0 : q.run ? q.run * (did && q.trip ? 0.8 : 1) : q.walk && t > at + q.walk ? 1.4 : 0;
-      if (!did && t >= at) {
+      if (q.knee) {
+        if (n === -30) T.duck(true);
+        rig.crouch = 0;
+        if (t < at + q.knee || rig.limp) aj.knee?.(who, rig, dt, t < at + q.knee);
+      }
+      if (!did && !q.knee && t >= at) {
         const a = (-q.to * Math.PI) / 180,
           d = new THREE.Vector3(Math.sin(a), 0, Math.cos(a));
         did = true;

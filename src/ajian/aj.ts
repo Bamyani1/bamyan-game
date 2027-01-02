@@ -15,6 +15,7 @@ export interface Aj {
   /** he may lose his step: after a landing, a shoulder in a sprint, a run downhill */ trip?: (who: object, rig: Rig, why: 'land' | 'bump' | 'slope', v: number) => boolean;
   /** pushed while he runs: he stumbles, whatever `trip` thinks of it */ stumble?: (who: object, rig: Rig, v: number) => boolean;
   /** she looks round a corner or over a wall while `held` */ corner?: (who: object, dt: number, held: boolean) => boolean;
+  /** who waits crouched goes down on one knee and looks about; `waits`: he still does. Asked each picture */ knee?: (who: object, r: Rig, dt: number, waits: boolean) => void;
   /** a shoulder turned to let somebody by: side he is passed on, 0 to 1 */ pass?: (r: Rig, side: -1 | 1, k: number) => void;
   /** work on the pavement, each picture */ work?: (dt: number) => void;
 }

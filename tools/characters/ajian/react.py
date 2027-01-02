@@ -1,4 +1,4 @@
-"""She answers: pushed to any side, a sway, a stumble, a look round a corner or over a wall. Writes react.bin and react.json, read by src/ajian/react.ts, trip.ts and corner.ts.
+"""She answers: pushed to any side, a sway, a stumble, a look round a corner or over a wall, one knee. Writes react.bin and react.json, read by src/ajian/react.ts, trip.ts and corner.ts.
 OMP_NUM_THREADS=1 <python> tools/characters/ajian/react.py [--look]"""
 import multiprocessing as mp
 from base import *
@@ -57,7 +57,11 @@ def looks():
             T_ = rot('y', np.full(len(R), -yaw)); R = T_[:, None] @ R; rel = np.einsum('fij,fj->fi', T_, hip - at)
             put('corner_l', R, rel, 'corner_r', steps=[[1, .06, .3], [0, .26, .52]], spot=at[[0, 2]].round(3).tolist(), turn=round(float(yaw), 3), side=1, hold=k); print('corner at', at, 'yaw', yaw * 57.3, len(R))
         else: put(f'over_{round(h * 100)}', R, hip - at, steps=[[0, .05, .3], [1, .25, .52]], spot=at[[0, 2]].round(3).tolist(), turn=0, high=h, hold=k); print('over', h, 'at', at, 'body turned', yaw * 57.3, 'eyes', sk.fk(R, hip)[-1, I['Head']], len(R))
+def knees():
+    """Down on one knee out of a crouch, looking about, and up again a step ahead."""
+    R, hip, _ = body(family([('balance/KneeObserve', {})])[0]); R, hip = timed(R, hip, [(34, 0), (49, .55), (63, .95), (97, 2.1), (122, 2.95), (135, 3.4)]); m = [q for q in stands(R, hip, .5) if q[1] > 60]
+    put('knee', R, hip - [0, 0, .2], steps=sorted([[1, 0., .42], [0, .36, .66]] + secs(m, len(R)), key=lambda q: q[1]), low=.95, up=2.1); print('knee', clips['knee']['steps'], 'hips', hip[::12].round(2).tolist())
 if __name__ == '__main__':
-    pushes(); trips(); looks(); save('react', clips)
+    pushes(); trips(); looks(); knees(); save('react', clips)
     if LOOK:
         for n, c in clips.items(): look('w5_' + n, c['R'], c['hip'])
