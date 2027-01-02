@@ -93,8 +93,8 @@ export const DOORS: P2[] = [
 export const GATE: P2 = [5554.5, 1955],
   BAR: At = { x: 5553.5, z: 1955.2, yaw: Math.PI / 2 },
   BAGS: { at: P2; yaw: number; n: number }[] = [
-    { at: [5549.5, 1950.4], yaw: 1.57, n: 4 },
-    { at: [5549.5, 1960.2], yaw: 1.57, n: 4 },
+    { at: [5549.5, 1948.8], yaw: 1.57, n: 4 },
+    { at: [5549.5, 1961.8], yaw: 1.57, n: 4 },
   ],
   OUTSIDE: P2 = [5590, 1955],
   ROAD: At[] = [

@@ -267,6 +267,7 @@ const M: TaleMission = {
         music(m, 'chase');
         column(m);
         hunters(m);
+        /* the bandages went in the yard: Arman sees to her in the cab */ g.player.health = Math.max(g.player.health, 85);
         bare(m, 'porters', [4111, 995], 18);
         await m.reach(...(k.two ? GOAL.run : GOAL.alone), spot(g, MANDAWI), { r: 15, car: t1, carName: ['into the truck'], stop: true, label: LABEL.mandawi, nudge: NUDGE.run });
         if (w.hunt && !w.shook) await fight(m, GOAL.pickups, () => (w.shook ? 0 : after(w.hunt).length));

@@ -73,7 +73,7 @@ export function bots() {
       if (b.loud && men.some((s) => s.alive)) { did.held = true; return shoot(t, men, 60, { x: t1.position.x, y: t1.position.y, z: t1.position.z + 4, r: 45 }); }
       g.input.mouse.right = false; low(t, false); if (E(t, /^(Pick up a crate|Put the crate)/)) return; goal(t);
     },
-    's17_fortress/gate': (t) => { const { g, drive, hold } = t, v = g.player.vehicle; if (!v) return hold(); const p = v.position; did.gate = true; drive(p.x < 5540 && p.z < 1948 ? { x: 5543, z: 1955.5 } : { x: 5600, z: 1955 }, 0, 12); },
+    's17_fortress/gate': (t) => { const { g, drive, hold } = t, v = g.player.vehicle; if (!v) return hold(); const p = v.position; did.gate = true; const turn = p.x < 5540 && p.z < 1948; drive(turn ? { x: 5541, z: 1954 } : { x: 5600, z: 1955 }, 0, turn ? 6 : 12); },
     's17_fortress/run': (t) => {
       const { g, B, drive, out, hold } = t, w = world(B), v = g.player.vehicle, k = B.run().data.keep; did.two = k.two; if (w?.hunt) did.hunt = true; if (w?.shook) did.shook = true;
       if (/^Stop the gun/.test(B.obj())) { if (v) return out(); const l = w.hunt.cars.filter((d) => d.gun && !d.gun.fate && d.gun.mode !== 'done'), c = l[0]?.car; if (!c) return hold(); if (self(t)) return; if (!sees(g, c.position, 1.2)) { g.input.mouse.right = false; return void t.walk(c.position, 'pickup', true, 3); } look(g, c.position, 0.8); return fire(t, 0.5); }
