@@ -1,3 +1,4 @@
+import { even } from './panes';
 import { Loads } from './loads';
 import * as THREE from 'three';
 import { DIRT, mark } from './dirt';
@@ -309,6 +310,7 @@ export class Models {
       if (mt.name === 'kit' && this.kit) mt.map = this.kit;
       const glass = mt.transparent && !mt.map,
         blend = mt.transparent && !!mt.map;
+      if (glass && this.low) even(e.m.geometry);
       const k = glass ? 'glass' : mt.map ? `${mt.map.uuid}${blend}` : 'none';
       let s = sets.get(k);
       if (!s) sets.set(k, (s = { map: mt.map, rm: mt.roughnessMap, nm: mt.normalMap, glass, blend, list: [] }));

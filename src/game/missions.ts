@@ -306,7 +306,7 @@ class Missions implements MissionsApi {
     return a && !this.saveData.done.includes(a.id) ? (STORY.find((m) => m.id === a.id) ?? null) : null;
   }
   /** Sangar has its own list and its own save: nothing of it touches chapter one. */ tale = new Tale();
-  /** Goes on where he was, or plays the named mission from its beginning. */
+  /** Goes on where he was, or plays the named mission: from its beginning, a job of Kabul from where he left it. */
   playTale(id?: string) {
     const to = this.cityOf(id);
     /* out of play too: the page of that city shows its title with the rug that waits, and begins by itself */ if (to) {
@@ -316,7 +316,7 @@ class Missions implements MissionsApi {
     const fresh = !this.g.started;
     if (fresh) wayBack();
     const one = SANGAR.find((q) => q.id === id),
-      { m, step, hero, keep } = one ? { m: one, step: 0, hero: undefined, keep: undefined } : this.tale.from;
+      { m, step, hero, keep } = one ? this.tale.begin(one) : this.tale.from;
     if (hero) this.tale.choose(hero);
     this.g.started = true;
     if (fresh) this.g.emit('game:start', {});

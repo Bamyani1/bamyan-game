@@ -8,8 +8,8 @@ import { Convoy, type Driven } from '../../pieces/convoy';
 import { convoySounds, moneyTruck, StrongRoom } from '../../pieces/money_truck';
 import { COUNT } from '../../words';
 import { COURT, RIVER, ROOF, STOP, WAYS } from './place';
-import { flat, keep, move, on, route, spot, W } from './stage';
-import { AWAY, FACTS, PLAN, VANISH } from './words';
+import { atWheel, flat, keep, move, on, route, spot, W } from './stage';
+import { AWAY, FACTS, PLAN, VANISH, type Said } from './words';
 /** Steps five and six: she drives the truck, their pickups come after her. Each one close behind costs money through the torn back door; a bag thrown out stops one for a while, Omid takes one from his roof. Whoever is rid of them hides the truck in the court; whoever is not runs for the river. */
 interface Chase {
   truck: Car;
@@ -39,11 +39,14 @@ function chase(m: Run, truck: Car, way: Way, from: number, n: number, delay: num
     shot = n < 1;
   const up = g.world.floorAt(roof.x, roof.z) + ROOF.up;
   m.mark('omid', P.position.clone().set(roof.x, up + 1, roof.z), 'story', AWAY.roof);
+  /* what is being said is said to its end first */ const news: Said[] = [],
+    tell = (l: Said) => void (news.includes(l) || news.push(l));
   m.each((dt) => {
+    if (news.length && !g.ui.talking) m.warn(news.shift()!);
     if (!c.pack && n > 0 && (t += dt) > delay) {
       c.pack = new Convoy(m, { cars: Array.from({ length: n }, (_, i) => ({ id: 'hunt' + i, kind: 'gun' as const })), way, at: Math.max(45, from), pace: 20 });
       c.pack.hunt(truck as Vehicle);
-      m.warn(late ? AWAY.late : AWAY.hunt);
+      tell(late ? AWAY.late : AWAY.hunt);
       g.audio.music('chase');
     }
     const on = P.vehicle === truck;
@@ -54,14 +57,14 @@ function chase(m: Run, truck: Car, way: Way, from: number, n: number, delay: num
         const at = d.gun!.position.clone();
         g.audio.play('gun_long', { pos: P.position.clone().set(roof.x, up + 1.2, roof.z), vol: 1 });
         d.gun!.take({ at, dir: at.clone().set(roof.x - at.x, 0, roof.z - at.z).normalize().negate(), zone: 'head', bone: 'Head', damage: 1e5, power: 1.4, by: null });
-        m.warn(AWAY.omid);
+        tell(AWAY.omid);
       }
     const by = on ? c.near(42) : 0;
     if (by && k.bags > LEAST && (loss += dt * by) > 8) {
       loss = 0;
       k.bags--;
       g.audio.play('coins', { vol: 0.8 });
-      m.warn(AWAY.lost);
+      tell(AWAY.lost);
     }
     cool -= dt;
     if (on && cool <= 0 && k.bags > LEAST && g.input.pressed('KeyG')) {
@@ -102,15 +105,15 @@ export async function away(m: Run) {
     w = W(m),
     old = m.data.convoy as Convoy | undefined;
   /* her friends stay and hold the road */ w.team.remove();
-  m.chat([AWAY.stay, AWAY.where]);
   const bus = plan === 'deck' ? (m.cars.get('bus') as Car | undefined) : undefined;
   if (bus && !bus.dead) {
     const pts: [number, number][] = [],
       from = bus.position.clone(),
       side = spot(g, way, at + 18, spot(g, way, at + 18).right - 1.5);
     for (let s = at + 50; s < Math.min(way.path.len - 5, at + 700); s += 50) pts.push([spot(g, way, s).x, spot(g, way, s).z]);
+    atWheel(m, bus);
     bus.setAi({ mode: 'path', points: pts, speed: 16 });
-    m.warn(AWAY.bus);
+    m.chat([AWAY.bus]);
     let t = 0;
     m.each((dt) => {
       if (t < 0 || (t += dt) < 8) return;
@@ -118,6 +121,7 @@ export async function away(m: Run) {
       /* wedged against the railing: he has it along the kerb at least */ if (flat(bus.position, from) < 9) bus.setAi(null), bus.place(side.x, side.z, side.yaw, side.y);
     });
   }
+  m.chat([AWAY.stay, ...AWAY.where]);
   if (plan === 'escort') old?.get('back')?.gun?.remove();
   const c = chase(m, truck, way, at - (plan === 'deck' ? 240 : 180), plan === 'escort' ? 1 : 2, plan === 'jam' ? 6 : plan === 'deck' ? 12 : k.quiet ? 35 : 8, plan === 'escort');
   m.mark('corner', g.player.position.clone().set(COURT.corner[0], g.world.floorAt(...COURT.corner) + 0.3, COURT.corner[1]), 'objective', AWAY.corner, true);
@@ -155,6 +159,7 @@ function gather(m: Run, truck: Car) {
   ).forEach(([id, l, b]) => {
     const n = m.people.get(id) as unknown as Person | undefined,
       p = at(l, b);
+    /* Sohrab may still sit in the bus */ n?.ride?.end(false);
     if (n && !n.gone && !n.down) n.stands(P.position.clone().set(p.x, p.y, p.z), Math.atan2(me.x - p.x, me.z - p.z));
   });
   store.open();

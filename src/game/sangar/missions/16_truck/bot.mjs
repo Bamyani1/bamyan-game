@@ -25,6 +25,15 @@ export function bots() {
   };
   /** Behind another car: about `gap` metres, never nearer than `least`. */
   const follow = (t, v, gap, least, top = 19) => { const c = t.g.player.vehicle, d = flat(v.position, c.position); if (d < least) { t.hold(c.speed > 0.5 ? 'KeyS' : ''); return d; } t.drive({ x: v.position.x, z: v.position.z, v }, 0, Math.max(3, Math.min(top, Math.abs(v.speed) + (d - gap) * 0.35))); return d; };
+  /** Far behind another car in its own track: a route of his own would take the street under the flyover. */
+  const crumbs = []; let whose = null;
+  const trail = (t, v, gap, least, top = 19) => {
+    const c = t.g.player.vehicle, p = c.position, d = flat(v.position, p), l = crumbs.at(-1); if (whose !== v || (l && flat(l, v.position) > 40)) { crumbs.length = 0; whose = v; } if (!crumbs.length || flat(crumbs.at(-1), v.position) > 3) crumbs.push({ x: v.position.x, z: v.position.z });
+    if (d < least) return void t.hold(c.speed > 0.5 ? 'KeyS' : ''); let n = 0; crumbs.forEach((q, i) => { if (flat(q, p) < flat(crumbs[n], p)) n = i; }); if (flat(crumbs[n], p) > 25) return void follow(t, v, gap, least, top);
+    while (n < crumbs.length - 1 && flat(crumbs[n], p) < 7 + Math.abs(c.speed) * 0.6) n++; const q = crumbs[n], fx = Math.sin(c.yaw), fz = Math.cos(c.yaw); let off = 0, want = Math.max(3, Math.min(top, Math.abs(v.speed) + (d - gap) * 0.35));
+    for (const o of t.g.vehicles.list) { if (o === c) continue; const x = o.position.x - p.x, z = o.position.z - p.z, f = x * fx + z * fz, s = x * fz - z * fx; if (f > 1 && f < 9 + c.speed * 1.3 && Math.abs(s) < 2.2) { off = s >= 0 ? -3 : 3; want = Math.min(want, 7); } }
+    const e = t.wrap(Math.atan2(q.x - p.x + fz * off, q.z - p.z - fx * off) - c.yaw), k = []; want = Math.max(4, Math.min(want, top * (1.15 - Math.abs(e) * 1.2))); if (Math.abs(e) > 0.03 && (Math.abs(e) > 0.14 || Math.random() < 0.5)) k.push(e > 0 ? 'KeyA' : 'KeyD'); if (c.speed < want - 0.3) k.push('KeyW'); else if (c.speed > want + 1.5) k.push('KeyS'); t.hold(...k);
+  };
   /** Close behind another car, on a road that forks: straight after its back, no route of his own. */
   const tow = (t, v, gap, top) => {
     const c = t.g.player.vehicle, d = flat(v.position, c.position), e = t.wrap(Math.atan2(v.position.x - c.position.x, v.position.z - c.position.z) - c.yaw), want = Math.max(0, Math.min(top, Math.abs(v.speed) + (d - gap) * 0.5)), k = []; if (Math.abs(e) > 0.03 && (Math.abs(e) > 0.14 || Math.random() < 0.5)) k.push(e > 0 ? 'KeyA' : 'KeyD'); if (c.speed < want - 0.2) k.push('KeyW'); else if (c.speed > want + 1 && c.speed > 0.4) k.push('KeyS'); t.hold(...k);
@@ -38,7 +47,7 @@ export function bots() {
   Object.assign(window.__ch2, {
     's16_truck/tail': (t) => {
       const { g, B, hold } = t, r = B.run(), P = g.player, car = r.cars.get('corolla'), back = r.cars.get('back'); if (!car || !back) return hold(); if (!P.vehicle) { did.passed = false; return /^Get into/.test(B.obj()) ? board(t, car, 'car') : hold(); }
-      /* they come from behind: she lets them pass, then keeps well back */ const f = (back.position.x - car.position.x) * Math.sin(car.yaw) + (back.position.z - car.position.z) * Math.cos(car.yaw); if (!did.passed) { if (f > 14 && Math.abs(back.speed) > 2) did.passed = true; return hold(); } did.tail = true; follow(t, back, 72, 54);
+      /* they come from behind: she lets them pass, then keeps well back */ const f = (back.position.x - car.position.x) * Math.sin(car.yaw) + (back.position.z - car.position.z) * Math.cos(car.yaw); if (!did.passed) { if (f > 14 && Math.abs(back.speed) > 2) did.passed = true; return hold(); } did.tail = true; trail(t, back, 72, 54);
     },
     's16_truck/plan': (t) => {
       const { g, hold, tap, walk } = t; if (g.player.vehicle) return t.out(); if (!document.querySelector('.m16-plan')) return hold(); did.sheet = true; const p = pos(g, 'plan' + ['deck', 'jam', 'escort'].indexOf(window.__plan ?? 'jam')); if (!p) return hold();
