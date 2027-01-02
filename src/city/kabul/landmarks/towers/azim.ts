@@ -2,7 +2,7 @@
 import { slab } from '../../../brick/bits';
 import { mix, prism, type Face, type Hole, type Mesh, type P, type Skin, type V } from '../../../brick/mesh';
 import { letters } from '../kit';
-import { AZIM } from './plan';
+import { AZIM, HEDGE } from './plan';
 import { balcony, belt, eaves, far, glazed, hut, lining, railing, roundFront, roundGlass, shops, span, tanks, wall, type Wall } from './parts';
 const { G, C, N, r, foot, H } = AZIM,
   LOW = 8.9,
@@ -224,4 +224,10 @@ function sign(m: Mesh) {
   letters(m, F, 'AZIM', 0.55, y + 2.35, 0.62, { d: 0.05, hue: 'amber', stroke: 0.2 });
   letters(m, F, 'TOWER', 0.45, y + 1.35, 0.55, { d: 0.05, hue: 'amber', stroke: 0.2 });
   for (let i = 0; i < 6; i++) hut(m, F, 3.2 + i * 0.85, 4.05 + i * 0.85, -0.5 - i * i * 0.035, -0.1 - i * i * 0.035, y - 0.6, 2.2, 'cement', 'slab');
+  if (m.lod < 3)
+    for (const l of HEDGE)
+      for (let i = 1; i < l.length; i++) {
+        const E = wall(l[i - 1], l[i]);
+        hut(m, E, 0, E.len, -0.35, 0.35, 4.1, 1.15, 'hedge', 'hedge');
+      }
 }
