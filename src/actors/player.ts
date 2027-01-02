@@ -1561,7 +1561,7 @@ export class Hero implements PlayerApi {
     if (this.ground && this.vy <= 0) {
       const t = this.g.physics.raycast(_w.set(this.p.x, this.p.y + 0.4, this.p.z), DOWN, 0.75, SOLID);
       if (t && t.normal.y > 0.66) {
-        firm = t.normal.y > 0.8;
+        firm = true;
         this.gn.copy(t.normal);
         const run = Math.hypot(this.mx, this.mz);
         /* the slower he is the less his weight presses, or he slides down the slope while he stops */ if (run > 0.1 || t.dist < 0.48)
