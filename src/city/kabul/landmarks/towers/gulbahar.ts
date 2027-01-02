@@ -4,7 +4,7 @@ import { prism, type Face, type Hole, type Mesh, type P } from '../../../brick/m
 import { fence, letters, slope } from '../kit';
 import { flats, type Col, type Zone } from './flats';
 import { GUL } from './plan';
-import { glazed, hut, railing, shops, tanks, wall, type Wall } from './parts';
+import { boards, glazed, hut, railing, shops, tanks, wall, type Wall, type Board } from './parts';
 const { G, H, ST } = GUL,
   N = 11;
 const c = (k: Col['k'], a: number, b: number, from?: number, to?: number): Col => ({ k, a, b, from, to });
@@ -187,6 +187,8 @@ function mosque(m: Mesh) {
   const p = K((a + b) / 2, 0, -1.5);
   lathe(m, [p[0], p[2]], y + 5.65, [[1.5, 0], [1.72, 0.7], [1.6, 1.4], [1.05, 2.1], [0.3, 2.6], [0.06, 2.9], [0.05, 3.5], [0, 3.5]], 'gold', [16, 12, 8, 6][m.lod]);
 }
+/** From the map: they have a branch in it; on which side is a guess. */
+const FIRMS: Board[] = [['BANK-E-MILLIE AFGHAN', 'azure', 'white'], ['AFGHAN WIRELESS', 'blue', 'white'], ['ETISALAT', 'lime', 'white'], ['ATOMA', 'blue', 'white'], ['SALAAM', 'azure', 'white']];
 export function gulbahar(m: Mesh) {
   const [W, M, E] = GUL.legs;
   outer(m, leg(W[0], W[1], 54, true));
@@ -205,6 +207,8 @@ export function gulbahar(m: Mesh) {
     /* 3: the south front in its middle, 5: across the corner, 7: the east side twice */
     const at = i === 3 ? [w * 0.5] : i === 5 ? [w / 2] : i === 7 ? [w * 0.3, w * 0.84] : [];
     stone(m, F, { plain: i > 7 || i === 0, free: at.length ? [at[0] - 4.4, at[0] + 4.4] : undefined });
+    if (i === 3) boards(m, F, w * 0.58, w - 1, G + 4.3, FIRMS.slice(0, 3));
+    if (i === 7) boards(m, F, w * 0.4, w * 0.73, G + 4.3, FIRMS.slice(3));
     for (const k of at) portal(m, F, k, i === 5 ? Math.min(8.4, w) : 9, i === 7 ? '' : 'GULBAHAR CENTER');
   });
   prism(m, p, { y0: H.podium - 0.05, roof: H.podium, skin: 'panel', roofSkin: 'cement' });

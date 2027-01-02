@@ -8,6 +8,7 @@
  */
 import type { HUE, P, Skin } from '../../../brick/mesh';
 import { pairs } from '../kit';
+import type { Board } from './parts';
 export type Side = 'n' | 'e' | 's' | 'w' | 'ne' | 'se' | 'sw' | 'nw';
 /** ribbon: bands of glass; curtain: glass between solid ends; grid: piers; flats: balconies; punch: single windows; hall: closed walls with tall panes */
 export type Look = 'ribbon' | 'curtain' | 'grid' | 'flats' | 'punch' | 'hall';
@@ -28,6 +29,7 @@ export interface Body {
   /** glass: a skylight */ lit?: boolean;
   /** rows of small rooflights, metres apart */ lights?: number;
   /** boxes on the roof: along and into the first side, width, depth, height */ huts?: [number, number, number, number, number][];
+  /** companies over the shops: side, where along it from 0 to 1 */ firms?: [Side, number, number, Board[]];
   /** glass dome */ dome?: [number, number, number];
   name?: { t: string[]; side: Side; size: number; hue: keyof typeof HUE; skin?: Skin; board?: Skin; /** foot of it over the ground */ y?: number; /** one letter under the other */ down?: boolean; /** stands on the edge of the roof */ high?: boolean };
 }
@@ -39,7 +41,7 @@ export const HOUSES = {
     { p: row([3765.3, -1146.2, 3785, -1132.4, 3801.5, -1156, 3781.8, -1169.7]), G: 6.8, h: 5.6, n: 1, look: 'punch', wall: 'render', trim: 'bronze', glass: 'home', blind: ['se', 'sw'], roof: 'cement' },
   ],
   dawoodzai: [
-    { p: row([3927.8, 44.7, 3974.7, 68.6, 3988.6, 76.5, 4040.3, -14.8, 3941.5, -75.3]), G: 11.4, h: 10, n: 2, look: 'hall', wall: 'clad', trim: 'blue', glass: 'bluepane', g: 4.6, lights: 8.6, lit: true, well: [3995, 8, 4.5, 13, 0.52], name: { t: ['DAWOODZAI', 'SHOPPING MALL'], side: 'w', size: 2, hue: 'blue', board: 'white' } },
+    { p: row([3927.8, 44.7, 3974.7, 68.6, 3988.6, 76.5, 4040.3, -14.8, 3941.5, -75.3]), G: 11.4, h: 10, n: 2, look: 'hall', wall: 'clad', trim: 'blue', glass: 'bluepane', g: 4.6, lights: 8.6, lit: true, well: [3995, 8, 4.5, 13, 0.52], firms: ['w', 0.04, 0.3, [['ETISALAT', 'lime', 'white'], ['AFGHANISTAN INTERNATIONAL BANK', 'blue', 'white']]], name: { t: ['DAWOODZAI', 'SHOPPING MALL'], side: 'w', size: 2, hue: 'blue', board: 'white' } },
   ],
   parkplaza: [
     { p: row([3280.5, -788.4, 3325.2, -756, 3367.6, -814.2, 3322.8, -846.6]), G: 5.5, h: 31, n: 8, look: 'curtain', wall: 'white', trim: 'slate', glass: 'bluepane', g: 4.8, well: [3324, -802, 6, 5, 0.94], lit: true, lights: 11, huts: [[20, -12, 9, 6, 3], [44, -36, 6, 6, 3]], name: { t: ['PARK PLAZA'], side: 'sw', size: 2.6, hue: 'green', board: 'white', high: true } },

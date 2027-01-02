@@ -1,7 +1,7 @@
 /** What the towers, malls and hotels share beyond the kit: round fronts, ribbons of glass, flats with balconies, things on roofs. Pure: runs in the worker. */
 import { lathe, slab } from '../../../brick/bits';
 import { plane, prism, type Face, type Hole, type Mesh, type P, type Skin, type V } from '../../../brick/mesh';
-import { glass } from '../kit';
+import { glass, letters } from '../kit';
 export type Wall = Face & { len: number };
 export const wall = (a: P, b: P): Wall => plane(a, b);
 /** A round front: g is the angle from the way it looks, in radians, to the right as seen from outside. */
@@ -100,4 +100,15 @@ export function eaves(m: Mesh, F: Wall, y: number, s: Skin = 'tin') {
     const a = (i * F.len) / n;
     for (const k of [0.04, -0.04]) m.quad([F(a - k, y, 0), F(a + k, y, 0), F(a + k, y + 1.45, 1.35), F(a - k, y + 1.45, 1.35)] as [V, V, V, V], [0, 0, 0, 0, 0, 0, 0, 0], s);
   }
+}
+export type Board = [name: string, ground: Skin, ink: Skin];
+/** Boards of companies in a row over the shops, from a0 to a1: the name in plain letters, the company's colours as near as the skins go. */
+export function boards(m: Mesh, F: Wall, a0: number, a1: number, y: number, l: Board[], h = 1.1, d = 0.5) {
+  const w = (a1 - a0) / l.length;
+  l.forEach(([t, ground, ink], i) => {
+    const size = Math.min(h * 0.55, (w - 1) / (t.length * 0.86)),
+      a = a0 + (i + 0.5) * w;
+    slab(m, F, a0 + i * w + 0.2, a0 + (i + 1) * w - 0.2, y, y + h, 0, d, ground);
+    letters(m, F, t, a - (t.length * size * 0.86) / 2, y + (h - size) / 2, size, { d: d + 0.05, skin: ink, stroke: 0.2 });
+  });
 }

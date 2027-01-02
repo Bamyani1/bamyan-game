@@ -854,7 +854,6 @@ n7674618605,OSM,photo,photo,shop,,,,,,3298.4,-2000.9,34.541815,69.167647,Azadi B
 n7066183927,OSM,restaurant,kebab,wide,trade,Pizza Dagh,پیتزا داغ,پیتزا داغ,hand,3304.6,-1914.4,34.541036,69.167714,,shahr-e-naw,,2020-05-11,,
 n7674618604,OSM,bakery,bakery,shop,,,,,,3309.0,-2015.1,34.541944,69.167762,Azadi Bayan,madina-bazaar,,2020-07-01,,
 n13597186296,OSM,travel,,shop,trade,Kunduz Shamal Tours & Travel Agency,,,hand,3312.7,-1343.3,34.535888,69.167802,Haji Yaqoub Street,shahr-e-naw,,2026-02-25,,
-31bed901-76c1,Overture,hotel,hotel,building,name,Golden Star Hotel and Restaurant,,,source,3316.5,-1399.7,34.536396,69.167844,Ankara Street,shahr-e-naw,0.77,2026-12-07,,
 n14006258301,OSM,dentist,,shop,trade,Jahan Dental Clinic,جهان د غاښونو کلینیک,جهان د غاښونو کلینیک,hand,3329.7,-1309.9,34.535587,69.167988,Haji Yaqoub Street,shahr-e-naw,,2026-09-24,,
 n4967851367,OSM,supermarket,grocer,wide,name,Kefayat Supermarket,,,source,3332.6,-1390.3,34.536312,69.168019,Ankara Street,shahr-e-naw,,2021-02-10,,kefayat
 n13461849151,OSM,books,books,shop,,,,,,3334.9,-2039.6,34.542164,69.168044,Qualla-e-Fatullah Street,madina-bazaar,,2026-01-17,,
@@ -965,7 +964,6 @@ n7643435004,OSM,tailor,tailor,shop,,,,,,3681.8,-1978.1,34.54161,69.171828,Qualla
 n7515317827,OSM,bakery,bakery,shop,,,,,,3687.0,-1230.4,34.53487,69.171884,Butcher Street,shahr-e-naw,,2020-05-13,,
 n13597200803,OSM,driedfruit,driedfruit,shop,trade,Maihan Dry Fruit Store,,,source,3691.3,-1091.2,34.533616,69.171931,Ankara Street,shahr-e-naw-park,,2026-02-25,,
 n11187669537,OSM,restaurant,kebab,wide,,,,,,3692.6,-1460.4,34.536944,69.171945,Street 3,shahr-e-naw,,2023-09-13,,
-w790815318,OSM,mall,,building,name,City Mall,سیتی‌ مال,,source,3695.3,-1058.6,34.533322,69.171974,Ankara Street,shahr-e-naw-park,,2021-05-10,,
 n7643435003,OSM,tailor,tailor,shop,,,,,,3695.8,-1968.1,34.54152,69.171981,Qualla-e-Fatullah Street,qala-e-fathullah,,2020-06-22,,
 n7643435006,OSM,tailor,tailor,shop,,,,,,3696.2,-1940.8,34.541273,69.171984,Qualla-e-Fatullah Street,qala-e-fathullah,,2020-06-22,,
 n7752762684,OSM,household,pots,shop,trade,Tolo-e Herat,طلوع هرات,طلوع هرات,hand,3698.1,-1833.4,34.540305,69.172005,Shaheed Road,qala-e-fathullah,,2020-07-26,,
@@ -1005,7 +1003,6 @@ n7640428729,OSM,restaurant,kebab,wide,trade,Jawzjan Restaurant,رستورانت 
 n12951435699,OSM+Overture,fastfood,kebab,shop,name,Chicking,,,source,3762.1,-1124.4,34.533915,69.172703,Street 1,majid-mall,,2025-06-25,,
 n7640428728,OSM,grocer,grocer,shop,,,,,,3767.2,-1929.0,34.541167,69.172758,Shaheed Road,qala-e-fathullah,,2020-06-21,,
 n7640428717,OSM,butcher,butcher,shop,,,,,,3769.4,-1912.0,34.541014,69.172782,Qualla-e-Fatullah Street,qala-e-fathullah,,2020-06-21,,
-w556228351,OSM+Overture,mall,,building,name,Majid Mall,مجید مال,,source,3775.2,-1132.4,34.533987,69.172847,Street 1,majid-mall,,2021-05-10,,
 n12470851068,OSM+Overture,bakery,bakery,shop,trade,Slice Bakery,سلایس,,source,3777.2,-1117.8,34.533855,69.172868,Street 1,majid-mall,,2025-01-03,,
 dc5bbde2-8ebd,Overture,office,,shop,trade,Masnad Law Firm,,,source,3778.6,-1633.3,34.538502,69.172883,Street 3,shahr-e-naw,0.84,2026-12-07,,
 2ca9a309-5ef3,Overture,fastfood,kebab,shop,trade,Mansoor Fast Food,,,source,3780.1,-1154.9,34.53419,69.1729,Butcher Street,majid-mall,0.89,2026-12-07,,
@@ -1048,7 +1045,6 @@ b2484478-eae8,Overture,building,hardware,shop,trade,Kabul Building Materials,ف�
 e9dc1cb1-e5f2,Overture,photo,photo,shop,trade,AKS Studio,,,source,3096.1,-1007.4,34.53286,69.16544,Khwaja Abdullah Ansari Street,ansari,0.67,2026-12-07,,
 n8008613066,OSM,clinic,,wide,trade,Dr Zahir Osman Orthopaedic Clinic,کلینیک تخصصی اورتوپدی داکتر ظاهر عثمان,کلینیک تخصصی اورتوپدی داکتر ظاهر عثمان,hand,3105.4,-988.5,34.53269,69.165542,Malek Fahd Ave,city-centre,,2021-08-17,,
 n8806131659,OSM,pharmacy,pharmacy,shop,trade,Aksir Pharmacy,اکسیر درملتون,اکسیر درملتون,hand,3108.5,-988.6,34.53269,69.165575,Malek Fahd Ave,city-centre,,2024-08-10,,
-n5736098921,OSM+Overture,hotel,hotel,building,name,park star hotel,,,source,3111.0,-760.0,34.530631,69.165602,Yaftali Street,shahr-e-naw,,2020-05-11,,
 n13597206472,OSM,grocer,grocer,shop,trade,Zamarayan Supermarket,,,source,3114.2,-883.5,34.531743,69.165638,Shah Bobo Jan St,shahr-e-naw,,2026-02-25,,
 bc796ee7-59c3,Overture,metalwork,hardware,shop,trade,Saeedy Steel,,,source,3114.3,-136.8,34.525013,69.165639,سالنگ جاده,,0.82,2026-12-07,,
 n1392109020,OSM+Overture,mall,,building,name,Kabul City Centre,کابل سیتی سنتر,کابل سیتی سنتر,hand,3116.6,-961.3,34.532444,69.165664,Malek Fahd Ave,city-centre,,2021-08-13,,
@@ -1095,7 +1091,6 @@ a6492e76-fda4,Overture,office,,shop,trade,Park Tower Commercial & Residential Ce
 5db89460-2433,Overture,travel,,upstairs,trade,Brightline Travel & Educational Services,,,source,3313.4,-748.1,34.530523,69.16781,Shah Bobo Jan St,shahr-e-naw-park,0.66,2026-12-07,,
 9357c4b4-499f,Overture,travel,,upstairs,trade,Sky Bridge Travel and Tours,,,source,3315.5,-800.5,34.530995,69.167833,Malek Fahd Ave St 4,shahr-e-naw-park,0.67,2026-11-30,,
 360cbfcf-6a11,Overture,clothes,cloth,upstairs,trade,AVVA,,,hand,3316.2,-776.3,34.530777,69.16784,Shah Bobo Jan St,shahr-e-naw-park,0.61,2026-12-07,,
-w556234501,OSM,mall,,building,name,Park Plaza,پارک پلازه,پارک پلازه,hand,3320.5,-805.8,34.531043,69.167887,Malek Fahd Ave St 4,shahr-e-naw-park,,2026-04-18,,
 e300bf58-fd82,Overture,furniture,,upstairs,trade,AD Gallery - Furniture & Home Accents,,,source,3324.0,-774.9,34.530764,69.167925,Malek Fahd Ave St 4,shahr-e-naw-park,0.68,2026-12-07,,
 8f91c2db-9292,Overture,clothes,cloth,upstairs,trade,Zigzag,,,hand,3328.2,-779.1,34.530802,69.167971,Malek Fahd Ave St 4,shahr-e-naw-park,0.59,2026-12-07,,
 eb2b254f-e149,Overture,travel,,upstairs,trade,Sidra Travel Agency,,,source,3330.0,-831.3,34.531273,69.167991,Malek Fahd Ave,shahr-e-naw-park,0.67,2026-12-07,,
@@ -1138,7 +1133,6 @@ e9f8df0e-5ab2,Overture,jewel,jewel,shop,trade,Kabul Jewellery,,,hand,3475.4,-435
 n3183092619,OSM,cafe,tea,shop,,,,,,3488.5,-940.2,34.532255,69.169719,Shaikh Mohammad Rohani St,shahr-e-naw-park,,2020-05-11,,
 b8de9bc7-fc81,Overture,weddinghall,,building,name,Al Asar Residences and Events,,,source,3488.5,-804.9,34.531035,69.169719,Etemad-ul-dawla Street,kabul-mall,0.84,2026-12-07,,
 caa67a46-7a29,Overture,hotel,hotel,building,name,Roshan Plaza Hotel,,,source,3489.7,-659.3,34.529722,69.169733,Shah Bobo Jan St,shahr-e-naw,0.91,2026-12-07,,
-n1732055658,OSM,hotel,hotel,building,name,Mustafa Hotel,مصطفا هوټل,مصطفا هوټل,hand,3495.2,-274.0,34.52625,69.169792,Ministry of Interior Road,,,2026-05-24,,
 n7867634079,OSM,bank,,wide,name,Afghan United Bank,افغان یونایتد بانک,افغان یونایتد بانک,source,3503.7,-760.9,34.530638,69.169886,Malek Fahd Ave,shahr-e-naw-park,,2025-05-01,,aub
 n13463929136,OSM,restaurant,kebab,wide,trade,MZ Kabul Restaurant,,,source,3508.1,-272.1,34.526232,69.169933,Ministry of Interior Road,,,2026-01-18,,
 ce481aac-2924,Overture,jewel,jewel,shop,trade,Afghanistan Gemstones,,,source,3520.4,-459.9,34.527925,69.170067,Chicken Street,chicken-street,0.57,2026-12-07,,
@@ -1238,12 +1232,9 @@ w813638680,OSM,restaurant,kebab,wide,trade,Shirpoor Restaurant,شیرپور رس
 w790941495,OSM,lab,,shop,trade,SLR Diagnostics,لابراتوار طبی,,source,3907.1,-933.1,34.532191,69.174284,Ankara Street,shahr-e-naw,,2021-07-12,,
 046917fb-3755,Overture,office,,shop,trade,Teyda Trading Company,,,source,3909.4,-900.0,34.531892,69.17431,Ankara Street,shahr-e-naw,0.66,2026-12-07,,
 d92fcc18-d6a1,Overture,restaurant,kebab,wide,name,Karim Continental,,,source,3927.5,-1.3,34.523791,69.174507,غازیان سړک,,0.73,2026-12-07,,
-ba70fc44-8115,Overture,mall,,building,name,Daudzai Plaza,,,source,3947.7,-4.5,34.52382,69.174727,غازیان سړک,,0.78,2026-12-07,,
 3d1c706d-4619,Overture,shop,,upstairs,trade,DOST,,,source,3960.4,-12.9,34.523896,69.174866,غازیان سړک,,0.7,2026-12-07,,
 4b0a01e6-995d,Overture,mobile,mobile,upstairs,trade,Ashna Mobile.ltd,,,source,3967.1,-3.8,34.523814,69.174939,,,0.71,2026-12-07,,
 9e13ec37-7ca2,Overture,hospital,,building,name,Royal Medical Complex,,,source,3968.9,-908.1,34.531965,69.174958,Ankara Street,shahr-e-naw,0.98,2026-12-07,,
-eti-dawodzai,page,mobile,mobile,shop,name,Etisalat,اتصالات افغانستان,,source,3971.0,-9.0,34.523861,69.174981,,,,2027-01-02,,etisalat
-aib-dawodzai,page,bank,,wide,name,Afghanistan International Bank,بانک بین‌المللی افغانستان,,source,3971.1,-8.8,34.523859,69.174983,,,,2026-12-31,,aib
 c734d301-1891,Overture,mobile,mobile,upstairs,trade,Rashidi-Mobile,,,source,3973.1,-12.5,34.523892,69.175004,,,0.55,2026-12-07,,
 w713727066,OSM,office,,wide,name,DHL Express,,ڈی ایچ ایل ایکسپریس,hand,3974.3,-876.4,34.53168,69.175018,گوهرشاد بیگم,shahr-e-naw,,2022-02-15,,dhl
 194e7c86-6a14,Overture,mobile,mobile,shop,trade,SK Mobile,,,source,3983.7,-1.8,34.523796,69.17512,,,0.54,2026-11-30,,
@@ -1290,11 +1281,6 @@ ec483642-37b3,Overture,mobile,mobile,shop,trade,Samiullah Mobile Store,,,source,
 6855950c-541a,Overture,office,,shop,trade,Baly Technology,,,source,3813.2,53.6,34.523296,69.17326,جاده شهید محمد موسی شفیق,gulbahar,0.61,2026-12-07,,
 dcaa365f-d562,Overture,mobile,mobile,shop,trade,Three Store Mobile's,,,source,3813.8,252.9,34.5215,69.173267,Mohammad Jaan Khan,,0.52,2026-12-07,,
 97ec063a-c71d,Overture,mobile,mobile,shop,trade,Afghanistan Mobile,افغانستان موبایل,افغانستان موبایل,source,3818.4,46.0,34.523365,69.173317,جاده شهید محمد موسی شفیق,gulbahar,0.58,2026-12-07,,
-bma-gulbahar,page,bank,,upstairs,name,Bank-e-Millie Afghan,بانک ملی افغان,,source,3819.0,37.0,34.523446,69.173324,جاده شهید محمد موسی شفیق,gulbahar,,2027-01-02,,bma
-awcc-gulbahar,page,mobile,mobile,shop,name,Afghan Wireless,افغان بیسیم,,source,3819.0,37.0,34.523446,69.173324,جاده شهید محمد موسی شفیق,gulbahar,,2027-01-02,,awcc
-atoma-gulbahr,page,mobile,mobile,shop,name,ATOMA,,,source,3819.0,37.0,34.523446,69.173324,جاده شهید محمد موسی شفیق,gulbahar,,2027-01-02,,atoma
-eti-gulbahar,page,mobile,mobile,shop,name,Etisalat,اتصالات افغانستان,,source,3819.0,37.0,34.523446,69.173324,جاده شهید محمد موسی شفیق,gulbahar,,2027-01-02,,etisalat
-salaam-gulbhr,page,mobile,mobile,upstairs,name,Salaam,,,source,3819.0,37.0,34.523446,69.173324,جاده شهید محمد موسی شفیق,gulbahar,,2027-01-02,,salaam
 3ba013e2-0611,Overture,clothes,cloth,shop,trade,Tuxedo Fashion,,,source,3819.9,20.7,34.523593,69.173333,,gulbahar,0.82,2026-12-07,,
 n4802404169,OSM+Overture,restaurant,kebab,wide,name,Chief Burger,,,source,3822.1,38.5,34.523432,69.173357,جاده شهید محمد موسی شفیق,gulbahar,,2020-05-11,,
 n6576335734,OSM,hotel,hotel,building,name,Park Hotel and Restaurant,پارک هوتل و رستورانت,پارک هوتل و رستورانت,hand,3826.1,417.9,34.520013,69.173401,Asmayi Road,dehafghanan,,2020-10-21,,
@@ -1312,7 +1298,6 @@ cc91b4e3-71c2,Overture,clothes,cloth,shop,trade,Negaah Fashion,,,source,3846.3,2
 77c2c1fe-183e,Overture,weddinghall,,building,name,London Palace,قصر لندن,قصر لندن,source,3857.2,43.8,34.523385,69.17374,جاده شهید محمد موسی شفیق,gulbahar,0.6,2026-12-07,,
 557deaf2-06db,Overture,travel,,shop,trade,Hejran Travel Agency,شرکت سیاحتی هجران,شرکت سیاحتی هجران,source,3858.2,10.9,34.523681,69.173751,,gulbahar,0.58,2026-11-30,,
 n2053881283,OSM,hotel,hotel,building,name,Plaza Hotel,پلازا هوتل,پلازا هوتل,hand,3858.7,440.4,34.51981,69.173757,Asmayi Road,,,2020-10-21,,
-w251882354,OSM+Overture,mall,,building,name,Gul Bahar Shopping Mall,گلبهار سنتر,,source,3859.4,52.4,34.523307,69.173765,جاده شهید محمد موسی شفیق,gulbahar,,2025-02-01,,
 27716352-cfe2,Overture,travel,,upstairs,trade,Sahel shamal Travel & Tours,,,source,3872.8,5.4,34.523731,69.17391,غازیان سړک,gulbahar,0.53,2026-12-07,,
 b2437a07-3ef5,Overture,mobile,mobile,shop,trade,Said Karim Mobile,سید کریم موبایل,سید کریم موبایل,source,3873.2,27.7,34.52353,69.173915,غازیان سړک,gulbahar,0.6,2026-12-07,,
 n7037146739,OSM+Overture,mobile,mobile,shop,trade,Yusuf Ebrahimi Mobile,یوسف ابراهیمی مبایل,یوسف ابراهیمی مبایل,hand,3879.1,29.6,34.523512,69.173979,غازیان سړک,gulbahar,,2020-05-11,,
@@ -1337,17 +1322,13 @@ n6572895473,OSM,bank,,wide,name,New Kabul Bank,نماینده گی نوی کاب
 eb00d2f8-c2d4,Overture,office,,shop,trade,Extra Reliable Software House,,,source,3964.2,33.8,34.523475,69.174907,,,0.61,2026-12-07,,
 7d6ce68c-9ff6,Overture,cafe,tea,shop,trade,Emirates Fast Food & Coffee Shop,,,source,3964.9,2.9,34.523753,69.174915,,,0.88,2026-12-07,,
 d2c19773-fa67,Overture,office,,shop,trade,Nawavar Solutions,,,source,3967.1,11.0,34.52368,69.174939,,,0.6,2026-12-07,,
-f9500f43-00cd,Overture,hotel,hotel,building,name,Spinzar Hotel,,,source,3970.7,509.6,34.519186,69.174978,آسمایی جاده,,0.8,2026-12-07,,
 04102c25-0e57,Overture,course,,shop,trade,Sawdon International Education,,,source,3974.5,98.1,34.522895,69.17502,,,0.74,2026-12-07,,
-w560217037,OSM,mall,,building,name,Dawoodzai Shopping Mall,مرکز خرید داوودزی,مرکز خرید داوودزی,hand,3974.6,19.9,34.5236,69.17502,,,,2020-10-28,,
 dbaa3d1a-a2a5,Overture,mobile,mobile,shop,trade,Hasib Mobile Store,,,source,3977.9,39.1,34.523427,69.175057,,,0.78,2026-12-07,,
 b09dd69c-7f9e,Overture,mobile,mobile,upstairs,trade,Nasir Dauran Mobile,نصیر دوران موبایل,نصیر دوران موبایل,hand,3983.5,13.2,34.523661,69.175118,,,0.62,2026-12-07,,
 b815a214-ac89,Overture,mobile,mobile,shop,trade,Dubai Mobile,دوبی مبایل,دوبی مبایل,hand,3992.8,29.6,34.523513,69.175219,,,0.58,2026-12-07,,
 af60f9b9-668b,Overture,mobile,mobile,upstairs,trade,Korean Mobile,کوریا مبایل,کوریا مبایل,hand,3996.1,14.2,34.523652,69.175255,,,0.53,2026-12-07,,
 d442926c-b333,Overture,office,,shop,trade,Karimi Shebari Trading Company,,,source,4012.3,971.3,34.515024,69.175432,,mandawi,0.65,2026-12-07,,
-d5735edf-6986,Overture,mobile,mobile,shop,name,Salaam,,,source,4024.0,515.3,34.519135,69.175559,,,0.69,2026-12-07,,salaam
 w1350430293,OSM,market,,market,,,,,,4024.6,680.1,34.517649,69.175566,,riverside,,2025-01-11,,
-n6572895467,OSM+Overture,bank,,wide,,,,,,4028.1,519.4,34.519098,69.175604,,,,2020-05-11,community word,
 post-central,page,office,,shop,name,Post Office,,,source,4033.0,463.0,34.519606,69.175658,Ghanoon-i Asasi,,,2027-01-02,,post
 w199047716,OSM,school,,building,name,Ayesha Durrani High School,د عایشه دراني عالي لیسه,د عایشه دراني عالي لیسه,hand,4074.1,689.5,34.517565,69.176105,,mandawi,,2026-04-18,,
 w560978711,OSM+Overture,hospital,,building,name,Ibn Sina Hospital,ابن سینا روغتون,ابن سینا روغتون,hand,3209.8,1375.7,34.511379,69.16668,,,,2026-03-31,,
@@ -1363,7 +1344,6 @@ w1494767370,OSM,school,,building,,,,,,3565.4,1025.3,34.514538,69.170558,,,,2026-
 d89a4d63-5847,Overture,print,photo,upstairs,trade,Payaam Formuli Advertising Company,,,source,3578.9,1233.9,34.512657,69.170705,City Road From Chwak Company to Chwok Botkhak,,0.79,2026-12-07,,
 w1494767424,OSM,market,,market,,,,,,3599.6,1062.5,34.514202,69.170931,,,,2026-03-31,,
 5891def3-6414,Overture,travel,,shop,trade,Visa services,,,source,3645.5,1216.1,34.512818,69.171432,Char Rahi Cinema Pamir,,0.54,2026-12-07,,
-w127502827,OSM,bank,,wide,name,Agricultural Development Bank,,,source,3705.6,1139.6,34.513507,69.172087,,pamir,,2021-04-09,,
 eti-pamir,page,mobile,mobile,shop,name,Etisalat,اتصالات افغانستان,,source,3732.0,1150.0,34.513414,69.172375,Maiwand Rd,pamir,,2027-01-02,,etisalat
 salaam-pamir,page,mobile,mobile,upstairs,name,Salaam,,,source,3732.0,1150.0,34.513414,69.172375,Maiwand Rd,pamir,,2027-01-02,,salaam
 f2a4329f-6fa4,Overture,lab,,shop,trade,Blood Bank,,,source,3746.5,1085.9,34.513991,69.172533,,pamir,0.5,2026-12-07,,
@@ -1439,7 +1419,6 @@ w815860831,OSM,travel,,shop,trade,Sky Travel,شرکت مسافرتی اسکای,
 d1d4c61b-e695,Overture,travel,,shop,name,Kam Air,,,source,4099.9,-476.0,34.52807,69.176387,غازیان سړک,,0.5,2026-12-07,,kamair
 n6269227202,OSM,cafe,tea,shop,trade,King Cafe,کینګ کافي,کینګ کافي,hand,4148.7,-298.3,34.526469,69.17692,Riya Road,,,2026-04-18,,
 n13525496737,OSM,restaurant,kebab,wide,trade,Salt n' Pepper,,,source,4169.0,-1019.2,34.532967,69.177141,Shapir Road,shahr-e-naw,,2026-02-05,,
-w220400405,OSM+Overture,hotel,hotel,building,name,Kabul Star Hotel,,,source,4183.5,-827.5,34.531239,69.177299,Ankara Street,shahr-e-naw,,2025-02-15,,
 d987ec29-36fb,Overture,moto,moto,shop,trade,Qasemi Brothers Cycles,برادران قاسمی سیکلت,برادران قاسمی سیکلت,hand,4191.4,-233.0,34.52588,69.177385,,,0.53,2026-12-07,,
 n6469716596,OSM,atm,,stall,name,Azizi Bank ATM,,,source,4199.8,-778.5,34.530797,69.177476,Ankara Street,,,2020-05-11,,azizi
 n7514444084,OSM+Overture,bank,,wide,name,Azizi Bank,عزیزی بانک,,source,4218.4,-787.2,34.530875,69.177679,Ankara Street,,,2021-05-02,,azizi
@@ -1476,7 +1455,6 @@ ddce92d0-74ce,Overture,hotel,hotel,building,name,Kabul Grand Hotel,,,source,4277
 n5834241487,OSM,atm,,stall,name,Azizi Bank ATM,عزیزی بینک,عزیزی بینک,hand,4302.1,514.3,34.519143,69.178592,Democracy,,,2022-02-15,,azizi
 0a0b0680-d4a7,Overture,restaurant,kebab,wide,trade,Wild Rice,,,source,4302.3,400.9,34.520166,69.178594,,,0.62,2026-12-07,,
 fdf22f2f-e9c1,Overture,exchange,,upstairs,trade,Haji Khan Mohammad Exchange & MSP Co,,,source,4319.1,736.7,34.517139,69.178778,,shahzada,0.69,2026-11-16,,
-w200234913,OSM,mall,,building,name,Great Afghan Shopping Centre,د عظیم خان افغان پلورنځی,د عظیم خان افغان پلورنځی,source,4329.4,469.8,34.519545,69.17889,Democracy,,,2026-04-18,,
 bma-shahzada,page,bank,,upstairs,name,Bank-e-Millie Afghan,بانک ملی افغان,,source,4336.0,757.0,34.516956,69.178962,,shahzada,,2027-01-02,,bma
 iba-shahzada,page,bank,,upstairs,name,Islamic Bank of Afghanistan,بانک اسلامی افغانستان,,source,4336.0,757.0,34.516956,69.178962,,shahzada,,2027-01-02,,iba
 n5463671823,OSM,exchange,,shop,name,Sarai Shahzada,,,source,4336.1,757.2,34.516955,69.178963,,shahzada,,2020-05-11,,

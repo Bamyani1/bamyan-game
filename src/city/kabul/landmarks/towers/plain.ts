@@ -4,7 +4,7 @@ import { prism, type Hole, type Mesh, type P, type V } from '../../../brick/mesh
 import { Frame, glass, letters } from '../kit';
 import { flats, type Col } from './flats';
 import { HOUSES, type Body, type House, type Side } from './houses';
-import { far, hut, railing, shops, span, tanks, wall, type Wall } from './parts';
+import { boards, far, hut, railing, shops, span, tanks, wall, type Wall } from './parts';
 const DIR: Record<Side, P> = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0], ne: [0.7, -0.7], se: [0.7, 0.7], sw: [-0.7, 0.7], nw: [-0.7, -0.7] };
 const turn = (r: P[]) => (r.reduce((s, a, i) => s + a[0] * r[(i + 1) % r.length][1] - r[(i + 1) % r.length][0] * a[1], 0) > 0 ? [...r].reverse() : r);
 const towards = (F: Wall, s: Side) => {
@@ -105,7 +105,12 @@ function body(m: Mesh, b: Body) {
   }
   const roof = top - 0.9;
   prism(m, r, { y0: top - 0.05, roof, top: top + 0.05, skin: b.trim, roofSkin: b.roof ?? 'cement' });
-  const A = faces[0];
+  const A = faces[0],
+    facing = (s: Side) => faces.reduce((p, q) => (towards(q, s) * Math.min(1, q.len / 12) > towards(p, s) * Math.min(1, p.len / 12) ? q : p));
+  if (b.firms) {
+    const F = facing(b.firms[0]);
+    boards(m, F, F.len * b.firms[1], F.len * b.firms[2], G + g - 1, b.firms[3]);
+  }
   for (const [a, d, w, l, t] of b.huts ?? []) hut(m, A, a, a + w, d - l, d, roof, t, b.wall, b.roof ?? 'cement');
   if (b.well) {
     const [x, z, u, v, t] = b.well,
@@ -134,7 +139,7 @@ function body(m: Mesh, b: Body) {
   if (!b.lights && !b.roof) tanks(m, roof, [A(A.len * 0.3, 0, -4), A(A.len * 0.3 + 2, 0, -4)].map((v) => [v[0], v[2]]));
   if (b.roof && b.roof !== 'cement') for (const F of faces) if (F.len > 6) railing(m, F, 0.2, F.len - 0.2, top, -0.2, 0.7, 'tin', 1.6);
   if (b.name) {
-    const F = faces.reduce((p, q) => (towards(q, b.name!.side) * Math.min(1, q.len / 12) > towards(p, b.name!.side) * Math.min(1, p.len / 12) ? q : p)),
+    const F = facing(b.name.side),
       tall = b.name.down ? [...b.name.t[0]].length * b.name.size * 1.22 : b.name.t.length * b.name.size * 1.45;
     named(m, F, b, b.name.high ? top + 0.7 : b.name.y ? G + b.name.y : n > 4 && !b.name.board ? top - tall - (b.name.down ? 2 : 0.6) : b.name.board && n < 6 ? G + g + 0.3 : top - tall - 0.3);
   }
