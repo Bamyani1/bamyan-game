@@ -12,7 +12,7 @@ import type { Run } from '../../../run';
 import { THEM } from '../../words';
 import { quiet } from '../16_truck/steal';
 import { build, type Base } from './base';
-import { DEEP, HOLE, inYard, STANDS } from './place';
+import { DEEP, HOLE, inYard, STANDS, WIDE } from './place';
 import { alive, carAt, fight, flat, hero, keep, light, mate, music, stage, yard } from './stage';
 import { GOAL, LABEL, NUDGE, TALK } from './words';
 /** The yard: in at the back while four of them eat, or through the gate with the truck. Who is heard has to fight all of them. */
@@ -171,10 +171,15 @@ export async function takeYard(m: Run): Promise<Base> {
       true,
     );
     const gap = on(-DEEP - 1.2, HOLE.l),
-      inside = () => (P.position.x - y.x) * Math.sin(y.yaw) + (P.position.z - y.z) * Math.cos(y.yaw) > -DEEP + 0.8;
+      inside = () => {
+        const a = P.position.x - y.x,
+          b = P.position.z - y.z,
+          f = a * Math.sin(y.yaw) + b * Math.cos(y.yaw);
+        return f > -DEEP + 0.8 && f < DEEP && Math.abs(a * Math.cos(y.yaw) - b * Math.sin(y.yaw)) < WIDE;
+      };
     m.goal(...GOAL.hole, { way: false, nudge: NUDGE.hole });
     m.mark('goal', () => P.position.clone().set(gap.x, gap.y + 0.8, gap.z), 'objective', LABEL.hole);
-    await m.until(() => loud || (flat(P.position, gap) < 1.6 && !said && ((said = true), m.remark(TALK.hole), false)) || (flat(P.position, y) < 26 && inside()));
+    await m.until(() => loud || (flat(P.position, gap) < 1.6 && !said && ((said = true), m.remark(TALK.hole), false)) || inside());
     g.ui.unmark('goal');
     m.did();
     let was = -1;

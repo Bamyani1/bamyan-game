@@ -7,7 +7,7 @@ import type { Run } from '../../../run';
 import { Glow, type Tone } from '../../glow';
 import { Bird, body } from './bird';
 import { Flak } from './flak';
-import { FIELDS, FLAK, FROM, LONG, MID, onStrip, PATH, SIGNS, type Land } from './place';
+import { FIELDS, FLAK, FROM, LONG, MID, off, onStrip, PATH, SIGNS, type Land } from './place';
 import { carAt, dark, field, flat, ground, keep, later, light, music, put } from './stage';
 import { GOAL, LABEL, LOST, NUDGE, TALK } from './words';
 /** In the air: through the gap with their guns below her, one low circle over the landing place, and down between the lights. */
@@ -179,11 +179,13 @@ function rows(m: Run, land: Land) {
 }
 /** Nobody walks where it comes down. */
 export function bare(m: Run, x: number, z: number, r: number) {
+  const { a, b } = field(m);
   let t = 0;
   m.each((dt) => {
     if ((t -= dt) > 0) return;
     t = 0.5;
     for (const n of [...m.g.npcs.list]) if (!(n as { story?: boolean }).story && !(n as { foe?: boolean }).foe && hypot(n.position.x - x, n.position.z - z) < r) n.remove();
+    /* a street leads across the strip at the lake */ for (const c of [...m.g.vehicles.list]) if ((c as { traffic?: boolean }).traffic && off([a, b], c.position.x, c.position.z) < 26) c.remove();
   });
 }
 export async function land(m: Run) {
