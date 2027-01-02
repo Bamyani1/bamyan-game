@@ -128,6 +128,7 @@ if __name__ == '__main__':
         air = thrown(R, hip) if name.startswith(('hop', 'edge')) else None
         con = ground(sk, R, hip, lift=(0, 0) if air else (0, .004)); p, yaw = way(R, hip); v = speed(hip); l1 = lean(R, hip, yaw)
         q, h, V, f = ST.moments(sk, R, hip, sk.fk(R, hip), p, yaw)
+        if name.startswith(('back', 'about', 'cut')): con[:-2] &= con[2:]   # in a sharp turn the foot is let go a little sooner than it leaves the ground, or the body has gone too far from it
         if air:
             off, on, fall = air; con[off:on] = False; a, b = max(0, off - 22), min(len(R), on + 32); cut = slice(on - 9, max(on + 30, len(R) - int(np.argmax(v[::-1] > .9 * v[on]))))
             if tag == 'leap': Q.append([y[a:b] for y in (q, h, V, con, f)]); parts.append(dict(name=f'aj_{name}', from_=at, to=at + b - a, tag=tag, sec=0)); leaps.append({'from': at, 'off': at + off - a, 'on': at + on - a, 'to': at + b - a, 'v': round(float(v[off]), 2), 'last': round(float(v[on]), 2), 'fall': round(fall, 2)}); at += b - a; print(leaps[-1]); name, tag = f'down{name[3:]}', 'man'
