@@ -41,7 +41,9 @@ export interface Commerce {
     size: number,
     name: string,
     dari?: string,
+    brand?: number,
   ][];
+  /** the big companies' boards: colour of the board, colour of the letters ('' both: those of its trade), and the word below the name where the trade's own does not fit */ brands?: [ground: string, ink: string, line?: string][];
   /** what the other shops of a quarter sell: kind and share in turn; 0 is everywhere else */ mix: number[][];
   /** x, z, radius, mix; the smallest comes first */ rings: number[][];
   /** streets with a mix of their own, by the name the map shows */ roads: Record<string, number>;

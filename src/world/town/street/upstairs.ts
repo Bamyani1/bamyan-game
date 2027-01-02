@@ -45,7 +45,7 @@ export function boards(m: MB, H: House, E: Edge[], lod: number) {
     }
     if (lod > 1 && h < 0.5) continue;
     m.frame(e.x, 0, e.z, e.ax, e.az);
-    board(m, s.b, x - w / 2, y0, x + w / 2, y0 + h, z, lod, q, s.big ? 190 : q < 0.4 ? 120 : 0);
+    board(m, s.b, x - w / 2, y0, x + w / 2, y0 + h, z, lod, q, s.big ? 190 : s.b.brand ? 160 : q < 0.4 ? 120 : 0);
     if (!roof || lod > 1) continue;
     m.mat(L.METAL, [112, 114, 114]);
     if (lod) m.box(x - w / 2, y0, z - 0.1, x + w / 2, y0 + h, z - 0.08, 32);

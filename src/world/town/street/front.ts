@@ -14,7 +14,7 @@ import { bench, bulb, hung, pavement, frameOf } from '../shop';
 import { shopSeed } from '../lamps';
 import { hoursOf } from '../hours';
 import { METALS } from '../yards/palette';
-import { FACES, board, goods, letters, openOf, pairOf, plain, topOf } from './board';
+import { FACES, board, goods, inkOf, letters, openOf, plain, topOf } from './board';
 import { dressed, lookOf } from './facade';
 import { KINDS } from './kinds';
 import { stall } from './sarai';
@@ -66,8 +66,7 @@ function glass(m: MB, u: Unit, oh: number, r: Rnd) {
   m.mat(L.METAL, [210, 212, 210]).box(-0.84, 0.95, 0.02, -0.8, 1.35, 0.06);
   m.pop();
   // what is stuck on the panes: goods, the trade, papers
-  const p = pairOf(b, u.s),
-    /* other words than the board's */ more = KINDS[b.kind].say.filter((s) => s !== b.name && s !== b.line).slice(0, 5),
+  const /* other words than the board's; a big company has its name on the glass */ more = b.brand ? [b.name] : KINDS[b.kind].say.filter((s) => s !== b.name && s !== b.line).slice(0, 5),
     word = more.length ? plain(pick(r, more)) : '',
     pane = word ? (r() * n * 2.5) | 0 : -1,
     cw = (X - 0.24) / n,
@@ -80,11 +79,10 @@ function glass(m: MB, u: Unit, oh: number, r: Rnd) {
       k = r();
     m.mat(L.SIGN, [255, 255, 255], 0.92);
     if (k < 0.34 && !/office|clinic/.test(u.trade)) goods(m, b.kind, x, low + 0.04, Math.min(e, x + 0.75), low + 0.04 + Math.min(0.75, e - x), z + 0.035);
-    else if (i === pane) letters(m, word, (x + e) / 2, oh - 0.75 - r() * 0.1, 0.13, e - x, z + 0.036, p, (r() * FACES) | 0);
+    else if (i === pane) letters(m, word, (x + e) / 2, oh - 0.75 - r() * 0.1, 0.13, e - x, z + 0.036, inkOf(m, b, u.s, 0.92), b.brand ? 0 : (r() * FACES) | 0);
     else if (k < 0.74) pic(m, G.PAPERS, x + 0.1, 1.2, x + 0.38, 1.6, z + 0.034, 0.012, 0.016, 0.488, 0.984, 0.95);
   }
-  m.mat(L.SIGN, [255, 255, 255], 0.95);
-  if (word && pane >= n && r() < 0.5) letters(m, word, (0.2 + W) / 2, oh - 0.26, 0.17, W - 0.9, z + 0.036, p, 0);
+  if (word && pane >= n && r() < 0.5) letters(m, word, (0.2 + W) / 2, oh - 0.26, 0.17, W - 0.9, z + 0.036, inkOf(m, b, u.s, 0.95), 0);
   m.glow = gl;
   m.cast = 2;
   m.glow = 0;
@@ -187,8 +185,8 @@ export function cityUnit(m: MB, u: Unit, T: Town, lod: number) {
     /* a low house carries its board on the edge of the roof */ low = top < 4.4,
     by = oh + (b.gate ? 0.03 : 0.1),
     bh = topOf(u) - by,
-    lamps = !low && !b.gate && q(u, 23) > (K2.f === 'g' ? 0.75 : 0.35) && q(u, 87) < 0.6,
-    lit = lamps ? 60 : q(u, 23) < (b.gate ? 1 : K2.f === 'g' ? 0.75 : 0.35) ? 150 + q(u, 29) * 70 : 0,
+    /* a big company's board is a lit box */ lamps = !low && !b.gate && !b.brand && q(u, 23) > (K2.f === 'g' ? 0.75 : 0.35) && q(u, 87) < 0.6,
+    lit = lamps ? 60 : b.brand || q(u, 23) < (b.gate ? 1 : K2.f === 'g' ? 0.75 : 0.35) ? 150 + q(u, 29) * 70 : 0,
     /* a low roof with an edge of sheet or stone: the board stands before it */ edge = low && u.of && dressed(u.of) ? lookOf(u.of).rim : '',
     bz = edge === 'sheet' ? 0.9 : edge === 'cornice' ? 0.46 : b.gate ? 0.27 : 0.33;
   m.frame(u.x, u.fy, u.z, u.ax, u.az);

@@ -1,0 +1,37 @@
+{
+"note": [
+ "Companies of Kabul whose boards carry their real name (Bamyani's card of 2027-01-02: real names and colours). Read by business.py and shops.mjs.",
+ "match: the whole English name in the list. board: what the board says, in plain letters. ground and ink: the company's own colours for board and letters. colour: where they were seen. line: the small word below, where the trade's own word does not fit.",
+ "Never a logo or a copied letter form, never in the game's title or advertising, never tied to crime or damage. If an owner asks, take the entry out and run both tools again."
+],
+"majors": [
+  {"id": "aib", "match": "afghanistan international bank", "board": "Afghanistan International Bank", "ground": "#006cd6", "ink": "#ffffff", "colour": "their logo on https://aib.af/"},
+  {"id": "nkb", "match": "(new )?kabul bank", "board": "New Kabul Bank", "ground": "#ffffff", "ink": "#2f6b68", "colour": "their logo on https://newkabulbank.af/"},
+  {"id": "bma", "match": "bank[ -]e[ -]m(illie|eli|elli)( afghan(istan)?)?", "board": "Bank-e-Millie Afghan", "ground": "#1a8ccb", "ink": "#ffffff", "colour": "https://brandfetch.com/bma.com.af, not their own page"},
+  {"id": "iba", "match": "islamic bank( of afghanistan)?", "board": "Islamic Bank of Afghanistan", "ground": "#217f3e", "ink": "#ffffff", "colour": "https://brandfetch.com/ibafg.com, not their own page"},
+  {"id": "fmfb", "match": "(the )?first micro ?finance ?bank", "board": "First Microfinance Bank", "ground": "#0a7ec2", "ink": "#ffffff", "colour": "their logo on https://fmfb.com.af/"},
+  {"id": "azizi", "match": "azizi bank( atm)?", "board": "Azizi Bank", "ground": "#ffffff", "ink": "#103090", "colour": "their logo on https://azizibank.af/"},
+  {"id": "ghazanfar", "match": "ghazanfar bank", "board": "Ghazanfar Bank", "ground": "#005395", "ink": "#efd30d", "colour": "https://brandfetch.com/ghazanfarbank.com, not their own page"},
+  {"id": "aub", "match": "afghan united bank", "board": "Afghan United Bank", "ground": "#005baa", "ink": "#ffffff", "colour": "https://www.afghanunitedbank.com/"},
+  {"id": "maiwand", "match": "maiwand bank", "board": "Maiwand Bank", "colour": "none found: the trade's colours"},
+  {"id": "roshan", "match": "roshan( connects)?", "board": "Roshan", "kind": "mobile", "ground": "#ffffff", "ink": "#f00028", "colour": "their logo on https://www.roshan.af/"},
+  {"id": "awcc", "match": "awcc|afghan wireless", "board": "Afghan Wireless", "kind": "mobile", "ground": "#1070b0", "ink": "#ffffff", "colour": "their logo on https://afghan-wireless.com/"},
+  {"id": "atoma", "match": "atoma|mtn", "board": "ATOMA", "kind": "mobile", "ground": "#1229b3", "ink": "#ffffff", "colour": "their logo on https://atoma.com.af/; MTN until 2025"},
+  {"id": "etisalat", "match": "etisalat", "board": "Etisalat", "kind": "mobile", "ground": "#719e19", "ink": "#ffffff", "colour": "guess: the green of the years before 2022. They were e& Afghanistan from June 2026 (pajhwok.com/2026/06/23); the group took the name Etisalat back in October 2026, its new colours were not seen"},
+  {"id": "salaam", "match": "salaam|afghan telecom", "board": "Salaam", "kind": "mobile", "ground": "#0080c0", "ink": "#ffffff", "colour": "their logo on https://www.salaam.af/; the phone brand of Afghan Telecom"},
+  {"id": "ariana", "match": "ariana afghan airlines", "board": "Ariana Afghan Airlines", "kind": "travel", "ground": "#ffffff", "ink": "#197ef2", "colour": "https://brandfetch.com/flyariana.com, not their own page"},
+  {"id": "ariana-cargo", "match": "ariana cargo( main office)?", "board": "Ariana Cargo", "ground": "#ffffff", "ink": "#197ef2", "colour": "as Ariana Afghan Airlines"},
+  {"id": "kamair", "match": "kam ?air", "board": "Kam Air", "kind": "travel", "ground": "#f08010", "ink": "#ffffff", "colour": "their logo on https://www.kamair.com/"},
+  {"id": "turkish", "match": "turkish airlines", "board": "Turkish Airlines", "kind": "travel", "ground": "#c70a0c", "ink": "#ffffff", "colour": "https://brandfetch.com/turkishairlines.com, not their own page"},
+  {"id": "emirates", "match": "emirates( airlines?)?", "board": "Emirates", "kind": "travel", "line": "AIRLINE", "ground": "#d71821", "ink": "#ffffff", "colour": "https://brandfetch.com/emirates.com, not their own page"},
+  {"id": "iranairtour", "match": "iran air ?tour", "board": "Iran Air Tour", "kind": "travel", "colour": "none found: the trade's colours"},
+  {"id": "dhl", "match": "dhl( express)?", "board": "DHL Express", "ground": "#ffcc00", "ink": "#d40511", "colour": "https://brandfetch.com/dhl.com, not their own page"},
+  {"id": "ups", "match": "ups", "board": "UPS", "line": "COURIER", "ground": "#351c15", "ink": "#ffb500", "colour": "guess: brown and gold from general knowledge"},
+  {"id": "post", "match": "post office", "board": "Post Office", "line": "", "colour": "none found: the trade's colours"},
+  {"id": "finest", "match": "finest( super ?market)?", "board": "Finest Supermarket", "kind": "supermarket", "colour": "none found: the trade's colours"},
+  {"id": "spinneys", "match": "(afghan )?spinney'?s( express supermarket)?", "board": "Spinneys", "kind": "supermarket", "colour": "none found: the trade's colours"},
+  {"id": "kefayat", "match": "k[ei]fayat( super ?market| center)?", "board": "Kefayat Supermarket", "kind": "supermarket", "colour": "none found: the trade's colours"},
+  {"id": "jam", "match": "jam super ?market", "board": "Jam Supermarket", "kind": "supermarket", "colour": "none found: the trade's colours"},
+  {"id": "turkish-bakery", "match": "turkish bakery (&|and) caf[eé]", "board": "Turkish Bakery & Cafe", "colour": "none found: the trade's colours"}
+]
+}

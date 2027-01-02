@@ -3,7 +3,8 @@ import { here } from '../../../city';
 import { SIZES, type Commerce } from '../../../city/types';
 import { inPoly, Town, type House, type Unit } from '../layout';
 import { floorsOf, isTall } from '../yards/hotel';
-import { pick, rng, type Rnd } from '../mb';
+import { pick, rng, type RGB, type Rnd } from '../mb';
+import { twoColours } from './board';
 import { dariOf } from './dari';
 import { ABOVE, KINDS } from './kinds';
 import { saraiOf } from './sarai_plan';
@@ -18,6 +19,7 @@ export interface Business {
   /** on the map, not made up to fill the row */ real: boolean;
   /** a board without words: pictures of the goods, plain paint, or none at all */ bare?: 'goods' | 'plain' | 'none';
   /** metres of its step before the wall */ step: number;
+  /** a big company's own colours: board and letters, 4 bits for each of red, green and blue */ brand?: RGB;
   /** the entrance of a market, a mall or a big house */ gate?: 'market' | 'mall' | 'house';
 }
 type At = Commerce['at'][number];
@@ -73,9 +75,10 @@ export function wordOf(kind: string, name: string) {
     stem = (s: string) => s.toLowerCase().slice(0, 5);
   return TELLS.test(name) || name.split(/[^a-z]+/i).some((n) => n.length > 3 && w.split(' ').some((q) => stem(n) === stem(q))) ? '' : w;
 }
-const known = (C: Commerce, [, , k, , name, dari]: At, r: Rnd, near?: Set<string>): Board => {
-  const kind = C.kinds[k];
-  if (name) return { kind, name, dari, line: wordOf(kind, name), real: true };
+const known = (C: Commerce, [, , k, , name, dari, no]: At, r: Rnd, near?: Set<string>): Board => {
+  const kind = C.kinds[k],
+    big = no === undefined ? undefined : C.brands?.[no];
+  if (name) return { kind, name, dari: dari || undefined, line: big?.[2] ?? wordOf(kind, name), real: true, brand: big?.[0] ? twoColours(big[0], big[1]) : undefined };
   const b = nobody(kind, r, near);
   return { ...b, dari: dari || b.dari, real: true, ...(dari && { bare: undefined }) };
 };
