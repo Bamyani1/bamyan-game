@@ -94,7 +94,8 @@ export interface City {
   /** roads that stalls fill and no car takes, by their ends: x, z, x, z */ bazaars?: [number, number, number, number][];
   /** streets whose pavements sellers take up with tables under umbrellas, by the name the map shows */ hawkers?: string[];
   /** rows of market stalls on open ground, see tents_plan.ts */ markets?: Market[];
-  /** names on the map screen for hand-built places that valley.json lacks; k: a badge of ui/mapdraw.ts */ marks?: { n: string; x: number; z: number; k: string; r: number }[];
+  /** names on the map screen for hand-built places that valley.json lacks; k: a badge of ui/mapdraw.ts, i: weight, 3 if left out */ marks?: { n: string; x: number; z: number; k: string; r: number; i?: number }[];
+  /** names of valley.json that one of the marks replaces */ renamed?: string[];
   /** its fuel stations, see station_plan.ts */ stations?: Station[];
   /** its grounds laid out by hand: paving, lawns, trees */ yards?: Yard[];
   /** main roads closed at the edge */ edges: { id: string; x: number; z: number }[];

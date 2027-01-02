@@ -212,7 +212,11 @@ export function cityUnit(m: MB, u: Unit, T: Town, lod: number) {
       if (b.gate) m.mat(L.PLAIN, [196, 188, 168]).face(0.2, 0, w - 0.2, oh, 0.02);
       else {
         const t = K2.t;
-        pic(m, /cloth|tailor|wear|carpet/.test(t) ? G.CLOTH : /shoes/.test(t) ? G.SHOES : /mobile|photo|electro/.test(t) ? G.CASES : /pharmacy|clinic/.test(t) ? G.MEDS : /office|books/.test(t) ? G.BOOKS : /moto|tyres|garage|hardware|stoves/.test(t) ? G.PARTS : /pots|cafe|tea|plastic/.test(t) ? G.CHINA : G.DRY, 0.2, 0.15, w - 0.2, oh, 0.02, 0, 0, Math.min(1, w / 4), 0.75, 0.62);
+        if (t === 'office') {
+          /* a pale room with a desk in it */ m.mat(L.PLAIN, [206, 199, 180]).face(0.2, 0.15, w - 0.2, oh, 0.02);
+          m.mat(L.PLAIN, [92, 52, 36]).face(w * 0.36, 0.3, w * 0.6, 1.02, 0.035);
+        } else
+          pic(m, /cloth|tailor|wear|carpet/.test(t) ? G.CLOTH : /shoes/.test(t) ? G.SHOES : /mobile|photo|electro/.test(t) ? G.CASES : /pharmacy|clinic/.test(t) ? G.MEDS : /office|books/.test(t) ? G.BOOKS : /moto|tyres|garage|hardware|stoves/.test(t) ? G.PARTS : /pots|cafe|tea|plastic/.test(t) ? G.CHINA : G.DRY, 0.2, 0.15, w - 0.2, oh, 0.02, 0, 0, Math.min(1, w / 4), 0.75, 0.62);
         m.mat(L.PLAIN, K2.f === 'g' ? ALU[(q(u, 53) * ALU.length) | 0] : [70, 62, 54]).face(0.2, 0, w - 0.2, 0.3, 0.05);
       }
       m.glow = 0;
