@@ -470,8 +470,8 @@ function way(m: Mesh, g: Gate) {
       hinge = (e * (g.w - 0.64)) / 2,
       [p, q] = g.open ? [at(hinge, 0), at(hinge, r * (g.in ?? 1))] : [at(hinge, 0), at(hinge - e * (r - 0.02), 0)],
       F = plane(p, q);
-    slab(m, F, 0, F.len, g.y + 0.06, g.y + g.h - 0.15, -0.03, 0.03, 'dark');
-    m.quad([F(F.len, g.y + 0.06, -0.03), F(0, g.y + 0.06, -0.03), F(0, g.y + g.h - 0.15, -0.03), F(F.len, g.y + g.h - 0.15, -0.03)], [0, 0, F.len, 0, F.len, g.h, 0, g.h], 'dark');
+    slab(m, F, 0, F.len, g.y + 0.06, g.y + g.h - 0.15, -0.03, 0.03, 'zinc');
+    m.quad([F(F.len, g.y + 0.06, -0.03), F(0, g.y + 0.06, -0.03), F(0, g.y + g.h - 0.15, -0.03), F(F.len, g.y + g.h - 0.15, -0.03)], [0, 0, F.len, 0, F.len, g.h, 0, g.h], 'zinc');
   }
   if (!g.sign) return;
   const T = g.sign[0],

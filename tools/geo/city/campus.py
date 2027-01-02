@@ -193,7 +193,7 @@ def walls(L: list, J: dict, blocks: list[dict]) -> dict:
         for x, z, wide, *o in w.get("gates", []):
             at = line.project(Point(x, z)); q, e = line.interpolate(at), line.interpolate(min(line.length, at + .4)); turn = float(np.arctan2(e.y - q.y, e.x - q.x)); free = free.difference(q.buffer(wide / 2, quad_segs=1).union(LineString([(q.x - np.cos(turn) * wide / 2, q.y - np.sin(turn) * wide / 2), (q.x + np.cos(turn) * wide / 2, q.y + np.sin(turn) * wide / 2)]).buffer(.3)))
             if q.distance(Point(x, z)) > 6: print("  gate", x, z, "is", round(q.distance(Point(x, z))), "m from its wall")
-            gate.append(dict(x=round(q.x, 2), z=round(q.y, 2), y=round(ground(q.x, q.y), 2), a=round(turn, 3), w=wide, h=w.get("h", 2.6), kind=w.get("kind", "wall"), skin=w.get("skin", "cream"), **(o[0] if o else {})))
+            gate.append(dict(x=round(q.x, 2), z=round(q.y, 2), y=round(ground(q.x, q.y), 2), a=round(turn, 3), w=wide, h=w.get("h", 2.6), kind=w.get("kind", "wall"), skin=w.get("skin", "cream"), **({} if free.is_empty or not w.get("closed", True) or Q.contains(Point(q.x - 2 * np.sin(turn), q.y + 2 * np.cos(turn))) else {"in": -1}), **(o[0] if o else {})))
         s = []
         for g in getattr(free, "geoms", [free]):
             c = list(g.coords)
