@@ -49,11 +49,11 @@ def paste(files: list[Path], at: tuple) -> np.ndarray:
         if i1 > i0 and j1 > j0: p = v[j0 - y:j1 - y, i0 - x:i1 - x]; ok = p.any(2); a[j0:j1, i0:i1][ok] = p[ok]
     return a
 
-def ground(D: Path, city: dict) -> np.ndarray:
+def ground(D: Path, g: Frame) -> np.ndarray:
     """the bare ground of the finished tiles, every 2 m"""
-    n, m = city["size"]; N = 577; S = N * N; G = np.zeros((m * 512 + 1, n * 512 + 1), np.float32)
+    n, m = g.city["size"]; N = 577; S = N * N; G = np.zeros((m * 512 + 1, n * 512 + 1), np.float32)
     for i in range(n):
-        for k in range(m): b = zlib.decompress((D / f"{i}_{k}.bin").read_bytes()); o = 8 + struct.unpack("<I", b[4:8])[0]; low, high = (np.frombuffer(b, np.uint8, S, o + s).astype(np.int64) for s in (0, S)); G[k * 512:k * 512 + 513, i * 512:i * 512 + 513] = (((low + (high << 8)).reshape(N, N).cumsum(0).cumsum(1) & 0xffff) / 100 + json.loads(b[8:o])["base"])[32:545, 32:545]
+        for k in range(m): b = zlib.decompress((D / f"{g.i0 + i}_{g.k0 + k}.bin").read_bytes()); o = 8 + struct.unpack("<I", b[4:8])[0]; low, high = (np.frombuffer(b, np.uint8, S, o + s).astype(np.int64) for s in (0, S)); G[k * 512:k * 512 + 513, i * 512:i * 512 + 513] = (((low + (high << 8)).reshape(N, N).cumsum(0).cumsum(1) & 0xffff) / 100 + json.loads(b[8:o])["base"])[32:545, 32:545]
     return G
 
 @njit
@@ -137,11 +137,11 @@ def measure(g: Frame, city: dict, work: Path, data: Path, P: list, tag: list[dic
     set_ = city["roofs"]; sat, grid = pieces(work, g.degrees(200), set_["utm"]); x0, y0, w, h = grid; to = pyproj.Transformer.from_crs(4326, 32600 + int(set_["utm"][:2]), always_xy=True); back = pyproj.Transformer.from_crs(32600 + int(set_["utm"][:2]), 4326, always_xy=True); keep = [i for i, p in enumerate(P) if p is not None and p.area >= 7]; ring, start = [], [0]
     for i in keep: p = np.array(P[i].exterior.coords if P[i].exterior.is_ccw else P[i].exterior.coords[::-1])[:-1]; e, n = to.transform(*g.lonlat(p[:, 0], p[:, 1])); ring.append(np.c_[e - x0, y0 - n]); start.append(start[-1] + len(p))     # with the clock on the picture
     im = Image.new("I", (w, h)); d = ImageDraw.Draw(im); [d.polygon([tuple(q) for q in p], fill=i + 1) for i, p in enumerate(ring)]; own = np.asarray(im).astype(np.int32) - 1; Q, start = np.concatenate(ring), np.array(start); mid = np.array([p.mean(0) for p in ring]).astype(int)
-    k, i = np.mgrid[0:h:8, 0:w:8]; lo, la = back.transform(x0 + i.ravel() + .5, y0 - k.ravel() - .5); p = g.xz(np.c_[lo, la]); f = map_coordinates(ground(data, city), [(p[:, 1] - g.wz) / 2, (p[:, 0] - g.wx) / 2], order=1, mode="nearest").reshape(k.shape); bare = zoom(f, (h / f.shape[0], w / f.shape[1]), order=1).astype(np.float32); low = bare[np.clip(mid[:, 1], 0, h - 1), np.clip(mid[:, 0], 0, w - 1)]
+    k, i = np.mgrid[0:h:8, 0:w:8]; lo, la = back.transform(x0 + i.ravel() + .5, y0 - k.ravel() - .5); p = g.xz(np.c_[lo, la]); f = map_coordinates(ground(data, g), [(p[:, 1] - g.wz) / 2, (p[:, 0] - g.wx) / 2], order=1, mode="nearest").reshape(k.shape); bare = zoom(f, (h / f.shape[0], w / f.shape[1]), order=1).astype(np.float32); low = bare[np.clip(mid[:, 1], 0, h - 1), np.clip(mid[:, 0], 0, w - 1)]
     see = {}; high = np.full(len(ring), 3.5); order = [[k for k in sat if any(k.endswith(q) for q in s)] for s in set_["order"]]
     for k in sum(order, []):
         a = paste(sat[k][0], grid); va, vo, sa, se = np.radians(sat[k][1]); nir = a[..., 3].astype(np.float32); m = np.where(nir[::8, ::8] == 0, np.nan, nir[::8, ::8]); m = np.nan_to_num(m, nan=np.nanmedian(m)); d = percentile_filter(m, 3, 31); d = gaussian_filter(d + .42 * (percentile_filter(m, 55, 31) - d), 4)
-        s, lean = (np.array([math.sin(t + math.pi), -math.cos(t + math.pi)]) for t in (sa, va)); lean = lean * math.tan(vo); see[k] = dict(a=a, nir=nir, dark=zoom(d, (h / d.shape[0], w / d.shape[1]), order=1).astype(np.float32), s=s, lean=lean, f=1 / math.tan(se) - lean @ s, move=np.array(set_["move"][k.split("_")[1]], float))
+        s, lean = (np.array([math.sin(t + math.pi), -math.cos(t + math.pi)]) for t in (sa, va)); lean = lean * math.tan(vo); see[k] = dict(a=a, nir=nir, dark=zoom(d, (h / d.shape[0], w / d.shape[1]), order=1).astype(np.float32), s=s, lean=lean, f=1 / math.tan(se) - lean @ s, move=np.array(set_["move"].get(k) or set_["move"][k.split("_")[1]], float))
     for _ in range(2):                                                      # the second time with the neighbours as high as the first time says
         top = bare.copy(); m = own >= 0; top[m] = (low + high)[own[m]]; R = {}
         for k, v in see.items(): out, count = np.zeros((len(ring), 3)), np.zeros((len(ring), 2), np.int64); shadows(v["nir"], v["dark"], Q - v["move"], start, v["s"], v["lean"], v["f"], top, own, low, v["move"], out, count); R[k] = dict(h=out, n=count)
