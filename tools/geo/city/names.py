@@ -9,14 +9,15 @@ HERE = Path(__file__).resolve().parents[1] / "cities"
 FA, PASHTO = re.compile("[\u0600-\u06ff]"), re.compile("[ښځڅړټډګڼۍېږ]")
 
 def ways(city: str) -> dict[str, tuple[str, str]]:
-    """way number of the open map: English and Dari name. A road with only one of the two gets none, and Pashto is no Dari name"""
+    """way number of the open map: English and Dari name. A road with only one of the two gets none (action "english": its English name alone), and Pashto is no Dari name"""
     f = HERE / f"{city}_names.csv"; out: dict[str, tuple[str, str]] = {}
     if not f.exists(): return out
     with f.open(newline="") as h:
         for r in csv.DictReader(h):
             if r["layer"] != "road" or r["action"] == "hide": continue
             own = r["action"] != "replace"; en, fa = r["suggested_en"] or own and (r["name_en"] or r["name"]), r["suggested_fa"] or own and (r["name_fa"] or r["name"])
-            if en and fa and FA.search(fa) and not FA.search(en) and not PASHTO.search(fa): out |= {i.split("/")[1]: (en, fa) for i in r["ids"].split()}
+            if r["action"] == "english": out |= {i.split("/")[1]: (en, "") for i in r["ids"].split()}
+            elif en and fa and FA.search(fa) and not FA.search(en) and not PASHTO.search(fa): out |= {i.split("/")[1]: (en, fa) for i in r["ids"].split()}
             else: say("no name in both languages:", r["name"], r["ids"].count("way/"), "ways")
     return out
 

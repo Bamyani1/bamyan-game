@@ -32,7 +32,7 @@ class Tiles:
     def __init__(self, D: Path, name: str) -> None:
         self.h, self.houses = {}, []; self.dry: list[np.ndarray] = []
         for f in sorted(D.glob("*_*.bin")):
-            if not f.stem.replace("_", "").isdigit(): continue
+            if not f.stem.translate({45: "", 95: ""}).isdigit(): continue
             b = zlib.decompress(f.read_bytes()); n = struct.unpack("<I", b[4:8])[0]; j = json.loads(b[8:8 + n]); q = np.frombuffer(b, np.uint8, 2 * N * N, 8 + n).astype(np.int64); v = (q[:N * N] + (q[N * N:] << 8)).reshape(N, N)
             self.h[j["i"], j["k"]] = j["base"] + (np.cumsum(np.cumsum(v, 0), 1) & 0xffff) / 100; self.houses += [Polygon(np.array(o["p"]).reshape(-1, 2)) for o in j["own"] if len(o["p"]) > 5]
         L = [(o, shapely.make_valid(Polygon(np.array(o["p"]).reshape(-1, 2)))) for o in json.loads(subprocess.run(["node", str(Path(__file__).parent / "byhand.mjs"), name], capture_output=True, check=True).stdout)]; self.yards = [q for o, q in L if o.get("yard")]; self.lay = [(o["lay"], q) for o, q in L if o.get("lay")]

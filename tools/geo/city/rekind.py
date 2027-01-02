@@ -9,7 +9,7 @@ from shapely import STRtree
 from shapely.geometry import LineString, Polygon
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1])]
 from kinds import FRONT, GAME, HERE, alike, brown, deep, dice, fits, kind, storeys
-from frame import Frame
+from frame import load
 from rehouse import light, read
 
 def number(v: str | None) -> float:
@@ -17,7 +17,7 @@ def number(v: str | None) -> float:
     except ValueError: return 0.
 
 def main(name: str, D: Path, pbf: Path) -> None:
-    city = json.loads((HERE / f"{name}.json").read_text()); own = city.get("houses", {}); g = Frame(city, (0, 0)); files = [f for f in sorted(D.glob("*_*.bin")) if f.stem.replace("_", "").isdigit()]; T = {f: read(f) for f in files}
+    city, g = load(name, False); own = city.get("houses", {}); files = [f for f in sorted(D.glob("*_*.bin")) if f.stem.translate({45: "", 95: ""}).isdigit()]; T = {f: read(f) for f in files}
     H = [h for f in files for h in T[f][1]["own"]]; Q = shapely.make_valid(np.array([Polygon(np.reshape(h["p"], (-1, 2))) for h in H], object)); mid = shapely.get_coordinates(shapely.centroid(Q)); size = shapely.area(Q); s = np.array([h["s"] for h in H]); old = np.array([h.get("t", "") for h in H])
     shape = shapely.get_coordinates(shapely.minimum_rotated_rectangle(Q)).reshape(-1, 5, 2); long = np.hypot(*np.diff(shape[:, :3], axis=1).transpose(2, 0, 1)).max(1)
     Z = json.loads((HERE / f"{name}_zones.json").read_text()); zone = np.full(len(H), "OPEN", object)

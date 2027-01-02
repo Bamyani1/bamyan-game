@@ -27,7 +27,7 @@ def tile(f: Path) -> tuple:
 
 def main() -> None:
     a = argparse.ArgumentParser(); a.add_argument("name"); a.add_argument("data", type=Path); a.add_argument("open", type=Path); a.add_argument("--look", type=Path); a = a.parse_args()
-    city, g = load(a.name, False); D = a.data / a.name; W, H = int(g.wide), int(g.deep); T = [tile(f) for f in sorted(D.glob("*_*.bin")) if f.stem.replace("_", "").isdigit()]; V = json.loads((D / "valley.json").read_text()); hand = json.loads((CITIES / f"{a.name}_green.json").read_text())["pines"]
+    city, g = load(a.name, False); D = a.data / a.name; W, H = int(g.wide), int(g.deep); T = [tile(f) for f in sorted(D.glob("*_*.bin")) if f.stem.translate({45: "", 95: ""}).isdigit()]; V = json.loads((D / "valley.json").read_text()); hand = json.loads((CITIES / f"{a.name}_green.json").read_text())["pines"]
     x, z = np.arange(W // 2) * 2. - 2048, np.arange(H // 2) * 2. - 2048; S = (H // 2, W // 2)
     nd = g.picture(a.open / "imagery/kabul_leaves_ndvi_halfsize.tif", x, z) / 100 - 1; crown = g.picture(a.open / "height/canopy_meta_1m.tif", x, z)
     def paint(shapes: list, wide: list | None = None) -> np.ndarray:

@@ -12,14 +12,14 @@ M, T, PAD = 577, 512, 32
 def read(f: Path) -> tuple[bytes, dict, np.ndarray, bytes]:
     b = zlib.decompress(f.read_bytes()); n = struct.unpack("<I", b[4:8])[0]; j = json.loads(b[8:8 + n]); return b[:4], j, np.frombuffer(b, np.uint8, 11 * M * M, 8 + n).reshape(11, M, M), b[8 + n + 11 * M * M:]
 
-def tone(D: Path, P: Path, i: int, k: int, size: tuple[int, int]) -> tuple[Path, float]:
+def tone(D: Path, P: Path, i: int, k: int) -> tuple[Path, float]:
     f = D / f"{i}_{k}.bin"; magic, j, L, rest = read(f)
     if j.get("rocks"): return f, 0.
     big = np.zeros((1024 + 256, 1024 + 256), np.float32); big[:] = np.nan      # 128 m of the neighbours on each side
     for a in (-1, 0, 1):
         for c in (-1, 0, 1):
-            if 0 <= i + a < size[0] and 0 <= k + c < size[1]:
-                v = np.asarray(Image.open(P / f"{i + a}_{k + c}.jpg").convert("L"), np.float32); x0, z0 = 128 + 1024 * a, 128 + 1024 * c; q = [max(x0, 0), min(x0 + 1024, 1280), max(z0, 0), min(z0 + 1024, 1280)]; big[q[2]:q[3], q[0]:q[1]] = v[q[2] - z0:q[3] - z0, q[0] - x0:q[1] - x0]
+            if (near := P / f"{i + a}_{k + c}.jpg").exists():
+                v = np.asarray(Image.open(near).convert("L"), np.float32); x0, z0 = 128 + 1024 * a, 128 + 1024 * c; q = [max(x0, 0), min(x0 + 1024, 1280), max(z0, 0), min(z0 + 1024, 1280)]; big[q[2]:q[3], q[0]:q[1]] = v[q[2] - z0:q[3] - z0, q[0] - x0:q[1] - x0]
     big = np.where(np.isnan(big), np.nanmedian(big), big)
     at = lambda a: gaussian_filter(a, .9)[63:63 + 2 * M:2, 63:63 + 2 * M:2]      # the tile has a height every 2 m, 64 m more on each side
     h = (L[0].astype(np.int64) + (L[1].astype(np.int64) << 8)).cumsum(0).cumsum(1) % 65536 / 100; gz, gx = np.gradient(gaussian_filter(h, 4), 2.); slope = np.hypot(gx, gz)
@@ -32,10 +32,10 @@ def tone(D: Path, P: Path, i: int, k: int, size: tuple[int, int]) -> tuple[Path,
     out = zlib.compress(b"".join([magic, struct.pack("<I", len(q)), q, L.tobytes(), rest[:n], o]), 9); f.with_suffix(".new").write_bytes(out); return f, float((m > .3).mean())
 
 def main() -> None:
-    a = argparse.ArgumentParser(); a.add_argument("name"); a.add_argument("pictures", type=Path); a.add_argument("out", type=Path); a = a.parse_args(); D = a.out / a.name; size = json.loads((Path(__file__).resolve().parents[1] / "cities" / f"{a.name}.json").read_text())["size"]; was = sum(f.stat().st_size for f in D.glob("?_?.bin"))
-    with ThreadPoolExecutor(4) as pool: done = list(pool.map(lambda t: tone(D, a.pictures, *t, size), [(i, k) for i in range(size[0]) for k in range(size[1])]))
+    a = argparse.ArgumentParser(); a.add_argument("name"); a.add_argument("pictures", type=Path); a.add_argument("out", type=Path); a = a.parse_args(); D = a.out / a.name; tiles = sorted(f for f in D.glob("*_*.bin") if f.stem.translate({45: "", 95: ""}).isdigit()); was = sum(f.stat().st_size for f in tiles)
+    with ThreadPoolExecutor(4) as pool: done = list(pool.map(lambda t: tone(D, a.pictures, *map(int, t.stem.split("_"))), tiles))
     for f, s in done:
         if (n := f.with_suffix(".new")).exists(): n.rename(f)
-    print("tiles with open slopes", sum(s > .01 for _, s in done), "of", len(done), "MB more", round((sum(f.stat().st_size for f in D.glob("?_?.bin")) - was) / 1e6, 2))
+    print("tiles with open slopes", sum(s > .01 for _, s in done), "of", len(done), "MB more", round((sum(f.stat().st_size for f in tiles) - was) / 1e6, 2))
 
 if __name__ == "__main__": main()

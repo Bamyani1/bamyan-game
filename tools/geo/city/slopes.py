@@ -10,7 +10,7 @@ from scipy import ndimage as nd
 from shapely.geometry import Polygon
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1])]
 import kinds
-from frame import Frame
+from frame import load
 from rehouse import light, read
 CITIES = Path(__file__).resolve().parents[1] / "cities"; T, M, PAD = 1024, 577, 64; MAIN = ("trunk", "primary", "secondary", "tertiary")      # buses stand there too
 SIZES = sorted(((w, d) for w in (5, 6.5, 8, 10, 12, 14) for d in (3.5, 4.5, 6, 7.5) if d <= w * 1.01), key=lambda q: -q[0] * q[1])
@@ -26,7 +26,7 @@ def tile(a: tuple) -> list:
     """the missing houses of one tile"""
     from PIL import Image
     name, D, pictures, i, k = a; D = Path(D); n = T + 2 * PAD; x0, z0 = -2048 + i * T - PAD, -2048 + k * T - PAD; _, j, rest = read(D / f"{i}_{k}.bin"); G = heights(j, rest); near = [np.reshape(h["p"], (-1, 2)) for h in j["own"] + j["near"]]
-    J = json.loads((D / "valley.json").read_text()); g = Frame(json.loads((CITIES / f"{name}.json").read_text()), (0, 0)); hill = [q for z in json.loads((CITIES / f"{name}_zones.json").read_text()) if z["id"] in ("HILL", "INFORMAL", "OLD") for q in shapely.get_parts(g.shapes([z["wkt"]])) if q.intersects(shapely.box(x0, z0, x0 + n, z0 + n))]
+    J = json.loads((D / "valley.json").read_text()); g = load(name, False)[1]; hill = [q for z in json.loads((CITIES / f"{name}_zones.json").read_text()) if z["id"] in ("HILL", "INFORMAL", "OLD") for q in shapely.get_parts(g.shapes([z["wkt"]])) if q.intersects(shapely.box(x0, z0, x0 + n, z0 + n))]
     if not hill: return []
     inside = np.zeros((n, n), bool)
     for q in hill: inside |= stamp((n, n), [np.array(q.exterior.coords)], x0, z0) & ~stamp((n, n), [np.array(r.coords) for r in q.interiors], x0, z0)
@@ -84,7 +84,7 @@ def tile(a: tuple) -> list:
 
 def join(H: list, D: Path) -> list:
     """wall to wall: a found house grows sideways along the slope to a neighbour less than 2.6 m away, never over a way"""
-    J = json.loads((D / "valley.json").read_text()); known = [Polygon(np.reshape(h["p"], (-1, 2))).buffer(0) for f in sorted(D.glob("*_*.bin")) if f.stem.replace("_", "").isdigit() for h in read(f)[1]["own"]]; P = [Polygon(np.reshape(h[:8], (-1, 2))) for h in H]
+    J = json.loads((D / "valley.json").read_text()); known = [Polygon(np.reshape(h["p"], (-1, 2))).buffer(0) for f in sorted(D.glob("*_*.bin")) if f.stem.translate({45: "", 95: ""}).isdigit() for h in read(f)[1]["own"]]; P = [Polygon(np.reshape(h[:8], (-1, 2))) for h in H]
     tree = shapely.STRtree(known); ways = shapely.STRtree([shapely.LineString(np.reshape(r["p"], (-1, 3))[:, [0, 2]]).buffer(r["w"] / 2 + .8, cap_style="flat") for r in J["roads"]]); mine = shapely.STRtree([p.buffer(3) for p in P]); grown = 0
     for i, h in enumerate(H):
         p = np.reshape(h[:8], (4, 2)).astype(float)      # its corners run round it, the first side along the slope
@@ -102,8 +102,7 @@ def join(H: list, D: Path) -> list:
     print("sides grown to a neighbour", grown, "left out", len(gone)); return [h for i, h in enumerate(H) if i not in gone]
 
 def find(name: str, D: Path, pictures: list[Path]) -> None:
-    n, m = json.loads((CITIES / f"{name}.json").read_text())["size"]
-    with ProcessPoolExecutor(4) as pool: H = [h for q in pool.map(tile, [(name, str(D), [str(p) for p in pictures], i, k) for i in range(n) for k in range(m)], chunksize=1) for h in q]
+    with ProcessPoolExecutor(4) as pool: H = [h for q in pool.map(tile, [(name, str(D), [str(p) for p in pictures], i, k) for i, k in load(name, False)[0].get("take") or load(name, False)[1].tiles], chunksize=1) for h in q]
     H = join(H, D)
     head = {"about": "Houses on the hillsides that the map lacks, from Satellogic EarthView (2022, CC BY 4.0) by slopes.py: four corners x, z in the city's metres, then the colour of the roof in the picture. Good to 1 or 2 m; width and depth are often a guess."}
     (CITIES / f"{name}_slopes.json").write_text(json.dumps(head)[:-1] + ',\n"houses": [\n' + ",\n".join(json.dumps(h, separators=(",", ":")) for h in sorted(H)) + "\n]}\n"); print("found", len(H))
@@ -115,7 +114,7 @@ def listed(name: str) -> list[tuple[list[float], int]]:
     return out
 
 def put(name: str, D: Path) -> None:
-    n, m = json.loads((CITIES / f"{name}.json").read_text())["size"]; tiles = {(i, k): [*read(D / f"{i}_{k}.bin")] for i in range(n) for k in range(m)}; G = {c: heights(j, r) for c, (_, j, r) in tiles.items()}; g = Frame(json.loads((CITIES / f"{name}.json").read_text()), (0, 0)); new: dict = {c: ([], []) for c in tiles}
+    g = load(name, False)[1]; tiles = {(i, k): [*read(D / f"{i}_{k}.bin")] for i, k in g.tiles}; G = {c: heights(j, r) for c, (_, j, r) in tiles.items()}; new: dict = {c: ([], []) for c in tiles}
     zone = [(z["id"], g.shapes([z["wkt"]])[0]) for z in json.loads((CITIES / f"{name}_zones.json").read_text())]; old = {(h["s"], *h["p"][:2]) for _, j, _ in tiles.values() for h in j["own"]}; L = listed(name); of = {}
     for z, q in zone: shapely.prepare(q); of[z] = shapely.contains_xy(q, *np.array([(np.mean(p[::2]), np.mean(p[1::2])) for p, _ in L]).T)
     for e, (p, roof) in enumerate(L):

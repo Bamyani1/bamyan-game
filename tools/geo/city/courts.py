@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np, osmium, shapely, shapely.ops
 from shapely.geometry import LineString, Polygon
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1])]
-from frame import Frame
+from frame import load
 from rehouse import light, read
 from slopes import CITIES, M, PAD, T, heights
 
@@ -19,12 +19,12 @@ def wings(P: Polygon, holes: list[Polygon]) -> list[Polygon]:
     out = [q.simplify(.15) for q in out]; small = [q for q in out if q.area < 12 or q.buffer(-.8).is_empty]; return [q for q in out if not any(q is s for s in small)]
 
 def main(name: str, D: Path, pbf: Path) -> None:
-    city = json.loads((CITIES / f"{name}.json").read_text()); g = Frame(city, (0, 0)); n, m = city["size"]; rel, need, way = [], set(), {}
+    city, g = load(name, False); rel, need, way = [], set(), {}
     for o in osmium.FileProcessor(str(pbf)):
         if o.is_relation() and "building" in o.tags and (w := [q.ref for q in o.members if q.type == "w" and q.role == "inner"]): rel.append(w); need |= set(w)
     for o in osmium.FileProcessor(str(pbf)).with_locations():
         if o.is_way() and o.id in need: way[o.id] = g.xz(np.array([(q.lon, q.lat) for q in o.nodes if q.location.valid()]))
-    tiles = {(i, k): [*read(D / f"{i}_{k}.bin")] for i in range(n) for k in range(m)}; H = [(c, h) for c, (_, j, _) in tiles.items() for h in j["own"]]; P = [Polygon(np.reshape(h["p"], (-1, 2))).buffer(0) for _, h in H]; tree = shapely.STRtree(P); court: dict = {}
+    tiles = {(i, k): [*read(D / f"{i}_{k}.bin")] for i, k in g.tiles}; H = [(c, h) for c, (_, j, _) in tiles.items() for h in j["own"]]; P = [Polygon(np.reshape(h["p"], (-1, 2))).buffer(0) for _, h in H]; tree = shapely.STRtree(P); court: dict = {}
     for q in (Polygon(way[w]).buffer(0) for ws in rel for w in ws if w in way and len(way[w]) > 3):
         if q.area < 50 or q.buffer(-2).is_empty: continue
         for j in tree.query(q, predicate="intersects"):

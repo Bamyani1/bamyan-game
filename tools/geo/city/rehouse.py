@@ -17,7 +17,7 @@ def main(fresh: Path, D: Path, part: list[float]) -> None:
     """the houses of a tile stand in the order of the fresh build, in the tile and in light.bin"""
     inside = lambda h: not part or part[0] <= h["p"][0] <= part[2] and part[1] <= h["p"][1] <= part[3]; stat: Counter = Counter(); rows = {}
     for f in sorted(D.glob("*_*.bin")):
-        if not f.stem.replace("_", "").isdigit(): continue
+        if not f.stem.translate({45: "", 95: ""}).isdigit(): continue
         magic, j, rest = read(f); new = read(fresh / f.name)[1]
         for k in ("own", "near"):
             old = {key(h): (h, i) for i, h in enumerate(j[k])}; hand = {h["s"]: (h, i) for i, h in enumerate(j[k]) if h.get("hand")}; out, row = [], []      # houses of added.py stay as they are

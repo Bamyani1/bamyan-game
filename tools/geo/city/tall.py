@@ -9,7 +9,7 @@ from rehouse import light, read
 HERE = Path(__file__).resolve().parents[1] / "cities"; GAME = {"T06": ("modern", "office"), "T07": ("modern", "office"), "T08": ("shop", "market"), "T12": ("civic", "school")}
 
 def main(name: str, D: Path, was: Path) -> None:
-    at = lambda h: (round(h["p"][0]), round(h["p"][1])); files = [f for f in sorted(D.glob("*_*.bin")) if f.stem.replace("_", "").isdigit()]; T = {f: read(f) for f in files}; old = {(h["s"], *at(h)): h for f in files for h in read(was / f.name)[1]["own"]}
+    at = lambda h: (round(h["p"][0]), round(h["p"][1])); files = [f for f in sorted(D.glob("*_*.bin")) if f.stem.translate({45: "", 95: ""}).isdigit()]; T = {f: read(f) for f in files}; old = {(h["s"], *at(h)): h for f in files for h in read(was / f.name)[1]["own"]}
     d = np.load(HERE / f"{name}_roofs.npz"); seen: dict = {}; part = {}; put = {}
     for i, c, m in zip(d["id"], np.clip(d["rgb"].astype(int) + 4 >> 3, 0, 31), d["dm"]): seen.setdefault((round(int(i) / 2**32, 4), int(c[0] << 10 | c[1] << 5 | c[2])), []).append(m / 10)
     for v in json.loads((HERE / f"{name}_parts.json").read_text()).values():

@@ -10,7 +10,7 @@ class Frame(Grid):
     """The 2 m grid over all tiles of the city (see Grid), and the way from longitude and latitude into it."""
     def __init__(self, city: dict, at: tuple[int, int]) -> None:
         self.city = city; self.la, self.lo = city["corner"]; self.mx, self.mz = 111320 * math.cos(math.radians(city.get("metres_at", self.la))), 110940      # metres_at: the latitude of the city these tiles go on from, or its metres and ours drift apart
-        n, m = city["size"]; self.i0, self.k0 = at; super().__init__([(at[0] + i, at[1] + k) for i in range(n) for k in range(m)])
+        n, m = city["size"]; self.i0, self.k0 = at; super().__init__(city.get("tiles") or [(at[0] + i, at[1] + k) for i in range(n) for k in range(m)])
         self.wx, self.wz = -HALF + T * at[0], -HALF + T * at[1]; self.wide, self.deep = n * T, m * T; self.zone = box(self.wx, self.wz, self.wx + self.wide, self.wz + self.deep)
         self.cx, self.cz = self.wx + self.wide / 2, self.wz + self.deep / 2
     def xz(self, lonlat: np.ndarray) -> np.ndarray: return np.c_[(lonlat[:, 0] - self.lo) * self.mx + self.wx, (self.la - lonlat[:, 1]) * self.mz + self.wz]
