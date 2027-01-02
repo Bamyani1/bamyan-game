@@ -30,6 +30,15 @@ for v in (3.0, 3.6, 4.6):
     for a in (60., 110., 170.): job(f'sweep{v}_{a:g}', 'man', 'ways/SweepBack', enter=w(v), exit=w(v), turn=a)
 for v in (3.0, 3.6): job(f'back{v}', 'man', 'reverse/ApprovedReverse', speed=w(v), exit=w(v), degrees=176.)
 for v in (3.0, 3.6, 4.2): job(f'about{v}', 'man', 'ways/ReverseFast', speed=w(v), exit=w(v), degrees=-170.)
+# The finished clips people near walk with (sets.ts): the same names and tags as ours. Their turns to the right are positive, ours are named by our side.
+SIDE, ROUNDS = dict(left=-1, right=1), dict(walk_neutral=(1.36, 'firstwalk'), walk_fast_02=(1.91, 'firstwalk'), run_neutral=(2.97, 'naturalRun'), run_fast_01=(5.62, 'naturalRun'))
+job('m_idle_neutral_03', 'stand', 'move/shift', seconds=33, seed=611, stance=.2, stagger=.03, transfer=[[0, -.04], [5, -.03], [6.5, .04], [13, .03], [15, -.045], [22, -.03], [24, .04], [33, .03]], gaze=[[0, 0], [4, 6], [9, -5], [15, 3], [24, -4], [33, 0]])
+for n, (v, g) in ROUNDS.items(): job(f'm_{n}', n[:4].strip('_'), f'move/{g}', speed=w(v), seconds=12, seed=int(v * 1000))
+for n, v in (('walk', 1.36), ('run', 2.97)):
+    for end in ('start', 'stop'): job(f'm_{n}_{end}', n, 'move/StandingRush', levels=levels((0, 1.0), (v, 2.2), (0, 1.2)), effort=0., seed=705, left_lead=True, sharp=.9)
+for s, o in SIDE.items():
+    for a in (60, 120, 180): job(f'm_turn_{s}_{a}_to_walk', 'walk', 'move/arc', speed=w(1.4), distance=3.6, bearing_profile=[[0, 0], [.22, o * a], [1, o * a]], seed=1400 + a)
+    for a in (60, 90, 120, 180): job(f'm_turn_{s}_{a}', 'turn', 'move/p180', angle=o * a, seed=1500 + a)
 
 def hung(R, hip, k=.25):
     """On our skeleton the legs hang on the lowest bone of the back, on theirs on the hips: with the turn of their back our hips would rock twice as far as theirs."""
@@ -80,14 +89,32 @@ if __name__ == '__main__':
     def way(R, hip, m=16):
         """The way over the ground and where he faces, as if the clip went on beyond both ends: smoothed over an end they would slow down there."""
         k = np.arange(1, m + 1)[:, None]; flat = [1, 0, 1]; long = np.concatenate([hip[0] - (hip[4] - hip[0]) / 4 * flat * k[::-1], hip, hip[-1] + (hip[-1] - hip[-5]) / 4 * flat * k]); return [x[m:m + len(R)] for x in ST.root(sk, R[np.clip(np.arange(-m, len(R) + m), 0, len(R) - 1)], long)]
+    def ring(R, hip):
+        """One whole round of steps out of the middle of an even way, the one whose end fits best to its beginning: six times over. Of them the inner four are kept."""
+        p, yaw = way(R, hip); X = sk.fk(R, hip) - np.stack([p[:, 0], 0 * yaw, p[:, 1]], 1)[:, None]; X = np.einsum('fji,fkj->fki', rot('y', yaw), X).reshape(len(R), -1); m = len(R) // 2
+        gap = lambda a, n: np.abs(X[a:a + 2] - X[a + n:a + n + 2]).mean(); far = [np.mean([gap(a, n) for a in range(m - 40, m + 40, 4)]) for n in range(14, 48)]; n = 14 + next(i for i in range(1, 33) if far[i] <= min(far[i - 1], far[i + 1]) and far[i] < 1.5 * min(far))
+        a = min(range(m - 40, m + 40), key=lambda a: gap(a, n)); return (*ST.loop(R[a:a + n + 1].copy(), hip[a:a + n + 1].copy(), 6), n)
+    def piece(name, v, yaw):
+        """Which rows of it a finished clip is."""
+        moves = int(np.argmax(v > .1)); top = np.percentile(v, 90)
+        if name.endswith('_start'): return moves, int(np.argmax(v > .93 * top)) + 2
+        if name.endswith('_stop'): b = len(v) - int(np.argmax(v[::-1] > .9 * top)); return b - 16, b + int(np.argmax(v[b:] < .06)) + 14
+        done = np.abs(yaw - yaw[-30:].mean()); turned = int(np.argmax(np.abs(yaw - yaw[:5].mean()) > .05))
+        if name.endswith('_walk'): return max(0, min(moves, turned) - 4), max(int(np.argmax(v > .8 * top)), len(v) - int(np.argmax(done[::-1] > .15))) + 2
+        return max(0, turned - 6), len(v) - int(np.argmax(done[::-1] > .06)) + 12
     Q, parts, at = [], [], 0; J = json.load(open(f'{HERE}/../../../public/assets/characters/steps.json')); mean, std = np.array(J['mean']), np.array(J['std'])
     for name, tag, R, hip, events in all_made():
-        if name.startswith(('go', 'chg', 'dash', 'off')): R, hip = sooner(R, hip)
+        cut, turn = None, 0
+        if name.startswith(('go', 'chg', 'dash', 'off')) or name.endswith(('_start', '_to_walk')): R, hip = sooner(R, hip)
         if name.startswith(('back', 'about', 'cut', 'sweep')): R, hip = brisk(R, hip, dict(s=1.2, a=1.0).get(name[0], 1.2))
         v = speed(hip); p, yaw = way(R, hip); r0 = rock(R, hip); l0 = lean(R, hip, yaw)
-        straight(R, hip, v, yaw); con = ground(sk, R, hip, lift=(0, .004)); p, yaw = way(R, hip);
-        q, h, V, f = ST.moments(sk, R, hip, sk.fk(R, hip), p, yaw); x = (q, h, V, con, f); n = len(x[0]); Q.append(x); parts.append(dict(name=f'aj_{name}', from_=at, to=at + n, tag=tag, sec=0)); at += n
-        m = v > .9 * np.percentile(v, 90); print(f'{name:14s} {tag:6s} {n:5d} rows, {np.median(v[m]):.2f} m/s at most, turns {np.degrees(yaw[-1] - yaw[0]):5.0f}, rocks {r0:3.0f} > {rock(R, hip):3.0f}, leans {l0[m].mean():4.1f} > {lean(R, hip, yaw)[m].mean():4.1f}', flush=True)
+        straight(R, hip, v, yaw)
+        if name[2:] in ROUNDS: R, hip, turn = ring(R, hip); cut = slice(turn, 5 * turn)
+        elif name.startswith('m_') and tag != 'stand': cut = slice(*piece(name, v, yaw))
+        con = ground(sk, R, hip, lift=(0, .004)); p, yaw = way(R, hip); v = speed(hip); l1 = lean(R, hip, yaw)
+        q, h, V, f = ST.moments(sk, R, hip, sk.fk(R, hip), p, yaw); x = [y[cut or slice(None)] for y in (q, h, V, con, f)]; n = len(x[0]); Q.append(x)
+        parts.append(dict(name=name if name.startswith('m_') else f'aj_{name}', from_=at, to=at + n, tag=tag, sec=0, round=turn)); at += n; u, y = (z[cut or slice(None)] for z in (v, yaw))
+        print(f'{name:22s} {tag:6s} {n:5d} rows, round {turn:2d}, {u[0]:.2f} {np.percentile(u, 90):.2f} {u[-1]:.2f} m/s, turns {np.degrees(y[-1] - y[0]):5.0f}, rocks {r0:3.0f} > {rock(R, hip):3.0f}, leans {l0.mean():4.1f} > {l1.mean():4.1f}', flush=True)
     if not ONLY:
         Q, H, V, C, F = (np.concatenate(y) for y in zip(*Q)); G = np.clip((F - mean) / std * 28, -127, 127).round().astype('i1'); os.makedirs(OUT, exist_ok=True)
         with open(f'{OUT}/steps.bin', 'wb') as o: o.write(b''.join([ST.pack(Q), (H * 16384).round().astype('<i2').tobytes(), (V * 1024).round().astype('<i2').tobytes(), G.tobytes(), (C[:, 0] + 2 * C[:, 1]).astype('u1').tobytes()]))
