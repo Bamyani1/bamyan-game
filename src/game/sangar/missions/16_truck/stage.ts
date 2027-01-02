@@ -3,8 +3,9 @@ import { as } from '../../../../actors/cast';
 import { combat } from '../../../../combat';
 import { MADE } from '../../../../combat/stuff';
 import type { Soldier } from '../../../../combat/types';
-import type { Game } from '../../../../core/types';
-import type { Ctx } from '../../../../vehicles/car';
+import type { Person } from '../../../../actors/person';
+import type { Game, Vehicle } from '../../../../core/types';
+import type { Car, Ctx } from '../../../../vehicles/car';
 import { Ways, type Way } from '../../../life/kabul/chase/ways';
 import type { Run } from '../../../run';
 import { joinTeam, type Team } from '../../../team/mate';
@@ -114,17 +115,30 @@ export async function move(m: Run, at: { x: number; z: number; yaw: number }, ro
   arm(m);
   return w;
 }
+/** One of the three leaves the team for a task of his own. */
+function release(m: Run, id: string) {
+  const T = W(m).team,
+    o = T.mates.find((q) => q.id === id);
+  if (!o) return;
+  o.dismiss();
+  T.mates = T.mates.filter((q) => q !== o);
+  m.g.ui.unmark('mate:' + id);
+  m.g.interact.remove('mate:' + id);
+  return m.people.get(id) as unknown as Person | undefined;
+}
+/** The fight is won: Sohrab runs to the bus to clear the lane. */
+export const toBus = (m: Run, bus: Car) => void release(m, 'sohrab')?.getIn(bus as Vehicle, 0, { run: true });
+/** He sits at its wheel now, also when she was faster than he. */
+export function atWheel(m: Run, bus: Car) {
+  const n = m.people.get('sohrab') as unknown as Person | undefined;
+  if (!n || n.gone || n.down) return;
+  if (!n.seated) void n.getIn(bus as Vehicle, 0, { now: true });
+  bus.manned = !!n.seated;
+}
 /** From the car yard on Omid is no longer with them: he lies on his roof above the street of the court and waits for the pickups. In the dark, so that nobody sees him go. */
 export function perch(m: Run) {
   const g = m.g,
-    T = W(m).team,
-    o = T.mates.find((q) => q.id === 'omid'),
-    n = m.people.get('omid') as unknown as { stands: (p: unknown, yaw: number) => void } | undefined,
+    n = release(m, 'omid'),
     [x, z] = ROOF.at;
-  if (!o || !n) return;
-  o.dismiss();
-  T.mates = T.mates.filter((q) => q !== o);
-  g.ui.unmark('mate:omid');
-  g.interact.remove('mate:omid');
-  n.stands(g.player.position.clone().set(x, g.world.floorAt(x, z) + ROOF.up, z), -1.2);
+  n?.stands(g.player.position.clone().set(x, g.world.floorAt(x, z) + ROOF.up, z), -1.2);
 }

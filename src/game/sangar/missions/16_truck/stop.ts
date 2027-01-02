@@ -13,7 +13,7 @@ import { Papers } from '../../pieces/papers';
 import { THEM } from '../../words';
 import { HALT, LOT, STOP, TAIL as T, WAYS } from './place';
 import { help, idlers, post } from './post';
-import { alive, flat, keep, move, on, route, spot, W } from './stage';
+import { alive, flat, keep, move, on, route, spot, toBus, W } from './stage';
 import { ASKS, mine, ORDERS, pick, wheels } from './steal';
 import { CARS } from './tail';
 import { FAIL2, GUARD, LABEL, STEAL, STOPS, type Plan } from './words';
@@ -107,6 +107,7 @@ async function block(m: Run, c: Convoy, way: Way, at: number, car: Car, plan: Pl
   w.team.sign('come');
   g.audio.music('tense');
   m.chat([STOPS.won]);
+  if (plan === 'deck') toBus(m, car);
   return true;
 }
 /** In their own pickup: the order is read at the post, the old rear pickup pulls out, she rides behind the truck, and on top one false order sends the front pickup away. */
