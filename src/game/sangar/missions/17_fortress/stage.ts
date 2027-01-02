@@ -5,6 +5,7 @@ import type { Person } from '../../../../actors/person';
 import type { Hero } from '../../../../actors/player';
 import { combat } from '../../../../combat';
 import { MADE } from '../../../../combat/stuff';
+import { SOLID } from '../../../../core/physics';
 import type { Game, Vehicle } from '../../../../core/types';
 import type { Run } from '../../../run';
 import { joinTeam, type Team } from '../../../team/mate';
@@ -17,7 +18,7 @@ import type { Convoy } from '../../pieces/convoy';
 import { barrier, rack, sandbags } from '../../props';
 import { Rifle } from '../../rifle';
 import { LEADS } from '../../words';
-import { BAGS, BAR, CRATES, DOORS, LIGHTS, ROUNDS, TO_WALL, TRUCKS, type At, type P2 } from './place';
+import { BAGS, BAR, CRATES, DOORS, GATE, LIGHTS, ROUNDS, TO_WALL, TRACK, TRUCKS, type At, type P2 } from './place';
 import type { Way } from './words';
 /** Who is there and what stands in the yard: the team, the men of the fort on their rounds, the two lights, the store and the two trucks. Built once for a try, wherever play begins; all of it goes when the mission ends. */
 export interface Keep {
@@ -182,6 +183,7 @@ export class Base {
       L = (this.lights = new Lights(m));
     for (const i of who) S.add(ROUNDS[i].at).no = i;
     for (const s of LIGHTS) L.add(s);
+    S.doors = [...DOORS, TRACK, [GATE[0] - 6, GATE[1]]];
     S.onRaise = (_, __, seen) => {
       if (seen) this.alarm();
     };
@@ -251,6 +253,24 @@ export class Base {
       b.o.rotation.y = BAR.yaw + b.t * 0.7;
     }
   }
+  private look = 0;
+  private walled = new Map<object, number>();
+  /** Within 14 m the minds free nobody who is shut in (combat/mind), and a small closed house stands in the yard: with a wall between them for 12 s he comes again out of a door. */
+  private shut(dt: number) {
+    if (!this.loud || (this.look += dt) < 0.5) return;
+    const g = this.m.g,
+      P = g.player.position,
+      eye = V(P.x, P.y + 1.4, P.z);
+    for (const q of this.squad.alive) {
+      const d = V(q.pos.x, q.pos.y + 1.2, q.pos.z).sub(eye),
+        l = d.length(),
+        t = l < 14 && g.physics.raycast(eye, d.divideScalar(l), l - 0.2, SOLID) ? (this.walled.get(q) ?? 0) + this.look : 0,
+        o = t > 12 && this.squad.wayRound(q.pos);
+      if (o) q.pos.set(o.x, g.world.floorAt(o.x, o.z), o.z);
+      this.walled.set(q, o ? 0 : t);
+    }
+    this.look = 0;
+  }
   get broken() {
     return !!this.bar && this.bar.t >= 0;
   }
@@ -261,6 +281,7 @@ export class Base {
     if (!this.loud && this.squad.found) this.alarm();
     this.lights.update(dt);
     this.gate(dt);
+    this.shut(dt);
     const l = this.glow;
     l.begin();
     this.squad.draw(l);
