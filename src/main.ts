@@ -395,7 +395,7 @@ async function boot() {
     const real = Math.max(0, Math.min(0.1, (now - last) / 1000));
     /* the first frame can carry a time from before `last` */ last = now;
     g.input.poll();
-    /* a slow moment: the game's clock runs slower, the player's hands do not */ const rate = g.rate > 0 ? g.rate : 1,
+    /* a slow moment: the game's clock runs slower, the player's hands do not */ const rate = (g.rate > 0 ? g.rate : 1) * (g.still ? 0.1 : 1),
       dt = g.paused ? 0 : Math.min(real, 0.05) * rate;
     if (dt > 0) {
       g.time += g.started ? dt : 0;

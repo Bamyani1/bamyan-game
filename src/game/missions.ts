@@ -534,12 +534,16 @@ class Missions implements MissionsApi {
     this.busy = false;
     try {
       await r.play(from, async () => {
-        await this.built(r, loss);
-        this.sweep();
+        const city = (m as { city?: string }).city;
+        if (!city) {
+          await this.built(r, loss);
+          this.sweep();
+        }
         if (loss) await r.until(() => loss.read || g.time - loss.t0 >= LOSS.read);
         this.cardOff(loss);
         this.light(r, loss?.tip);
-        void g.ui.fade(0, loss ? LOSS.up : 0.8);
+        if (city) this.arrives(r, loss ? LOSS.up : 0.8);
+        else void g.ui.fade(0, loss ? LOSS.up : 0.8);
         if (from === 0 && !again) {
           this.t0 = g.time;
           this.whole = true;
@@ -565,7 +569,11 @@ class Missions implements MissionsApi {
     let n = loss ? loss.houses : -1,
       calm = 0,
       all = 0;
-    return r.until((dt) => {
+    const E = this.g.engine;
+    E.rush = true;
+    const end = () => void (E.rush = false);
+    r.after(end);
+    const wait = r.until((dt) => {
       all += dt;
       const k = this.houses();
       if (k !== n) {
@@ -577,6 +585,47 @@ class Missions implements MissionsApi {
       if (loss) return (!trees && calm > (n === loss.houses ? 0.15 : 0.5)) || this.g.time - loss.t0 > LOSS.light;
       return trees ? all > 8 : calm > 0.5 || all > 3;
     });
+    wait.then(end, end);
+    return wait;
+  }
+  /** A job in a city puts the player in his place as it begins. The picture stays black and time nearly stands still until ground, street, houses and friends are there, ten seconds at most: of pictures, so that a halt while the page loads does not count. */
+  private arrives(r: Run, secs: number) {
+    const g = this.g,
+      E = g.engine;
+    g.ui.cover(true);
+    E.rush = g.still = true;
+    let open = false,
+      n = -1,
+      all = 0,
+      calm = 0,
+      last = performance.now();
+    /* a slow computer of the tests may be given longer */ const most = +(g.q.get('black') ?? 10);
+    const lift = () => {
+      if (open) return;
+      open = true;
+      g.still = false;
+      E.rush = false;
+      g.ui.cover(false, secs);
+    };
+    r.after(lift);
+    r.each(() => {
+      if (open) return;
+      const now = performance.now(),
+        dt = Math.min(0.25, (now - last) / 1000),
+        P = g.player.position,
+        k = this.houses();
+      last = now;
+      all += dt;
+      calm = k === n && (r.stood || all > 2.5) ? calm + dt : 0;
+      n = k;
+      const near = [...r.people.values()].filter((q) => q.position.distanceTo(P) < 15) as unknown as { whole?: boolean }[],
+        there = calm > 0.4 && g.world.known(P.x, P.z) && g.world.built?.() !== false && near.every((q) => q.whole !== false);
+      if (!there && all < most) return;
+      /* for tests: how long it took, and whether all was there */ r.data.came = [+all.toFixed(1), there, k];
+      this.sweep();
+      /* it was placed before there were walls */ if (g.player.camera.mode === 'follow') g.player.camera.reset();
+      lift();
+    }, true);
   }
   private houses() {
     let k = 0;

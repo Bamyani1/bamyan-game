@@ -76,6 +76,7 @@ export function create(g: Game): System {
         return t ? (set ? t.d.E : t.d.A)[t.at(x, z) * 4 + c] : 0;
       },
     };
+    w.built = () => list.every((s) => away(s, cam.x, cam.z) > 150 || (s.tile?.shown && !s.tile.waits)) && !!village?.stands() && village.solid(tileAt(cam.x), tileAt(cam.z));
     plots.beyond = (x, z, p) => {
       const t = tileOf(x, z);
       if (!t) return false;
@@ -332,7 +333,7 @@ export function create(g: Game): System {
       if (!W) return;
       const t0 = performance.now(),
         at = p();
-      acc += dt;
+      acc += g.still ? dt * 10 : dt;
       if (acc > 0.25) {
         plan(acc);
         tidy(

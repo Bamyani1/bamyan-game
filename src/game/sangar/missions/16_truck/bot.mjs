@@ -96,7 +96,7 @@ const Q = '&city=kabul', ID = 's16_truck', begun = (t, step, secs = 150) => t.un
 /** For the escort's plan the car yard must stay silent: she takes any order, walks in among them and shoots. */
 export const lose = async (t) => {
   await t.open(`qa&mission=${ID}&step=2&plan=escort${Q}`); await begun(t, 'steal');
-  await t.ev(() => { const g = __game; setInterval(() => { const r = __bot.run(); if (!r || r.over) return; if (document.querySelector('.fan')) return void __bot.tap('KeyE'); if (!r.data.lot) return; if (Math.hypot(g.player.position.x + 1309, g.player.position.z - 772) > 3) g.player.teleport(-1309, 772, 0); g.input.mouse.right = true; g.input.mouse.leftHit = true; }, 700); });
+  await t.ev(() => { const g = __game; setInterval(() => { const r = __bot.run(); if (!r || r.over || +getComputedStyle(document.querySelector('.b-fade')).opacity > 0.1) return; if (document.querySelector('.fan')) return void __bot.tap('KeyE'); if (!r.data.lot) return; if (Math.hypot(g.player.position.x + 1309, g.player.position.z - 772) > 3) g.player.teleport(-1309, 772, 0); g.input.mouse.right = true; g.input.mouse.leftHit = true; }, 700); });
 };
 export const why = /radio the number/;
 const result = (t) => t.ev(() => ({ did: window.__did ?? {}, who: __game.player.who, fails: __bot.auto.fails, tele: __bot.auto.tele, err: __bot.auto.err }));

@@ -735,7 +735,19 @@ export class Hud implements UiApi {
   get black() {
     return this.fadeEl.classList.contains('on');
   }
+  /** The picture stays black whatever a mission asks for meanwhile; given false, it does what was asked last. */
+  cover(on: boolean, secs = 0.8) {
+    const was = this.held;
+    this.held = null;
+    if (on) this.held = was ?? 0;
+    else if (was === 0) void this.fade(0, secs);
+  }
+  private held: 0 | 1 | null = null;
   fade(to: 0 | 1, secs = 0.6) {
+    if (this.held !== null) {
+      this.held = to;
+      return new Promise<void>((r) => setTimeout(r, secs * 1000 + 30));
+    }
     const e = this.fadeEl;
     /* black for longer than a breath: three knots in the corner say that the game is at work */ if (!e.firstChild) {
       const h = el('div', 'b-hold', e);
