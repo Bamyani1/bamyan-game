@@ -37,10 +37,10 @@ export const LOT = {
   /** she comes from the back, out of the lane in the north */ from: [-1306, 713] as P2,
   cars: { jam: [-1316, 762], deck: [-1309, 762], escort: [-1302, 762] } as Record<Plan, P2>,
   /** the street along its south side, towards the main road */ out: [-1268, 796.5] as P2,
-  /** All of them look away from where she comes: the one with the pickup's key at the mouth, one who walks along the street side, one who watches the main road. */
+  /** All of them look away from where she comes: the one with the pickup's key at the mouth, one who walks a long way along the street side, one who watches the main road. */
   men: [
     { kind: 'guard', at: [-1309, 782], yaw: 0 },
-    { kind: 'guard', at: [-1324, 789], yaw: 1.57, round: [[-1324, 789], [-1294, 789]] },
+    { kind: 'guard', at: [-1322, 790], yaw: 1.57, round: [[-1296, 790], [-1346, 790]] },
     { kind: 'runner', at: [-1294, 773], yaw: 1.4 },
   ] as { kind: 'guard' | 'runner'; at: P2; yaw: number; round?: P2[] }[],
 };

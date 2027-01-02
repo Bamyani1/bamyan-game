@@ -5,7 +5,7 @@ import type { Way } from '../../../life/kabul/chase/ways';
 import { num, took } from '../../../../core/read';
 import type { Run } from '../../../run';
 import { Convoy, type Driven } from '../../pieces/convoy';
-import { moneyTruck } from '../../pieces/money_truck';
+import { convoySounds, moneyTruck, StrongRoom } from '../../pieces/money_truck';
 import { COUNT } from '../../words';
 import { COURT, RIVER, ROOF, STOP, WAYS } from './place';
 import { flat, keep, move, on, route, spot, W } from './stage';
@@ -70,12 +70,13 @@ function chase(m: Run, truck: Car, way: Way, from: number, n: number, delay: num
         cool = 2.5;
         k.bags--;
         d.wheel!.stall = 7;
-        g.audio.play('bag', { vol: 0.9 });
+        g.audio.play('money_bag', { vol: 0.9 });
         m.remark(AWAY.dropped);
       }
     }
     g.ui.meter(on ? AWAY.bags : null, k.bags, BAGS);
   }, true);
+  convoySounds(m);
   m.after(() => g.ui.meter(null));
   return (m.data.chase = c);
 }
@@ -127,25 +128,36 @@ export async function away(m: Run) {
   g.ui.unmark('corner');
   m.did();
 }
-/** The end: she has come down from the truck, her rifle on her back, and her friends stand between her and it. On the side where there is room. */
+/** The end: behind the truck, her rifle on her back. Her friends open its doors, and there lies what is left of the money. */
 function gather(m: Run, truck: Car) {
   const g = m.g,
     P = g.player,
     q = truck.position,
-    at = (l: number, f: number) => ({ x: q.x + truck.left.x * l + truck.fwd.x * f, z: q.z + truck.left.z * l + truck.fwd.z * f }),
-    from = q.clone().setY(q.y + 1.2),
-    room = (k: number) => g.physics.raycast(from, truck.left.clone().setY(0).normalize().multiplyScalar(k), 9)?.dist ?? 9,
-    k = room(1) >= Math.min(8.5, room(-1)) ? 1 : -1,
-    me = at(k * Math.min(7.4, room(k) - 0.8), 0.6);
+    hl = truck.model.hl,
+    /* metres left of the truck's middle and behind its back */ at = (l: number, b: number) => {
+      const x = q.x + truck.left.x * l - truck.fwd.x * (hl + b),
+        z = q.z + truck.left.z * l - truck.fwd.z * (hl + b);
+      return { x, z, y: g.world.floorAt(x, z, q.y + 1) };
+    },
+    free = (g.physics.raycast(q.clone().setY(q.y + 1.2), truck.fwd.clone().setY(0).normalize().negate(), hl + 7)?.dist ?? hl + 7) - hl,
+    me = at(0.3, Math.max(2.2, Math.min(4.6, free - 2.2))),
+    store = new StrongRoom(m, truck, { bags: keep(m).bags });
   if (P.vehicle) g.vehicles.exit();
   (truck as unknown as { locked: boolean }).locked = true;
-  m.put({ ...me, y: g.world.floorAt(me.x, me.z, q.y + 1), yaw: Math.atan2(q.x - me.x, q.z - me.z) });
+  m.put({ ...me, yaw: Math.atan2(q.x - me.x, q.z - me.z) });
   W(m).rifle?.sling(true);
-  ['arman', 'sohrab', 'omid'].forEach((id, i) => {
+  (
+    [
+      ['arman', 2.3, 0.9],
+      ['sohrab', -2.3, 0.7],
+      ['omid', -3.1, 2.1],
+    ] as const
+  ).forEach(([id, l, b]) => {
     const n = m.people.get(id) as unknown as Person | undefined,
-      p = at(k * (i === 1 ? 2.9 : 3.3), (i - 1) * 1.7 + 0.6);
-    if (n && !n.gone && !n.down) n.stands(P.position.clone().set(p.x, g.world.floorAt(p.x, p.z, q.y + 1), p.z), Math.atan2(me.x - p.x, me.z - p.z));
+      p = at(l, b);
+    if (n && !n.gone && !n.down) n.stands(P.position.clone().set(p.x, p.y, p.z), Math.atan2(me.x - p.x, me.z - p.z));
   });
+  store.open();
 }
 export async function vanish(m: Run) {
   const g = m.g,
@@ -181,7 +193,6 @@ export async function vanish(m: Run) {
   else k.bags = Math.min(k.bags, BAGS - 3);
   gather(m, truck);
   g.audio.music('explore');
-  g.audio.play(k.gone ? 'gate' : 'bags', { vol: 0.8 });
   void g.ui.fade(0, 0.9);
   await m.walk(k.gone ? VANISH.quiet : VANISH.loud);
   m.facts = [

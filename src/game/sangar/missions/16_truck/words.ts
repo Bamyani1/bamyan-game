@@ -200,7 +200,7 @@ export const VANISH = {
   night: ['That night, in the lanes of the bazaar'] as Pair,
 };
 export const FAIL2 = {
-  loud: [['They radio the number of the stolen pickup.'], ['For this plan the car yard must stay silent: take each man from behind with {E}, and fire no shot.']],
+  loud: [['They radio the number of the stolen pickup.'], ['For this plan the car yard must stay silent: wait until the one who walks is far off, take the man with the key from behind ({E}), and stay low until you sit in the pickup.']],
   paper: [['The man at the post reads the order twice, and calls the others.'], ['Think of the day you followed them: which pickup was changed at the post, and it was a Thursday.']],
   late: [['The convoy drove on without its new escort.'], ['Drive in behind the truck as soon as the old pickup pulls out.']],
   gap: [['The truck asks on the radio where its escort is.'], ['Stay close behind the truck, all the way up the flyover.']],
