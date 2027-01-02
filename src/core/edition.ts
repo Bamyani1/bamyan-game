@@ -6,7 +6,7 @@ export const ONLY: 'kabul' | null = q.has('all') || q.has('qa') || q.has('cam') 
 export const JOBS: { id: string; t: string; mission?: string }[] = [
   { id: 'truck', t: 'The money truck' },
   { id: 'fortress', t: 'The guns in the fortress' },
-  { id: 'tower', t: 'The glass tower' },
+  { id: 'tower', t: 'The glass tower', mission: 's18_tower' },
   { id: 'drone', t: 'Their drone' },
   { id: 'wedding', t: 'The wedding cars' },
 ];

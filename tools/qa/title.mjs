@@ -7,7 +7,7 @@
 // guns   free play stands without guns and arms; a start that needs them waits and then begins, gun in hand
 // cars   free play stands without the five rarer car bodies; the common ones drive and stand; who needs one by name waits and gets it; nothing that stands changes
 // mission  a mission chosen on the title waits for those five on the waiting panel, with a way back, not on a black screen; it begins when they are there
-// only   the version people see, Kabul alone (src/core/edition.ts): Play and what comes next, nobody is asked where or as whom, an address of Bamyan opens Kabul, no way home from there
+// only   the version people see, Kabul alone (src/core/edition.ts): Play, a line for each job that is built (each starts its mission) and what comes next, nobody is asked where or as whom, an address of Bamyan opens Kabul, no way home from there
 import fs from 'fs';
 import { launch } from './browser.mjs';
 const [, , what = 'new'] = process.argv,
@@ -92,13 +92,16 @@ try {
     await shot('plays');
   }
   if (what === 'only') {
+    const jobs = [...fs.readFileSync('src/core/edition.ts', 'utf8').matchAll(/\{ id: '(\w+)', t: '[^']+'(?:, mission: '(\w+)')? \}/g)],
+      built = jobs.filter((j) => j[2]),
+      rows = ['play', ...built.map((j) => 'job-' + j[1]), ...(built.length < jobs.length ? ['next'] : []), 'settings', 'controls', 'credits'];
     const letIn = await door();
     await open('?city=bamyan');
     ok('the menu is there', await has('#front [data-id=play]', 30));
     ok('asked for Bamyan, the page is Kabul', (await state()).city === 'kabul');
     const early = await lines();
-    ok('Play, what comes next, and the three last lines: no city, nobody to pick, no story', early.map((l) => l.split('|')[0]).join() === 'play,next,settings,controls,credits' && early[0] === 'play|Play|Kabul', early.join('  '));
-    ok('what comes next names the five jobs and cannot be chosen', await ev(() => ((n) => n.disabled && n.querySelector('small').textContent.split('\n').length === 5)(document.querySelector('#front [data-id=next]'))));
+    ok('Play, the jobs that are built, what comes next, and the three last lines: no city, nobody to pick, no story', early.map((l) => l.split('|')[0]).join() === rows.join() && early[0] === 'play|Play|Kabul', early.join('  '));
+    ok(`what comes next names the other ${jobs.length - built.length} of five jobs and cannot be chosen`, jobs.length === 5 && await ev((n5) => ((n) => n.disabled && n.querySelector('small').textContent.split('\n').length === n5)(document.querySelector('#front [data-id=next]')), jobs.length - built.length));
     await shot('early');
     await tap('next');
     await nap(0.5);
@@ -122,6 +125,15 @@ try {
     const pause = await lines();
     ok('the pause menu has no city and no story either', pause.length > 3 && !pause.some((l) => /bamyan|story|mission|free play/i.test(l)), pause.join('  '));
     await shot('pause');
+    for (const [, id, mission] of built) {
+      await open();
+      await has(`#front [data-id=job-${id}]`, 30);
+      await tap('job-' + id);
+      await begins();
+      ok(`the line of ${id} starts ${mission}`, await until((m) => window.__game.missions.active === m && window.__game.missions.me === 'roya', mission, 60), JSON.stringify(await state()));
+      await nap(4);
+      await shot(id);
+    }
   }
   if (what === 'guns') {
     /* in free play guns and arms come after the title; a start with guns must wait for them: here they are kept at the door until asked for */ let letIn = () => {};
