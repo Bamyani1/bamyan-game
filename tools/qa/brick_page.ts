@@ -30,6 +30,7 @@ const SIGHTS: Record<string, () => Promise<{ BLOCKS: readonly string[]; MID: P; 
   mansions: () => import('../../src/city/kabul/landmarks/mansions/shape'),
   ruscentre: () => import('../../src/city/kabul/landmarks/ruscentre/shape'),
   weddings: () => import('../../src/city/kabul/landmarks/weddings/shape'),
+  towers: () => import('../../src/city/kabul/landmarks/towers/shape'),
   shahrara: () => import('../../src/city/kabul/landmarks/shahrara/shape'),
   crags: () => import('../../src/city/kabul/landmarks/crags/shape'),
   asmai: () => import('../../src/city/kabul/landmarks/asmai/shape'),
