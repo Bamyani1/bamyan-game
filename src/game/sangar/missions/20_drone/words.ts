@@ -147,6 +147,7 @@ export const GOAL = {
   camera: [['Cut the camera out of the wreck'], ['It sits under the nose.']],
   bring: [['Bring the camera to the truck'], ['Press {E} at its door.']],
   seat: [["Get into Sohrab's truck"], ['Arman comes with you.']],
+  road: [['Drive to the street at the end of the field'], ['It leads out of the city.']],
   out: [['Drive out of the city'], ['They are behind you. Do not stop.']],
 } satisfies Record<string, G | ((n: number) => G) | Record<Land, G>>;
 export const LABEL = {
@@ -173,6 +174,7 @@ export const LABEL = {
   round: ['Circle'] as Pair,
   sign: ['This way'] as Pair,
   gun: ['Gun pickup'] as Pair,
+  road: ['Street'] as Pair,
   out: ['Out of the city'] as Pair,
   one: ['1'] as Pair,
   two: ['2'] as Pair,

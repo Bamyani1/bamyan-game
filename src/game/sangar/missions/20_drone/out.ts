@@ -108,6 +108,14 @@ export async function out(m: Run) {
     m.remark(TALK.shook);
     music(m, 'tense');
   }, true);
+  if (F.road) {
+    const [x, z] = F.road,
+      road = { x, z };
+    m.goal(...GOAL.road, { way: false });
+    m.mark('goal', new THREE.Vector3(x, g.world.floorAt(x, z) + 0.3, z), 'objective', LABEL.road, true);
+    /* or she finds another way out of the field */ await m.until(() => flat(truck.position, road) < 15 || flat(truck.position, began) > 190);
+    g.ui.unmark('goal');
+  }
   await m.reach(...GOAL.out, end, { r: 16, car: truck, carName: LABEL.truck, label: LABEL.out, nudge: NUDGE.out });
   (pack as Convoy | null)?.end();
   shook = true;
