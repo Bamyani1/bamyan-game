@@ -112,7 +112,7 @@ export const GOAL = {
   pickups: (n: number): [Pair, Pair] => [[`Stop the gun ${n === 1 ? 'pickup' : 'pickups'} before the porters come out. ${n} left`], ['Get out and shoot at the engine, or at the man behind the gun.']],
   load: (n: number): [Pair, Pair] => [[`Carry the rifle crates to the first truck. ${n} left`], ['Take a crate at the store with {E}, bring it to the tail of the truck.']],
   hold: [['Keep them off while the trucks are started'], ['Stay near the trucks.']] as [Pair, Pair],
-  drive: [['Get into the first truck'], ['{F} at the driver\'s door.']] as [Pair, Pair],
+  drive: [['Get into the first truck'], ['{E} at the driver\'s door.']] as [Pair, Pair],
   gate: [['Break out through the gate'], ['Straight at the bar, and do not brake.']] as [Pair, Pair],
   run: [['Drive to Mandawi. Keep the second truck behind you'], ['Follow the way on the map. If you are too fast for Sohrab, he is cut off.']] as [Pair, Pair],
   alone: [['Drive to Mandawi'], ['Follow the way on the map.']] as [Pair, Pair],

@@ -120,6 +120,7 @@ export function column(m: Run) {
   if (k.two) m.mark('second', () => b.position, 'vehicle', LABEL.second);
   m.each((dt) => {
     if (a.dead) return void m.fail(...LOST.truck);
+    /* no plain figure in his lap */ if (b) b.manned = !!w.crew2[0]?.seated;
     if (!k.two) return;
     const d = flat(a.position, b.position);
     if (b.dead) return lose([second(m), TALK.burnt[1]]);
