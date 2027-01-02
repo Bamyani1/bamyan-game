@@ -54,7 +54,7 @@ export const CROWD: Common = {
   p: COURT,
   lanes: [row(1, 39.5, 3.6), row(1, 39.5, 7.2), row(0, 39, -2), row(3, 37, -7.4), row(6, 36, 12)],
   free: [0, 0, 0],
-  most: { lane: 30, talk: 12 },
+  most: { lane: 22, talk: 9 },
   women: 0.06,
 };
 /** Wholesale on Mandawi Road: what stands there is a guess after the usual look of such a street (travellers tell of sacks, carts and porters); the road and its width are the map's. Both rows leave the road free. */
