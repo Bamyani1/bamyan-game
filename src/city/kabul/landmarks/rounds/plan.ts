@@ -17,7 +17,21 @@ export const GLOBE = {
     /** the way from its middle to the lattice arm, as x and z */ arm: [-0.866, 0.5] as P,
     /** seconds for one turn */ turn: 12,
   },
-  MID: P = GLOBE.at;
+  /** Mahmud Khan Square: middle of the tower, ground, from there to a wall */ CLOCK = { at: [5371.5, 281] as P, y: 6, r: 3.1 },
+  /** Bagh-e Qazi: middle, ground, height */ QAZI = { at: [4014, 1487.5] as P, y: 11.35, h: 16.4, foot: 3.9 },
+  /** Pul-e Nejat: middles of the outer piers, metres from the first to the broad one, ground */ SOKHTA = [
+    { a: [-1411, 2020.5] as P, b: [-1373.5, 2025.5] as P, mid: 17.6, y: 29.05 },
+    { a: [-1405.5, 1958.5] as P, b: [-1366, 1964.7] as P, mid: 20.2, y: 29.05 },
+  ],
+  MID: P = [2000, 300];
+/** What drivers go round: see Life.posts. */
+export const POSTS: [number, number, number][] = [
+  [...QAZI.at, QAZI.foot],
+  ...SOKHTA.flatMap(({ a, b, mid }): [number, number, number][] => {
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    return [[...a, 1.8], [a[0] + ((b[0] - a[0]) * mid) / l, a[1] + ((b[1] - a[1]) * mid) / l, 2.6], [...b, 1.8]];
+  }),
+];
 const on = { walk: true, over: true } as const;
 export const HANDS: ByHand[] = [
   { id: 'dahan-e bagh', p: [1650, -1135, 1690, -1160, 1730, -1140, 1752, -1106, 1742, -1080, 1705, -1068, 1668, -1078, 1650, -1100], lay: 'tar', ...on },

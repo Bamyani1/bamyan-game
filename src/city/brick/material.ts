@@ -109,7 +109,7 @@ const STONES = /* glsl */ `vec2 z=bId==${CUT}?vec2(1.15):vec2(.9,.6), c=vBu/z; i
 /** Curtain walls: a panel for each whole number, a band at every floor; the mirror in metres. Seams of the green roof, joints of cladding. */
 const CLAD = /* glsl */ `int ne=bId-${NEW}; float n1=bns(bp.xz*.23+bp.y*.19+vK.z*9.), n2=bns(vec2(dot(bp.xz,vec2(.7,.71))*1.9,bp.y*.21+vK.z*5.));
   if(ne<3){ vec2 q=ne==2?vBu/vec2(1.5,1.6):vBu, f=fract(q), c=floor(q), w=fwidth(q)+1e-4, e=min(f,1.-f), l=(1.-smoothstep(vec2(.02,.012),vec2(.02,.012)+w*1.3,e))*clamp(vec2(.05)/w,0.,1.); bc*=.72+.5*bns(c*vec2(7.1,3.7)+.4)+.25*n1; if(ne<2) bc*=1.-.35*step(f.y,.26)*(1.-clamp(w.y*1.5,0.,1.)); bc=mix(bc,ne==0?vec3(.12,.16,.13):vec3(.11,.12,.13),max(l.x,l.y)); }
-  else if(ne==3){ if(vK.z*255.>5.5) bc=vec3(.03,.13,.08); }
+  else if(ne==3){ if(abs(vK.z*255.-6.)<.5) bc=vec3(.03,.13,.08); }
   else if(ne==4){ float g=abs(fract(vBu.x/.45)-.5), w=fwidth(vBu.x)/.45; bc*=(.84+.34*n1)*(1.-.38*smoothstep(.4-w,.46+w,g)*clamp(.12/max(w,.01),0.,1.)); bc=mix(bc,vec3(.2,.3,.16),.25*n2); }
   else if(ne==6||ne==8){ vec2 z=ne==6?vec2(.9,.45):vec2(1.2,.9), c=vBu/z; c.x+=ne==6?.5*mod(floor(c.y),2.):0.; vec2 f=fract(c), e=min(f,1.-f)*z, w=max(fwidth(vBu),vec2(1e-4)), l=(1.-smoothstep(vec2(.005),vec2(.005)+w*1.2,e))*clamp(vec2(.02)/w,0.,1.); bc*=.82+.2*bns(floor(c)*5.37+.4)+.14*n1; bc*=1.-.4*max(l.x,l.y); bc*=1.-.18*smoothstep(.55,.9,n2); }
   else if(ne==7) bc*=(.84+.28*n1)*(1.-.16*smoothstep(.55,.9,n2));`;

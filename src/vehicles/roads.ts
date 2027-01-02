@@ -1,7 +1,7 @@
 import type { Game } from '../core/types';
 import type { Road } from '../world/world';
 import { here, level } from '../city';
-import { squareAt } from '../city/life';
+import { life, squareAt } from '../city/life';
 import { inCore, middleOf, tileAt, tileKey } from '../world/valley/format';
 /** In a city with main streets nobody drives through the quiet lanes (src/city); in Bamyan every road counts. */ const busy = (r: Road) => {
   if (!here.streets) return true;
@@ -660,6 +660,29 @@ export class Path {
       sm(X, 3);
       sm(Z, 3);
     }
+    /* round what stands in the road: aside by what is missing, and back again over 18 m */ for (const [px, pz, r] of life?.posts ?? [])
+      for (let go = 0, R = r + 1.7; go < 4; go++) {
+        let d = R - 0.15,
+          at = -1;
+        for (let i = 0; i < n; i++) {
+          const q = Math.hypot(X[i] - px, Z[i] - pz);
+          if (q < d) [d, at] = [q, i];
+        }
+        if (at < 0) break;
+        const a = Math.max(0, at - 1),
+          b = Math.min(n - 1, at + 1),
+          l = Math.hypot(X[b] - X[a], Z[b] - Z[a]) || 1,
+          [rx, rz] = [(Z[a] - Z[b]) / l, (X[b] - X[a]) / l],
+          s = (X[at] - px) * rx + (Z[at] - pz) * rz < -0.3 ? -1 : 1,
+          more = R + 0.1 - d;
+        for (let i = 0; i < n; i++) {
+          const w = Math.cos((Math.min(1, Math.max(0, Math.abs(i - at) * D - r) / 18) * Math.PI) / 2) ** 2 * more * s;
+          X[i] += rx * w;
+          Z[i] += rz * w;
+        }
+        sm(X, 2);
+        sm(Z, 2);
+      }
     this.n = n;
     this.x = Float32Array.from(X);
     this.z = Float32Array.from(Z);

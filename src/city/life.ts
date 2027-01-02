@@ -15,6 +15,7 @@ export interface Life {
   /** where its streets meet and everything stops: see Square */ squares?: Square[];
   /** open fields with people on them: see actors/commons.ts */ commons?: Common[];
   /** streets that are as full of people and sellers from end to end, as circles along them; no ranks */ strips?: Square[];
+  /** round things that stand in the way of the map's roads, a tower on a crossing or the pier of a gate: x, z, radius. Whoever drives goes round them */ posts?: [number, number, number][];
 }
 /** p: outline of the open ground. lanes: where one walks past stalls, from x, z to x, z. free: x, z and metres round it that stay empty. */
 export interface Common {

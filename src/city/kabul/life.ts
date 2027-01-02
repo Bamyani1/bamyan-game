@@ -6,6 +6,7 @@ import { ASMAI } from './landmarks/asmai/plan';
 import { off } from '../../world/valley/byhand';
 import Z from './zones.json';
 import { COMMONS } from './landmarks/hozori/plan';
+import { POSTS } from './landmarks/rounds/plan';
 import { squares, strips } from './squares';
 type Hours = [number, number][];
 export const TRADE: Hours = [[0, 0.02], [4.5, 0.04], [6, 0.25], [7.5, 0.6], [9, 0.95], [11, 1], [13, 0.85], [16, 1], [17.5, 0.9], [19, 0.6], [20.5, 0.36], [22, 0.08], [24, 0.02]];
@@ -78,6 +79,7 @@ const life: Life = {
   most: 25,
   squares,
   strips,
+  posts: POSTS,
   commons: [COMMONS],
   parked: [
     ['corolla', 0.44],

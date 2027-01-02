@@ -227,6 +227,7 @@ if (location.search.includes('babur')) {
   g.rotateX(-Math.PI / 2);
   const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x8a7a62 }));
   m.position.set(sight.MID[0], (sight as { GROUND?: number }).GROUND ?? 9, sight.MID[1]);
+  m.name = 'ground';
   m.receiveShadow = true;
   S.add(m);
 }
@@ -254,6 +255,7 @@ const PM = new THREE.PMREMGenerator(R);
   w: number;
   h: number;
   lod?: Lod;
+  /** height of the plain ground under `to` */ ground?: number;
   at: number[];
   to: number[];
   fov: number;
@@ -266,13 +268,15 @@ const PM = new THREE.PMREMGenerator(R);
   cam.position.set(o.at[0], o.at[1], o.at[2]);
   cam.lookAt(o.to[0], o.to[1], o.to[2]);
   const s = o.sun ?? [230, 40],
-    key = s.join() + (steelTurn ? o.to.join() : '');
+    /* a sight with places all over the city: the ground goes along */ wide = o.ground !== undefined,
+    key = s.join() + (steelTurn || wide ? o.to.join() : '');
+  if (wide) S.getObjectByName('ground')?.position.set(o.to[0], o.ground!, o.to[2]);
   if (key !== now) {
     now = key;
     const a = ((180 - s[0]) * Math.PI) / 180,
       e = (s[1] * Math.PI) / 180,
       d = new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
-    if (steelTurn) sun.target.position.set(o.to[0], o.to[1], o.to[2]);
+    if (steelTurn || wide) sun.target.position.set(o.to[0], o.to[1], o.to[2]);
     else sun.target.position.set(sight.MID[0], 0, sight.MID[1]);
     sun.target.updateMatrixWorld();
     sun.position.copy(d).multiplyScalar(300).add(sun.target.position);

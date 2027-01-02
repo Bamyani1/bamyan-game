@@ -21,7 +21,7 @@ export function create(g: Game): System {
   return {
     name: 'rounds',
     async init() {
-      draw = steel(g, MID, [frame()], []);
+      draw = steel(g, GLOBE.at, [frame()], []);
       [turn] = await Promise.all([globe(g), s.init?.()]);
     },
     update(dt) {
