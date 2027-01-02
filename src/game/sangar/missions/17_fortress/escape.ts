@@ -104,7 +104,8 @@ export function column(m: Run) {
   c.touchy = false;
   c.go();
   let far = 0,
-    told = false;
+    told = false,
+    hurt = a.health < a.maxHealth * 0.4;
   const lose = (line: Said) => {
     if (!k.two) return;
     k.two = false;
@@ -120,6 +121,10 @@ export function column(m: Run) {
   if (k.two) m.mark('second', () => b.position, 'vehicle', LABEL.second);
   m.each((dt) => {
     if (a.dead) return void m.fail(...LOST.truck);
+    if (!hurt && a.health < a.maxHealth * 0.4) {
+      hurt = true;
+      m.warn(TALK.hurt);
+    }
     /* no plain figure in his lap */ if (b) b.manned = !!w.crew2[0]?.seated;
     if (!k.two) return;
     const d = flat(a.position, b.position);

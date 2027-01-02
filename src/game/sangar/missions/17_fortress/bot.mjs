@@ -33,7 +33,7 @@ export function bots() {
   /** A man who stands alone: round him in a bow, low, to his back, and the key. If he has made her out, the rifle. */
   const behind = (t, s) => {
     const { g, walk, hold } = t, P = g.player, n = s.person, p = n.position; if (!s.alive) return false; if (E(t, /^Knock/)) { did.knock = (did.knock ?? 0) + 1; return true; }
-    if (P.state !== 'foot') { hold(); return true; } if ((behind.t ??= g.time) < g.time - 90 || s.mind?.awake) { shoot(t, [s]); return true; }
+    if (P.state !== 'foot') { hold(); return true; } if ((behind.t ??= g.time) < g.time - 90 || t.B.run()?.data.found?.()) { shoot(t, [s]); return true; }
     const bx = p.x - Math.sin(n.yaw) * 6, bz = p.z - Math.cos(n.yaw) * 6, back = Math.sin(n.yaw) * (P.position.x - p.x) + Math.cos(n.yaw) * (P.position.z - p.z) < -1.5, d = flat(P.position, p);
     if (!back) { const side = (P.position.x - p.x) * Math.cos(n.yaw) - (P.position.z - p.z) * Math.sin(n.yaw) > 0 ? 1 : -1, q = { x: bx + Math.cos(n.yaw) * side * 14, y: p.y, z: bz - Math.sin(n.yaw) * side * 14 }; low(t, d < 30); walk(flat(P.position, q) > 3 ? q : { x: bx, y: p.y, z: bz }, 'round', d > 30, 0.5); return true; }
     low(t, true); walk({ x: p.x - Math.sin(n.yaw) * 0.5, y: p.y, z: p.z - Math.cos(n.yaw) * 0.5 }, 'back', false, 0.25); return true;

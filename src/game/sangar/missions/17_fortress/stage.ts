@@ -149,7 +149,7 @@ export function trucks(m: Run, at: At[] = TRUCKS) {
     w = W(m);
   if (w.trucks.length) return w.trucks;
   at.forEach((t, i) => {
-    const v = m.car('fort' + i, 'truck', on(g, [t.x, t.z], t.yaw), { color: i ? 0x4d5240 : 0x57503c, locked: true, health: 4000 });
+    const v = m.car('fort' + i, 'truck', on(g, [t.x, t.z], t.yaw), { color: i ? 0x4d5240 : 0x57503c, locked: true, health: 7000 });
     w.trucks[i] = v;
     for (let n = 0; n < (i ? 6 : 4); n++) {
       const o = i ? rack() : shells();

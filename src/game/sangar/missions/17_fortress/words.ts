@@ -47,6 +47,7 @@ export const TALK = {
   gate: [ARMAN, 'The gate: a bar and two men. Do not stop.'] as Said,
   through: [ARMAN, 'Through! Down the hill, the old city is to the north.'] as Said,
   behind: [ARMAN, 'Their patrol, at the big road! Two gun pickups pull out behind us.'] as Said,
+  hurt: [ARMAN, 'They are shooting our truck to pieces! Faster, and do not stop.'] as Said,
   far: [SOHRAB, 'Not so fast, I lose you.'] as Said,
   cut: [SOHRAB, 'They are between us. I cannot get through.'] as Said,
   lost: [ARMAN, 'The second truck is gone. Sohrab and Omid are out of it and away on foot.'] as Said,
