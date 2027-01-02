@@ -1,8 +1,7 @@
 /**
- * Three squares, read off the pictures from above of 29 October and 30 November 2022; heights from the shadows there.
+ * Squares, read off the pictures from above of 29 October and 30 November 2022; heights from the shadows there.
  * Jada-e Maiwand: a round pale base and the slim blue tower of 1959, rebuilt by 2005 (en.wikipedia.org/wiki/Jada-e_Maiwand). Its shadow gives 12 to 16 m. No photo with a free
  * licence was found, so its bands, balcony and steps are guesses; its writing is left out.
- * The square 1.7 km east and 1.1 km north of the middle of the map (34.5338 N, 69.1502 E): a white round pillar, 8.6 m by its shadow; what it looks like from the ground is a guess.
  * Pashtunistan Square: a green island with pale rocks.
  * Deh Mazang: the park between the two roads, its low houses (walls and doors are guesses), two pale walks with small squares on the covered canal, trees on both sides.
  */
@@ -11,9 +10,8 @@ import type { Yard } from '../../../../world/valley/yard';
 import type { P } from '../../../brick/mesh';
 import CROWNS from '../../crowns.json';
 export const TOWER = { at: [4553.4, 1098.4] as P, r: 11, h: 15 },
-  PILLAR = { at: [1699, -1112] as P, r: 5.4, h: 8.6 },
   MID: P = [4000, 300],
-  /** ground there */ Y = { tower: 11.95, pillar: 5.36, rocks: 10.2 },
+  /** ground there */ Y = { tower: 11.95, rocks: 10.2 },
   GREEN = { at: [4428.1, 397.2] as P, r: 15.2 };
 /** Pale rocks on the island: x, z, radius, height. */
 export const ROCKS: [number, number, number, number][] = [
@@ -34,7 +32,6 @@ const on = { walk: true, over: true } as const;
 export const SQUARES: ByHand[] = [
   { id: 'pashtunistan', p: circle(GREEN.at, GREEN.r), lay: 'green', ...on },
   { id: 'maiwand', p: circle(TOWER.at, TOWER.r + 0.9), lay: 'stone', ...on },
-  { id: 'white pillar', p: [1650, -1135, 1690, -1160, 1730, -1140, 1752, -1106, 1742, -1080, 1705, -1068, 1668, -1078, 1650, -1100], lay: 'tar', ...on },
   /* the map took stalls in the street from Maiwand to the river for houses */ { id: 'maiwand north', p: [4540, 960, 4561, 960, 4565, 1040, 4545, 1040], lay: 'free', ...on },
   { id: 'promenade', p: PARK, lay: 'free', ...on },
 ];

@@ -29,6 +29,8 @@ const SIGHTS: Record<string, () => Promise<{ BLOCKS: readonly string[]; MID: P; 
   ruscentre: () => import('../../src/city/kabul/landmarks/ruscentre/shape'),
   weddings: () => import('../../src/city/kabul/landmarks/weddings/shape'),
   shahrara: () => import('../../src/city/kabul/landmarks/shahrara/shape'),
+  squares: () => import('../../src/city/kabul/landmarks/squares/shape'),
+  rounds: () => import('../../src/city/kabul/landmarks/rounds/shape'),
   crags: () => import('../../src/city/kabul/landmarks/crags/shape'),
   asmai: () => import('../../src/city/kabul/landmarks/asmai/shape'),
   university: () => import('../../src/city/kabul/landmarks/campus/university'),
@@ -227,6 +229,23 @@ if (location.search.includes('babur')) {
   m.receiveShadow = true;
   S.add(m);
 }
+/** The globe of Dahan-e Bagh with its frame. */
+const frameTurn =
+  new URLSearchParams(location.search).get('sight') !== 'rounds'
+    ? null
+    : await (async () => {
+        const { frame } = await import('../../src/city/kabul/landmarks/rounds/globe'),
+          { GLOBE } = await import('../../src/city/kabul/landmarks/rounds/plan'),
+          { steel } = await import('../../src/city/steel/draw'),
+          map = await new THREE.TextureLoader().loadAsync('/assets/props/kabul_globe.webp'),
+          m = new THREE.Mesh(new THREE.SphereGeometry(GLOBE.ball, 64, 40), new THREE.MeshStandardMaterial({ map, roughness: 0.5 }));
+        map.colorSpace = THREE.SRGBColorSpace;
+        map.anisotropy = 8;
+        m.castShadow = m.receiveShadow = true;
+        m.position.set(GLOBE.at[0], GLOBE.y + GLOBE.mid, GLOBE.at[1]);
+        S.add(m);
+        return steel({ engine: { adoptMaterial() {}, renderer: R, uniforms: { gNight: { value: 0 } } }, camera: cam, scene: S, world: { blackout: false } } as never, GLOBE.at, [frame()], []);
+      })();
 let now = '';
 const PM = new THREE.PMREMGenerator(R);
 /** at, to: metres of the city, height above the map's zero. sun: compass and height in degrees. */
@@ -267,6 +286,7 @@ const PM = new THREE.PMREMGenerator(R);
   for (const g of have.values()) g.removeFromParent();
   S.add(group(o.lod ?? 0));
   steelTurn?.();
+  frameTurn?.();
   R.render(S, cam);
   console.info('drawn', R.info.render.triangles);
   return R.domElement.toDataURL('image/png');

@@ -1,8 +1,8 @@
-/** The tower on Jada-e Maiwand, the white pillar and the rocks of Pashtunistan Square. Pure: runs in the worker. */
+/** The tower on Jada-e Maiwand and the rocks of Pashtunistan Square. Pure: runs in the worker. */
 import { lathe } from '../../../brick/bits';
 import { dome, every, Mesh, prism, type Built, type Lod, type P } from '../../../brick/mesh';
-import { LOW, MID, PILLAR, ROCKS, TOWER, Y } from './plan';
-export const BLOCKS = ['tower', 'pillar', 'rocks', 'low'] as const;
+import { LOW, MID, ROCKS, TOWER, Y } from './plan';
+export const BLOCKS = ['tower', 'rocks', 'low'] as const;
 export function build(b: (typeof BLOCKS)[number], lod: Lod): Built {
   const m = new Mesh(lod, MID),
     n = [40, 24, 14, 8][lod],
@@ -25,11 +25,6 @@ export function build(b: (typeof BLOCKS)[number], lod: Lod): Built {
     lathe(m, at, y, [[at0(top), top], [1.75, top + 0.5], [1.75, top + 1.25], [1.6, top + 1.25], [1.6, top + 0.6], [0.8, top + 0.6]], 'white', few);
     lathe(m, at, y, [[0.8, top + 0.6], [0.8, top + 1.7], [0.95, top + 1.75], [0.95, top + 1.85], [0, top + 1.86]], 'blue', few);
     dome(m, at[0], at[1], y + top + 1.85, 0.85, 0.75, false);
-  } else if (b === 'pillar') {
-    const { at, r, h } = PILLAR,
-      y = Y.pillar;
-    lathe(m, at, y, [[r, -0.4], [r, 0.45], [r - 0.5, 0.5], [r - 0.5, 0.9], [2.4, 1]], 'white', n);
-    lathe(m, at, y, [[2.2, 0.95], [2, 1.6], [1.75, 4.5], [1.8, h - 1.6], [1.6, h - 0.8], [1, h - 0.2], [0, h]], 'white', few);
   } else if (b === 'low')
     for (const { at, a, b: d, h, y } of LOW) {
       const p = [[-a, -d], [-a, d], [a, d], [a, -d]].map(([u, v]): P => [at[0] + u * 0.853 + v * 0.522, at[1] - u * 0.522 + v * 0.853]);
