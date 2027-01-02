@@ -153,13 +153,14 @@ class Vault extends Climb {
     this.near = (DEEP * S - Math.min(DEEP * S, thick)) / 2;
     this.more = h - w.top * S;
     this.across = new THREE.Vector3(e.dir.z, 0, -e.dir.x);
+    if (steps(w)) this.goes = v;
     this.beat = clamp((this.goes ?? v * 0.9) / (((w.z[w.go] - w.z[w.land]) / (w.go - w.land)) * FPS * S), 0.8, 1.6);
     this.arm = build(r).arm / r.root.scale.y + 0.055 * S;
     this.limb = (build(r).leg * 1.012) / r.root.scale.y;
     this.name = `aj_${w.name}${p.mir ? '_m' : ''}`;
     /* he comes with the speed he has, and the clip takes it over */ const own = Math.max(0.5, (at(w.z, row + 1) - at(w.z, row)) * FPS * S),
       from = clamp(v / own, 0.8, 1.5),
-      most = Math.max(clamp(v / (w.speed * S), 0.9, 1.22), 0),
+      most = clamp(v / (w.speed * S), 0.9, 1.22),
       pace = (k: number) => from + (most - from) * ease((k - row) / 8);
     let t = 0;
     const T = [0],
@@ -172,7 +173,6 @@ class Vault extends Climb {
       R.push(k);
     }
     /* hardly longer than our own way over it */ this.dur = steps(w) ? t : Math.max(Math.min(t, this.dur + 0.1), t / 1.25);
-    if (steps(w)) this.goes = v;
     for (let n = 0, i = 0; n <= 60; n++) {
       while (i < T.length - 2 && T[i + 1] < (t * n) / 60) i++;
       this.rows.push(R[i] + (R[i + 1] - R[i]) * clamp(((t * n) / 60 - T[i]) / (T[i + 1] - T[i])));
@@ -270,7 +270,10 @@ class Vault extends Climb {
       { e, S } = this;
     this.hold[2 + i] = false;
     /* and the one he lands on stays where it came down */ if (k >= w.land && (w.foot === 'L') !== (i === 0) === mir) {
-      if (!this.down) this.down = r.bone(i ? 'R_Foot' : 'L_Foot', V());
+      if (!this.down) {
+        this.down = r.bone(i ? 'R_Foot' : 'L_Foot', V());
+        this.lift[i] = 1e9;
+      }
       root.worldToLocal(r.footT[i].copy(this.down));
       r.footK = 1;
       r.footW[i] = this.keeps(r, root, i, k, w.go);
@@ -301,7 +304,7 @@ class Vault extends Climb {
   /** How far a foot still holds on to its place: up to this row, or until the leg is at its end. */
   private keeps(r: Rig, root: THREE.Object3D, i: number, k: number, till: number) {
     const far = root.worldToLocal(r.bone(i ? 'R_Thigh' : 'L_Thigh', _c)).distanceTo(r.footT[i]);
-    if (far > this.limb && k > till - 4) this.lift[i] = Math.min(this.lift[i], k);
+    if (far > this.limb && k > (this.down ? this.p.w.land + 2.5 : till - 4)) this.lift[i] = Math.min(this.lift[i], k);
     return 1 - ease((k - Math.min(till, this.lift[i])) / 3.5);
   }
   override holds() {
@@ -358,7 +361,7 @@ export async function start(g: Game) {
       left = busy && (r.palms[0].w > 0.3 && !armed),
       feet = (['L_Foot', 'R_Foot'] as const).map((b) => r.local(b, V()).multiplyScalar(r.root.scale.y / S)),
       spots = new Map<number, { y: number } | null>();
-    /** the ground he would land on so far behind the edge, with room for him there and for one more step */
+    /** the ground he would land on so far behind the edge, with room for him there, nobody in it, and for one more step */
     const lands = (x: number) => {
       const key = Math.round(x * 20);
       if (!spots.has(key)) {
@@ -370,7 +373,7 @@ export async function start(g: Game) {
           ok =
             !barred(o) &&
             ![0.35, 0.9, 1.35].some((y) => P.raycast(_a.copy(e.edge).addScaledVector(e.dir, thick + 0.06).setY(Math.max(a!.y + y, e.top + 0.02)), e.dir, x + 0.5 - thick, THINGS)) &&
-            !P.world.intersectionWithShape({ x: o.x, y: a!.y + 0.96, z: o.z }, { x: 0, y: 0, z: 0, w: 1 }, new RAPIER.Capsule(0.52, 0.24), undefined, groups(0xffff, THINGS));
+            !P.world.intersectionWithShape({ x: o.x, y: a!.y + 0.96, z: o.z }, { x: 0, y: 0, z: 0, w: 1 }, new RAPIER.Capsule(0.52, 0.24), undefined, groups(0xffff, THINGS | G.NPC));
         }
         spots.set(key, ok ? { y: a!.y - e.from.y } : null);
       }
