@@ -65,7 +65,7 @@ def main():
     out = {}
     def put(name, d, **o):
         c, clear = over(d, **o); out[name] = c; i = c['off']; j = c['land']; print(f"{name:10s} top {c['top']:.2f} | {c['speed']:.1f} m/s, off on {c['push']} {-c['z'][i]:.2f} m before, {(j - i) / FPS:.2f} s in the air, down on {c['foot']} {c['z'][j]:.2f} m behind | hands {[(s, a, b, x) for s, a, b, x in c['touch']]} | feet {clear * 100:.0f} cm over it | {len(c['R'])} rows")
-    for v in (2.2, 3.6, 4.95):
+    for v in (2.75, 3.6, 4.95):
         for h in (.605, .69, .78, .87, .96): put(f'one_{h * 100:.0f}_{v * 10:.0f}', make('vault/QuickRail', height=h / K, speed=v / K, style='single', depth=DEEP / K), hands='R')
         for h in (.87, .96): put(f'two_{h * 100:.0f}_{v * 10:.0f}', make('vault/QuickRail', height=h / K, speed=v / K, style='double', depth=DEEP / K), hands='RL')
     low = [(h, v) for h in (.5, .6) for v in (3.0, 3.9, 4.95)]
