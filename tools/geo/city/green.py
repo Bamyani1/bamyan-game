@@ -28,12 +28,12 @@ def tile(f: Path) -> tuple:
 def main() -> None:
     a = argparse.ArgumentParser(); a.add_argument("name"); a.add_argument("data", type=Path); a.add_argument("open", type=Path); a.add_argument("--look", type=Path); a = a.parse_args()
     city, g = load(a.name, False); D = a.data / a.name; W, H = int(g.wide), int(g.deep); T = [tile(f) for f in sorted(D.glob("*_*.bin")) if f.stem.translate({45: "", 95: ""}).isdigit()]; V = json.loads((D / "valley.json").read_text()); hand = json.loads((CITIES / f"{a.name}_green.json").read_text())["pines"]
-    x, z = np.arange(W // 2) * 2. - 2048, np.arange(H // 2) * 2. - 2048; S = (H // 2, W // 2)
+    x, z = np.arange(W // 2) * 2. + g.wx, np.arange(H // 2) * 2. + g.wz; S = (H // 2, W // 2)
     nd = g.picture(a.open / "imagery/kabul_leaves_ndvi_halfsize.tif", x, z) / 100 - 1; crown = g.picture(a.open / "height/canopy_meta_1m.tif", x, z)
     def paint(shapes: list, wide: list | None = None) -> np.ndarray:
         im = Image.new("L", S[::-1]); e = ImageDraw.Draw(im)
         for n, p in enumerate(shapes):
-            q = [((u + 2048) / 2, (v + 2048) / 2) for u, v in np.asarray(p).reshape(-1, 2)]
+            q = [((u - g.wx) / 2, (v - g.wz) / 2) for u, v in np.asarray(p).reshape(-1, 2)]
             if wide: e.line(q, fill=1, width=max(1, round(wide[n] / 2)))
             elif len(q) > 2: e.polygon(q, fill=1)
         return np.asarray(im) > 0
@@ -56,7 +56,7 @@ def main() -> None:
         for i in range((x0 + 2048) // TILE, (x1 + 2047) // TILE + 1):
             for k in range((z0 + 2048) // TILE, (z1 + 2047) // TILE + 1): px.paste(Image.open(a.open / f"imagery/tiles_{o['pics']}/{i}_{k}.jpg"), (i * TILE - 2048 - x0, k * TILE - 2048 - z0))
         c = np.asarray(px).astype(float); r, gr, b = (blur(c[..., q], .9) for q in range(3)); lum = (r + gr + b) / 3; leaf = np.clip((o["dark"] - lum) / 30, 0, 1) * np.clip((gr - .5 * (r + b)) / 8 + .6, 0, 1) + .25 * np.clip((blur(lum, 5) - lum) / 14, 0, 1); q = blur(leaf, 1.1)
-        v, u = np.nonzero((q > .2) & (q == maximum_filter(q, 3))); best = np.argsort(-q[v, u]); s = np.c_[u + x0 + .5, v + z0 + .5][best]; at = lambda m, p: m[np.clip(((p[:, 1] + 2048) / 2).astype(int), 0, S[0] - 1), np.clip(((p[:, 0] + 2048) / 2).astype(int), 0, S[1] - 1)]
+        v, u = np.nonzero((q > .2) & (q == maximum_filter(q, 3))); best = np.argsort(-q[v, u]); s = np.c_[u + x0 + .5, v + z0 + .5][best]; at = lambda m, p: m[np.clip(((p[:, 1] - g.wz) / 2).astype(int), 0, S[0] - 1), np.clip(((p[:, 0] - g.wx) / 2).astype(int), 0, S[1] - 1)]
         s = s[shapely.contains(P, shapely.points(s)) & (at(near, s) > 3) & (at(way, s) > 1.5) & ~shapely.contains(shapely.union_all([Polygon(np.array(f).reshape(-1, 2)) for f in o.get("open", [])]), shapely.points(s))]; cell: dict = {}; keep = []
         for p in s:
             e, f = int(p[0] // 6), int(p[1] // 6)

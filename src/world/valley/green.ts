@@ -4,25 +4,26 @@ import { PINE, MULBERRY } from '../treekinds';
 export interface Green {
   d: Uint8Array;
   w: number;
+  /** its north-west corner in metres */ x0: number;
+  z0: number;
 }
 const Z = { garden: 0, street: 1, mixed: 2, pines: 3 },
   /** pines among the trees of each: a guess, but for the planted hills */ SHARE = [0.04, 0.18, 0.35, 0.92],
-  CELL = 4,
-  EDGE = -2048;
-export async function readGreen(r: Response): Promise<Green> {
+  CELL = 4;
+export async function readGreen(r: Response, { x0, z0 }: { x0: number; z0: number }): Promise<Green> {
   const b = await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }),
     w = b.width,
     x = new OffscreenCanvas(w, b.height).getContext('2d', { willReadFrequently: true })!;
   x.drawImage(b, 0, 0);
   const p = x.getImageData(0, 0, w, b.height).data;
   b.close();
-  return { d: Uint8Array.from({ length: p.length / 4 }, (_, i) => p[i * 4]), w };
+  return { d: Uint8Array.from({ length: p.length / 4 }, (_, i) => p[i * 4]), w, x0, z0 };
 }
 const at = (G: Green, a: number, b: number) => G.d[Math.min(G.d.length / G.w - 1, Math.max(0, b)) * G.w + Math.min(G.w - 1, Math.max(0, a))];
 /** How green the ground is, 0 to 1. */
 export function lush(G: Green, x: number, z: number) {
-  const u = (x - EDGE) / CELL,
-    v = (z - EDGE) / CELL,
+  const u = (x - G.x0) / CELL,
+    v = (z - G.z0) / CELL,
     a = Math.floor(u),
     b = Math.floor(v),
     g = (i: number, k: number) => (at(G, i, k) & 63) / 60;
@@ -41,7 +42,7 @@ export function kindsOf(T: Float32Array, G: Green) {
     const k = T[e + 3];
     if (k > 2) continue;
     const [x, z] = [T[e], T[e + 2]],
-      zone = at(G, Math.round((x - EDGE) / CELL), Math.round((z - EDGE) / CELL)) >> 6,
+      zone = at(G, Math.round((x - G.x0) / CELL), Math.round((z - G.z0) / CELL)) >> 6,
       r = dice(x, z, 1),
       h = TALL[k] * T[e + 4];
     if (r < SHARE[zone]) {

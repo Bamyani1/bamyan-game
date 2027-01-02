@@ -390,7 +390,7 @@ export class World {
       >,
       load(c.data + 'light.bin').then(inflate),
       load(c.data + 'far_height.bin').then((r) => r.arrayBuffer()),
-      c.green ? get(import.meta.env.BASE_URL + c.green).then(readGreen) : undefined,
+      c.green ? get(import.meta.env.BASE_URL + c.green).then((r) => readGreen(r, c.map)) : undefined,
     ]);
     if (v.city !== c.id || !v.frame || Math.abs(v.frame.lat - c.frame.lat) > 1e-6 || Math.abs(v.frame.lon - c.frame.lon) > 1e-6 || v.frame.base !== c.base)
       throw new Error(`data/${c.data} is not the city ${c.id} of this build: ${JSON.stringify([v.city, v.frame])}`);

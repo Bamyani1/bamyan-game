@@ -1,8 +1,8 @@
 """What the side streets are paved with, from the 1 m pictures of two seasons; writes surf (asphalt, concrete, unpaved) and sby into <city>_roads.json. Run it after grey.py.
 It learns from the streets whose surface the open map names (tar, concrete, earth) how their colour differs, then looks at all the others. sby: tag the map says so, colour the picture shows it clearly,
 near the picture can't tell, and the street takes what the streets round it in the same district have: a guess. grey.py stays for the main streets.
-usage: python -I surface.py <city> <folder of pictures> <second folder of pictures> [--look map.png]   (numpy, Pillow, shapely). Prints how well it guesses streets of other quarters than it learned from."""
-import argparse, gzip, json, math, re
+usage: python -I surface.py <city> <folder of pictures> <second folder of pictures> [--look map.png] [--new: streets that have a surface keep it]   (numpy, Pillow, shapely). Prints how well it guesses streets of other quarters than it learned from."""
+import argparse, gzip, json, math
 from collections import Counter, defaultdict
 from pathlib import Path
 import numpy as np, shapely
@@ -24,10 +24,10 @@ class City:
     def __init__(self, name: str, pics: list[str]) -> None:
         c = json.loads((CITIES / f"{name}.json").read_text()); self.la, self.lo = c["corner"]; self.mx, self.mz = 111320 * math.cos(math.radians(self.la)), 110940
         self.W = json.loads(gzip.decompress((CITIES / f"{name}_ways.json.gz").read_bytes()))["ways"]; self.f = CITIES / f"{name}_roads.json"; self.D = json.loads(self.f.read_text())["stretches"]; self.on = [i for i, s in enumerate(self.D) if s["cls"] in SIDE and str(s["way"]) in self.W]
-        nx, nz = (max(int(re.findall(r"\d+", p.stem)[k]) for p in Path(pics[0]).glob("*_*.jpg")) + 1 for k in (0, 1)); self.M = []
+        T = np.array([[*map(int, p.stem.split("_"))] for p in Path(pics[0]).glob("*_*.jpg")]); i0, k0 = T.min(0); nx, nz = T.max(0) - T.min(0) + 1; self.M = []; self.lo += 1024 * i0 / self.mx; self.la -= 1024 * k0 / self.mz      # metres from the corner of the first picture
         for d in pics:
             m = np.zeros((nz * 1024, nx * 1024, 3), np.uint8)
-            for p in Path(d).glob("*_*.jpg"): i, k = map(int, p.stem.split("_")); m[k * 1024:k * 1024 + 1024, i * 1024:i * 1024 + 1024] = np.asarray(Image.open(p).convert("RGB"))
+            for p in Path(d).glob("*_*.jpg"): i, k = np.array([*map(int, p.stem.split("_"))]) - [i0, k0]; m[k * 1024:k * 1024 + 1024, i * 1024:i * 1024 + 1024] = np.asarray(Image.open(p).convert("RGB"))
             self.M.append(m)
         self.X, self.at, self.len = self.features(); z = json.loads((CITIES / f"{name}_zones.json").read_text()); P = shapely.points(np.c_[self.at[:, 0] / self.mx + self.lo, self.la - self.at[:, 1] / self.mz]); self.zone = np.array([""] * len(P), object)
         for q in z: self.zone[(self.zone == "") & shapely.contains(shapely.from_wkt(q["wkt"]), P)] = q["id"]
@@ -71,10 +71,11 @@ class City:
         for n, v in (("picture alone", alone[know]), ("with the streets round it", both[know])): print(f"{n}: of paved streets found paved {share(v > 0, y < 2)}, of earth streets taken for paved {share(v > 0, y == 2)}")
         print("of tar found tar", share(tar[know] > 0, y == 0), "of concrete found concrete", share(tar[know] <= 0, y == 1), "| km known", {k: round(L[y == i].sum() / 1000, 1) for i, k in enumerate(("tar", "concrete", "earth"))})
 
-    def write(self, look: str | None) -> None:
+    def write(self, look: str | None, new: bool) -> None:
         know = np.flatnonzero(self.y >= 0); a, b, t, seen = self.guess(know, self.y); km = Counter(); got = []
         for k, i in enumerate(self.on):
             s = self.D[i]
+            if new and s.get("sby") not in (None, "tag"): got.append(KIND.get(s["surf"].split(":")[0], 2) if s.get("surf") else 2); continue
             if self.y[k] >= 0: got.append(int(self.y[k])); km["tag", got[-1]] += self.len[k]; continue
             kind = 2 if b[k] <= 0 else 0 if t[k] > 0 else 1; s["surf"] = ("asphalt", "concrete", "unpaved")[kind]; s["sby"] = "colour" if abs(a[k]) > SURE and seen[k] > .2 and (a[k] > 0) == (b[k] > 0) else "near"; got.append(kind); km[s["sby"], kind] += self.len[k]
         print("km", {f"{w} {('tar', 'concrete', 'earth')[k]}": round(v / 1000, 1) for (w, k), v in sorted(km.items())}); km = defaultdict(Counter)
@@ -87,4 +88,4 @@ class City:
             for k, i in enumerate(self.on): s = self.D[i]; p = self.line(s["way"]); g = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]; m = np.linspace(s["a"], s["b"], 6); d.line([(x / 4, z / 4) for x, z in zip(np.interp(m, g, p[:, 0]), np.interp(m, g, p[:, 1]))], fill=((70, 140, 255), (235, 235, 235), (255, 130, 20))[got[k]] if s.get("sby") != "near" else ((40, 80, 150), (140, 140, 140), (150, 75, 10))[got[k]], width=2)
             im.save(look)
 
-if __name__ == "__main__": a = argparse.ArgumentParser(); a.add_argument("city"); a.add_argument("pics", nargs=2); a.add_argument("--look"); a = a.parse_args(); C = City(a.city, a.pics); C.check(); C.write(a.look)
+if __name__ == "__main__": a = argparse.ArgumentParser(); a.add_argument("city"); a.add_argument("pics", nargs=2); a.add_argument("--look"); a.add_argument("--new", action="store_true"); a = a.parse_args(); C = City(a.city, a.pics); C.check(); C.write(a.look, a.new)

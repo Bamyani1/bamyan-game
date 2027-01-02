@@ -1,4 +1,4 @@
-/** Kabul, 8 by 6 tiles from Pul-e Sokhta to Bala Hissar. */
+/** Kabul: 8 by 6 tiles from Pul-e Sokhta to Bala Hissar, and since 2027 Dasht-e Barchi west of them and Darulaman south (the box has no ground in its corners). */
 import { levelOf, tileCity } from '../tiles';
 import { BYHAND, GLAZED, PALE } from './byhand';
 import { STATIONS } from './fuel';
@@ -16,7 +16,8 @@ export default tileCity({
   name: ['Kabul', 'کابل'],
   frame,
   base: 1790,
-  size: [8, 6],
+  size: [13, 10],
+  at: [-5, 0],
   commerce: shops as unknown as Commerce,
   signs,
   /* where the minivan from Bamyan lets people out, before Kote Sangi (world/amir/stops.ts) */ start: { x: -1483, z: 1109, yaw: 0.95 },

@@ -83,6 +83,13 @@ def check(P: Place, name: str) -> None:
 
 PAVED = {"asphalt", "paved", "concrete", "paving_stones", "sett"}
 def surf(t: dict) -> str | None: k = (t.get("surface") or "").split(":")[0]; return None if not k else k if k in ("concrete", "asphalt") else "paved" if k in PAVED else "unpaved"
+def even(rows: list[dict]) -> None:
+    """one stretch can be read wrong (a lorry, a crown, a shadow): each takes the middle value of itself and its two neighbours on either side, on small streets of one"""
+    of = defaultdict(list); [of[r["way"]].append(r) for r in rows]
+    for L in of.values():
+        n = 2 if base(L[0]["cls"]) in MAIN else 1; v = [[float(np.median([r[k] for r in L[max(0, i - n):i + n + 1]])) for k in ("w", "off")] for i in range(len(L))]
+        for r, (w, off) in zip(L, v): r.update(w=round(w, 1), off=round(off, 1))
+
 def write(P: Place, name: str, Q: Place, new: str, tags: dict) -> None:
     take = {tuple(t) for t in Q.city.get("take") or Q.g.tiles}; rows = []
     for main in (1, 0):
@@ -101,7 +108,7 @@ def write(P: Place, name: str, Q: Place, new: str, tags: dict) -> None:
                 row |= dict(lanes=int(k) if told else n, one=one, carr=2 if twin else 1, hl=None if hl is None else round(max(0., hl + lo), 1), hr=None if hr is None else round(max(0., hr - hi), 1), park=0, conf="m")
             else: row |= dict(lanes=1 if w < 5.5 or one else 2, one=one, gap=None if None in (hl, hr) else round(hl + hr, 1))
             k = surf(t); rows.append(row | dict(surf=k, sby="tag" if k else None, src="m", by="p"))
-    head = {"about": f"Roads of {new}, measured by roadmeasure/profile.py on the pictures of 2022, learned from {name}'s. a to b are metres along the OSM way as mapped; fields as in {name}_roads.json, by p = profile.", "credit": "Contains Satellogic EarthView imagery (2022), CC BY 4.0. (c) OpenStreetMap contributors, ODbL."}
+    even(rows); head = {"about": f"Roads of {new}, measured by roadmeasure/profile.py on the pictures of 2022, learned from {name}'s. a to b are metres along the OSM way as mapped; fields as in {name}_roads.json, by p = profile.", "credit": "Contains Satellogic EarthView imagery (2022), CC BY 4.0. (c) OpenStreetMap contributors, ODbL."}
     (CITIES / f"{new}_roads.json").write_text(json.dumps(head)[:-1] + ',\n"stretches": [\n' + ",\n".join(json.dumps({k: v for k, v in r.items() if v is not None}, ensure_ascii=False, separators=(",", ":")) for r in rows) + "\n]}\n")
     for c in (*MAIN, *SIDE): w = [r["w"] for r in rows if base(r["cls"]) == c]; print(c, len(w), np.percentile(w, (10, 50, 90)).round(1) if w else "")
 
