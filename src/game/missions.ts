@@ -586,16 +586,17 @@ class Missions implements MissionsApi {
     wait.then(end, end);
     return wait;
   }
-  /** A job in a city puts the player in his place as it begins. The picture stays black and time nearly stands still until ground, street, houses and friends are there, ten seconds at most. */
+  /** A job in a city puts the player in his place as it begins. The picture stays black and time nearly stands still until ground, street, houses and friends are there, ten seconds at most: of pictures, so that a halt while the page loads does not count. */
   private arrives(r: Run, secs: number) {
     const g = this.g,
-      E = g.engine,
-      t0 = performance.now();
+      E = g.engine;
     g.ui.cover(true);
     E.rush = g.still = true;
     let open = false,
       n = -1,
-      since = t0;
+      all = 0,
+      calm = 0,
+      last = performance.now();
     const lift = () => {
       if (open) return;
       open = true;
@@ -607,16 +608,17 @@ class Missions implements MissionsApi {
     r.each(() => {
       if (open) return;
       const now = performance.now(),
+        dt = Math.min(0.25, (now - last) / 1000),
         P = g.player.position,
         k = this.houses();
-      if (k !== n || (!r.stood && now - t0 < 2500)) {
-        n = k;
-        since = now;
-      }
+      last = now;
+      all += dt;
+      calm = k === n && (r.stood || all > 2.5) ? calm + dt : 0;
+      n = k;
       const near = [...r.people.values()].filter((q) => q.position.distanceTo(P) < 15) as unknown as { whole?: boolean }[],
-        all = g.world.known(P.x, P.z) && g.world.housed?.() !== false && near.every((q) => q.whole !== false);
-      if (now - t0 < 10000 && !(all && now - since > 400)) return;
-      /* tests: how long it took, and whether all was there */ r.data.came = [Math.round(now - t0), all];
+        there = calm > 0.4 && g.world.known(P.x, P.z) && g.world.housed?.() !== false && near.every((q) => q.whole !== false);
+      if (!there && all < 10) return;
+      /* for tests: how long it took, and whether all was there */ r.data.came = [+all.toFixed(1), there, k];
       this.sweep();
       lift();
     }, true);
