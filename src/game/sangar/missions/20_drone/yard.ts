@@ -156,7 +156,8 @@ export async function takeYard(m: Run): Promise<Base> {
       t -= dt;
       g.ui.meter(LABEL.meal, Math.max(0, t), MEAL);
       const d = Math.min(...eat.n.map((n) => flat(n.position, P.position))),
-        heard = d < (P.crouching ? 0.8 : Math.hypot(P.velocity.x, P.velocity.z) > 3 ? 15 : 8.5) && P.state === 'foot',
+        /* while she holds a man she is as quiet as he is */ v = Math.hypot(P.velocity.x, P.velocity.z),
+        heard = P.state === 'foot' && !P.crouching && v > 0.4 && d < (v > 3 ? 14 : 7),
         angry = minds(g).squads.some((q) => q.side === 'them' && q.phase === 'fight' && q.up.length);
       if (!(t <= 0 || heard || angry || eat.n.some((n) => n.down))) return;
       const late = t <= 0;

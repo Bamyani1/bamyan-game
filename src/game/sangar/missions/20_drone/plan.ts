@@ -75,7 +75,7 @@ export const yardSheet = (y: Yard): Sheet => ({
       `<path d="${line(box)}Z" fill="rgba(164,50,28,.16)" stroke="#a4321c" stroke-width="5"/>` +
       `<path d="${line(round)}" ${dash}/><path d="${line([from, X(inYard(y, DEEP + 12, 0)), gate])}" ${dash}/>` +
       dot(X(inYard(y, STANDS.van[0], STANDS.van[1])), 9) +
-      word(X(inYard(y, STANDS.van[0], STANDS.van[1])), M.van, 14) +
+      word(X(inYard(y, STANDS.van[0], STANDS.van[1])), M.van, 2, 34) +
       dot(X(inYard(y, STANDS.cloth[0], STANDS.cloth[1]))) +
       word(X(inYard(y, STANDS.cloth[0], STANDS.cloth[1])), M.cloth, 12) +
       num(hole, 1) +

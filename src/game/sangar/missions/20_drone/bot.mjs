@@ -1,0 +1,114 @@
+// How the robot plays Their Drone, with real keys only. window.__way: 'ram' goes through the gate; window.__land: 'lake' takes the other landing place; window.__crash: it is flown into the ground there.
+export function bots() {
+  window.__ch2 ??= {}; const did = (window.__did ??= {}), flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), label = (g) => String(g.interact.current?.label ?? ''), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  const pos = (g, id) => { const q = g.ui.marks.get(id); return q ? (typeof q.pos === 'function' ? q.pos() : q.pos) : null; };
+  const look = (g, p, up = 1.15) => { const c = g.camera.position, dx = p.x - c.x, dz = p.z - c.z; g.player.camera.yaw = Math.atan2(dx, dz); g.player.camera.pitch = Math.atan2(p.y + up - c.y, Math.hypot(dx, dz)); };
+  const sees = (g, p, up = 1.15, from = g.camera.position, mask = 3, not) => { const c = from.clone(), d = c.clone().set(p.x, p.y + up, p.z).sub(c), l = d.length(); return !g.physics.raycast(c, d.divideScalar(l), l - 0.1, mask, not); };
+  const mouth = (P) => { const q = P.position.clone(); q.y += P.crouching ? 0.95 : 1.4; return q; };
+  /** What shows of a man, chest before head; 0 when something stands between. */
+  const shows = (g, s) => { const m = mouth(g.player); for (const part of ['chest', 'eyes']) { const up = s[part](m.clone()).y - s.position.y; if (sees(g, s.position, up) && sees(g, s.position, up, m, 51)) return up; } return 0; };
+  const fire = (t, every = 1.2) => { const { g, T } = t; g.input.mouse.right = true; t.hold(); if (g.player.arms?.load >= 0) return; if (T() - (fire.t ?? 0) > every) { fire.t = T(); g.input.mouse.leftHit = true; did.shots = (did.shots ?? 0) + 1; } };
+  const self = (t) => { const { g, tap } = t, A = g.player.arms, w = A?.now; if (w && w.spare && (!w.rounds || (w.rounds <= 10 && w.spare >= 30))) { if (A.load < 0) tap('KeyR', 1.5); return true; } return false; };
+  /** Badly hurt, she goes where none of them sees her and stays low: there the general robot binds her. */
+  const cover = (t, men) => {
+    const { g, hold, tap, walk, T } = t, P = g.player, p = P.position; if (!(P.health < 60 && t.B.run()?.data.care?.count)) { cover.t = -9; return false; } if (T() - (cover.t ?? -9) > 2.5) {
+      cover.t = T(); cover.at = null; const eyes = men.filter((s) => s.alive).map((s) => s.eyes(p.clone())), chest = p.clone(); chest.y += 0.8; for (const r of [0, 2, 4, 6, 9, 12, 16]) { for (let i = 0; i < (r ? 12 : 1) && !cover.at; i++) { const q = { x: p.x + Math.sin(i / 1.91) * r, z: p.z + Math.cos(i / 1.91) * r }; q.y = g.world.floorAt(q.x, q.z, p.y + 1); if (Math.abs(q.y - p.y) < 1.2 && (!r || sees(g, q, 0.8, chest)) && !eyes.some((e) => sees(g, q, 1, e))) cover.at = q; } if (cover.at) break; }
+    }
+    if (!cover.at) return false; g.input.mouse.right = false; if (flat(p, cover.at) > 0.8) walk(cover.at, 'cover', !P.crouching, 0.6); else { hold(); if (!P.crouching) tap('KeyC', 0.9); } return true;
+  };
+  /** From where she stands if she sees one, else nearer (`come`: never nearer than this to where she began). */
+  const shoot = (t, men, far = 60, stay = false) => {
+    if (cover(t, men) || self(t)) return; const { g, hold, tap, walk } = t, P = g.player, l = men.filter((s) => s.alive).sort((a, b) => flat(a.position, P.position) - flat(b.position, P.position)), s = l.find((q) => flat(q.position, P.position) < far && shows(g, q));
+    if (!s) { g.input.mouse.right = false; if (!l.length || stay) return hold(); if (P.crouching) tap('KeyC', 0.9); return void walk(l[0].position, 'foe', flat(l[0].position, P.position) > 40, 0.9); }
+    if (!P.crouching && flat(s.position, P.position) > 12) tap('KeyC', 0.9); look(g, s.position, shows(g, s)); fire(t);
+  };
+  const board = (t, v, key, run = true) => { const P = t.g.player, l = v.model.hw + 0.6, f = v.spec.seat[2], q = { x: v.position.x + v.left.x * l + v.fwd.x * f, y: v.position.y, z: v.position.z + v.left.z * l + v.fwd.z * f }; t.g.input.mouse.right = false; if (P.crouching) return void (t.hold(), t.tap('KeyC', 0.9)); if (flat(P.position, q) < 0.9) { t.hold(); t.tap('KeyF', 1.5); } else t.walk(q, key + 'board', run, 0.4); };
+  const press = (t, q, words, key, run = true) => { if (words.test(label(t.g))) { t.hold(); return void t.tap('KeyE', 0.9); } if (!q) return t.hold(); t.walk(q, key, run, 0.5); };
+  // ---- the yard, in its own metres: f to the gate, l to the left ----
+  const Y = [{ x: -1588, z: 888, yaw: Math.PI }, { x: -1335, z: 120, yaw: -0.7 }, { x: -1004, z: 122, yaw: -2.1 }], DEEP = 16, WIDE = 19;
+  const yard = (r) => Y[r.data.keep.yard % 3], at = (g, y, f, l) => { const x = y.x + Math.sin(y.yaw) * f + Math.cos(y.yaw) * l, z = y.z + Math.cos(y.yaw) * f - Math.sin(y.yaw) * l; return { x, y: g.world.floorAt(x, z), z }; }, inn = (y, p) => { const x = p.x - y.x, z = p.z - y.z; return { f: x * Math.sin(y.yaw) + z * Math.cos(y.yaw), l: x * Math.cos(y.yaw) - z * Math.sin(y.yaw) }; };
+  /** Round the fence to the loose sheet. */
+  const round = (t, y) => {
+    const { g, tap, walk } = t, P = g.player, q = inn(y, P.position), L = WIDE + 5; let to;
+    if (q.f > -DEEP - 1.5 && Math.abs(q.l) < WIDE + 2.5) to = [DEEP + 7, L]; else if (q.f > -DEEP - 3.5 && !(q.l > WIDE + 2.5 && q.f < DEEP + 9)) to = [DEEP + 6, L]; else if (q.f > -DEEP - 3.5) to = [-DEEP - 5, L]; else to = Math.abs(q.l - 9) > 1 ? [-DEEP - 4.5, 9] : [-DEEP + 1.6, 9];
+    const near = q.f < -DEEP && q.l < WIDE; if (near && !P.crouching) tap('KeyC', 0.9); walk(at(g, y, ...to), 'round' + to, !near, 0.5);
+  };
+  /** A man from behind: low, and out of the way of those who eat. He who walks is met where he stands and looks away. */
+  const behind = (t, y, s) => {
+    const { g, hold, tap, walk } = t, P = g.player, p = P.position, n = s.person, q = s.position; if (/quietly|hold|behind/i.test(label(g))) { hold(); did.hold = (did.hold ?? 0) + (tap('KeyE', 0.9) ? 1 : 0); return; } if (!P.crouching) return void (hold(), tap('KeyC', 0.9));
+    const back = { x: q.x - Math.sin(n.yaw) * 0.75, y: q.y, z: q.z - Math.cos(n.yaw) * 0.75 }, dot = Math.sin(n.yaw) * (p.x - q.x) + Math.cos(n.yaw) * (p.z - q.z), d = flat(p, q), a = inn(y, p), b = inn(y, back);
+    /* he comes: she waits behind the fence */ if (dot > 0.3 && d < 15 && n.speed > 0.2) { const h = at(g, y, -DEEP - 2.5, 7.2); return flat(p, h) > 0.7 ? void walk(h, 'wait', false, 0.5) : hold(); }
+    if (a.f < -DEEP && Math.abs(a.l - 9) > 0.9) return void walk(at(g, y, -DEEP - 2.2, 9), 'in', false, 0.5); if (a.f < -DEEP + 1) return void walk(at(g, y, -DEEP + 1.8, 9), 'in2', false, 0.5);
+    const cross = (a.f < -3) !== (b.f < -3) && Math.abs(a.l - 11) > 1.2 && a.l > 1; walk(cross ? at(g, y, a.f, 11.2) : a.f < 4 && b.f > 6 && a.l > 9 ? at(g, y, 7, 10.5) : back, 'behind', false, 0.2);
+  };
+  // ---- the pilot: the steps rest while she has no control, so this runs beside them, every frame ----
+  const held = new Set(), keys = (...k) => { for (const q of ['KeyW', 'KeyS', 'KeyA', 'KeyD', 'Space', 'KeyC']) { const on = k.includes(q); if (on !== held.has(q)) { window.__game.input.sim(q, on); if (on) held.add(q); else held.delete(q); } } };
+  const LINE = { field: [[5795.1, 713.7], [5974.9, 1126.3]], lake: [[5634, 2602], [5634, 2372]] }, N = {};
+  /** Heading, height over the sea and speed, by keys alone. */
+  const steer = (B, yaw, y, v, soft = 1) => {
+    const f = B.f, e = wrap(yaw - Math.atan2(f.v.x, f.v.z)), bank = Math.max(-0.85, Math.min(0.85, -e * 1.5)), sp = f.v.length(), want = Math.max(-0.28, Math.min(0.22, ((y - f.p.y) / Math.max(40, sp * 3)) * soft)), k = [];
+    if (B.want.bank < bank - 0.12) k.push('KeyD'); else if (B.want.bank > bank + 0.12) k.push('KeyA'); if (f.want < want - 0.025) k.push('Space'); else if (f.want > want + 0.025) k.push('KeyC'); if (sp < v - 1) k.push('KeyW'); else if (sp > v + 1 && f.throttle > 0.03) k.push('KeyS'); keys(...k);
+  };
+  const ahead = (g, f, far = 260) => { const l = Math.hypot(f.v.x, f.v.z) || 1; let h = -1e9; for (let d = 0; d <= far; d += 40) h = Math.max(h, g.world.heightAt(f.p.x + (f.v.x / l) * d, f.p.z + (f.v.z / l) * d)); return h; };
+  const pilot = () => {
+    requestAnimationFrame(pilot); const g = window.__game, r = g?.missions.run, s = r && !r.over ? r.data.sky : null, B = s?.bird; if (!B || B.lost || g.paused) { if (held.size) keys(); N.t = null; return; }
+    const f = B.f, p = f.p, step = r.mission.steps[r.step].id, land = r.data.keep.land, ground = ahead(g, f); did.flown = Math.round(Math.max(did.flown ?? 0, p.x)); did.hits = B.hits; did.bursts = s.flak?.bursts ?? did.bursts; did.top = Math.max(did.top ?? 0, Math.round(B.high));
+    if (step === 'fly') {
+      const q = pos(g, 'sign'); if (!q) return keys(); let yaw = Math.atan2(q.x - p.x, q.z - p.z); const hot = s.flak?.guns.find((c) => c.mode === 'warn' || (c.mode === 'fire' && c.t < 0.9));
+      /* a light stays on it: hard to one side, the side that leads nearer to the way */ if (hot) { if (N.gun !== hot) { N.gun = hot; N.side = wrap(yaw - Math.atan2(f.v.x, f.v.z)) > 0 ? 1 : -1; did.turned = (did.turned ?? 0) + 1; } yaw = Math.atan2(f.v.x, f.v.z) + N.side * 1.2; } else N.gun = null;
+      return steer(B, yaw, ground + 62, 38);
+    }
+    if (step !== 'land') return keys();
+    const [a, b] = LINE[land], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], d = Math.hypot(m[0] - p.x, m[1] - p.z), lit = s.lit; did.land = land;
+    if (!lit) { /* out to the circle and round it */ const o = Math.atan2(p.x - m[0], p.z - m[1]), R = 330, w = d > R + 160 ? o + Math.PI : o - Math.PI / 2 - Math.max(-0.7, Math.min(0.7, (d - R) / 160)); return steer(B, w, ground + 72, 30); }
+    did.circle = true; if (window.__crash) { const w = Math.atan2(m[0] - p.x, m[1] - p.z); return d > 120 ? steer(B, w, g.world.heightAt(...m) + 40, 30) : keys('KeyC', 'KeyW'); }
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L, x = (p.x - a[0]) * ux + (p.z - a[1]) * uz, y = (p.x - a[0]) * uz - (p.z - a[1]) * ux, line = Math.atan2(ux, uz), h0 = g.world.heightAt(...a);
+    N.leg ??= 'out'; if (N.leg === 'out') { const to = [a[0] - ux * 900, a[1] - uz * 900]; if (Math.hypot(to[0] - p.x, to[1] - p.z) < 170) N.leg = 'in'; return steer(B, Math.atan2(to[0] - p.x, to[1] - p.z), ground + 75, 30); }
+    const e = wrap(line - Math.atan2(f.v.x, f.v.z)), go = line - Math.max(-0.6, Math.min(0.6, y / 90)); if (f.rolling) { did.touch = true; return keys('KeyS', ...(y > 1.5 && e < 0.05 ? ['KeyD'] : y < -1.5 && e > -0.05 ? ['KeyA'] : [])); }
+    if (x > L * 0.72 && B.high > 4) { N.leg = 'out'; did.again = (did.again ?? 0) + 1; return; } const over = B.high; if (x > -60 && over < 4.5) { const k = ['KeyS']; if (f.want < -0.035) k.push('Space'); else if (f.want > -0.015) k.push('KeyC'); return keys(...k); }
+    steer(B, go, h0 + Math.max(2, (20 - x) * 0.085), 23.5, 2.2);
+  };
+  pilot();
+  Object.assign(window.__ch2, {
+    's20_drone/plan': (t) => { const { g, hold } = t; if (!document.querySelector('.m20-plan')) return hold(); did.sheet = true; press(t, pos(g, 'pick' + (window.__way === 'ram' ? 1 : 0)), /^Take this way/, 'pick', false); },
+    's20_drone/yard': (t) => {
+      const { g, B, hold, tap, walk, drive, out } = t, r = B.run(), D = r.data, k = D.keep, P = g.player, o = B.obj(), y = yard(r), men = D.world?.men; if (!men) return hold(); did.way = k.way; did.yard = k.yard; did.loud = !!k.loud;
+      if (document.querySelector('.m20-plan')) { did.sheet2 = true; return press(t, pos(g, 'pick' + (window.__land === 'lake' ? 1 : 0)), /^Take this way/, 'pick', false); }
+      if (/^Get into Sohrab/.test(o)) return board(t, r.cars.get('truck'), 'truck');
+      if (/^Drive through/.test(o)) { const v = P.vehicle; if (!v) return board(t, r.cars.get('truck'), 'truck'); const a = inn(y, v.position), c = at(g, y, DEEP + 17, 0), to = did.lined || (Math.abs(a.l) < 2.5 && a.f < DEEP + 24) ? ((did.lined = true), at(g, y, 0, 0)) : c; const e = wrap(Math.atan2(to.x - v.position.x, to.z - v.position.z) - v.yaw), q = []; if (Math.abs(e) > 0.05) q.push(e > 0 ? 'KeyA' : 'KeyD'); const want = Math.abs(e) > 0.5 ? 4 : did.lined ? 9 : 6; if (did.rev > t.T()) return hold('KeyS', e > 0 ? 'KeyD' : 'KeyA'); if (Math.abs(v.speed) < 0.4) { did.stood ??= t.T(); if (t.T() - did.stood > 2.5) { did.stood = undefined; did.rev = t.T() + 2; } } else did.stood = undefined; if (v.speed < want) q.push('KeyW'); else if (v.speed > want + 2) q.push('KeyS'); return hold(...q); }
+      if (P.vehicle) return out();
+      if (/^Get into the yard/.test(o)) return round(t, y); if (/sentr/.test(o)) { const l = men.filter((s) => s.alive), w = l.find((s) => s.person.id === 'yard1') ?? l[0]; return w ? behind(t, y, w) : hold(); }
+      if (/^Surprise/.test(o)) { if (/^Hands up/.test(label(g))) { hold(); did.up = true; return void tap('KeyE', 0.9); } if (!P.crouching) return void (hold(), tap('KeyC', 0.9)); return void walk(at(g, y, -3, 9.3), 'cloth', false, 0.4); }
+      if (/^Guards? left|^One guard/.test(o)) { did.fight = true; return shoot(t, men); } g.input.mouse.right = false; if (/^Open the controls/.test(o)) { if (P.crouching) return void (hold(), tap('KeyC', 0.9)); return press(t, B.goal(), /^Open the controls/, 'van'); } hold();
+    },
+    's20_drone/fly': (t) => t.hold(), 's20_drone/land': (t) => t.hold(),
+    's20_drone/load': (t) => {
+      const { g, B, hold, tap } = t, r = B.run(), D = r.data, P = g.player, o = B.obj(), men = D.world?.men; if (!men) return hold(); did.end = D.keep.end; const near = men.filter((s) => s.alive && flat(s.position, P.position) < 45 && shows(g, s));
+      if (near.length) { did.held = true; return shoot(t, men, 60, true); } g.input.mouse.right = false; const low = () => { if (!P.crouching) return false; hold(); tap('KeyC', 0.9); return true; };
+      if (/^Fold/.test(o)) { if (low()) return; const q = pos(g, 'pin0') ?? pos(g, 'pin1'); if (/^Pull/.test(label(g))) did.pins = (did.pins ?? 0) + 1; return press(t, q, /^Pull the pin/, 'pin'); } if (/^Hook/.test(o)) return low() ? null : press(t, B.goal(), /^Hook/, 'hook'); if (/^Cut/.test(o)) return press(t, B.goal(), /^Cut/, 'cut'); if (/^Bring/.test(o)) return low() ? null : press(t, B.goal(), /^Put/, 'bring');
+      if (/^Keep them/.test(o)) { const a = men.filter((s) => s.alive); return a.length ? shoot(t, a, 75, true) : hold(); } if (/^Get into Sohrab/.test(o)) return P.vehicle ? hold() : board(t, r.cars.get('truck'), 'truck'); hold();
+    },
+    's20_drone/out': (t) => { const { g, B, hold, drive } = t, v = g.player.vehicle, q = B.goal(); did.end = B.run()?.data.keep.end; if (!v) { const c = B.run()?.cars.get('truck'); return c ? board(t, c, 'truck') : hold(); } if (!q || !/^Drive out/.test(B.obj())) return hold(); did.drove = true; drive(q, 0, 17); },
+  });
+}
+export const limit = 1500, half = 'fly', city = 'kabul', losses = 2;
+const Q = '&city=kabul', ID = 's20_drone', begun = (t, step, secs = 150) => t.until('the mission runs in Kabul', (s) => { const r = window.__bot?.run?.(); return r && !r.over && __bot.step() === 's20_drone/' + s && !!(r.data.world || r.data.sky) && getComputedStyle(document.querySelector('.b-fade')).opacity < 0.1; }, secs, step);
+/** Nobody flies it: straight on and down into the city. */
+export const lose = async (t) => { await t.open(`qa&mission=${ID}&step=2${Q}`); await begun(t, 'fly'); await t.ev(() => { __game.input.sim('KeyC', true); __game.input.sim('KeyW', true); }); };
+export const why = /drone/;
+const state = (t) => t.ev(() => { const r = __bot.run(), P = __game.player; return { did: window.__did ?? {}, keep: r?.data.keep, who: P.who, fails: __bot.auto.fails, tele: __bot.auto.tele, err: __bot.auto.err, past: JSON.parse(localStorage.getItem('bamyan.sangar') ?? '{}').past }; });
+const play = async (t, set, from, secs = limit) => { await t.p.addInitScript(set); let n = 0; await t.mission(ID, secs, async () => { if (!n++) await t.autopilot(bots); }, from + Q); const a = await state(t); t.ok('played as Arezu without help', a.who === 'roya' && !a.tele.length && !a.err, JSON.stringify(a)); t.ok('lost at most twice', a.fails.length <= 2, a.fails.map((f) => f.join(' ')).join(' | ')); return a; };
+/** Through the gate, then the lake shore; the whole drone comes home. */
+const ram = async (t) => { const a = await play(t, () => { window.__way = 'ram'; window.__land = 'lake'; }, '&step=1&way=ram&yard=1'); t.ok('through the gate and a fight in the yard', a.did.way === 'ram' && a.did.lined && a.did.fight, JSON.stringify(a.did)); t.ok('landed on the lake shore', a.did.land === 'lake' && a.did.touch, JSON.stringify(a.did)); t.ok('the whole drone is theirs', a.past?.drone === 1, JSON.stringify(a.past)); };
+/** Flown into the ground at the landing place: only the camera is saved. */
+const wreck = async (t) => { const a = await play(t, () => { window.__crash = true; }, '&step=3&land=field', 700); t.ok('only its camera is saved', a.did.end === 'camera' && a.past?.drone === 2, JSON.stringify(a)); };
+/** The quiet way in each of the other yards, up to the flight. */
+const quiet = (yard) => async (t) => { await t.open(`qa&mission=${ID}&step=1&way=meal&yard=${yard}${Q}`); if (!(await begun(t, 'yard'))) return; await t.autopilot(bots); await t.until('the yard is theirs', () => __bot.step() === 's20_drone/fly', 420); const a = await state(t); t.ok('quietly, hands up at the cloth', !a.keep?.loud && a.did.up && a.did.hold >= 2, JSON.stringify(a)); t.ok('without help', !a.tele.length && !a.err, JSON.stringify(a.tele)); };
+/** Left in flight and at the loading: her own eyes and body again, and nothing of the job stays. */
+const calm = async (t) => {
+  const left = async () => { await t.ev(() => { __game.missions.quit(); }); await t.until('the mission is left', () => (!__bot.run() || __bot.run().over) && getComputedStyle(document.querySelector('.b-fade')).opacity < 0.1, 60); await t.nap(4); return t.ev(() => { const g = __game, P = g.player; return { men: g.npcs.list.filter((n) => n.foe).length, state: P.state, seen: P.root.visible, mode: P.camera.mode, aboard: !!P.aboard, hud: !!document.querySelector('.d20,.m20-plan'), drone: !!g.scene.getObjectByName('d20-drone'), cars: g.vehicles.list.filter((v) => v.story && /^(truck|van|taxi\d|flak)/.test(v.id)).length, things: g.scene.children.filter((o) => o.name.startsWith('d20')).length }; }); };
+  const fine = (f) => !f.men && f.state === 'foot' && f.seen && f.mode === 'follow' && !f.aboard && !f.hud && !f.drone && !f.cars && !f.things;
+  await t.open(`qa&mission=${ID}&step=2&land=field${Q}`); if (!(await begun(t, 'fly'))) return; await t.nap(5); const a = await left(); t.ok('left in flight: her own eyes and body again, nothing of the job stays', fine(a), JSON.stringify(a));
+  await t.open(`qa&mission=${ID}&step=4&land=lake${Q}`); if (!(await begun(t, 'load'))) return; await t.nap(5); const b = await left(); t.ok('left at the loading: nothing of the job stays', fine(b), JSON.stringify(b));
+};
+export const jobs = { ['ram-' + ID]: ram, ['wreck-' + ID]: wreck, ['quiet1-' + ID]: quiet(0), ['quiet2-' + ID]: quiet(1), ['quiet3-' + ID]: quiet(2), ['calm-' + ID]: calm };

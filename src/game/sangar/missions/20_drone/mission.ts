@@ -52,10 +52,10 @@ const M: TaleMission = {
         light(m);
         music(m, 'tense');
         w.team.fire = 'hold';
-        w.team.sign('stay');
         /* they stand round the sheet, before her */ w.team.mates.forEach((q, i) =>
           q.place(at.x + Math.sin(at.yaw) * 5 + Math.cos(at.yaw) * (i - 1.5) * 1.5, at.z + Math.cos(at.yaw) * 5 - Math.sin(at.yaw) * (i - 1.5) * 1.5, at.yaw + Math.PI),
         );
+        w.team.sign('stay');
         const hum = m.g.audio.loop('drone_far', { vol: 0.5 });
         m.after(() => hum.stop(1.5), true);
         m.each(() => w.team.mates.forEach((q) => q.n.faceTo(m.g.player.position)));

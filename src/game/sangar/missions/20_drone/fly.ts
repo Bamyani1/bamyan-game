@@ -18,6 +18,7 @@ const { sin, cos, abs, min, max, atan2, PI, hypot } = Math,
 interface Sky {
   bird: Bird;
   flak: Flak | null;
+  /** the landing place is lit: now she may come down */ lit?: boolean;
 }
 const sky = (m: Run) => m.data.sky as Sky | undefined;
 /** The drone is in the air at `at`; the city below is there. */
@@ -225,6 +226,7 @@ export async function land(m: Run) {
   m.after(() => g.ui.meter(null));
   /* they shoot no more: what she needs now is a quiet hand */ if (s.flak) s.flak.hush = true;
   lights();
+  s.lit = true;
   if (!over()) {
     m.warn(TALK.lit[place]);
     m.goal(...GOAL.land[place], { way: false, nudge: NUDGE.land });
