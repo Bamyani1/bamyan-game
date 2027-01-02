@@ -77,6 +77,7 @@ const LABEL: Record<string, string> = {
   v3_ski: 'People',
   v3_sits: 'People',
   v3_steps: 'People',
+  v3_ajian: 'People',
   part1_wolf: 'Trees, plants and animals',
   part1_kaka: 'Things and textures',
   try_arms: 'Things and textures',

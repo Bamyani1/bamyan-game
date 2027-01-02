@@ -16,6 +16,7 @@ import { Rig } from '../rig';
 import { BODY, readWays, type Plan, type Way } from '../ways';
 import { get } from '../../core/get';
 import { breath, inTurns } from '../../core/steps';
+import { aj } from '../../ajian/aj';
 
 // ---- skeleton ----
 
@@ -181,6 +182,8 @@ export class Library {
     );
   }
   get(name: string): Clip {
+    const theirs = aj.clip?.(name, this);
+    if (theirs) return theirs;
     let n = name;
     for (let i = 0; i < 8; i++) {
       const c = this.clips.get(n);

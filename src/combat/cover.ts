@@ -12,6 +12,48 @@ const V = () => new THREE.Vector3(),
   TILT = 0.42,
   soft = (x: number) => x * x * (3 - 2 * x),
   to = (a: number, b: number, k: number) => a + Math.max(-k, Math.min(k, b - a));
+/** What somebody without a gun can look past: the end of the wall before him, or its top. x, z: the foot of the corner, or of the wall right before him; yaw: straight at the wall. */
+export interface Edge {
+  x: number;
+  z: number;
+  yaw: number;
+  /** 1 the wall ends to his left, -1 to his right; 0 he looks over it */ side: -1 | 0 | 1;
+  /** m from his feet to the top of a low wall */ high: number;
+}
+/** Is there such an end or such a top where he looks? `shoulder`: the side that is tried first. Nothing but rays, once for a press of the key. */
+export function edge(g: Game, p: V3, yaw: number, shoulder: number): Edge | null {
+  const P = g.physics,
+    /* a car may drive off */ STAYS = SOLID | G.PROP | G.FACE,
+    D = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)),
+    o = V(),
+    hit = (h: number) => P.raycast(o.set(p.x, p.y + h, p.z), D, 1.25, STAYS),
+    tall = hit(1.32),
+    w = tall ?? hit(0.7);
+  if (!w || Math.abs(w.normal.y) > 0.3) return null;
+  const n = w.normal.setY(0).normalize(),
+    a = Math.atan2(-n.x, -n.z),
+    to = new THREE.Vector3(-n.x, 0, -n.z),
+    left = new THREE.Vector3(to.z, 0, -to.x),
+    at = (l: number, out: number, h: number) => o.set(w.point.x + left.x * l + n.x * out, p.y + h, w.point.z + left.z * l + n.z * out);
+  /* he looks past it, not at it */ if (D.dot(to) < 0.45) return null;
+  if (!tall) {
+    const t = P.raycast(at(0, -0.07, 1.7), new THREE.Vector3(0, -1, 0), 1, STAYS),
+      high = t && t.normal.y > 0.8 ? 1.7 - t.dist : 0;
+    return high > 0.78 && high < 1.26 && !P.raycast(at(0, 0.3, high + 0.24), to, 2.2, WHAT) ? { x: w.point.x, z: w.point.z, yaw: a, side: 0, high } : null;
+  }
+  const wall = (l: number) => !!P.raycast(at(l, 0.3, 1.32), to, 0.42, STAYS);
+  for (const s of shoulder < 0 ? [1, -1] : [-1, 1]) {
+    const way = left.clone().multiplyScalar(s);
+    let l = 0;
+    while (l < 1 && wall(s * l)) l += 0.1;
+    if (l >= 1 || l === 0) continue;
+    for (let k = 0.05; k > 0.005; k /= 2) l += wall(s * (l - k)) ? 0 : -k;
+    /* room to lean out there, and something to see */ if ([0.7, 1.45].some((h) => P.raycast(at(0, 0.3, h), way, l + 0.55, WHAT)) || P.raycast(at(s * (l + 0.28), 0.3, 1.45), to, 2, WHAT)) continue;
+    at(s * l, 0, 0);
+    return { x: o.x, z: o.z, yaw: a, side: s as -1 | 1, high: 0 };
+  }
+  return null;
+}
 export class Cover {
   /** a low wall before him; the side on which a high one ends: 1 right, -1 left */ low = false;
   side: -1 | 0 | 1 = 0;

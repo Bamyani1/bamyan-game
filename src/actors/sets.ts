@@ -27,6 +27,12 @@ export class Sets extends Steps {
     this.clips = new Map(s.parts.map((p) => [p.name, p]));
     this.whole = this.clips.has(IDLE) && GAITS.every(([n]) => this.clips.has(n));
   }
+  override renew() {
+    this.clips = new Map(this.s.parts.map((p) => [p.name, p]));
+    this.whole = this.clips.has(IDLE) && GAITS.every(([n]) => this.clips.has(n));
+    this.on = null;
+    super.renew();
+  }
   private on: Part | null = null;
   private get part() {
     const i = this.at;

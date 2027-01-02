@@ -21,6 +21,7 @@ import { even } from './even';
 import { senses } from './mind';
 import { paving } from '../world/paving';
 import { chief, Hide } from './hide';
+import { aj } from '../ajian/aj';
 
 const _v = new THREE.Vector3(),
   _w = new THREE.Vector3(),
@@ -1264,6 +1265,8 @@ export class Person implements FighterNpc {
     if (this.safe()) return;
     this.kx += x;
     this.kz += z;
+    const v = Math.hypot(this.kx, this.kz);
+    if (this.rig && v > 0.8) aj.react?.(this, this.rig, 'shove', _v.set(this.kx, 0, this.kz), v);
   }
   /** The body gives way to a blow that comes from there. */
   private sway(from: THREE.Vector3, power: number, by: 'kick' | 1 | -1 | 0) {
@@ -1636,7 +1639,9 @@ export class Person implements FighterNpc {
     if (!this.ambient || g.time - this.bumpAt < 1.2) return false;
     const fresh = g.time - this.bumpAt > 4;
     this.bumpAt = g.time;
-    if (!this.carry && !this.act && fresh) this.rig?.play('hit', { upper: true, speed: 1.15, fade: 0.12, fadeOut: 0.35 });
+    const legs =
+      !!this.rig && fresh && !this.act && !this.safe() && !!aj.react?.(this, this.rig, 'bump', _v.subVectors(p, P.position).setY(0), Math.hypot(P.velocity.x, P.velocity.z));
+    if (!this.carry && !this.act && fresh && !legs) this.rig?.play('hit', { upper: true, speed: 1.15, fade: 0.12, fadeOut: 0.35 });
     if (this.rooted) return fresh;
     // One step sideways out of his way, a little back.
     const y = (P as unknown as { yaw: number }).yaw,
@@ -2421,6 +2426,29 @@ export class Person implements FighterNpc {
     const h = this.c.g.world.heightAt(p.x, p.z);
     return Math.abs(p.y - h) < 0.12 ? paving.over(p.x, p.z, h, n) : 0;
   }
+  /** how far a shoulder is turned for somebody who comes the other way, 1: he passes on the left */ private by = 0;
+  private lets(r: Rig, k: number) {
+    let to = 0;
+    const was = this.by,
+      p = this.position,
+      s = Math.sin(this.yaw),
+      c = Math.cos(this.yaw);
+    if (aj.pass && Person.striding.has(this) && this.speed > 0.4 && this.speed < 2.4 && !this.hostile && !this.act && !this.carry && !this.held && !r.whole)
+      for (const q of [this.c.g.player, ...this.c.people]) {
+        const x = q.position.x - p.x,
+          z = q.position.z - p.z,
+          f = x * s + z * c,
+          l = x * c - z * s;
+        if (q === this || f < -0.3 || f > 1.5 || Math.abs(l) > 0.85 || Math.abs(q.position.y - p.y) > 1.2) continue;
+        /* who walks the same way is not met */ if ((q instanceof Person ? q.speed : Math.hypot(q.velocity.x, q.velocity.z)) > 0.3 && Math.cos(q.yaw - this.yaw) > -0.3) continue;
+        const a = Math.min(1, (0.85 - Math.abs(l)) / 0.3, (1.5 - f) / 0.6);
+        if (a > Math.abs(to)) to = a * (Math.sign(Math.abs(l) > 0.06 ? l : this.by) || this.side);
+      }
+    this.by += (to - this.by) * k;
+    if (Math.abs(this.by) < 0.01 && !to) this.by = 0;
+    if (!aj.pass) this.by = 0;
+    else if (was || this.by) aj.pass(r, this.by < 0 ? -1 : 1, Math.abs(this.by));
+  }
   private pose(dt: number, scared: boolean) {
     this.root.position.copy(this.position);
     if (this.camD < 40) this.tar += (this.paved(this.position) - this.tar) * (this.tar < 0 ? 1 : 1 - Math.exp(-12 * dt));
@@ -2565,6 +2593,7 @@ export class Person implements FighterNpc {
     }
     r.smile += ((g.time < this.talkT + 1.5 && !this.hostile ? 0.55 : (this.smiles -= this.acc) > 0 ? 0.6 : this.warm) - r.smile) * e(2);
     this.act?.(r, this.acc);
+    if (aj.pass || this.by) this.lets(r, e(6));
     if (this.manner) this.habits(r, this.acc, scared);
     if (this.heart > 0 || this.hw > 0) this.salute(r, this.acc);
     if (this.duckT > 0 || this.low > 0) this.duck(r, this.acc);
