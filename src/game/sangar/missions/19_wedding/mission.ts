@@ -128,7 +128,12 @@ async function asStaff(m: Run, w: World) {
 }
 async function asGuest(m: Run, w: World) {
   const g = m.g,
-    own = m.car('own', 'corolla', { x: OWN.x, z: OWN.z, yaw: OWN.yaw, y: g.world.floorAt(OWN.x, OWN.z) }, { color: 0xd8d4c8 });
+    own = m.car(
+      'own',
+      'corolla',
+      { x: OWN.x, z: OWN.z, yaw: OWN.yaw, y: g.world.floorAt(OWN.x, OWN.z) },
+      /* dents do not stop it: without it there is no way in */ { color: 0xd8d4c8, health: 1e5 },
+    );
   for (const q of w.team.mates) q.n.root.visible = false;
   await m.ride(...GOAL.car, own, LABEL.own);
   const stop = by(-4.6, 6.5);

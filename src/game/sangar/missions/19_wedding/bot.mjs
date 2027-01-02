@@ -16,7 +16,7 @@ export function bots() {
         const own = B.run().cars.get('own'); if (!own) return hold(); if (/^Get into/.test(o)) return v ? hold() : mount(own, 'own'); if (!v) return hold(); did.drove = true;
         if (/^Drive to the gate/.test(o)) { const a = pt(g, 1128, -1562); return void steer(t, did.turned || flat(v.position, a) < 5 ? ((did.turned = true), by(g, -4.6, 7)) : a, 7, 2.5); }
         if (/^Show the card/.test(o)) { hold(Math.abs(v.speed) > 0.5 ? 'KeyS' : ''); if (/^Show the card/.test(label(g))) { did.card = true; tap('KeyE', 1.2); } return; }
-        if (/^Park/.test(o)) { if (w.bar.up < 0.9 && out(v.position) > -1) return hold(Math.abs(v.speed) > 0.5 ? 'KeyS' : ''); const a = by(g, -4.2, -7); return void steer(t, did.inside || flat(v.position, a) < 4 ? ((did.inside = true), pt(g, 1102.5, -1563.4)) : a, 5, 1.6); }
+        if (/^Park/.test(o)) { if (w.bar.up < 0.9 && out(v.position) > -1) return hold(Math.abs(v.speed) > 0.5 ? 'KeyS' : ''); /* through the middle of the gate, then to the left */ const a = by(g, -4.2, -7); if (flat(v.position, a) < 4) did.inside = true; return void steer(t, did.inside ? pt(g, 1102.5, -1563.4) : out(v.position) > 0.5 ? by(g, -3.95, -0.5) : a, 5, did.inside ? 1.6 : 0.3); }
         if (/^Get out/.test(o)) return t.out(); return hold();
       }
       /* the wall: onto the crates from the lane, then up and over */ if (P.position.z < -1558.9 && P.position.y < g.world.floorAt(1093.8, -1561.3) + 0.6) { did.over = true; return q ? void walk(q, 'land', false, 0.6) : hold(); }

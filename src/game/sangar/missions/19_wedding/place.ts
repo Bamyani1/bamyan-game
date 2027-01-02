@@ -30,7 +30,7 @@ export const CARS = TAJ_FIVE;
 export const lee = (i: number, along = 0): P2 => [CARS[i][0] + along, CARS[i][1] + 1.75];
 export const GUARDS: { at: P2; yaw: number }[] = [
   { at: by(-0.9, -1.5), yaw: EAST },
-  { at: by(-7, -1.5), yaw: EAST },
+  /* beside the way in, not in it */ { at: by(-8.1, -2), yaw: EAST },
 ];
 /** The third man walks round the yard: past the cars on their dark side and back along the hall's front, ten metres at least from where one lands behind the south wall. */
 export const ROUND: P2[] = [
