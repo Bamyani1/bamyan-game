@@ -69,6 +69,7 @@ const bag = (m: Run) => (m.data.bag ??= []) as (() => void)[];
 /** What belongs to this place goes when she leaves it, or when the mission ends. */
 export const later = (m: Run, f: () => void) => void bag(m).push(f);
 /** A car of the mission that goes with its place. */
+/** Sohrab's truck, the same one in every step. */ export const PAINT = 0x1f6a78;
 export function carAt(m: Run, id: string, kind: Parameters<Run['car']>[1], at: At, o: Parameters<Run['car']>[3] = {}) {
   const y = at.y ?? m.g.world.floorAt(at.x, at.z),
     v = m.car(id, kind, { ...at, y }, o);

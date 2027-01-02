@@ -10,10 +10,10 @@ import { THEM } from '../../words';
 import { body, type Body } from './bird';
 import { bare } from './fly';
 import { LONG, MID, onStrip, type At } from './place';
-import { alive, carAt, field, flat, hero, keep, later, light, mate, music, put, stage, W } from './stage';
+import { alive, carAt, field, flat, hero, keep, later, light, mate, music, PAINT, put, stage, W } from './stage';
 import { GOAL, LABEL, LOST, TALK } from './words';
 /** On the ground: the wings folded back, the winch hooked in, and the drone goes up two planks onto Sohrab's truck while they come. Of a wreck only the camera is left to take. */
-const { sin, cos, max, min, atan2, PI, hypot } = Math,
+const { sin, cos, max, min, atan2, PI, hypot, random } = Math,
   /** of the truck, m: height of its bed, where the bed ends, how far the planks reach behind it, where the drone stands at last */ BED = 1.05,
   TAIL = -3.55,
   PLANK = 3.4,
@@ -65,8 +65,8 @@ export async function theBody(m: Run): Promise<Body> {
 function wreck(b: Body, at: At, y: number) {
   b.root.position.set(at.x, y - 0.28, at.z);
   b.root.rotation.set(0.14, at.yaw, 0.32, 'YXZ');
-  b.wings[0].rotation.set(0.5, 1.1, 0.5);
-  b.wings[0].position.set(1.9, 0.35, -1.4);
+  /* torn off, flat on the ground beside it */ b.wings[0].rotation.set(0.12, 0.75, -0.36);
+  b.wings[0].position.set(2.3, -0.28, -1.6);
   b.wings[1].rotation.set(0, -0.25, 0.1);
   b.lamp.visible = false;
 }
@@ -89,7 +89,7 @@ export async function load(m: Run) {
     side = (f: number, l: number, turn = 0) => ({ x: at.x + sin(at.yaw) * f + cos(at.yaw) * l, z: at.z + cos(at.yaw) * f - sin(at.yaw) * l, yaw: at.yaw + turn });
   const w = await stage(m, side(-1, 5.5, -PI / 2)),
     P = hero(m),
-    truck = carAt(m, 'truck', 'truck', T, { look: 'canter', health: 1500 }) as Vehicle & { locked: boolean; beam?: boolean },
+    truck = carAt(m, 'truck', 'truck', T, { look: 'canter', color: PAINT, health: 1500 }) as Vehicle & { locked: boolean; beam?: boolean },
     b = await theBody(m),
     y0 = g.world.floorAt(at.x, at.z);
   carAt(m, 'van', 'van', side(10, -7.5, 0.25), { look: 'hiace', color: 0x4b5348, locked: true, health: 9000 });
@@ -196,6 +196,13 @@ export async function load(m: Run) {
   } else {
     wreck(b, at, y0);
     light(m);
+    let puff = 0;
+    const hot = side(-1.6, 0);
+    m.each((dt) => {
+      if ((puff -= dt) > 0) return;
+      puff = 0.16;
+      g.vehicles.fx.puff('smoke', hot.x, y0 + 0.9, hot.z, 0.5 + random() * 0.5, 1.3 + random() * 0.6, random() * 0.4, 0.7, 0.55);
+    });
     const eye = new THREE.Vector3(side(2.9, 0).x, y0 + 0.5, side(2.9, 0).z);
     await m.use(...GOAL.camera, eye, LABEL.cut, 2.6, eye, { name: LABEL.camera });
     let u = 0;

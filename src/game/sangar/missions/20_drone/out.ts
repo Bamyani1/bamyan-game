@@ -9,7 +9,7 @@ import { Convoy } from '../../pieces/convoy';
 import { COUNT } from '../../words';
 import { loaded, ready, theBody } from './load';
 import { onStrip } from './place';
-import { carAt, field, flat, keep, light, mate, music, release, stage } from './stage';
+import { carAt, field, flat, keep, light, mate, music, PAINT, release, stage } from './stage';
 import { FACTS, GOAL, LABEL, LOST, NUDGE, PLAN, TALK } from './words';
 /** Out of the city: she drives Sohrab's truck, two gun pickups come after it, Arman shoots back from his window. */
 type Lorry = Vehicle & { dead: boolean; locked: boolean };
@@ -23,7 +23,7 @@ async function seat(m: Run): Promise<Lorry> {
   const at = onStrip((k.land ??= 'field'), k.land === 'field' ? 190 : 130, 2);
   if (k.land === 'field') at.yaw += Math.PI;
   await stage(m, { x: at.x + cos(at.yaw) * 2.6, z: at.z - sin(at.yaw) * 2.6, yaw: at.yaw }, ['arman']);
-  const truck = carAt(m, 'truck', 'truck', at, { look: 'canter', health: 1500 }) as Lorry;
+  const truck = carAt(m, 'truck', 'truck', at, { look: 'canter', color: PAINT, health: 1500 }) as Lorry;
   if ((k.end ??= 'whole') === 'whole') loaded(m, await theBody(m), truck);
   g.vehicles.enter(truck);
   void (mate(m, 'arman').n as Person).getIn(truck, 1, { now: true });

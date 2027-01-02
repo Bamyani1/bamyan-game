@@ -13,7 +13,7 @@ import { THEM } from '../../words';
 import { quiet } from '../16_truck/steal';
 import { build, type Base } from './base';
 import { DEEP, HOLE, inYard, STANDS, WIDE } from './place';
-import { alive, carAt, fight, flat, hero, keep, light, mate, music, stage, yard } from './stage';
+import { alive, carAt, fight, flat, hero, keep, light, mate, music, PAINT, stage, yard } from './stage';
 import { GOAL, LABEL, NUDGE, TALK } from './words';
 /** The yard: in at the back while four of them eat, or through the gate with the truck. Who is heard has to fight all of them. */
 /** seconds their meal takes */ const MEAL = 210;
@@ -35,7 +35,7 @@ export const street = (m: Run) => {
   const t = yard(m).truck;
   return { x: t.x + Math.cos(t.yaw) * 3.4, z: t.z - Math.sin(t.yaw) * 3.4, yaw: t.yaw };
 };
-export const truck = (m: Run) => carAt(m, 'truck', 'truck', yard(m).truck, { look: 'canter', health: 6000 });
+export const truck = (m: Run) => carAt(m, 'truck', 'truck', yard(m).truck, { look: 'canter', color: PAINT, health: 6000 });
 /** The four at the cloth. Until they are called to their guns they are only people who eat. */
 class Eaters {
   n: Person[];
