@@ -280,6 +280,7 @@ export interface UiApi {
   meter(label: Pair | null, v?: number, max?: number): void;
   /** Points of a drift, under the top of the screen: `how` is x2, x3, done or lost. null takes them away. */ score(n: number | null, how?: string): void;
   fade(to: 0 | 1, secs?: number): Promise<void>;
+  /** see ui/index.ts */ cover(on: boolean, secs?: number): void;
   /** The picture is black, or on its way there. */ readonly black: boolean;
   letterbox(on: boolean): void;
   hud(on: boolean): void;
@@ -550,6 +551,7 @@ export interface Game {
   paused: boolean;
   started: boolean;
   /** Speed of the game's clock, 1 is normal. Only fight/direct.ts sets it, for the slow moment at the end of a fight. */ rate: number;
+  /** Behind a black picture: time nearly stands still while the world round the player is made. */ still?: boolean;
   /** URL parameters, used by the QA tools. */
   q: URLSearchParams;
   on<K extends EventKey>(k: K, f: (e: Events[K]) => void): () => void;

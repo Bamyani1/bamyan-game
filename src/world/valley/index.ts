@@ -332,7 +332,7 @@ export function create(g: Game): System {
       if (!W) return;
       const t0 = performance.now(),
         at = p();
-      acc += dt;
+      acc += g.still ? dt * 10 : dt;
       if (acc > 0.25) {
         plan(acc);
         tidy(

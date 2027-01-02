@@ -532,12 +532,16 @@ class Missions implements MissionsApi {
     this.busy = false;
     try {
       await r.play(from, async () => {
-        await this.built(r, loss);
-        this.sweep();
+        const city = (m as { city?: string }).city;
+        if (!city) {
+          await this.built(r, loss);
+          this.sweep();
+        }
         if (loss) await r.until(() => loss.read || g.time - loss.t0 >= LOSS.read);
         this.cardOff(loss);
         this.light(r, loss?.tip);
-        void g.ui.fade(0, loss ? LOSS.up : 0.8);
+        if (city) this.arrives(r, loss ? LOSS.up : 0.8);
+        else void g.ui.fade(0, loss ? LOSS.up : 0.8);
         if (from === 0 && !again) {
           this.t0 = g.time;
           this.whole = true;
@@ -581,6 +585,41 @@ class Missions implements MissionsApi {
     });
     wait.then(end, end);
     return wait;
+  }
+  /** A job in a city puts the player in his place as it begins. The picture stays black and time nearly stands still until ground, street, houses and friends are there, ten seconds at most. */
+  private arrives(r: Run, secs: number) {
+    const g = this.g,
+      E = g.engine,
+      t0 = performance.now();
+    g.ui.cover(true);
+    E.rush = g.still = true;
+    let open = false,
+      n = -1,
+      since = t0;
+    const lift = () => {
+      if (open) return;
+      open = true;
+      g.still = false;
+      E.rush = false;
+      g.ui.cover(false, secs);
+    };
+    r.after(lift);
+    r.each(() => {
+      if (open) return;
+      const now = performance.now(),
+        P = g.player.position,
+        k = this.houses();
+      if (k !== n || (!r.stood && now - t0 < 2500)) {
+        n = k;
+        since = now;
+      }
+      const near = [...r.people.values()].filter((q) => q.position.distanceTo(P) < 15) as unknown as { whole?: boolean }[],
+        all = g.world.known(P.x, P.z) && g.world.housed?.() !== false && near.every((q) => q.whole !== false);
+      if (now - t0 < 10000 && !(all && now - since > 400)) return;
+      /* tests: how long it took, and whether all was there */ r.data.came = [Math.round(now - t0), all];
+      this.sweep();
+      lift();
+    }, true);
   }
   private houses() {
     let k = 0;

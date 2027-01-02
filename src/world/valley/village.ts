@@ -225,7 +225,7 @@ export class Village {
     const dark = this.unlit.findIndex((q) => this.g.world.beyond?.has(middleOf(q.i), middleOf(q.k)));
     if (dark >= 0) this.lamps(this.unlit.splice(dark, 1)[0]);
     const e = this.g.engine;
-    this.acc += dt;
+    this.acc += this.g.still ? dt * 10 : dt;
     if (this.acc > 0.15) {
       this.choose(this.acc);
       this.acc = 0;
