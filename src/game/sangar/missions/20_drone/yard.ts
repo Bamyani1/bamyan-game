@@ -148,6 +148,9 @@ export async function takeYard(m: Run): Promise<Base> {
     w.team.sign('come', undefined, [mate(m, 'arman')]);
     m.chat([TALK.meal, TALK.sitting]);
     sentries.forEach((s) => quiet(m, s));
+    /* Arman goes where she goes, and it is her steps alone that they hear */ m.each(() => {
+      if (!loud) for (const f of combat(g).fighters.list) if (f.side === 'us' && f.id !== 'player') f.safe = g.time + 0.5;
+    });
     let t = MEAL,
       said = false;
     m.after(() => g.ui.meter(null), true);
