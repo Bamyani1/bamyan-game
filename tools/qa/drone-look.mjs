@@ -7,7 +7,7 @@ const out = path.resolve(process.argv[2] ?? 'work/drone'), want = (process.argv[
 fs.mkdirSync(out, { recursive: true });
 /* each: the address, then what happens in the page before the picture; it answers a line for the log */
 const yard = (n, f, l, yaw, pitch) => [`step=1&way=meal&yard=${n}`, `async (h) => { const M = await import('/src/game/sangar/missions/20_drone/place.ts'), y = M.YARDS[${n}], [x, z] = M.inYard(y, ${f}, ${l}); await h.till(() => h.r().data.world?.men.length, 90); h.calm(); h.g.player.teleport(x, z, y.yaw + ${yaw}); h.g.player.crouching = ${f < 0}; await h.nap(14); h.look(y.yaw + ${yaw}, ${pitch}); await h.nap(2); return [x, z].join(); }`];
-const fly = (land, until, more = '') => [`step=${until.includes('lit') || more ? 3 : 2}&land=${land}`, `async (h) => { (await import('/src/game/sangar/missions/20_drone/bot.mjs')).bots(); const s = await h.till(() => h.r().data.sky, 90), B = s.bird, p = B.f.p; await h.till(() => ${until}, 200); return JSON.stringify([p.toArray().map(Math.round), +B.high.toFixed(1), s.flak?.guns.map((q) => q.mode)]); }`];
+const fly = (land, until, more = '') => [`step=${/lit|rolling/.test(until) || more ? 3 : 2}&land=${land}`, `async (h) => { (await import('/src/game/sangar/missions/20_drone/bot.mjs')).bots(); const s = await h.till(() => h.r().data.sky, 90), B = s.bird, p = B.f.p; await h.till(() => ${until}, 200); return JSON.stringify([p.toArray().map(Math.round), +B.high.toFixed(1), s.flak?.guns.map((q) => q.mode)]); }`];
 const SHOTS = {
   yard0: yard(0, -14, 9, 0, -0.06), yard1: yard(1, -14, 9, 0, -0.06), yard2: yard(2, -14, 9, 0, -0.06), gate: yard(1, 30, 6, Math.PI, 0),
   van: yard(1, -1, -3, 3.9, -0.05),
