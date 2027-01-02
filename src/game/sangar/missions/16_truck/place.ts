@@ -28,7 +28,7 @@ export const COURT = {
   turn: [-1338, 1697] as P2,
 };
 /** The south end of the bridge of Pul-e Sokhta, where the chase ends for whoever could not shake them. */
-export const RIVER: P2 = [-1397, 2022];
+export const RIVER: P2 = [-1402, 2022];
 /** The five floors at the corner of that street: Omid lies on its roof. */
 export const ROOF = { at: [-1283, 1614.4] as P2, up: 17.5 };
 /** The open ground west of the road, 200 m before the flyover: here the Dark Army keeps what it took from drivers, and its own spare pickup. The ground is real and empty on the map; the car yard is invented. */

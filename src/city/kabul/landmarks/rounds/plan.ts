@@ -4,11 +4,18 @@
  * Dahan-e Bagh, the globe (unveiled 6 December 2022): three press photos of 6 and 7 December 2022 (AFP in kuwaittimes.com/new-landmark-puts-world-at-center-of-kabul, hurriyetdailynews.com 179169, euronews.com 2022/12/07).
  * Measured on them against the 8 m the city gave: foot, collar, camera head, cross bar, lattice arm; the shadow gives 9.5 m to the top of the globe, the photos 9.4. It turned five times a minute when it was unveiled; that it still does is a guess.
  * Which way the arm stands comes from the hill behind it on two of the photos, good to about 20 degrees. Guesses: number of posts. Left out: the flag over Afghanistan, all words, the police emblem on the head.
+ *
+ * Mahmud Khan, the clock tower: two photos of the city (km.gov.af, uploads/2022/06/8851.webp by day, 2022/07/8840.webp at night), height from them and the shadow. Colours seen: south, south-west and west sides; the others are guesses. Left out: the city's emblem (a plain ring).
+ * Pul-e Nejat, two gates: photos of about 2010 on Wikimedia Commons ("Pol sokhteh"); the shadows of 2022 show both still standing. Heights good to a metre. Left out: flags and writing.
+ * Bagh-e Qazi: no photo, only the shadow: open foot, slim, 16.4 m. Its stone and colours are guesses.
+ * Islands: rings and ways as seen in 2022, smaller where the game's roads leave less room. Not built, because nobody shows what they are today: the things in the middle of Karte Mamurin (8 m high), Shama, Ansari and Public Health Square.
+ * Milli Bus: yard, rows and number of buses from the picture of 2022; their paint is a guess. Railings of the bridges: seen only at Pul-e Bagh-e Omumi and the footbridge of Sarai Shahzada.
  */
 import type { ByHand } from '../../../../world/valley/byhand';
 import type { City, Market } from '../../../types';
 import type { Yard } from '../../../../world/valley/yard';
 import type { P } from '../../../brick/mesh';
+import { MULBERRY } from '../../../../world/treekinds';
 import { circle } from '../squares/plan';
 export const GLOBE = {
     at: [1699, -1112] as P,
@@ -65,7 +72,14 @@ export const CARTS: Market[] = [
   { p: [-1103.2, 300, -1105.5, 322], side: -1, every: 4.2, full: 0.75, loose: true },
   { p: [-1170.5, 304, -1174, 330], side: 1, every: 5, full: 0.6, loose: true },
 ];
-export const YARDS: Yard[] = [{ p: DEPOT.p, lay: [{ s: 'slab', p: DEPOT.p }] }];
+const BORI = ISLES.find((o) => o.id === 'dehbori')!;
+export const YARDS: Yard[] = [
+  { p: DEPOT.p, lay: [{ s: 'slab', p: DEPOT.p }] },
+  /* the broad crowns on Deh Bori's island */ {
+    p: circle(BORI.at, BORI.rings[0][0]),
+    trees: ([[-2.4, -1.6, 1.15], [2.5, -0.9, 1], [-0.2, 2.6, 1.1]] as const).flatMap(([x, z, k]) => [BORI.at[0] + x, BORI.ground[0] + BORI.ground[1] * x + BORI.ground[2] * z + 0.1, BORI.at[1] + z, MULBERRY, k]),
+  },
+];
 const on = { walk: true, over: true } as const;
 export const HANDS: ByHand[] = [
   { id: 'dahan-e bagh', p: [1650, -1135, 1690, -1160, 1730, -1140, 1752, -1106, 1742, -1080, 1705, -1068, 1668, -1078, 1650, -1100], lay: 'tar', ...on },
