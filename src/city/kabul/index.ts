@@ -24,6 +24,7 @@ export default tileCity({
   /* so that the east side of Ghazi Stadium and the road along it can be reached */ margin: 240,
   /* the whole of Chaman-e Hozori with the market on its south side, and two fuel stations north of it; the north side of Kolola Pushta */ nearer: [
     { x0: 5700, z0: -400, x1: 6144, z1: 1500, margin: 85 },
+    /* the north-east shore of the lake and the road from there to the north */ { x0: 5600, z0: 1500, x1: 6144, z1: 3400, margin: 85 },
     { x0: 2640, z0: -2048, x1: 3020, z1: -1600, margin: 100 },
     /* the north half of Bagh-e Bala's hill and the main road at its foot */ { x0: -900, z0: -2048, x1: 300, z1: -1700, margin: 70 },
   ],

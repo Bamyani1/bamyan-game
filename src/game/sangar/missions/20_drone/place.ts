@@ -136,7 +136,7 @@ export const FIELDS: Record<Land, Field> = {
       [6080, -387],
     ],
     rise: [5790, 1322],
-    out: [6125, -438],
+    out: [5990, -319],
   },
   lake: {
     a: [5899, 2551],
@@ -158,7 +158,7 @@ export const FIELDS: Record<Land, Field> = {
     ],
     rise: [5705, 2284],
     pass: true,
-    out: [6118, 1912],
+    out: [5980, 1734],
   },
 };
 /** `s` metres along the strip from its first end, `l` metres to the left. */
