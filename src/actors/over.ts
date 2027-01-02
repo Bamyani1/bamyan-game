@@ -6,6 +6,7 @@ import { next } from '../core/next';
 import { PACE } from '../combat/view/link';
 import type { Hero } from './player';
 import type { KeyBone, Rig } from './rig';
+import { aj } from '../ajian/aj';
 import { Leap } from './leap';
 import { ShutIn } from './shut';
 import { surface } from './ground';
@@ -408,6 +409,7 @@ export class Over {
       return;
     }
     /* lying, or in a scene: that clip goes on */ if (this.h.down > 0 || this.h.busy) return;
+    if (r && this.h.s > 2.2 && !this.h.load && aj.trip?.(this.h, r, 'land', v)) return;
     if (more >= 0) {
       /* a hard landing takes some of his run */ const k = 1 - clamp((v - 4.5) * 0.09, 0, 0.4);
       this.h.mx *= k;
@@ -534,7 +536,9 @@ export class Over {
     this.leapt = false;
     if (this.hang && this.h.rig) this.hang.free(this.h.rig);
     this.h.endAttack();
-    this.vault = this.hang = new Climb(e, this.h.rig ? build(this.h.rig) : { hip: 0.93, leg: 0.82, arm: 0.52 });
+    this.vault = this.hang =
+      (!caught && this.h.rig && aj.climb?.(e, { speed: this.h.s, armed: !!this.h.arms?.now, rig: this.h.rig, child: false })) ||
+      new Climb(e, this.h.rig ? build(this.h.rig) : { hip: 0.93, leg: 0.82, arm: 0.52 });
     this.touch(this.vault.high ? 'climb' : 'vault', this.vault.high ? 0.7 : 0.25 + 0.1 * this.h.s);
     this.after = this.vault.high ? 0 : e.over ? Math.max(this.h.s > 1 ? 2 : 0, this.h.s * 0.9) : Math.min(this.h.s, 1.5);
     this.h.yaw = yaw;
