@@ -366,16 +366,18 @@ class Work {
         if (!asked && i % 12 === 11) yield null;
       }
   }
+  /** seconds in which they may appear in view: the switch was only just turned */ private new = 4;
   /** Nobody sees it, or everything is new after a jump. */
   private unseen(x: number, z: number) {
     const A = this.amb;
-    return A.fresh || A.unseen(x, this.g.world.heightAt(x, z), z);
+    return A.fresh || this.new > 0 || A.unseen(x, this.g.world.heightAt(x, z), z);
   }
   /** For tests: what was found where. */ log: string[] = [];
   update(dt: number) {
     const g = this.g,
       P = g.player.position;
     if (typeof P?.x !== 'number') return;
+    this.new -= dt;
     const A = this.amb,
       h = g.sky.time,
       free = typeof g.missions?.active !== 'string' && !A.day.late() && g.sky.rain < 0.25 && g.sky.snow < 0.4;
@@ -392,7 +394,7 @@ class Work {
         if (!n.value) continue;
         const [x, z, yaw] = n.value;
         /* further off the street itself takes people away again */ if (Math.hypot(x - P.x, z - P.z) > 40 || !this.unseen(x, z)) q.rest = 0.6;
-        else if (this.jobs.every((j) => Math.hypot(j.root.position.x - x, j.root.position.z - z) > 6)) this.open(pl, x, z, yaw);
+        else if (Math.hypot(x - P.x, z - P.z) > 4.5 && this.jobs.every((j) => Math.hypot(j.root.position.x - x, j.root.position.z - z) > 6)) this.open(pl, x, z, yaw);
         break;
       }
     }

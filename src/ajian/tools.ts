@@ -59,12 +59,19 @@ const SHAPES: Record<Kind, { tool: () => THREE.BufferGeometry; rest?: () => THRE
       return fuse(l);
     },
     rest: () => {
-      const l = [put(new THREE.IcosahedronGeometry(0.42, 1).scale(1, 0.34, 0.8), 0x6d5126, [0.15, 0, 1.55])];
-      for (let i = 0; i < 46; i++) {
+      const heap = new THREE.IcosahedronGeometry(0.4, 1).toNonIndexed(),
+        q = heap.attributes.position;
+      for (let i = 0; i < q.count; i++) {
+        const k = 0.86 + 0.28 * noise(Math.round(q.getX(i) * 90) + Math.round(q.getY(i) * 70) * 3 + Math.round(q.getZ(i) * 80) * 7);
+        q.setXYZ(i, q.getX(i) * k, q.getY(i) * k * 0.36, q.getZ(i) * k * 0.82);
+      }
+      heap.computeVertexNormals();
+      const l = [put(heap, 0x4f3a1e, [0.15, 0, 1.55])];
+      for (let i = 0; i < 70; i++) {
         const a = noise(i) * 6.28,
-          r = 0.12 + 0.75 * noise(i + 50),
-          up = r < 0.42 ? 0.15 * Math.sqrt(1 - (r / 0.42) ** 2) : 0.008;
-        l.push(put(new THREE.PlaneGeometry(0.07, 0.05), [0x9a6b25, 0x7d4a1e, 0xa88a3a, 0x6b6a2c][i % 4], [0.15 + Math.cos(a) * r, up + 0.012, 1.5 + Math.sin(a) * r * 0.85, -1.57 + noise(i + 9) * 0.5 - 0.25, noise(i + 20) * 0.5, a]));
+          r = 0.05 + 0.8 * noise(i + 50) ** 1.3,
+          up = r < 0.38 ? 0.155 * Math.sqrt(1 - (r / 0.4) ** 2) : 0.008;
+        l.push(put(new THREE.PlaneGeometry(0.07, 0.05), [0x7a5220, 0x5f3a1a, 0x8a6f30, 0x55552a][i % 4], [0.15 + Math.cos(a) * r, up + 0.012, 1.5 + Math.sin(a) * r * 0.85, -1.57 + noise(i + 9) * 0.5 - 0.25, noise(i + 20) * 0.5, a]));
       }
       return fuse(l);
     },
