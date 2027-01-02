@@ -11,7 +11,7 @@ import { dig, Ears, Face, type Cover } from '../../pieces/dig';
 import { desk, generator } from '../../props';
 import { THEM } from '../../words';
 import { BREACH, CAMP, CAMP_MAN, DRIVER, FOOT_WEST, HATCH, PICKS, ROOMS, START, TANKER, TANKER_IN, TANKER_START, type At } from './place';
-import { hero, keep, on, part, put, spot, stage, V } from './stage';
+import { hero, keep, on, part, put, spot, stage, V, W } from './stage';
 import { GOAL, LABEL, LOST, NUDGE, TALK } from './words';
 /** The three ways in, up to the moment she stands inside the walls: what each one needs stolen first, and how it gets her in. */
 /** From behind, an arm round his neck: only while he has not made her out. */
@@ -54,6 +54,10 @@ function lone(m: Run, id: string, at: At) {
   m.after(() => g.ui.unmark(id));
   quiet(m, s);
   m.data.lone = s;
+  /* once he has made her out it is no secret any more: her friends help */ const found = (m.data.found = () => s.alive && !!minds(g).of(s)?.awake);
+  m.each(() => {
+    if (found()) W(m).team.fire = 'free';
+  });
   return s;
 }
 /** Two picks leaning on a wall. */
