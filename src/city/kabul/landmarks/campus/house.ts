@@ -23,6 +23,7 @@ export interface House {
   at?: number[];
   tall?: number;
   /** walls known from photos: a point near each, then its parts from left to right as seen from outside: metres (stretched to fit), what it is, skin */ fronts?: [number, number, [number, Part, string?][]][];
+  /** skin of its roof sheets, where not grey */ sheet?: string;
   /** skin of the ground floor, where another than above */ base?: string;
   /** metres of a white storey for machines on a flat roof, in place of a parapet */ crown?: number;
   /** metres of grey panels that lean out over a flat roof's edge, in place of a parapet */ attic?: number;
@@ -319,7 +320,7 @@ function teeth(m: Mesh, h: House) {
 function sheets(m: Mesh, h: House) {
   const { v, i, e } = h.hip!,
     y = top(h),
-    s: Skin = Math.round(h.t[0]) % 3 ? 'tin' : 'zinc',
+    s = (h.sheet ?? (Math.round(h.t[0]) % 3 ? 'tin' : 'zinc')) as Skin,
     at = (k: number): V => [v[k * 3], y + (h.slope ?? SLOPE) * Math.min(DEEP, v[k * 3 + 2]), v[k * 3 + 1]];
   for (let t = 0; t < i.length; t += 3) {
     const c = [at(i[t]), at(i[t + 1]), at(i[t + 2])],

@@ -12,7 +12,8 @@
     ],
     "walls": [
       {"kind": "fence", "h": 2.4, "skin": "cream", "in": 0.6, "gates": [[1436, 2437, 6, {"open": true, "sign": ["HABIBIA", "blue", "white"]}]]}
-    ]
+    ],
+    "crowns": [10, 7]
   },
   "ghazi": {
     "grounds": "w815024179",
@@ -135,6 +136,98 @@
       ["w927735939", null, 1, 4, "cream", "hip", "class", []],
       ["w927735956", null, 2, 3.5, "cream", "flat", "class", [[-3, 522]]],
       ["w915474483", null, 1, 5, "white", "hip", "hall", [[256, 517]]]
+    ]
+  },
+  "zarghona": {
+    "grounds": [3401.0, -1948.3, 3539.7, -1989.5, 3522.0, -2028.5, 3529.0, -2030.1, 3525.2, -2042.0, 3370.6, -2042.0],
+    "keep": true,
+    "houses": [
+      ["w942439492", [3400, -2043, 3600, -1990], 2, 3.6, "cream", "flat", "class", [[3490, -2023]]],
+      ["w942439491", null, 2, 3.6, "cream", "flat", "class", [[3457, -1979]], {"sign": ["ZARGHONA HIGH SCHOOL", "blue", "white"], "at": [3457, -1979], "tall": 0.8}],
+      ["w796358311", null, 2, 3.6, "cream", "hip", "class", [[3506, -1999]]],
+      ["w942439489", null, 1, 4, "cream", "flat", "class", [[3422, -1985]]],
+      ["w942439490", null, 1, 3.3, "cream", "flat", "class", []],
+      ["w942439488", null, 1, 3.6, "cream", "flat", "class", []]
+    ],
+    "crowns": [10, 6],
+    "walls": [
+      {"kind": "wall", "h": 2.6, "skin": "cream", "in": 0.6, "gates": [[3440, -1959, 6, {"open": true, "sign": ["ZARGHONA HIGH SCHOOL", "blue", "white"]}]]}
+    ]
+  },
+  "aisha": {
+    "grounds": "w199047716",
+    "keep": true,
+    "houses": [
+      ["w288282536", null, 2, 3.8, "cream", "hip", "class", [[4058, 697], [4040, 711]], {"sign": ["AISHA-E-DURRANI HIGH SCHOOL", "blue", "white"], "at": [4050, 704], "tall": 0.8}],
+      ["w928046536", null, 2, 3.5, "white", "flat", "class", [[4092, 712]]],
+      ["w288282532", null, 1, 5, "cream", "hip", "hall", [[4062, 740]]]
+    ],
+    "slabs": [
+      [4044, 660, 4052, 655, 4062, 665, 4060, 684, 4050, 686]
+    ],
+    "crowns": [10, 6],
+    "walls": [
+      {"kind": "wall", "h": 2.6, "skin": "cream", "in": 0.6, "gates": [[4020, 677, 6, {"open": true, "sign": ["AISHA-E-DURRANI HIGH SCHOOL", "blue", "white"]}]]}
+    ]
+  },
+  "malalai": {
+    "grounds": "w251882345",
+    "keep": true,
+    "houses": [
+      ["w942829854", null, 2, 3.7, "cream", "hip", "class", [[3212, -300], [3196, -277]], {"sign": ["MALALAI HIGH SCHOOL", "blue", "white"], "at": [3210, -303], "tall": 0.8, "sheet": "blush"}],
+      ["w942829858", null, 2, 3.7, "cream", "hip", "class", [[3213, -242]], {"sheet": "blush"}],
+      ["w942829857", null, 2, 3.7, "cream", "hip", "class", [[3256, -297]], {"sheet": "blush"}],
+      ["w942829856", null, 2, 3.7, "white", "hip", "class", [[3252, -312]]],
+      ["w942829855", null, 2, 3.7, "cream", "hip", "class", [[3233, -325]], {"sheet": "blush"}],
+      ["w942829850", null, 2, 3.5, "white", "hip", "class", []],
+      ["w942829849", null, 2, 3.5, "white", "hip", "class", []]
+    ],
+    "crowns": [10, 6],
+    "walls": [
+      {"kind": "wall", "h": 2.6, "skin": "cream", "in": 0.6, "gates": [[3180, -300, 6, {"open": true, "sign": ["MALALAI HIGH SCHOOL", "blue", "white"]}]]}
+    ]
+  },
+  "rahmanbaba": {
+    "houses": [
+      ["w930087665", null, 3, 3.5, "cream", "hip", "class", [[-884, 1441]], {"sign": ["RAHMAN BABA HIGH SCHOOL", "blue", "white"], "at": [-886, 1452], "tall": 0.8, "sheet": "blush", "courts": [[-898, 1410.5, -888.7, 1420.6, -897, 1430, -908, 1420.6], [-899, 1455.7, -889.7, 1465, -899, 1474, -909, 1464]]}]
+    ]
+  },
+  "eduni": {
+    "grounds": "w201345553",
+    "keep": true,
+    "houses": [
+      ["w710861598", null, 4, 3.5, "cream", "flat", "ribbon", [[-1785, -1057]], {"sign": ["KABUL EDUCATION UNIVERSITY", "blue", "white"], "at": [-1785, -1057], "tall": 1}],
+      ["w711101985", null, 4, 3.5, "cream", "flat", "ribbon", []],
+      ["w711101986", null, 3, 3.5, "cream", "flat", "class", [[-1775, -985]]],
+      ["w711101994", null, 3, 3.5, "cream", "flat", "class", [[-1765, -930]]],
+      ["w711101989", null, 2, 3.5, "cream", "flat", "class", [[-1738, -960]]],
+      ["w711101987", null, 1, 6, "cream", "flat", "hall", [[-1830, -955]]],
+      ["w711101992", null, 1, 7, "white", "flat", "hall", [[-1800, -887]]],
+      ["w350634843", null, 3, 3.3, "render", "flat", "dorm", [[-1780, -1128]]],
+      ["w350637035", null, 3, 3.3, "render", "flat", "dorm", [[-1680, -1080]]],
+      ["w350637497", null, 3, 3.3, "render", "flat", "dorm", [[-1675, -1041]]],
+      ["w924773797", null, 2, 3.5, "cream", "flat", "class", []]
+    ],
+    "fields": [
+      [-1915, -1033, 1.414, 46, 28, "dirt"],
+      [-1913, -916, 1.414, 14, 9, "floor"]
+    ],
+    "lawns": [
+      [-1801, -1049, -1764, -1056, -1759, -1029, -1796, -1022],
+      [-1851, -1040, -1812, -1047, -1806, -1022, -1849, -1012],
+      [-1757, -1056, -1738, -1060, -1732, -1034, -1752, -1030]
+    ],
+    "slabs": [
+      [-1873, -958, -1851, -964, -1846, -920, -1873, -917]
+    ],
+    "crowns": [12, 7],
+    "walls": [
+      {"kind": "wall", "h": 2.6, "skin": "cream", "fill": 8, "in": 0.6, "gates": [[-1838, -806, 8, {"open": true, "sign": ["KABUL EDUCATION UNIVERSITY", "blue", "white"]}], [-1690, -846, 8, {"open": true}]]}
+    ]
+  },
+  "rana": {
+    "houses": [
+      ["at:1184,-1514,1191,-1508,1181,-1497,1195,-1485,1213,-1504,1204,-1512,1222,-1530,1210,-1542", null, 3, 3.5, "white", "hip", "modern", [[1188, -1490]], {"sign": ["RANA UNIVERSITY", "blue", "white"], "at": [1188, -1491], "tall": 0.8}]
     ]
   }
 }

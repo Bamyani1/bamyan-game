@@ -111,6 +111,7 @@ def place(J: dict, rows: list) -> list[dict]:
             P = Polygon(P.exterior, [r for r in P.interiors if Polygon(r).area > 100])
         elif id[0] == "a": P = poly([float(c) for c in id[3:].split(",")])
         else: P = Polygon(poly(J[id]["p"]).exterior, [list(zip(c[::2], c[1::2])) for c in J[id].get("c", [])])
+        if more and "courts" in more[0]: P = Polygon(P.exterior, [list(zip(c[::2], c[1::2])) for c in more[0].pop("courts")])
         if id == "w1210687114": P = P.centroid.buffer(float(np.sqrt(P.area / np.pi)), quad_segs=5)
         if cut: P = big(P.intersection(box(*cut)))
         if roof == "saw": P = P.minimum_rotated_rectangle
@@ -209,7 +210,7 @@ def walls(L: list, J: dict, blocks: list[dict]) -> dict:
     for w in L:
         p = J[w["along"]]["p"] if isinstance(w["along"], str) else w["along"]; c = list(zip(p[::2], p[1::2])); c = c + [c[0]] if w.get("closed", True) else c; line = LineString(c)
         street = unary_union([l.buffer(max(r["w"], 3) / 2 + (2.8 if r["w"] > 6.5 else .8), cap_style=2) for l, r in WAYS if r["cls"] not in ("footway", "steps", "path", "service") and l.distance(line) < 30])
-        if w.get("closed", True): Q = big(big(Polygon(c).buffer(0).buffer(-w.get("in", 0), join_style=2).difference(street)).buffer(-2, join_style=2).buffer(2, join_style=2)).simplify(.3); line = Q.exterior; free = line
+        if w.get("closed", True): Q = big(big(Polygon(c).buffer(0).buffer(-w.get("in", 0), join_style=2).difference(street)).buffer(w.get("fill", 0), join_style=2).buffer(-w.get("fill", 0), join_style=2).buffer(-2, join_style=2).buffer(2, join_style=2)).simplify(.3); line = Q.exterior; free = line
         else: free = line.difference(street)
         free = free.difference(houses)
         for x, z, wide, *o in w.get("gates", []):

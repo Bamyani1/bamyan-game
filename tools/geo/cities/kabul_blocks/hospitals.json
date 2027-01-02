@@ -88,5 +88,113 @@
     "walls": [
       {"kind": "wall", "h": 2.6, "skin": "cream", "in": 0.6, "gates": [[-53, 420, 6, {"open": true, "sign": ["ALI ABAD HOSPITAL", "blue", "white"]}]]}
     ]
+  },
+  "rabia": {
+    "grounds": "w26132528",
+    "keep": true,
+    "houses": [
+      ["w288282535", null, 2, 3.8, "cream", "hip", "class", [[4180, 562]], {"sign": ["RABIA BALKHI HOSPITAL", "blue", "white"], "at": [4180, 578], "tall": 0.9, "sheet": "red"}],
+      ["w288282534", null, 3, 3.5, "white", "hip", "class", [[4170, 532]]],
+      ["w288282537", null, 2, 3.5, "cream", "flat", "class", [[4209, 555]]]
+    ],
+    "crowns": [10, 6],
+    "walls": [
+      {"kind": "wall", "h": 2.6, "skin": "cream", "in": 0.6, "gates": [[4127, 545, 6, {"open": true, "sign": ["RABIA BALKHI HOSPITAL", "blue", "white"]}]]}
+    ]
+  },
+  "malmat": {
+    "grounds": "w613766019",
+    "keep": true,
+    "houses": [
+      ["w874039682", null, 2, 3.5, "cream", "flat", "class", [[2760, -780]]],
+      ["w874039686", null, 2, 3.5, "cream", "flat", "class", [[2806, -738]]],
+      ["w874039689", null, 2, 3.5, "cream", "flat", "class", [[2768, -738]], {"sign": ["MALALAI MATERNITY HOSPITAL", "blue", "white"], "at": [2765, -739], "tall": 0.8}],
+      ["w874039690", null, 1, 3.8, "cream", "hip", "class", [], {"sheet": "blush"}],
+      ["w874039694", null, 2, 3.5, "cream", "flat", "class", []],
+      ["w874039687", null, 1, 3.8, "cream", "flat", "class", []],
+      ["w874039680", null, 1, 3.8, "cream", "flat", "class", []]
+    ],
+    "crowns": [10, 6],
+    "walls": [
+      {"kind": "wall", "h": 2.6, "skin": "cream", "in": 0.6, "gates": [[2790, -706, 6, {"open": true, "sign": ["MALALAI MATERNITY HOSPITAL", "blue", "white"]}]]}
+    ]
+  },
+  "emergency": {
+    "grounds": "w713727067",
+    "keep": true,
+    "houses": [
+      ["w94238098", null, 1, 3.7, "white", "flat", "class", [[3965, -970], [3985, -956]]],
+      ["w94238106", null, 1, 3.7, "white", "flat", "class", [[3980, -1000]]],
+      ["w793826698", null, 1, 3.7, "white", "flat", "class", [[3920, -1005]]],
+      ["w793826696", null, 1, 3.7, "white", "flat", "class", [[3940, -1020]]],
+      ["w813912962", null, 1, 3.7, "white", "flat", "class", [[3985, -930]]],
+      ["w815618905", null, 1, 4.5, "white", "hip", "class", []]
+    ],
+    "lawns": [
+      [3925, -985, 3960, -958, 3990, -935, 3980, -925, 3940, -950, 3918, -975]
+    ],
+    "crowns": [9, 6],
+    "walls": [
+      {"kind": "wall", "h": 3, "skin": "white", "in": 0.6, "gates": [[3934, -946, 6, {"open": true, "sign": ["EMERGENCY HOSPITAL", "red", "white"]}]]},
+      {"kind": "wall", "h": 3, "skin": "red", "closed": false, "along": [3938, -951, 3952, -972]}
+    ]
+  },
+  "ibnsina": {
+    "houses": [
+      ["w819442410", null, 3, 3.5, "cream", "flat", "class", [[3120, 1386]], {"sign": ["IBN SINA HOSPITAL", "blue", "white"], "at": [3120, 1386], "tall": 0.9}],
+      ["w819442411", null, 2, 3.6, "cream", "flat", "class", [[3196, 1350]], {"sign": ["IBN SINA EMERGENCY HOSPITAL", "blue", "white"], "at": [3178, 1349], "tall": 0.8}],
+      ["w819442415", null, 2, 3.5, "cream", "hip", "class", [[3280, 1325]]],
+      ["w633049653", null, 1, 7, "cream", "hip", "hall", [[3230, 1325]]]
+    ]
+  },
+  "isteqlal": {
+    "grounds": "w25966581",
+    "keep": true,
+    "houses": [
+      ["w928845773", null, 1, 4, "cream", "flat", "class", [[440, 3869]]],
+      ["w928845767", null, 2, 3.5, "cream", "flat", "class", [[402, 3866]]],
+      ["w928845764", null, 2, 3.5, "cream", "hip", "class", [[387, 3862]]],
+      ["w928845765", null, 2, 3.5, "cream", "hip", "class", [[385, 3880]]],
+      ["w928845766", null, 2, 3.5, "cream", "hip", "class", [[388, 3910]]],
+      ["w928845769", null, 2, 3.5, "cream", "hip", "class", [[423, 3912]], {"sign": ["ISTEQLAL HOSPITAL", "blue", "white"], "at": [420, 3909], "tall": 0.7}],
+      ["w928845770", null, 2, 3.5, "cream", "flat", "class", [[420, 3888]]],
+      ["w939644950", null, 1, 4, "cream", "hip", "class", []]
+    ],
+    "crowns": [10, 6],
+    "walls": [
+      {"kind": "wall", "h": 2.6, "skin": "cream", "in": 0.6, "gates": [[469, 3888, 6, {"open": true, "sign": ["ISTEQLAL HOSPITAL", "blue", "white"]}]]}
+    ]
+  },
+  "maiwand": {
+    "houses": [
+      ["w928106729", null, 2, 3.7, "cream", "flat", "class", [[3890, 1076], [3921, 1090]], {"sign": ["MAIWAND TEACHING HOSPITAL", "blue", "white"], "at": [3880, 1076], "tall": 0.8}]
+    ]
+  },
+  "shahrara": {
+    "grounds": "w1360073109",
+    "keep": true,
+    "houses": [
+      ["w793784161", null, 2, 3.5, "cream", "hip", "class", [[2628, -1007]], {"sign": ["ALI ABAD HOSPITAL", "blue", "white"], "at": [2628, -1008], "tall": 0.7}],
+      ["w943473483", null, 1, 3.8, "cream", "hip", "class", [], {"sheet": "blush"}],
+      ["w943473484", null, 1, 3.8, "cream", "hip", "class", [], {"sheet": "blush"}],
+      ["w943473482", null, 1, 3.8, "cream", "hip", "class", [], {"sheet": "blush"}],
+      ["w943473485", null, 1, 3.8, "cream", "hip", "class", [], {"sheet": "blush"}],
+      ["w943473478", null, 2, 3.5, "cream", "flat", "class", []],
+      ["w943473486", null, 2, 3.5, "white", "flat", "class", []]
+    ],
+    "crowns": [10, 6],
+    "walls": [
+      {"kind": "wall", "h": 2.6, "skin": "cream", "in": 0.6, "gates": [[2648, -973, 6, {"open": true, "sign": ["ALI ABAD HOSPITAL", "blue", "white"]}]]}
+    ]
+  },
+  "noor": {
+    "houses": [
+      ["w795762734", null, 3, 3.4, "white", "flat", "modern", [[-1205, -86]], {"sign": ["NOOR EYE HOSPITAL", "blue", "white"], "at": [-1205, -88], "tall": 0.8}]
+    ]
+  },
+  "ortho": {
+    "houses": [
+      ["w303804159", null, 3, 3.4, "cream", "flat", "class", [[5029, -1447]], {"sign": ["ORTHOPEDIC HOSPITAL", "blue", "white"], "at": [5029, -1447], "tall": 0.8}]
+    ]
   }
 }
