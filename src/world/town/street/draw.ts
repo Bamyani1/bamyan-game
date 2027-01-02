@@ -3,6 +3,7 @@ import { L, hex, mound, pick, rng, type MB, type RGB, type Rnd } from '../mb';
 import { openSack, sack } from '../house';
 import { barrel, bench, crate, cup, cylinder, teapot, tyre } from '../shop';
 import type { Misc, Town } from '../layout';
+import { HANG, TILT } from '../../valley/camline';
 
 type Draw = (m: MB, o: Misc, r: Rnd, lod: number, low: (x: number, z: number) => number) => void;
 const CLOTHS: RGB[] = [0x2f6fa8, 0x3d7f5a, 0xb8a888, 0x9a4a36, 0xc8bda0, 0x5a8fa0, 0xb0803a, 0x7d8790].map(hex);
@@ -946,6 +947,48 @@ export const STREET: Record<string, Draw> = {
     m.box(-0.07, 0.5, 0.05, 0.07, 0.85, 0.075);
     m.mat(L.PLAIN, [70, 100, 140]).box(-0.075, 1.5, 0.06, 0.075, 1.72, 0.066, 16);
     void r;
+  },
+  /** Street cameras on a pole of galvanised steel, z looks at the road: two along it, a dome under the arm, a box at head height. */
+  s_cam(m, o, r, lod) {
+    const [cx, cy, cz] = HANG,
+      old = 0.82 + r() * 0.18,
+      white: RGB = r() < 0.6 ? [206, 206, 200] : [186, 184, 174],
+      dark: RGB = [15, 16, 19];
+    m.cast = 2;
+    m.weather(o.y);
+    if (lod) {
+      m.mat(L.METAL, [158, 162, 166], old).lathe(0, 0, 0, [0.08, 0, 0.052, 6.7], 4);
+      m.cast = 1;
+      m.rod(0, 6.3, 0, 0, 6.56, cz, 0.03, 3);
+      m.mat(L.METAL, white, old).box(-cx - 0.15, cy - 0.06, cz - 0.05, cx + 0.15, cy + 0.05, cz + 0.05, 59);
+      m.mat(L.PLAIN, dark).lathe(0, 6.2, 0.36, [0, 0, 0.065, 0.06, 0.07, 0.2], 4);
+      m.mat(L.METAL, [132, 138, 142], old).box(-0.15, 1.52, -0.25, 0.15, 1.98, -0.07, 55);
+      return;
+    }
+    m.mat(L.CONCRETE).box(-0.19, -0.3, -0.19, 0.19, 0.06, 0.19, 55);
+    m.mat(L.METAL, RUST).box(-0.13, 0.06, -0.13, 0.13, 0.076, 0.13, 55);
+    m.mat(L.METAL, [158, 162, 166], old).lathe(0, 0, 0, [0.084, 0.07, 0.07, 3.2, 0.052, 6.68, 0, 6.71], 8);
+    m.rod(0, 6.3, 0, 0, 6.56, cz, 0.026, 6);
+    m.cast = 1;
+    m.rod(0, 5.95, 0, 0, 6.41, 0.32, 0.014, 4);
+    m.box(-cx - 0.03, 6.545, cz - 0.02, cx + 0.03, 6.575, cz + 0.02);
+    for (const s of [-1, 1]) {
+      m.push().move(s * cx, cy, cz).ry((s * Math.PI) / 2).rx(TILT);
+      m.mat(L.METAL, [120, 124, 128]).box(-0.012, 0.055, -0.02, 0.012, 0.125, 0.02, 51);
+      m.mat(L.METAL, white, old).box(-0.06, 0.044, -0.11, 0.06, 0.06, 0.2);
+      m.rx(Math.PI / 2).lathe(0, 0, 0, [0, -0.15, 0.05, -0.15, 0.05, 0.145, 0.041, 0.135], 7);
+      m.mat(L.PLAIN, dark).lathe(0, 0, 0, [0.041, 0.135, 0, 0.138], 7);
+      m.pop();
+    }
+    m.mat(L.METAL, white, old).lathe(0, 6.25, 0.36, [0.066, 0.06, 0.078, 0.12, 0.03, 0.17], 7);
+    m.mat(L.PLAIN, dark).lathe(0, 6.25, 0.36, [0, 0, 0.048, 0.02, 0.066, 0.066], 7);
+    m.mat(L.METAL, [132, 138, 142], old).box(-0.15, 1.52, -0.25, 0.15, 1.98, -0.07);
+    m.box(-0.13, 1.545, -0.256, 0.13, 1.955, -0.25, 47);
+    m.mat(L.METAL, RUST, 1.2);
+    for (const y of [1.6, 1.86]) m.box(-0.088, y, -0.088, 0.088, y + 0.03, 0.088, 51);
+    m.mat(L.PLAIN, [26, 25, 24]);
+    const C = [[0.05, 1.98, -0.1], [0.045, 2.5, -0.072], [0.03, 6.2, -0.058], [0.06, 6.19, 0.12], [0.05, 6.36, 0.42], [0.03, 6.545, cz]];
+    for (let i = 1; i < C.length; i++) m.rod(C[i - 1][0], C[i - 1][1], C[i - 1][2], C[i][0], C[i][1], C[i][2], 0.011, 3);
   },
   /** Transformer on two poles (the first is the line pole itself, the second stands 2.1 m along local z). */
   s_trafo(m, o, r, lod) {

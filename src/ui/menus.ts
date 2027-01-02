@@ -6,9 +6,9 @@ import { CITIES } from '../game/sangar/info';
 import type { Mission } from '../game/run';
 import { STORY } from '../game/sangar/words';
 import { heroes, portraits } from './heroes';
-import { hold, holding, keepRows, lastRow, leave, playLine, taken, type Go } from './front';
-import { cityPage, isTown, whoPage, type Town } from './pick';
-import { C, canvas, rug, teeth, weave } from './kilim';
+import { hold, holding, JOBS, keepRows, lastRow, leave, playLine, taken, type Go } from './front';
+import { CITY, cityPage, isTown, whoPage, type Town } from './pick';
+import { C, canvas, teeth, weave } from './kilim';
 import { arrow, badge, glyph, line, TINT, type Layers, type View } from './mapdraw';
 import { AREA, TESTERS } from '../core/testers';
 import { thanks } from './thanks';
@@ -18,8 +18,10 @@ import { landOf } from './valleymap';
 import { at, calm, el, looks, type Hud } from './index';
 import { creditLines } from './credits';
 import { coming, here, turnBack } from '../city';
+import { lines, ONLY } from '../core/edition';
 import { guns, stands } from '../core/later';
 import { hang, measure, settle } from './loom';
+import { logo, TALL } from './brand/logo';
 import { roams } from '../world/amir/trip';
 import { twin } from './dari';
 import { legend, now } from './now';
@@ -338,7 +340,7 @@ export class Menus {
     const g = this.g;
     this.mode = 'title';
     g.audio.music('title');
-    void portraits(g, ['jan', 'latif', 'roya']);
+    /* for the cards that ask whom he plays */ if (!ONLY) void portraits(g, ['jan', 'latif', 'roya']);
     if (!g.q.get('t')) {
       g.sky.set(14.8);
       g.sky.frozen = true;
@@ -360,6 +362,8 @@ export class Menus {
     if (go.me) this.story.me = go.me;
     this.row = go.row;
     if (go.row === 'play' || (go.row === 'free' && go.me)) return this.begin('free');
+    /* a mission or Salsal's free play that sent him to this city (lead, playTale) */ if (go.row.startsWith('tale-s')) return this.lead(go.row.slice(5));
+    if (go.row === 'tale-free') return this.whom('tale-free');
     this.root.querySelector<HTMLElement>(`.b-items [data-id="${go.row}"]`)?.click();
   }
   pause() {
@@ -418,7 +422,7 @@ export class Menus {
   private called(fresh: boolean | 'tale' | 'free' | 'tale-free' | 'range', id?: string): [string, string] {
     const T = this.story.tale;
     if (fresh === 'tale') return [STORY.title, (T.list.find((q) => q.id === id) ?? T.next).title];
-    if (fresh === 'free') return ['Free play', playLine(here.id as Town, this.story.me)];
+    if (fresh === 'free') return ONLY ? [CITY[ONLY].name[0], ''] : ['Free play', playLine(here.id as Town, this.story.me)];
     if (fresh === 'tale-free') return ['Free play', STORY.title];
     if (fresh === 'range') return ['Shooting range', ''];
     return ['The Light of Salsal', fresh ? '' : 'Continue'];
@@ -483,6 +487,7 @@ export class Menus {
       checkpoint(): void;
       quit(): Promise<void>;
       playTale(id?: string): void;
+      cityOf(id?: string): Town | null;
       tale: Tale;
       went: string;
       run: { mission: Mission } | null;
@@ -525,7 +530,10 @@ export class Menus {
   /** Sangar begins. Where more than one of the team can lead, the player says who; the one of last time stands ready. */
   private lead(id?: string) {
     const T = this.story.tale,
-      l = T.choice(id),
+      to = this.story.cityOf(id);
+    /* a mission plays in its own city, and another city is another page: it waits there on the rug and begins by itself */ if (to && this.mode === 'title')
+      return leave(to, { row: id ? 'tale-' + id : 'sangar', wait: this.called('tale', id) });
+    const l = T.choice(id),
       go = () => {
         if (this.mode === 'title') return this.begin('tale', id);
         this.close();
@@ -584,22 +592,26 @@ export class Menus {
         this.sheet = this.sheet === s ? null : s;
         this.draw(s!);
       },
-      n = g.missions.list,
+      last = [{ id: 'settings', t: 'Settings', f: sh('settings') }, { id: 'controls', t: 'Controls', f: sh('controls') }, { id: 'credits', t: 'Credits', f: sh('credits') }];
+    /* the version of one city (core/edition.ts): its free life, its jobs that can be played, and the names of those that come */ if (ONLY)
+      return [...lines().map((l) => ({ ...l, f: l.id === 'play' ? () => this.begin('free') : l.mission ? () => this.lead(l.mission) : () => {} })), ...last];
+    const n = g.missions.list,
       d = n.filter((m) => m.done).length,
       T = st.tale.list,
       /* the stories begin in Bamyan: from another city the page goes there first, and opens the line there */ home = (id: string, f: () => void) =>
         here.core ? f : () => leave('bamyan', { row: id }),
       free = { id: 'free', t: 'Free play', fa: 'بازی آزاد', s: 'Your story is kept.', sfa: 'داستان‌تان می‌ماند.', f: () => this.whom('free') },
       a: ReturnType<Menus['items']> = TESTERS ? [] : [{ id: 'play', t: 'Play', s: playLine(here.id as Town, st.me), f: () => this.begin('free') }, free];
-    a.push({ id: 'sangar', t: STORY.title, fa: STORY.dari, s: st.tale.line[0], sfa: st.tale.line[1], f: home('sangar', () => this.lead()) });
-    if (T.some((m) => m.done) && !TESTERS)
+    a.push({ id: 'sangar', t: STORY.title, fa: STORY.dari, s: st.tale.line[0], sfa: st.tale.line[1], f: () => this.lead() });
+    const done = T.filter((m) => m.done).length;
+    /* also for somebody new, as soon as a job of another city is open beside the story's next mission */ if ((done || T.filter((m) => m.open).length > 1) && !TESTERS)
       a.push({
         id: 'sangar-list',
         t: `${STORY.title} missions`,
         fa: 'ماموریت‌ها',
-        s: `${T.filter((m) => m.done).length} of ${T.length} done`,
-        sfa: `${digits(T.filter((m) => m.done).length)} از ${digits(T.length)} خلاص شد`,
-        f: home('sangar-list', sh('sangar')),
+        s: done ? `${done} of ${T.length} done` : JOBS,
+        sfa: done ? `${digits(done)} از ${digits(T.length)} خلاص شد` : undefined,
+        f: sh('sangar'),
       });
     if (g.missions.hasSave && !TESTERS)
       a.push({
@@ -625,7 +637,7 @@ export class Menus {
         },
         { id: 'range', t: 'Shooting range', fa: 'میدان نشان‌زنی', f: home('range', () => this.begin('range')) },
       );
-    return [...a, { id: 'settings', t: 'Settings', f: sh('settings') }, { id: 'controls', t: 'Controls', f: sh('controls') }, { id: 'credits', t: 'Credits', f: sh('credits') }];
+    return [...a, ...last];
   }
   private items(): { t: string; /** in Dari */ fa?: string; s?: string; sfa?: string; f: () => void; off?: boolean; id: string }[] {
     const g = this.g,
@@ -676,7 +688,7 @@ export class Menus {
         t: 'Leave mission',
         sfa: 'بیرون شدن از ماموریت',
         f: () =>
-          this.ask('leave', 'Leave the mission?', `You'll go back to the bazaar. You can start ${title} again later.`, 'Leave', () => {
+          this.ask('leave', 'Leave the mission?', `You'll go back to ${here.core ? 'the bazaar' : `a quiet ${here.name[0]}`}. You can start ${title} again later.`, 'Leave', () => {
             this.close();
             void st.leave();
           }),
@@ -758,9 +770,9 @@ export class Menus {
     inn.style.cssText = `left:${9 * K}px;right:${9 * K}px;top:${size.top}px`;
     if (title) {
       const t = el('div', '', inn);
-      /* the name itself is woven into the rug */ t.style.cssText = 'display:flex;justify-content:flex-end;padding:0 .1rem';
+      /* the name itself is drawn on the rug (loom.ts) */ t.style.cssText = 'display:flex;justify-content:flex-end;padding:0 .1rem';
       t.className = 'b-head';
-      const f = el('div', 'b-title-fa fa', t, 'بامیان');
+      const f = el('div', 'b-title-fa fa', t, ONLY ? CITY[ONLY].name[1] : 'بامیان');
       f.style.fontFamily = 'Kufi';
     } else {
       const t = el('div', 'b-title-fa', inn, 'Paused');
@@ -827,14 +839,8 @@ export class Menus {
   /** The lines stay on the woven field (`settle`), and the rug hangs behind them. */
   private onRug(inn: HTMLElement, list: HTMLElement, size: ReturnType<typeof measure>, title: boolean, box: HTMLElement) {
     twin(inn, this.g.settings.dari);
-    const plain = settle(inn, list, size, this.g.settings.text ?? 1);
-    box.prepend(hang(title, plain).c);
-    if (title && !this.asking)
-      try {
-        localStorage.setItem('bamyan.rug', plain ? 'plain' : 'arches');
-      } catch {
-        /* no store */
-      }
+    settle(inn, list, size, this.g.settings.text ?? 1);
+    box.prepend(hang(title).c);
   }
   private drawn = '';
   private sheetWas: Sheet = null;
@@ -878,7 +884,7 @@ export class Menus {
       el('i', '', b);
       el('span', 'fa', el('span', '', b, 'Free play'), 'بازی آزاد');
       el('em', '', b, 'Play');
-      b.onclick = () => this.whom('tale-free');
+      b.onclick = () => (here.core ? this.whom('tale-free') : leave('bamyan', { row: 'tale-free' }));
       const p = el('p', 'b-hint', s, 'Bamyan, after your missions.');
       el('span', 'fa', p, 'بامیان، بعد از ماموریت‌هایت.');
     }
@@ -893,7 +899,7 @@ export class Menus {
       el('i', m.done ? 'on' : '', b);
       const n = el('span', '', b, m.title);
       el('span', 'fa', n, m.dari);
-      el('em', '', b, m.done ? 'Play again' : m.open ? 'Play' : 'Later');
+      el('em', '', b, T.middle(m.id) ? 'Continue' : m.done ? 'Play again' : m.open ? 'Play' : 'Later');
       b.disabled = !m.open;
       b.onclick = () => this.lead(m.id);
       if (m.open) {
@@ -914,7 +920,7 @@ export class Menus {
         'Begin again',
         () => {
           T.reset();
-          this.begin('tale');
+          this.lead();
         },
       );
   }
@@ -1780,12 +1786,13 @@ export class Menus {
       const R = this.R,
         D = Math.min(2, devicePixelRatio || 1),
         k = Math.max(3, Math.round((40 * R * D) / 60)),
-        c = canvas(60 * k, 14 * k);
+        wide = 32 * k,
+        high = Math.ceil((wide * TALL) / k) + 10,
+        c = canvas(60 * k, high * k);
       c.style.cssText = `width:${c.width / D}px;display:block;margin:0 auto`;
-      const pat = rug(72, 80, true);
-      weave(c.getContext('2d')!, k, 60, 0, 14, (a, b) =>
-        b < 2 || b > 11 ? teeth(a - 30, b < 2 ? b : 13 - b, 'madder', 'wool') : pat(a + 6, b + 10) === 'plaster' ? 'plaster' : 'night',
-      );
+      const x = c.getContext('2d')!;
+      weave(x, k, 60, 0, high, (a, b) => (b < 2 || b > high - 3 ? teeth(a - 30, Math.min(b, high - 1 - b), 'madder', 'wool') : 'night'));
+      logo(x, 14 * k, 5 * k, wide);
       e.appendChild(c);
       el('h1', '', e, STORY.title);
       el('p', 'fa', e, 'روشنایی صلصال').style.fontSize = '1.5rem';
@@ -1862,7 +1869,10 @@ export class Menus {
     const g = this.g,
       L = lifeOf(g);
     if (L?.cur?.food) L.stop();
-    if (t === 'guide' && L?.on && !L.guide) return g.ui.toast(['Guide book'], ['It tells of Bamyan. J opens the journal.']);
+    if (t === 'guide' && L?.on && !L.guide) {
+      if (!ONLY) return g.ui.toast(['Guide book'], ['It tells of Bamyan. J opens the journal.']);
+      t = 'journal';
+    }
     /* what was bought can be eaten at once */ if (L?.on && !L.cur) return this.book(t);
     if (g.player.state === 'scripted' && !L?.cur) return;
     if (g.missions.active)

@@ -52,6 +52,7 @@ const CSS = `
 .k-hud{position:absolute;inset:0;text-shadow:var(--sh);transition:opacity .25s}.k-hud.off{opacity:0}
 .k-air{position:absolute;left:2rem;top:42%;display:grid;gap:.1rem;font-size:1.1rem;transition:opacity .3s;opacity:0}.k-air.on{opacity:1}.k-air::before,.k-key::before{content:'';position:absolute;inset:-1.2rem -3rem -1.2rem -2rem;z-index:-1;background:radial-gradient(closest-side,rgba(18,12,6,.5),rgba(18,12,6,.3) 60%,rgba(18,12,6,0))}
 .k-air b{font:500 1rem Kufi;color:#f2bd6b}.k-air .fa{justify-self:start;font-size:1.02rem}.k-key{position:absolute;left:2rem;top:calc(42% + 6.4rem);display:flex;align-items:center;gap:.5rem;font:500 1.05rem Kufi;white-space:nowrap}.k-key.no{opacity:.4}
+/* with friends listed in the same corner: her key under their list, what she hears above it */.b-hud:has(>.s-hud:not(.off)) .k-key{top:auto;bottom:19.1rem}.b-hud:has(>.s-hud:not(.off)) .k-air{top:auto;bottom:31.8rem}
 .k-dot{position:absolute;left:0;top:0;width:.5rem;height:.5rem;margin:-.25rem;border-radius:50%;background:#f2bd6b;box-shadow:0 0 .25rem rgba(18,12,6,.9);opacity:0}`;
 const el = (tag: string, cls = '', up?: Element | null) => {
     const e = document.createElement(tag);

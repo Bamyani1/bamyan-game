@@ -4,6 +4,7 @@ import { AMIR, home, KABUL, NEARBY } from '../world/amir/rides';
 import { busStop, lakeStop } from '../world/amir/stops';
 import { badge } from './mapdraw';
 import { TESTERS } from '../core/testers';
+import { ONLY } from '../core/edition';
 import { here } from '../city';
 import { PLACES, type Place } from './places';
 const INK = '#f2efe2',
@@ -34,7 +35,7 @@ export function tripSigns(w: World, me: { x: number; z: number }): Place[] {
     r: 0,
     km,
   });
-  if (here.id === 'kabul') return [put('trip', ...home(KABUL), KABUL.stop(w).van, KABUL.km)];
+  if (here.id === 'kabul') return ONLY ? [] : [put('trip', ...home(KABUL), KABUL.stop(w).van, KABUL.km)];
   if (!w.amir || TESTERS) return ski;
   made ??= {
     station: put('station', 'Bus station', 'ترمینل', busStop(w).van, 0),

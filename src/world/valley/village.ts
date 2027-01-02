@@ -207,6 +207,19 @@ export class Village {
   get missing() {
     return this.broken ? 0 : this.lack;
   }
+  /** The full houses round the camera and the simple ones as far as `far` metres can be seen. */
+  stands(far = 150) {
+    const { x, z } = this.g.camera.position,
+      there = (s: Slot, r: number) => this.dist(s, x, z) > r || (s.state === 2 && (!s.mesh || s.mesh.visible));
+    if (this.broken) return true;
+    for (const t of this.tiles.values()) {
+      const dx = Math.max(0, edgeOf(t.i) - x, x - edgeOf(t.i) - TILE),
+        dz = Math.max(0, edgeOf(t.k) - z, z - edgeOf(t.k) - TILE);
+      if (Math.hypot(dx, dz) > far) continue;
+      if (!t.L || !t.slots[0].every((s) => there(s, this.hy ? -1 : this.reach[0] - 2)) || !t.slots[1].every((s) => there(s, far))) return false;
+    }
+    return true;
+  }
   /** At most one mesh goes to the scene. Returns the milliseconds spent. */
   /** What the shops of tiles are closed with, to be drawn once while loading. */
   kit() {
@@ -225,7 +238,7 @@ export class Village {
     const dark = this.unlit.findIndex((q) => this.g.world.beyond?.has(middleOf(q.i), middleOf(q.k)));
     if (dark >= 0) this.lamps(this.unlit.splice(dark, 1)[0]);
     const e = this.g.engine;
-    this.acc += dt;
+    this.acc += this.g.still ? dt * 10 : dt;
     if (this.acc > 0.15) {
       this.choose(this.acc);
       this.acc = 0;
@@ -256,7 +269,7 @@ export class Village {
     if (L.flues.length) this.g.world.flues.set(-2 - q, L.flues);
     if (L.fires.length) this.g.world.fires.set(-2 - q, L.fires);
     {
-      const { doors, doorSize, shops, halls, seats, tables } = L,
+      const { doors, doorSize, shops, halls, seats, tables, cams } = L,
         l: Partial<Lists> = {};
       if (doors.length) l.doors = doors;
       if (doorSize) l.doorSize = doorSize;
@@ -266,6 +279,7 @@ export class Village {
       }
       if (halls) l.halls = halls;
       if (tables) l.tables = tables;
+      if (cams) l.cams = cams;
       if (seats) l.seats = seats;
       this.g.world.live.add(-2 - q, l);
     }

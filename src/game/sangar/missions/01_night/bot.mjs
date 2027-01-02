@@ -151,7 +151,7 @@ export const jobs = {
   },
   'menu-s01_night': async (t) => {
     const next = () => t.ev(async () => { const { next: n } = await import('/src/core/next.ts'); return { on: n.on, test: n.test }; });
-    await t.open(''); t.ok('the old view at the title', !(await next()).on); await t.nap(1); await t.p.click('[data-id=sangar]');
+    await t.open('all'); t.ok('the old view at the title', !(await next()).on); await t.nap(1); await t.p.click('[data-id=sangar]');
     if (!(await t.until('it begins', () => __bot.step() === 's01_night/wake', 90))) return;
     const a = await next(); t.ok('the new view in the mission, no test', a.on && !a.test, JSON.stringify(a));
     await t.until('he walks', () => !__bot.scene() && __game.player.state === 'foot', 60); await t.p.keyboard.press('KeyN', { delay: 120 }); await t.nap(0.5); t.ok('N does nothing', (await next()).on);

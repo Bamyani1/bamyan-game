@@ -238,6 +238,9 @@ export class Tile {
   group = new THREE.Group();
   /** ground, roads and water are ready to be shown */ ready = false;
   shown = false;
+  /** some of its ground or roads in view still waits for the graphics chip */ get waits() {
+    return this.group.children.some((m) => m.visible && (m as { gateAsked?: boolean }).gateAsked);
+  }
   private look: Look | null = null;
   private step = 0;
   private chunks: Chunk[] = [];

@@ -236,7 +236,9 @@ export class Run {
     return this.at(w).distanceTo(this.g.player.position);
   }
   /** Puts Jan Mohsen on his feet somewhere, in good health. */
+  /** the hero has been put somewhere in this try */ stood = false;
   put(w: At | Spot, dx = 0, dz = 0) {
+    this.stood = true;
     const p = this.g.player,
       s = here(this.g, w);
     if (p.vehicle) this.g.vehicles.exit();
@@ -285,6 +287,7 @@ export class Run {
       id,
       x: s.x,
       z: s.z,
+      /* up on a flyover it stands on the deck */ y: this.g.world.onDeck(s.x, s.z, s.y) ? s.y : undefined,
       yaw: s.yaw,
       story: true,
       color: o.color ?? (id === 'bike' ? BIKE : undefined),

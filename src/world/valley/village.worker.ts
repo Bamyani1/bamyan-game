@@ -17,6 +17,7 @@ import { layWalk, LUMP, RISE, topAt, topsOf } from './walk';
 import { street } from '../town/street/walk';
 import { beside, stairs } from './stairs';
 import { ARM, HEAD, lampLine, type Spot } from './lampline';
+import { camLines } from './camline';
 import { goodsNo, groupOf, shopSeed, spillShape } from '../town/lamps';
 import { hoursOf } from '../town/hours';
 import type { ShopAt } from '../town/rooms/plan';
@@ -35,6 +36,7 @@ let J: ValleyJson,
   riverBox: Line[] = [],
   lines: Spot[][] = [],
   /** only in a city that has them (City.lamps) */ lampsOf: Spot[][] = [],
+  /** places for its street cameras (City.cameras): the tile that builds each, and its spots there */ camsOf: { id: number; spots: Spot[] }[] = [],
   /** names of the streets a city's commerce knows */ shopRoads = new Set<string>(),
   list = new Set<number>(),
   decks: Decks | null = null;
@@ -286,23 +288,24 @@ function poles(T: Town, X: number, Z: number, me: number) {
     }
   T.out.stats.poles = n;
 }
+/** Room for a lamp or a camera on the pavement, which is kept free before shops for the poles too. stand: x, z and how near one may come, of what stands there. */
+function room(T: Town, stand: number[], x: number, z: number) {
+  if (T.edge(x, z).d < 0.5 || T.wet(x, z, 1.5) || T.solidAt(x, z, 0.3, false)) return false;
+  for (let q = 0; q < stand.length; q += 3) if (Math.hypot(stand[q] - x, stand[q + 1] - z) <= stand[q + 2]) return false;
+  return true;
+}
 /** Solar lamps along the main roads of a city of tiles. dx, dz of their spots look at the road. */
 function lamps(T: Town, X: number, Z: number, me: number) {
   const O = T.out,
     stand: number[] = [];
   for (const C of O.cells.values()) for (const P of C.poles) stand.push(P.x, P.z, 3);
-  /* they stand on the pavement that is kept free before shops, as the poles do */ const free = (x: number, z: number) => {
-    if (T.edge(x, z).d < 0.5 || T.wet(x, z, 1.5) || T.solidAt(x, z, 0.3, false)) return false;
-    for (let q = 0; q < stand.length; q += 3) if (Math.hypot(stand[q] - x, stand[q + 1] - z) <= stand[q + 2]) return false;
-    return true;
-  };
   for (const L of lampsOf)
     for (const s of L) {
       if (Math.abs(s.x - X) > IN + 1 || Math.abs(s.z - Z) > IN + 1 || owner(s.x, s.z) !== me) continue;
       /* something stands there: a few steps along the kerb there is room */ const e = [0, 3, -3, 6, -6, 9, -9].find((e) => {
         const x = s.x - s.dz * e,
           z = s.z + s.dx * e;
-        return owner(x, z) === me && !within(J.byhand, x, z) && free(x - X, z - Z);
+        return owner(x, z) === me && !within(J.byhand, x, z) && room(T, stand, x - X, z - Z);
       });
       if (e === undefined) continue;
       const x = s.x - s.dz * e - X,
@@ -316,7 +319,38 @@ function lamps(T: Town, X: number, Z: number, me: number) {
       O.night.push(hx, o.y + HEAD, hz, 0.95);
     }
 }
-/** What belongs to a house, a road or a garden; all else is loose: carts, mats, heaps, goods. */ const BUILT = /^(none|bridge|jui|pier|deck|foot|dalan|sarai|laundry|gatesign|teahouse|police|garage|depot|pl_|s_(solar|mast|kerb|drain|door|bunting|bump)$)/;
+/** Which tile builds a camera: the one its best spot lies in, 6 m from the border at least, so that no lamp of the next tile is near. */
+function camPlaces(L: Spot[][]) {
+  const deep = (v: number) => Math.abs(v - middleOf(tileAt(v))) < IN - 6,
+    id = (s: Spot) => (deep(s.x) && deep(s.z) ? tileKey(tileAt(s.x), tileAt(s.z)) : -1);
+  return L.flatMap((l) => {
+    const first = l.find((s) => list.has(id(s)));
+    return first ? [{ id: id(first), spots: l.filter((s) => id(s) === id(first)) }] : [];
+  });
+}
+/** Street cameras: x, y, z and yaw of each, in the world. */
+function cams(T: Town, X: number, Z: number, me: number) {
+  const out: number[] = [],
+    stand: number[] = [];
+  for (const C of T.out.cells.values()) {
+    for (const P of C.poles) stand.push(P.x, P.z, 3);
+    for (const o of C.misc) stand.push(o.x, o.z, o.t === 's_solar' ? 6 : o.t === 'tent' ? 2.4 : 1.6);
+  }
+  for (let q = 0; q < T.trunks.length; q += 2) stand.push(T.trunks[q], T.trunks[q + 1], 1.5);
+  for (const { id, spots } of camsOf) {
+    const s = id === me && spots.find((s) => !within(J.byhand, s.x, s.z) && !kept(s.x, s.z) && !decks?.at(s.x, s.z, 2) && room(T, stand, s.x - X, s.z - Z));
+    if (!s) continue;
+    const x = s.x - X,
+      z = s.z - Z,
+      yaw = Math.atan2(s.dx, s.dz),
+      { y } = T.add('s_cam', x, z, yaw, s.r);
+    T.box(x, y + 3.35, z, 0.085, 3.35, 0.085);
+    /* the box at head height, on the side away from the road */ T.box(x - s.dx * 0.16, y + 1.75, z - s.dz * 0.16, 0.15, 0.23, 0.09, yaw);
+    out.push(s.x, y, s.z, yaw);
+  }
+  return new Float32Array(out);
+}
+/** What belongs to a house, a road or a garden; all else is loose: carts, mats, heaps, goods. */ const BUILT = /^(none|bridge|jui|pier|deck|foot|dalan|sarai|laundry|gatesign|teahouse|police|garage|depot|pl_|s_(solar|cam|mast|kerb|drain|door|bunting|bump)$)/;
 /** The light under the lamps and before the open shops of a tile, laid on its pavements and flyovers. */
 function spill(T: Town, X: number, Z: number, shops: ShopAt[], street: Float32Array, tables: number[]) {
   const R = 1.2;
@@ -384,6 +418,7 @@ function lay(d: TileIn) {
     O = T.out,
     rim = (v: number) => Math.max(-IN + 0.1, Math.min(IN - 0.1, v)),
     own: boolean[] = [];
+  const eyes: Float32Array[] = [];
   const here = (x: number, z: number) => (T.who ? mine(T.who) : mineAt(x, z));
   T.cellAt = (x, z) => (here(x, z) ? cellAt.call(T, rim(x), rim(z)) : cellAt.call(T, -2047, -2047));
   /* the places of the activities stay free */ const free = (x: number, z: number) => city.id === 'kabul' && kept(x + X, z + Z),
@@ -419,6 +454,7 @@ function lay(d: TileIn) {
     () => {
       poles(T, X, Z, me);
       if (lampsOf.length) lamps(T, X, Z, me);
+      if (camsOf.length) eyes.push(cams(T, X, Z, me));
       if (decks) {
         T.decks = decks;
         T.mine = mineAt;
@@ -529,6 +565,7 @@ function lay(d: TileIn) {
       }
   if (out.street.length || (city.night && shops.length)) out.spill = spill(T, X, Z, city.night ? shops : [], out.street, city.night ? tables.filter((_, q) => q % 4 < 3) : []);
   if (T.tops) out.tops = T.tops;
+  if (eyes[0]?.length) out.cams = eyes[0];
   if (tables.length) out.tables = new Float32Array(tables);
   if (O.halls.length) out.halls = O.halls.map((H) => ({ ...H, x: H.x + X, z: H.z + Z, door: [H.door[0] + X, H.door[1], H.door[2] + Z] }));
   post(
@@ -562,6 +599,7 @@ self.onmessage = (e: MessageEvent<In>) => {
     lines = chains(J.roads).flatMap(poleLine).filter((l) => l.length > 1);
     pair(lines);
     if (d.city?.lamps) lampsOf = J.roads.map(lampLine).filter((l) => l.length);
+    if (d.city?.cameras) camsOf = camPlaces(camLines(J.roads));
     // walls in pieces of 6 m, so that their joints do not depend on the tile
     walls = J.walls.flatMap((w) => {
       const o: ValleyJson['walls'] = [];
