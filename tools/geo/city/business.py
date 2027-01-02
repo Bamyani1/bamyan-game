@@ -342,6 +342,10 @@ def main(data: Path, out: Path):
         r["board"], r["local"], r["why"] = short(board), local, why
         dari = f["dari"] if "dari" in f else sign(r["dari"])
         r["dari"] = "" if why or ("board" in f and not f["board"]) or any(re.search(pat, norm(dari)) for _, pat in BOARD_BAN) or re.search(HIDDEN, dari) else dari
+        if r["kind"] == "?":
+            drop["kind unknown: name it in the fix file"] += 1
+            print("kind unknown:", r["id"], r["names"])
+            continue
         kept.append(r)
 
     # one business, one row: the OSM point or the page read by hand wins, then the surer Overture record

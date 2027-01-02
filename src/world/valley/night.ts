@@ -12,7 +12,7 @@ import { lightHeight, type Light } from './light';
 import type { Village } from './village';
 /** share of the houses with a light in the evening: a guess, photos of Kabul's hills show one at nearly every house */ const LIT = 0.8,
   /** lights that burn all night, over a door or a yard */ ALL = 0.12,
-  /** tiles the shader can tell apart */ MOST = 64,
+  /** tiles the shader can tell apart */ MOST = 128,
   /** added to the kind: a lamp over a door, to be seen from near too */ DOOR = 4;
 const rnd = (a: number, b: number) => {
   const s = Math.sin(a * 91.7 + b * 47.3) * 43758.5453;

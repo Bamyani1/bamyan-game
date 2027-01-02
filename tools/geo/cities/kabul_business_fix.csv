@@ -976,6 +976,7 @@ c7265488-b87d,drop,built by hand with its own sign or inside a house built by ha
 w200234891,drop,built by hand with its own sign or inside a house built by hand
 d5735edf-6986,drop,stands on Pashtany Bank (landmarks/offices)
 n6572895467,drop,stands in landmarks/offices with its own name
+d6c67a6b-2d0b,drop,the same bank again (landmarks/offices)
 510b27f0-c7b7,board,New Kabul Bank
 w746945396,size,building
 n730444258,size,wide
@@ -1005,3 +1006,15 @@ d7616361-4853,drop,built by hand
 w928045449,drop,not a shopfront
 n5907561801,drop,a garden or orchard; not a shop
 aae74938-b488,board,
+9a358f4e-4221,kind,travel
+1a11fc61-dc50,kind,florist
+77499ec3-649f,kind,school
+63e41a65-2def,kind,office
+3de45110-760c,kind,carpet
+06cc5057-1e8f,kind,school
+357bba2c-3dd4,kind,course
+ab40d954-26dc,drop,a place name and not a business
+0787fe65-57f6,kind,hospital
+8e0e868d-4bd6,drop,no business named
+e274a760-c007,kind,dentist
+740feab3-7e8f,drop,the National Museum is built by hand
