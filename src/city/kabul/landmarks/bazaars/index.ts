@@ -12,6 +12,7 @@ export function create(g: Game): System {
     id: 'bazaars',
     blocks: BLOCKS,
     mid: MID,
+    hung: ['hall'],
     spots: { shahzada: [...HALL.p(37, -2), under(37) + 1, Math.atan2(HALL.p(0, 0)[0] - HALL.p(1, 0)[0], HALL.p(0, 0)[1] - HALL.p(1, 0)[1])] },
     rails: [
       ...G.y.flatMap((y, k): [V, V, number][] => {

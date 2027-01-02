@@ -85,7 +85,7 @@ export function tent(m: MB, o: Misc, lod: number) {
     counterful(m, g, -w + 0.04, w - 0.04, y + 0.012, 0.42, r);
     m.pop();
   }
-  m.mat(L.BOXES, [220, 200, 170]).ubox(w + 0.06, 0, -0.3, w + 0.44, 0.34, 0.1, 63);
+  if (!money) m.mat(L.BOXES, [220, 200, 170]).ubox(w + 0.06, 0, -0.3, w + 0.44, 0.34, 0.1, 63);
   if (o.a !== ROOFED && (r() < 0.6 || o.pack)) bulb(m, 0.2, 1.75, 0.05, 0.4);
   /* goods, cartons and bulb are gone once the seller has packed up; the table and its umbrella stay */ if (o.pack) m.owned(from, o.pack);
 }
