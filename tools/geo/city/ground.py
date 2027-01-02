@@ -21,7 +21,7 @@ class Dem:
             n, e = (int(f.name.split("_")[q][1:]) for q in (0, 2)); m, r = np.floor(lon) == e, np.floor(lat) == n
             if m.any() and r.any(): out[np.ix_(r, m)] = self.g.picture(f, x[m], z[r], order)
         if np.isnan(out).any(): raise ValueError(f"far_dem lacks heights: the ground reaches from {lat.min():.2f} N {lon.min():.2f} E to {lat.max():.2f} N {lon.max():.2f} E")
-        return out - self.g.city["base"] - ((x - self.g.cx)[None]**2 + (z - self.g.cz)[:, None]**2) * CURVE
+        return out - self.g.city["base"] - ((x - self.g.bx)[None]**2 + (z - self.g.bz)[:, None]**2) * CURVE
 
 class Lone(Far):
     """the far ground of a city with no Bamyan beside it: the lines of the far mesh lie on the far ground itself"""

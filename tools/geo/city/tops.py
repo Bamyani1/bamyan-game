@@ -46,7 +46,7 @@ def main() -> None:
             r = np.frombuffer(rest, np.uint8).copy(); dry = (r[:M * M] > 0) & (H[g.tile(*t)].ravel() > high); f = D / f"{t[0]}_{t[1]}.bin"
             if dry.any(): n += int(dry.sum()); [np.putmask(r[e * M * M:(e + 1) * M * M], dry, 0) for e in (0, 3, 6)]; rest = r.tobytes(); raw[t] = j, rest; b = zlib.decompress(f.read_bytes()); valley.put(f, zlib.compress(b[:len(b) - len(rest)] + rest, 9))
         say("dry fields taken out, ha", round(n * C * C / 1e4, 1))
-    L = ground.CELL; x, z = np.arange(g.x0 - 64, g.xs[-1] + 65, L), np.arange(g.z0 - 64, g.zs[-1] + 65, L); h = g.picture(a.dem, x, z, 3) - city["base"] - ((x - g.cx)[None]**2 + (z - g.cz)[:, None]**2) * CURVE
+    L = ground.CELL; x, z = np.arange(g.x0 - 64, g.xs[-1] + 65, L), np.arange(g.z0 - 64, g.zs[-1] + 65, L); h = g.picture(a.dem, x, z, 3) - city["base"] - ((x - g.bx)[None]**2 + (z - g.bz)[:, None]**2) * CURVE
     big = lambda q, order=3: stretch(q, (g.zs - z[0]) / L, (g.xs - x[0]) / L, order); lost = blur(np.maximum(big(blur(h, 1.)) - H, 0), 4); parts, _ = label(lost > 2); deep = np.zeros(parts.max() + 1); np.maximum.at(deep, parts.ravel(), (lost * (big(ground.tops(h), 1) > .5)).ravel()); deep[0] = 0; up = np.clip(big(ground.tops(h), 1), 0, 1) * blur((deep > 6)[parts].astype(np.float32), 6)
     lift = np.maximum(big(blur(h, .5)) - H, 0) * up; lift[lift < .05] = 0; rim = np.minimum(np.minimum(g.xs - g.wx, g.wx + g.wide - g.xs)[None], np.minimum(g.zs - g.wz, g.wz + g.deep - g.zs)[:, None]); lift *= ss((rim - 200) / 100); old = H.copy()      # the edge lies on the lines of the far ground
     if lift.max() < 6: say("nothing to do, largest lift", lift.max().round(1)); return

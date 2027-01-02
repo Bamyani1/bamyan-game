@@ -12,9 +12,10 @@ class Frame(Grid):
         self.city = city; self.la, self.lo = city["corner"]; self.mx, self.mz = 111320 * math.cos(math.radians(city.get("metres_at", self.la))), 110940      # metres_at: the latitude of the city these tiles go on from, or its metres and ours drift apart
         n, m = city["size"]; self.i0, self.k0 = at; super().__init__(city.get("tiles") or [(at[0] + i, at[1] + k) for i in range(n) for k in range(m)])
         self.wx, self.wz = -HALF + T * at[0], -HALF + T * at[1]; self.wide, self.deep = n * T, m * T; self.zone = box(self.wx, self.wz, self.wx + self.wide, self.wz + self.deep)
-        self.cx, self.cz = self.wx + self.wide / 2, self.wz + self.deep / 2
-    def xz(self, lonlat: np.ndarray) -> np.ndarray: return np.c_[(lonlat[:, 0] - self.lo) * self.mx + self.wx, (self.la - lonlat[:, 1]) * self.mz + self.wz]
-    def lonlat(self, x: np.ndarray, z: np.ndarray) -> tuple[np.ndarray, np.ndarray]: return self.lo + (x - self.wx) / self.mx, self.la - (z - self.wz) / self.mz
+        self.cx, self.cz = self.wx + self.wide / 2, self.wz + self.deep / 2; self.bx, self.bz = city.get("centre", (self.cx, self.cz))      # the earth bends away from there
+        i, k = city.get("corner_of", at); self.ox, self.oz = -HALF + T * i, -HALF + T * k      # the corner is that of this tile, if the city has grown since
+    def xz(self, lonlat: np.ndarray) -> np.ndarray: return np.c_[(lonlat[:, 0] - self.lo) * self.mx + self.ox, (self.la - lonlat[:, 1]) * self.mz + self.oz]
+    def lonlat(self, x: np.ndarray, z: np.ndarray) -> tuple[np.ndarray, np.ndarray]: return self.lo + (x - self.ox) / self.mx, self.la - (z - self.oz) / self.mz
     def shapes(self, wkt: list[str]) -> np.ndarray: return shapely.transform(shapely.from_wkt(wkt), self.xz)
     def degrees(self, rim: float) -> tuple[float, float, float, float]:
         """west, south, east, north of all tiles and `rim` metres around them"""

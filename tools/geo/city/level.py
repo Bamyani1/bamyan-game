@@ -5,7 +5,7 @@ import argparse, json, subprocess, sys, time
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent)); sys.path.insert(1, str(Path(__file__).resolve().parents[1]))
 import numpy as np, shapely
-from scipy.ndimage import gaussian_filter1d, maximum_filter1d
+from scipy.ndimage import distance_transform_edt, gaussian_filter1d, maximum_filter1d
 from scipy.spatial import cKDTree
 from frame import load
 from tops import keep, read
@@ -66,7 +66,7 @@ def plant(name: str, rise: object) -> None:
 
 def main() -> None:
     a = argparse.ArgumentParser(); a.add_argument("name"); a.add_argument("out", type=Path); a.add_argument("--look", action="store_true"); a = a.parse_args(); t0 = time.time(); _, g = load(a.name, False); D = a.out / a.name; J = json.loads((D / "valley.json").read_text()); H, raw = read(g, D); old = H.copy()
-    lock = np.zeros(g.shape, bool); rim = np.minimum(np.minimum(g.xs - g.wx, g.wx + g.wide - g.xs)[None], np.minimum(g.zs - g.wz, g.wz + g.deep - g.zs)[:, None]); lock |= rim < 24
+    lock = np.zeros(g.shape, bool); lock |= distance_transform_edt(g.near(0)) * 2 < 26      # the outer edge lies on the lines of the far ground
     def shut(p: np.ndarray, far: np.ndarray) -> None:
         for (x, z), r in zip(p, far): s = g.box(x - r, z - r, x + r, z + r); X, Z = np.meshgrid(g.xs[s[1]], g.zs[s[0]]); lock[s] |= np.hypot(X - x, Z - z) < r
     own = np.zeros(g.shape, bool); hand = shapely.union_all([shapely.make_valid(shapely.Polygon(np.reshape(o["p"], (-1, 2)))).buffer(2) for o in json.loads(subprocess.run(["node", str(Path(__file__).parent / "byhand.mjs"), a.name], capture_output=True, check=True).stdout) if len(o["p"]) > 5 and not o.get("street")])      # their heights were measured on the ground as it is
