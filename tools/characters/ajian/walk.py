@@ -28,7 +28,8 @@ for a in (60, 120): job(f'dash{a}', 'man', 'move/StandingRush', levels=levels((0
 for a in (90, 120, 150): job(f'cut3.6_{a}', 'man', 'ways/CutLeft', speed=w(3.6), exit=w(3.3), degrees=float(a), seed=2000 + a)
 for v in (3.0, 3.6, 4.6):
     for a in (60., 110., 170.): job(f'sweep{v}_{a:g}', 'man', 'ways/SweepBack', enter=w(v), exit=w(v), turn=a)
-for v in (3.0, 3.6, 4.6): job(f'back{v}', 'man', 'reverse/ApprovedReverse', speed=w(v), exit=w(min(v, 4.5)), degrees=176.)
+for v in (3.0, 3.6): job(f'back{v}', 'man', 'reverse/ApprovedReverse', speed=w(v), exit=w(v), degrees=176.)
+for v in (3.0, 3.6, 4.2): job(f'about{v}', 'man', 'ways/ReverseFast', speed=w(v), exit=w(v), degrees=-170.)
 
 def hung(R, hip, k=.25):
     """On our skeleton the legs hang on the lowest bone of the back, on theirs on the hips: with the turn of their back our hips would rock twice as far as theirs."""
@@ -67,12 +68,25 @@ if __name__ == '__main__':
         """In a sprint their trunk leans further than ours and than a runner's."""
         m = v > .9 * np.percentile(v, 90); top = np.median(v[m]); more = lean(R, hip, yaw)[m].mean() - np.interp(top, (2.3, 3.6, 6.4), (5, 7.5, 10.5))
         if top > 2.3 and more > 0: ST.posture(sk, R, hip, -np.radians(more) * 1.2, 0.)
+    def sooner(R, hip, faster=1.3):
+        """Out of a stand they lean for half a second before a foot leaves the ground. Who has pressed a key waits for it: what comes before is cut off, and the lean goes quicker."""
+        p = ST.root(sk, R, hip)[0]; a = int(np.argmax(np.linalg.norm(np.gradient(p, axis=0), axis=1) * FPS > .06)); con = ground(sk, R.copy(), hip.copy()); up = a + int(np.argmin(con[a:].all(1))); t = (up - a) / FPS / faster
+        return timed(R, hip, [(a, 0), (up, t), *((up + k, t + k / FPS) for k in range(3, len(R) - up, 3))])
+    def brisk(R, hip, most=1.5):
+        """A sharp turn takes them a second and a half. A player wants it in one: the slow middle goes up to so much quicker, but never so that he would be faster than before it."""
+        v = speed(hip); top = np.percentile(v[8:-8], 75); r = gaussian_filter1d(np.clip(top / np.maximum(v, .1), 1, most), 3); r[:12] = r[-12:] = 1; t = np.concatenate([[0], np.cumsum(2 / (r[1:] + r[:-1]))]) / FPS
+        slow = np.flatnonzero(v[8:-8] < .93 * top) + 8; a, b = max(0, slow[0] - 20), min(len(R), slow[-1] + 26)   # of the run before and after it only some steps
+        R, hip = timed(R, hip, [*zip(range(0, len(R) - 3, 3), t[:-3:3]), (len(R) - 1, t[-1])]); a, b = int(t[a] * FPS), int(t[b - 1] * FPS); return R[a:b], hip[a:b]
+    def way(R, hip, m=16):
+        """The way over the ground and where he faces, as if the clip went on beyond both ends: smoothed over an end they would slow down there."""
+        k = np.arange(1, m + 1)[:, None]; flat = [1, 0, 1]; long = np.concatenate([hip[0] - (hip[4] - hip[0]) / 4 * flat * k[::-1], hip, hip[-1] + (hip[-1] - hip[-5]) / 4 * flat * k]); return [x[m:m + len(R)] for x in ST.root(sk, R[np.clip(np.arange(-m, len(R) + m), 0, len(R) - 1)], long)]
     Q, parts, at = [], [], 0; J = json.load(open(f'{HERE}/../../../public/assets/characters/steps.json')); mean, std = np.array(J['mean']), np.array(J['std'])
     for name, tag, R, hip, events in all_made():
-        v = speed(hip); p, yaw = ST.root(sk, R, hip); r0 = rock(R, hip); l0 = lean(R, hip, yaw)
-        straight(R, hip, v, yaw); con = ground(sk, R, hip, lift=(0, .004)); p, yaw = ST.root(sk, R, hip); cut = slice(None)
-        if name.startswith(('go', 'chg', 'dash', 'off')): cut = slice(max(0, int(np.argmax(np.linalg.norm(np.gradient(p, axis=0), axis=1) * FPS > .06)) - 2), None)
-        q, h, V, f = ST.moments(sk, R, hip, sk.fk(R, hip), p, yaw); x = [y[cut] for y in (q, h, V, con, f)]; n = len(x[0]); Q.append(x); parts.append(dict(name=f'aj_{name}', from_=at, to=at + n, tag=tag, sec=0)); at += n
+        if name.startswith(('go', 'chg', 'dash', 'off')): R, hip = sooner(R, hip)
+        if name.startswith(('back', 'about', 'cut', 'sweep')): R, hip = brisk(R, hip, dict(s=1.2, a=1.0).get(name[0], 1.2))
+        v = speed(hip); p, yaw = way(R, hip); r0 = rock(R, hip); l0 = lean(R, hip, yaw)
+        straight(R, hip, v, yaw); con = ground(sk, R, hip, lift=(0, .004)); p, yaw = way(R, hip);
+        q, h, V, f = ST.moments(sk, R, hip, sk.fk(R, hip), p, yaw); x = (q, h, V, con, f); n = len(x[0]); Q.append(x); parts.append(dict(name=f'aj_{name}', from_=at, to=at + n, tag=tag, sec=0)); at += n
         m = v > .9 * np.percentile(v, 90); print(f'{name:14s} {tag:6s} {n:5d} rows, {np.median(v[m]):.2f} m/s at most, turns {np.degrees(yaw[-1] - yaw[0]):5.0f}, rocks {r0:3.0f} > {rock(R, hip):3.0f}, leans {l0[m].mean():4.1f} > {lean(R, hip, yaw)[m].mean():4.1f}', flush=True)
     if not ONLY:
         Q, H, V, C, F = (np.concatenate(y) for y in zip(*Q)); G = np.clip((F - mean) / std * 28, -127, 127).round().astype('i1'); os.makedirs(OUT, exist_ok=True)
