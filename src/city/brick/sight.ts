@@ -229,7 +229,7 @@ export function sight(g: Game, o: SightOpt): System {
       );
       g.scene.add(group);
       for (const [n, [x, z, y, yaw]] of Object.entries(o.spots ?? {})) g.world.setAnchor(n, x, z, yaw, g.world.floorAt(x, z, y));
-      if (o.rails) {
+      if (o.rails?.length) {
         const at = o.rails.flatMap(([a, b, h]) => [...a, ...b, b[0], b[1] + h, b[2], a[0], a[1] + h, a[2]]),
           idx = o.rails.flatMap((_, i) => [0, 1, 2, 0, 2, 3].map((k) => i * 4 + k));
         g.physics.world.createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(at), new Uint32Array(idx)).setCollisionGroups(groups(G.STATIC, 0xffff)));

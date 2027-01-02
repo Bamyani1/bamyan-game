@@ -25,7 +25,6 @@ const COURT = [4319.5, 763.5, 4357.5, 731.3, 4361, 730, 4368, 740, 4370.5, 752, 
 const BRIDES: [number, number, number, string][] = [
   [3719.3, -748.1, -0.67, 'bridal'],
   [3804.3, -867.9, -0.67, 'bridal'],
-  [3787.4, -843, -0.57, 'bridal'],
   [3828.8, -899.9, -0.6, 'bridal'],
 ];
 export const HANDS: ByHand[] = [

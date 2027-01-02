@@ -41,7 +41,9 @@ export interface Commerce {
     size: number,
     name: string,
     dari?: string,
+    brand?: number,
   ][];
+  /** the big companies' boards: colour of the board, colour of the letters ('' both: those of its trade), and the word below the name where the trade's own does not fit */ brands?: [ground: string, ink: string, line?: string][];
   /** what the other shops of a quarter sell: kind and share in turn; 0 is everywhere else */ mix: number[][];
   /** x, z, radius, mix; the smallest comes first */ rings: number[][];
   /** streets with a mix of their own, by the name the map shows */ roads: Record<string, number>;
@@ -93,7 +95,8 @@ export interface City {
   /** streets whose pavements sellers take up with tables under umbrellas, by the name the map shows */ hawkers?: string[];
   /** streets of one trade, by the name the map shows, and lanes as x and z pairs: shops at the foot of every house on them, their goods set out before them (street/outside.ts); cloths hang across the lanes */ traders?: (string | number[])[];
   /** rows of market stalls on open ground, see tents_plan.ts */ markets?: Market[];
-  /** names on the map screen for hand-built places that valley.json lacks; k: a badge of ui/mapdraw.ts */ marks?: { n: string; x: number; z: number; k: string; r: number }[];
+  /** names on the map screen for hand-built places that valley.json lacks; k: a badge of ui/mapdraw.ts, i: weight, 3 if left out */ marks?: { n: string; x: number; z: number; k: string; r: number; i?: number }[];
+  /** names of valley.json that one of the marks replaces */ renamed?: string[];
   /** its fuel stations, see station_plan.ts */ stations?: Station[];
   /** its grounds laid out by hand: paving, lawns, trees */ yards?: Yard[];
   /** main roads closed at the edge */ edges: { id: string; x: number; z: number }[];

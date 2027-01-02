@@ -136,7 +136,9 @@ export class ParkedRows {
           if (s) s.tile = key;
           if (s && wed) {
             s.load = this.wedding;
-            s.color.set(0xf1eee6);
+            /* white and washed for the day */ s.hex = 0xf1eee6;
+            s.color.setHex(s.hex);
+            s.dust = 0.04;
           }
         }
     if (!H) return;
