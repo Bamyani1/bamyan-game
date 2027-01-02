@@ -98,9 +98,9 @@ export const PLAN = {
 };
 export const STEAL = {
   talk: {
-    jam: [[SOHRAB, 'Their car yard. What they take from drivers stands here, and their spare pickup. The lorry is ours.']],
-    deck: [[SOHRAB, 'Their car yard. The bus on the left they took from a driver last week. Today it breaks down on the flyover.']],
-    escort: [[SOHRAB, 'Their car yard. The pickup is the one that relieves the rear escort. One shot, and they radio its number.']],
+    jam: [[ARMAN, 'Omid is on his roof by now.'], [SOHRAB, 'Their car yard. What they take from drivers stands here, and their spare pickup. The lorry is ours.']],
+    deck: [[ARMAN, 'Omid is on his roof by now.'], [SOHRAB, 'Their car yard. The bus in the middle they took from a driver last week. Today it breaks down on the flyover.']],
+    escort: [[ARMAN, 'Omid is on his roof by now.'], [SOHRAB, 'Their car yard. The pickup is the one that relieves the rear escort. One shot, and they radio its number.']],
   } as Record<Plan, Said[]>,
   goal: {
     jam: [['Take the lorry from their car yard'], ['From behind and quietly ({E} on a man who has not seen you), or with the guns.']],

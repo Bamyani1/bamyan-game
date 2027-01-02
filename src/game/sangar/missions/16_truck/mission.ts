@@ -52,7 +52,7 @@ const M: TaleMission = {
       back: () => {},
       enter: async (m) => {
         const k = keep(m),
-          w = await move(m, MEET);
+          w = await move(m, MEET, false);
         m.cars.get('corolla')?.remove();
         music(m, 'tense');
         w.team.fire = 'hold';

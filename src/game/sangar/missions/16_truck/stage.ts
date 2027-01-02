@@ -11,7 +11,7 @@ import { joinTeam, type Team } from '../../../team/mate';
 import { giveSigns } from '../../../team/signs';
 import { Rifle } from '../../rifle';
 import { LEADS } from '../../words';
-import type { P2, Via } from './place';
+import { ROOF, type P2, type Via } from './place';
 import type { Plan } from './words';
 /** Who is there in every step of the money truck job, and what a try has to remember. */
 export interface Keep {
@@ -96,8 +96,8 @@ export function arm(m: Run) {
   void combat(m.g).guns.give('makarov', { spare: 16, draw: false });
   m.after(() => rifle.drop());
 }
-/** To another place while the screen is dark, her friends behind her; at the beginning of a try they are made there. */
-export async function move(m: Run, at: { x: number; z: number; yaw: number }): Promise<World> {
+/** To another place while the screen is dark, her friends behind her; at the beginning of a try they are made there. `roof`: Omid goes up to his roof. */
+export async function move(m: Run, at: { x: number; z: number; yaw: number }, roof = true): Promise<World> {
   const g = m.g,
     fresh = !m.data.world;
   if (!fresh) {
@@ -108,8 +108,23 @@ export async function move(m: Run, at: { x: number; z: number; yaw: number }): P
   const w = stage(m, { ...at, y: on(g, [at.x, at.z]).y });
   if (!fresh) {
     w.team.mates.forEach((q, i) => q.place(at.x - Math.sin(at.yaw) * 2.2 + Math.cos(at.yaw) * (i - 1) * 1.8, at.z - Math.cos(at.yaw) * 2.2 - Math.sin(at.yaw) * (i - 1) * 1.8, at.yaw));
-    void g.ui.fade(0, 0.7);
   }
+  if (roof) perch(m);
+  if (!fresh) void g.ui.fade(0, 0.7);
   arm(m);
   return w;
+}
+/** From the car yard on Omid is no longer with them: he lies on his roof above the street of the court and waits for the pickups. In the dark, so that nobody sees him go. */
+export function perch(m: Run) {
+  const g = m.g,
+    T = W(m).team,
+    o = T.mates.find((q) => q.id === 'omid'),
+    n = m.people.get('omid') as unknown as { stands: (p: unknown, yaw: number) => void } | undefined,
+    [x, z] = ROOF.at;
+  if (!o || !n) return;
+  o.dismiss();
+  T.mates = T.mates.filter((q) => q !== o);
+  g.ui.unmark('mate:omid');
+  g.interact.remove('mate:omid');
+  n.stands(g.player.position.clone().set(x, g.world.floorAt(x, z) + ROOF.up, z), -1.2);
 }

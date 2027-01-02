@@ -10,9 +10,9 @@ import { ctx, flat, keep, route, spot, stage } from './stage';
 import { FAIL, GOAL, LABEL, NUDGE, TAIL } from './words';
 /** Step one: behind the convoy in a Corolla, from a street of the north to the far side of the flyover. Too near without a car between and the rear gunner makes her out; too far and they are gone. */
 export const CARS: Member[] = [
-  { id: 'front', kind: 'gun' },
+  { id: 'front', kind: 'gun', health: 260 },
   { id: 'truck', kind: 'armored' },
-  { id: 'back', kind: 'gun' },
+  { id: 'back', kind: 'gun', health: 260 },
 ];
 const pr = [0, 0],
   /** metres: nearer than this without a car between, and he begins to look */ NEAR = 38,

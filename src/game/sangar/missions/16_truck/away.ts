@@ -37,9 +37,7 @@ function chase(m: Run, truck: Car, way: Way, from: number, n: number, delay: num
     loss = 0,
     cool = 0,
     shot = n < 1;
-  /* Omid on his roof, for all to see */ const omid = m.people.get('omid') as unknown as Person | undefined,
-    up = g.world.floorAt(roof.x, roof.z) + ROOF.up;
-  omid?.stands(P.position.clone().set(roof.x, up, roof.z), -1.2);
+  const up = g.world.floorAt(roof.x, roof.z) + ROOF.up;
   m.mark('omid', P.position.clone().set(roof.x, up + 1, roof.z), 'story', AWAY.roof);
   m.each((dt) => {
     if (!c.pack && n > 0 && (t += dt) > delay) {
@@ -154,8 +152,7 @@ export async function vanish(m: Run) {
     if (told <= 0) (told = 9), m.warn(VANISH.seen);
     return false;
   });
-  g.ui.unmark('court');
-  g.ui.unmark('river');
+  for (const id of ['court', 'river', 'omid']) g.ui.unmark(id);
   m.did();
   /* the end: in the dark the pickups are gone, and her friends are with her */ await m.guard(g.ui.fade(1, 0.6));
   c.pack?.end();
