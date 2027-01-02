@@ -62,7 +62,7 @@ function paper(m: Run, q: Sheet) {
   return e;
 }
 export const yardSheet = (y: Yard): Sheet => ({
-  view: { x: (y.x * 2 + y.truck.x) / 3, z: (y.z * 2 + y.truck.z) / 3, s: 3.1 },
+  view: { x: (y.x * 2 + y.truck.x) / 3, z: (y.z * 2 + y.truck.z) / 3, s: 3.6 },
   ...PLAN.way,
   draw(X) {
     const box = ([[DEEP, WIDE], [DEEP, -WIDE], [-DEEP, -WIDE], [-DEEP, WIDE]] as P2[]).map(([f, l]) => X(inYard(y, f, l))),
@@ -70,14 +70,16 @@ export const yardSheet = (y: Yard): Sheet => ({
       hole = X(inYard(y, -DEEP, HOLE.l)),
       from = X([y.truck.x, y.truck.z]),
       round = [from, X(inYard(y, DEEP, WIDE + 10)), X(inYard(y, -DEEP - 8, WIDE + 8)), X(inYard(y, -DEEP - 6, HOLE.l)), hole],
+      van = X(inYard(y, STANDS.van[0], STANDS.van[1])),
+      meal = X(inYard(y, STANDS.cloth[0], STANDS.cloth[1])),
       M = PLAN.way.marks;
     return (
       `<path d="${line(box)}Z" fill="rgba(164,50,28,.16)" stroke="#a4321c" stroke-width="5"/>` +
       `<path d="${line(round)}" ${dash}/><path d="${line([from, X(inYard(y, DEEP + 12, 0)), gate])}" ${dash}/>` +
-      dot(X(inYard(y, STANDS.van[0], STANDS.van[1])), 9) +
-      word(X(inYard(y, STANDS.van[0], STANDS.van[1])), M.van, 2, 34) +
-      dot(X(inYard(y, STANDS.cloth[0], STANDS.cloth[1]))) +
-      word(X(inYard(y, STANDS.cloth[0], STANDS.cloth[1])), M.cloth, 12) +
+      dot(van, 9) +
+      dot(meal) +
+      /* the upper one has its name above it, the other below */ word(van, M.van, -18, van[1] < meal[1] + 20 ? -16 : 34) +
+      word(meal, M.cloth, -36, van[1] < meal[1] ? 30 : -14) +
       num(hole, 1) +
       num(gate, 2)
     );
