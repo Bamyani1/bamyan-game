@@ -46,20 +46,18 @@ export interface Isle {
   /** low shrubs and roses: how many, in which ring */ shrubs?: [number, number][];
 }
 export const ISLES: Isle[] = [
-  { id: 'health', at: [5607, -1435], ground: [5.3, -0.0145, 0.0214], kerb: 0.3, rings: [[15.5, 14.2, 'pave'], [14.2, 8.4, 'lawn'], [8.4, 0, 'pave']], ways: { at: [0.1, 0.36, 0.61, 0.87], w: 2.6 }, shrubs: [[90, 1]] },
-  { id: 'shama', at: [-1678.3, -811.4], ground: [37.16, -0.02, -0.0122], kerb: 0.3, rings: [[12.8, 11.9, 'pave'], [11.9, 9.5, 'lawn'], [9.5, 7.9, 'pave'], [7.9, 5.6, 'lawn'], [5.6, 0, 'pave']], ways: { at: [0.02, 0.27, 0.52, 0.77], w: 1.2 }, shrubs: [[56, 1], [30, 3]] },
-  { id: 'mamurin', at: [-971, -925], ground: [33.24, -0.0565, -0.0167], kerb: 0.3, rings: [[5.9, 0, 'pave']] },
-  { id: 'dehbori', at: [-522, 1331], ground: [27.1, 0.0556, -0.0317], kerb: 0.28, rings: [[5.9, 5.5, 'pave'], [5.5, 0, 'earth']], shrubs: [[14, 1]] },
-  { id: 'mahmud', at: [5365, 277.5], ground: [6.29, -0.055, -0.0216], kerb: 0.45, rings: [[7.5, 7.15, 'pave'], [7.15, 0, 'lawn']], shrubs: [[46, 1]] },
+  { id: 'health', at: [5607, -1435], ground: [5.715, -0.017, 0.026], kerb: 0.3, rings: [[15.5, 14.2, 'pave'], [14.2, 8.4, 'lawn'], [8.4, 0, 'pave']], ways: { at: [0.1, 0.36, 0.61, 0.87], w: 2.6 }, shrubs: [[90, 1]] },
+  { id: 'shama', at: [-1678.3, -811.4], ground: [37.135, -0.0174, -0.0135], kerb: 0.3, rings: [[12.8, 11.9, 'pave'], [11.9, 9.5, 'lawn'], [9.5, 7.9, 'pave'], [7.9, 5.6, 'lawn'], [5.6, 0, 'pave']], ways: { at: [0.02, 0.27, 0.52, 0.77], w: 1.2 }, shrubs: [[56, 1], [30, 3]] },
+  { id: 'mamurin', at: [-971, -925], ground: [33.263, -0.0417, -0.0166], kerb: 0.3, rings: [[5.9, 0, 'pave']] },
+  { id: 'dehbori', at: [-522, 1331], ground: [27.162, 0.0443, -0.0268], kerb: 0.28, rings: [[5.9, 5.5, 'pave'], [5.5, 0, 'earth']], shrubs: [[14, 1]] },
+  { id: 'mahmud', at: [5365, 277.5], ground: [6.206, -0.0383, -0.0174], kerb: 0.45, rings: [[7.5, 7.15, 'pave'], [7.15, 0, 'lawn']], shrubs: [[46, 1]] },
 ];
-/** What drivers go round: see Life.posts. */
-export const POSTS: [number, number, number][] = [
-  [...QAZI.at, QAZI.foot],
-  ...SOKHTA.flatMap(({ a, b, mid }): [number, number, number][] => {
-    const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    return [[...a, 1.8], [a[0] + ((b[0] - a[0]) * mid) / l, a[1] + ((b[1] - a[1]) * mid) / l, 2.6], [...b, 1.8]];
-  }),
-];
+const GATES = SOKHTA.flatMap(({ a, b, mid }): [number, number, number][] => {
+  const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  return [[...a, 1.8], [a[0] + ((b[0] - a[0]) * mid) / l, a[1] + ((b[1] - a[1]) * mid) / l, 2.6], [...b, 1.8]];
+});
+/** What drivers go round, also when they turn: see Life.posts. */
+export const POSTS: [number, number, number][] = [[...QAZI.at, QAZI.foot], ...GATES, [...CLOCK.at, 3.7], ...ISLES.map((o): [number, number, number] => [...o.at, o.rings[0][0]])];
 /** The yard of Milli Bus: buses as they stood on the picture of 2022, middle and way of the nose (0 south, against the clock). The map took such buses for houses. */
 export const DEPOT = {
   p: [-1262, 96, -1232, 95, -1186, 103, -1189, 129, -1190, 150, -1191, 164, -1193, 190, -1262, 190],
@@ -85,9 +83,13 @@ export const HANDS: ByHand[] = [
   { id: 'dahan-e bagh', p: [1650, -1135, 1690, -1160, 1730, -1140, 1752, -1106, 1742, -1080, 1705, -1068, 1668, -1078, 1650, -1100], lay: 'tar', ...on },
   { id: 'mahmud khan tower', p: circle(CLOCK.at, 3.7, 12) },
   { id: 'bagh-e qazi tower', p: circle(QAZI.at, 3.9, 8) },
-  ...POSTS.slice(1).map(([x, z, r], i): ByHand => ({ id: 'nejat gate ' + i, p: circle([x, z], r, 8) })),
-  ...ISLES.map((o): ByHand => ({ id: 'isle ' + o.id, p: circle(o.at, o.rings[0][0]), ...on })),
+  ...GATES.map(([x, z, r], i): ByHand => ({ id: 'nejat gate ' + i, p: circle([x, z], r, 8) })),
+  /* the ground below is laid even: the map's own island would look through */ ...ISLES.map(({ id, at, ground: [g, e, s], rings }): ByHand => {
+    const p = circle(at, rings[0][0]);
+    return { id: 'isle ' + id, p, level: g + e * (p[0] - at[0]) + s * (p[1] - at[1]), tilt: [e, s], soft: 3, ...on };
+  }),
   { id: 'milli bus', p: DEPOT.p, walk: true, lay: 'free', grow: 0 },
+  /* the minibuses of Kote Sangi stand level with the road, no longer on the bank beside it */ { id: 'kote sangi stand', p: [-1115.5, 333, -1106.5, 333, -1103.5, 296, -1112.5, 296], level: 31.88, tilt: [0, 0.03], soft: 3, lay: 'free', grow: 0, ...on },
 ];
 const square = (n: string, x: number, z: number) => ({ n, x, z, k: '', r: 110, imp: 2 }),
   bridge = (n: string, x: number, z: number) => ({ n, x, z, k: '', r: 70, imp: 1 });

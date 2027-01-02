@@ -173,6 +173,7 @@ export class ParkedRows {
       const s = this.put(x, z, Math.atan2(dx, dz) + turn + (v - 0.5) * 0.12, kind, 0.4);
       if (s) s.tile = key;
     }
+    this.ranks(X, Z, key, true);
     this.rows(X, Z, key);
     this.ranks(X, Z, key);
     this.seed = seed;
@@ -212,10 +213,10 @@ export class ParkedRows {
     }
   }
   /** Those who wait for passengers on the squares. */
-  private ranks(X: number, Z: number, key: number) {
+  private ranks(X: number, Z: number, key: number, first = false) {
     for (const q of life?.squares ?? [])
-      for (const { p, beside, mix } of q.ranks ?? [])
-        for (let i = 1, next = 0; i < p.length; i++) {
+      for (const { p, beside, mix, first: f = false } of q.ranks ?? [])
+        for (let i = 1, next = 0; f === first && i < p.length; i++) {
           const [x0, z0] = p[i - 1],
             dx = p[i][0] - x0,
             dz = p[i][1] - z0,

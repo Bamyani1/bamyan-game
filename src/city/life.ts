@@ -33,6 +33,7 @@ export interface Square {
 export interface Rank {
   /** the row, through the middles of the vehicles, from the last to the first */ p: [number, number][];
   /** they stand side by side, not nose to tail */ beside?: boolean;
+  /** they take their places before the parked rows of the map do */ first?: boolean;
   mix: [Look, number][];
 }
 const LIST: Partial<Record<CityId, () => Promise<{ default: Life }>>> = { kabul: () => import('./kabul/life') };
