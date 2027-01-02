@@ -281,6 +281,7 @@ const M: TaleMission = {
     {
       id: 'fire',
       enter: async (m) => {
+        await m.guard(m.g.vehicles.need?.(['cruiser']));
         const g = m.g,
           k = keep(m),
           w = stage(m, START.inside, k.way ?? 'staff', true),
@@ -315,15 +316,19 @@ const M: TaleMission = {
         m.did();
         /* she sits: nothing moves before the engines run */ car.setKin(true);
         m.after(() => !car.gone && car.setKin(false), true);
-        void embark(m, w.loud);
         let t = 0,
+          ask = 0,
           last = -1;
         await m.until((dt) => {
           t += dt;
+          if ((ask -= dt) <= 0) {
+            ask = 1;
+            void embark(m, w.loud);
+          }
           const n = seated(w),
             of = crew(w);
-          if (n !== last) {
-            last = n;
+          if (n * 9 + of !== last) {
+            last = n * 9 + of;
             if (of) m.goal(...GOAL.mates(n, of), { way: false });
           }
           return n >= of || t > 11;
@@ -349,7 +354,7 @@ const M: TaleMission = {
             }
           }
         }
-        /* engines that start after the doors are shut: whoever still opens a lock is left */ void embark(m, true);
+        /* engines that start after the doors are shut: whose lock is still shut rides with her */ void embark(m, true);
         car.setKin(false);
         roll(m);
       },

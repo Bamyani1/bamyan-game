@@ -588,12 +588,13 @@ export function toSky(m: Run) {
     for (const n of w.drivers) if (flat(n.position, { x: SKY[0], z: SKY[1] }) < 4.5) n.yaw = -Math.PI / 2;
   }, true);
 }
-/** Each friend whose car is ready gets in at its wheel; true once all of them sit. `now`: without the walk. */
+/** Each friend whose car is ready gets in at its wheel. May be called again and again, for cars that became ready since. `now`: without the walk, also for those on their way. */
 export function embark(m: Run, now = false) {
   const w = W(m),
     jobs: Promise<unknown>[] = [];
   w.team.mates.forEach((q, i) => {
     const c = w.cars[i + 1];
+    if (now && w.manned[i + 1] && !q.n.seated) q.n.ride?.jump();
     if (w.manned[i + 1] || !ready(w, i + 1) || !q.able) return;
     /* Sohrab stays at the locks as long as he may */ if (i === 3 && !now && !w.cars.every((_, j) => ready(w, j))) return;
     w.manned[i + 1] = true;
@@ -612,7 +613,8 @@ export function embark(m: Run, now = false) {
   return Promise.all(jobs);
 }
 export const seated = (w: World) => w.team.mates.filter((q, i) => w.manned[i + 1] && q.n.seated).length,
-  crew = (w: World) => w.manned.filter(Boolean).length;
+  /** friends whose car is ready, Sohrab only once no lock is left to open */ crew = (w: World) =>
+    w.team.mates.filter((q, i) => w.manned[i + 1] || (q.able && ready(w, i + 1) && (i < 3 || w.cars.every((_, j) => ready(w, j))))).length;
 /** The cars that go, she in the first: one convoy that follows her track. */
 export function roll(m: Run) {
   const w = W(m),
@@ -620,6 +622,7 @@ export function roll(m: Run) {
     list = w.cars.filter((_, i) => !i || w.manned[i]);
   k.cars = list.length;
   for (const c of list) (c as Car).locked = false;
+  /* whose car is still shut rides with her */ w.team?.mates.forEach((q, i) => !w.manned[i + 1] && q.order('come'));
   const c = (w.convoy = new Convoy(m, {
     cars: list.map((car, i) => ({
       id: car.id,
