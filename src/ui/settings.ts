@@ -17,7 +17,7 @@ declare module '../core/types' {
     /** arrows on the ground to a far goal */ way?: boolean;
     /** how hard the view shakes at blows, shots and blasts: 1 full, 0.5 less, 0 not at all */ shake?: number;
     /** the player chose the worn look of a city that has wear: dust, stains, litter and broken kerbs (core/wear.ts). Not set: its clean look, the standard since 2027-01-01 */ worn?: boolean;
-    /** whose movements people have: ours, or those of Ajian (src/ajian), for a comparison */ moves?: 'ours' | 'ajian';
+    /** the player went back to our own movements. Not set: Ajian's wherever they fit (src/ajian), the standard since 2027-01-02 */ ours?: boolean;
   }
 }
 export type SetTab = 'picture' | 'sound' | 'controls' | 'game';
@@ -57,7 +57,7 @@ const STANDARD: Partial<Settings> = {
   pace: 1,
   shake: 1,
   worn: false,
-  moves: 'ours',
+  ours: false,
   keys: {},
 };
 /** The folder with the player's own music. */
@@ -322,18 +322,18 @@ export function settings(
       'The view slows down on an enemy, and a very near miss still hits',
     );
   } else {
-    seg<NonNullable<Settings['moves']>>(
+    seg<boolean>(
       'Movements',
       [
-        ['Ours', 'ours'],
-        ['Ajian', 'ajian'],
+        ['Ajian', false],
+        ['Ours', true],
       ],
-      () => S.moves ?? 'ours',
+      () => !!S.ours,
       (v) => {
-        S.moves = v;
-        void import('../ajian').then((a) => a.moves(g, v === 'ajian'));
+        S.ours = v;
+        void import('../ajian').then((a) => a.moves(g, !v));
       },
-      'How everybody walks, climbs and works. For a comparison, it changes at once',
+      'How everybody walks, climbs and works. It changes at once',
     );
     seg<Level>(
       'Gun fights',
@@ -485,7 +485,7 @@ export function settings(
   back.onclick = () => {
     Object.assign(S, STANDARD);
     tidy(g.engine, !S.worn);
-    void import('../ajian').then((a) => a.moves(g, false));
+    void import('../ajian').then((a) => a.moves(g, true));
     useKeys({});
     for (const k of ['master', 'music', 'action', 'sfx', 'voice'] as const) g.audio.setVolume(k, S[k]);
     save();

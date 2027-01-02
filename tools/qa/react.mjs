@@ -1,4 +1,4 @@
-// Pushed, bumped into, out of step, on a plain ground: [MOVES=ajian] node tools/qa/react.mjs <outdir> [case,...] [--model roya] [--from deg]
+// Pushed, bumped into, out of step, on a plain ground: [MOVES=ours] node tools/qa/react.mjs <outdir> [case,...] [--model roya] [--from deg]
 // Prints how far feet that stand slide, and the hardest jerk of head, hands and hips.
 import fs from 'fs';
 import path from 'path';

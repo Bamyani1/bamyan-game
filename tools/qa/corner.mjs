@@ -1,4 +1,4 @@
-// Q held beside the end of a wall and behind a low one, in numbers and pictures: MOVES=ajian node tools/qa/corner.mjs <outdir> [left,right,low90,low105,low118,none,hillright,hillleft] [--who roya] [--every n]
+// Q held beside the end of a wall and behind a low one, in numbers and pictures: MOVES=ours node tools/qa/corner.mjs <outdir> [left,right,low90,low105,low118,none,hillright,hillleft] [--who roya] [--every n]
 // Only ground and people are loaded, the clock is moved by hand, 60 steps a second. `none`: no end in reach, Q stays the guard.
 import fs from 'fs';
 import path from 'path';

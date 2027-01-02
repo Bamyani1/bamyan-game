@@ -74,7 +74,7 @@ export async function lasting(dir, args = []) {
   if (process.env.BLIND) { await c.addInitScript(BLINDFOLD); if (process.env.DARK && !process.env.SHOTS) await c.addInitScript(DARKNESS); }
   c.on('close', () => { clearTimeout(end); free(); }); return c;
 }
-/** MOVES=ajian: every page of the test has Ajian's movements (src/ajian); PARTS=store,hands: only these parts of them. */
+/** MOVES=ours: every page of the test has our own movements in place of Ajian's (src/ajian). MOVES=ajian PARTS=store,hands: only these parts of theirs. */
 const MOVED = ([m, parts]) => { const u = new URL(location.href); if (!/^http/.test(u.protocol) || u.searchParams.has('moves')) return; u.searchParams.set('moves', m); if (parts) u.searchParams.set('ajparts', parts); history.replaceState(null, '', u); };
 export async function launch(args = [], more = {}) {
   const free = await slot('browser'); const b = await chromium.launch({ headless: true, timeout: 45000, executablePath: CHROME, args: ARGS(args), ...more }).catch((e) => { free(); throw e; });

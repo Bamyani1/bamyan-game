@@ -1,5 +1,5 @@
 // She answers, in the whole game: how often she stumbles in some minutes of running about, and Q held at real corners and low walls of Kabul.
-// MOVES=ajian BLIND=1 FAST=4 LONG=20 node tools/qa/answers.mjs <outdir> [blast,corners,run] [--minutes 12] [--look 6: pictures of so many corners]
+// MOVES=ours BLIND=1 FAST=4 LONG=20 node tools/qa/answers.mjs <outdir> [blast,corners,run] [--minutes 12] [--look 6: pictures of so many corners]
 import fs from 'fs';
 import path from 'path';
 import { createServer } from 'vite';
@@ -37,7 +37,7 @@ try {
         return { hurt: Math.round(P.maxHealth - P.health), clips: [...clips], moved: +most.toFixed(2), down: P.down > 0, left: !!P.rig.limp };
       }, [far, a]);
       console.log('blast', far, 'of its reach', JSON.stringify(r));
-      if (r.left || (process.env.MOVES && far > 1.05 && !r.clips.some((c) => /^[sml]_/.test(c)))) (bad++, console.log('FAIL'));
+      if (r.left || (process.env.MOVES !== 'ours' && far > 1.05 && !r.clips.some((c) => /^[sml]_/.test(c)))) (bad++, console.log('FAIL'));
     }
   }
   if (want.includes('corners')) {
@@ -72,7 +72,7 @@ try {
       await p.screenshot({ path: `${out}/corner${n + 1}.jpg`, type: 'jpeg', quality: 85, timeout: 240000 }).catch((e) => console.log('no picture', n + 1, e.message.slice(0, 60)));
       await p.evaluate(async () => { __game.input.sim('KeyQ', false); await nap(1); });
     }
-    /* theirs are taken away while she leans, and come back */ if (good[0] && process.env.MOVES) {
+    /* theirs are taken away while she leans, and come back */ if (good[0] && process.env.MOVES !== 'ours') {
       const r = await p.evaluate(async (q) => {
         const g = __game, P = g.player, { moves } = await import('/src/ajian/index.ts'), now = () => ({ clips: P.rig.over.filter((x) => !x.out).map((x) => x.c.name), led: !!P.guide, posing: P.posing, lean: +P.camera.lean.length().toFixed(2), limp: !!P.rig.limp, limit: P.limit });
         P.teleport(q.x, q.z, q.yaw); P.camera.yaw = q.yaw; await nap(1); g.input.sim('KeyQ', true); await nap(1.8);
