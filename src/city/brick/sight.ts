@@ -138,6 +138,7 @@ export interface SightOpt {
   mid: P;
   /** named spots: x, z, height to look for the floor from, way to look */ spots?: Record<string, [number, number, number, number]>;
   /** railings that stop people: from, to, height. The shape people walk on has none */ rails?: [V, V, number][];
+  /** blocks nobody stands on, such as a roof on posts: whoever is put down there lands under it */ hung?: readonly string[];
   then?(g: Game): void;
 }
 const all: { parts: Piece[]; eye: THREE.Vector3 }[] = [];
@@ -202,13 +203,14 @@ export function sight(g: Game, o: SightOpt): System {
     group.add(m);
     m.updateMatrixWorld(true);
   };
-  const solid = (d: Cut) => {
+  const solid = (d: Cut, stand: boolean) => {
     const q = d.pos.slice();
     for (let i = 0; i < q.length; i += 3) {
       q[i] += o.mid[0];
       q[i + 2] += o.mid[1];
     }
     g.physics.world.createCollider(RAPIER.ColliderDesc.trimesh(q, d.idx).setFriction(0.9).setCollisionGroups(groups(G.STATIC, 0xffff)));
+    if (!stand) return;
     const f = new Floors(d, o.mid);
     g.world.floors.push((x, z, y) => f.at(x, z, y));
   };
@@ -220,7 +222,7 @@ export function sight(g: Game, o: SightOpt): System {
         parts.flatMap((p) =>
           ([3, 2] as Lod[]).map(async (lod) => {
             const { d, m } = await get(p, lod);
-            if (lod === 2) solid(d);
+            if (lod === 2) solid(d, !o.hung?.includes(p.b));
             put(p, lod, m);
           }),
         ),

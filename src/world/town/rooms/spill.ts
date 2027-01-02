@@ -131,6 +131,12 @@ const logs: Pile = (m, r) => {
     m.mat(L.WOOD, [206, 184, 152], 0.75 + r() * 0.3).rod(x, 0.06 + row * 0.1, -0.24, x, 0.06 + row * 0.1, 0.2 + r() * 0.08, 0.052, 6, 0.048, true);
   }
 };
+/** Sawn planks in a stack, some on end beside it. */
+const boards: Pile = (m, r) => {
+  for (let y = 0; y < 5; y++)
+    for (let i = 0; i < 3; i++) m.mat(L.WOOD, [222, 192, 150], 0.72 + r() * 0.28).box(-0.62 + r() * 0.06, 0.03 + y * 0.055, -0.24 + i * 0.16, 0.6 + r() * 0.1, 0.075 + y * 0.055, -0.1 + i * 0.16);
+  for (let i = 0; i < 4; i++) m.mat(L.WOOD, [214, 180, 136], 0.75 + r() * 0.25).rod(-0.5 + i * 0.3, 0, 0.2, -0.46 + i * 0.3 + r() * 0.05, 1.7 + r() * 0.5, -0.34, 0.045, 4);
+};
 const drums: Pile = (m, r) => barrel(m, 0, 0, 0, r);
 const chairs: Pile = (m, r) => {
   const c = pick(r, PLASTIC);
@@ -219,7 +225,7 @@ export function spill(m: MB, u: Unit, oh: number) {
   if (!spills(u)) return;
   const w = u.w,
     r = rng((u.s * 211.7) % 1),
-    P = PILES[u.trade] ?? [cartons],
+    P = (u.biz?.kind === 'timber' ? [boards, logs, boards] : PILES[u.trade]) ?? [cartons],
     z = 1.55;
   m.glow = 60;
   m.cast = 1;
