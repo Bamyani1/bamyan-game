@@ -9,7 +9,7 @@ import { Act, idle, ready } from './react';
 import { pack, type Move } from './clips';
 
 /** s between two of them, of everybody together; the share of her speed that she keeps */ const REST = 180,
-  KEEP = 0.78,
+  KEEP = 0.82,
   DOWN = new THREE.Vector3(0, -1, 0),
   _o = new THREE.Vector3(),
   _a = new THREE.Vector3();
@@ -124,7 +124,7 @@ export async function start(g: Game) {
     const h = who === g.player ? (hero() as unknown as Omit<Hero, 'lock'> & { lock: unknown }) : null,
       T = g.time;
     if (T - last < REST || v < 3 || (who as Who).child || (who as Who).model === 'elder_man') return false;
-    /* down a slope it is a matter of luck, a third of the times she runs for a second */ if (why === 'slope' && (T < dice || ((dice = T + 1), Math.random() > 0.3))) return false;
+    /* down a slope it is a matter of luck, one time in eight for each second */ if (why === 'slope' && (T < dice || ((dice = T + 1), Math.random() > 0.12))) return false;
     if (h && (g.missions.active || h.peaceful || h.lock || h.reach.load || g.input.mouse.right)) return false;
     _a.copy(r.root.position);
     const d = h ? h.velocity : _o.set(Math.sin(r.root.rotation.y) * v, 0, Math.cos(r.root.rotation.y) * v).clone(),

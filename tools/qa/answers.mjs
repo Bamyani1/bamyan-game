@@ -1,10 +1,10 @@
 // She answers, in the whole game: how often she stumbles in some minutes of running about, and Q held at real corners and low walls of Kabul.
-// MOVES=ajian BLIND=1 FAST=4 LONG=20 node tools/qa/answers.mjs <outdir> [run,blast,corners] [--minutes 12] [--look 6: pictures of so many corners]
+// MOVES=ajian BLIND=1 FAST=4 LONG=20 node tools/qa/answers.mjs <outdir> [blast,corners,run] [--minutes 12] [--look 6: pictures of so many corners]
 import fs from 'fs';
 import path from 'path';
 import { createServer } from 'vite';
 import { launch } from './browser.mjs';
-const [, , out = 'work/answers', want = 'run,blast,corners', ...more] = process.argv,
+const [, , out = 'work/answers', want = 'blast,corners,run', ...more] = process.argv,
   opt = (n, d) => +(more.includes('--' + n) ? more[more.indexOf('--' + n) + 1] : d),
   ROOT = path.resolve(import.meta.dirname, '../..');
 fs.mkdirSync(out, { recursive: true });
@@ -27,6 +27,56 @@ try {
     if (aj.on) await g.player.become?.('roya');
     await nap(3);
   });
+  if (want.includes('blast')) {
+    /* a small one out of reach, one that hurts, and one behind her back */ for (const [far, a] of [[1.4, 0], [1.9, 2], [0.7, 0], [1.4, 3.14]]) {
+      const r = await p.evaluate(async ([far, a]) => {
+        const g = __game, P = g.player, V = P.position.constructor, { combat } = await import('/src/combat/index.ts'); P.health = P.maxHealth; P.teleport(P.position.x, P.position.z, 0); await nap(1.5);
+        const x = P.position.x, z = P.position.z, R = 4, bx = x + Math.sin(a) * R * far, bz = z + Math.cos(a) * R * far, at = new V(bx, g.world.floorAt(bx, bz, P.position.y + 1) + 0.15, bz), clips = new Set(); let most = 0;
+        combat(g).blast(at, R, 30, null);
+        for (let i = 0; i < 16; i++) { await nap(0.1); P.rig.over.forEach((q) => clips.add(q.c.name)); most = Math.max(most, Math.hypot(P.position.x - x, P.position.z - z)); }
+        return { hurt: Math.round(P.maxHealth - P.health), clips: [...clips], moved: +most.toFixed(2), down: P.down > 0, left: !!P.rig.limp };
+      }, [far, a]);
+      console.log('blast', far, 'of its reach', JSON.stringify(r));
+      if (r.left || (process.env.MOVES && far > 1.05 && !r.clips.some((c) => /^[sml]_/.test(c)))) (bad++, console.log('FAIL'));
+    }
+  }
+  if (want.includes('corners')) {
+    const list = await p.evaluate(() => {
+      const g = window.__game, P = g.player, c = P.position.clone(), found = [], V = c.constructor;
+      for (let i = 0; i < 6000 && found.length < 14; i++) {
+        const a = i * 2.39996, r = 3 + Math.sqrt(i) * 1.1, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r, y = g.world.floorAt?.(x, z) ?? g.world.heightAt(x, z);
+        const at = new V(x, y, z);
+        if (g.physics.raycast(new V(x, y + 1, z), new V(0, 1, 0), 2) || found.some((f) => Math.hypot(f.x - x, f.z - z) < 4)) continue;
+        for (let k = 0; k < 8; k++) { const e = edge(g, at, (k * Math.PI) / 4, 1); if (e && found.filter((f) => !f.e.side === !e.side).length < 9) { found.push({ x, y, z, yaw: (k * Math.PI) / 4, e }); break; } }
+      }
+      return found;
+    });
+    console.log('places', list.length, 'ends', list.filter((q) => q.e.side).length, 'low walls', list.filter((q) => !q.e.side).length);
+    for (const q of list) {
+      const start = await p.evaluate(async (q) => { const P = __game.player; P.teleport(q.x, q.z, q.yaw); P.camera.yaw = q.yaw; P.camera.pitch = -0.1; await nap(1.2); __game.input.sim('KeyQ', true); await nap(2.2);
+        const r = P.rig, V = P.position.constructor, v = new V(), e = q.e, n = new V(Math.sin(e.yaw), 0, Math.cos(e.yaw)), l = new V(Math.cos(e.yaw), 0, -Math.sin(e.yaw)), o = (b) => { r.bone(b, v); const x = v.x - e.x, z = v.z - e.z; return [+(x * l.x + z * l.z).toFixed(2), +(x * n.x + z * n.z).toFixed(2), +(v.y - P.position.y).toFixed(2)]; };
+        return { moved: +Math.hypot(P.position.x - q.x, P.position.z - q.z).toFixed(2), clips: r.over.map((x) => x.c.name), guard: P.guarding, head: o('Head'), hands: [o('L_Hand'), o('R_Hand')], palms: r.palms.map((x) => [+x.w.toFixed(1), +x.miss.toFixed(2)]), cam: P.camera.lean.length().toFixed(2), teach: document.querySelector('.b-teach:not([hidden])')?.textContent ?? '' }; }, q);
+      const after = await p.evaluate(async () => { const P = __game.player; __game.input.sim('KeyQ', false); await nap(1.2); return { clips: P.rig.over.map((x) => x.c.name), lean: +P.camera.lean.length().toFixed(2), led: !!P.guide, posing: P.posing, palms: P.rig.palms.map((x) => x.w) }; });
+      const ok = /corner_|over_/.test(start.clips.join()) && !after.clips.length && !after.led && !after.posing && !after.lean;
+      if (!ok) bad++;
+      console.log(ok ? 'ok  ' : 'FAIL', q.e.side ? (q.e.side > 0 ? 'left ' : 'right') : `low ${q.e.high.toFixed(2)}`, JSON.stringify(start), ok ? '' : JSON.stringify(after));
+    }
+    for (const [n, q] of list.slice(0, opt('look', 0)).entries()) {
+      await p.evaluate(async (q) => { const P = __game.player; P.teleport(q.x, q.z, q.yaw); P.camera.yaw = q.yaw; P.camera.pitch = -0.1; await nap(1.2); __game.input.sim('KeyQ', true); await nap(2.2); for (let i = 0; i < 2; i++) await window.__look?.(); }, q);
+      await p.screenshot({ path: `${out}/corner${n + 1}.jpg`, type: 'jpeg', quality: 85, timeout: 240000 }).catch((e) => console.log('no picture', n + 1, e.message.slice(0, 60)));
+      await p.evaluate(async () => { __game.input.sim('KeyQ', false); await nap(1); });
+    }
+    /* theirs are taken away while she leans, and come back */ if (list[0] && process.env.MOVES) {
+      const r = await p.evaluate(async (q) => {
+        const g = __game, P = g.player, { moves } = await import('/src/ajian/index.ts'), now = () => ({ clips: P.rig.over.filter((x) => !x.out).map((x) => x.c.name), led: !!P.guide, posing: P.posing, lean: +P.camera.lean.length().toFixed(2), limp: !!P.rig.limp, limit: P.limit });
+        P.teleport(q.x, q.z, q.yaw); P.camera.yaw = q.yaw; await nap(1); g.input.sim('KeyQ', true); await nap(1.8);
+        const a = now(); await moves(g, false); await nap(0.5); const b = now(); g.input.sim('KeyQ', false);
+        await nap(0.3); P.shove(2, 0); await nap(0.2); const c = now(); await nap(1); await moves(g, true); P.shove(2, 0); await nap(0.2); const d = now(); await moves(g, false); await nap(0.3); return { a, b, ours: c, theirs: d, end: now() };
+      }, list[0]);
+      console.log('switch', JSON.stringify(r));
+      if (!/corner_|over_/.test(r.a.clips.join()) || r.b.led || r.b.posing || r.b.lean || r.b.limp || /^[sml]_/.test(r.ours.clips.join()) || !/^[sml]_/.test(r.theirs.clips.join()) || r.end.limp) (bad++, console.log('FAIL the switch'));
+    }
+  }
   if (want.includes('run')) {
     const r = await p.evaluate(async (min) => {
       const g = window.__game, P = g.player, I = g.input, T0 = g.time, trips = [], why = {}, slow = [];
@@ -50,53 +100,6 @@ try {
     console.log('run', JSON.stringify(r));
     const gaps = r.trips.slice(1).map((t, i) => t.at - r.trips[i].at);
     if (gaps.some((x) => x < 180)) (bad++, console.log('FAIL two within three minutes'));
-  }
-  if (want.includes('blast')) {
-    /* a small one out of reach, one that hurts, and one behind her back */ for (const [far, a] of [[1.4, 0], [1.9, 2], [0.7, 0], [1.4, 3.14]]) {
-      const r = await p.evaluate(async ([far, a]) => {
-        const g = __game, P = g.player, V = P.position.constructor, { combat } = await import('/src/combat/index.ts'); P.health = P.maxHealth; P.teleport(P.position.x, P.position.z, 0); await nap(1.5);
-        const x = P.position.x, z = P.position.z, R = 4, at = new V(x + Math.sin(a) * R * far, P.position.y + 0.1, z + Math.cos(a) * R * far), clips = new Set(); let most = 0;
-        combat(g).blast(at, R, 30, null);
-        for (let i = 0; i < 16; i++) { await nap(0.1); P.rig.over.forEach((q) => clips.add(q.c.name)); most = Math.max(most, Math.hypot(P.position.x - x, P.position.z - z)); }
-        return { hurt: Math.round(P.maxHealth - P.health), clips: [...clips], moved: +most.toFixed(2), down: P.down > 0, left: !!P.rig.limp };
-      }, [far, a]);
-      console.log('blast', far, 'of its reach', JSON.stringify(r));
-      if (r.left || (process.env.MOVES && far > 1.05 && !r.clips.some((c) => /^[sml]_/.test(c)))) (bad++, console.log('FAIL'));
-    }
-  }
-  if (want.includes('corners')) {
-    const list = await p.evaluate(() => {
-      const g = window.__game, P = g.player, c = P.position.clone(), found = [], V = c.constructor;
-      for (let i = 0; i < 6000 && found.length < 14; i++) {
-        const a = i * 2.39996, r = 3 + Math.sqrt(i) * 1.1, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r, y = g.world.floorAt?.(x, z) ?? g.world.heightAt(x, z);
-        const at = new V(x, y, z);
-        if (g.physics.raycast(new V(x, y + 1, z), new V(0, 1, 0), 2) || found.some((f) => Math.hypot(f.x - x, f.z - z) < 4)) continue;
-        for (let k = 0; k < 8; k++) { const e = edge(g, at, (k * Math.PI) / 4, 1); if (e && found.filter((f) => !f.e.side === !e.side).length < 9) { found.push({ x, y, z, yaw: (k * Math.PI) / 4, e }); break; } }
-      }
-      return found;
-    });
-    console.log('places', list.length, 'ends', list.filter((q) => q.e.side).length, 'low walls', list.filter((q) => !q.e.side).length);
-    let n = 0;
-    for (const q of list) {
-      const start = await p.evaluate(async (q) => { const P = __game.player; P.teleport(q.x, q.z, q.yaw); P.camera.yaw = q.yaw; P.camera.pitch = -0.1; await nap(1.2); __game.input.sim('KeyQ', true); await nap(2.2);
-        const r = P.rig, V = P.position.constructor, v = new V(), e = q.e, n = new V(Math.sin(e.yaw), 0, Math.cos(e.yaw)), l = new V(Math.cos(e.yaw), 0, -Math.sin(e.yaw)), o = (b) => { r.bone(b, v); const x = v.x - e.x, z = v.z - e.z; return [+(x * l.x + z * l.z).toFixed(2), +(x * n.x + z * n.z).toFixed(2), +(v.y - P.position.y).toFixed(2)]; };
-        return { moved: +Math.hypot(P.position.x - q.x, P.position.z - q.z).toFixed(2), clips: r.over.map((x) => x.c.name), guard: P.guarding, head: o('Head'), hands: [o('L_Hand'), o('R_Hand')], palms: r.palms.map((x) => [+x.w.toFixed(1), +x.miss.toFixed(2)]), cam: P.camera.lean.length().toFixed(2), teach: document.querySelector('.b-teach:not([hidden])')?.textContent ?? '' }; }, q);
-      if (n++ < opt('look', 0)) { await p.evaluate(() => window.__look?.()); await p.screenshot({ path: `${out}/corner${n}.jpg`, type: 'jpeg', quality: 85, timeout: 200000 }); }
-      const after = await p.evaluate(async () => { const P = __game.player; __game.input.sim('KeyQ', false); await nap(1.2); return { clips: P.rig.over.map((x) => x.c.name), lean: +P.camera.lean.length().toFixed(2), led: !!P.guide, posing: P.posing, palms: P.rig.palms.map((x) => x.w) }; });
-      const ok = /corner_|over_/.test(start.clips.join()) && !after.clips.length && !after.led && !after.posing && !after.lean;
-      if (!ok) bad++;
-      console.log(ok ? 'ok  ' : 'FAIL', q.e.side ? (q.e.side > 0 ? 'left ' : 'right') : `low ${q.e.high.toFixed(2)}`, JSON.stringify(start), ok ? '' : JSON.stringify(after));
-    }
-    /* theirs are taken away while she leans, and come back */ if (list[0] && process.env.MOVES) {
-      const r = await p.evaluate(async (q) => {
-        const g = __game, P = g.player, { moves } = await import('/src/ajian/index.ts'), now = () => ({ clips: P.rig.over.filter((x) => !x.out).map((x) => x.c.name), led: !!P.guide, posing: P.posing, lean: +P.camera.lean.length().toFixed(2), limp: !!P.rig.limp, limit: P.limit });
-        P.teleport(q.x, q.z, q.yaw); P.camera.yaw = q.yaw; await nap(1); g.input.sim('KeyQ', true); await nap(1.8);
-        const a = now(); await moves(g, false); await nap(0.5); const b = now(); g.input.sim('KeyQ', false);
-        await nap(0.3); P.shove(2, 0); await nap(0.2); const c = now(); await nap(1); await moves(g, true); P.shove(2, 0); await nap(0.2); const d = now(); await moves(g, false); await nap(0.3); return { a, b, ours: c, theirs: d, end: now() };
-      }, list[0]);
-      console.log('switch', JSON.stringify(r));
-      if (!/corner_|over_/.test(r.a.clips.join()) || r.b.led || r.b.posing || r.b.lean || r.b.limp || /^[sml]_/.test(r.ours.clips.join()) || !/^[sml]_/.test(r.theirs.clips.join()) || r.end.limp) (bad++, console.log('FAIL the switch'));
-    }
   }
 } finally {
   await b.close();
