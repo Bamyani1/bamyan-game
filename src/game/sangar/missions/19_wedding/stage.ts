@@ -52,6 +52,7 @@ export interface World {
   gazeT: number;
   guards: Soldier[];
   walker: Soldier | null;
+  /** the stops of his round; may change while he walks */ stops: { x: number; z: number; wait: number }[];
   bar: Bar | null;
   fire: Fireworks | null;
   /** seconds until the fireworks, then seconds of them; -1: over */ showIn: number;
@@ -206,7 +207,8 @@ export function stage(m: Run, p: { x: number; z: number; yaw: number }, way: Way
         { anim: 'sit_ground', look: 20 + i * 3 },
       ) as unknown as Person;
     });
-  const guards = GUARDS.map((q, i) =>
+  const stops = ROUND.map(([x, z]) => ({ x, z, wait: 5 })),
+    guards = GUARDS.map((q, i) =>
       foe(
         m,
         'guard',
@@ -235,7 +237,7 @@ export function stage(m: Run, p: { x: number; z: number; yaw: number }, way: Way
         id: 'round',
         name: THEM.one,
         squad: 'round',
-        round: ROUND.map(([x, z]) => ({ x, z, wait: 5 })),
+        round: stops,
       },
     );
   const w: World = {
@@ -252,6 +254,7 @@ export function stage(m: Run, p: { x: number; z: number; yaw: number }, way: Way
     gazeT: 0,
     guards,
     walker,
+    stops,
     bar,
     fire: null,
     showIn: 1e9,
@@ -275,10 +278,16 @@ export function stage(m: Run, p: { x: number; z: number; yaw: number }, way: Way
   else C.calm(4);
   return w;
 }
+/** The third man goes round the yard, from the hall's front first. */
+export const patrol = (w: World) => void w.stops.splice(0, 9, ...[2, 3, 0, 1].map((i) => ({ x: ROUND[i][0], z: ROUND[i][1], wait: 5 })));
 /** What every beginning has: the clock, her shots counted, the night's rules, the dealer's yard. */
 function common(m: Run) {
   const k = keep(m),
     C = combat(m.g);
+  /* they see as far as the guards of every other night, and a bang over the roof covers steps and doors */ minds(m.g).set(
+    { sight: 17, hunt: 17, grenades: false, quiet: () => (covered(W(m)) ? 0.35 : 1) },
+    m.tries,
+  );
   m.each((dt) => {
     k.t += dt;
     night(m, dt);
@@ -307,7 +316,13 @@ export function equip(m: Run, way: Way, p: { x: number; z: number; yaw: number }
     const c = put(m, crates(), CRATES, 0);
     solid(m, [CRATES[0], CRATES[1] - 0.45], c.position.y + 0.5, 0.55, 0.5, 0.45, 0, 'wood');
     solid(m, [CRATES[0] + 0.05, CRATES[1] + 0.42], c.position.y + 0.25, 0.5, 0.25, 0.4, 0, 'wood');
-    if (w.walker) quiet(m, w.walker);
+    if (w.walker) {
+      quiet(m, w.walker);
+      /* while she climbs he stands before the hall, and goes on his round once she is in the yard (`patrol`) */ const [x, z] = ROUND[2];
+      w.walker.person.stands(at(g, ROUND[2]), 0);
+      w.stops.splice(0, 9, { x, z, wait: 6 }, { x: x + 5, z: z + 1, wait: 6 });
+      if (inside) patrol(w);
+    }
   }
   if (way === 'guest' && inside) m.car('own', 'corolla', { x: BAY.x, z: BAY.z, yaw: BAY.yaw, y: g.world.floorAt(BAY.x, BAY.z) }, { color: 0xd8d4c8 });
 }
@@ -337,6 +352,7 @@ export function stageRoad(m: Run): World {
     gazeT: 0,
     guards: [],
     walker: null,
+    stops: [],
     bar: null,
     fire: null,
     showIn: 1e9,

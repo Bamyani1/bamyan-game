@@ -33,10 +33,10 @@ export const GUARDS: { at: P2; yaw: number }[] = [
   { at: by(-0.9, -1.5), yaw: EAST },
   { at: by(-7, -1.5), yaw: EAST },
 ];
-/** The third man walks round the yard: along the hall's front and back past the cars. */
+/** The third man walks round the yard: past the cars on their dark side and back along the hall's front, ten metres at least from where one lands behind the north wall. */
 export const ROUND: P2[] = [
-  [1106, -1566],
-  [1082, -1566],
+  [1106, -1571.5],
+  [1082, -1571.5],
   [1088, -1592],
   [1104, -1590],
 ];

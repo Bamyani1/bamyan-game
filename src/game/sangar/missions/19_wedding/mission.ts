@@ -9,7 +9,31 @@ import { barrier } from '../../props';
 import { COUNT } from '../../words';
 import { BAR, BAY, BOARD, CRATES, GATE, LAND, OUT, OWN, PICK, START, YARD, by } from './place';
 import { sheet } from './plan';
-import { alarm, at, board, covered, crew, embark, fireworks, flat, hero, hunting, keep, locks, pickups, ready, readies, roll, seated, stage, stageRoad, toSky, W, type World } from './stage';
+import {
+  alarm,
+  at,
+  board,
+  covered,
+  crew,
+  embark,
+  fireworks,
+  flat,
+  hero,
+  hunting,
+  keep,
+  locks,
+  patrol,
+  pickups,
+  ready,
+  readies,
+  roll,
+  seated,
+  stage,
+  stageRoad,
+  toSky,
+  W,
+  type World,
+} from './stage';
 import { samples, tray } from './things';
 import { DEALER, FACTS, FAIL, GOAL, HINT, LABEL, MISSION, NUDGE, PLAN, TALK, type Way } from './words';
 /**
@@ -165,6 +189,7 @@ async function overWall(m: Run, w: World) {
     q.order('stay');
   });
   void g.ui.fade(0, 0.5);
+  patrol(w);
   m.chat([TALK.over]);
 }
 const M: TaleMission = {
