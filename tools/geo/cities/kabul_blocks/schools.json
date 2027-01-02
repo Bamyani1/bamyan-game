@@ -13,7 +13,8 @@
     "walls": [
       {"kind": "fence", "h": 2.4, "skin": "cream", "in": 0.6, "gates": [[1436, 2437, 6, {"open": true, "sign": ["HABIBIA", "blue", "white"]}]]}
     ],
-    "crowns": [10, 7]
+    "crowns": [10, 7],
+    "who": "boys"
   },
   "ghazi": {
     "grounds": "w815024179",
@@ -60,7 +61,8 @@
     ],
     "walls": [
       {"kind": "wall", "h": 2.4, "skin": "cream", "in": 0.6, "gates": [[1269.5, 1402.5, 7, {"open": true, "sign": ["GHAZI HIGH SCHOOL", "blue", "white"]}]]}
-    ]
+    ],
+    "who": "boys"
   },
   "esteqlal": {
     "grounds": "w1494767333",
@@ -94,7 +96,8 @@
     "crowns": [10, 6],
     "walls": [
       {"kind": "wall", "h": 2.8, "skin": "cream", "in": 0.6, "gates": [[4150, 215, 6, {"open": true, "sign": ["ESTEQLAL HIGH SCHOOL", "blue", "white"]}]]}
-    ]
+    ],
+    "who": "boys"
   },
   "amani": {
     "grounds": "w251882016",
@@ -123,7 +126,8 @@
     "crowns": [10, 6],
     "walls": [
       {"kind": "wall", "h": 2.6, "skin": "cream", "in": 0.6, "gates": [[4697, -503, 7, {"open": true, "sign": ["AMANI HIGH SCHOOL", "blue", "white"]}]]}
-    ]
+    ],
+    "who": "boys"
   },
   "medical": {
     "houses": [
@@ -152,7 +156,8 @@
     "crowns": [10, 6],
     "walls": [
       {"kind": "wall", "h": 2.6, "skin": "cream", "in": 0.6, "gates": [[3440, -1959, 6, {"open": true, "sign": ["ZARGHONA HIGH SCHOOL", "blue", "white"]}]]}
-    ]
+    ],
+    "who": "girls"
   },
   "aisha": {
     "grounds": "w199047716",
@@ -168,7 +173,8 @@
     "crowns": [10, 6],
     "walls": [
       {"kind": "wall", "h": 2.6, "skin": "cream", "in": 0.6, "gates": [[4020, 677, 6, {"open": true, "sign": ["AISHA-E-DURRANI HIGH SCHOOL", "blue", "white"]}]]}
-    ]
+    ],
+    "who": "girls"
   },
   "malalai": {
     "grounds": "w251882345",
@@ -185,12 +191,14 @@
     "crowns": [10, 6],
     "walls": [
       {"kind": "wall", "h": 2.6, "skin": "cream", "in": 0.6, "gates": [[3180, -300, 6, {"open": true, "sign": ["MALALAI HIGH SCHOOL", "blue", "white"]}]]}
-    ]
+    ],
+    "who": "girls"
   },
   "rahmanbaba": {
     "houses": [
       ["w930087665", null, 3, 3.5, "cream", "hip", "class", [[-884, 1441]], {"sign": ["RAHMAN BABA HIGH SCHOOL", "blue", "white"], "at": [-886, 1452], "tall": 0.8, "sheet": "blush", "courts": [[-898, 1410.5, -888.7, 1420.6, -897, 1430, -908, 1420.6], [-899, 1455.7, -889.7, 1465, -899, 1474, -909, 1464]]}]
-    ]
+    ],
+    "who": "boys"
   },
   "eduni": {
     "grounds": "w201345553",

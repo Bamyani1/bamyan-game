@@ -671,7 +671,7 @@ export class Day {
     const h = this.hour;
     return h > (here.night ? 21.6 : 20) || h < 5.2;
   }
-  private satchel(s: Soul) {
+  satchel(s: Soul) {
     const p = s.p,
       o = new THREE.Mesh(this.bag[p.model === 'boy' ? 0 : 1], pick(this.bagMat));
     o.visible = false;

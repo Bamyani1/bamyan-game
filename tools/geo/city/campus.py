@@ -225,6 +225,25 @@ def walls(L: list, J: dict, blocks: list[dict]) -> dict:
                 s += [round(v, 2) for d, e in zip(q, q[1:]) if np.hypot(d[0] - e[0], d[1] - e[1]) > .3 for v in (d[0], ground(*d), d[1], e[0], ground(*e), e[1])]
         wall.append(dict(kind=w.get("kind", "wall"), h=w.get("h", 2.6), skin=w.get("skin", "cream"), s=s))
     return dict(walls=wall, gates=gate)
+def stay(o: dict, made: dict, yard: Polygon | None, cars: int, people: int) -> dict:
+    """ambulances that wait near the gate, and where people wait or pupils stand: free ground near the first gate, or the first door where no gate is known"""
+    G = made.get("gates") or []; at = o.get("wait") or ([G[0]["x"], G[0]["z"]] if G else made["blocks"][0]["d"][:2]); A = Point(at); near = A.buffer(55)
+    solid = unary_union([*(poly(b["p"]) for b in made["blocks"]), *(poly(h["p"]) for t in (T[c] for c in cells(near, 4)) for h in t[0]["own"] if (o.get("keep") or not yard or not yard.contains(Point(h["p"][0], h["p"][1]))) and A.distance(Point(h["p"][0], h["p"][1])) < 90), *(LineString([(w["s"][i], w["s"][i + 2]), (w["s"][i + 3], w["s"][i + 5])]).buffer(.3) for w in made.get("walls", []) for i in range(0, len(w["s"]), 6)), *(Point(q["trees"][i], q["trees"][i + 2]).buffer(.7) for q in made.get("plants", []) for i in range(0, len(q["trees"]), 5))])
+    ways = unary_union([l.buffer(max(r["w"], 2) / 2 + (.4 if r["w"] < 6.5 else 2)) for l, r in WAYS if l.distance(A) < 60]); gate = unary_union([Point(g["x"], g["z"]).buffer(g["w"] / 2 + 1.5) for g in G]); shut = unary_union([solid, ways, gate]); home = (big(yard) if yard else unary_union([poly(b["p"]) for b in made["blocks"]]).buffer(16)).buffer(-1); shapely.prepare(home)
+    spots = sorted(((float(np.hypot(u, v)), at[0] + u, at[1] + v) for u in np.arange(-50, 51, 1.5) for v in np.arange(-50, 51, 1.5))); got, wait = [], []
+    edges = [(a, b) for b_ in made["blocks"] for a, b in zip([*poly(b_["p"]).exterior.coords], [*poly(b_["p"]).exterior.coords][1:]) if np.hypot(a[0] - b[0], a[1] - b[1]) > 6]
+    for d, x, z in spots:
+        if len(got) >= cars: break
+        if d < 9 or d > 50 or not home.contains(Point(x, z)): continue
+        a, b = min(edges, key=lambda e: LineString(e).distance(Point(x, z))); turn = float(np.arctan2(b[0] - a[0], b[1] - a[1])) + (np.pi / 2 if o.get("across") else 0)
+        R = shapely.affinity.translate(shapely.affinity.rotate(box(-1.35, -2.9, 1.35, 2.9), -np.degrees(turn), origin=(0, 0)), x, z)
+        if not home.contains(R) or R.distance(shut) < .5: continue
+        got.append([round(x, 1), round(z, 1), round(turn, 2), "ambulance"]); shut = unary_union([shut, R.buffer(.8)])
+    for d, x, z in spots:
+        if len(wait) >= people: break
+        if d < 3 or d > 26 or Point(x, z).distance(shut) < .6 or any(np.hypot(x - g[0], z - g[1]) < 3.2 for g in wait): continue
+        wait.append([round(x, 1), round(z, 1), round(float(np.arctan2(at[0] - x, at[1] - z)) + ((x * 3.7 + z * 1.3) % 2 - 1), 2)])
+    print("  ", len(got), "ambulances", len(wait), "places to wait"); return dict(cars=got, wait=wait)
 def site(key: str, J: dict, rows: list, groves=(), fields=(), zone=None, tar=(), worn=(), dark=None, wall=None) -> dict:
     B = place(J, rows); zone = zone or unary_union([poly(b["p"]) for b in B]).envelope.buffer(25)
     o = dict(blocks=B, pines=[pines(p, B) for p in groves], groves=list(groves), fields=[dict(x=x, z=z, a=a, l=l, b=b, kind=k, y=flatten(x, z, a, l, b)) for x, z, a, l, b, k in fields], aprons=[flat(Polygon(poly(b["p"]).exterior).buffer(2, join_style=2).simplify(.3).exterior) for b in B], **area(key, B, zone, tar, list(worn), dark), **(walls(wall, J, B) if wall is not None else {}))
@@ -236,7 +255,8 @@ if "--group" in sys.argv:
     for key, o in json.loads((ROOT / f"tools/geo/cities/kabul_blocks/{name}.json").read_text()).items():
         g = o.get("grounds"); g = J[g]["p"] if isinstance(g, str) else g; W = [dict(w, along=w.get("along", g)) for w in o.get("walls", [])]
         made = site(key, J, o["houses"], o.get("groves", []), o.get("fields", []), poly(g) if g else None, o.get("tar", []), o.get("worn", []), None, W); yard = poly(g) if g else None
-        out[key] = dict(made, **({"grounds": [round(c, 1) for c in g]} if g else {}), **({"plants": plants(o, big(yard), made["blocks"])} if o.get("rows") or o.get("crowns") else {}), **{k: o[k] for k in ("lawns", "slabs", "tars", "keep", "gone") if k in o})
+        out[key] = dict(made, **({"grounds": [round(c, 1) for c in g]} if g else {}), **({"plants": plants(o, big(yard), made["blocks"])} if o.get("rows") or o.get("crowns") else {}), **{k: o[k] for k in ("lawns", "slabs", "tars", "keep", "gone", "who") if k in o})
+        if o.get("who"): out[key].update(stay(o, out[key], yard, 2 if o["who"] == "sick" else 0, 12))
     write(name, out); sys.exit()
 places = {n: {f["id"]: f for f in json.loads((SRC / f"places/{n}.json").read_text())["features"]} for n in ("kabul_university", "polytechnic")}
 out = dict(uni=site("uni", places["kabul_university"], UNI, GROVES["uni"], FIELDS["uni"], box(-560, 580, 885, 1332), TAR["uni"], WORN["uni"], LineString([(119, 1334), (58, 700)])), poly=site("poly", places["polytechnic"], POLY, GROVES["poly"], FIELDS["poly"], box(-1325, -1500, -845, -1010), TAR["poly"], WORN["poly"]))

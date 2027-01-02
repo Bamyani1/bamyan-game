@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { VehicleKind } from '../core/types';
 import { G, RAPIER, groups } from '../core/physics';
 import { Car, type Ctx } from './car';
+import { MEDIC } from './ambulance';
 import { SIGN, cluster, signTop } from './model';
 import { BASE, SPECS, SURF_BLUE, type Look } from './specs';
 import { PARKING } from '../world/town/places/list';
@@ -30,6 +31,7 @@ interface Spot {
   /** tile of the valleys it stands in */ tile?: number;
   /** waits on a square by day only; away: it is night and it has gone */ day?: boolean;
   away?: boolean;
+  /** an ambulance (ambulance.ts) */ medic?: boolean;
   /** what is tied on its roof (loads.ts), none: -1 */ load?: number;
 }
 interface List {
@@ -85,6 +87,7 @@ export class ParkedRows {
   private grid = new Map<number, Spot[]>();
   private lists = new Map<string, { near: List; mid: List; far: List; glass: List[]; shade: List }>();
   private sign!: List;
+  private medic!: List;
   private loads: List[] = [];
   /** Half of those with a rack are loaded while they wait, always the same ones. */
   private loadOf(s: Spot) {
@@ -128,8 +131,15 @@ export class ParkedRows {
     for (const { cars } of W.valley?.byhand ?? [])
       for (const [x, z, yaw, kind] of cars ?? [])
         if (Math.abs(x - X) < 512 && Math.abs(z - Z) < 512) {
-          const s = this.put(x, z, yaw, kind as VehicleKind, 0, 0.4, undefined, true);
-          if (s) s.tile = key;
+          const medic = kind === 'ambulance',
+            s = this.put(x, z, yaw, medic ? 'van' : (kind as VehicleKind), 0, 0.4, medic ? 'hiace' : undefined, true);
+          if (!s) continue;
+          s.tile = key;
+          if (medic) {
+            s.medic = true;
+            s.load = -1;
+            s.color.set((s.hex = MEDIC.white));
+          }
         }
     if (!H) return;
     const seed = this.seed;
@@ -685,6 +695,7 @@ export class ParkedRows {
     for (const [file, n] of count) make(file, n);
     /* a tile can bring a kind of car that stood nowhere at the start */ this.late = (file) => make(file, 120);
     this.sign = list(SIGN.g, own(SIGN.mat()), 80);
+    this.medic = list(MEDIC.g(), own(MEDIC.mat()), 16);
     if (M.loads.mat) {
       const m = own(M.loads.mat);
       this.loads = M.loads.all.map((l) => list(l.g, m, 24));
@@ -783,7 +794,7 @@ export class ParkedRows {
         c.trailer?.remove();
         c.trailer = null;
         c.dust = s.dust;
-        c.vis.carry(x.models.loads.mesh(this.loadOf(s)));
+        c.vis.carry(s.medic ? new THREE.Mesh(MEDIC.g(), MEDIC.mat()) : x.models.loads.mesh(this.loadOf(s)));
         s.car = c;
       }
     }
@@ -794,7 +805,7 @@ export class ParkedRows {
       c = cam.position;
     cam.updateMatrixWorld();
     this.f.setFromProjectionMatrix(this.pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
-    const all: List[] = [this.sign, ...this.loads];
+    const all: List[] = [this.sign, this.medic, ...this.loads];
     for (const l of this.lists.values()) all.push(l.near, l.mid, l.far, l.shade, ...l.glass);
     for (const l of all) l.n = 0;
     const add = (l: List, s: Spot, m: THREE.Matrix4, sign = false) => {
@@ -830,6 +841,7 @@ export class ParkedRows {
       if (d < 160) for (const g of l.glass) add(g, s, s.m);
       const load = d < 200 ? this.loadOf(s) : -1;
       if (load >= 0) add(this.loads[load], s, s.m, true);
+      if (s.medic && d < 200) add(this.medic, s, s.m, true);
       if (s.kind === 'taxi' && d < 130) add(this.sign, s, _m.copy(s.m).multiply(_m2.makeTranslation(...this.top(s.look))), true);
     }
     for (const l of all) {

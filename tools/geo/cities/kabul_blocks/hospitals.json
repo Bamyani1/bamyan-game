@@ -21,7 +21,8 @@
     "crowns": [10, 6],
     "walls": [
       {"kind": "wall", "h": 2.6, "skin": "cream", "in": 0.6, "gates": [[3491, -234, 7, {"open": true, "sign": ["JAMHURIAT HOSPITAL", "blue", "white"]}]]}
-    ]
+    ],
+    "who": "sick"
   },
   "daud": {
     "houses": [
@@ -29,7 +30,8 @@
       ["w709265357", null, 4, 3.3, "cream", "flat", "class", [[5180, -1978]]],
       ["w709265344", null, 2, 3.5, "cream", "hip", "class", [[5170, -2023]]],
       ["w709265349", null, 3, 3.6, "sand", "flat", "ribbon", [[5284, -1921]], {"sign": ["DAUD KHAN HOSPITAL", "blue", "white"], "at": [5284, -1921]}]
-    ]
+    ],
+    "who": "sick"
   },
   "wazir": {
     "houses": [
@@ -38,7 +40,8 @@
       ["w802488898", null, 1, 5, "cream", "hip", "hall", [[4912, -1780]]],
       ["at:4892,-1677,4940,-1692,4944,-1678,4923,-1671,4921,-1663,4901,-1655", null, 3, 3.5, "render", "flat", "ribbon", [[4922, -1667]]],
       ["w709265351", null, 2, 3.5, "cream", "hip", "class", [[5072, -1662]]]
-    ]
+    ],
+    "who": "sick"
   },
   "indira": {
     "grounds": "w990675535",
@@ -49,7 +52,8 @@
     ],
     "walls": [
       {"kind": "wall", "h": 2.6, "skin": "cream", "in": 0.6, "gates": [[4985, -1603, 6, {"open": true, "sign": ["INDIRA GANDHI HOSPITAL", "blue", "white"]}]]}
-    ]
+    ],
+    "who": "sick"
   },
   "fmic": {
     "grounds": "w991171093",
@@ -62,7 +66,8 @@
     "crowns": [10, 7],
     "walls": [
       {"kind": "wall", "h": 2.6, "skin": "cream", "in": 0.6, "gates": [[246, 376, 6, {"open": true, "sign": ["FRENCH MEDICAL INSTITUTE", "blue", "white"]}]]}
-    ]
+    ],
+    "who": "sick"
   },
   "ataturk": {
     "grounds": "w1337059818",
@@ -76,7 +81,8 @@
     "crowns": [10, 7],
     "walls": [
       {"kind": "wall", "h": 2.6, "skin": "cream", "in": 0.6, "gates": [[240, 343, 6, {"open": true, "sign": ["ATATURK HOSPITAL", "blue", "white"]}]]}
-    ]
+    ],
+    "who": "sick"
   },
   "aliabad": {
     "grounds": "w996350117",
@@ -87,7 +93,8 @@
     "crowns": [10, 7],
     "walls": [
       {"kind": "wall", "h": 2.6, "skin": "cream", "in": 0.6, "gates": [[-53, 420, 6, {"open": true, "sign": ["ALI ABAD HOSPITAL", "blue", "white"]}]]}
-    ]
+    ],
+    "who": "sick"
   },
   "rabia": {
     "grounds": "w26132528",
@@ -100,7 +107,8 @@
     "crowns": [10, 6],
     "walls": [
       {"kind": "wall", "h": 2.6, "skin": "cream", "in": 0.6, "gates": [[4127, 545, 6, {"open": true, "sign": ["RABIA BALKHI HOSPITAL", "blue", "white"]}]]}
-    ]
+    ],
+    "who": "sick"
   },
   "malmat": {
     "grounds": "w613766019",
@@ -117,7 +125,8 @@
     "crowns": [10, 6],
     "walls": [
       {"kind": "wall", "h": 2.6, "skin": "cream", "in": 0.6, "gates": [[2790, -706, 6, {"open": true, "sign": ["MALALAI MATERNITY HOSPITAL", "blue", "white"]}]]}
-    ]
+    ],
+    "who": "sick"
   },
   "emergency": {
     "grounds": "w713727067",
@@ -137,7 +146,8 @@
     "walls": [
       {"kind": "wall", "h": 3, "skin": "white", "in": 0.6, "gates": [[3934, -946, 6, {"open": true, "sign": ["EMERGENCY HOSPITAL", "red", "white"]}]]},
       {"kind": "wall", "h": 3, "skin": "red", "closed": false, "along": [3938, -951, 3952, -972]}
-    ]
+    ],
+    "who": "sick"
   },
   "ibnsina": {
     "houses": [
@@ -145,7 +155,8 @@
       ["w819442411", null, 2, 3.6, "cream", "flat", "class", [[3196, 1350]], {"sign": ["IBN SINA EMERGENCY HOSPITAL", "blue", "white"], "at": [3178, 1349], "tall": 0.8}],
       ["w819442415", null, 2, 3.5, "cream", "hip", "class", [[3280, 1325]]],
       ["w633049653", null, 1, 7, "cream", "hip", "hall", [[3230, 1325]]]
-    ]
+    ],
+    "who": "sick"
   },
   "isteqlal": {
     "grounds": "w25966581",
@@ -163,12 +174,14 @@
     "crowns": [10, 6],
     "walls": [
       {"kind": "wall", "h": 2.6, "skin": "cream", "in": 0.6, "gates": [[469, 3888, 6, {"open": true, "sign": ["ISTEQLAL HOSPITAL", "blue", "white"]}]]}
-    ]
+    ],
+    "who": "sick"
   },
   "maiwand": {
     "houses": [
       ["w928106729", null, 2, 3.7, "cream", "flat", "class", [[3890, 1076], [3921, 1090]], {"sign": ["MAIWAND TEACHING HOSPITAL", "blue", "white"], "at": [3880, 1076], "tall": 0.8}]
-    ]
+    ],
+    "who": "sick"
   },
   "shahrara": {
     "grounds": "w1360073109",
@@ -185,16 +198,19 @@
     "crowns": [10, 6],
     "walls": [
       {"kind": "wall", "h": 2.6, "skin": "cream", "in": 0.6, "gates": [[2648, -973, 6, {"open": true, "sign": ["ALI ABAD HOSPITAL", "blue", "white"]}]]}
-    ]
+    ],
+    "who": "sick"
   },
   "noor": {
     "houses": [
       ["w795762734", null, 3, 3.4, "white", "flat", "modern", [[-1205, -86]], {"sign": ["NOOR EYE HOSPITAL", "blue", "white"], "at": [-1205, -88], "tall": 0.8}]
-    ]
+    ],
+    "who": "sick"
   },
   "ortho": {
     "houses": [
       ["w303804159", null, 3, 3.4, "cream", "flat", "class", [[5029, -1447]], {"sign": ["ORTHOPEDIC HOSPITAL", "blue", "white"], "at": [5029, -1447], "tall": 0.8}]
-    ]
+    ],
+    "who": "sick"
   }
 }
