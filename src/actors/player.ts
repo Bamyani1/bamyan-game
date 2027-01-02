@@ -1333,7 +1333,7 @@ export class Hero implements PlayerApi {
     if (this.over.fixed(dt) || this.swim.fixed(dt) || this.ski.fixed(dt)) return;
     const w = this.g.world;
     if (this.tick % 6 === 0) {
-      this.wade = !(w.frozen && w.atLakes) && w.wetAt(this.p.x, this.p.z) > 0.98 && this.p.y < w.heightAt(this.p.x, this.p.z) + 0.3;
+      this.wade = !(w.frozen && w.atLakes) && w.wades(this.p.x, this.p.z) && this.p.y < w.heightAt(this.p.x, this.p.z) + 0.3;
       const e = 0.7,
         sx = Math.sin(this.yaw) * e,
         sz = Math.cos(this.yaw) * e;

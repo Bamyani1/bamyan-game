@@ -7,7 +7,7 @@ export const JOBS: { id: string; t: string; mission?: string }[] = [
   { id: 'truck', t: 'The money truck', mission: 's16_truck' },
   { id: 'fortress', t: 'The guns in the fortress', mission: 's17_fortress' },
   { id: 'tower', t: 'The glass tower', mission: 's18_tower' },
-  { id: 'drone', t: 'Their drone' },
+  { id: 'drone', t: 'Their drone', mission: 's20_drone' },
   { id: 'wedding', t: 'The wedding cars', mission: 's19_wedding' },
 ];
 /** Jobs he left half way, out of the saved game of Salsal (game/sangar/save.ts). */

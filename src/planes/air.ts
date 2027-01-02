@@ -84,7 +84,7 @@ export class Air implements Around {
   }
   /** Something solid touches the body or the wings: a wall, a tree, a car. */
   struck(f: Flight, parts: { at: THREE.Vector3; shape: InstanceType<typeof RAPIER.Cuboid> }[]) {
-    if (f.high > 60) return false;
+    /* Kabul has a tower of glass and masts on its hill */ if (f.high > (here.core ? 60 : 190)) return false;
     const w = this.g.physics.world,
       m = groups(0xffff, G.STATIC | G.PROP | G.VEHICLE);
     q.copy(f.q);
