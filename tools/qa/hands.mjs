@@ -5,7 +5,7 @@ const [, , out = 'work/hands', ...more] = process.argv, opt = (k, d) => { const 
 const S = {};
 for (const h of [0.03, 0.2, 0.4, 0.6, 0.8, 1.1, 1.4]) for (const side of ['right', 'left']) S[`take${h}${side[0]}`] = { secs: h < 0.8 ? 3 : 1.8, take: { h, side, far: h < 0.8 ? 0.6 : 0.5, x: side === 'left' ? 0.12 : -0.12 } };
 Object.assign(S, {
-  takefar: { secs: 2.4, take: { h: 0.95, far: 1.1 } }, both: { secs: 2.4, take: { h: 0.12, how: 'lift', far: 0.6 } }, press: { secs: 1.4, take: { h: 1.15, how: 'press', far: 0.5 } },
+  takefar: { secs: 2.4, take: { h: 0.95, far: 1.1 } }, both: { secs: 2.4, take: { h: 0.12, how: 'lift', far: 0.6 } }, turn: { secs: 1.6, take: { h: 0.9, how: 'turn', far: 0.5, x: -0.12 } }, presslow: { secs: 1.6, take: { h: 0.9, how: 'press', far: 0.5, x: -0.12 } }, press: { secs: 1.4, take: { h: 1.15, how: 'press', far: 0.5 } },
   pickup: { secs: 2.2, play: [[0.2, 'pickup']] }, pickupupper: { secs: 2.2, play: [[0.2, 'pickup', { upper: true, speed: 1.3 }]] },
   night: { secs: 2.2, mission: 's01_night', play: [[0.2, 'pickup']] } /* ours stays there */, lift0: { secs: 5.4, lift: 0 },
 });
