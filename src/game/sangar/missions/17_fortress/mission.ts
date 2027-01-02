@@ -10,7 +10,7 @@ import { COUNT } from '../../words';
 import { after, board2, column, hunters, loading, second, tail } from './escape';
 import { GATE, MANDAWI, OUT, OUTSIDE, PICK, PORTERS, ROAD, SHORE, START, STORE, TANKER_IN, TRACK, TRUCKS, UP, type At } from './place';
 import { sheet } from './plan';
-import { bare, Base, flat, keep, on, put, spot, stage, trucks, V, W, type World } from './stage';
+import { bare, Base, flat, keep, on, put, spot, stage, there, trucks, V, W, type World } from './stage';
 import { before, enter, tanker } from './ways';
 import { FACTS, GOAL, HINT, LABEL, MISSION, NO, NUDGE, PLAN, TALK, YES, type Way } from './words';
 /** The guns in the fortress: into Bala Hissar at night by one of three ways, across the yard between two searchlights, out through the gate with the fort's own two trucks, down through the old city to Mandawi, and the shells to the lake shore. Nothing of it stands in Kabul outside the mission. */
@@ -252,6 +252,7 @@ const M: TaleMission = {
       id: 'run',
       back: (m) => void (keep(m).two = true),
       enter: async (m) => {
+        if (!m.data.world) await there(m, ROAD[0]);
         const g = m.g,
           k = keep(m),
           first = !m.data.world,
@@ -277,6 +278,7 @@ const M: TaleMission = {
       id: 'mandawi',
       back: () => {},
       enter: async (m) => {
+        if (!m.data.world) await there(m, { x: MANDAWI[0], z: MANDAWI[1] });
         const g = m.g,
           k = keep(m),
           first = !m.data.world,
@@ -302,6 +304,7 @@ const M: TaleMission = {
       id: 'shore',
       back: () => {},
       enter: async (m) => {
+        await there(m, SHORE.truck);
         const g = m.g,
           k = keep(m),
           w = stage(m, SHORE.hero, k.plan === 'wall' ? [] : ['arman']),

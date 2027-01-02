@@ -80,6 +80,17 @@ export const FRIENDS = [
   { id: 'sohrab', name: LEADS.latif[0], ...as('latif') },
   { id: 'omid', name: LEADS.ali[0], ...as('ali') },
 ];
+/** From far away: in the dark until the ground there has come in. What is set down before stands too low and the ground closes over it. */
+export async function there(m: Run, at: { x: number; z: number }) {
+  const g = m.g,
+    here = () => g.world.there(at.x, at.z);
+  if (here()) return;
+  const end = performance.now() + 20000;
+  void g.ui.fade(1, 0);
+  m.put(on(g, [at.x, at.z]));
+  await m.until(() => here() || performance.now() > end);
+  void g.ui.fade(0, 1);
+}
 /** She stands at `at`, those of her friends who are with her behind her. */
 export function stage(m: Run, at: At & { y?: number }, who: string[] = FRIENDS.map((f) => f.id)): World {
   if (m.data.world) return W(m);
