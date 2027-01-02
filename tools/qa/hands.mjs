@@ -7,7 +7,7 @@ for (const h of [0.03, 0.2, 0.4, 0.6, 0.8, 1.1, 1.4]) for (const side of ['right
 Object.assign(S, {
   takefar: { secs: 2.4, take: { h: 0.95, far: 1.1 } }, both: { secs: 2.4, take: { h: 0.12, how: 'lift', far: 0.6 } }, press: { secs: 1.4, take: { h: 1.15, how: 'press', far: 0.5 } },
   pickup: { secs: 2.2, play: [[0.2, 'pickup']] }, pickupupper: { secs: 2.2, play: [[0.2, 'pickup', { upper: true, speed: 1.3 }]] },
-  lift0: { secs: 5.4, lift: 0 },
+  night: { secs: 2.2, mission: 's01_night', play: [[0.2, 'pickup']] } /* ours stays there */, lift0: { secs: 5.4, lift: 0 },
 });
 S['lift0.4'] = { secs: 5.4, lift: 0.4 };
 Object.assign(S, {
