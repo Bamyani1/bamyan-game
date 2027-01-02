@@ -2,6 +2,7 @@
 import { floorsOf, isTall } from '../yards/hotel';
 import { outOf } from './facade';
 import { FA_LINE, FA_ROWS, halvesFa, lay, longFa } from './dari';
+import { cool, shopSeed } from '../lamps';
 import type { Unit } from '../layout';
 import { L, SIGN_ROWS, type MB, type RGB } from '../mb';
 import type { Business } from './commerce';
@@ -141,10 +142,12 @@ export function board(m: MB, b: Omit<Business, 'step'>, x0: number, y0: number, 
     h = y1 - y0,
     face = b.brand ? 0 : Math.floor(((s * 13.7) % 1) * FACES),
     g = m.glow,
-    cast = m.cast;
+    cast = m.cast,
+    seed = m.seed;
   m.cast = 0;
   m.weather(-1e9, y1 + 0.5);
   const p = inkOf(m, b, s, 0.8 + ((s * 29.3) % 1) * 0.2);
+  /* a company leaves its board lit, by a white tube, long after its doors are shut */ if (b.brand && glow) for (m.seed = shopSeed(22 + s * 0.7, 0); !cool(m.seed); ) m.seed -= 2;
   m.glow = glow;
   flat(m, x0, y0, x1, y1, z, p);
   if (b.bare && lod < 2) {
@@ -198,6 +201,7 @@ export function board(m: MB, b: Omit<Business, 'step'>, x0: number, y0: number, 
   m.weather();
   m.glow = g;
   m.cast = cast;
+  m.seed = seed;
   if (lod) return;
   m.mat(L.METAL, FRAME[Math.floor(((s * 91.3) % 1) * 3)]);
   const t = 0.03;
