@@ -29,6 +29,7 @@ interface Look {
   /** how firmly each hand lies there */ hand: number;
   /** the spot for each palm, in the world; none: it stays with her */ spots: (THREE.Vector3 | null)[];
   leaving: boolean;
+  /** begun a second time */ again: boolean;
   lay: { off(): void };
 }
 
@@ -37,6 +38,7 @@ export async function start(g: Game) {
     h = () => g.player as unknown as Omit<Hero, 'lock'> & { lock: unknown };
   let L: Look | null = null,
     was = false,
+    air = 0,
     told = 0;
   const moves = () => Math.hypot(g.input.move.x, g.input.move.y) > 0.3;
   /** Each palm on the wall a hand before its end, or both on its top. */
@@ -82,7 +84,8 @@ export async function start(g: Game) {
       go = place(m);
     /* something stands in her way */ const walk = new THREE.Vector3(go.x - P.x, 0, go.z - P.z),
       far = walk.length(),
-      blocked = (h: number, side: number) => g.physics.raycast(_p.set(P.x + walk.z * side, P.y + h, P.z - walk.x * side), walk, far + 0.1, SOLID | G.PROP | G.VEHICLE | G.FACE);
+      blocked = (h: number, side: number) =>
+        g.physics.raycast(_p.set(P.x + walk.z * side, P.y + h, P.z - walk.x * side), walk, far + 0.1, SOLID | G.PROP | G.VEHICLE | G.FACE);
     walk.normalize();
     if (far > 0.05 && [-0.2, 0, 0.2].some((side) => blocked(0.45, side) || blocked(1.1, side))) return false;
     q.guide = go;
@@ -98,6 +101,7 @@ export async function start(g: Game) {
       hand: 0,
       spots: spots(e, y),
       leaving: false,
+      again: false,
       lay: q.lay(pose),
     };
     return true;
@@ -122,7 +126,12 @@ export async function start(g: Game) {
       /* in, and then to and fro in what it holds */ const long = (m.n - 1) / 30 - 0.1 - hold;
       L.run += dt;
       L.at = L.run < hold ? L.run : hold + long - Math.abs(((L.run - hold) % (2 * long)) - long);
-      if (act.over) leave();
+      if (act.over && !L.again) {
+        /* a landing from a small step took her body: once more */ L.again = true;
+        L.act = null;
+        L.t = 0.3;
+        L.run = L.at = 0;
+      } else if (act.over) leave();
     }
     L.on = to(L.on, L.act && !L.leaving ? 1 : 0, dt / (L.leaving ? 0.36 : 0.5));
     L.hand = to(L.hand, L.act && !L.leaving && L.at > 0.02 ? 1 : 0, dt / 0.45);
@@ -165,12 +174,23 @@ export async function start(g: Game) {
     q.camera.leanTo = 0;
     L = null;
   };
-  const corner = (who: object, _dt: number, held: boolean) => {
+  const corner = (who: object, dt: number, held: boolean) => {
     const q = h(),
       r = q.rig;
     if (who !== g.player || !r) return false;
-    const now =
-      held && g.input.down('KeyQ') && !moves() && q.ready && q.ground && !q.gun && !q.lock && !q.staggered && !q.crouching && g.missions.kids !== false;
+    /* down a kerb on her way is no fall */ air = q.ground ? 0 : air + dt;
+    const step = !!L && air > 0 && air < 0.3,
+      now =
+        (held || step) &&
+        g.input.down('KeyQ') &&
+        !moves() &&
+        q.ready &&
+        (q.ground || step) &&
+        !q.gun &&
+        !q.lock &&
+        !q.staggered &&
+        !q.crouching &&
+        g.missions.kids !== false;
     if (L) {
       /* taken off by somebody else, or she is led elsewhere */ if (!(L.lay as { on?: boolean }).on || (!L.leaving && q.guide !== L.go)) stop();
       else if (!now || (!L.act && (L.t > 2.2 || (L.t > 0.9 && q.real < 0.05)))) leave();
