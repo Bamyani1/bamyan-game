@@ -1,4 +1,5 @@
 // The people of the street with Ajian's movements: looped walks for everybody who does not use the store of steps, and ways of standing.
+import * as THREE from 'three';
 import type { Rig } from '../actors/rig';
 import type { Game } from '../core/types';
 import { aj } from './aj';
@@ -8,6 +9,7 @@ const NAMES = 'walk walk_b walk_fast walk_f walk_f2 walk_old run sprint scared_r
 /** Chest, head and the shoulder on that side as in `passby/YieldRight14` at its widest, radians; the legs go on. */
 const TURN = 0.44,
   IN = 0.35;
+const _p = new THREE.Vector3();
 export async function start(g: Game) {
   const p = await pack(g, 'people'),
     back = swap(p, Object.fromEntries(NAMES.map((n) => [n, n]))),
@@ -19,8 +21,13 @@ export async function start(g: Game) {
     r.swing = swings.get(r)! * (1 - (1 - IN) * u);
     if (!k) swings.delete(r);
   };
+  /* as in their walk with a bucket: the weight keeps the hand still beside the hip, the other arm swings alone */ aj.bag = (r, h) => {
+    r.local('Pelvis', _p);
+    h.body(1, _p.set(_p.x - 0.27, _p.y - 0.06, _p.z - 0.03), { grip: 0.9, w: 0.8 });
+  };
   return () => {
     delete aj.pass;
+    delete aj.bag;
     for (const [r, v] of swings) {
       r.swing = v;
       r.twist = 0;

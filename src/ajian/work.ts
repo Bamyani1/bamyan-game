@@ -163,6 +163,13 @@ export class Job {
       once = this.k === 'crate',
       busy = this.on && (once || (!(this.s.rest > 0) && this.W.amb.asked !== p)),
       turn = wrap(this.yaw - p.yaw);
+    /* the ground is where he stands on it */ if (!once || !this.on || this.t < 0.03) {
+      const d = p.root.position.y - this.root.position.y;
+      if (Math.abs(d) > 0.004 && Math.abs(d) < 0.3) {
+        this.root.position.y += d;
+        this.root.updateMatrixWorld(true);
+      }
+    }
     let go = busy;
     if (busy && !once) {
       /* pushed about by the crowd, or turned to her: back first */ _p.copy(this.root.position).sub(p.position).setY(0);
