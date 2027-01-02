@@ -953,7 +953,7 @@ class Missions implements MissionsApi {
     const r = this.run;
     if (r && !r.over) {
       if (r.data.gone > (this.saveData.at?.from ?? 0) + 150) this.keepAt(r);
-      /* how far the chase has come */ if (g.input.pressed('KeyT') && !g.ui.blocking && g.player.state !== 'scripted' && g.player.camera.mode === 'follow')
+      /* taxi work starts in a car; on foot T is the radio */ if (g.input.pressed('KeyT') && !r.data.ownT && !g.ui.blocking && g.player.state === 'vehicle' && g.player.camera.mode === 'follow')
         g.ui.toast(['Not during a mission', 'در وقت ماموریت نی'], ['You can do taxi work between missions.', 'تکسی‌رانی برای وقت بین ماموریت‌هاست.']);
     }
     this.free.camera((this.run && !this.run.over ? this.run.data.shoot : null) ?? null);

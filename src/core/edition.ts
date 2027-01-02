@@ -4,9 +4,9 @@ const q = new URLSearchParams(location.search);
 export const ONLY: 'kabul' | null = q.has('all') || q.has('qa') || q.has('cam') || q.has('testers') || import.meta.env.MODE === 'testers' ? null : 'kabul';
 /** Kabul's big jobs, in the order the title names them. One that is built gets the id of the Salsal mission that plays it (`mission`): the title then has a line that starts it, and it leaves the list of what comes next. */
 export const JOBS: { id: string; t: string; mission?: string }[] = [
-  { id: 'truck', t: 'The money truck' },
+  { id: 'truck', t: 'The money truck', mission: 's16_truck' },
   { id: 'fortress', t: 'The guns in the fortress' },
-  { id: 'tower', t: 'The glass tower' },
+  { id: 'tower', t: 'The glass tower', mission: 's18_tower' },
   { id: 'drone', t: 'Their drone' },
   { id: 'wedding', t: 'The wedding cars', mission: 's19_wedding' },
 ];
