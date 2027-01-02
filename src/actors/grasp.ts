@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Game, V3 } from '../core/types';
 import { link } from '../combat/view/link';
+import { aj, type Bend } from '../ajian/aj';
 import type { Person } from './person';
 import type { Hero, Lay } from './player';
 import { BRISK, LIFTED, LOW, PICK, PICKED, row, UP_WITH, when } from './look/loads';
@@ -111,18 +112,22 @@ class Body {
   /** the hands are on a long gun: fingers and palms, seen from him */ on2: [V3, V3][] | null = null;
   /** the feet keep their place while the back bends: the legs hang on it */ private foot = [V(), V()];
   private firm = 0;
-  /** He bends as in a recording: which one, how far into it he goes down, and from where he comes up again. */ private as: { name: string; down: number; from: number; rises: boolean; short: number } | null = null;
+  /** He bends as in a recording: which one, how far into it he goes down, and from where he comes up again. */ private as: Bend | null = null;
   /** The recorded way down to something as low as this, if there is one. */
-  bends(r: Rig, y: number) {
+  bends(r: Rig, y: number): Bend | null {
     const two = this.hands.length > 1,
       name = two ? 'lift' : this.hands[0] ? 'pick' : 'pick_l',
       L = two ? UP_WITH : PICK,
       low = two ? LOW.lift : LOW.pick,
       size = r.tall * r.bs,
       h = y / size + (two ? 0 : 0.06);
-    if (this.hero?.state !== 'foot' || this.on2 || h > 0.8 || !r.lib.clips.has(name)) return null;
+    if (this.hero?.state !== 'foot' || this.on2) return null;
+    const theirs = !two && (h <= 0.8 || this.how === 'take') && aj.take?.(r, !this.hands[0], y / size);
+    if (theirs) return theirs;
+    if (h > 0.8 || !r.lib.clips.has(name)) return null;
     const from = when(L, h, 0, low + 1, L.length - 1);
-    return { name, down: when(L, h, 0, 0, low), from, rises: false, short: 0, far: row(L, from, 1) * size, secs: ((two ? LIFTED : PICKED) - from) / BRISK };
+    const to = two ? LIFTED : PICKED;
+    return { name, down: when(L, h, 0, 0, low), from, to, speed: BRISK, rises: false, short: 0, far: row(L, from, 1) * size, secs: (to - from) / BRISK };
   }
   constructor(
     readonly who: Hero | Person,
@@ -215,16 +220,16 @@ class Body {
     o.elbow = undefined;
     o.w = o.dir = ease((low - 0.4) / 0.5);
   }
-  private recorded(r: Rig, dt: number, A: NonNullable<Body['as']>) {
+  private recorded(r: Rig, dt: number, A: Bend) {
     if (!this.bent) {
       this.bent = true;
       void r.play(A.name, { speed: 0, fade: 0.3, hold: true });
     }
     if (!A.rises) {
-      r.seek(A.name, A.down * ease(this.u));
+      r.seek(A.name, A.down * (A.lean === undefined ? ease(this.u) : this.u));
       if (this.up > 0) {
         A.rises = true;
-        void r.play(A.name, { from: A.from, to: this.hands.length > 1 ? LIFTED : PICKED, speed: BRISK, fade: 0.2, fadeOut: 0.3 });
+        void r.play(A.name, { from: A.from, to: A.to, speed: A.speed, fade: 0.2, fadeOut: 0.3 });
       } else if (this.u >= 1) A.short = clamp(A.short + clamp(r.palms[this.hands[0]].miss - 0.01, 0, 0.2) * 9 * dt, 0, 0.5);
     }
     /* he walks on with it */ if (A.rises && this.up > 0.3 && (this.who as Hero).wish.m > 0.2) r.let(A.name, 0.25);
@@ -240,7 +245,7 @@ class Body {
       e = r.local('Head', a),
       flat = Math.hypot(g.x - e.x, g.z - e.z);
     r.lookYaw += (clamp(Math.atan2(g.x, Math.max(0.05, g.z)), -0.9, 0.9) - r.lookYaw) * this.look;
-    r.lookPitch += (clamp(Math.atan2(g.y - e.y, Math.max(0.15, flat)) + (this.as ? 0.9 * ease(this.u) * (1 - ease(this.up)) : r.bend) + (this.on2 ? 0.35 : 0), -0.75, 0.6) - r.lookPitch) * this.look;
+    r.lookPitch += (clamp(Math.atan2(g.y - e.y, Math.max(0.15, flat)) + (this.as ? (this.as.lean ?? 0.9) * ease(this.u) * (1 - ease(this.up)) : r.bend) + (this.on2 ? 0.35 : 0), -0.75, 0.6) - r.lookPitch) * this.look;
     r.eyeYaw *= 1 - this.look;
     r.eyePitch += (-0.12 - r.eyePitch) * this.look;
   }

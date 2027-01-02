@@ -21,6 +21,7 @@ import { type Dye, type Part, hemOf } from './look/shade';
 export * from './look/shade';
 import { sameSkin, joinShade, solid, crowds, crowdGeo, cutOf, bodyOf, woolen } from './look/build';
 export * from './look/build';
+import { aj } from '../ajian/aj';
 import { type Clip, type Cloth, type MeshDef, type CharDef, FPS, HIPS, SETTLE, type Library } from './look/library';
 import { LIFTED, LOADS, PICKS } from './look/loads';
 import { reaching } from './look/reach';
@@ -918,7 +919,7 @@ export class Rig {
     '' | '_b' | '_c' | '_d' | '_w' = '';
   play(name: string, o: PlayOpts = {}): Promise<void> {
     const other = /^sit_/.test(name) && this.lib.clips.get(name + this.sits),
-      c = other || this.lib.get(name),
+      c = other || (o.upper && aj.upper?.(name, this.lib)) || this.lib.get(name),
       loop = o.loop ?? c.loop,
       upper = !!o.upper;
     for (const x of this.over)
@@ -1261,7 +1262,7 @@ export class Rig {
       }
     }
     if (this.carry > 0.001) {
-      const own = this.laden > 0.001 && L.clips.get('lift'),
+      const own = this.laden > 0.001 && L.clips.has('lift') && L.get('lift'),
         c = this.carry * (own ? 1 - this.laden : 1);
       this.sample(L.get('carry_idle'), this.idleT, c, L.upper, coarse);
       this.sample(L.get('carry_walk'), at(L.get('carry_walk')), c * mv, L.upper, coarse);

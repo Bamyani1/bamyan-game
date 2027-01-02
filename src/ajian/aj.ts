@@ -5,10 +5,25 @@ import type { Store } from '../actors/steps';
 import type { Edge, Climb } from '../actors/over';
 import type * as THREE from 'three';
 
+/** A way down to a thing and up again: the clip, seconds in it at which the hand is there, from and to which he comes up, and how fast. */
+export interface Bend {
+  name: string;
+  down: number;
+  from: number;
+  to: number;
+  speed: number;
+  rises: boolean;
+  short: number;
+  /** how far ahead of him it lies best, 0: where he would stand anyway */ far: number;
+  secs: number;
+  /** how far he leans, radians: theirs, which has its own pace too */ lean?: number;
+}
 export interface Aj {
   /** theirs are chosen */ on: boolean;
   /** everything that was asked for is loaded and in use, or gone again */ ready: Promise<void>;
   /** their clip for the name of one of ours: same length, same moment */ clip?: (name: string, lib: Library) => Clip | undefined;
+  /** the clip for a call that moves the arms alone, where ours bends the knees too */ upper?: (name: string, lib: Library) => Clip | undefined;
+  /** how he takes a thing with one hand that lies so high, in parts of his own size */ take?: (r: Rig, left: boolean, h: number) => Bend | undefined;
   /** the store of steps, ours and theirs in one */ store?: (ours: Store) => Store;
   /** a way over this wall, or null: then he climbs as ever */ climb?: (e: Edge, o: { speed: number; armed: boolean; rig: Rig; child: boolean }) => Climb | null;
   /** his legs answer a push, a bump or a blast. `dir`: where it sends him. False: nothing was done */ react?: (who: object, rig: Rig, kind: 'shove' | 'bump' | 'blast', dir: THREE.Vector3, v: number) => boolean;
