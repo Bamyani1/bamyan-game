@@ -41,11 +41,17 @@ class Theirs:
         """Places and turns of one of their things, thirty a second, in our frame and size: xyz, xyzw."""
         X = np.array(s.d['props'][name]['xyz_xyzw'], float); u = np.clip(np.arange(len(s.R)) / FPS / s.d['duration'], 0, 1) * (len(X) - 1); i = np.minimum(u.astype(int), max(0, len(X) - 2)); w = (u - i)[:, None]; a, b = X[i], X[np.minimum(i + 1, len(X) - 1)].copy()
         b[:, 3:] *= np.where((a[:, 3:] * b[:, 3:]).sum(1, keepdims=True) < 0, -1, 1); X = (a * (1 - w) + b * w) * [-1, 1, 1, 1, -1, -1, 1]; X[:, 3:] = unit(X[:, 3:]); X[:, :3] *= s.k; return X
+def hung(R, hip, k=.25):
+    """On our skeleton the legs hang on the lowest bone of the back, on theirs on the hips: with the turn of their back our hips would rock twice as far as theirs."""
+    X = sk.fk(R, hip); feet = {s: X[:, I[f'{s}_Foot']].copy() for s in 'LR'}; mid = X[:, I['L_Thigh']] + X[:, I['R_Thigh']]; i = I['Spine']
+    a, b = m2q(R[:, 0] @ sk.R0[0].T), m2q(R[:, i] @ sk.R0[i].T); b *= np.where((a * b).sum(-1, keepdims=True) < 0, -1, 1); R[:, i] = q2m(unit(a * (1 - k) + b * k)) @ sk.R0[i]
+    X = sk.fk(R, hip); hip += (mid - X[:, I['L_Thigh']] - X[:, I['R_Thigh']]) / 2
+    for s in 'LR': solve(sk, R, hip, s, feet[s])
 def body(d):
     """R (rows, 22, 3, 3) and hip (rows, 3) on our skeleton, the balls of the feet where theirs are, and their clip."""
     t = Theirs(d); R, hip, t.k = retarget(sk, t, TABLE); up = sk.p0[I['L_Toe0'], 1] - t.rest('leftToes')[1]; hip[:, 1] += sk.p0[I['L_Foot'], 1] - t.rest('leftFoot')[1]
     for s, n in SIDE.items(): X = sk.fk(R, hip); solve(sk, R, hip, s, X[:, I[s + '_Foot']] + t.at(n + 'Toes') + [0, up, 0] - X[:, I[s + '_Toe0']])
-    return R, hip, t
+    hung(R, hip); return R, hip, t
 def reach(R, hip, s, goal, w=None):
     """Two-bone reach of an arm: the wrist to `goal` (rows, 3) as far as `w` (rows) says; the hand keeps its turn. Returns how far it stays away. Their shoulders are 20 cm lower than ours, so whatever a hand touches needs this."""
     X = sk.fk(R, hip); a, b, c = (I[f'{s}_{n}'] for n in ('UpperArm', 'Forearm', 'Hand')); U, E, Z = X[:, a], X[:, b], X[:, c]; l1, l2 = np.linalg.norm(sk.off[b]), np.linalg.norm(sk.off[c])

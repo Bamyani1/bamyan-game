@@ -410,7 +410,7 @@ export class Over {
       return;
     }
     /* lying, or in a scene: that clip goes on */ if (this.h.down > 0 || this.h.busy) return;
-    if (r && this.h.s > 2.2 && !this.h.load && aj.trip?.(this.h, r, 'land', v)) return;
+    if (r && v > 5.9 && this.h.s > 2.2 && !this.h.load && aj.trip?.(this.h, r, 'land', this.h.s)) return;
     if (more >= 0) {
       /* a hard landing takes some of his run */ const k = 1 - clamp((v - 4.5) * 0.09, 0, 0.4);
       this.h.mx *= k;

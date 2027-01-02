@@ -48,13 +48,6 @@ for s, o in SIDE.items():
     for a in (60, 120, 180): job(f'm_turn_{s}_{a}_to_walk', 'walk', 'move/arc', speed=w(1.4), distance=3.6, bearing_profile=[[0, 0], [.22, o * a], [1, o * a]], seed=1400 + a)
     for a in (60, 90, 120, 180): job(f'm_turn_{s}_{a}', 'turn', 'move/p180', angle=o * a, seed=1500 + a)
 
-def hung(R, hip, k=.25):
-    """On our skeleton the legs hang on the lowest bone of the back, on theirs on the hips: with the turn of their back our hips would rock twice as far as theirs."""
-    X = sk.fk(R, hip); feet = {s: X[:, I[f'{s}_Foot']].copy() for s in 'LR'}; mid = X[:, I['L_Thigh']] + X[:, I['R_Thigh']]; i = I['Spine']
-    a, b = m2q(R[:, 0] @ sk.R0[0].T), m2q(R[:, i] @ sk.R0[i].T); b *= np.where((a * b).sum(-1, keepdims=True) < 0, -1, 1); R[:, i] = q2m(unit(a * (1 - k) + b * k)) @ sk.R0[i]
-    X = sk.fk(R, hip); hip += (mid - X[:, I['L_Thigh']] - X[:, I['R_Thigh']]) / 2
-    for s in 'LR': solve(sk, R, hip, s, feet[s])
-
 def made(area, jobs):
     """All clips of one family: their solver wants a process for each."""
     out = []
@@ -65,7 +58,7 @@ def made(area, jobs):
             else:
                 d = ready(preset) if set.get('ready') else make(preset, **set)
                 if f: json.dump(d, open(f, 'w'))
-            R, hip, _ = body(d); hung(R, hip); out.append((name, tag, R, hip, d.get('events')))
+            R, hip, _ = body(d); out.append((name, tag, R, hip, d.get('events')))
         except Exception as e: print(f'{name} FAILS: {type(e).__name__} {str(e)[:150]}', flush=True)
     return out
 def all_made():

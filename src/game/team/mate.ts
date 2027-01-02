@@ -13,6 +13,7 @@ import type { Game, NpcModel, V3, Vehicle } from '../../core/types';
 import type { Run } from '../run';
 import { carried } from '../sangar/pieces/mend';
 import { BIND, GONE, GONE_HOW, HURT, HURT_HOW, LINES, UP, type Sign, type Word } from './words';
+import { aj } from '../../ajian/aj';
 /** Friends at the hero's side: they keep near him, leave him room, do what an arm sign says, ride along, go down, are helped up and are never lost. How one of them sees, takes cover and shoots is the business of src/combat; while that mind has him (`busy`) nothing here walks him. */
 
 export type Deed = 'come' | 'stay' | 'go' | 'help' | 'ride' | 'down' | 'gone';
@@ -768,6 +769,7 @@ export class Mate {
       if (this.low < 0.01 && !this.crouch) this.low = 0;
       const own = r.steps?.duck(this.crouch) && r.stepping;
       r.crouch = own ? 0 : this.low;
+      aj.knee?.(this.n, r, dt, this.crouch && !this.kneel);
     }
     this.knee = max(0, min(1, this.knee + (this.kneel ? dt / 0.55 : -dt / 0.5)));
     r.kneel = soft(this.knee);
