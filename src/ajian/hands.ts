@@ -26,7 +26,7 @@ export async function start(g: Game) {
       to = (m.n - 1) / 30;
     if (!r.lib.clips.has(m.name)) add(p, r.lib, [m.name]);
     /* at a table he stands where the table lets him */ const far = h > 0.74 ? 0 : (m.far as number) * r.tall * r.bs;
-    return { name: m.name, down, from: down, to, speed: 1, rises: false, short: 0, far, secs: to - down, lean: m.lean as number };
+    return { name: m.name, down, from: down, to, speed: 1, rises: false, short: 0, far, secs: to - down, whole: true };
   };
   return () => {
     delete aj.upper;

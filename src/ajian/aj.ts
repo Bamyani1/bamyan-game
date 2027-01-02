@@ -16,7 +16,7 @@ export interface Bend {
   short: number;
   /** how far ahead of him it lies best, 0: where he would stand anyway */ far: number;
   secs: number;
-  /** how far he leans, radians: theirs, which has its own pace too */ lean?: number;
+  /** theirs: pace, back and eyes are right as they are in it */ whole?: boolean;
 }
 export interface Aj {
   /** theirs are chosen */ on: boolean;

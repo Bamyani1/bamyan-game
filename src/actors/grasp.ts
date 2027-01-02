@@ -77,6 +77,7 @@ const ON = [
     ],
   ],
   /** before his chest, muzzle up to the left, in the space of his body */ CHEST: Place = { p: V(-0.12, 1.08, 0.3), q: aimed(V(0.6, 0.62, 0.5)) };
+/** his elbows hang a little beside him, left and right */ const HANGS = [V(0.25, -0.65, -0.7), V(-0.25, -0.65, -0.7)];
 /** Barrel along `d`, the sights up. */
 function aimed(d: V3) {
   const z = d.clone().normalize(),
@@ -226,7 +227,7 @@ class Body {
       void r.play(A.name, { speed: 0, fade: 0.3, hold: true });
     }
     if (!A.rises) {
-      r.seek(A.name, A.down * (A.lean === undefined ? ease(this.u) : this.u));
+      r.seek(A.name, A.down * (A.whole ? this.u : ease(this.u)));
       if (this.up > 0) {
         A.rises = true;
         void r.play(A.name, { from: A.from, to: A.to, speed: A.speed, fade: 0.2, fadeOut: 0.3 });
@@ -240,12 +241,13 @@ class Body {
   private bent = false;
   /** his eyes are on it until he has it */
   private sees(r: Rig, dt: number) {
+    if (this.as?.whole) return;
     this.look += ((this.up > 0.35 ? 0 : 1) - this.look) * (1 - Math.exp(-dt * 10));
     const g = this.goal[this.hands[0]],
       e = r.local('Head', a),
       flat = Math.hypot(g.x - e.x, g.z - e.z);
     r.lookYaw += (clamp(Math.atan2(g.x, Math.max(0.05, g.z)), -0.9, 0.9) - r.lookYaw) * this.look;
-    r.lookPitch += (clamp(Math.atan2(g.y - e.y, Math.max(0.15, flat)) + (this.as ? (this.as.lean ?? 0.9) * ease(this.u) * (1 - ease(this.up)) : r.bend) + (this.on2 ? 0.35 : 0), -0.75, 0.6) - r.lookPitch) * this.look;
+    r.lookPitch += (clamp(Math.atan2(g.y - e.y, Math.max(0.15, flat)) + (this.as ? 0.9 * ease(this.u) * (1 - ease(this.up)) : r.bend) + (this.on2 ? 0.35 : 0), -0.75, 0.6) - r.lookPitch) * this.look;
     r.eyeYaw *= 1 - this.look;
     r.eyePitch += (-0.12 - r.eyePitch) * this.look;
   }
@@ -359,8 +361,8 @@ class Body {
       o.dir = ease(this.u * 1.4) * (1 - ease((this.v - 0.45) / 0.55));
       o.w = ease(this.u * 2.2) * (1 - ease((this.v - 0.5) / 0.5));
       o.grip = this.fist();
-      o.elbow = undefined;
-      if (this.hero && !this.on2 && this.hands.length < 2) o.body = 1;
+      o.elbow = this.as?.whole ? HANGS[i] : undefined;
+      if (this.hero && !this.on2 && this.hands.length < 2) o.body = this.as?.whole ? 0 : 1;
     }
     if (this.u < 1) this.miss = 1;
   }

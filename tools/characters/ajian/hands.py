@@ -65,7 +65,7 @@ print('pickup'); R, hip = taken(g[0], 'R', 11, .5, 43 / FPS, .4); put('pickup', 
 print('pickup with the arms alone'); R, hip = taken(g[1], 'R', 10, .5, 43 / FPS, .4); put('aj_reach', R, hip, moment=.5, hand='R')
 for i, h in enumerate(HIGH):
     for s, d in zip(SIDES, g[2 + 2 * i:]):
-        e = evs(d); down = float(np.interp(h, [0, .2, .6], [.6, .56, .42])); print('take', h); R, hip = taken(d, s, e['拾起'] - down * FPS * 1.25, down, down + (e['回稳'] - e['拾起']) / FPS / 1.3, .35); put(f'aj_take{round(h * 100)}{s.lower()}', R, hip, moment=down, hand=s, high=h, far=far(R, hip, s, down), lean=round(float(np.radians(seat(R)[round(down * FPS)])), 2))
+        e = evs(d); down = float(np.interp(h, [0, .2, .6], [.6, .56, .42])); print('take', h); R, hip = taken(d, s, e['拾起'] - down * FPS * 1.25, down, down + (e['回稳'] - e['拾起']) / FPS / 1.3, .35); put(f'aj_take{round(h * 100)}{s.lower()}', R, hip, moment=down, hand=s, high=h, far=far(R, hip, s, down))
 
 # a load: up with it, down with it ------------------------------------------------------------------------------------------
 B = dict(turn=0., inbound=0., approach_turn=0., walk_off=0., leave_turn=0., destination=0., room='simple', departure=None, put_inset=0., take_inset=0., load=.5)
@@ -74,8 +74,8 @@ WIDE = dict(L=(.03, .03), R=(-.06, -.01)); SEAT, RISE = tuple(x[-1:].copy() for 
 def report(n, R, hip, at): X = sk.fk(R, hip); f = round(at * FPS); print(f'{n}: {len(R)} rows, at {at} hands {X[f, I["L_Hand"]].round(2)} {X[f, I["R_Hand"]].round(2)} hips {hip[f].round(2)} lean {seat(R)[f]}')
 def both(R, hip, t, low, w=None, wide=.2):
     """Hands 40 cm apart as on our crates, at the bottom as low as the under edge of a box, at the top where they carry it."""
-    L, Q = wrist(t, 'L'), wrist(t, 'R'); y = (L[:, 1] + Q[:, 1]) / 2; d = (low - y.min()) * (1 - ease((y - y.min()) / .5)) + .12 * ease((y - .45) / .45); mid = (L[:, 0] + Q[:, 0]) / 2
-    return max(reach(R, hip, s, np.stack([mid + (wide if s == 'L' else -wide), P[:, 1] + d, P[:, 2] + d.clip(0) * .5], 1), w).max() for s, P in (('L', L), ('R', Q)))
+    L, Q = wrist(t, 'L'), wrist(t, 'R'); y = (L[:, 1] + Q[:, 1]) / 2; low_ = 1 - ease((y - y.min()) / .5); d = (low - y.min()) * low_ + .12 * ease((y - .45) / .45); mid = (L[:, 0] + Q[:, 0]) / 2
+    return max(reach(R, hip, s, np.stack([mid + (wide if s == 'L' else -wide), P[:, 1] + d, P[:, 2] + .06 + .05 * (1 - ease((y - .4) / .5))], 1), w).max() for s, P in (('L', L), ('R', Q)))
 R, hip, t = body(up); short = both(R, hip, t, .05, ease((np.arange(len(R)) / FPS - .75) / .4)); hip, _ = here(R, hip, 20); R, hip = timed(R, hip, [(22, 0), (39, 1.0), (44, 1.18), (62, 1.95), (70, 2.13)]); R, hip = joined(R, hip, IDLE, 8); R, hip = stands(R, hip, shift=WIDE); put('lift', R, hip, moment=1., hand='both', rows=falls(table(R, hip, 'LR'), 10, True)); report('lift', R, hip, 1.); report('lift', R, hip, 1.95); print('   short', round(short, 3))
 R, hip, t = body(dn); short = both(R, hip, t, .06, 1 - ease((np.arange(len(R)) / FPS - 1.79) / .4)); hip, _ = here(R, hip, 60); R, hip = timed(R, hip, [(29, 0), (48, 1.1), (54, 1.27), (73, 2.03)]); R, hip = joined(R, hip, None, 0, IDLE, 9); R, hip = stands(R, hip, shift=WIDE); put('lay', R, hip, moment=1.1, hand='both', rows=falls(table(R, hip, 'LR'), 11, True)); report('lay', R, hip, 0); report('lay', R, hip, 1.1); print('   short', round(short, 3))
 
