@@ -240,8 +240,60 @@ export function goodsDoor() {
   mesh(box(0.22, 0.03, 0.14, 0, 2.665, 0.12), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 2.2, 1.5) }), 0, 0, 0, o);
   return shade(o);
 }
+/** What a phone that films shows: the street at dusk, dark figures, a red dot. */
+const screen = once(() => {
+  const t = canvasTex(96, 192, (x) => {
+    const g = x.createLinearGradient(0, 0, 0, 192);
+    g.addColorStop(0, '#8fb2e8');
+    g.addColorStop(0.5, '#e8c9a8');
+    g.addColorStop(0.52, '#8c8f9c');
+    g.addColorStop(1, '#b9bcc6');
+    x.fillStyle = g;
+    x.fillRect(0, 0, 96, 192);
+    x.fillStyle = '#23252c';
+    for (const [a, b] of [
+      [26, 84],
+      [48, 78],
+      [68, 88],
+    ]) {
+      x.fillRect(a - 7, b, 14, 52);
+      x.beginPath();
+      x.arc(a, b - 7, 6, 0, 7);
+      x.fill();
+    }
+    x.fillStyle = '#ff2a1a';
+    x.beginPath();
+    x.arc(14, 14, 6, 0, 7);
+    x.arc(48, 172, 11, 0, 7);
+    x.fill();
+  });
+  return new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(1.7, 1.8, 2.1) });
+});
+/** Many phones in two draw calls: each stands upright at its matrix, its screen towards -z, where its owner is. */
+export function phones(most: number) {
+  const o = named(new THREE.Group(), 'phones'),
+    body = new THREE.InstancedMesh(box(0.08, 0.165, 0.009), M().black, most),
+    face = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.073, 0.155).rotateY(Math.PI).translate(0, 0, -0.0055), screen(), most);
+  for (const q of [body, face]) {
+    q.frustumCulled = false;
+    q.count = 0;
+    o.add(q);
+  }
+  return Object.assign(o, {
+    put(i: number, m: THREE.Matrix4) {
+      body.setMatrixAt(i, m);
+      face.setMatrixAt(i, m);
+    },
+    done(n: number) {
+      for (const q of [body, face]) {
+        q.count = n;
+        q.instanceMatrix.needsUpdate = true;
+      }
+    },
+  });
+}
 /** A piece of broken glass in the air. */
 export const shard = once(() => new THREE.CircleGeometry(0.09, 3));
 export const glassMat = () => M().glass;
 /** Seen for the first time in play: drawn once while the game loads. */
-export const samples = () => [quad(), roofCam(), room(), cradle(), anchor(), goodsDoor(), new THREE.Mesh(shard(), M().glass)];
+export const samples = () => [quad(), roofCam(), room(), cradle(), anchor(), goodsDoor(), phones(1), new THREE.Mesh(shard(), M().glass)];
