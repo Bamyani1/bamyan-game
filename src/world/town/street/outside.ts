@@ -3,7 +3,9 @@ import { L, hex, pick, rng, type MB, type RGB, type Rnd } from '../mb';
 import type { Unit } from '../layout';
 import { kindOf, roofline } from '../rooms/awning';
 import { pad } from '../rooms/furn';
+import { birdShop } from './birds';
 import { topOf } from './board';
+import { flowers } from './flowers';
 import { beads, counterful } from './sarai_ware';
 const set = (...a: number[]) => a.map(hex),
   RUGS: [number, RGB][] = [
@@ -197,8 +199,15 @@ export function outside(m: MB, u: Unit, oh: number, lod: number): number[] | nul
   m.cast = lod ? 0 : 1;
   m.glow = 0;
   const a = b.trader === 'rail' ? balcony(m, u, lod) : m.here();
-  if (!u.open || !/carpet|handicraft|jewel/.test(t)) return null;
+  if (!u.open || !/carpet|handicraft|jewel|birds|florist/.test(t)) return null;
   m.glow = 60;
+  if (t === 'birds' || t === 'florist') {
+    if (lod) return a;
+    const R = roofline(u, oh);
+    if (t === 'florist') flowers(m, u, r);
+    else birdShop(m, u, oh, r, roof ? R.d : 0, (x) => R.at(x, R.d - 0.2));
+    return a;
+  }
   if (t === 'carpet') {
     /* beside the way in, and two small ones from the board where nobody has painted a name */ hungRug(m, pick(r, RUGS), w - 1.2, w - 0.16, 0.42, oh - 0.02, 0.13, 0.95, lod);
     if (lod) return a;
@@ -214,14 +223,14 @@ export function outside(m: MB, u: Unit, oh: number, lod: number): number[] | nul
     }
   } else if (t === 'jewel') {
     if (lod) return a;
-    vitrine(m, 0.28, Math.min(1.65, w - 1.6), Math.min(0.72, b.step - 0.1), r, r() < 0.4);
+    vitrine(m, 0.28, Math.min(1.65, w - 1.6), Math.min(0.72, b.step - 0.1), r, (b.look ?? 0) % 2 > 0);
   } else {
-    const k = q(u, 173);
+    const k = (b.look ?? 0) % 3;
     if (lod) return a;
-    if (k < 0.36) {
+    if (k === 0) {
       if (wide) antiques(m, 0.2, 1.5, 2, r);
       if (roof) under(m, u, oh, r, (x, y, z) => lantern(m, x, y, z, r), 0.45);
-    } else if (k < 0.72) {
+    } else if (k === 1) {
       if (wide) coats(m, w - 1.6, w - 0.25, 1.6, r);
       if (roof) under(m, u, oh, r, (x, y, z) => coat(m, x, y, z, (r() - 0.5) * 0.5, r), 0.62);
       else for (const x of [0.5, 1]) coat(m, x, oh - 0.12, 0.2, 0, r);

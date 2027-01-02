@@ -8,7 +8,7 @@ import { dariOf } from './dari';
 import { ABOVE, KINDS } from './kinds';
 import { saraiOf } from './sarai_plan';
 import { stations } from './station_plan';
-import { kerbside, markets, tents } from './tents_plan';
+import { cloths, kerbside, markets, tents } from './tents_plan';
 import type { Sign } from './upstairs';
 export interface Business {
   /** key of KINDS */ kind: string;
@@ -20,6 +20,7 @@ export interface Business {
   /** metres of its step before the wall */ step: number;
   /** the entrance of a market, a mall or a big house */ gate?: 'market' | 'mall' | 'house';
   /** on a street of traders: sets out goods, 'rail' with carpets over a balcony (outside.ts) */ trader?: 'step' | 'rail';
+  /** its place in the row: neighbours show other goods */ look?: number;
 }
 type At = Commerce['at'][number];
 /** Business blocks, houses of the older centre with shops below, and rows of shops. */ const ROWS = /^T(08|10|11)$/;
@@ -100,6 +101,10 @@ function room(T: Town, f: { x: number; z: number; ax: number; az: number }, l: n
         const [x, z] = Town.pt(f, l * a, d),
           h = T.houseAt(x, z);
         if (h >= 0 && (h !== id || d > 1)) return 0;
+        if (d < YARD && laneAt(x, z) < 0.3) {
+          road = LANE;
+          return d;
+        }
         const e = T.edge(x, z);
         if (e.d < 0.2) {
           const r = T.m.j.roads[e.id];
@@ -114,13 +119,28 @@ function room(T: Town, f: { x: number; z: number; ax: number; az: number }, l: n
 }
 /** how far behind the kerb a house may stand on a street of traders and still have shops */ const YARD = 7;
 let lines: { of: unknown; p: number[][] } | null = null;
-/** Does a street of traders (City.traders) pass within r metres? */
+const LANE = 'a lane of traders';
+/** the corner of the tile being built */ let OX = 0,
+  OZ = 0;
+/** Metres to the middle of the nearest lane of City.traders. */
+function laneAt(x: number, z: number) {
+  let d = 99;
+  for (const p of here!.traders ?? [])
+    if (typeof p !== 'string')
+      for (let q = 0; q + 3 < p.length; q += 2) {
+        const [a, b, c, e] = [p[q], p[q + 1], p[q + 2] - p[q], p[q + 3] - p[q + 1]],
+          t = Math.min(1, Math.max(0, ((x + OX - a) * c + (z + OZ - b) * e) / (c * c + e * e)));
+        d = Math.min(d, Math.hypot(x + OX - a - c * t, z + OZ - b - e * t));
+      }
+  return d;
+}
+/** Does a street of traders pass within r metres? */
 function trades(T: Town, x: number, z: number, r: number) {
   const names = here!.traders,
     R = T.m.j.roads;
   if (!names) return false;
   if (lines?.of !== R) lines = { of: R, p: R.flatMap((q) => (q.en && names.includes(q.en) ? [q.p] : [])) };
-  return lines.p.some((p) => p.some((_, q) => q % 3 === 0 && Math.hypot(p[q] - x, p[q + 2] - z) < r + 5));
+  return laneAt(x, z) < r || lines.p.some((p) => p.some((_, q) => q % 3 === 0 && Math.hypot(p[q] - x, p[q + 2] - z) < r + 5));
 }
 /** Hands the stalls and the lanes of a roofed market to the cells they lie in. */
 function market(T: Town, H: House) {
@@ -133,6 +153,8 @@ function market(T: Town, H: House) {
   });
 }
 export function commerce(T: Town, X: number, Z: number) {
+  OX = X;
+  OZ = Z;
   const C = here!.commerce!;
   T.out.stats.known = T.out.stats.fronts = T.out.stats.carts = 0;
   T.houses.forEach((H, id) => {
@@ -145,6 +167,7 @@ export function commerce(T: Town, X: number, Z: number) {
   if (here!.bazaars) tents(T, X, Z);
   if (here!.hawkers) kerbside(T, X, Z, here!.hawkers);
   if (here!.markets) markets(T, X, Z, here!.markets);
+  if (here!.traders) cloths(T, X, Z, here!.traders);
   if (here!.stations) stations(T, X, Z, here!.stations);
 }
 /** A tree of the map stands before these bays, near enough for its crown to reach an awning. */
@@ -190,7 +213,8 @@ function house(T: Town, C: Commerce, H: House, id: number, X: number, Z: number)
         .sort((a, b) => a[0] - b[0]);
     if (!here2.length && ((!row && !traders) || l < 3)) continue;
     const [walk, road] = room(T, f, l, id),
-      lined = row || (traders && walk < YARD && here!.traders!.includes(road)),
+      ours = traders && walk < YARD && (road === LANE || here!.traders!.includes(road)),
+      lined = row || ours,
       at = (a: number) => Town.pt(f, a, 0),
       put = (s: Omit<Sign, 'e'>) => void (H.boards ??= []).push({ e, ...s });
     const said = () => words(H.boards?.map((b) => b.b) ?? []);
@@ -318,8 +342,9 @@ function house(T: Town, C: Commerce, H: House, id: number, X: number, Z: number)
       if (biz.gate && floors > 1) put({ x: 0.2 + i * w + W / 2, f: Math.min(floors - 1, 2), w: Math.min(l - 0.6, 4 + 2 * r() + (size === 'mall' ? 3 : 0)), b: biz, big: true });
     }
     if (lined) above(H, floors, l, w, c, r, put);
-    if (traders && lined)
-      for (const u of bays) {
+    if (ours)
+      for (const [i, u] of bays.entries()) {
+        u.biz!.look = i + ((H.s * 97) | 0);
         const x = (u.x - f.x) * f.ax + (u.z - f.z) * f.az + u.w / 2,
           free = !u.biz!.gate && floors > 1 && /carpet|handicraft/.test(u.biz!.kind) && !H.boards?.some((b) => b.e === e && b.f === 1 && Math.abs(b.x - x) < (b.w + u.w) / 2);
         u.biz!.trader = free && (u.s * 53) % 1 < 0.55 ? 'rail' : 'step';

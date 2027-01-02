@@ -91,7 +91,7 @@ export interface City {
   /** roofed markets one can walk through, inside houses of the map: see world/town/street/sarai.ts */ sarais?: Sarai[];
   /** roads that stalls fill and no car takes, by their ends: x, z, x, z */ bazaars?: [number, number, number, number][];
   /** streets whose pavements sellers take up with tables under umbrellas, by the name the map shows */ hawkers?: string[];
-  /** streets of one trade, by the name the map shows: shops at the foot of every house on them, their goods set out on the pavement (street/outside.ts) */ traders?: string[];
+  /** streets of one trade, by the name the map shows, and lanes as x and z pairs: shops at the foot of every house on them, their goods set out before them (street/outside.ts); cloths hang across the lanes */ traders?: (string | number[])[];
   /** rows of market stalls on open ground, see tents_plan.ts */ markets?: Market[];
   /** names on the map screen for hand-built places that valley.json lacks; k: a badge of ui/mapdraw.ts */ marks?: { n: string; x: number; z: number; k: string; r: number }[];
   /** its fuel stations, see station_plan.ts */ stations?: Station[];
