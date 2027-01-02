@@ -118,7 +118,7 @@ function empty(m: Run) {
 export async function ground(m: Run, x: number, z: number) {
   let t = 0;
   await m.until((dt) => m.g.world.there(x, z) || (t += dt) > 25);
-  await m.wait(0.4);
+  /* as a job begins the clock stands until the picture comes */ if (!m.g.still) await m.wait(0.4);
 }
 /** The screen goes dark and the last place is cleared. */
 export async function dark(m: Run) {
