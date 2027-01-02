@@ -159,7 +159,10 @@ async function escort(m: Run, c: Convoy, way: Way, foot: number, car: Car) {
   m.did();
   c.go();
   m.goal(...STOPS.follow, { way: false });
-  m.after(() => g.ui.meter(null), true);
+  m.after(() => {
+    g.ui.meter(null);
+    m.data.ownT = false;
+  }, true);
   let miss = 0,
     asked = false;
   await m.until((dt) => {
@@ -169,6 +172,7 @@ async function escort(m: Run, c: Convoy, way: Way, foot: number, car: Car) {
     if (miss > 7) return (ok = false), m.fail(...FAIL2.gap), true;
     if (!asked && s > foot + 150) {
       asked = true;
+      /* T is the radio now, not the taxi */ m.data.ownT = true;
       m.goal(...STOPS.radio, { way: false });
     }
     if (asked && g.input.pressed('KeyT')) return true;
