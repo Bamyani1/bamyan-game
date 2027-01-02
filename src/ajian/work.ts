@@ -475,7 +475,7 @@ class Work {
       const w = f.u.w,
         ok = (a: number, c: number) => (([x, z]) => !A.solid(x, z) && !A.parked(x, z, 0.35) && !A.nav.inBuilding(x, z, 0.3) && !holy(this.g, { x, z }))(F.at(f.u, a, c)),
         at = (c: number) => [0.22, 0.5, 0.78].map((u) => u * w).filter((a) => ok(a, c) && ok(a, c + 0.75)),
-        /* past the goods that stand out */ c = [1.45, 1.9, 2.4, 2.9].find((q) => at(q).length);
+        /* past the goods that stand out */ c = [1.9, 2.4, 1.45, 2.9].find((q) => at(q).length);
       this.swept.add(f);
       if (c === undefined) continue;
       const rows = at(c),
