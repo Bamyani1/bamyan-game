@@ -224,7 +224,7 @@ export function anchor() {
   mesh(one(...coil), std(0xc8622a, 0.9), 0, 0, 0, o);
   return shade(o);
 }
-/** The goods door at the back of the tower: two steel leaves in a frame, a lamp over it, a call box beside it. It stands 6 cm before the wall. */
+/** The goods door in the tower's north end, on the street: two steel leaves in a frame, a lamp over it, a call box beside it. It stands 6 cm before the wall. */
 export function goodsDoor() {
   const o = named(new THREE.Group(), 'goodsDoor'),
     m = M();

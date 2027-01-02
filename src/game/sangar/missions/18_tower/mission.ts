@@ -25,7 +25,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
   music = (m: Run, n: string) => m.g.audio.music(n as 'tense'),
   /** who comes up with her on each way; the others follow by the lift when the room is theirs */ WITH: Record<Way, string[]> = { cradle: ['arman', 'omid'], lift: ['arman', 'omid', 'farhad'], line: ['arman'] },
   ARRIVE: Record<Way, { x: number; inn: number }> = { cradle: CRADLE_TOP, lift: OURS, line: LINE_TOP },
-  PICK: Record<Way, P2> = { cradle: [START.x + 3.5, START.z - 2.5], lift: [START.x + 4.5, START.z], line: [START.x + 3.5, START.z + 2.5] },
+  PICK: Record<Way, P2> = { cradle: [START.x - 2.5, START.z + 4.5], lift: [START.x + 0.5, START.z + 5.5], line: [START.x + 3.5, START.z + 4.5] },
   mate = (m: Run, id: string) => W(m).team.mates.find((q) => q.id === id)!,
   eyeAt = () => {
     const s = spot(EYE.x, EYE.inn);
@@ -33,7 +33,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
   };
 /** What stands below for the whole mission: Sohrab with the car, the cradle at the foot of the glass, the goods door. */
 function ground(m: Run) {
-  if (m.data.ground) return m.data.ground as { cradle: ReturnType<typeof cradleThing> };
+  if (m.data.ground) return m.data.ground as { cradle: ReturnType<typeof cradleThing>; door: { x: number; y: number; z: number } };
   const g = m.g,
     put = (o: THREE.Object3D, p: THREE.Vector3, yaw: number) => {
       o.position.copy(p);
@@ -46,12 +46,17 @@ function ground(m: Run) {
     c = cradleThing();
   put(c, face(CRADLE.x, YARD + 0.3, 1.38), FRONT.yaw);
   for (const w of c.wires) w.scale.y = RIM + 1.2 - YARD - 0.3 - 2.1;
-  put(goodsDoor(), V(GOODS[0], g.world.floorAt(...GOODS), GOODS[1]), Math.atan2(0.81, 0.59));
+  /* the door stands on the wall as it is built: a ray from the street finds it */ const nx = Math.sin(GOODS.yaw),
+    nz = Math.cos(GOODS.yaw),
+    gy = g.world.floorAt(GOODS.x + nx * 2, GOODS.z + nz * 2),
+    wall = g.physics.raycast(V(GOODS.x + nx * 4, gy + 1.2, GOODS.z + nz * 4), V(-nx, 0, -nz), 8),
+    door = wall ? { x: wall.point.x, z: wall.point.z } : GOODS;
+  put(goodsDoor(), V(door.x, gy, door.z), GOODS.yaw);
   m.car('getaway', 'corolla', { ...CAR, y: g.world.floorAt(CAR.x, CAR.z) }, { keep: true });
   const s = mate(m, 'sohrab');
   s.place(CAR.x - 2.2, CAR.z + 0.5, CAR.yaw);
   s.order('stay');
-  return (m.data.ground = { cradle: c });
+  return (m.data.ground = { cradle: c, door: { ...door, y: gy } });
 }
 /** She is on the roof at `at`; who came with her stands behind her, the others wait below. */
 function upThere(m: Run, at: { x: number; inn: number }, yaw: number) {
@@ -65,7 +70,7 @@ function upThere(m: Run, at: { x: number; inn: number }, yaw: number) {
 function below(m: Run, ids: string[]) {
   ids.forEach((id, i) => {
     const q = mate(m, id);
-    q.place(CAR.x + 2.5 + i * 1.4, CAR.z + 2, CAR.yaw);
+    q.place(CAR.x - 1 + i * 1.5, CAR.z + 3.2, CAR.yaw);
     q.order('stay');
   });
 }
@@ -151,10 +156,11 @@ async function byLift(m: Run) {
   const g = m.g,
     k = keep(m),
     w = W(m),
-    n = Math.atan2(0.81, 0.59),
-    out = (d: number, side = 0) => ({ x: GOODS[0] + Math.sin(n) * d + Math.cos(n) * side, z: GOODS[1] + Math.cos(n) * d - Math.sin(n) * side }),
+    n = GOODS.yaw,
+    D = ground(m).door,
+    out = (d: number, side = 0) => ({ x: D.x + Math.sin(n) * d + Math.cos(n) * side, z: D.z + Math.cos(n) * d - Math.sin(n) * side }),
     L = look('guard', 5),
-    man = m.person('checker', L.model, THEM.one, { ...out(1.3, 1.6), y: g.world.floorAt(GOODS[0], GOODS[1]), yaw: n }, { look: L.look }),
+    man = m.person('checker', L.model, THEM.one, { ...out(1.1, 1.7), y: D.y, yaw: n }, { look: L.look }),
     card = pass();
   g.ui.over(card);
   m.after(() => g.ui.over(null), true);
@@ -179,10 +185,10 @@ async function byLift(m: Run) {
     k.warned = true;
     m.warn(TALK.failed);
     w.team.fire = 'free';
-    const at = out(3, -2.5),
+    const at = out(1.3, -3),
       men: Soldier[] = [
         arm(g, man as unknown as Person, 'guard', {}, { squad: 'door', leader: true }),
-        foe(m, 'guard', 31, { ...at, y: g.world.floorAt(at.x, at.z), yaw: n }, { id: 'door1', name: THEM.one, squad: 'door' }),
+        foe(m, 'guard', 31, { ...at, y: D.y, yaw: n }, { id: 'door1', name: THEM.one, squad: 'door' }),
       ];
     m.data.door = men;
     minds(g).alarm(combat(g).me, 'them');
@@ -190,12 +196,12 @@ async function byLift(m: Run) {
     await fight(m, GOAL.door, () => alive(men));
     music(m, 'tense');
   }
-  const d = out(1.2),
-    door = V(d.x, g.world.floorAt(GOODS[0], GOODS[1]), d.z);
+  const d = out(1.1),
+    door = V(d.x, D.y, d.z);
   await m.use(...GOAL.lift, door, LABEL.lift, 2.4, door, { name: LABEL.goods });
   await m.guard(g.ui.fade(1, 0.5));
-  g.audio.play(g.audio.has?.('lift_ride') ? 'lift_ride' : 'winch', { vol: 0.5 });
-  await m.wait(1.6);
+  g.audio.play('lift_ride', { vol: 0.7 });
+  await m.wait(4.2);
   const s = spot(OURS.x, OURS.inn, FRONT.yaw - Math.PI / 2);
   g.player.teleport(s.x, s.z, s.yaw, ROOF + 0.05);
   beside(m, WITH.lift, OURS);
@@ -206,7 +212,7 @@ async function byLine(m: Run) {
   const g = m.g,
     foot = END.out(V(LINE.x, LINE.foot, 1.4)),
     d = quad(),
-    from = V(START.x + 2, YARD + 1.4, START.z),
+    from = V(START.x + 1.5, YARD + 1.4, START.z + 2),
     to = END.out(V(LINE.x, RIM + 1.2, -1.5));
   /* the drone takes the line up while they walk round the corner */ let t = 0;
   g.scene.add(d);
@@ -274,7 +280,7 @@ const M: TaleMission = {
         w.team.sign('stay');
         m.chat(TALK.brief);
         await m.until(() => !g.ui.titled);
-        const d = new Drone(m, { x: START.x + 2, y: g.world.floorAt(START.x + 2, START.z) + 1.3, z: START.z, yaw: START.yaw }, 90, { at: eyeAt(), o: t.eye }, () => t.men, DRONE);
+        const d = new Drone(m, { x: START.x + 1.5, y: g.world.floorAt(START.x + 1.5, START.z + 2) + 1.3, z: START.z + 2, yaw: START.yaw }, 90, { at: eyeAt(), o: t.eye }, () => t.men, DRONE);
         m.data.drone = d;
         m.mark('cam', eyeAt, 'objective', LABEL.cam);
         m.goal(...GOAL.fly, { way: false, nudge: NUDGE.fly });
@@ -505,7 +511,7 @@ const M: TaleMission = {
         let lit = false;
         const s = await rope(
           m,
-          { front: FRONT, x: ROPE.x, top: RIM, foot: YARD + 0.15, sides: ROPE.sides, hull, round, wind: () => Math.sin(g.time * 0.6) * 0.5 + Math.sin(g.time * 1.7) * 0.3 },
+          { front: FRONT, x: ROPE.x, top: RIM, foot: YARD + 0.15, sides: ROPE.sides, hull, round, sound: 'step_glass', wind: () => Math.sin(g.time * 0.6) * 0.5 + Math.sin(g.time * 1.7) * 0.3 },
           {
             each: (h) => {
               if (lit || h.high() > 44) return;
@@ -525,13 +531,13 @@ const M: TaleMission = {
         /* the others have come down the ropes beside hers */ await m.guard(g.ui.fade(1, 0.35));
         ['arman', 'omid', 'farhad'].forEach((id, i) => {
           const q = mate(m, id);
-          if (q.able) q.place(CAR.x - 1 + i * 1.5, CAR.z - 3.5, CAR.yaw);
+          if (q.able) q.place(CAR.x - 2.5 + i * 1.5, CAR.z + 3.4, CAR.yaw + Math.PI);
           q.order('come');
         });
         void g.ui.fade(0, 0.5);
         music(m, 'explore');
         m.chat([TALK.hang]);
-        const car = V(CAR.x - 1.5, g.world.floorAt(CAR.x, CAR.z), CAR.z - 1.5);
+        const car = V(CAR.x - 1.2, g.world.floorAt(CAR.x, CAR.z), CAR.z + 1.8);
         await m.reach(...GOAL.car, car, { r: 3.5, label: LABEL.car, nudge: NUDGE.car });
         for (const l of share >= 0.995 ? TALK.over : TALK.overPart(Math.round(share * 100))) await m.say(...l);
         await m.wait(1);

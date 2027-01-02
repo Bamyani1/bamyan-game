@@ -92,7 +92,7 @@ export const PASS = {
   ],
   guard: 'Man at the goods door',
   show: ['Show the pass'] as Pair,
-  read: [['Go to the goods door at the back'], ['Read the pass on the way. He asks one thing that stands on it.']] as [Pair, Pair],
+  read: [['Go to the goods door on the street'], ['Read the pass on the way. He asks one thing that stands on it.']] as [Pair, Pair],
   answer: [['Answer him'], ['Press {1}, {2} or {3}.']] as [Pair, Pair],
 };
 const men = (n: number) => `${n} ${n === 1 ? 'man' : 'men'}`;

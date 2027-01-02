@@ -6,18 +6,18 @@ export function bots() {
   /** What shows of a man, chest before head; 0 when a wall or a crate stands between. Glass hides nobody: her first shot breaks it. */
   const shows = (g, s) => { const P = g.player, mouth = P.position.clone(); mouth.y += P.crouching ? 0.95 : 1.4; for (const part of ['chest', 'eyes']) { const up = s[part](mouth.clone()).y - s.position.y; if (sees(g, s.position, up) && sees(g, s.position, up, mouth)) return up; } return 0; };
   /** Where she walked against something that no ray had found (a person, a thin post): the way goes round it from then on. */
-  const bumps = [];
+  const bumps = [], SEEN = 1 | 2 | 16 | 32 | 512 | 1024; /* ground, walls, cars, things, and walls as they are drawn: her body meets those too */
   /** A flat floor as squares of 1.25 m round her: free where the floor is at her height and nothing stands within half a metre. */
   const floor = (g) => {
     const p = g.player.position, G = floor.G; if (G && Math.abs(G.y - p.y) < 1.2 && Math.abs(p.x - G.x) < 22 && Math.abs(p.z - G.z) < 22) return G;
     const N = 64, S = 1.25, x0 = p.x - (N * S) / 2, z0 = p.z - (N * S) / 2, free = new Uint8Array(N * N), o = p.clone(), d = p.clone();
-    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const x = x0 + (i + 0.5) * S, z = z0 + (j + 0.5) * S; if (Math.abs(g.world.floorAt(x, z, p.y + 0.9) - p.y) > 0.6) continue; free[i * N + j] = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => g.physics.raycast(o.set(x, p.y + 0.5, z), d.set(a, 0, b), 0.5, 51)) ? 0 : 1; }
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const x = x0 + (i + 0.5) * S, z = z0 + (j + 0.5) * S; if (Math.abs(g.world.floorAt(x, z, p.y + 0.9) - p.y) > 0.6) continue; free[i * N + j] = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => g.physics.raycast(o.set(x, p.y + 0.5, z), d.set(a, 0, b), 0.5, SEEN)) ? 0 : 1; }
     for (const q of bumps) for (let c = 0; c < N * N; c++) if (free[c] && Math.hypot(x0 + (Math.floor(c / N) + 0.5) * S - q.x, z0 + ((c % N) + 0.5) * S - q.z) < 1) free[c] = 0;
     return (floor.G = { x: p.x, y: p.y, z: p.z, x0, z0, N, S, free });
   };
   /** The next point of a way to `q` round what stands on the floor: the farthest square of the way she has free before her. */
   const next = (g, q) => {
-    const p = g.player.position, open = (a, b) => { const l = Math.hypot(b.x - a.x, b.z - a.z); if (l < 0.3) return true; const o = p.clone(), d = p.clone().set((b.x - a.x) / l, 0, (b.z - a.z) / l); if (bumps.some((q) => { const k = Math.max(0, Math.min(l, (q.x - a.x) * d.x + (q.z - a.z) * d.z)); return Math.hypot(a.x + d.x * k - q.x, a.z + d.z * k - q.z) < 0.8; })) return false; return [0.45, 1.1].every((h) => !g.physics.raycast(o.set(a.x, p.y + h, a.z), d, l, 51)); };
+    const p = g.player.position, open = (a, b) => { const l = Math.hypot(b.x - a.x, b.z - a.z); if (l < 0.3) return true; const o = p.clone(), d = p.clone().set((b.x - a.x) / l, 0, (b.z - a.z) / l); if (bumps.some((q) => { const k = Math.max(0, Math.min(l, (q.x - a.x) * d.x + (q.z - a.z) * d.z)); return Math.hypot(a.x + d.x * k - q.x, a.z + d.z * k - q.z) < 0.8; })) return false; return [0.45, 1.1].every((h) => !g.physics.raycast(o.set(a.x, p.y + h, a.z), d, l, SEEN)); };
     if (Math.abs((q.y ?? p.y) - p.y) > 2.5 || flat(p, q) > 38 || open(p, q)) return q;
     const G = floor(g), { N, S, free } = G, cell = (o) => { const i = Math.floor((o.x - G.x0) / S), j = Math.floor((o.z - G.z0) / S); return i < 0 || j < 0 || i >= N || j >= N ? -1 : i * N + j; }, mid = (c) => ({ x: G.x0 + (Math.floor(c / N) + 0.5) * S, y: p.y, z: G.z0 + ((c % N) + 0.5) * S });
     const nearest = (o) => { let b = -1, e = 1e9; for (let c = 0; c < N * N; c++) if (free[c]) { const m = mid(c), l = flat(m, o); if (l < e) { e = l; b = c; } } return b; };
@@ -38,7 +38,7 @@ export function bots() {
     }
     if (!cover.at) return false; g.input.mouse.right = false; if (flat(p, cover.at) > 0.8) go(t, cover.at, 'cover', !P.crouching, 0.6); else { hold(); if (!P.crouching) tap('KeyC', 0.9); } return true;
   };
-  /** From where she stands if she sees one, else nearer, round whatever stands between, glass too (squares are free of walls, cars and things: 51). */
+  /** From where she stands if she sees one, else nearer, round whatever stands between, glass too. */
   const shoot = (t, men, far = 55) => {
     if (cover(t, men) || self(t)) return; const { g, hold, tap } = t, P = g.player, l = men.filter((s) => s.alive).sort((a, b) => flat(a.position, P.position) - flat(b.position, P.position)), s = l.find((q) => flat(q.position, P.position) < far && shows(g, q));
     if (!s) { if (!l.length) { g.input.mouse.right = false; return hold(); } const n = l[0], d = flat(n.position, P.position); g.input.mouse.right = false; if (P.crouching) tap('KeyC', 0.9); return void go(t, n.position, 'foe', d > 30, 0.9); }
@@ -60,11 +60,11 @@ export function bots() {
   fly();
   Object.assign(window.__ch2, {
     's18_tower/drone': (t) => t.hold(),
-    's18_tower/way': (t) => { const { g, hold, tap, walk } = t; if (!document.querySelector('.m18-plan')) return hold(); did.sheet = true; const q = g.ui.marks.get('way' + Math.max(0, ['cradle', 'lift', 'line'].indexOf(window.__way))); if (!q) return hold(); if (/^Take this way/.test(label(g))) { hold(); return void tap('KeyE', 0.9); } walk(typeof q.pos === 'function' ? q.pos() : q.pos, 'way', false, 0.3); },
+    's18_tower/way': (t) => { const { g, hold, tap, walk } = t; if (!document.querySelector('.m18-plan')) return hold(); did.sheet = true; const q = g.ui.marks.get('way' + Math.max(0, ['cradle', 'lift', 'line'].indexOf(window.__way))); if (!q) return hold(); const p = typeof q.pos === 'function' ? q.pos() : q.pos; if (flat(g.player.position, p) < 0.9 && /^Take this way/.test(label(g))) { hold(); return void tap('KeyE', 0.9); } walk(p, 'way', false, 0.3); },
     's18_tower/up': (t) => {
       const { g, B, hold, tap } = t, P = g.player, D = data(B), way = D.keep?.way; did.way = way;
       if (P.roped) { if (way !== 'cradle') { did.line = true; return hold('KeyW'); } did.cradle = true; return /wait|still/.test(meter()) ? hold() : hold('KeyW'); }
-      const card = document.querySelector('.m18-pass'), ask = document.querySelector('.m18-ask'); if (card) did.pass = card.textContent;
+      const card = document.querySelector('.m18-pass'), ask = document.querySelector('.m18-ask'); if (card) did.pass = card.querySelector('dl').textContent;
       if (ask) { hold(); const a = [...ask.querySelectorAll('span')].map((s) => s.lastChild.textContent), right = a.findIndex((x) => (did.pass ?? '').includes(x)); did.answer = window.__wrong ? 'wrong' : 'right'; return void tap('Digit' + (((right + (window.__wrong ? 1 : 0)) % 3) + 1), 0.9); }
       if (D.door?.some((s) => s.alive)) { did.door = true; return shoot(t, D.door); } g.input.mouse.right = false;
       if (/^(Get in|Take the lift|Pull|Show)/.test(label(g))) { hold(); return void tap('KeyE', 0.9); } const q = B.goal(); if (!q || P.state !== 'foot') return hold(); go(t, q, 'up', true, 0.5);

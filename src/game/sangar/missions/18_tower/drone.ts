@@ -80,7 +80,7 @@ export class Drone {
     this.hud.innerHTML = `<style>${CSS}</style><i></i><i></i><i></i><i></i><u></u><b></b><s></s>`;
     g.ui.over(this.hud);
     g.player.setControl(false);
-    this.hum = g.audio.loop(g.audio.has?.('quad_hum') ? 'quad_hum' : 'generator', { pos: this.p, vol: 0.5, rate: g.audio.has?.('quad_hum') ? 1 : 2.6 });
+    this.hum = g.audio.loop('quad_hum', { pos: this.p, vol: 0.5 });
     void g.player.camera.cinematic([this.shot], { hold: true, cut: true });
     m.after(() => this.end());
     this.place(0);
@@ -254,7 +254,7 @@ export class Drone {
     S.look[0] = S.from[0] + sin(this.yaw) * c * 10;
     S.look[1] = S.from[1] + sin(this.tilt) * 10;
     S.look[2] = S.from[2] + cos(this.yaw) * c * 10;
-    this.hum?.set({ pos: this.p, rate: (g.audio.has?.('quad_hum') ? 1 : 2.6) * (1 + hypot(this.v.x, this.v.y, this.v.z) * 0.02) });
+    this.hum?.set({ pos: this.p, rate: 1 + hypot(this.v.x, this.v.y, this.v.z) * 0.02 });
     const b = this.hud.querySelector('b')!,
       s = this.hud.querySelector('s')!,
       pct = Math.round((max(0, this.battery) / this.full) * 100);

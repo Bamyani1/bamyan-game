@@ -115,7 +115,7 @@ export async function ride(m: Run, mates: Mate[], words: CradleWords, on: { knoc
       /* the noise brings the lamp at once */ next = Math.min(next, 0.4);
     }
     if (moving) y = Math.max(YARD + 0.3, Math.min(top, y + (up ? SPEED : -SPEED) * dt * (gust > 0.42 ? 0.35 : 1)));
-    if (moving && !winch) winch = g.audio.loop(g.audio.has?.('cradle_winch') ? 'cradle_winch' : 'winch', { pos: o.position, vol: 0.5 });
+    if (moving && !winch) winch = g.audio.loop('cradle_winch', { pos: o.position, vol: 0.6 });
     if (!moving && winch) {
       winch.stop(0.25);
       winch = null;

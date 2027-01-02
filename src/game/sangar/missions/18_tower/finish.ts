@@ -17,7 +17,6 @@ export function lights(m: Run, share: number) {
     glow.mesh.removeFromParent();
     glow.mesh.geometry.dispose();
   });
-  const chime = g.audio.has?.('phone_chime') ? 'phone_chime' : 'ui_move';
   m.each((dt) => {
     t += dt;
     cameras.dead = Math.max(was, Math.min(share, t / 9));
@@ -34,7 +33,7 @@ export function lights(m: Run, share: number) {
       if (k === undefined) {
         if (t < 1 + h * 7) continue;
         on.set(q.id, (k = 0));
-        if (d < 60) g.audio.play(chime, { pos: q.position, vol: 0.5, rate: 0.9 + h * 0.4 });
+        if (d < 60) g.audio.play('phone_buzz', { pos: q.position, vol: 0.7, rate: 0.9 + h * 0.3 });
       }
       on.set(q.id, (k = Math.min(1, k + dt * 2)));
       n++;
