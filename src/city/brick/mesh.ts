@@ -98,6 +98,7 @@ export const SKINS = [
   'sand',
   'powder',
   'tan',
+  'khaki',
   'office',
   'home',
   'lawn',

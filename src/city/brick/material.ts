@@ -13,7 +13,7 @@ export interface Shared {
   nor: THREE.DataArrayTexture;
   mean: { value: THREE.Vector3[] };
 }
-/** dark, iron, glass, white, red and grey sheet roofs, cream paint, bare rock, plain cement, orange and bright blue paint, clipped hedge, pink plaster, faded red sheet roof, pinkish tan plaster, new sheet iron, varnished wood, ochre plaster, teal paint, bronze, still water, dark broken rock, whitewash and cement plaster after many winters, sky-blue sheet domes, mint paint, ribbed pale concrete, white plaster and hotel windows (these five are lit at night); green, blue and mirror curtain walls, lamps, bright green sheet roof, gold, pale sandstone, grey-blue paint, tan stone panels; windows of offices and of homes, mown lawn, grey stone blocks, pale floor slabs; of a sports ground: buff render, dark red and faded red paint, red, pale and grey plastic seats, pale roof sheets, poured concrete, artificial turf, track, court, wire mesh: colour in linear light, roughness */
+/** dark, iron, glass, white, red and grey sheet roofs, cream paint, bare rock, plain cement, orange and bright blue paint, clipped hedge, pink plaster, faded red sheet roof, pinkish tan plaster, new sheet iron, varnished wood, ochre plaster, teal paint, bronze, still water, dark broken rock, whitewash and cement plaster after many winters, sky-blue sheet domes, mint paint, ribbed pale concrete, white plaster and hotel windows (these five are lit at night); green, blue and mirror curtain walls, lamps, bright green sheet roof, gold, pale sandstone, grey-blue paint, tan stone panels, olive grey render; windows of offices and of homes, mown lawn, grey stone blocks, pale floor slabs; of a sports ground: buff render, dark red and faded red paint, red, pale and grey plastic seats, pale roof sheets, poured concrete, artificial turf, track, court, wire mesh: colour in linear light, roughness */
 const PLAIN = [
   [0.012, 0.011, 0.01, 0.95],
   [0.56, 0.5, 0.38, 0.45],
@@ -53,6 +53,7 @@ const PLAIN = [
   [0.53, 0.44, 0.32, 0.9],
   [0.27, 0.34, 0.42, 0.9],
   [0.47, 0.33, 0.245, 0.75],
+  [0.27, 0.235, 0.15, 0.92],
   [0.045, 0.06, 0.068, 0.12],
   [0.045, 0.055, 0.06, 0.15],
   [0.15, 0.155, 0.036, 0.95],

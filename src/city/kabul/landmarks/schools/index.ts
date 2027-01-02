@@ -9,7 +9,7 @@ import { BLOCKS, MID } from './shape';
 export function create(g: Game): System {
   const { walls, gates } = allOf(SITES),
     S = [
-      sight(g, { id: 'schools', blocks: BLOCKS, mid: MID, rails: railsOf(walls, gates), spots: { school_habibia: [1480, 2440, 22, -1] } }),
+      sight(g, { id: 'schools', blocks: BLOCKS, mid: MID, rails: railsOf(walls, gates), spots: { school_habibia: [1480, 2440, 22, -1], school_ghazi: [1290, 1385, 21, 2.6] } }),
       things(g, 'schools', Object.values(SITES), false),
     ];
   return {

@@ -1,10 +1,10 @@
 /** Teaching blocks, dormitories and halls over outlines from the map: floors, windows, doors, roofs. Used for Kabul University and the Polytechnic. Pure: runs in the worker. What is a guess: plan.ts. */
 import { every, HUE, inset, Mesh, plane, prism, type Built, type Face, type Hole, type Lod, type P, type Skin, type V } from '../../../brick/mesh';
 import { lathe, slab } from '../../../brick/bits';
-import { fence, letters, wide as across } from '../kit';
+import { fence, glass, letters, wide as across } from '../kit';
 import { inside } from '../../../../world/valley/byhand';
 import type { Gate, Ring } from './site';
-export type Look = 'class' | 'library' | 'dorm' | 'hall' | 'modern' | 'grid' | 'curtain' | 'ribbon';
+export type Look = 'class' | 'library' | 'dorm' | 'hall' | 'modern' | 'grid' | 'curtain' | 'ribbon' | 'plain';
 /** From site.json (tools/geo/city/campus.py). */
 export interface House {
   id: string;
@@ -22,6 +22,8 @@ export interface House {
   /** its name on the wall: words, skin of the letters (or `glow:` and a hue), skin of the board; the wall nearest to x and z (else over the first door), height of a letter */ sign?: string[];
   at?: number[];
   tall?: number;
+  /** walls known from photos: a point near each, then its parts from left to right as seen from outside: metres (stretched to fit), what it is, skin */ fronts?: [number, number, [number, Part, string?][]][];
+  /** of its sheets, where not the usual */ slope?: number;
   /** triangles of a flat roof round a court */ flat?: number[];
   /** sheets of the roof: x, z, metres from the eaves; triangles; lines of the eaves */ hip?: {
     v: number[];
@@ -29,6 +31,8 @@ export interface House {
     e: number[][];
   };
 }
+/** windows of the house's own look; one narrow window a floor; glass over all floors; a grille of steel over all floors; bare wall; bare wall with a deep shade of concrete over each floor */
+export type Part = 'rooms' | 'one' | 'glass' | 'grille' | 'blank' | 'shades';
 const ring = (p: number[]): P[] => Array.from({ length: p.length / 2 }, (_, i) => [p[i * 2], p[i * 2 + 1]]);
 /** bay, half a window, its foot over the floor, its height (of a floor f) */
 const BAYS: Record<Look, (f: number) => [number, number, number, number]> = {
@@ -40,6 +44,7 @@ const BAYS: Record<Look, (f: number) => [number, number, number, number]> = {
   grid: (f) => [3.4, 1.5, 0.45, f - 0.95],
   curtain: (f) => [2.6, 1.22, 0.2, f - 0.65],
   ribbon: (f) => [3, 1.36, 0.95, f - 1.75],
+  plain: (f) => [4.05, 1.62, 1, f - 2.05],
 };
 /** slope of the sheets, and how deep they still climb */
 const SLOPE = 0.34,
@@ -85,6 +90,27 @@ function entrance(m: Mesh, h: House, F: Face, a: number) {
   slab(m, F, a - w - 0.3, a + w + 0.3, y, y + 0.28, 0, deep + 0.2, white);
   if (m.lod < 3) for (const s of [-1, 1]) box(m, F, a + s * (w - 0.35) - 0.16, a + s * (w - 0.35) + 0.16, deep - 0.45, deep - 0.13, h.y - 0.02, y, white);
 }
+/** What a part of a front carries besides windows. */
+function feature(m: Mesh, h: House, F: Face, q: { a: number; b: number; what: Part }, T: number, floors: number[]) {
+  const L = m.lod,
+    [y0, y1, out] = [h.y + 0.3, T - 0.65, L < 2 ? -0.42 : 0.03];
+  if (q.what === 'glass') {
+    const n = Math.max(2, Math.round((q.b - q.a) / 1.15)),
+      step = (q.b - q.a) / n;
+    glass(m, F, q.a, q.b, y0, y1, 'greenpane', 1.15, h.f, out);
+    if (L > 1) return;
+    for (let i = 0; i <= n; i++) slab(m, F, Math.max(q.a, q.a + i * step - 0.035), Math.min(q.b, q.a + i * step + 0.035), y0, y1, out, out + 0.07, 'white', !L);
+    for (let y = y0; y <= y1 + 0.01; y += h.f / 3) slab(m, F, q.a, q.b, Math.min(y, y1 - 0.06), Math.min(y + 0.06, y1), out, out + 0.06, 'white', false);
+  } else if (q.what === 'grille') {
+    slab(m, F, q.a, q.b, y0, y1, 0, 0.05, 'zinc');
+    if (!L) for (let y = y0 + 0.3; y < y1; y += 0.3) slab(m, F, q.a + 0.06, q.b - 0.06, y, y + 0.05, 0.05, 0.11, 'tin', false);
+  } else if (q.what === 'shades')
+    for (const y of floors) {
+      const t = y + h.f;
+      slab(m, F, q.a + 0.5, q.b - 0.2, t - 0.75, t - 0.1, 0.02, 1.25, 'white');
+      if (L < 2) for (const a of [q.a + (q.b - q.a) * 0.28, q.a + (q.b - q.a) * 0.72]) slab(m, F, a - 0.14, a + 0.14, t - 1.15, t - 0.75, 0, 0.75, 'white');
+    }
+}
 function walls(m: Mesh, h: House, A: P, B: P, court: boolean) {
   const F = plane(A, B),
     len = F.len,
@@ -105,26 +131,30 @@ function walls(m: Mesh, h: House, A: P, B: P, court: boolean) {
     const g = gate(h, h.d[q], h.d[q + 1]);
     if (g.A[0] === A[0] && g.A[1] === A[1] && g.B[0] === B[0] && g.B[1] === B[1]) doors.push({ a: g.a, w: 1.7 });
   }
+  const mine = h.fronts?.find(([x, z]) => {
+      const g = gate(h, x, z);
+      return g.A[0] === A[0] && g.A[1] === A[1] && g.B[0] === B[0] && g.B[1] === B[1];
+    })?.[2] ?? [[len, 'rooms'] as [number, Part]],
+    fit = len / mine.reduce((q, e) => q + e[0], 0);
+  let along = 0;
+  const parts = mine.map(([l, what, k]) => ({ a: along, b: (along += l * fit), what, skin: (k ?? skin) as Skin }));
   const floors = Array.from({ length: h.n }, (_, i) => h.y + i * h.f),
     holes: Hole[] = [];
   if (L < 3)
-    for (const [i, y] of floors.entries())
-      holes.push(
-        ...every(
-          len,
-          bay,
-          (a) => ({
-            a,
-            y: y + foot,
-            w,
-            h: tall,
-            deep: 0.16,
-            back: lit,
-            shade: 0.8,
-          }),
-          edge,
-        ).filter((o) => i || !doors.some((d) => Math.abs(d.a - o.a) < d.w + w + 0.25)),
-      );
+    for (const q of parts) {
+      const tight = q.what === 'one';
+      if (tight || q.what === 'rooms')
+        for (const [i, y] of floors.entries())
+          holes.push(
+            ...every(
+              q.b - q.a,
+              tight ? 99 : bay,
+              (a) => ({ a: q.a + a, y: y + foot, w: tight ? 0.62 : w, h: tall, deep: 0.16, back: lit, shade: 0.8 }),
+              tight ? 0 : edge,
+            ).filter((o) => i || !doors.some((d) => Math.abs(d.a - o.a) < d.w + o.w + 0.25)),
+          );
+      if (q.what === 'glass' && L < 2) holes.push({ a: (q.a + q.b) / 2, y: h.y + 0.3, w: (q.b - q.a) / 2 - 0.02, h: T - h.y - 0.95, deep: 0.45, back: 'dark' });
+    }
   for (const d of doors)
     holes.push({
       a: d.a,
@@ -136,18 +166,23 @@ function walls(m: Mesh, h: House, A: P, B: P, court: boolean) {
       door: true,
       shade: 0.7,
     });
-  m.sheet(F, 0, len, h.y, T, {
-    skin,
-    holes,
-    foot: h.y,
-    lid: T,
-    reveal: skin === 'rubble' ? 'white' : undefined,
-  });
+  for (const q of parts)
+    m.sheet(F, q.a, q.b, h.y, T, {
+      skin: q.skin,
+      holes,
+      foot: h.y,
+      lid: T,
+      reveal: skin === 'rubble' ? 'white' : undefined,
+    });
+  for (const q of parts) feature(m, h, F, q, T, floors);
   const n = Math.max(0, Math.floor((len - 2 * edge) / bay) + 1),
     a0 = (len - (n - 1) * bay) / 2;
-  if (L === 3 && n)
+  if (L === 3)
     /* far away a row of windows is one band, as dark as they are together */
-    for (const y of floors) {
+    for (const q of parts) for (const y of q.what === 'rooms' ? floors : []) {
+      const n = Math.max(0, Math.floor((q.b - q.a - 2 * edge) / bay) + 1),
+        a0 = q.a + (q.b - q.a - (n - 1) * bay) / 2;
+      if (!n) continue;
       const t = (tall * w * 2) / bay,
         at = y + foot + (tall - t) / 2;
       m.quad(
@@ -176,6 +211,8 @@ function walls(m: Mesh, h: House, A: P, B: P, court: boolean) {
     if (L < 2) posts(0.16, 0.17, trim);
     if (L < 2) bands(0.1, -0.35, 0.02, trim);
     if (kind === 'library') slab(m, F, -1.1, len + 1.1, T - 0.72, T + 0.03, 0, 1.1, 'white');
+  } else if (kind === 'plain') {
+    if (L < 2) for (const o of holes) if (!o.door && o.back !== 'dark') slab(m, F, o.a - o.w - 0.06, o.a + o.w + 0.06, o.y - 0.09, o.y, 0, 0.09, 'white', !L);
   } else if (kind === 'hall') {
     if (L < 2) posts(0.3, 0.2, trim);
   } else if (kind === 'ribbon') {
@@ -203,7 +240,7 @@ function walls(m: Mesh, h: House, A: P, B: P, court: boolean) {
         if (L < 2) for (const e of [a, b - 0.1]) slab(m, F, e, e + 0.1, y + 0.02, y + 0.95, 0, 1.06, 'cream');
       }
   }
-  if (!L && look !== 'grid' && look !== 'modern')
+  if (!L && look !== 'grid' && look !== 'modern' && look !== 'plain')
     for (let i = 0; i <= n; i += 5) {
       const a = Math.max(0.3, a0 + (i - 0.5) * bay + 0.24);
       if (a < len - 0.3 && free(a, 0.1, h.y)) slab(m, F, a, a + 0.11, h.y, T - 0.35, 0.02, 0.13, 'zinc');
@@ -248,7 +285,7 @@ function sheets(m: Mesh, h: House) {
   const { v, i, e } = h.hip!,
     y = top(h),
     s: Skin = Math.round(h.t[0]) % 3 ? 'tin' : 'zinc',
-    at = (k: number): V => [v[k * 3], y + SLOPE * Math.min(DEEP, v[k * 3 + 2]), v[k * 3 + 1]];
+    at = (k: number): V => [v[k * 3], y + (h.slope ?? SLOPE) * Math.min(DEEP, v[k * 3 + 2]), v[k * 3 + 1]];
   for (let t = 0; t < i.length; t += 3) {
     const c = [at(i[t]), at(i[t + 1]), at(i[t + 2])],
       [a, b, d] = c,
@@ -385,7 +422,7 @@ function house(m: Mesh, h: House) {
   else if (h.roof === 'saw') teeth(m, h);
   else deck(m, h);
 }
-/** A pitch: football goals, basketball hoops, or hoops over a painted floor. */
+/** A pitch: football goals (on a lawn, or on `dirt`), basketball hoops, or hoops over a painted floor. */
 export interface Field {
   x: number;
   y: number;
@@ -407,7 +444,7 @@ function field(m: Mesh, f: Field) {
   for (const e of [-1, 1]) {
     const F = (e < 0 ? plane(at(-f.l, -5), at(-f.l, 5)) : plane(at(f.l, 5), at(f.l, -5))) as Face,
       put = (a0: number, a1: number, y0: number, y1: number, d0: number, d1: number, k: Skin) => box(m, F, a0, a1, d0, d1, f.y + y0, f.y + y1, k);
-    if (f.kind === 'football') {
+    if (f.kind === 'football' || f.kind === 'dirt') {
       for (const a of [1.3, 8.6]) put(a, a + 0.1, -0.4, 2.44, 0, 0.1, 'white');
       put(1.3, 8.7, 2.44, 2.54, 0, 0.1, 'white');
     } else {
