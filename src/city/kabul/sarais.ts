@@ -31,3 +31,8 @@ export const BAZAARS: [number, number, number, number][] = [
   [4231.2, 896.7, 4115.4, 992.5],
   [4115.4, 992.5, 4163.8, 1109.3],
 ];
+/** Ka Faroshi, the bird market: the lane past the spot the open map marks (4405, 1053), and the straight narrow lane north of it that shows as one dark line on the satellite picture of 2022. That the birds are sold in both is a guess; photos show a lane about 3 m wide. */
+export const KA_FAROSHI: number[][] = [
+  [4387, 1046, 4406, 1039, 4424, 1031.5, 4441, 1025],
+  [4412.4, 1023, 4421.2, 1016.1, 4425, 1010.3, 4436, 1000.6, 4453.5, 986.3],
+];

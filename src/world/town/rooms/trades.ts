@@ -62,6 +62,20 @@ const jar = (m: MB, x: number, y: number, z: number, c: RGB, R = 0.085, h = 0.2)
   m.mat(L.ROOF, c).lathe(x, y, z, [R * 0.96, 0, R, 0.02, R, h * 0.82, R * 0.8, h * 0.92], 9);
   m.mat(L.PLAIN, [150, 52, 44]).lathe(x, y + h * 0.9, z, [R * 0.84, 0, R * 0.84, h * 0.16, 0, h * 0.17], 9);
 };
+/** Tints of the carpets and the benches of a city's shops, so that neighbours differ. */
+const HUNG: RGB[] = [
+    [255, 240, 230],
+    [176, 120, 120],
+    [255, 214, 150],
+    [150, 140, 200],
+    [214, 160, 190],
+  ],
+  BENCH: RGB[] = [
+    [190, 164, 128],
+    [126, 92, 70],
+    [150, 170, 168],
+    [214, 200, 176],
+  ];
 /** di: depth of the room. lite: a shallow open front that nobody can enter, so no furniture in the middle. */
 export function trade(m: MB, u: Unit, r: Rnd, w: number, di: number, lite: boolean) {
   const k = lite ? 0.92 : 0.8,
@@ -535,12 +549,13 @@ export function trade(m: MB, u: Unit, r: Rnd, w: number, di: number, lite: boole
           [K.RUGROLL, X0 + 1, 0.23, 0.91, 0.05, 1.05, 1.1, 1.1],
         ],
         () => {
-          m.mat(L.CARPET);
+          m.mat(L.CARPET, u.biz ? HUNG[(u.biz.look ?? (u.s * 50) | 0) % HUNG.length] : WHITE);
           m.face(X0 + 0.05, 0.75, X0 + 1.35, 2.62, 0.09);
           m.quad(W - 1.1, 0.012, 1.4, W + 0.05, 0.012, 1.4, W + 0.05, 0.012, 0.2, W - 1.1, 0.012, 0.2, 0, 0, 1, 1);
           m.mat(L.CARPET, [235, 220, 230]).rod(X0 + 0.2, 0.13, 0.8, X0 + 1.8, 0.13, 0.72, 0.13, 9, 0.13, true);
           m.rod(X0 + 0.3, 0.13, 1.1, X0 + 1.8, 0.13, 1.02, 0.12, 9, 0.12, true);
         },
+        u.biz ? HUNG[(u.biz.look ?? (u.s * 50) | 0) % HUNG.length] : undefined,
       );
       break;
     }
@@ -556,7 +571,7 @@ export function trade(m: MB, u: Unit, r: Rnd, w: number, di: number, lite: boole
         );
       side(G.CHINA, 1);
       picSide(m, X0 + 0.012, lite ? D + 0.3 : -2.6, -0.4, 0.9, 2.2, 1, G.JEWEL, [0, 0, 1, 1], 0.9);
-      m.mat(L.PLANKS, [190, 164, 128], 0.85).box(X0 + 0.1, 0, 0.35, W - 0.95, 0.42, 0.95, 1 | 2 | 4 | 16);
+      m.mat(L.PLANKS, u.biz ? BENCH[(u.s * 71 * BENCH.length) % BENCH.length | 0] : [190, 164, 128], 0.85).box(X0 + 0.1, 0, 0.35, W - 0.95, 0.42, 0.95, 1 | 2 | 4 | 16);
       for (let i = 0; i < 10; i++) {
         const x = X0 + 0.3 + (i % 5) * ((S - 1.45) / 4.4),
           z = i > 4 ? 0.8 : 0.52,
@@ -568,7 +583,7 @@ export function trade(m: MB, u: Unit, r: Rnd, w: number, di: number, lite: boole
           m.mat(L.WOOD, [220, 180, 130]).lathe(x, 0.42, z, [0.04, 0, 0.12, 0.05, 0.13, 0.055, 0.1, 0.03, 0, 0.012], 10);
         } else m.mat(L.CARPET, pick(r, CLOTHES)).box(x - 0.13, 0.42, z - 0.1, x + 0.13, 0.49, z + 0.1, 55);
       }
-      m.mat(L.CARPET, [255, 240, 230]).face(W - 0.95, 0.9, W - 0.05, 2.42, 0.1);
+      m.mat(L.CARPET, u.biz ? HUNG[((u.biz.look ?? 0) + 2) % HUNG.length] : [255, 240, 230]).face(W - 0.95, 0.9, W - 0.05, 2.42, 0.1);
       m.quad(W - 0.05, 0.9, 0.09, W - 0.95, 0.9, 0.09, W - 0.95, 2.42, 0.09, W - 0.05, 2.42, 0.09);
       rail(m, X0, W, 2.44, 0.1);
       for (let i = 0; i < 4; i++) {
