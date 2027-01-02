@@ -127,6 +127,26 @@ export async function away(m: Run) {
   g.ui.unmark('corner');
   m.did();
 }
+/** The end: she has come down from the truck, her rifle on her back, and her friends stand between her and it. On the side where there is room. */
+function gather(m: Run, truck: Car) {
+  const g = m.g,
+    P = g.player,
+    q = truck.position,
+    at = (l: number, f: number) => ({ x: q.x + truck.left.x * l + truck.fwd.x * f, z: q.z + truck.left.z * l + truck.fwd.z * f }),
+    from = q.clone().setY(q.y + 1.2),
+    room = (k: number) => g.physics.raycast(from, truck.left.clone().setY(0).normalize().multiplyScalar(k), 9)?.dist ?? 9,
+    k = room(1) >= Math.min(8.5, room(-1)) ? 1 : -1,
+    me = at(k * Math.min(7.4, room(k) - 0.8), 0.6);
+  if (P.vehicle) g.vehicles.exit();
+  (truck as unknown as { locked: boolean }).locked = true;
+  m.put({ ...me, y: g.world.floorAt(me.x, me.z, q.y + 1), yaw: Math.atan2(q.x - me.x, q.z - me.z) });
+  W(m).rifle?.sling(true);
+  ['arman', 'sohrab', 'omid'].forEach((id, i) => {
+    const n = m.people.get(id) as unknown as Person | undefined,
+      p = at(k * (i === 1 ? 2.9 : 3.3), (i - 1) * 1.7 + 0.6);
+    if (n && !n.gone && !n.down) n.stands(P.position.clone().set(p.x, g.world.floorAt(p.x, p.z, q.y + 1), p.z), Math.atan2(me.x - p.x, me.z - p.z));
+  });
+}
 export async function vanish(m: Run) {
   const g = m.g,
     k = keep(m),
@@ -159,13 +179,7 @@ export async function vanish(m: Run) {
   g.ui.meter(null);
   if (k.gone) g.sky.set(21.5);
   else k.bags = Math.min(k.bags, BAGS - 3);
-  if (P.vehicle) g.vehicles.exit();
-  /* her friends stand beside the truck, on the side of her door */ ['arman', 'sohrab', 'omid'].forEach((id, i) => {
-    const n = m.people.get(id) as unknown as Person | undefined,
-      x = truck.position.x + truck.left.x * 4.8 + truck.fwd.x * (i - 1) * 1.7,
-      z = truck.position.z + truck.left.z * 4.8 + truck.fwd.z * (i - 1) * 1.7;
-    if (n && !n.gone && !n.down) n.stands(P.position.clone().set(x, g.world.floorAt(x, z, P.position.y + 1), z), Math.atan2(P.position.x - x, P.position.z - z));
-  });
+  gather(m, truck);
   g.audio.music('explore');
   g.audio.play(k.gone ? 'gate' : 'bags', { vol: 0.8 });
   void g.ui.fade(0, 0.9);

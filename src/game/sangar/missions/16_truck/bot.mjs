@@ -29,9 +29,11 @@ export function bots() {
   const bag = (t, r) => { const c = r.data.chase, k = r.data.keep; did.bags = k.bags; if (c && c.near(38) && k.bags > 8 && t.tap('KeyG', 6)) did.drop = (did.drop ?? 0) + 1; };
   /** The third order names the rear pickup and Thursday. While the orders lie over the picture the robot's steps rest, so this runs beside them. */
   window.__order ??= setInterval(() => { if (!document.querySelector('.fan') || !window.__bot) return; const i = [...document.querySelectorAll('.fan > *')].findIndex((e) => e.classList.contains('sel')); did.paper = true; window.__bot.tap(i < 2 ? 'KeyD' : 'KeyE'); }, 700);
+  /** To the door of a car, however wide it is, and in. */
+  const board = (t, v, key) => { const P = t.g.player, l = v.model.hw + 0.6, f = v.spec.seat[2], q = { x: v.position.x + v.left.x * l + v.fwd.x * f, y: v.position.y, z: v.position.z + v.left.z * l + v.fwd.z * f }; if (flat(P.position, q) < 0.9) { t.hold(); t.tap('KeyF', 1.5); } else t.walk(q, key + 'board', true, 0.4); };
   Object.assign(window.__ch2, {
     's16_truck/tail': (t) => {
-      const { g, B, hold, mount } = t, r = B.run(), P = g.player, car = r.cars.get('corolla'), back = r.cars.get('back'); if (!car || !back) return hold(); if (!P.vehicle) { did.passed = false; return /^Get into/.test(B.obj()) ? mount(car, 'car') : hold(); }
+      const { g, B, hold } = t, r = B.run(), P = g.player, car = r.cars.get('corolla'), back = r.cars.get('back'); if (!car || !back) return hold(); if (!P.vehicle) { did.passed = false; return /^Get into/.test(B.obj()) ? board(t, car, 'car') : hold(); }
       /* they come from behind: she lets them pass, then keeps well back */ const f = (back.position.x - car.position.x) * Math.sin(car.yaw) + (back.position.z - car.position.z) * Math.cos(car.yaw); if (!did.passed) { if (f > 14 && Math.abs(back.speed) > 2) did.passed = true; return hold(); } did.tail = true; follow(t, back, 72, 54);
     },
     's16_truck/plan': (t) => {
@@ -39,17 +41,17 @@ export function bots() {
       if (/^Take this plan/.test(label(g))) { hold(); return void tap('KeyE', 0.9); } walk(p, 'plan', false, 0.3);
     },
     's16_truck/steal': (t) => {
-      const { g, B, hold, tap, walk, mount } = t, r = B.run(), k = r.data.keep, P = g.player, men = r.data.lot;
+      const { g, B, hold, tap, walk } = t, r = B.run(), k = r.data.keep, P = g.player, men = r.data.lot;
       if (!men) return hold(); const car = r.cars.get(CAR[k.plan]); did.plan = k.plan; if (P.vehicle) return hold();
-      if (k.plan !== 'escort') { if (men.some((s) => s.alive)) return shoot(t, men, 38); g.input.mouse.right = false; if (P.crouching) tap('KeyC', 0.9); return void mount(car, 'steal'); }
-      if (!car.locked) { did.key = true; if (P.crouching) tap('KeyC', 0.9); return void mount(car, 'steal'); }
+      if (k.plan !== 'escort') { if (men.some((s) => s.alive)) return shoot(t, men, 38); g.input.mouse.right = false; if (P.crouching) tap('KeyC', 0.9); return void board(t, car, 'steal'); }
+      if (!car.locked) { did.key = true; if (P.crouching) tap('KeyC', 0.9); return void board(t, car, 'steal'); }
       /* the man with the key, from behind, while the other one walks away from him */ if (/quietly/.test(label(g))) { hold(); did.hold = true; return void tap('KeyE', 0.9); }
       if (!P.crouching) tap('KeyC', 0.9); const q = men[0].position, w = men[1], away = !w.alive || (w.position.x - q.x) * Math.sin(w.person.yaw) > 3, d = flat(q, P.position);
       if (d > 9) return void walk({ x: q.x, y: q.y, z: q.z - 7.5 }, 'wait', false, 0.6); if (!away && d > 3) return hold(); walk({ x: q.x, y: q.y, z: q.z - 0.7 }, 'behind', false, 0.25);
     },
     's16_truck/stop': (t) => {
-      const { g, B, hold, tap, walk, drive, out, mount } = t, r = B.run(), k = r.data.keep, P = g.player, o = B.obj(), c = r.data.convoy, v = P.vehicle, truck = r.cars.get('truck'), mine = r.cars.get(CAR[k.plan]); did.plan = k.plan; if (!c || !mine) return hold();
-      if (/^(Put the|Drive to their post)/.test(o)) { if (!v) return mount(mine, 'mine'); const q = pos(g, 'block'); return q ? void drive(q, 2.5, 11) : hold(); }
+      const { g, B, hold, tap, walk, drive, out } = t, r = B.run(), k = r.data.keep, P = g.player, o = B.obj(), c = r.data.convoy, v = P.vehicle, truck = r.cars.get('truck'), mine = r.cars.get(CAR[k.plan]); did.plan = k.plan; if (!c || !mine) return hold();
+      if (/^(Put the|Drive to their post)/.test(o)) { if (!v) return board(t, mine, 'mine'); const q = pos(g, 'block'); return q ? void drive(q, 2.5, 11) : hold(); }
       if (/^(Get out and take cover|Show the order)/.test(o)) return v ? out() : hold();
       if (/^Wait for the convoy/.test(o)) { /* behind her own car, on the side away from them, and low */ const a = mine.position, f = c.get('front').car.position, l = flat(a, f) || 1, q = { x: a.x + ((a.x - f.x) / l) * 5, y: a.y, z: a.z + ((a.z - f.z) / l) * 5 }; if (flat(P.position, q) > 1.2) return void walk(q, 'cover', false, 0.8); hold(); if (!P.crouching) tap('KeyC', 0.9); return; }
       if (/^Beat the escort/.test(o)) {
@@ -57,15 +59,15 @@ export function bots() {
         if (!near && guns.length) { if (cover(t, men) || self(t)) return; const q = guns[0].car, p = q.position, d = flat(p, P.position); /* the barrel must see it too: not her own bus or the money truck between */ if (d < 60 && sees(g, p, 0.9) && sees(g, p, 0.9, mouth(P), 51, q.body)) { look(g, p, 0.75); return fire(t, 0.5); } if (men.some((s) => s.alive && shows(g, s))) return shoot(t, men, 70); g.input.mouse.right = false; if (P.crouching) tap('KeyC', 0.9); return void walk({ x: p.x + q.left.x * 2.6, y: p.y, z: p.z + q.left.z * 2.6 }, 'gun', d > 60, 3); }
         return shoot(t, men, 70);
       }
-      if (/^Get into the money truck/.test(o)) { g.input.mouse.right = false; if (v) return v === truck ? hold() : out(); if (P.crouching) tap('KeyC', 0.9); return void mount(truck, 'truck'); }
-      if (/^Get back into the pickup/.test(o)) return v ? hold() : mount(mine, 'mine');
+      if (/^Get into the money truck/.test(o)) { g.input.mouse.right = false; if (v) return v === truck ? hold() : out(); if (P.crouching) tap('KeyC', 0.9); return void board(t, truck, 'truck'); }
+      if (/^Get back into the pickup/.test(o)) return v ? hold() : board(t, mine, 'mine');
       if (/^Take the place behind/.test(o) && v) { const q = { x: truck.position.x - truck.fwd.x * 10.5, z: truck.position.z - truck.fwd.z * 10.5, v: truck }; return void drive(q, 1.5, 6); }
       if (/^(Ride behind|Send the false)/.test(o) && v) { if (/^Send/.test(o) && tap('KeyT', 0.8)) did.order = true; return void follow(t, truck, 13, 10, 16); }
       if (/^Take the truck from its crew/.test(o)) { if (v) return out(); return void walk({ x: truck.position.x + truck.left.x * 4, y: truck.position.y, z: truck.position.z + truck.left.z * 4 }, 'crew', true, 1.5); }
       hold();
     },
     's16_truck/away': (t) => {
-      const { g, B, hold, drive, out, mount } = t, r = B.run(), P = g.player, truck = r.cars.get('truck'); did.plan = r.data.keep.plan; did.quiet = r.data.keep.quiet; if (!truck) return hold(); if (P.vehicle !== truck) return P.vehicle ? out() : mount(truck, 'truck');
+      const { g, B, hold, drive, out } = t, r = B.run(), P = g.player, truck = r.cars.get('truck'); did.plan = r.data.keep.plan; did.quiet = r.data.keep.quiet; if (!truck) return hold(); if (P.vehicle !== truck) return P.vehicle ? out() : board(t, truck, 'truck');
       did.away = true; bag(t, r); drive({ x: -1300, z: 1626 }, 0, 19);
     },
     's16_truck/vanish': (t) => {

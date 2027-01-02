@@ -98,7 +98,7 @@ async function block(m: Run, c: Convoy, way: Way, at: number, car: Car, plan: Pl
   m.each((dt) => {
     if (helped || (t += dt) < due) return;
     helped = true;
-    men.push(...help(m, plan === 'jam' ? 3 : 2, truck.position));
+    /* from the ground nobody finds his way up in time: they come up the flyover's slope */ men.push(...(plan === 'jam' ? help(m, 3, truck.position) : help(m, 2, truck.position, spot(g, way, at - 115))));
     minds(g).alarm();
     m.warn(STOPS.help);
   });

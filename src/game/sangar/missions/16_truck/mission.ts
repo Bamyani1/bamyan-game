@@ -53,6 +53,7 @@ const M: TaleMission = {
       enter: async (m) => {
         const k = keep(m),
           w = await move(m, MEET, false);
+        /* they stand round the sheet, before her */ w.team.mates.forEach((q, i) => q.place(MEET.x - 5.4, MEET.z + (i - 1) * 2.2, MEET.yaw + Math.PI));
         m.cars.get('corolla')?.remove();
         music(m, 'tense');
         w.team.fire = 'hold';
