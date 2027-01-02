@@ -1,5 +1,5 @@
 """Hands on things: picks up, takes from a table or a shelf, lifts and sets down a load, sits down and gets up, carries, digs. Writes hands.bin and hands.json for src/ajian/hands.ts.
-Needs our own poses as numbers: node tools/qa/hands.mjs <folder> --dump idle,sit_chair,carry_idle, then OURS=<folder> python hands.py"""
+Needs our own poses as numbers: node tools/qa/hands.mjs <folder> --dump idle,to_chair,from_chair,carry_idle, then OURS=<folder> python hands.py"""
 from base import *
 import hashlib, pickle
 from multiprocessing import get_context
@@ -20,7 +20,7 @@ def ours(n):
     return R, hip
 def ease(x): x = np.clip(x, 0, 1); return x * x * (3 - 2 * x)
 def mix(A, B, w): a, b = m2q(A), m2q(B); b = b * np.where((a * b).sum(-1, keepdims=True) < 0, -1, 1); w = np.reshape(w, (-1, 1, 1)); return q2m(unit(a * (1 - w) + b * w))
-IDLE = tuple(x[:1].copy() for x in ours('idle')); SEAT = tuple(x[:1].copy() for x in ours('sit_chair')); AT = lambda P, b: sk.fk(*P)[0, I[b]]
+IDLE = tuple(x[:1].copy() for x in ours('idle')); AT = lambda P, b: sk.fk(*P)[0, I[b]]
 def joined(R, hip, A=None, a=0, B=None, b=0, arms=True):
     """Begins in the pose A and ends in B, over so many rows."""
     n = np.arange(len(R)); keep = R.copy()
