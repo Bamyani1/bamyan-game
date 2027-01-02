@@ -75,7 +75,7 @@ def straighten(R, deg):
 LOOPS = dict(
     walk=('move/firstwalk', dict(speed=1.24), 3, None, 0), walk_b=('move/firstwalk', dict(speed=1.38, seed=71, stride_width=1.3, arm=.8), 3, None, 0), walk_fast=('move/firstwalk', dict(speed=1.5, seed=305), 3, None, 0),
     walk_f=('move/firstwalk', dict(speed=1.2, tempo=1.15, stride_width=.7, seed=88, arm=.8), 3, None, 0), walk_f2=('move/firstwalk', dict(speed=.88, tempo=1.15, stride_width=.8, seed=42, arm=.65), 3, None, 0), walk_old=('move/firstwalk', dict(speed=.78, tempo=1.05, stride_width=1.5, seed=9), 2, 'walk_old', 0),
-    run=('move/naturalRun', dict(speed=2.9), 3, None, 0), sprint=('move/naturalRun', dict(speed=5.6), 3, None, 4), scared_run=('move/naturalRun', dict(speed=4.65, seed=12), 3, 'scared_run', 0), crouch_walk=('balance/DuckWalk', dict(speed=1.1, level=.67, low_time=8), 3, 'crouch_walk', 0))
+    run=('move/naturalRun', dict(speed=2.9), 3, None, 0), sprint=('move/naturalRun', dict(speed=5.6), 3, None, 4), scared_run=('move/naturalRun', dict(speed=4.65, seed=12), 3, 'scared_run', 0), crouch_walk=('balance/DuckWalk', dict(speed=1.1, level=.67, low_time=8), 3, 'crouch_walk', 7))
 def walks(O):
     out = {}
     for name, (key, c, k, whose, less) in LOOPS.items():
