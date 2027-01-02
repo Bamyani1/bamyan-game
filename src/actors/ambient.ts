@@ -20,6 +20,7 @@ import { ditchCells, ditchKey } from '../world/ground';
 import { life, stripAt } from '../city/life';
 import { here } from '../city';
 import { Pave } from './pave';
+import { aj } from '../ajian/aj';
 import { piled, solids, type ShopAt } from '../world/town/rooms/plan';
 
 type Job = 'walk' | 'chat' | 'shop' | 'sit' | 'farm' | 'kid' | 'carry' | 'stand' | 'wait' | 'task' | 'inside' | 'over';
@@ -602,6 +603,7 @@ export class Ambient {
     this.commons.update(dt, this.want, this.day.on || typeof g.missions?.active !== 'string');
     this.overways.update(dt, this.want, this.day.on || typeof g.missions?.active !== 'string');
     this.crossing.update(dt, this.want, this.day.on || typeof g.missions?.active !== 'string');
+    aj.work?.(dt);
   }
   private rows = 0;
   private open = 0;

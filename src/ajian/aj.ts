@@ -2,6 +2,7 @@
 import type { Rig } from '../actors/rig';
 import type { Clip, Library } from '../actors/look/library';
 import type { Edge, Climb } from '../actors/over';
+import type { Hands } from '../game/life/hands';
 import type * as THREE from 'three';
 
 /** A way down to a thing and up again: the clip, seconds in it at which the hand is there, from and to which he comes up, and how fast. */
@@ -28,6 +29,7 @@ export interface Aj {
   /** he may lose his step: after a landing, a shoulder in a sprint, a run downhill */ trip?: (who: object, rig: Rig, why: 'land' | 'bump' | 'slope', v: number) => boolean;
   /** she looks round a corner or over a wall while `held` */ corner?: (who: object, dt: number, held: boolean) => boolean;
   /** a shoulder turned to let somebody by: side he is passed on, 0 to 1 */ pass?: (r: Rig, side: -1 | 1, k: number) => void;
+  /** the arm with a bag in its hand, each picture */ bag?: (r: Rig, h: Hands) => void;
   /** work on the pavement, each picture */ work?: (dt: number) => void;
 }
 export const aj: Aj = { on: false, ready: Promise.resolve() };
