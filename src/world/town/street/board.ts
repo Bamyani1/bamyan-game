@@ -2,6 +2,7 @@
 import { floorsOf, isTall } from '../yards/hotel';
 import { outOf } from './facade';
 import { FA_LINE, FA_ROWS, halvesFa, lay, longFa } from './dari';
+import { cool, shopSeed } from '../lamps';
 import type { Unit } from '../layout';
 import { L, SIGN_ROWS, type MB, type RGB } from '../mb';
 import type { Business } from './commerce';
@@ -119,6 +120,17 @@ export const pairOf = (b: Pick<Business, 'kind'>, s: number) => {
   const c = KINDS[b.kind].c;
   return c[Math.floor(((s * 7.31) % 1) * c.length)];
 };
+/** The pair whose letters serve as a stencil for a company's own colours: dark ground, light letters. */ const STENCIL = 8;
+/** Light of a company's board by night; from 148 on material.ts would make it shine by day too. */ export const LIT = 105;
+/** Two colours as #rrggbb in one corner colour, 4 bits a channel; the layer BRAND of material.ts takes them apart. */
+export const twoColours = (ground: string, ink: string): RGB => [1, 3, 5].map((i) => (Math.round(parseInt(ground.slice(i, i + 2), 16) / 17) << 4) | Math.round(parseInt(ink.slice(i, i + 2), 16) / 17)) as unknown as RGB;
+/** Board and letters change places. */ const turned = (c: RGB) => c.map((q) => ((q & 15) << 4) | (q >> 4)) as unknown as RGB;
+/** Sets the colours of what is written for a business and gives the pair to write with. */
+export function inkOf(m: MB, b: Pick<Business, 'kind' | 'brand'>, s: number, k: number) {
+  if (b.brand) m.mat(L.BRAND, b.brand);
+  else m.mat(L.SIGN, [255, 255, 255], k);
+  return b.brand ? STENCIL : pairOf(b, s);
+}
 const FRAME: RGB[] = [
   [150, 152, 150],
   [96, 94, 90],
@@ -128,13 +140,15 @@ const FRAME: RGB[] = [
 export function board(m: MB, b: Omit<Business, 'step'>, x0: number, y0: number, x1: number, y1: number, z: number, lod: number, s: number, glow = 0) {
   const w = x1 - x0,
     h = y1 - y0,
-    p = pairOf(b, s),
-    face = Math.floor(((s * 13.7) % 1) * FACES),
+    face = b.brand ? 0 : Math.floor(((s * 13.7) % 1) * FACES),
     g = m.glow,
-    cast = m.cast;
+    cast = m.cast,
+    seed = m.seed;
   m.cast = 0;
   m.weather(-1e9, y1 + 0.5);
-  m.mat(L.SIGN, [255, 255, 255], 0.8 + ((s * 29.3) % 1) * 0.2).glow = glow;
+  const p = inkOf(m, b, s, 0.8 + ((s * 29.3) % 1) * 0.2);
+  /* a company leaves its board lit, by a white tube, long after its doors are shut */ if (b.brand && glow) for (m.seed = shopSeed(22 + s * 0.7, 0); !cool(m.seed); ) m.seed -= 2;
+  m.glow = glow;
   flat(m, x0, y0, x1, y1, z, p);
   if (b.bare && lod < 2) {
     const e = lod ? 0.03 : 0.008,
@@ -145,7 +159,7 @@ export function board(m: MB, b: Omit<Business, 'step'>, x0: number, y0: number, 
   } else if (lod < 2) {
     const q = (s * 53.9) % 1,
       sq = h * 0.94,
-      side = w > h * 2.4 && q < 0.72 ? sq : 0,
+      side = !b.brand && w > h * 2.4 && q < 0.72 ? sq : 0,
       both = side && w > h * 5 && q < 0.3,
       e = lod ? 0.03 : 0.008;
     if (side) {
@@ -163,12 +177,23 @@ export function board(m: MB, b: Omit<Business, 'step'>, x0: number, y0: number, 
       rows = one ? [name] : halves(name),
       /* share of the height: one line, two, and the small one below */ H = rows.length > 1 ? (line ? 0.24 : 0.3) : line ? 0.38 : 0.44,
       Y = rows.length > 1 ? (line ? [0.77, 0.45] : [0.72, 0.29]) : [line ? 0.65 : 0.5];
-    if (b.dari) {
+    if (b.brand) {
+      m.mat(L.BRAND, turned(b.brand));
+      flat(m, x0, y0, x1, y0 + h * 0.05, z + e, p);
+      m.mat(L.BRAND, b.brand);
+    }
+    if (b.dari && b.brand && w > h * 5.5) {
+      /* a wide board of a company: both names side by side, each as large as it goes */
+      const k = W * 0.47;
+      lettersFa(m, b.dari, a1 - W * 0.03 - k / 2, y0 + h * 0.56, h * 0.74, k, z + e * 1.6, p);
+      const two = (long(name) * h * 0.36) / CAP > k && name.includes(' ');
+      (two ? halves(name) : [name]).forEach((t, i) => letters(m, t, a0 + W * 0.03 + k / 2, y0 + h * (two ? 0.76 - i * 0.42 : 0.54), h * (two ? 0.28 : 0.42), k, z + e * 1.6, p, 0));
+    } else if (b.dari) {
       const two = longFa(b.dari) * h * 0.6 > W * FA_LINE * 1.35 && b.dari.includes(' ');
       (two ? halvesFa(b.dari) : [b.dari]).forEach((t, i) => lettersFa(m, t, cx, y0 + h * (two ? 0.78 - i * 0.35 : 0.65), h * (two ? 0.35 : 0.62), W, z + e * 1.6, p));
       letters(m, name, cx, y0 + h * (two ? 0.14 : 0.18), h * (two ? 0.15 : 0.19), W, z + e * 1.6, p, face === 1 ? 0 : face);
     } else {
-    if (line && q > 0.62 && w > 1.5) flat(m, x0 + (a0 > x0 + side * 0.9 && side ? side : 0), y0, side && !both && q <= 0.5 ? x1 - side : x1, y0 + h * 0.3, z + e * 0.6, p, face);
+    if (line && !b.brand && q > 0.62 && w > 1.5) flat(m, x0 + (a0 > x0 + side * 0.9 && side ? side : 0), y0, side && !both && q <= 0.5 ? x1 - side : x1, y0 + h * 0.3, z + e * 0.6, p, face);
     rows.forEach((t, i) => letters(m, t, cx, y0 + h * Y[i], h * H, W, z + e * 1.6, p, face));
     if (line && (!lod || h > 1)) letters(m, line, cx, y0 + h * 0.18, h * 0.16, W, z + e * 1.6, p, 0);
     }
@@ -176,6 +201,7 @@ export function board(m: MB, b: Omit<Business, 'step'>, x0: number, y0: number, 
   m.weather();
   m.glow = g;
   m.cast = cast;
+  m.seed = seed;
   if (lod) return;
   m.mat(L.METAL, FRAME[Math.floor(((s * 91.3) % 1) * 3)]);
   const t = 0.03;
@@ -185,14 +211,20 @@ export function board(m: MB, b: Omit<Business, 'step'>, x0: number, y0: number, 
   m.box(x1, y0, z - 0.12, x1 + t, y1, z + 0.02, 63 - 12);
 }
 /** Height of the opening of a shop, as everywhere. */ export const openOf = (u: Unit) => Math.min(2.55, u.h1 - 0.7);
+const slabOf = (u: Unit) => u.of!.y + u.of!.h / (isTall(u.of!) ? floorsOf(u.of!) : 2) - u.fy;
+/** A company hangs its board on the front of the balcony above, not in its shadow: how far out it stands then, else 0. */
+export const aloft = (u: Unit) => (u.biz?.brand && u.of && outOf(u.of) > 0.4 && slabOf(u) < 4.6 ? outOf(u.of) + 0.16 : 0);
+/** Lower edge of the board of a shop, over its floor. */
+export const footOf = (u: Unit) => (aloft(u) ? slabOf(u) - 0.16 : openOf(u) + (u.biz!.gate ? 0.03 : 0.1));
 /** Upper edge of the board of a shop, over its floor. A low house carries it on the edge of the roof. */
 export function topOf(u: Unit) {
+  if (aloft(u)) return footOf(u) + 1;
   const oh = openOf(u),
     q = (u.s * 37) % 1,
     top = u.of ? u.of.y + u.of.h - u.fy : u.h1;
   const y = oh + (u.biz!.gate ? 0.03 : 0.1);
   if (top < 4.4) return y + 0.85 + q * 0.25;
   let h = Math.min(0.92, Math.max(0.62, u.h1 + 0.22 - oh));
-  /* balconies above: the board ends under their floor */ if (u.of && outOf(u.of) > 0.4) h = Math.max(0.42, Math.min(h, u.of.y + u.of.h / (isTall(u.of) ? floorsOf(u.of) : 2) - 0.16 - u.fy - y));
+  /* balconies above: the board ends under their floor */ if (u.of && outOf(u.of) > 0.4) h = Math.max(0.42, Math.min(h, slabOf(u) - 0.16 - y));
   return y + h;
 }
