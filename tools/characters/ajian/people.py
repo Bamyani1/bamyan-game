@@ -75,7 +75,7 @@ def straighten(R, deg):
 LOOPS = dict(
     walk=('move/firstwalk', dict(speed=1.24), 3, None, 0), walk_b=('move/firstwalk', dict(speed=1.38, seed=71, stride_width=1.3, arm=.8), 3, None, 0), walk_fast=('move/firstwalk', dict(speed=1.5, seed=305), 3, None, 0),
     walk_f=('move/firstwalk', dict(speed=1.2, tempo=1.15, stride_width=.7, seed=88, arm=.8), 3, None, 0), walk_f2=('move/firstwalk', dict(speed=.88, tempo=1.15, stride_width=.8, seed=42, arm=.65), 3, None, 0), walk_old=('move/firstwalk', dict(speed=.78, tempo=1.05, stride_width=1.5, seed=9), 2, 'walk_old', 0),
-    run=('move/naturalRun', dict(speed=2.9), 3, None, 0), sprint=('move/naturalRun', dict(speed=5.6), 3, None, 4), scared_run=('move/naturalRun', dict(speed=4.65, seed=12), 3, 'scared_run', 0), crouch_walk=('balance/DuckWalk', dict(speed=1.1, level=.67, low_time=8), 3, None, 28))
+    run=('move/naturalRun', dict(speed=2.9), 3, None, 0), sprint=('move/naturalRun', dict(speed=5.6), 3, None, 4), scared_run=('move/naturalRun', dict(speed=4.65, seed=12), 3, 'scared_run', 0), crouch_walk=('balance/DuckWalk', dict(speed=1.1, level=.67, low_time=8), 3, 'crouch_walk', 0))
 def walks(O):
     out = {}
     for name, (key, c, k, whose, less) in LOOPS.items():
@@ -106,5 +106,37 @@ def stands(O):
             solve(sk, B, h, s, X[:, I[f'{s}_Foot']]); B[:, [I[f'{s}_Foot'], I[f'{s}_Toe0']]] = flat[s]
         Y = sk.fk(B, h); print(name.ljust(10), 'hips move', np.ptp(h, 0).round(3), 'ours', np.ptp(h0, 0).round(3), 'feet off ours', max(np.abs(Y[:, I[f'{s}_Foot']] - X[:, I[f'{s}_Foot']]).max() for s in 'LR').round(4)); out[name] = dict(R=B, hip=h, loop=True); look('aj4_' + name, B, h)
     return out
+def endless(R, hip, X, lo, hi, over=18):
+    """The part between `lo` and `hi` seconds long that ends most nearly as it begins, as a loop: its last rows melt into those before its first. X: way of the tool."""
+    A = np.concatenate([sk.fk(R, hip).reshape(len(R), -1), X[:, :3] * 3], 1); A = np.concatenate([A, np.gradient(A, axis=0) * 6], 1); best = min((float(np.square(A[i] - A[j]).mean()), i, j) for i in range(over, len(R) - int(lo * FPS)) for j in range(i + int(lo * FPS), min(len(R) - 2, i + int(hi * FPS))))
+    i, j = best[1:]; f = np.arange(j - i); w = np.clip((f - (len(f) - over)) / over, 0, 1); w = w * w * (3 - 2 * w); k = np.maximum(0, i - len(f) + f); mix = lambda a, u: a[i:j] * (1 - u) + a[k] * u; q = even(m2q(R)); x = even(X[:, None, 3:])[:, 0]
+    R, h = still(q2m(unit(mix(q, w[:, None, None]))), mix(hip, w[:, None]), 0); X = np.concatenate([mix(X[:, :3], w[:, None]), unit(mix(x, w[:, None]))], 1); return R, h, np.concatenate([X, X[:1]])
+def palms(t, X, rows):
+    """Where the palms lie on a tool (its own axes), or at rest in the clip: {side: (place, on the tool?)}."""
+    M, out = q2m(X[:, 3:]), {}
+    for s, n in SIDE.items(): p = .35 * t.at(n + 'Hand') + .65 * t.at(n + 'MiddleProximal'); own = np.einsum('fji,fj->fi', M, p - X[:, :3]); on = own[rows].std(0).max() < p[rows].std(0).max(); out[s] = (np.median((own if on else p)[rows], 0), on)
+    return out
+def hold(R, hip, X, P, w=None):
+    """The palms led to where they belong; ours lies 8.5 cm beyond the wrist."""
+    M = q2m(X[:, 3:]); far = []
+    for s, (p, on) in P.items():
+        goal = np.einsum('fij,j->fi', M, p) + X[:, :3] if on else np.repeat(p[None], len(R), 0)
+        for _ in range(3): Z = sk.fk(R, hip); a = unit(Z[:, I[f'{s}_Hand']] - Z[:, I[f'{s}_Forearm']]); d = reach(R, hip, s, goal - a * .085, w)
+        far.append(round(float(d[w > .99].max() if w is not None else d.max()), 3))
+    return far
+"""name: preset, settings, the tool in the hand, length of the loop in seconds"""
+WORK = dict(
+    aj_sweep=('yard/Broom', dict(cycles=12), '握杆', 4, 7), aj_rake=('yard/GardenMove', dict(cycles=8, change=0, move=0, turn=0), '握杆', 4, 9), aj_dough=('bench/Roll', dict(cycles=8), '擀面杖握柄', 3, 7),
+    aj_pot=('hands/Pot', dict(height=.79 / K, rounds=8), '长柄木勺', 4, 7.5), aj_pump=('bench/Pedal', dict(cycles=8), '打气筒把手和活塞', 4, 7), aj_tray=('hands/Short', dict(height=.76 / K, rounds=8), '折叠布巾', 4.5, 8))
+def works():
+    out = {}; tidy = lambda P: {('grip' if on else 'rest') + s: p.round(3).tolist() for s, (p, on) in P.items()}
+    for name, (key, c, tool, lo, hi) in WORK.items():
+        R, hip, t = body(apart(key, c)); X = t.prop(tool); P = palms(t, X, slice(30, -30)); R, hip, X = endless(R, hip, X, lo, hi); far = hold(R, hip, X, P)
+        print(name.ljust(9), len(R), 'rows, feet', slide(R, hip, 0), 'hands stay away', far, tidy(P), 'tool', X[:, :3].min(0).round(2), X[:, :3].max(0).round(2)); out[name] = dict(R=R, hip=hip, loop=True, tool=X.round(3).ravel().tolist(), **tidy(P)); look(name, R, hip)
+    R, hip, t = body(apart('@crate', dict(height=0, destination=.5 / K, turn=30, departure=0, travel=1.2 / K, leave_turn=175, walk_off=1.6))); ground(sk, R, hip); X = t.prop('搬运箱'); P = palms(t, X, slice(60, 150)); on = [np.linalg.norm(np.einsum('fij,j->fi', q2m(X[:, 3:]), P[s][0]) + X[:, :3] - .35 * t.at(n + 'Hand') - .65 * t.at(n + 'MiddleProximal'), axis=1) < .02 for s, n in SIDE.items()]; on = np.flatnonzero(on[0] & on[1]); a, b = int(on[0]), int(on[-1]); w = np.interp(np.arange(len(R)), [a - 10, a, b, b + 7], [0, 1, 1, 0]); far = hold(R, hip, X, P, w); Y = sk.fk(R, hip)
+    sl = [np.percentile((np.linalg.norm(np.diff(Y[:, I[s + '_Toe0']][:, [0, 2]], axis=0), axis=1) * FPS)[Y[1:, I[s + '_Toe0'], 1] < sk.p0[I['L_Toe0'], 1] + .01], [50, 90]).round(3).tolist() for s in 'LR']; R, hip, way = spot(R, hip)
+    print('aj_crate ', len(R), 'rows, feet', sl, 'hands stay away', far, tidy(P), 'way', way[-1].round(2), 'held', a, b); out['aj_crate'] = dict(R=R, hip=hip, way=way, touch=[round(a / FPS, 2), round(b / FPS, 2)], tool=X[:b + 2].round(3).ravel().tolist(), **tidy(P)); look('aj_crate', R, hip); return out
 if __name__ == '__main__':
-    O = read_ours(); save('people', {**walks(O), **stands(O)})
+    O = read_ours(); what = sys.argv[1:] or ['people', 'work']
+    if 'people' in what: save('people', {**walks(O), **stands(O)})
+    if 'work' in what: save('work', works())
