@@ -597,6 +597,7 @@ class Missions implements MissionsApi {
       all = 0,
       calm = 0,
       last = performance.now();
+    /* a slow computer of the tests may be given longer */ const most = +(g.q.get('black') ?? 10);
     const lift = () => {
       if (open) return;
       open = true;
@@ -617,7 +618,7 @@ class Missions implements MissionsApi {
       n = k;
       const near = [...r.people.values()].filter((q) => q.position.distanceTo(P) < 15) as unknown as { whole?: boolean }[],
         there = calm > 0.4 && g.world.known(P.x, P.z) && g.world.housed?.() !== false && near.every((q) => q.whole !== false);
-      if (!there && all < 10) return;
+      if (!there && all < most) return;
       /* for tests: how long it took, and whether all was there */ r.data.came = [+all.toFixed(1), there, k];
       this.sweep();
       lift();
