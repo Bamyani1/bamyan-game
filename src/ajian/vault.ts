@@ -1,4 +1,4 @@
-// Over a wall at a run with Ajian's movements: on one hand, on two, or without. He asks for it in `aj.climb`; what it cannot do our own climb does (actors/over.ts).
+// Over a wall with Ajian's movements: at a run on one hand, on two or without, at a walk one foot after the other. He asks for it in `aj.climb`; what it cannot do our own climb does (actors/over.ts).
 import * as THREE from 'three';
 import type { Game } from '../core/types';
 import { G, RAPIER, SOLID, groups } from '../core/physics';
@@ -18,6 +18,7 @@ interface Way extends Move {
   /** for each row: how far his hips are past the edge, how high all of him is lifted, both ankles under him */ z: number[];
   up: number[];
   legs: number[];
+  /** the last row in which he may begin it */ last: number;
   /** the last row on the ground, the first one down again, and on which foot */ off: number;
   land: number;
   /** the row in which his own steps take over */ go: number;
@@ -47,6 +48,7 @@ const V = () => new THREE.Vector3(),
     f = clamp(row - i);
   return l[i * n + k] * (1 - f) + l[Math.min(last, i + 1) * n + k] * f;
 };
+/** he steps over it at a walk, one foot after the other */ const steps = (w: Way) => w.last < w.off;
 const other = (b: string) => b.replace(/^[LR]_/, (s) => (s === 'L_' ? 'R_' : 'L_'));
 /** Left and right changed over, as the store of steps does it. */
 function mirrored(lib: Library, c: Clip): Clip {
@@ -128,6 +130,7 @@ class Vault extends Climb {
   private elbow = [V(), V()];
   private lift = [1e9, 1e9];
   private limb: number;
+  private arm: number;
   private down: THREE.Vector3 | null = null;
   private begun = false;
   private over = false;
@@ -150,7 +153,8 @@ class Vault extends Climb {
     this.near = (DEEP * S - Math.min(DEEP * S, thick)) / 2;
     this.more = h - w.top * S;
     this.across = new THREE.Vector3(e.dir.z, 0, -e.dir.x);
-    this.beat = clamp((v * 0.9) / (((w.z[w.go] - w.z[w.land]) / (w.go - w.land)) * FPS * S), 0.8, 1.6);
+    this.beat = clamp((this.goes ?? v * 0.9) / (((w.z[w.go] - w.z[w.land]) / (w.go - w.land)) * FPS * S), 0.8, 1.6);
+    this.arm = build(r).arm / r.root.scale.y + 0.055 * S;
     this.limb = (build(r).leg * 1.012) / r.root.scale.y;
     this.name = `aj_${w.name}${p.mir ? '_m' : ''}`;
     /* he comes with the speed he has, and the clip takes it over */ const own = Math.max(0.5, (at(w.z, row + 1) - at(w.z, row)) * FPS * S),
@@ -167,7 +171,8 @@ class Vault extends Climb {
       T.push(t);
       R.push(k);
     }
-    /* hardly longer than our own way over it */ this.dur = Math.max(Math.min(t, this.dur + 0.1), t / 1.25);
+    /* hardly longer than our own way over it */ this.dur = steps(w) ? t : Math.max(Math.min(t, this.dur + 0.1), t / 1.25);
+    if (steps(w)) this.goes = v;
     for (let n = 0, i = 0; n <= 60; n++) {
       while (i < T.length - 2 && T[i + 1] < (t * n) / 60) i++;
       this.rows.push(R[i] + (R[i + 1] - R[i]) * clamp(((t * n) / 60 - T[i]) / (T[i + 1] - T[i])));
@@ -180,7 +185,7 @@ class Vault extends Climb {
     const { w, off, row, y } = this.p,
       { e, S } = this,
       k = this.row(u),
-      on = Math.max(row + 5, w.touch_[0]?.[1] ?? (w.off + w.land) / 2),
+      on = Math.max(row + 5, w.touch_[0]?.[1] ?? (steps(w) ? w.off - 4 : (w.off + w.land) / 2)),
       mid = w.z.findIndex((z) => z > DEEP / 2),
       late = Math.max(0, row - w.off) /* begun in the middle of the push: he still has to come up */,
       up = at(w.up, k) * S - w.up[Math.floor(row)] * S * (1 - ease((k - row) / 6)) * +!!late,
@@ -191,7 +196,7 @@ class Vault extends Climb {
       .setY(e.from.y + up + this.more * high + (y - this.more) * ease((k - mid) / (w.land - mid)));
     if (u >= 1 && !this.ends) {
       this.ends = true;
-      if (this.r.steps) runsOn(this.r.steps, this.p.mir ? turned(w.know) : w.know, (this.v * 0.9) / S, (w.foot === 'L') !== this.p.mir, Math.round((w.go - w.land) / this.beat));
+      if (this.r.steps) runsOn(this.r.steps, this.p.mir ? turned(w.know) : w.know, (this.goes ?? Math.max(2, this.v * 0.9)) / S, (w.foot === 'L') !== this.p.mir, Math.round((w.go - w.land) / this.beat));
     }
     return out;
   }
@@ -236,7 +241,8 @@ class Vault extends Climb {
       near = ease((k - from) / (a - from)),
       n = ease((k - from) / (a - from) / 0.7) * (1 - ease((k - end) / 4)),
       far = clamp(0.24 * S - this.near, 0.05, Math.max(0.05, DEEP * S - 2 * this.near - 0.06));
-    /* the arm is at its end: he lets go */ if (k > a + 2 && o.w > 0.95 && o.miss > 0.012) this.gone[i] = Math.min(k, this.gone[i]);
+    /* the arm is at its end, or will be in the next picture: he lets go */ const long = root.worldToLocal(_a.copy(e.edge).addScaledVector(e.dir, far).addScaledVector(this.across, x * S * (mir ? -1 : 1)).setY(e.top)).distanceTo(r.local(i ? 'R_UpperArm' : 'L_UpperArm', _c));
+    if (k > a + 2 && o.w > 0.95 && (o.miss > 0.012 || long + r.speed / 60 > this.arm)) this.gone[i] = Math.min(k, this.gone[i]);
     this.hold[i] = k >= a && k <= Math.min(end, this.gone[i]);
     o.p
       .copy(e.edge)
@@ -321,7 +327,7 @@ const skirted = (r: Rig) => {
 export async function start(g: Game) {
   const p = await pack(g, 'vault'),
     ways = [...p.moves.values()].filter((m) => m.z) as Way[],
-    had = new WeakSet<Library>();
+    had = new Set<Library>();
   for (const w of ways) w.touch_ = (w.touch as unknown as Way['touch_']) ?? [];
   const ready = (lib: Library) => {
     if (had.has(lib)) return;
@@ -373,18 +379,19 @@ export async function start(g: Game) {
     let least = 1e9,
       best: Plan | null = null;
     for (const w of ways) {
-      const off = h - w.top;
-      if (Math.abs(off) > 0.056) continue;
-      if (w.touch_.length ? left : h > 0.66 || v < 2.8) continue;
+      const off = h - w.top,
+        slow = steps(w);
+      if (Math.abs(off) > 0.056 || slow !== v < 2.2) continue;
+      if (w.touch_.length ? left : !slow && (h > 0.66 || v < 2.8)) continue;
       if (w.touch_.length > 1 && (busy || h < 0.82)) continue;
       const to = w.z[w.land] * S - near,
         g = lands(to);
-      if (!g || g.y < -0.4 || g.y > e.top - e.from.y - 0.3) continue;
+      if (!g || g.y < (slow ? -0.1 : -0.4) || (slow && g.y > 0.1) || g.y > e.top - e.from.y - 0.3) continue;
       for (let m = 0; m < 2; m++) {
         const mir = !!m;
         if (w.touch_.length === 1 && ((busy && !mir) || !firm[mir ? 0 : 1])) continue;
         if (w.touch_.length > 1 && !(firm[0] && firm[1])) continue;
-        for (let row = 1; row < w.off + 5; row++) {
+        for (let row = 1; row <= w.last; row++) {
           const back = at(w.z, row) * S - near + d;
           if (Math.abs(back) > 0.3) continue;
           let c = back * back * 14 + off * off * 120 + (v / S / w.speed - 1.05) ** 2 * 5 + Math.max(0, row - w.off) * 0.35;
@@ -392,7 +399,7 @@ export async function start(g: Game) {
             const j = (mir ? 1 - i : i) * 3;
             c += (w.legs[row * 6 + j + 2] - feet[i].z) ** 2 * 5 + (w.legs[row * 6 + j + 1] - feet[i].y) ** 2 * 5;
           }
-          /* two hands for what is high, none for what is low and fast */ c += w.touch_.length > 1 ? 0.3 - clamp((h - 0.82) * 9) * 0.8 : w.touch_.length ? 0 : 0.35 - clamp((v - 4) / 1.5) * 0.5;
+          /* two hands for what is high, none for what is low and fast */ c += w.touch_.length > 1 ? 0.3 - clamp((h - 0.82) * 9) * 0.8 : w.touch_.length ? 0 : slow ? 0 : 0.35 - clamp((v - 4) / 1.5) * 0.5;
           /* time for the hands to get there */ if (w.touch_.length) c += Math.max(0, 6 - w.touch_[0][1] + row) ** 2 * 0.06;
           if (c < least) {
             least = c;
@@ -408,7 +415,7 @@ export async function start(g: Game) {
   };
   aj.climb = (e, { speed, armed, rig, child }) => {
     const h = e.top - e.from.y;
-    if (child || !e.over || speed < 2.2 || h < 0.55 || h > 1 || e.thick > 0.4 || skirted(rig) || !rig.steps) return null;
+    if (child || !e.over || speed < 0.8 || h < (speed < 2.2 ? 0.34 : 0.5) || h > (speed < 2.2 ? 0.58 : 1) || e.thick > 0.4 || skirted(rig) || !rig.steps) return null;
     return plan(e, rig, speed, armed);
   };
   /* the jump on the spot, and the landings that no recording leads: a fall goes deeper into the knees */ const soft = { jump_start: 'jump_start', land: 'land' },
@@ -420,6 +427,7 @@ export async function start(g: Game) {
     });
   return () => {
     delete aj.climb;
+    for (const lib of had) for (const w of ways) for (const m of ['', '_m']) lib.clips.delete(`aj_${w.name}${m}`);
     deaf();
     off();
   };

@@ -118,6 +118,7 @@ interface Way {
 }
 /** Over a low wall with a foot and a hand on it, onto a ledge, or up a wall as high as he can reach. */
 export class Climb {
+  /** how fast he goes on behind it, m/s, if it knows that itself */ goes?: number;
   t = 0;
   dur: number;
   readonly high: boolean;
@@ -540,7 +541,7 @@ export class Over {
       (!caught && this.h.rig && aj.climb?.(e, { speed: this.h.s, armed: !!this.h.arms?.now, rig: this.h.rig, child: false })) ||
       new Climb(e, this.h.rig ? build(this.h.rig) : { hip: 0.93, leg: 0.82, arm: 0.52 });
     this.touch(this.vault.high ? 'climb' : 'vault', this.vault.high ? 0.7 : 0.25 + 0.1 * this.h.s);
-    this.after = this.vault.high ? 0 : e.over ? Math.max(this.h.s > 1 ? 2 : 0, this.h.s * 0.9) : Math.min(this.h.s, 1.5);
+    this.after = this.vault.goes ?? (this.vault.high ? 0 : e.over ? Math.max(this.h.s > 1 ? 2 : 0, this.h.s * 0.9) : Math.min(this.h.s, 1.5));
     this.h.yaw = yaw;
     return true;
   }
