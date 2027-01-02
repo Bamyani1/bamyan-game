@@ -1,4 +1,5 @@
 /** The end of the version for testers: thanks, what is open now, and a few questions. Nothing is sent: the tester copies the answers and passes them on. */
+import { NAME } from './brand/name';
 import type { Game } from '../core/types';
 import { el } from './index';
 const KEY = 'bamyan.answers';
@@ -79,7 +80,7 @@ export function thanks(s: HTMLElement, g: Game, how: string, done: boolean, play
     b = el('button', 'b-btn', row, 'Copy my answers'),
     note = el('p', '', s, 'Then paste them into a message to the person who sent you this game. The name of your browser and your graphics card is added, to find faults.');
   b.onclick = async () => {
-    const text = ['Salsal, version for testers', how, ...ASK.map(([q]) => `${q} ${said[q]?.trim() || '-'}`), ...computer(g)].join('\n');
+    const text = [`${NAME}, version for testers`, how, ...ASK.map(([q]) => `${q} ${said[q]?.trim() || '-'}`), ...computer(g)].join('\n');
     if (await copy(text)) {
       note.textContent = 'Copied. Paste it into a message to the person who sent you this game.';
       return;

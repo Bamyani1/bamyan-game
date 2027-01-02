@@ -1,4 +1,4 @@
-/** Kilim weaving on canvas: borders, wordmark, strips. One cell is one knot. */
+/** Kilim weaving on canvas: borders, rug, strips. One cell is one knot. */
 export const C = {
   soot: '#1a1411',
   night: '#12223f',
@@ -41,30 +41,13 @@ export function weave(x: CanvasRenderingContext2D, k: number, cols: number, r0: 
       x.fill();
     }
 }
-const L: Record<string, string[]> = {
-  S: ['.#####.', '#######', '##...##', '##.....', '######.', '.######', '.....##', '##...##', '#######', '.#####.'],
-  A: ['..###..', '.#####.', '###.###', '##...##', '##...##', '#######', '#######', '##...##', '##...##', '##...##'],
-  L: ['##.....', '##.....', '##.....', '##.....', '##.....', '##.....', '##.....', '##.....', '#######', '#######'],
-};
-/** The name of the game as knots: 52 x 10. */
-export const WORD_W = 52,
-  WORD_H = 10;
-const word: string[] = Array.from({ length: WORD_H }, (_, r) => [...'SALSAL'].map((l) => L[l][r]).join('..'));
-export const wordAt = (c: number, r: number) => word[r]?.[c] === '#';
-
 const mod = (a: number, n: number) => ((a % n) + n) % n;
 /** Stepped triangles biting into each other: the running border. `a` along, `d` across 0..4. */
 export const teeth = (a: number, d: number, up: Dye, down: Dye): Dye => (Math.abs(mod(a, 10) - 5) > d ? up : down);
-/** Stepped diamond medallion, returns ring index from the centre or -1. */
-const dia = (c: number, r: number, R: number) => {
-  const v = Math.abs(c) + Math.abs(r);
-  return v > R ? -1 : v;
-};
 
-/** The hanging rug behind the menus. field = columns inside the borders. */
-export function rug(cols: number, rows: number, title: boolean, plain = false): Pattern {
+/** The hanging rug behind the menus: a border and a calm field. `from`: the row below the logo, where its stars begin. */
+export function rug(cols: number, rows: number, from: number): Pattern {
   const B = 7;
-  const top = B + 5;
   return (c, r) => {
     const e = Math.min(c, cols - 1 - c),
       v = Math.min(r, rows - 1 - r),
@@ -73,36 +56,12 @@ export function rug(cols: number, rows: number, title: boolean, plain = false): 
     if (m === 1) return 'ochre';
     if (m < B - 1) return teeth(e <= v ? r - (rows >> 1) : c - (cols >> 1), m - 2, 'madder', 'wool');
     if (m === B - 1) return 'walnut';
-    if (title) {
-      const wc = c - Math.floor((cols - WORD_W) / 2),
-        wr = r - top;
-      if (wr >= 0 && wr < WORD_H && wordAt(wc, wr)) return 'plaster';
-    }
-    // The two niches at the foot of the field: a lamp stands in the big one.
-    const f = rows - B - 3 - r;
-    const n = (cc: number, w: number, h: number) => {
-      const x = Math.abs(c - cc);
-      if (f < 0 || f > h) return 0;
-      const sh = h * 0.72,
-        lim = f < sh ? w : f < h * 0.8 ? w - 1 : f < h * 0.9 ? w - 2 : w - 4;
-      return x > lim ? 0 : x > lim - 1.5 || f > h - 1 ? 1 : 2;
-    };
-    const a = plain ? 0 : n(Math.round(cols * 0.3), 7, title ? 24 : 18),
-      b = plain ? 0 : n(Math.round(cols * 0.72), 5, title ? 16 : 12);
-    if (a === 1 || b === 1) return 'ochre';
-    if (a === 2) {
-      const x = Math.abs(c - Math.round(cols * 0.3));
-      if (f < 2 && x < 3) return 'ochre';
-      if (f >= 2 && f < 7 && x <= (f < 5 ? 1 : 0)) return f < 3 ? 'madder' : 'plaster';
-      return 'soot';
-    }
-    if (b === 2) return 'soot';
-    if (f === -1) return 'ochre';
+    if (rows - B - 2 === r) return 'ochre';
     // Sparse stars in the field.
-    if (r > top + 14 || !title) {
+    if (r > from) {
       const gx = mod(c + (Math.floor(r / 14) & 1 ? 7 : 0), 14) - 7,
         gy = mod(r, 14) - 7;
-      if (dia(gx, gy, 1) === 0) return 'lapis';
+      if (gx === 0 && gy === 0) return 'lapis';
     }
     return 'night';
   };
