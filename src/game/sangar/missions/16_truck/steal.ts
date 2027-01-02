@@ -43,7 +43,7 @@ export function wheels(m: Run, plan: Plan, at: { x: number; z: number; yaw: numb
 }
 export const mine = (m: Run, plan: Plan) => m.cars.get(ID[plan]) as Car | undefined;
 /** From behind, an arm round his neck: only while he has not made her out. */
-function quiet(m: Run, s: Soldier, then?: () => void) {
+export function quiet(m: Run, s: Soldier, then?: () => void) {
   const g = m.g,
     P = hero(m),
     n = s.person,
