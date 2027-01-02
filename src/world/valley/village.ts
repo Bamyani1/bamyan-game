@@ -207,6 +207,19 @@ export class Village {
   get missing() {
     return this.broken ? 0 : this.lack;
   }
+  /** The full houses round the camera and the simple ones as far as `far` metres can be seen. */
+  stands(far = 150) {
+    const { x, z } = this.g.camera.position,
+      there = (s: Slot, r: number) => this.dist(s, x, z) > r || (s.state === 2 && (!s.mesh || s.mesh.visible));
+    if (this.broken) return true;
+    for (const t of this.tiles.values()) {
+      const dx = Math.max(0, edgeOf(t.i) - x, x - edgeOf(t.i) - TILE),
+        dz = Math.max(0, edgeOf(t.k) - z, z - edgeOf(t.k) - TILE);
+      if (Math.hypot(dx, dz) > far) continue;
+      if (!t.L || !t.slots[0].every((s) => there(s, this.hy ? -1 : this.reach[0] - 2)) || !t.slots[1].every((s) => there(s, far))) return false;
+    }
+    return true;
+  }
   /** At most one mesh goes to the scene. Returns the milliseconds spent. */
   /** What the shops of tiles are closed with, to be drawn once while loading. */
   kit() {

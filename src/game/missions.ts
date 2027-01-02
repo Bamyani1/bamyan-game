@@ -617,7 +617,7 @@ class Missions implements MissionsApi {
       calm = k === n && (r.stood || all > 2.5) ? calm + dt : 0;
       n = k;
       const near = [...r.people.values()].filter((q) => q.position.distanceTo(P) < 15) as unknown as { whole?: boolean }[],
-        there = calm > 0.4 && g.world.known(P.x, P.z) && g.world.housed?.() !== false && near.every((q) => q.whole !== false);
+        there = calm > 0.4 && g.world.known(P.x, P.z) && g.world.built?.() !== false && near.every((q) => q.whole !== false);
       if (!there && all < most) return;
       /* for tests: how long it took, and whether all was there */ r.data.came = [+all.toFixed(1), there, k];
       this.sweep();

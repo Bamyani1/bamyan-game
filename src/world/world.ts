@@ -239,6 +239,7 @@ export class World {
     open(x: number, z: number, s?: number): void;
   };
   /** The houses round the camera are loaded, the simple ones as far as `far` metres; set by town/index.ts. */ housed?: (far?: number) => boolean;
+  /** Out of the middle of Bamyan, and in every other city: ground, streets and houses round the camera can be seen; set by valley/index.ts. */ built?: () => boolean;
   /** The stalls of the street, and what makes them solid or not; set by town/index.ts. */ stalls?: {
     list: number[];
     show(no: number, on: boolean): void;
