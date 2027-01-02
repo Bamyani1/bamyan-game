@@ -13,6 +13,7 @@ export interface Aj {
   /** a way over this wall, or null: then he climbs as ever */ climb?: (e: Edge, o: { speed: number; armed: boolean; rig: Rig; child: boolean }) => Climb | null;
   /** his legs answer a push, a bump or a blast. `dir`: where it sends him. False: nothing was done */ react?: (who: object, rig: Rig, kind: 'shove' | 'bump' | 'blast', dir: THREE.Vector3, v: number) => boolean;
   /** he may lose his step: after a landing, a shoulder in a sprint, a run downhill */ trip?: (who: object, rig: Rig, why: 'land' | 'bump' | 'slope', v: number) => boolean;
+  /** pushed while he runs: he stumbles, whatever `trip` thinks of it */ stumble?: (who: object, rig: Rig, v: number) => boolean;
   /** she looks round a corner or over a wall while `held` */ corner?: (who: object, dt: number, held: boolean) => boolean;
   /** a shoulder turned to let somebody by: side he is passed on, 0 to 1 */ pass?: (r: Rig, side: -1 | 1, k: number) => void;
   /** work on the pavement, each picture */ work?: (dt: number) => void;
