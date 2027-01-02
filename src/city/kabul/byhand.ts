@@ -31,6 +31,7 @@ import { HANDS as SCHOOLS } from './landmarks/schools/plan';
 import { TIMUR } from './landmarks/timur/plan';
 import { HANDS as COLUMN } from './landmarks/column/plan';
 import { HANDS as SERENA } from './landmarks/serena/plan';
+import { HANDS as BAZAARS } from './landmarks/bazaars/plan';
 import { HANDS as CITYCENTRE } from './landmarks/citycentre/plan';
 import { HANDS as MANSIONS } from './landmarks/mansions/plan';
 import { HANDS as RUSCENTRE } from './landmarks/ruscentre/plan';
@@ -94,4 +95,4 @@ const CLEARED: ByHand = {
   lay: 'free',
   grow: 0,
 };
-export const BYHAND: ByHand[] = [CLEARED, ...SCHOOLS, ...HOZORI, ...SHAHRNAW, ...CITYPARK, ...ARG, ...SHAMSHIRA, KHISHTI, HALL_OF_IT, ...ASMAI, ...HISSAR, ...ID_GAH, ...SAKHI, ...ABDUL_RAHMAN, ...TIMUR, ...BABUR, ...BALA, ...ZARNEGAR, ...GATES, ...GHAZI, ...KOLOLA, ...MAZANG, ...OLDWALL, ...CRAGS, ...STEPS, ...TOWN_SQUARES, ...SILO, ...FUEL, ...MOSQUES, ...COLUMN, ...SERENA, ...CITYCENTRE, ...MANSIONS, ...RUSCENTRE, ...WEDDINGS, ...SHAHRARA, ...CAMPUS];
+export const BYHAND: ByHand[] = [CLEARED, ...BAZAARS, ...SCHOOLS, ...HOZORI, ...SHAHRNAW, ...CITYPARK, ...ARG, ...SHAMSHIRA, KHISHTI, HALL_OF_IT, ...ASMAI, ...HISSAR, ...ID_GAH, ...SAKHI, ...ABDUL_RAHMAN, ...TIMUR, ...BABUR, ...BALA, ...ZARNEGAR, ...GATES, ...GHAZI, ...KOLOLA, ...MAZANG, ...OLDWALL, ...CRAGS, ...STEPS, ...TOWN_SQUARES, ...SILO, ...FUEL, ...MOSQUES, ...COLUMN, ...SERENA, ...CITYCENTRE, ...MANSIONS, ...RUSCENTRE, ...WEDDINGS, ...SHAHRARA, ...CAMPUS];

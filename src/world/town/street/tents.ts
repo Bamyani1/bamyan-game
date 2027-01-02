@@ -3,7 +3,7 @@ import type { Misc } from '../layout';
 import { hex, L, pick, rng, type MB, type RGB } from '../mb';
 import { across } from './birds';
 import { booth } from './booth';
-import { ACROSS, BOOTH } from './tents_plan';
+import { ACROSS, BOOTH, MONEY, ROOFED } from './tents_plan';
 import { bulb } from '../shop';
 import { parasol } from './draw';
 import { SHEETS } from './sarai';
@@ -15,13 +15,14 @@ import { counterful } from './sarai_ware';
 export function tent(m: MB, o: Misc, lod: number) {
   if (o.a === BOOTH) return booth(m, o, lod);
   if (o.a === ACROSS) return across(m, o, lod);
-  const r = rng((o.s * 7.7 + 0.13) % 1),
+  const money = o.a === MONEY || o.a === ROOFED,
+    r = rng((o.s * 7.7 + 0.13) % 1),
     top = pick(r, o.a ? KERB : TOPS),
     flat = r() < 0.3,
     /* at the kerb no pale cloth: from the street it reads as a block of concrete */ c = pick(r, o.a ? SHEETS.filter((_, i) => i !== 2 && i !== 5 && i !== 6) : SHEETS);
   m.yawFrame(o.x, o.y, o.z, o.yaw);
   m.cast = 2;
-  if (flat) {
+  if (flat && o.a !== ROOFED) {
     /* a tarpaulin on four poles, lower at the back */ const a = 1.5,
       b = 1.15,
       h = (x: number, z: number) => 2.35 + z * 0.12 + 0.05 * x;
@@ -39,7 +40,7 @@ export function tent(m: MB, o: Misc, lod: number) {
         m.mat(L.CLOTH, top).tq(...P[0], ...P[1], ...P[2], ...P[3]);
         m.mat(L.CLOTH, top, 0.6).tq(P[1][0], P[1][1] - 0.012, P[1][2], P[0][0], P[0][1] - 0.012, P[0][2], P[3][0], P[3][1] - 0.012, P[3][2], P[2][0], P[2][1] - 0.012, P[2][2]);
       }
-  } else parasol(m, (r() - 0.5) * 0.5, 0.36, 0, 1.45 + r() * 0.3, top, r() < 0.65 ? top : hex(0xe2ded2), (r() - 0.5) * 0.1, lod);
+  } else if (o.a !== ROOFED) parasol(m, (r() - 0.5) * 0.5, 0.36, 0, 1.45 + r() * 0.3, top, r() < 0.65 ? top : hex(0xe2ded2), (r() - 0.5) * 0.1, lod);
   // a table with a cloth down to the ground, goods on it and cartons beneath
   const w = 0.92,
     d = 0.42,
@@ -49,11 +50,11 @@ export function tent(m: MB, o: Misc, lod: number) {
   m.mat(L.PLANKS, [186, 164, 134]).box(-w - 0.03, y - 0.02, -d - 0.03, w + 0.03, y + 0.01, d + 0.03, 4);
   const from = m.vn;
   if (lod) {
-    /* from further away the goods are one heap of their colour */ if (o.a) m.mat(L.CLOTH, pick(r, KERB), 0.9).box(-w + 0.07, y + 0.01, -d + 0.06, w - 0.07, y + 0.13 + r() * 0.1, d - 0.06, 1 | 2 | 4 | 16 | 32);
+    /* from further away the goods are one heap of their colour */ if (o.a) m.mat(L.CLOTH, money ? hex(0xa9a08c) : pick(r, KERB), 0.9).box(-w + 0.07, y + 0.01, -d + 0.06, w - 0.07, y + 0.13 + r() * 0.1, d - 0.06, 1 | 2 | 4 | 16 | 32);
     if (o.pack) m.owned(from, o.pack);
     return;
   }
-  const g = pick(r, GOODS);
+  const g = money ? 'money' : pick(r, GOODS);
   for (const s of [0, 1]) {
     m.push();
     if (s) m.ry(Math.PI);
@@ -62,6 +63,6 @@ export function tent(m: MB, o: Misc, lod: number) {
     m.pop();
   }
   m.mat(L.BOXES, [220, 200, 170]).ubox(w + 0.06, 0, -0.3, w + 0.44, 0.34, 0.1, 63);
-  if (r() < 0.6 || o.pack) bulb(m, 0.2, 1.75, 0.05, 0.4);
+  if (o.a !== ROOFED && (r() < 0.6 || o.pack)) bulb(m, 0.2, 1.75, 0.05, 0.4);
   /* goods, cartons and bulb are gone once the seller has packed up; the table and its umbrella stay */ if (o.pack) m.owned(from, o.pack);
 }

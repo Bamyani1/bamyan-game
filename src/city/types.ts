@@ -114,6 +114,8 @@ export interface Market {
   every: number;
   full: number;
   loose?: boolean;
+  /** tables of money changers; roofed: no umbrella over them */ goods?: 'money';
+  roofed?: boolean;
 }
 /** A roofed market in the ground floor of a house of the map. Its lanes and doors are measured from the left end of the front, as one looks at it: metres along the front, metres into the house. */
 export interface Sarai {

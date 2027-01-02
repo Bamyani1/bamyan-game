@@ -5,9 +5,9 @@ import { inside } from '../world/valley/byhand';
 import type { Ambient, Soul } from './ambient';
 import type { Step } from './folk';
 import { give } from './loads';
-type Kind = 'cross' | 'lane' | 'sit' | 'kid';
+type Kind = 'cross' | 'lane' | 'sit' | 'kid' | 'talk';
 /** At the best hour, within sight. How many is an estimate; nobody has counted them. */
-const MOST: Record<Kind, number> = { cross: 12, lane: 16, sit: 12, kid: 5 },
+const MOST: Record<Kind, number> = { cross: 12, lane: 16, sit: 12, kid: 5, talk: 0 },
   SIGHT = 88;
 /** Mornings and late afternoons; nobody after dark but a few on their way. */
 const HOURS: [number, number][] = [[0, 0], [5, 0.02], [6.5, 0.35], [8.5, 0.6], [12, 0.55], [14.5, 0.75], [16.5, 1], [18.3, 0.9], [19.5, 0.35], [21, 0.08], [24, 0]];
@@ -42,12 +42,15 @@ export class Commons {
     const c = free && life?.commons?.find((q) => this.near(q, P.x, P.z));
     if (!c) return;
     const f = curve(HOURS, this.g.sky.time) * Math.min(1, want / 30),
-      n: Record<Kind, number> = { cross: 0, lane: 0, sit: 0, kid: 0 };
+      n: Record<Kind, number> = { cross: 0, lane: 0, sit: 0, kid: 0, talk: 0 },
+      most: Partial<Record<Kind, number>> = c.most ?? MOST,
+      top = (k: Kind) => Math.round((most[k] ?? 0) * f);
     for (const k of this.list.values()) n[k]++;
-    for (const k of Object.keys(MOST) as Kind[]) this.room += Math.max(0, Math.round(MOST[k] * f) - n[k]);
+    for (const k of Object.keys(MOST) as Kind[]) this.room += Math.max(0, top(k) - n[k]);
+    /* who has talked enough walks on */ for (const [s, k] of this.list) if (k === 'talk' && s.job === 'walk') this.list.set(s, 'lane');
     for (const [s, k] of this.list) if ((k === 'lane' || k === 'cross') && !s.steps && s.job === 'walk' && !s.p.down && !s.p.fleeing) A.folk.plan(s, k === 'lane' ? this.stroll(s, c) : this.over(s, c));
     for (let i = A.arriving ? 8 : 1; i > 0 && this.room > 0; i--) {
-      const k = pick((Object.keys(MOST) as Kind[]).filter((q) => n[q] < Math.round(MOST[q] * f)));
+      const k = pick((Object.keys(MOST) as Kind[]).filter((q) => n[q] < top(q)));
       if (!k) break;
       n[k] += this[k](c, P);
     }
@@ -111,7 +114,7 @@ export class Commons {
       z = l[1] + (l[3] - l[1]) * u + ((l[2] - l[0]) / d) * side;
     if (!this.ok(c, x, z, P)) return 0;
     const A = this.amb,
-      m = A.model(R() < 0.34 ? WOMEN : MEN),
+      m = A.model(R() < (c.women ?? 0.34) ? WOMEN : MEN),
       s = this.join(A.add('walk', m, x, z, 0, { t: 300, dir: R() < 0.5 ? 1 : -1, off: side }), 'lane');
     if (R() < 0.45) give(s.p, 'bag');
     A.folk.plan(s, this.stroll(s, c));
@@ -144,6 +147,27 @@ export class Commons {
       steps = [F.walk(s, ...on(to, off), 0.5)];
     if (R() < 0.4) steps.push(F.turn(s, Math.atan2(-uz * Math.sign(off), ux * Math.sign(off))), F.wait(3 + R() * 9));
     return steps;
+  }
+  /** Two who haggle beside a lane, often with a third who listens. */
+  private talk(c: Common, P: { x: number; z: number }) {
+    const l = pick(c.lanes),
+      u = 0.05 + R() * 0.9,
+      d = Math.hypot(l[2] - l[0], l[3] - l[1]),
+      [ux, uz] = [(l[2] - l[0]) / d, (l[3] - l[1]) / d],
+      [x, z] = [l[0] + ux * d * u, l[1] + uz * d * u],
+      on = (a: number, b: number): [number, number] => [x + ux * a - uz * b, z + uz * a + ux * b],
+      side = R() < 0.5 ? 1 : -1,
+      at = [on(-0.42, side * 0.5), on(0.42, side * 0.5), ...(R() < 0.55 ? [on(0, side * -0.25)] : [])];
+    if (!at.every(([a, b]) => this.ok(c, a, b, P))) return 0;
+    const t = 25 + R() * 50,
+      who = at.map(([a, b]) => this.join(this.amb.add('chat', this.amb.model(MEN), a, b, Math.atan2(x - a, z - b), { t }), 'talk'));
+    who.forEach((s, i) => {
+      const o = who[i === 0 ? 1 : 0].p;
+      s.mate = o;
+      s.p.look = o.position;
+      if (i < 2) void s.p.play(i ? 'talk_b' : 'talk_a', { loop: true, speed: 0.9 + R() * 0.25 });
+    });
+    return who.length;
   }
   /** Two to four in a ring on the ground. */
   private sit(c: Common, P: { x: number; z: number }) {
