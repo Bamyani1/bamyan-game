@@ -83,7 +83,9 @@ export function birdShop(m: MB, u: Unit, oh: number, r: Rnd, reach: number, y: (
   const w = u.w,
     k = u.biz!.look ?? 0,
     left = k % 2 > 0,
-    d = Math.min(0.85, u.biz!.step - 0.1);
+    d = Math.min(0.85, u.biz!.step - 0.1),
+    was = m.cast;
+  /* cages by the dozen: in the shadow pass they cost as much as the houses */ m.cast = 0;
   /* to one side a wall of cages, to the other a run of pigeons or sacks of seed; between them the way in */ const a = left ? 0.15 : w - 1.35,
     b = left ? w - 1.25 : 0.15;
   if (k % 3 !== 1) run(m, a, a + 1.2, d - 0.6, d, 1.75, r);
@@ -105,6 +107,7 @@ export function birdShop(m: MB, u: Unit, oh: number, r: Rnd, reach: number, y: (
       if (t - h > 1.85) domed(m, x, t - h, z, 0.15 + r() * 0.04, h, r, 0.12);
       else if (r() < 0.5) domed(m, x, t - 0.34, z, 0.14, 0.32, r, 0.1);
     }
+  m.cast = was;
 }
 /** A cloth from wall to wall over the lane, with cages on its strings. o.a: half the way between the walls. */
 export function across(m: MB, o: Misc, lod: number) {
@@ -136,7 +139,7 @@ export function across(m: MB, o: Misc, lod: number) {
       m.mat(L.CLOTH, c, 0.72).tq(...dn(B), ...dn(A), ...dn(E), ...dn(C));
     }
   if (lod) return;
-  m.cast = 1;
+  m.cast = 0;
   for (const z of [-D, D]) {
     m.mat(L.PLAIN, [190, 180, 156]).rod(-W, y - tilt / 2, z, W, y + tilt / 2, z, 0.006, 3);
     for (const s of [-1, 1]) for (let i = 0; i < 2; i++) domed(m, s * (W - 0.55 - i * 0.55), 2.5 + r() * 0.3, z, 0.17, 0.42, r, 0.55);

@@ -449,8 +449,27 @@ export function counterful(m: MB, kind: string, a: number, b: number, y: number,
     x += w;
   }
 }
+/** Bundles of banknotes by colour alone, without a picture on them; here and there a calculator. */
+const NOTES: RGB[] = [0xb9855c, 0x8f9bb8, 0x93a088, 0xa98a9c, 0xa3ad9c, 0xc3a06a].map(hex);
+function notes(m: MB, w: number, d: number, q: number, r: Rnd) {
+  const c = pick(r, NOTES);
+  if (q === 2) {
+    /* it lies towards the buyer, its keys in rows */ flat(m, L.PLAIN, [44, 46, 50], 0.03, 0, d * 0.5, 0.17, 0.022, d * 0.5 + 0.19);
+    flat(m, L.PLAIN, [168, 184, 160], 0.045, 0.022, d * 0.5 + 0.02, 0.155, 0.026, d * 0.5 + 0.055);
+    for (let k = 0; k < 3; k++) flat(m, L.PLAIN, k ? [206, 206, 200] : [196, 120, 70], 0.045, 0.022, d * 0.5 + 0.075 + k * 0.036, 0.155, 0.027, d * 0.5 + 0.1 + k * 0.036);
+  }
+  for (let x = q === 2 ? 0.2 : 0.02; x < w - 0.06; x += 0.084)
+    for (const z of [0.04, 0.22]) {
+      if (r() < 0.14) continue;
+      const h = 0.016 * (1 + Math.floor(r() * r() * 9)),
+        o = (r() - 0.5) * 0.02;
+      flat(m, L.PLAIN, r() < 0.75 ? c : pick(r, NOTES), x, 0, z + o, x + 0.068, h, z + o + 0.155);
+      flat(m, L.PLAIN, [226, 222, 208], x - 0.001, 0, z + o + 0.066, x + 0.069, h + 0.002, z + o + 0.088);
+    }
+}
 function piece(m: MB, kind: string, w: number, d: number, r: Rnd) {
   const q = (r() * 3) | 0;
+  if (kind === 'money') return notes(m, w, d, q, r);
   if (kind === 'jewel') {
     if (q === 0) along(w, 0.22, (x) => bust(m, x, 0, d * 0.4, 1.15 + r() * 0.25, r));
     else if (q === 1) rings(m, 0, w, 0, d * 0.3, d * 0.85, r);

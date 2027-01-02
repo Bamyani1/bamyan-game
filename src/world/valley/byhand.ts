@@ -28,7 +28,7 @@ export interface ByHand {
   /** what grows on its ground instead of the map's fields: a KIND of world/plots.ts, 0 for bare earth; later places win */ grow?: number;
   /** so many metres outside the map's trees go too: its canopy map also saw the crowns of the trees that stand in here */ trees?: number;
   /** a wall of the open map that its list of walls lacks, x and z pairs; it ends at roads and outlines */ wall?: number[];
-  /** vehicles left there: x, z, heading, kind */ cars?: [number, number, number, string][];
+  /** vehicles left there: x, z, heading, kind or 'bridal': a car dressed for a wedding */ cars?: [number, number, number, string][];
 }
 export const inside = (p: number[], x: number, z: number) => {
   let c = false;
