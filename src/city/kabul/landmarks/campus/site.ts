@@ -44,6 +44,7 @@ export interface Site {
   /** x, z, half a side: where a house of the map goes though the others stay */ gone?: number[][];
   /** lawns; outlines of slabs and of tar that bulge outwards everywhere */ lawns?: number[][];
   slabs?: number[][];
+  /** its own trees in place of the map's */ plants?: { p: number[]; trees: number[] }[];
   tars?: number[][];
 }
 export const wide = (p: number[], by: number) => {
@@ -94,6 +95,7 @@ export const handsOf = (group: string, sites: Record<string, Site>, holy: string
 export const yardsOf = (sites: Record<string, Site>): Yard[] =>
   Object.values(sites).flatMap((s) => [
     ...(s.grounds ? [{ p: s.grounds }] : []),
+    ...(s.plants ?? []),
     ...(s.lawns ?? []).map((p) => ({ p, lawn: 'worn' as const })),
     ...(['slab', 'tar'] as const).flatMap((t) => (s[`${t}s`] ?? []).map((p) => ({ p: wide(p, 2), lay: [{ s: t, p }] }))),
     ...groundsOf(s),

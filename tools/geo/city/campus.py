@@ -4,7 +4,7 @@
 # Table: id of the outline, part of it (x0, z0, x1, z1) or None, floors, metres a floor, walls, roof (flat, hip: sloping sheets, saw: rows of skylights), front, doors (points near them). Heights: shadows on the picture of 16 December 2022 and floors in the open map.
 import json, struct, sys, zlib
 from pathlib import Path
-import numpy as np, shapely
+import numpy as np, shapely, shapely.affinity
 from PIL import Image, ImageFilter
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import unary_union
@@ -136,6 +136,28 @@ def pines(outline: list[float], blocks: list[dict]) -> list[float]:
         got.append((x, z))
     return [c for x, z in got for c in (round(x, 1), round(ground(x, z) - .05, 2), round(z, 1), round(.85 + .5 * ((x * 7.13 + z * 3.7) % 1), 2))]
 
+KINDS = dict(poplar=0, willow=1, fruit=2, bush=3, mulberry=5, pine=6)
+def spot(x: float, z: float, kind: str, size: float) -> list: return [round(x, 1), round(ground(x, z) - .05, 2), round(z, 1), KINDS[kind], round(size * (.85 + .3 * ((x * 7.13 + z * 3.7) % 1)), 2)]
+def plants(o: dict, yard: Polygon, blocks: list[dict]) -> list[dict]:
+    """trees of a yard: rows by hand [kind, metres apart, size, x, z, x, z...], and with "crowns" [darker than round it, metres apart] the dark spots of December outside houses and their shadows"""
+    got = []; here = []
+    for kind, step, size, *p in o.get("rows", []):
+        l = LineString(list(zip(p[::2], p[1::2]))); got += [(c.x, c.y, kind, size) for c in (l.interpolate(s) for s in np.arange(0, l.length + .1, step))]
+    if o.get("crowns"):
+        least, apart = o["crowns"]; x0, z0, x1, z1 = map(int, yard.bounds); w, h = x1 - x0 + 2, z1 - z0 + 2; im = Image.new("RGB", (w, h))
+        for i, k in cells(yard, 4): im.paste(Image.open(SRC / f"data/imagery/tiles_bare/{i}_{k}.jpg"), (1024 * i - 2048 - x0, 1024 * k - 2048 - z0))
+        g = im.convert("L"); d = np.asarray(g.filter(ImageFilter.GaussianBlur(9))).astype(float) - np.asarray(g.filter(ImageFilter.GaussianBlur(1.3))).astype(float)
+        shade = [Polygon(poly(b["p"]).exterior).union(shapely.affinity.translate(poly(b["p"]), 0, -t)) for b in blocks for t in np.arange(0, 1.9 * b["n"] * b["f"] + 4, 5)]
+        shut = unary_union([*shade, *(poly(b["p"]) for b in blocks), *(poly(p) for p in o.get("slabs", []) + o.get("tars", [])), *(Point(f[0], f[1]).buffer(f[3] * .8) for f in o.get("fields", []))]).buffer(2.5); inner = yard.buffer(-3); shapely.prepare(shut); shapely.prepare(inner)
+        for q in np.argsort(-d, axis=None):
+            v, u = divmod(int(q), w); x, z = x0 + u + .5, z0 + v + .5
+            if d[v, u] < least or len(got) > 400: break
+            if not inner.contains(Point(x, z)) or shut.contains(Point(x, z)) or any((x - s[0]) ** 2 + (z - s[1]) ** 2 < apart ** 2 for s in got): continue
+            got.append((x, z, "fruit" if (x * 3.1 + z * 1.7) % 1 < .45 else "mulberry", .8))
+    ways = unary_union([l.buffer(max(r["w"], 2) / 2 + .4) for l, r in WAYS if l.distance(yard) < 5]); gates = unary_union([Point(g[0], g[1]).buffer(g[2] * .6 + 1) for w in o.get("walls", []) for g in w.get("gates", [])])
+    got = [q for q in got if not ways.contains(Point(q[0], q[1])) and not gates.contains(Point(q[0], q[1]))]; print("  ", len(got), "plants")
+    return [dict(p=flat(yard.exterior), trees=[c for q in got for c in spot(*q)])] if got else []
+
 V = json.loads((DATA / "valley.json").read_text())["roads"]
 WAYS = [(LineString(list(zip(r["p"][::3], r["p"][2::3]))), r) for r in V if len(r["p"]) > 5 and len({*zip(r["p"][::3], r["p"][2::3])}) > 1]
 # a point on each way that is tarred on the picture though the map calls it unpaved; ways of earth of the map that stay so; footways worn into the grass
@@ -212,7 +234,8 @@ if "--group" in sys.argv:
     name = sys.argv[sys.argv.index("--group") + 1]; J = json.loads((SRC / "wide/outlines.json").read_text()); out = {}
     for key, o in json.loads((ROOT / f"tools/geo/cities/kabul_blocks/{name}.json").read_text()).items():
         g = o.get("grounds"); g = J[g]["p"] if isinstance(g, str) else g; W = [dict(w, along=w.get("along", g)) for w in o.get("walls", [])]
-        out[key] = dict(site(key, J, o["houses"], o.get("groves", []), o.get("fields", []), poly(g) if g else None, o.get("tar", []), o.get("worn", []), None, W), **({"grounds": [round(c, 1) for c in g]} if g else {}), **{k: o[k] for k in ("lawns", "slabs", "tars", "keep", "gone") if k in o})
+        made = site(key, J, o["houses"], o.get("groves", []), o.get("fields", []), poly(g) if g else None, o.get("tar", []), o.get("worn", []), None, W); yard = poly(g) if g else None
+        out[key] = dict(made, **({"grounds": [round(c, 1) for c in g]} if g else {}), **({"plants": plants(o, big(yard), made["blocks"])} if o.get("rows") or o.get("crowns") else {}), **{k: o[k] for k in ("lawns", "slabs", "tars", "keep", "gone") if k in o})
     write(name, out); sys.exit()
 places = {n: {f["id"]: f for f in json.loads((SRC / f"places/{n}.json").read_text())["features"]} for n in ("kabul_university", "polytechnic")}
 out = dict(uni=site("uni", places["kabul_university"], UNI, GROVES["uni"], FIELDS["uni"], box(-560, 580, 885, 1332), TAR["uni"], WORN["uni"], LineString([(119, 1334), (58, 700)])), poly=site("poly", places["polytechnic"], POLY, GROVES["poly"], FIELDS["poly"], box(-1325, -1500, -845, -1010), TAR["poly"], WORN["poly"]))

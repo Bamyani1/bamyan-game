@@ -10,6 +10,8 @@ One file per group, one entry per place. `python3 -I tools/geo/city/campus.py /m
 | `houses` | `[id, part, floors, metres a floor, walls, roof, front, doors, more]`, see below |
 | `fields` | `[x, z, turn, half length, half breadth, "football" (lawn) or "dirt" (goals on bare ground) or "hoops" or "floor"]` |
 | `groves` | outlines in which the dark crowns of December become pines |
+| `crowns` | `[14, 7]`: trees on the dark spots of the December picture, at least 14 darker than round them, 7 m apart; houses, their shadows, slabs and pitches stay free. They replace the map's trees in the yard |
+| `rows` | `[kind, metres apart, size, x, z, x, z, ...]`: a row of trees or bushes: `poplar`, `willow`, `fruit`, `bush`, `mulberry`, `pine` |
 | `walls` | `kind` (`wall`, `fence`), `h`, `skin`, `in` (metres in from the outline), `along` (another outline or line, with `closed: false`), `gates`: `[x, z, width, { open, sign }]`. The line is drawn in to the edge of the streets by itself |
 | `tar`, `worn` | a point on each way to tar (`"all"` for all), on each footway that stays earth |
 | `lawns`, `slabs`, `tars` | outlines; slabs and tar must bulge outwards everywhere |
