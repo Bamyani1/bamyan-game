@@ -71,7 +71,7 @@ export function bots() {
       const { g, B, hold, mount } = t, w = world(B), b = w?.base, P = g.player; if (!b) return hold(); const men = b.squad.men.map((q) => q.s), t1 = w.trucks[0]; did.crates = B.run().data.keep.carried;
       if (/^Get into/.test(B.obj())) { g.input.mouse.right = false; low(t, false); return P.vehicle ? hold() : mount(t1, 'truck'); }
       if (b.loud && men.some((s) => s.alive)) { did.held = true; return shoot(t, men, 60, { x: t1.position.x, y: t1.position.y, z: t1.position.z + 4, r: 45 }); }
-      g.input.mouse.right = false; low(t, false); if (E(t, /^(Pick up a crate|Put the crate)/)) return; goal(t);
+      g.input.mouse.right = false; low(t, false); if (/^Keep them off/.test(B.obj())) return hold(); /* the mark is the truck itself: walking to it ends in "stuck" and a jump into the truck */ if (E(t, /^(Pick up a crate|Put the crate)/)) return; goal(t);
     },
     's17_fortress/gate': (t) => { const { g, drive, hold } = t, v = g.player.vehicle; if (!v) return hold(); const p = v.position; did.gate = true; const turn = p.x < 5540 && p.z < 1948; drive(turn ? { x: 5541, z: 1954 } : { x: 5600, z: 1955 }, 0, turn ? 6 : 12); },
     's17_fortress/run': (t) => {
