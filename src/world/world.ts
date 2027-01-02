@@ -652,12 +652,16 @@ export class World {
     return this.tracks.some((t) => t.near(x, z));
   }
   /** the lakes carry a man */ frozen = false;
+  /** Water over the shoes. A street along a city's lake lies dry, though the map's water reaches under it. */
+  wades(x: number, z: number) {
+    return this.wetAt(x, z) > 0.98 && (!this.prints || this.tarAt(x, z) < 0);
+  }
   surfaceAt(x: number, z: number, y?: number): Surface {
     if (this.below) return this.below;
     const d = this.onDeck(x, z, y);
     if (d) return this.decks!.tar(d) ? 'asphalt' : 'rock';
     if (this.frozen && this.atLakes && this.lakeDepth && this.lakeDepth(x, z) > 0.02) return 'rock';
-    if (this.wetAt(x, z) > 0.98) return 'water';
+    if (this.wades(x, z)) return 'water';
     const l = this.valley?.yards && laid(this.valley.yards, x, z);
     if (l) return l === 'tar' ? 'asphalt' : 'rock';
     if (this.px(this.splatA, x, z, 1) > 0.5) {

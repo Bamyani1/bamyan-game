@@ -112,6 +112,7 @@ export interface Field {
   /** seconds until the first of them are there, and the pickup */ soon: [number, number];
   /** the way of the two pickups that hunt her, and where on it they are first seen */ hunt: P2[];
   rise: P2;
+  /** her own way leads by that place: they come once she is past it */ pass?: boolean;
   out: P2;
 }
 /** Chaman-e Hozori: the free strip of 450 by 25 m. The north-east shore of Kol-e Hashmat Khan: 250 m of open field between the houses, the water 45 m before its south end, a street across it. Read off the map. */
@@ -152,10 +153,11 @@ export const FIELDS: Record<Land, Field> = {
     pickup: [5930, 2474],
     soon: [55, 85],
     hunt: [
-      [5700, 2285],
-      [5910, 2476],
+      [5722, 2266],
+      [5691, 2298],
     ],
-    rise: [5730, 2330],
+    rise: [5705, 2284],
+    pass: true,
     out: [6118, 1912],
   },
 };
