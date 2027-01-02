@@ -41,6 +41,7 @@ export interface Site {
   gates?: Gate[];
   grounds?: number[];
   /** the map's own houses in the grounds stay */ keep?: boolean;
+  /** x, z, half a side: where a house of the map goes though the others stay */ gone?: number[][];
   /** lawns; outlines of slabs and of tar that bulge outwards everywhere */ lawns?: number[][];
   slabs?: number[][];
   tars?: number[][];
@@ -84,6 +85,7 @@ export const groundsOf = (s: Site): Yard[] => [
 export const handsOf = (group: string, sites: Record<string, Site>, holy: string[] = []): ByHand[] =>
   Object.entries(sites).flatMap(([k, s]) => [
     ...(s.grounds && !s.keep ? [{ id: `${group} ${k} grounds`, p: wide(s.grounds, 0.6), walk: true, over: true, grow: 0 }] : []),
+    ...(s.gone ?? []).map(([x, z, r], i) => ({ id: `${group} ${k} gone ${i}`, p: [x - r, z - r, x + r, z - r, x + r, z + r, x - r, z + r], walk: true, touch: true })),
     ...apronsOf(`${group} ${k} round`, s),
     ...housesOf(`${group} ${k}`, s, holy),
     ...fieldsOf(`${group} ${k} field`, s),

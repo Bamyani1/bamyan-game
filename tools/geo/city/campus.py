@@ -212,7 +212,7 @@ if "--group" in sys.argv:
     name = sys.argv[sys.argv.index("--group") + 1]; J = json.loads((SRC / "wide/outlines.json").read_text()); out = {}
     for key, o in json.loads((ROOT / f"tools/geo/cities/kabul_blocks/{name}.json").read_text()).items():
         g = o.get("grounds"); g = J[g]["p"] if isinstance(g, str) else g; W = [dict(w, along=w.get("along", g)) for w in o.get("walls", [])]
-        out[key] = dict(site(key, J, o["houses"], o.get("groves", []), o.get("fields", []), poly(g) if g else None, o.get("tar", []), o.get("worn", []), None, W), **({"grounds": [round(c, 1) for c in g]} if g else {}), **{k: o[k] for k in ("lawns", "slabs", "tars", "keep") if k in o})
+        out[key] = dict(site(key, J, o["houses"], o.get("groves", []), o.get("fields", []), poly(g) if g else None, o.get("tar", []), o.get("worn", []), None, W), **({"grounds": [round(c, 1) for c in g]} if g else {}), **{k: o[k] for k in ("lawns", "slabs", "tars", "keep", "gone") if k in o})
     write(name, out); sys.exit()
 places = {n: {f["id"]: f for f in json.loads((SRC / f"places/{n}.json").read_text())["features"]} for n in ("kabul_university", "polytechnic")}
 out = dict(uni=site("uni", places["kabul_university"], UNI, GROVES["uni"], FIELDS["uni"], box(-560, 580, 885, 1332), TAR["uni"], WORN["uni"], LineString([(119, 1334), (58, 700)])), poly=site("poly", places["polytechnic"], POLY, GROVES["poly"], FIELDS["poly"], box(-1325, -1500, -845, -1010), TAR["poly"], WORN["poly"]))

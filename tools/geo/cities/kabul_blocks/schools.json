@@ -9,7 +9,7 @@
     "walls": [{ "kind": "fence", "h": 2.4, "skin": "cream", "in": 0.6, "gates": [[1436, 2437, 6, { "open": true, "sign": ["HABIBIA", "blue", "white"] }]] }]
   },
   "ghazi": {
-    "grounds": "w815024179",
+    "grounds": "w815024179", "keep": true, "gone": [[1263, 1384, 3], [1341, 1418, 3]],
     "houses": [
       ["w815024180", null, 3, 3.7, "khaki", "hip", "plain", [[1337.9, 1305], [1343.8, 1369.5]], { "slope": 0.13, "fronts": [
         [1310, 1290.5, [[2, "blank"], [2.2, "grille"], [1.5, "blank"], [20.5, "rooms", "white"], [4.4, "rooms"], [2.6, "grille"], [4.4, "rooms"], [20.5, "rooms", "white"], [4.4, "rooms"]]],

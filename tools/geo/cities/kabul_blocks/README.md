@@ -6,6 +6,7 @@ One file per group, one entry per place. `python3 -I tools/geo/city/campus.py /m
 |---|---|
 | `grounds` | id of the yard's outline in the open map (`wide/outlines.json`), or your own x, z pairs |
 | `keep` | `true`: the map's small houses in the yard stay; else every house in the yard goes and the table must hold them all |
+| `gone` | `[x, z, half a side]`: with `keep`, a square in which the map's house goes |
 | `houses` | `[id, part, floors, metres a floor, walls, roof, front, doors, more]`, see below |
 | `fields` | `[x, z, turn, half length, half breadth, "football" (lawn) or "dirt" (goals on bare ground) or "hoops" or "floor"]` |
 | `groves` | outlines in which the dark crowns of December become pines |
