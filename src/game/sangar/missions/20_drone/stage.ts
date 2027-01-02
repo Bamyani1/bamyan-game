@@ -125,6 +125,7 @@ export async function dark(m: Run) {
   if (!m.data.opened) {
     m.data.opened = true;
     m.after(() => empty(m));
+    /* nobody sees the place before it stands */ void m.g.ui.fade(1, 0.01);
     return false;
   }
   await m.guard(m.g.ui.fade(1, 0.5));
@@ -136,7 +137,7 @@ export const light = (m: Run) => void m.g.ui.fade(0, 0.8);
 /** She stands at `at` with rifle and pistol, those of `ids` behind her. */
 export async function stage(m: Run, at: At, ids: string[] = FRIENDS.map((f) => f.id)): Promise<World> {
   const g = m.g;
-  /* begun here: nobody sees the place before it stands */ if (!(await dark(m)) && !g.world.there(at.x, at.z)) void g.ui.fade(1, 0.01);
+  await dark(m);
   m.put({ ...at, y: at.y ?? g.world.floorAt(at.x, at.z) });
   await ground(m, at.x, at.z);
   m.put({ ...at, y: at.y ?? g.world.floorAt(at.x, at.z) });
