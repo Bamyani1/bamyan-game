@@ -6,7 +6,7 @@ export function bots() {
   /** At the wheel towards a point: no streets, as in a yard. True once there. */
   const steer = (t, q, max, stop = 2.5) => { const { g, hold, wrap } = t, v = g.player.vehicle, p = v.position, d = flat(p, q); if (d < stop) { hold(Math.abs(v.speed) > 0.8 ? 'KeyS' : ''); return true; } const e = wrap(Math.atan2(q.x - p.x, q.z - p.z) - v.yaw), want = Math.min(max, 1.5 + d * 0.5) * (Math.abs(e) > 0.5 ? 0.5 : 1), k = []; if (Math.abs(e) > 0.04) k.push(e > 0 ? 'KeyA' : 'KeyD'); if (v.speed < want) k.push('KeyW'); else if (v.speed > want + 1.5) k.push('KeyS'); hold(...k); return false; };
   /** On foot through the gate, whichever side she is on. */
-  const through = (t, q, run = false) => { const { g, walk } = t, o = out(g.player.position), gate = by(g, -3.95, o > 0 ? 4 : -4); if ((o > 0) !== (out(q) > 0) && flat(g.player.position, gate) > 1.6 && Math.abs(o) > 1.2) return void walk(by(g, -3.95, o > 0 ? 2.5 : -2.5), 'gate', run, 0.5); walk(q, 'in', run, 0.5); };
+  const through = (t, q, run = false) => { const { g, walk } = t, p = g.player.position, o = out(p), off = Math.abs((p.x - 1116.1) * AL[0] + (p.z + 1575.85) * AL[1]); if ((o > 0) === (out(q) > 0)) return void walk(q, 'in', run, 0.5); walk(by(g, -3.95, off < 2.4 ? (o > 0 ? -2.5 : 2.5) : o > 0 ? 3 : -3), 'gate' + (off < 2.4), run, 0.4); };
   Object.assign(window.__ch2, {
     's19_wedding/plan': (t) => { const { g, hold, tap, walk } = t; if (!document.querySelector('.m19-plan')) return hold(); did.sheet = true; const q = g.ui.marks.get('way' + ['staff', 'guest', 'wall'].indexOf(way())); if (!q) return hold(); if (/^Take this way/.test(label(g))) { hold(); return void tap('KeyE', 0.9); } walk(typeof q.pos === 'function' ? q.pos() : q.pos, 'way', false, 0.3); },
     's19_wedding/in': (t) => {
@@ -15,7 +15,7 @@ export function bots() {
       if (w.way === 'guest') {
         const own = B.run().cars.get('own'); if (!own) return hold(); if (/^Get into/.test(o)) return v ? hold() : mount(own, 'own'); if (!v) return hold(); did.drove = true;
         if (/^Drive to the gate/.test(o)) { const a = pt(g, 1128, -1562); return void steer(t, did.turned || flat(v.position, a) < 5 ? ((did.turned = true), by(g, -4.6, 7)) : a, 7, 2.5); }
-        if (/^Show the card/.test(o)) { hold(Math.abs(v.speed) > 0.5 ? 'KeyS' : ''); did.card = true; return void tap('KeyE', 1.2); }
+        if (/^Show the card/.test(o)) { hold(Math.abs(v.speed) > 0.5 ? 'KeyS' : ''); if (/^Show the card/.test(label(g))) { did.card = true; tap('KeyE', 1.2); } return; }
         if (/^Park/.test(o)) { if (w.bar.up < 0.9 && out(v.position) > -1) return hold(Math.abs(v.speed) > 0.5 ? 'KeyS' : ''); const a = by(g, -4.2, -7); return void steer(t, did.inside || flat(v.position, a) < 4 ? ((did.inside = true), pt(g, 1102.5, -1563.4)) : a, 5, 1.6); }
         if (/^Get out/.test(o)) return t.out(); return hold();
       }
@@ -33,16 +33,16 @@ export function bots() {
     's19_wedding/fire': (t) => {
       const { g, B, hold, tap, mount } = t, w = world(B), P = g.player, c = w?.cars[0], o = B.obj(); if (!c) return hold(); did.show = true; if (P.crouching) return void tap('KeyC', 0.9);
       if (P.vehicle !== c) { if (c.locked) return hold(); return void mount(c, 'first'); } did.sat = true; hold();
-      if (/^Start the engines/.test(o) && (window.__loud || w.bang < 0.9)) { did.start = w.bang; tap('KeyE', 1.5); }
+      if (/^Start the engines/.test(label(g)) && (window.__loud || w.bang < 0.9)) { did.start = w.bang; tap('KeyE', 1.5); }
     },
     's19_wedding/gate': (t) => {
       const { g, B, hold, tap } = t, w = world(B), v = g.player.vehicle; if (!v || !w) return hold(); did.crew = w.manned.filter(Boolean).length; const b = w.bar, open = b.broken || b.up > 0.9;
-      if (!open && !w.loud && w.way !== 'wall') { hold(); did.paper = true; return void tap('KeyE', 1.2); } if (!open && b.want >= 1) return hold();
+      if (!open && !w.loud && w.way !== 'wall') { hold(); if (/^Show the paper/.test(label(g))) { did.paper = true; tap('KeyE', 1.2); } return; } if (!open && b.want >= 1) return hold();
       if (!open) did.ram = true; steer(t, by(g, -3.95, 30), open ? 7 : 9, 1);
     },
     's19_wedding/run': (t) => {
       const { g, B, hold, drive } = t, w = world(B), v = g.player.vehicle, o = B.obj(), q = B.goal(); if (!v || !w) return hold(); did.loud = !!w.loud; did.hunters = Math.max(did.hunters ?? 0, w.hunters?.cars.length ?? 0); did.rid = w.rid; did.left = w.convoy?.cars.filter((d) => !d.out || d.mine).length;
-      if (/^Drive into the yard/.test(o)) { const a = pt(g, -463, 1465); return void steer(t, did.lined || (flat(v.position, a) < 3.5 && Math.abs(t.wrap(v.yaw - Math.PI)) < 0.5) ? ((did.lined = true), pt(g, -463, 1453)) : a, 5, 1.5); }
+      if (/^Drive into the yard/.test(o)) { /* from the side road in one bow through the gate: first to where the bow begins */ const p = v.position, west = p.x < -463, a = pt(g, west ? -471.5 : -454.5, 1465); if (!did.lined && flat(p, a) < 3.5) did.lined = true; return void steer(t, did.lined || Math.abs(p.x + 463) < 2.5 ? pt(g, -463, 1451) : a, 4.5, 1.5); }
       if (/^Lose/.test(o)) return void drive(pt(g, -1170, 587), 0, 22); if (!q) return hold(); drive(q, 0, 21);
     },
   });

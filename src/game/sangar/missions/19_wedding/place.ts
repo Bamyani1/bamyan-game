@@ -1,4 +1,4 @@
-import { TAJ_FIVE } from "../../pieces/convoy";
+import { TAJ_FIVE } from '../../pieces/convoy';
 /**
  * The car park of the Taj Continental and a yard in the car dealers' row at Deh Buri, as numbers of the real map.
  * Real: the hall, its walled car park and the gate on the road (src/city/kabul/landmarks/weddings), four car dealers along the road at Deh Buri (tools/geo/cities/kabul_business.csv), the open lot between their houses.
@@ -11,10 +11,7 @@ export const POST_N: P2 = [1114.6, -1572.2],
   ALONG: P2 = [0.38, -0.925],
   OUT: P2 = [0.925, 0.38];
 /** `a` metres south of the south post along the wall, `o` metres out to the road (inside is negative). */
-export const by = (a: number, o: number): P2 => [
-  POST_S[0] + ALONG[0] * a + OUT[0] * o,
-  POST_S[1] + ALONG[1] * a + OUT[1] * o,
-];
+export const by = (a: number, o: number): P2 => [POST_S[0] + ALONG[0] * a + OUT[0] * o, POST_S[1] + ALONG[1] * a + OUT[1] * o];
 export const EAST = Math.atan2(OUT[0], OUT[1]),
   WEST = EAST + Math.PI,
   SOUTH = Math.atan2(ALONG[0], ALONG[1]);
@@ -24,19 +21,14 @@ export const GATE = by(-3.95, 0),
     l: 7.2,
   },
   HUT = by(2.1, -1.9),
-  /** the board with the keys on the hut's wall, and where one stands before it */ BOARD =
-    by(2.1, -3.12),
+  /** the board with the keys on the hut's wall, and where one stands before it */ BOARD = by(2.1, -3.12),
   TAKE = by(2.1, -3.8),
   /** where the drivers sit at tea */ RUG = by(3.6, -8.6),
-  /** from where the drivers watch the fireworks, before the hall's door */ SKY: P2 =
-    [1090, -1588];
+  /** from where the drivers watch the fireworks, before the hall's door */ SKY: P2 = [1090, -1588];
 /** The five cars, the first with its nose to the gate. */
 export const CARS = TAJ_FIVE;
 /** The side of a car that looks away from the drivers' rug, `i` the car. */
-export const lee = (i: number, along = 0): P2 => [
-  CARS[i][0] + along,
-  CARS[i][1] + 1.75,
-];
+export const lee = (i: number, along = 0): P2 => [CARS[i][0] + along, CARS[i][1] + 1.75];
 export const GUARDS: { at: P2; yaw: number }[] = [
   { at: by(-0.9, -1.5), yaw: EAST },
   { at: by(-7, -1.5), yaw: EAST },
@@ -57,7 +49,7 @@ export const START = {
   inside: { x: 1107, z: -1562.3, yaw: Math.PI },
 };
 /** The marks on the ground where she chooses. */
-export const PICK: Record<"staff" | "guest" | "wall", P2> = {
+export const PICK: Record<'staff' | 'guest' | 'wall', P2> = {
   staff: [1128.5, -1588.5],
   guest: [1130.5, -1587.7],
   wall: [1132.5, -1587],
@@ -84,8 +76,6 @@ export const YARD = {
   /** half the width of the gate */ wide: 3.8,
   west: -480,
   east: -451,
-  /** where the five stand in the end, nose to the houses */ bays: [
-    0, 1, 2, 3, 4,
-  ].map((i): [number, number, number] => [-474.5 + i * 4.2, 1448.5, Math.PI]),
+  /** where the five stand in the end, nose to the houses */ bays: [0, 1, 2, 3, 4].map((i): [number, number, number] => [-474.5 + i * 4.2, 1448.5, Math.PI]),
   dealer: [-455.5, 1455] as P2,
 };
