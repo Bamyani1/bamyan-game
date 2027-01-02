@@ -247,6 +247,7 @@ export async function stop(m: Run) {
     if (truck.dead && !burnt) (burnt = true), m.fail(...FAIL2.truck);
   });
   if (!(plan === 'escort' ? await escort(m, c, way, foot, car) : await block(m, c, way, at, car, plan))) return;
+  /* they hold the road: nobody looks for a seat in the truck */ for (const q of W(m).team.mates) q.order('stay');
   const v = c.free('truck') ?? (truck as Vehicle);
   await m.ride(...STOPS.truck, v, LABEL.truck, { way: false });
 }
