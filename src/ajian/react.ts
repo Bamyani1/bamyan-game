@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import type { Hero } from '../actors/player';
 import type { Rig } from '../actors/rig';
+import { holy } from '../city/holy';
+import { SOLID } from '../core/physics';
 import type { Game } from '../core/types';
 import { aj } from './aj';
 import { add, pack, type Move, type Pack } from './clips';
@@ -343,7 +345,11 @@ export async function start(g: Game) {
       z = h.position.z - at.z,
       d = Math.hypot(x, z),
       k = 1 - d / (radius * 2.5);
-    if (k <= 0 || d < 0.1 || !h.rig || h.staggered || !can(h) || !idle(h.rig) || h.real > 0.8) return;
+    /* whom it hurts is pushed by the fight itself */ if (k <= 0 || d < radius + 0.3 || holy(g, h.position) || !h.rig || h.staggered || !can(h) || !idle(h.rig) || h.real > 0.8) return;
+    /* a wall between keeps it off her */ const from = at.clone().setY(at.y + 0.3),
+      to = h.position.clone().setY(h.position.y + 1.2).sub(from),
+      l = to.length();
+    if (g.physics.raycast(from, to.divideScalar(l), l - 0.35, SOLID)) return;
     const v = 1.6 + 2 * k;
     h.shove((x / d) * v, (z / d) * v, 0.25);
     /* chest and head are thrown with it */ const c = Math.cos(h.yaw),

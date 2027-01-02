@@ -1,10 +1,10 @@
 // She answers, in the whole game: how often she stumbles in some minutes of running about, and Q held at real corners and low walls of Kabul.
-// MOVES=ajian BLIND=1 FAST=4 LONG=20 node tools/qa/answers.mjs <outdir> [run,corners] [--minutes 12] [--look 6: pictures of so many corners]
+// MOVES=ajian BLIND=1 FAST=4 LONG=20 node tools/qa/answers.mjs <outdir> [run,blast,corners] [--minutes 12] [--look 6: pictures of so many corners]
 import fs from 'fs';
 import path from 'path';
 import { createServer } from 'vite';
 import { launch } from './browser.mjs';
-const [, , out = 'work/answers', want = 'run,corners', ...more] = process.argv,
+const [, , out = 'work/answers', want = 'run,blast,corners', ...more] = process.argv,
   opt = (n, d) => +(more.includes('--' + n) ? more[more.indexOf('--' + n) + 1] : d),
   ROOT = path.resolve(import.meta.dirname, '../..');
 fs.mkdirSync(out, { recursive: true });
@@ -50,6 +50,19 @@ try {
     console.log('run', JSON.stringify(r));
     const gaps = r.trips.slice(1).map((t, i) => t.at - r.trips[i].at);
     if (gaps.some((x) => x < 180)) (bad++, console.log('FAIL two within three minutes'));
+  }
+  if (want.includes('blast')) {
+    /* a small one out of reach, one that hurts, and one behind her back */ for (const [far, a] of [[1.4, 0], [1.9, 2], [0.7, 0], [1.4, 3.14]]) {
+      const r = await p.evaluate(async ([far, a]) => {
+        const g = __game, P = g.player, V = P.position.constructor, { combat } = await import('/src/combat/index.ts'); P.health = P.maxHealth; P.teleport(P.position.x, P.position.z, 0); await nap(1.5);
+        const x = P.position.x, z = P.position.z, R = 4, at = new V(x + Math.sin(a) * R * far, P.position.y + 0.1, z + Math.cos(a) * R * far), clips = new Set(); let most = 0;
+        combat(g).blast(at, R, 30, null);
+        for (let i = 0; i < 16; i++) { await nap(0.1); P.rig.over.forEach((q) => clips.add(q.c.name)); most = Math.max(most, Math.hypot(P.position.x - x, P.position.z - z)); }
+        return { hurt: Math.round(P.maxHealth - P.health), clips: [...clips], moved: +most.toFixed(2), down: P.down > 0, left: !!P.rig.limp };
+      }, [far, a]);
+      console.log('blast', far, 'of its reach', JSON.stringify(r));
+      if (r.left || (process.env.MOVES && far > 1.05 && !r.clips.some((c) => /^[sml]_/.test(c)))) (bad++, console.log('FAIL'));
+    }
   }
   if (want.includes('corners')) {
     const list = await p.evaluate(() => {
