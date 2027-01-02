@@ -179,7 +179,8 @@ function draw(focus?: string) {
     if (!i.off) first ??= b;
     if (i.id === focus) first = b;
   }
-  box.prepend(hang(true, settle(inn, list, size, text)).c);
+  settle(inn, list, size, text);
+  box.prepend(hang(true).c);
   first?.focus({ preventScroll: true });
 }
 function press(id: string) {
@@ -334,7 +335,7 @@ export function hold(what: string, line = '', more?: More): Promise<boolean> {
   e.id = 'hold';
   e.style.pointerEvents = 'auto';
   box.style.cssText = `width:${size.w}px;height:${size.h}px`;
-  box.append(hang(true, true).c);
+  box.append(hang(true).c);
   const inn = el('div', 'b-in', box);
   inn.style.cssText = `left:${9 * size.K}px;right:${9 * size.K}px;top:${size.top}px`;
   el('div', 'b-head', inn);
