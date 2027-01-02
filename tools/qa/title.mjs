@@ -7,6 +7,7 @@
 // guns   free play stands without guns and arms; a start that needs them waits and then begins, gun in hand
 // cars   free play stands without the five rarer car bodies; the common ones drive and stand; who needs one by name waits and gets it; nothing that stands changes
 // mission  a mission chosen on the title waits for those five on the waiting panel, with a way back, not on a black screen; it begins when they are there
+// job    a big job started from its line on that title
 // only   the version people see, Kabul alone (src/core/edition.ts): Play and what comes next, nobody is asked where or as whom, an address of Bamyan opens Kabul, no way home from there
 import fs from 'fs';
 import { launch } from './browser.mjs';
@@ -44,7 +45,7 @@ const log = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1).padStart
     });
     return letIn;
   },
-  /** the page from its first byte: nothing waits for the game here. All parts but `only` ask for the whole game (`all`, src/core/edition.ts) */ open = (q = '') => p.goto(`${BASE}/${what === 'only' ? q : q ? q + '&all' : '?all'}`, { waitUntil: 'commit', timeout: 60000 }),
+  /** the page from its first byte: nothing waits for the game here. All parts but `only` and `job` ask for the whole game (`all`, src/core/edition.ts) */ open = (q = '') => p.goto(`${BASE}/${what === 'only' || what === 'job' ? q : q ? q + '&all' : '?all'}`, { waitUntil: 'commit', timeout: 60000 }),
   ready = () => until(() => !!window.__ready, null, 420),
   /** the lines of the title as they are read: name, words, and the line below */ lines = () =>
     ev(() => [...document.querySelectorAll('.b-items [data-id]')].filter((e) => !e.closest('#hold')).map((e) => [e.dataset.id, e.firstChild?.textContent ?? '', e.querySelector('small')?.firstChild?.textContent ?? ''].join('|'))),
@@ -97,8 +98,8 @@ try {
     ok('the menu is there', await has('#front [data-id=play]', 30));
     ok('asked for Bamyan, the page is Kabul', (await state()).city === 'kabul');
     const early = await lines();
-    ok('Play, what comes next, and the three last lines: no city, nobody to pick, no story', early.map((l) => l.split('|')[0]).join() === 'play,next,settings,controls,credits' && early[0] === 'play|Play|Kabul', early.join('  '));
-    ok('what comes next names the five jobs and cannot be chosen', await ev(() => ((n) => n.disabled && n.querySelector('small').textContent.split('\n').length === 5)(document.querySelector('#front [data-id=next]'))));
+    ok('Play, what comes next, and the three last lines: no city, nobody to pick, no story', early.map((l) => l.split('|')[0]).filter((l) => !/^job-/.test(l)).join() === 'play,next,settings,controls,credits' && early[0] === 'play|Play|Kabul', early.join('  '));
+    ok('the five jobs: each has a line to play it, or is named with what comes next, which cannot be chosen', await ev(() => ((n) => n.disabled && n.querySelector('small').textContent.split('\n').length + document.querySelectorAll('#front [data-id^=job-]').length === 5)(document.querySelector('#front [data-id=next]'))));
     await shot('early');
     await tap('next');
     await nap(0.5);
@@ -122,6 +123,19 @@ try {
     const pause = await lines();
     ok('the pause menu has no city and no story either', pause.length > 3 && !pause.some((l) => /bamyan|story|mission|free play/i.test(l)), pause.join('  '));
     await shot('pause');
+  }
+  if (what === 'job') {
+    /* the first job that is built */ const letIn = await door();
+    await open('');
+    ok('the title has a line for it', await has('#front [data-id^=job-]', 30));
+    const id = (await lines()).find((l) => /^job-/.test(l)).split('|')[0];
+    await tap(id);
+    letIn();
+    ok(id + ' begins', await until(() => !!window.__ready && window.__game.started && !!window.__game.missions.active, null, 300));
+    const s = await state();
+    ok('in Kabul, as Arezu', s.city === 'kabul' && s.me === 'roya' && /^s\d/.test(s.active), JSON.stringify(s));
+    await nap(4);
+    await shot('job');
   }
   if (what === 'guns') {
     /* in free play guns and arms come after the title; a start with guns must wait for them: here they are kept at the door until asked for */ let letIn = () => {};

@@ -8,7 +8,7 @@ export const JOBS: { id: string; t: string; mission?: string }[] = [
   { id: 'fortress', t: 'The guns in the fortress' },
   { id: 'tower', t: 'The glass tower' },
   { id: 'drone', t: 'Their drone' },
-  { id: 'wedding', t: 'The wedding cars' },
+  { id: 'wedding', t: 'The wedding cars', mission: 's19_wedding' },
 ];
 /** The title of that version, as both menus draw it (ui/front.ts before the game is there, ui/menus.ts after): Play, a line for each job that can be played, and the names of those that come next. */
 export const lines = (): { id: string; t: string; s?: string; off?: boolean; mission?: string }[] => {

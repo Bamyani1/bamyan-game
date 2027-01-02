@@ -183,7 +183,6 @@ export const NUDGE = {
 };
 export const FAIL = {
   car: [['Your car burnt out.'], ['Keep moving: a gun pickup that stands still shoots straight.']] as [Pair, Pair],
-  none: [['No car got away.'], ['Be in the first car before the fireworks end.']] as [Pair, Pair],
   tip: ['Lift the keys only while the drivers look at their tea, and start the engines under a bang.'] as Pair,
 };
 export const FACTS = {
