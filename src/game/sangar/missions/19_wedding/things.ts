@@ -20,6 +20,20 @@ export function hut() {
   mesh(one(box(2.4, 2.25, 2.4, 0, 1.125, 0)), M.plaster, 0, 0, 0, o);
   mesh(one(box(2.8, 0.1, 2.8, 0, 2.3, 0), box(0.9, 1.95, 0.06, 0.55, 0.975, 1.21), box(1.0, 0.04, 0.16, -0.3, 1.02, -1.27)), M.dark, 0, 0, 0, o);
   mesh(box(0.9, 0.7, 0.04, -0.3, 1.45, -1.215), glow(), 0, 0, 0, o);
+  /* the window's frame with its bars, a plinth, corner posts, and a bulb under the roof's edge over the keys */ mesh(
+    one(
+      ...[-0.47, -0.16, 0.16, 0.47].map((x) => box(0.04, 0.76, 0.05, -0.3 + x, 1.45, -1.235)),
+      ...[-0.37, 0, 0.37].map((y) => box(0.98, 0.04, 0.05, -0.3, 1.45 + y, -1.235)),
+      box(2.5, 0.16, 2.5, 0, 0.08, 0),
+      ...[-1, 1].flatMap((a) => [-1, 1].map((b) => box(0.12, 2.25, 0.12, a * 1.17, 1.125, b * 1.17))),
+    ),
+    M.dark,
+    0,
+    0,
+    0,
+    o,
+  );
+  mesh(new THREE.SphereGeometry(0.055, 10, 8).translate(0.45, 2.15, -1.3), glow(), 0, 0, 0, o);
   mesh(box(0.86, 0.36, 0.03, -0.3, 0.72, -1.215), M.wood, 0, 0, 0, o);
   const keys = [0, 1, 2, 3, 4].map((i) => {
     const k = mesh(

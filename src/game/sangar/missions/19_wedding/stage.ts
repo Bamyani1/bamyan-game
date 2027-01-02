@@ -316,7 +316,7 @@ export function stageRoad(m: Run): World {
   if (m.data.world) return W(m);
   const g = m.g,
     k = keep(m),
-    n = Math.max(1, k.cars),
+    n = k.cars || 5,
     cars = Array.from({ length: n }, (_, i) => {
       const x = LINE[0] + ALONG[0] * (18 - i * 7.2),
         z = LINE[1] + ALONG[1] * (18 - i * 7.2);

@@ -550,10 +550,10 @@ const M: TaleMission = {
       enter: async (m) => {
         const g = m.g,
           k = keep(m),
-          w = W(m),
+          w = stageRoad(m),
           C = w.convoy,
           P = g.player,
-          here = C ? C.cars.filter((d) => !d.out || d.mine).map((d) => d.car as Vehicle) : w.cars.slice(0, k.saved ?? 1);
+          here = C ? C.cars.filter((d) => !d.out || d.mine).map((d) => d.car as Vehicle) : w.cars.slice(0, k.saved ?? 5);
         k.saved = here.length;
         await m.guard(g.ui.fade(1, 0.6));
         C?.end();
