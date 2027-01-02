@@ -10,7 +10,7 @@ import type { Clip, Library } from '../actors/look/library';
 import type { Rig } from '../actors/rig';
 import type { Steps } from '../actors/steps';
 import { aj } from './aj';
-import { pack, type Move, type Pack } from './clips';
+import { pack, swap, type Move } from './clips';
 
 /** One way over, as tools/characters/ajian/vault.py writes it: metres of a body of the usual size, measured from the near edge of the wall. */
 interface Way extends Move {
@@ -411,7 +411,16 @@ export async function start(g: Game) {
     if (child || !e.over || speed < 2.2 || h < 0.55 || h > 1 || e.thick > 0.4 || skirted(rig) || !rig.steps) return null;
     return plan(e, rig, speed, armed);
   };
+  /* the jump on the spot, and the landings that no recording leads: a fall goes deeper into the knees */ const soft = { jump_start: 'jump_start', land: 'land' },
+    off = swap(p, soft),
+    deaf = g.on('player:land', ({ speed }) => {
+      if (speed <= 6.6) return;
+      swap(p, { land: 'land_hard' });
+      queueMicrotask(() => aj.climb && swap(p, soft));
+    });
   return () => {
     delete aj.climb;
+    deaf();
+    off();
   };
 }

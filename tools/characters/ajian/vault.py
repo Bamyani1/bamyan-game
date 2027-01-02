@@ -38,6 +38,15 @@ def over(d, hands='', before=14, after=12):
     q = hip - np.stack([0 * z, up, z + a], 1); X = sk.fk(R, hip); go = land + 7; v = lambda x: (x[go + 1] - x[go - 1]) * FPS / 2; o = np.array([0, 0, z[go] + a]); legs = np.concatenate([X[:, I['L_Foot']], X[:, I['R_Foot']]], 1) - np.tile(np.stack([0 * z, 0 * z, z + a], 1), 2); know = np.concatenate([X[go, I['L_Foot']] - o, X[go, I['R_Foot']] - o, v(X[:, I['L_Foot']]), v(X[:, I['R_Foot']]), v(hip)])
     clear = min(float((X[w, I[f'{s}_{j}'], 1] - top).min()) for s in 'LR' for j in ('Foot', 'Toe0') for w in [(X[:, I[f'{s}_{j}'], 2] > a - .03) & (X[:, I[f'{s}_{j}'], 2] < b + .03)] if w.any())
     return dict(R=R[lo:hi], hip=q[lo:hi], top=round(float(top), 3), z=z[lo:hi].round(3).tolist(), up=up[lo:hi].round(3).tolist(), off=off - lo, land=land - lo, go=go - lo, push=push, foot=foot, speed=round(float(z[off] - z[off - 6]) * 5, 2), touch=[[s, int(i) - lo, int(j) - lo, x] for s, i, j, x, _ in touch], know=know.round(3).tolist(), legs=legs[lo:hi].round(3).ravel().tolist()), clear
+def spring(height, up=None, down=None, deep=1.):
+    """The jump on the spot, cut where the game leads the height itself: `up` from standing to the top, `down` from the first touch to standing; seconds of (stands | touches), deepest knees, (feet leave | half up again), end. deep: how much lower he goes in the knees than they do."""
+    R, hip, _ = body(make('jump/Spring', height=height / K)); X = sk.fk(R, hip); m = feet(R, hip); air = np.flatnonzero(m > .012); off, touch = int(air[0]), int(air[-1]) + 1; y0 = hip[0, 1]
+    if up: low = int(np.argmin(hip[:off, 1])); rows = [(low - 11, 0), (low, up[0]), (off, up[1]), (off + int(np.argmax(hip[off:touch, 1])), up[2])]
+    else: low = touch + int(np.argmin(hip[touch:, 1])); rows = [(touch, 0), (low, down[0]), (low + 7, down[1]), (low + 16, down[2])]
+    hip[:, 1] -= np.maximum(0, m); legs = {s: sk.fk(R, hip)[:, I[s + '_Foot']].copy() for s in 'LR'}; hip[:, 1] = y0 - (y0 - hip[:, 1]) * deep
+    if deep > 1:
+        for s in 'LR': solve(sk, R, hip, s, legs[s])
+    R, hip = timed(R, hip, rows); return dict(R=R, hip=hip, moment=(up or down)[1])
 def main():
     out = {}
     def put(name, d, **o):
@@ -47,7 +56,8 @@ def main():
         for h in (.87, .96): put(f'two_{h * 100:.0f}_{v * 10:.0f}', make('vault/QuickRail', height=h / K, speed=v / K, style='double', depth=DEEP / K), hands='RL')
     low = [(h, v) for h in (.5, .6) for v in (3.0, 3.9, 4.95)]
     for (h, v), d in zip(low, apart([['flight/AirFree', dict(high=h / K, width=DEEP / K, speed=v / K, exit_speed=0., departure=0.)] for h, v in low])): put(f'none_{h * 100:.0f}_{v * 10:.0f}', d)
+    for n, d in zip(('jump_start', 'land', 'land_hard'), apart([['!', dict(height=.18, up=(.2, .29, .5))], ['!', dict(height=.18, down=(.15, .42, .8333))], ['!', dict(height=.3, down=(.19, .5, .8333), deep=1.35)]])): d['R'], d['hip'] = np.array(d['R']), np.array(d['hip']); out[n] = d; print(f"{n:10s} {len(d['R'])} rows, hips {d['hip'][:, 1].round(2).tolist()}")
     save('vault', out)
 if __name__ == '__main__':
-    if len(sys.argv) > 1: print(json.dumps([make(p, **c) for p, c in json.loads(sys.argv[1])]))
+    if len(sys.argv) > 1: print(json.dumps([make(p, **c) if p != '!' else {k: np.asarray(v).tolist() for k, v in spring(**c).items()} for p, c in json.loads(sys.argv[1])]))
     else: main()
