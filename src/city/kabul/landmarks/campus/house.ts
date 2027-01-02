@@ -4,7 +4,7 @@ import { lathe, slab } from '../../../brick/bits';
 import { fence, letters, wide as across } from '../kit';
 import { inside } from '../../../../world/valley/byhand';
 import type { Gate, Ring } from './site';
-export type Look = 'class' | 'library' | 'dorm' | 'hall' | 'modern' | 'grid' | 'curtain' | 'ribbon' | 'plain';
+export type Look = 'class' | 'library' | 'dorm' | 'hall' | 'modern' | 'grid' | 'curtain' | 'ribbon' | 'plain' | 'lycee' | 'bands' | 'fins';
 /** From site.json (tools/geo/city/campus.py). */
 export interface House {
   id: string;
@@ -23,6 +23,10 @@ export interface House {
   at?: number[];
   tall?: number;
   /** walls known from photos: a point near each, then its parts from left to right as seen from outside: metres (stretched to fit), what it is, skin */ fronts?: [number, number, [number, Part, string?][]][];
+  /** skin of the ground floor, where another than above */ base?: string;
+  /** metres of a white storey for machines on a flat roof, in place of a parapet */ crown?: number;
+  /** metres of grey panels that lean out over a flat roof's edge, in place of a parapet */ attic?: number;
+  /** metres a flat roof reaches out over the walls, in place of a parapet */ brim?: number;
   /** of its sheets, where not the usual */ slope?: number;
   /** triangles of a flat roof round a court */ flat?: number[];
   /** sheets of the roof: x, z, metres from the eaves; triangles; lines of the eaves */ hip?: {
@@ -45,12 +49,16 @@ const BAYS: Record<Look, (f: number) => [number, number, number, number]> = {
   curtain: (f) => [2.6, 1.22, 0.2, f - 0.65],
   ribbon: (f) => [3, 1.36, 0.95, f - 1.75],
   plain: (f) => [4.05, 1.62, 1, f - 2.05],
+  /* panels of concrete between posts of steel, each with a narrow arched window */ lycee: (f) => [1.5, 0.34, 0.4, f - 1.35],
+  /* galleries behind upright fins */ fins: (f) => [4, 1.45, 0.5, f - 1.05],
+  /* bands of wall and of windows between grey piers */ bands: (f) => [3.1, 1.46, 1.05, f - 1.95],
 };
 /** slope of the sheets, and how deep they still climb */
 const SLOPE = 0.34,
   DEEP = 7,
   EAVE = 0.55,
   PARAPET = 0.75;
+const rim = (h: House) => h.crown ?? PARAPET;
 export const top = (h: House) => h.y + h.n * h.f + 0.25;
 /** The wall nearest to a door: points, metres along it, the whole length. */
 export function gate(h: House, x: number, z: number) {
@@ -97,8 +105,8 @@ function feature(m: Mesh, h: House, F: Face, q: { a: number; b: number; what: Pa
   if (q.what === 'glass') {
     const n = Math.max(2, Math.round((q.b - q.a) / 1.15)),
       step = (q.b - q.a) / n;
-    m.quad([F(q.a, y0, out), F(q.b, y0, out), F(q.b, y1, out), F(q.a, y1, out)], [0.1, 0.1, n - 0.1, 0.1, n - 0.1, h.n - 0.1, 0.1, h.n - 0.1], 'bluepane', 0.55);
-    /* green panes before each ceiling */ for (const y of floors.slice(1)) m.quad([F(q.a, y - 0.6, out + 0.02), F(q.b, y - 0.6, out + 0.02), F(q.b, y + 0.3, out + 0.02), F(q.a, y + 0.3, out + 0.02)], [0.1, 0.35, n - 0.1, 0.35, n - 0.1, 0.9, 0.1, 0.9], 'greenpane', 0.7);
+    m.quad([F(q.a, y0, out), F(q.b, y0, out), F(q.b, y1, out), F(q.a, y1, out)], [0.1, 0.1, n - 0.1, 0.1, n - 0.1, h.n - 0.1, 0.1, h.n - 0.1], 'glass');
+    /* green panes before each ceiling */ for (const y of floors.slice(1)) m.quad([F(q.a, y - 0.6, out + 0.02), F(q.b, y - 0.6, out + 0.02), F(q.b, y + 0.3, out + 0.02), F(q.a, y + 0.3, out + 0.02)], [0.1, 0.35, n - 0.1, 0.35, n - 0.1, 0.9, 0.1, 0.9], 'greenpane', 0.6);
     if (L > 1) return;
     for (let i = 0; i <= n; i++) slab(m, F, Math.max(q.a, q.a + i * step - 0.035), Math.min(q.b, q.a + i * step + 0.035), y0, y1, out, out + 0.07, 'white', !L);
     for (let y = y0; y <= y1 + 0.01; y += h.f / 3) slab(m, F, q.a, q.b, Math.min(y, y1 - 0.06), Math.min(y + 0.06, y1), out, out + 0.06, 'white', false);
@@ -117,8 +125,8 @@ function walls(m: Mesh, h: House, A: P, B: P, court: boolean) {
     len = F.len,
     L = m.lod,
     look = h.look as Look,
-    flat = h.roof === 'flat',
-    T = top(h) + (flat ? PARAPET : 0),
+    flat = h.roof === 'flat' && !h.brim && !h.attic,
+    T = top(h) + (flat ? rim(h) : 0),
     skin = h.skin as Skin,
     lit: Skin = look === 'dorm' ? 'home' : 'office';
   m.seed += 37;
@@ -150,7 +158,7 @@ function walls(m: Mesh, h: House, A: P, B: P, court: boolean) {
             ...every(
               q.b - q.a,
               tight ? 99 : bay,
-              (a) => ({ a: q.a + a, y: y + foot, w: tight ? 0.62 : w, h: tall, deep: 0.16, back: lit, shade: 0.8 }),
+              (a) => ({ a: q.a + a, y: y + foot, w: tight ? 0.62 : w, h: tall, deep: 0.16, back: lit, shade: 0.8, ...(kind === 'lycee' && !L ? { rise: w } : {}) }),
               tight ? 0 : edge,
             ).filter((o) => i || !doors.some((d) => Math.abs(d.a - o.a) < d.w + o.w + 0.25)),
           );
@@ -167,14 +175,19 @@ function walls(m: Mesh, h: House, A: P, B: P, court: boolean) {
       door: true,
       shade: 0.7,
     });
+  const cuts: [number, number, Skin?][] = [[h.y, h.base ? h.y + h.f - 0.1 : T, h.base as Skin]];
+  if (h.base) cuts.push([h.y + h.f - 0.1, h.crown ? top(h) : T]);
+  if (h.base && h.crown) cuts.push([top(h), T, 'white']);
   for (const q of parts)
-    m.sheet(F, q.a, q.b, h.y, T, {
-      skin: q.skin,
-      holes,
-      foot: h.y,
-      lid: T,
-      reveal: skin === 'rubble' ? 'white' : undefined,
-    });
+    for (const [lo, hi, s] of cuts)
+      m.sheet(F, q.a, q.b, lo, hi, {
+        skin: s ?? q.skin,
+        holes: cuts.length > 1 ? holes.filter((o) => o.y >= lo - 0.01 && o.y < hi) : holes,
+        foot: h.y,
+        lid: T,
+        reveal: skin === 'rubble' ? 'white' : undefined,
+      });
+  if (h.crown && L < 3) for (let a = 1.2; a + 3 < len; a += 4) m.quad([F(a, T - 1.3, 0.03), F(a + 2.9, T - 1.3, 0.03), F(a + 2.9, T - 0.8, 0.03), F(a, T - 0.8, 0.03)], [0, 0, 1, 0, 1, 1, 0, 1], 'dark');
   for (const q of parts) feature(m, h, F, q, T, floors);
   const n = Math.max(0, Math.floor((len - 2 * edge) / bay) + 1),
     a0 = (len - (n - 1) * bay) / 2;
@@ -214,6 +227,27 @@ function walls(m: Mesh, h: House, A: P, B: P, court: boolean) {
     if (kind === 'library') slab(m, F, -1.1, len + 1.1, T - 0.72, T + 0.03, 0, 1.1, 'white');
   } else if (kind === 'plain') {
     if (L < 2) for (const o of holes) if (!o.door && o.back !== 'dark') slab(m, F, o.a - o.w - 0.06, o.a + o.w + 0.06, o.y - 0.09, o.y, 0, 0.09, 'white', !L);
+  } else if (kind === 'lycee') {
+    if (L < 2) posts(0.14, 0.05, 'dark', h.y, T);
+    if (L < 2) bands(0.1, -0.3, -0.05, 'dark');
+  } else if (kind === 'fins') {
+    if (len < 12) return;
+    const k = Math.round(len / 1.35),
+      y0 = h.y + h.f - 0.15;
+    for (const y of [...floors.slice(1), top(h)]) slab(m, F, 0, len, y - 0.2, y + 0.02, 0, 1.15, skin);
+    for (let i = 0; i <= k; i++) {
+      const a = Math.min(len - 0.06, Math.max(0.06, (i * len) / k));
+      slab(m, F, a - 0.1, a + 0.1, y0, top(h), L < 2 ? 0.5 : 1.1, 1.35, 'cream', false);
+    }
+    if (!L) for (const y of floors.slice(1)) for (const e of [0.45, 0.9]) slab(m, F, 0, len, y + e, y + e + 0.04, 1.0, 1.04, 'zinc', false);
+  } else if (kind === 'bands') {
+    for (const q of parts) {
+      if (q.what !== 'rooms') continue;
+      const k = Math.max(1, Math.round((q.b - q.a) / (2 * bay)));
+      if (L < 2) for (let i = 0; i <= k; i++) slab(m, F, Math.max(q.a, q.a + ((q.b - q.a) * i) / k - 0.28), Math.min(q.b, q.a + ((q.b - q.a) * i) / k + 0.28), h.y + h.f, T + (h.attic ? 0.9 : 0), 0, 0.22, 'block');
+      for (const y of floors) if (L < 2) slab(m, F, q.a, q.b, y + foot + tall + 0.38, y + foot + tall + 0.46, 0, 0.14, 'slab', false);
+      /* a canopy over the ground floor */ slab(m, F, q.a, q.b, h.y + h.f - 0.25, h.y + h.f + 0.05, 0, 1.6, 'block');
+    }
   } else if (kind === 'hall') {
     if (L < 2) posts(0.3, 0.2, trim);
   } else if (kind === 'ribbon') {
@@ -241,7 +275,7 @@ function walls(m: Mesh, h: House, A: P, B: P, court: boolean) {
         if (L < 2) for (const e of [a, b - 0.1]) slab(m, F, e, e + 0.1, y + 0.02, y + 0.95, 0, 1.06, 'cream');
       }
   }
-  if (!L && look !== 'grid' && look !== 'modern' && look !== 'plain')
+  if (!L && look !== 'grid' && look !== 'modern' && look !== 'plain' && look !== 'lycee' && look !== 'fins')
     for (let i = 0; i <= n; i += 5) {
       const a = Math.max(0.3, a0 + (i - 0.5) * bay + 0.24);
       if (a < len - 0.3 && free(a, 0.1, h.y)) slab(m, F, a, a + 0.11, h.y, T - 0.35, 0.02, 0.13, 'zinc');
@@ -311,9 +345,40 @@ function sheets(m: Mesh, h: House) {
 /** Stair house and water tanks on a flat roof, its parapet from inside. */
 function deck(m: Mesh, h: House) {
   const y = top(h),
-    T = y + PARAPET,
+    T = y + rim(h),
     R = [h.p, ...h.c].map(ring);
-  for (const r of R) {
+  if (h.brim) {
+    /* a flat slab far over the walls, on ribs of steel */ const out = inset(R[0], -h.brim);
+    out.forEach((A, i) => {
+      const j = (i + 1) % out.length,
+        F = plane(A, out[j]),
+        [a, b] = [R[0][i], R[0][j]];
+      if (F.len < 0.3) return;
+      m.quad([F(0, y - 0.1, 0), F(F.len, y - 0.1, 0), F(F.len, y + 0.45, 0), F(0, y + 0.45, 0)], [0, 0, F.len, 0, F.len, 0.55, 0, 0.55], 'limed');
+      m.quad([[a[0], y - 0.1, a[1]], [b[0], y - 0.1, b[1]], [out[j][0], y - 0.1, out[j][1]], [A[0], y - 0.1, A[1]]], [0, 0, F.len, 0, F.len, h.brim!, 0, h.brim!], 'cream', 0.5);
+      if (m.lod > 1) return;
+      const W = plane(a, b),
+        n = Math.floor(W.len / 3);
+      for (let k = 0; k <= n; k++) slab(m, W, (k * W.len) / Math.max(1, n) - 0.05, (k * W.len) / Math.max(1, n) + 0.05, y - 0.4, y - 0.1, 0, h.brim! - 0.3, 'dark', false);
+    });
+    m.flat(out, y + 0.45, 'limed', 0.95);
+    return;
+  }
+  if (h.attic) {
+    for (const r of R) {
+      const out = inset(r, -1.1);
+      r.forEach((A, i) => {
+        const j = (i + 1) % r.length,
+          [a, b, B] = [out[i], out[j], r[j]],
+          t = y + h.attic!,
+          l = Math.hypot(B[0] - A[0], B[1] - A[1]);
+        if (l < 0.3) return;
+        m.quad([[A[0], y, A[1]], [B[0], y, B[1]], [b[0], t, b[1]], [a[0], t, a[1]]], [0, 0, l, 0, l, h.attic!, 0, h.attic!], 'block');
+        m.quad([[a[0], t, a[1]], [b[0], t, b[1]], [B[0], t, B[1]], [A[0], t, A[1]]], [0, 0, l, 0, l, 1.1, 0, 1.1], 'slab');
+        m.quad([[B[0], y, B[1]], [A[0], y, A[1]], [A[0], t, A[1]], [B[0], t, B[1]]], [0, 0, l, 0, l, h.attic!, 0, h.attic!], 'limed', 0.85);
+      });
+    }
+  } else for (const r of R) {
     const inn = inset(r, 0.3);
     r.forEach((A, i) => {
       const B = r[(i + 1) % r.length],

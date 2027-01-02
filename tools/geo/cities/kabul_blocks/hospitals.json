@@ -1,0 +1,92 @@
+{
+  "jamhuriat": {
+    "grounds": "w996352654",
+    "keep": true,
+    "houses": [
+      ["w942829801", null, 4, 3.7, "faded", "flat", "bands", [[3408, -163]], {"attic": 2.6, "fronts": [[3408, -163, [[7, "blank", "block"], [64, "rooms"]]]], "sign": ["JAMHURIAT HOSPITAL", "gold", "block"], "at": [3433, -147], "tall": 0.62}],
+      ["w942829802", null, 4, 3.7, "faded", "flat", "bands", [], {"attic": 2.6}],
+      ["at:3303,-249,3316,-241,3267,-168,3254,-176", null, 3, 3.5, "white", "flat", "class", [[3291, -205]]],
+      ["w942829803", null, 9, 3.2, "faded", "flat", "bands", [[3385, -108]], {"attic": 2.6}]
+    ],
+    "lawns": [
+      [3395, -202, 3403, -204, 3452, -174, 3454, -166, 3446, -163, 3394, -195],
+      [3394, -138, 3419, -122, 3406, -103, 3381, -120]
+    ],
+    "slabs": [
+      [3381, -190, 3389, -196, 3448, -160, 3442, -150]
+    ],
+    "tars": [
+      [3437, -273, 3450, -280, 3482, -257, 3491, -236, 3468, -222, 3426, -249]
+    ],
+    "crowns": [10, 6],
+    "walls": [
+      {"kind": "wall", "h": 2.6, "skin": "cream", "in": 0.6, "gates": [[3491, -234, 7, {"open": true, "sign": ["JAMHURIAT HOSPITAL", "blue", "white"]}]]}
+    ]
+  },
+  "daud": {
+    "houses": [
+      ["w709265350", null, 7, 3.5, "pink", "flat", "fins", [[5207, -1947]], {"base": "block", "crown": 2.6}],
+      ["w709265357", null, 4, 3.3, "cream", "flat", "class", [[5180, -1978]]],
+      ["w709265344", null, 2, 3.5, "cream", "hip", "class", [[5170, -2023]]],
+      ["w709265349", null, 3, 3.6, "sand", "flat", "ribbon", [[5284, -1921]], {"sign": ["DAUD KHAN HOSPITAL", "blue", "white"], "at": [5284, -1921]}]
+    ]
+  },
+  "wazir": {
+    "houses": [
+      ["w204489565", null, 4, 3.5, "cream", "flat", "class", [[4930, -1736]], {"sign": ["WAZIR AKBAR KHAN HOSPITAL", "blue", "white"], "at": [4930, -1736], "tall": 0.9}],
+      ["w802488888", null, 2, 3.5, "cream", "hip", "class", [[4880, -1617]]],
+      ["w802488898", null, 1, 5, "cream", "hip", "hall", [[4912, -1780]]],
+      ["at:4892,-1677,4940,-1692,4944,-1678,4923,-1671,4921,-1663,4901,-1655", null, 3, 3.5, "render", "flat", "ribbon", [[4922, -1667]]],
+      ["w709265351", null, 2, 3.5, "cream", "hip", "class", [[5072, -1662]]]
+    ]
+  },
+  "indira": {
+    "grounds": "w990675535",
+    "keep": true,
+    "houses": [
+      ["w944672633", null, 4, 3.5, "cream", "hip", "class", [[4980, -1619]], {"sign": ["INDIRA GANDHI CHILDREN'S HOSPITAL", "blue", "white"], "at": [4984, -1619], "tall": 0.8}],
+      ["at:4992,-1619,5013,-1625,5018,-1609,4997,-1604", null, 2, 3.5, "cream", "flat", "class", [[5008, -1606]]]
+    ],
+    "walls": [
+      {"kind": "wall", "h": 2.6, "skin": "cream", "in": 0.6, "gates": [[4985, -1603, 6, {"open": true, "sign": ["INDIRA GANDHI HOSPITAL", "blue", "white"]}]]}
+    ]
+  },
+  "fmic": {
+    "grounds": "w991171093",
+    "keep": true,
+    "houses": [
+      ["w936997642", null, 3, 3.8, "sand", "flat", "modern", [[130, 373]]],
+      ["w926051492", null, 2, 3.8, "sand", "flat", "modern", [[126, 410]]],
+      ["w926051502", null, 3, 3.8, "sand", "flat", "modern", [[169, 400]], {"sign": ["FMIC", "blue", "white"], "at": [169, 404], "tall": 1.1}]
+    ],
+    "crowns": [10, 7],
+    "walls": [
+      {"kind": "wall", "h": 2.6, "skin": "cream", "in": 0.6, "gates": [[246, 376, 6, {"open": true, "sign": ["FRENCH MEDICAL INSTITUTE", "blue", "white"]}]]}
+    ]
+  },
+  "ataturk": {
+    "grounds": "w1337059818",
+    "keep": true,
+    "houses": [
+      ["w926051517", null, 2, 3.5, "cream", "hip", "class", [[225, 336]], {"sign": ["ATATURK HOSPITAL", "blue", "white"], "at": [225, 337], "tall": 0.8}],
+      ["w926051518", null, 2, 3.5, "cream", "hip", "class", [[196, 318]]],
+      ["w926051516", null, 2, 3.6, "white", "flat", "class", [[156, 323]]],
+      ["w926051515", null, 2, 3.6, "white", "flat", "class", [[139, 325]]]
+    ],
+    "crowns": [10, 7],
+    "walls": [
+      {"kind": "wall", "h": 2.6, "skin": "cream", "in": 0.6, "gates": [[240, 343, 6, {"open": true, "sign": ["ATATURK HOSPITAL", "blue", "white"]}]]}
+    ]
+  },
+  "aliabad": {
+    "grounds": "w996350117",
+    "keep": true,
+    "houses": [
+      ["w926051532", null, 2, 4, "cream", "hip", "class", [[-128, 420], [-94, 437]], {"sign": ["ALI ABAD HOSPITAL", "blue", "white"], "at": [-127, 424], "tall": 0.9}]
+    ],
+    "crowns": [10, 7],
+    "walls": [
+      {"kind": "wall", "h": 2.6, "skin": "cream", "in": 0.6, "gates": [[-53, 420, 6, {"open": true, "sign": ["ALI ABAD HOSPITAL", "blue", "white"]}]]}
+    ]
+  }
+}

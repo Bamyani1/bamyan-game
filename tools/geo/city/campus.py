@@ -105,12 +105,12 @@ def hip(P: Polygon) -> dict:
 def place(J: dict, rows: list) -> list[dict]:
     out = []
     for id, cut, n, f, skin, roof, look, doors, *more in rows:
-        if id[0] == "r":
+        if id.startswith("ring:"):
             x, z = map(float, id[5:].split(",")); near = [poly(h["p"]) for t in (T[c] for c in cells(Point(x, z), 90)) for h in t[0]["own"] if np.hypot(h["p"][0] - x, h["p"][1] - z) < 90]
             P = max((q for q in getattr(unary_union([q.buffer(.3, join_style=2) for q in near]), "geoms", []) if q.interiors and max(Polygon(r).area for r in q.interiors) > 200), key=lambda q: -q.centroid.distance(Point(x, z))).buffer(-.3, join_style=2)
             P = Polygon(P.exterior, [r for r in P.interiors if Polygon(r).area > 100])
         elif id[0] == "a": P = poly([float(c) for c in id[3:].split(",")])
-        else: P = poly(J[id]["p"])
+        else: P = Polygon(poly(J[id]["p"]).exterior, [list(zip(c[::2], c[1::2])) for c in J[id].get("c", [])])
         if id == "w1210687114": P = P.centroid.buffer(float(np.sqrt(P.area / np.pi)), quad_segs=5)
         if cut: P = big(P.intersection(box(*cut)))
         if roof == "saw": P = P.minimum_rotated_rectangle
@@ -148,10 +148,10 @@ def plants(o: dict, yard: Polygon, blocks: list[dict]) -> list[dict]:
         for i, k in cells(yard, 4): im.paste(Image.open(SRC / f"data/imagery/tiles_bare/{i}_{k}.jpg"), (1024 * i - 2048 - x0, 1024 * k - 2048 - z0))
         g = im.convert("L"); d = np.asarray(g.filter(ImageFilter.GaussianBlur(9))).astype(float) - np.asarray(g.filter(ImageFilter.GaussianBlur(1.3))).astype(float)
         shade = [Polygon(poly(b["p"]).exterior).union(shapely.affinity.translate(poly(b["p"]), 0, -t)) for b in blocks for t in np.arange(0, 1.9 * b["n"] * b["f"] + 4, 5)]
-        shut = unary_union([*shade, *(poly(b["p"]) for b in blocks), *(poly(p) for p in o.get("slabs", []) + o.get("tars", [])), *(Point(f[0], f[1]).buffer(f[3] * .8) for f in o.get("fields", []))]).buffer(2.5); inner = yard.buffer(-3); shapely.prepare(shut); shapely.prepare(inner)
+        shut = unary_union([*shade, *(poly(h["p"]) for t in (T[c] for c in cells(yard, 4)) for h in t[0]["own"] if o.get("keep") and yard.distance(Point(h["p"][0], h["p"][1])) < 30), *(poly(b["p"]) for b in blocks), *(poly(p) for p in o.get("slabs", []) + o.get("tars", [])), *(Point(f[0], f[1]).buffer(f[3] * .8) for f in o.get("fields", []))]).buffer(2.5); inner = yard.buffer(-3); shapely.prepare(shut); shapely.prepare(inner)
         for q in np.argsort(-d, axis=None):
             v, u = divmod(int(q), w); x, z = x0 + u + .5, z0 + v + .5
-            if d[v, u] < least or len(got) > 400: break
+            if d[v, u] < least or len(got) > o.get("most", 260): break
             if not inner.contains(Point(x, z)) or shut.contains(Point(x, z)) or any((x - s[0]) ** 2 + (z - s[1]) ** 2 < apart ** 2 for s in got): continue
             got.append((x, z, "fruit" if (x * 3.1 + z * 1.7) % 1 < .45 else "mulberry", .8))
     ways = unary_union([l.buffer(max(r["w"], 2) / 2 + .4) for l, r in WAYS if l.distance(yard) < 5]); gates = unary_union([Point(g[0], g[1]).buffer(g[2] * .6 + 1) for w in o.get("walls", []) for g in w.get("gates", [])])
@@ -176,7 +176,7 @@ def area(key: str, blocks: list[dict], zone: Polygon, tars: list | str, worn: li
     ways = [(l, r) for l, r in WAYS if zone.contains(l.centroid)]; tar = [l for l, r in ways if r["cls"] != "footway" and (tars == "all" or any(at(l, *q) for q in tars))]; foot = [l for l, r in ways if r["cls"] == "footway" and not any(at(l, *q) for q in worn)]
     for q in [] if tars == "all" else tars:
         if not any(at(l, *q) for l in tar): print("no way to tar at", q)
-    lay, sit, roads, near = [], [], unary_union([l.buffer(max(r["w"], 2) / 2) for l, r in ways]), [(l, r) for l, r in ways]
+    lay, sit, roads, near = [], [], unary_union([l.buffer(max(r["w"], 2) / 2) for l, r in ways]), [(l, r) for l, r in ways] or [(LineString([(9e4, 9e4), (9e4, 9e4 + 1)]), dict(w=2))]
     for b in blocks:
         for d in zip(b["d"][::2], b["d"][1::2]):
             R = [b["p"], *b["c"]]; E = [(r[i:i + 2], [r[(i + 2) % len(r)], r[(i + 3) % len(r)]]) for r in R for i in range(0, len(r), 2)]; E = [(p, q) for p, q in E if np.hypot(q[0] - p[0], q[1] - p[1]) > 4.6]

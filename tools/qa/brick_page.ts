@@ -23,6 +23,7 @@ const SIGHTS: Record<string, () => Promise<{ BLOCKS: readonly string[]; MID: P; 
   zoo: () => import('../../src/city/kabul/landmarks/gates/zoo'),
   campus: () => import('../../src/city/kabul/landmarks/gates/campus'),
   schools: () => import('../../src/city/kabul/landmarks/schools/shape'),
+  hospitals: () => import('../../src/city/kabul/landmarks/hospitals/shape'),
   column: () => import('../../src/city/kabul/landmarks/column/shape'),
   serena: () => import('../../src/city/kabul/landmarks/serena/shape'),
   citycentre: () => import('../../src/city/kabul/landmarks/citycentre/shape'),
