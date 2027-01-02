@@ -2,7 +2,7 @@
 import { levelOf, tileCity } from '../tiles';
 import { BYHAND, GLAZED, PALE } from './byhand';
 import { STATIONS } from './fuel';
-import { BAZAARS, SARAIS } from './sarais';
+import { BAZAARS, KA_FAROSHI, SARAIS } from './sarais';
 import { YARDS } from './yards';
 import { MARKETS } from './landmarks/hozori/plan';
 import { RIVER } from './landmarks/river/plan';
@@ -43,6 +43,7 @@ export default tileCity({
   sarais: SARAIS,
   bazaars: BAZAARS,
   /* seen in the videos of 2026; which table stands where is by rule */ hawkers: ['Jada-e Maiwand'],
+  traders: ['Chicken Street', 'Flower Street', ...KA_FAROSHI],
   markets: MARKETS,
   stations: STATIONS,
   marks: [
