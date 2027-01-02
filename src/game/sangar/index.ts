@@ -7,7 +7,7 @@ import type { HeroId, Row, TaleMission } from './info';
 import { MOUNT } from './keys';
 import { leadOf } from '../lead';
 import { MISSIONS, store, TESTERS } from '../../core/testers';
-import { blank, change, mend, recall, type TaleSave } from './save';
+import { blank, change, isJob, mend, recall, type Kept, type TaleSave } from './save';
 /** Sangar: the action story beside the old missions, with its own list and its own saved game. Every folder in missions/ is found by itself. */
 const FOUND = import.meta.glob<TaleMission>('./missions/*/mission.ts', { eager: true, import: 'default' });
 /** Mission id to the sounds only it has. The files lie in public/assets/sangar/<folder>/. */
@@ -57,11 +57,17 @@ export class Tale {
     return m.needs.every((n) => this.isDone(n) || !SANGAR.some((q) => q.id === n));
   }
   /** The checkpoint, if this build still has that place. */
-  private get at() {
-    const a = this.data.at,
-      m = a && SANGAR.find((q) => q.id === a.id),
+  private place(a?: Kept) {
+    const m = a && SANGAR.find((q) => q.id === a.id),
       step = m ? m.steps.findIndex((s) => s.id === a!.step && s.back) : -1;
     return m && step >= 0 ? { m, step, hero: a!.hero, keep: a!.keep } : null;
+  }
+  private get at() {
+    return this.place(this.data.at);
+  }
+  /** Where a job of Kabul goes on, if he left it half way. */
+  middle(id: string) {
+    return this.place(this.data.jobs[id]);
   }
   /** Where the story stands, for the title menu. */ get line(): Pair {
     const m = this.next;
@@ -78,7 +84,11 @@ export class Tale {
   }
   /** The step where it goes on, and what was kept there. */
   get from() {
-    return this.at ?? { m: this.next, step: 0, hero: undefined, keep: undefined };
+    return this.at ?? this.begin(this.next);
+  }
+  /** A mission chosen by its name: a job goes on where he left it, all others begin anew. */
+  begin(m: TaleMission) {
+    return this.middle(m.id) ?? { m, step: 0, hero: undefined, keep: undefined };
   }
   /** Who can lead this mission now: those it allows who have joined. A captive leads only what is already behind the team. */
   leads(m: Mission): HeroId[] {
@@ -95,7 +105,7 @@ export class Tale {
   /** Whom the player can choose between before a mission; nobody the first time through the story, or when it goes on from a checkpoint. */
   choice(id?: string): HeroId[] {
     const f = this.from,
-      m = id ? SANGAR.find((q) => q.id === id) : f.step ? undefined : f.m,
+      m = id ? SANGAR.find((q) => q.id === id && !this.middle(id)) : f.step ? undefined : f.m,
       l = m && this.finished(m) ? this.leads(m) : [];
     return l.length > 1 ? l : [];
   }
@@ -126,9 +136,15 @@ export class Tale {
   }
   /** A mission played again does not push out the checkpoint of one he has not finished. */
   keepAt(m: Mission, step: number, keep: unknown, hero: HeroId) {
-    const a = this.at;
+    const a = this.at,
+      kept: Kept = { id: m.id, step: m.steps[step].id, hero, keep: keep ? (JSON.parse(JSON.stringify(keep)) as Record<string, unknown>) : undefined };
+    if (isJob(m)) {
+      if (step) this.data.jobs[m.id] = kept;
+      else delete this.data.jobs[m.id];
+      return this.save();
+    }
     if (a && a.m.id !== m.id && this.isDone(m.id) && !this.isDone(a.m.id)) return;
-    this.data.at = { id: m.id, step: m.steps[step].id, hero, keep: keep ? (JSON.parse(JSON.stringify(keep)) as Record<string, unknown>) : undefined };
+    this.data.at = kept;
     this.save();
   }
   /** Only the first time changes the country: a mission played again is a memory. */
@@ -140,10 +156,11 @@ export class Tale {
       change(this.data, c);
     } else recall(this.data, c);
     if (this.data.at?.id === m.id) delete this.data.at;
+    delete this.data.jobs[m.id];
     this.save();
   }
   reset() {
-    this.data = blank();
+    this.data = { ...blank(), jobs: this.data.jobs };
     this.save();
   }
 }

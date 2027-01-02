@@ -42,7 +42,7 @@ export const TAIL = {
   ] as Said[],
 };
 export const GOAL = {
-  car: [['Get into the Corolla'], ['{F} beside it. The convoy comes down this street.']] as [Pair, Pair],
+  car: [['Get into the Corolla'], ['{E} beside it. The convoy comes down this street.']] as [Pair, Pair],
   tail: [['Follow the money truck, unseen'], ['Keep a car between you and the last pickup. Do not lose them.']] as [Pair, Pair],
   again: [['Get back behind the convoy'], ['It drives towards the Kote Sangi flyover.']] as [Pair, Pair],
 };
@@ -150,9 +150,9 @@ export const STOPS = {
   crew: [OMID, 'The crew gets out of the truck!'] as Said,
   help: [ARMAN, 'The men of the post! They come from the flyover!'] as Said,
   won: [SOHRAB, 'The truck is ours. Get in, we cover you!'] as Said,
-  truck: [['Get into the money truck'], ['{F} at its door.']] as [Pair, Pair],
+  truck: [['Get into the money truck'], ['{E} at its door.']] as [Pair, Pair],
   show: [['Show the order'], ['{F} to get out. The man of the post comes to you.']] as [Pair, Pair],
-  back: [['Get back into the pickup'], ['{F}. The convoy is due.']] as [Pair, Pair],
+  back: [['Get back into the pickup'], ['{E} at its door. The convoy is due.']] as [Pair, Pair],
   due: [['Wait in the pickup'], ['The convoy halts at the post, and the old rear pickup pulls out.']] as [Pair, Pair],
   place: [['Take the place behind the truck'], ['The old pickup pulls out. Drive in behind the truck, close.']] as [Pair, Pair],
   follow: [['Ride behind the truck'], ['Stay close, as an escort does. On top of the flyover you send the false order.']] as [Pair, Pair],
