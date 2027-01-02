@@ -380,10 +380,11 @@ class Work {
     this.new -= dt;
     const A = this.amb,
       h = g.sky.time,
+      brooms = (h >= 6 && h < 10.5) || (h >= 16 && h < 18),
       free = typeof g.missions?.active !== 'string' && !A.day.late() && g.sky.rain < 0.25 && g.sky.snow < 0.4;
     for (const [pl, q] of this.tries) {
       q.rest -= dt;
-      if (q.rest > 0 || this.jobs.length >= MOST) continue;
+      if (q.rest > 0 || this.jobs.length >= MOST - +brooms) continue;
       for (let i = 0; i < 2; i++) {
         const n = q.look.next();
         if (n.done) {
@@ -414,7 +415,8 @@ class Work {
       if (!on) this.tries.delete(pl);
       else if (!this.tries.has(pl)) this.tries.set(pl, { look: this.look(pl), rest: 0 });
     }
-    if (free && ((h >= 6 && h < 10.5) || (h >= 16 && h < 18))) this.sweepers();
+    if (!brooms) this.swept.clear();
+    else if (free) this.sweepers();
   }
   private open(pl: Place, x: number, z: number, yaw: number) {
     const A = this.amb,
@@ -469,12 +471,17 @@ class Work {
     for (const s of A.souls) {
       const f = K.front(s),
         p = s.p;
-      if (!f || s.job !== 'shop' || f.held || p.act || p.child || p.model.startsWith('woman') || f.way === null || this.swept.has(f) || p.camD > 42 || R() > 0.15) continue;
+      if (!f || s.job !== 'shop' || f.held || p.act || p.child || p.model.startsWith('woman') || this.swept.has(f) || p.camD > 42 || R() > 0.15) continue;
       const w = f.u.w,
         ok = (a: number, c: number) => (([x, z]) => !A.solid(x, z) && !A.parked(x, z, 0.35) && !A.nav.inBuilding(x, z, 0.3) && !holy(this.g, { x, z }))(F.at(f.u, a, c)),
-        rows = [0.22, 0.5, 0.78].map((u) => u * w).filter((a) => ok(a, 1.5) && ok(a, 2.2));
+        at = (c: number) => [0.22, 0.5, 0.78].map((u) => u * w).filter((a) => ok(a, c) && ok(a, c + 0.75)),
+        /* past the goods that stand out */ c = [1.45, 1.9, 2.4, 2.9].find((q) => at(q).length);
       this.swept.add(f);
-      if (!rows.length || !ok(f.way, 1.5)) continue;
+      if (c === undefined) continue;
+      const rows = at(c),
+        way = f.way ?? w / 2,
+        past = K.run(() => (p.through = 7)),
+        door = rows.reduce((a, b) => (Math.abs(b - way) < Math.abs(a - way) ? b : a));
       const [ox, oz] = F.at(f.u, 0, 1),
         [ux, uz] = F.at(f.u, 0, 2),
         out = Math.atan2(ux - ox, uz - oz),
@@ -485,11 +492,14 @@ class Work {
       f.held = true;
       void p.play(null);
       const steps: Step[] = [
-        K.walk(s, ...F.at(f.u, f.way, 1.5), 0.25),
+        past,
+        K.walk(s, ...F.at(f.u, way, 0.5), 0.3),
+        past,
+        K.walk(s, ...F.at(f.u, door, c), 0.25),
       ];
       p.act = j.act;
       for (const a of rows) {
-        const [x, z] = F.at(f.u, a, 1.45);
+        const [x, z] = F.at(f.u, a, c);
         steps.push(
           K.walk(s, x, z, 0.15),
           K.turn(s, out),
@@ -503,7 +513,10 @@ class Work {
         );
       }
       steps.push(
-        K.walk(s, ...F.at(f.u, f.way, 1.5), 0.25),
+        K.walk(s, ...F.at(f.u, door, c), 0.25),
+        past,
+        K.walk(s, ...F.at(f.u, way, 0.5), 0.3),
+        past,
         K.walk(s, px, pz, 0.3),
         K.turn(s, f.yaw),
         K.run(() => {
@@ -534,14 +547,12 @@ class Work {
       this.close(j);
       if (!f || s.job !== 'task' || !this.amb.souls.includes(s)) continue;
       /* a keeper without his broom goes back in */ const [px, pz] = K.post(f);
-      K.plan(s, [K.walk(s, ...F0(K, f), 0.25), K.walk(s, px, pz, 0.3), K.turn(s, f.yaw), K.run(() => K.settle(s, f))]);
+      K.plan(s, [K.run(() => (s.p.through = 9)), K.walk(s, px, pz, 0.3), K.turn(s, f.yaw), K.run(() => K.settle(s, f))]);
     }
     for (const l of this.libs) for (const n of this.p.moves.keys()) l.clips.delete(n);
     forget();
   }
 }
-const F0 = (K: Ambient['folk'], f: NonNullable<ReturnType<Ambient['folk']['front']>>) => K.fronts!.at(f.u, f.way ?? f.u.w / 2, 1.5);
-
 export async function start(g: Game) {
   if (here?.id !== 'kabul') return () => {};
   const w = new Work(g, await pack(g, 'work'));
