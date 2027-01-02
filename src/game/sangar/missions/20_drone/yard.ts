@@ -16,7 +16,7 @@ import { DEEP, HOLE, inYard, STANDS, WIDE } from './place';
 import { alive, carAt, fight, flat, hero, keep, light, mate, music, PAINT, stage, yard } from './stage';
 import { GOAL, LABEL, NUDGE, TALK } from './words';
 /** The yard: in at the back while four of them eat, or through the gate with the truck. Who is heard has to fight all of them. */
-/** seconds their meal takes */ const MEAL = 210;
+/** seconds their meal takes */ const MEAL = 240;
 /** Both hands beside the head, palms to the front. */
 const up = (r: Rig) => {
   for (let i = 0; i < 2; i++) {
