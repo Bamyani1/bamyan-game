@@ -1,5 +1,7 @@
 /** The hanging rug of the menus, and the loading screen on which it is woven. */
 import { canvas, rug, weave } from './kilim';
+import { logo, TALL } from './brand/logo';
+import { NAME } from './brand/name';
 import { ONLY } from '../core/edition';
 import { got } from '../core/get';
 import { dropped } from '../core/lost';
@@ -13,7 +15,8 @@ const dpr = () => Math.min(2, devicePixelRatio || 1),
 export const textSize = (t = 1) => {
   document.documentElement.style.fontSize = t === 1 ? '' : `clamp(${14.5 * t}px,min(${t}vw,${1.7778 * t}vh),${48 * t}px)`;
 };
-/** The size of the rug for the window as it is now. A knot is a whole number of device pixels, so the weave stays crisp. K: one knot in css pixels; low: where its woven field ends below; arch: where the niches at its foot begin. */
+/** The size of the rug for the window as it is now. A knot is a whole number of device pixels, so the weave stays crisp. K: one knot in css pixels; low: where its woven field ends below; logo: how wide the name is, and top: where the lines under it begin. */
+const /* knots above the logo */ LOGO = 11;
 export function measure(title: boolean) {
   const R = parseFloat(getComputedStyle(document.documentElement).fontSize),
     D = dpr(),
@@ -21,7 +24,8 @@ export function measure(title: boolean) {
     k = Math.max(3, Math.round(((title ? 30.5 : 25) * R * D) / cols)),
     rows = Math.floor((innerHeight * (title ? 0.93 : 0.86) * D) / k),
     fr = Math.round(2.6 * R * D),
-    K = k / D;
+    K = k / D,
+    logo = title ? 32 : 24;
   return {
     D,
     cols,
@@ -31,17 +35,18 @@ export function measure(title: boolean) {
     K,
     w: cols * K,
     h: rows * K + fr / D,
-    top: (title ? 25 : 12) * K,
+    logo: logo * K,
+    top: (LOGO + logo * TALL + (title ? 4 : 3)) * K,
     low: (rows - 9) * K - 0.3 * R,
-    arch: (rows - (title ? 34 : 28)) * K - 0.4 * R,
   };
 }
-/** One rug; plain: without the niches, when the lines of the menu need their room. */
-export function hang(title: boolean, plain: boolean) {
-  const { D, cols, k, rows, fr, K, w, h } = measure(title),
+/** One rug with the logo on it. */
+export function hang(title: boolean) {
+  const size = measure(title),
+    { cols, k, rows, fr, K, w, h } = size,
     c = canvas(cols * k, rows * k + fr),
     x = c.getContext('2d')!,
-    pat = rug(cols, rows, title, plain);
+    pat = rug(cols, rows, Math.ceil(size.top / K));
   c.style.cssText = `display:block;width:${w}px;height:${h}px`;
   weave(x, k, cols, 0, rows, pat);
   for (let i = 0; i < cols; i += 2) {
@@ -56,9 +61,11 @@ export function hang(title: boolean, plain: boolean) {
     x.quadraticCurveTo(X + b, rows * k + l * 0.6, X - b * 0.4, rows * k + l);
     x.stroke();
   }
-  return { c, K, w, h };
+  const wide = (size.logo / K) * k;
+  logo(x, (cols * k - wide) / 2, LOGO * k, wide);
+  return { ...size, c };
 }
-/** The lines stay on the woven field: they come closer when that saves the niches; else the niches go, then the lines get smaller, and at the very end the list scrolls. Answers whether the niches had to go. `text`: the size of the words from the settings. */
+/** The lines stay on the woven field: they come closer, then they get smaller, and at the very end the list scrolls. `text`: the size of the words from the settings. */
 export function settle(inn: HTMLElement, list: HTMLElement, size: ReturnType<typeof measure>, text = 1) {
   const room = size.low - size.top,
     high = () => inn.offsetHeight;
@@ -75,11 +82,6 @@ export function settle(inn: HTMLElement, list: HTMLElement, size: ReturnType<typ
       f.style.marginLeft = '0';
     }
   }
-  const arch = size.arch - size.top;
-  if (high() > arch) {
-    inn.classList.add('many');
-    if (high() > arch) inn.classList.remove('many');
-  }
   if (high() > room) {
     inn.classList.add('many');
     /* with large words the rows may give back what the setting added, not more */ for (let k = 1, least = 0.8 / Math.max(1, text); k > least && high() > room; k -= 0.03)
@@ -89,7 +91,6 @@ export function settle(inn: HTMLElement, list: HTMLElement, size: ReturnType<typ
       list.classList.add('long');
     }
   }
-  return size.top + high() > size.arch;
 }
 let tips: ReturnType<typeof setInterval> | undefined,
   H = 0,
@@ -119,20 +120,14 @@ export function loom(menu = false) {
   over = byId('load-rug');
   inner = byId('load-in');
   if (!over || !inner) return;
-  let plain = true;
-  try {
-    plain = localStorage.getItem('bamyan.rug') !== 'arches';
-  } catch {
-    /* no store */
-  }
-  /* behind the menu the rug of the menu itself is seen, not this one */ const r = menu ? measure(true) : hang(true, plain);
+  /* behind the menu the rug of the menu itself is seen, not this one */ const r = menu ? measure(true) : hang(true);
   H = r.h;
   over.style.width = r.w + 'px';
   over.style.height = H + 'px';
-  if ('c' in r) inner.prepend(r.c);
+  if ('c' in r) inner.prepend(r.c as HTMLCanvasElement);
   const n = byId('load-name')!,
     w = byId('load-warp')!;
-  n.style.cssText = `left:${9 * r.K}px;right:${9 * r.K}px;top:${25 * r.K}px`;
+  n.style.cssText = `left:${9 * r.K}px;right:${9 * r.K}px;top:${r.top}px`;
   w.style.width = r.w + 'px';
   w.style.backgroundSize = `${2 * r.K}px 100%`;
   byId('load-foot')!.style.left = `calc(5vw + ${r.w}px + 4rem)`;
@@ -357,13 +352,13 @@ export function handheld(go: () => void) {
   }
   if (keen || !l || !m) return go();
   l.classList.add('bad', 'hand');
-  const { c } = hang(true, true),
+  const { c } = hang(true),
     p = document.createElement('p'),
     b = document.createElement('button');
   c.style.cssText = '';
   l.prepend(c);
   const was = m.textContent;
-  m.textContent = 'Salsal needs a computer.';
+  m.textContent = `${NAME} needs a computer.`;
   p.textContent = 'Open the same link on a computer with a keyboard and mouse, or with a controller. The game cannot be played by touch.';
   b.textContent = 'Try anyway';
   b.onclick = () => {

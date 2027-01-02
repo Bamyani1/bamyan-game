@@ -127,6 +127,7 @@ Query: `qa` (skip title), `only=a,b` / `off=a,b` (modules: ground nature heritag
 
 - One switch, `ONLY` in `src/core/edition.ts`. While it says `'kabul'`, every page opens Kabul (`start.ts`), the title has Play and the names of the jobs that come next (`lines()` there, drawn by both menus), nobody is asked where or as whom, and Kabul has no way to Bamyan (`game/journey`). Bamyan, its missions and the old story are all still in the code: `?all` in the address shows the whole game, and `qa` and `cam` pages always see it.
 - To bring Bamyan back for everybody, make `ONLY` `null`.
+- The game's name on the page, the title, the loading rug, the pause menu and the credits is one folder, `src/ui/brand`: `name.ts` (the word) and `logo.svg` (the drawing, which `hang` in `loom.ts` puts on the rug). `public/favicon.svg` is the same logo for the tab. Salsal is the name of a story, not of the game.
 - A job that is built gets its Salsal mission id in `JOBS` (`{ id: 'truck', t: 'The money truck', mission: '<id>' }`): it leaves "Coming next" and becomes a line of the title that starts it.
 - Tests that play the whole game from its title say `all` (`title.mjs` does it in `open()`, and `newcomer`, `journey`, `lost`, `pad`, `sangar`, `heroes`, `bugs`). `npm run replay -- title:only` plays the version people see.
 - The load list of Kabul (`tools/pack/first.json`) is renewed from `?city=kabul`, Bamyan's from `?all&city=bamyan`.
