@@ -49,7 +49,7 @@ export const TALK = {
     [ME, 'Where do we put it down?'],
   ] as Said[],
   field: [SOHRAB, 'Chaman-e Hozori. My friends from the taxi stand will light it for you. But there is a post beside it.'] as Said,
-  lake: [SOHRAB, 'The lake shore, then. I put lanterns along the water. It is short. Do not think about it too long.'] as Said,
+  lake: [SOHRAB, 'The lake shore, then. I put lanterns along the field. It is short. Do not think about it too long.'] as Said,
   yours: [
     [FARHAD, 'You have it. We drive below you, and the van holds the signal. Keep it between the hills.'],
     [ARMAN, 'They will shoot at it. When a light stays on you, turn. They aim at where you were going.'],
@@ -75,7 +75,7 @@ export const TALK = {
   fold: [SOHRAB, 'The wings fold back. Pull the pin at each root, then the winch does the rest.'] as Said,
   soon: {
     field: [OMID, 'The post has heard it. They are coming across the field.'] as Said,
-    lake: [OMID, 'Lights on the road from the south. We have a minute, not more.'] as Said,
+    lake: [OMID, 'Lights on the road from the east. We have a minute, not more.'] as Said,
   } as Record<Land, Said>,
   pickup: [OMID, 'Gun pickup!'] as Said,
   winch: [SOHRAB, 'It climbs. Keep them off me until it is up.'] as Said,
@@ -122,7 +122,7 @@ export const PLAN = {
     goal: [['Choose the landing place'], ['Read the sheet. Go to 1 or 2 and press {E}.']] as [Pair, Pair],
     ways: {
       field: { name: ['Chaman-e Hozori'], good: ['Long and flat: 450 m between two rows of taxi headlights.'], bad: ['A post stands beside it. They are there at once.'] },
-      lake: { name: ['The lake shore behind Bala Hissar'], good: ['Far from every post. Time to load it.'], bad: ['Short: 230 m, with the water before it.'] },
+      lake: { name: ['The lake shore behind Bala Hissar'], good: ['Far from every post. Time to load it.'], bad: ['Short: 250 m, with the water before it.'] },
     } as Record<Land, Choice>,
     marks: { gap: 'The gap', start: 'The drone' },
   },

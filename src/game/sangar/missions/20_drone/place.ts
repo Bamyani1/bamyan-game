@@ -110,10 +110,11 @@ export interface Field {
   /** where their men come from, and where their pickup stops */ foes: P2[];
   pickup: P2;
   /** seconds until the first of them are there, and the pickup */ soon: [number, number];
-  /** the way of the two pickups that hunt her */ hunt: P2[];
+  /** the way of the two pickups that hunt her, and where on it they are first seen */ hunt: P2[];
+  rise: P2;
   out: P2;
 }
-/** Chaman-e Hozori: the free strip of 450 by 25 m. The lake shore east of Kol-e Hashmat Khan: 230 m of flat bank, water before its south end. Heights read off the map, 0.4 m from end to end. */
+/** Chaman-e Hozori: the free strip of 450 by 25 m. The north-east shore of Kol-e Hashmat Khan: 250 m of open field between the houses, the water 45 m before its south end, a street across it. Read off the map. */
 export const FIELDS: Record<Land, Field> = {
   field: {
     a: [5795.1, 713.7],
@@ -133,26 +134,28 @@ export const FIELDS: Record<Land, Field> = {
       [5700, 1290],
       [6080, -387],
     ],
+    rise: [5790, 1322],
     out: [6125, -438],
   },
   lake: {
-    a: [5634, 2602],
-    b: [5634, 2372],
-    half: 9,
+    a: [5899, 2551],
+    b: [5799, 2322],
+    half: 10,
     near: 170,
     wreck: 300,
     start: { x: 5640, z: 1620, yaw: 0.3, high: 90 },
     foes: [
-      [5652, 2352],
-      [5664, 2398],
-      [5640, 2345],
+      [5948, 2462],
+      [5952, 2440],
+      [5935, 2478],
     ],
-    pickup: [5664, 2354],
+    pickup: [5930, 2474],
     soon: [55, 85],
     hunt: [
-      [5900, 2300],
-      [5660, 2340],
+      [5700, 2285],
+      [5910, 2476],
     ],
+    rise: [5730, 2330],
     out: [6118, 1912],
   },
 };

@@ -20,12 +20,13 @@ export function bots() {
   /** The next point of a way to `q` round what stands on the floor: the farthest square of the way she has free before her. */
   const next = (g, q) => {
     const p = g.player.position, open = (a, b) => { const l = Math.hypot(b.x - a.x, b.z - a.z); if (l < 0.3) return true; const o = p.clone(), d = p.clone().set((b.x - a.x) / l, 0, (b.z - a.z) / l); if (bumps.some((q) => { const k = Math.max(0, Math.min(l, (q.x - a.x) * d.x + (q.z - a.z) * d.z)); return Math.hypot(a.x + d.x * k - q.x, a.z + d.z * k - q.z) < 0.8; })) return false; return [0.45, 1.1].every((h) => !g.physics.raycast(o.set(a.x, p.y + h, a.z), d, l, SEEN)); };
-    if (Math.abs((q.y ?? p.y) - p.y) > 2.5 || flat(p, q) > 38 || open(p, q)) return q;
+    if (Math.abs((q.y ?? p.y) - p.y) > 2.5 || (flat(p, q) < 38 && open(p, q))) return q;
     const G = floor(g), { N, S, free } = G, cell = (o) => { const i = Math.floor((o.x - G.x0) / S), j = Math.floor((o.z - G.z0) / S); return i < 0 || j < 0 || i >= N || j >= N ? -1 : i * N + j; }, mid = (c) => ({ x: G.x0 + (Math.floor(c / N) + 0.5) * S, y: p.y, z: G.z0 + ((c % N) + 0.5) * S });
     const nearest = (o) => { let b = -1, e = 1e9; for (let c = 0; c < N * N; c++) if (free[c]) { const m = mid(c), l = flat(m, o); if (l < e) { e = l; b = c; } } return b; };
-    const a = nearest(p), z = nearest(q); if (a < 0 || z < 0) return q; const from = new Int32Array(N * N).fill(-1), Q = [z]; from[z] = z;
+    /* far off: to the free square she can reach that lies nearest to it */ const a = nearest(p); let z = nearest(q); if (a < 0 || z < 0) return q; if (flat(p, q) >= 38) { const seen = new Uint8Array(N * N), R = [a]; seen[a] = 1; let e = 1e9; for (let h = 0; h < R.length; h++) { const c = R[h], l = flat(mid(c), q); if (l < e) { e = l; z = c; } for (const n of [c - N, c + N, c % N ? c - 1 : -1, c % N < N - 1 ? c + 1 : -1]) if (n >= 0 && n < N * N && free[n] && !seen[n]) { seen[n] = 1; R.push(n); } } }
+    const from = new Int32Array(N * N).fill(-1), Q = [z]; from[z] = z;
     for (let h = 0; h < Q.length && from[a] < 0; h++) { const c = Q[h], i = Math.floor(c / N), j = c % N; for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const x = i + u, y = j + v, n = x * N + y; if (x < 0 || y < 0 || x >= N || y >= N || !free[n] || from[n] >= 0 || (u && v && !(free[i * N + y] && free[x * N + j]))) continue; from[n] = c; Q.push(n); } }
-    if (from[a] < 0) return q; let c = a, best = mid(a); for (let n = 0; n < 40 && c !== z; n++) { c = from[c]; const m = mid(c); if (open(p, m)) best = m; } return c === z && open(p, q) ? q : best;
+    if (from[a] < 0) return q; let c = a, best = mid(a); for (let n = 0; n < 40 && c !== z; n++) { c = from[c]; const m = mid(c); if (open(p, m)) best = m; } return c === z && flat(p, q) < 38 && open(p, q) ? q : best;
   };
   const go = (t, q, key, run = true, stop = 0.6) => { const p = t.g.player.position, d = flat(p, q); if (go.key !== key || t.T() - (go.last ?? -9) > 1 || flat(p, go.from ?? p) > 0.5) { go.from = { x: p.x, z: p.z }; go.since = t.T(); } go.last = t.T(); if (t.T() - go.since > 2.5 && go.at) { const l = flat(p, go.at) || 1; bumps.push({ x: p.x + ((go.at.x - p.x) / l) * 0.8, z: p.z + ((go.at.z - p.z) / l) * 0.8 }); if (bumps.length > 40) bumps.shift(); floor.G = null; go.t = -9; go.since = t.T(); did.bumps = (did.bumps ?? 0) + 1; } if (t.T() - (go.t ?? -9) > 0.5 || go.key !== key) { go.t = t.T(); go.key = key; go.at = next(t.g, q); } t.walk(go.at, key, run, go.at === q ? stop : 0.3); return d; };
   const fire = (t, every = 1.2) => { const { g, T } = t; g.input.mouse.right = true; t.hold(); if (g.player.arms?.load >= 0) return; if (T() - (fire.t ?? 0) > every) { fire.t = T(); g.input.mouse.leftHit = true; did.shots = (did.shots ?? 0) + 1; } };
@@ -64,7 +65,7 @@ export function bots() {
   };
   // ---- the pilot: the steps rest while she has no control, so this runs beside them, every frame ----
   const held = new Set(), keys = (...k) => { for (const q of ['KeyW', 'KeyS', 'KeyA', 'KeyD', 'Space', 'KeyC']) { const on = k.includes(q); if (on !== held.has(q)) { window.__game.input.sim(q, on); if (on) held.add(q); else held.delete(q); } } };
-  const LINE = { field: [[5795.1, 713.7], [5974.9, 1126.3]], lake: [[5634, 2602], [5634, 2372]] }, N = {};
+  const LINE = { field: [[5795.1, 713.7], [5974.9, 1126.3]], lake: [[5899, 2551], [5799, 2322]] }, N = {};
   /** Heading, height over the sea and speed, by keys alone. */
   const steer = (B, yaw, y, v, soft = 1) => {
     const f = B.f, e = wrap(yaw - Math.atan2(f.v.x, f.v.z)), bank = Math.max(-0.85, Math.min(0.85, -e * 1.5)), sp = f.v.length(), want = Math.max(-0.28, Math.min(0.22, ((y - f.p.y) / Math.max(40, sp * 3)) * soft)), k = [];

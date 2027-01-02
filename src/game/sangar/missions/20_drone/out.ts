@@ -73,6 +73,8 @@ export async function out(m: Run) {
     for (const n of crew) if (!n.gone && flat(n.position, truck.position) > 130) n.remove();
   });
   m.chat([TALK.drive]);
+  const began = truck.position.clone(),
+    rise = { x: F.rise[0], z: F.rise[1] };
   let pack: Convoy | null = null,
     t = 0,
     away = 0,
@@ -84,7 +86,7 @@ export async function out(m: Run) {
   m.each((dt) => {
     t += dt;
     if (truck.dead) return void m.fail(...LOST.truck);
-    if (!pack && t > 7) {
+    /* behind her, never before her nose */ if (!pack && !shook && flat(truck.position, rise) > 70 && (flat(truck.position, began) > 150 || t > 30)) {
       try {
         pack = new Convoy(m, { cars: ['h1', 'h2'].map((id) => ({ id, kind: 'gun' as const, name: LABEL.gun, health: 380 })), way: F.hunt, at: 46, pace: 21 });
         pack.go();
