@@ -12,6 +12,7 @@ const SHOTS = {
   yard0: yard(0, -14, 9, 0, -0.06), yard1: yard(1, -14, 9, 0, -0.06), yard2: yard(2, -14, 9, 0, -0.06), gate: yard(1, 30, 6, Math.PI, 0),
   van: yard(1, -1, -3, 3.9, -0.05),
   street: ['step=1&way=ram&yard=1', `async (h) => { await h.nap(6); return h.g.player.position.toArray().join(); }`],
+  ...Object.fromEntries([3, 8, 20].map((n) => ['who' + n, ['step=0&yard=1', `async (h) => { const g = h.g; await h.till(() => document.querySelector('.m20-plan'), 90); await h.nap(${n}); const f = g.npcs.list.find((q) => q.id === 'farhad'); h.look(Math.atan2(f.position.x - g.player.position.x, f.position.z - g.player.position.z), 0); await h.nap(1); return JSON.stringify(f.rig.full.map((m) => [m.visible, m.material.name, m.material.colorWrite])); }`]])),
   sheet: ['step=0', `async (h) => { await h.till(() => document.querySelector('.m20-plan'), 90); await h.nap(3); return 'sheet'; }`],
   guns: fly('field', `s.flak?.guns.some((q) => q.mode === 'fire')`), beam: fly('field', `s.flak?.guns.some((q) => q.mode === 'warn')`), air: fly('field', `p.x > 2100`), gap: fly('field', `p.x > 3350`),
   circle: fly('field', `s.lit`), field: fly('field', `s.lit && B.high < 16 && B.f.v.length() < 27`), ground: fly('field', `B.f.rolling`), lake: fly('lake', `s.lit && B.high < 16 && B.f.v.length() < 27`), lake2: fly('lake', `B.f.rolling`),
