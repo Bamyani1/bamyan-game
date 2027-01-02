@@ -15,10 +15,17 @@ export function bots() {
     }
     if (!cover.at) return false; g.input.mouse.right = false; if (flat(p, cover.at) > 0.8) walk(cover.at, 'cover', !P.crouching, 0.6); else { hold(); if (!P.crouching) tap('KeyC', 0.9); } return true;
   };
+  /** Her last rounds are gone: she picks up a gun of the fallen, there is always something left in it. False when she has enough or none lies near. */
+  const more = (t) => {
+    const { g, hold, tap, walk, T } = t, P = g.player, A = P.arms; if (!A || A.own.reduce((n, w) => n + w.rounds + w.spare, 0) > 2) return false; if (more.key && T() - more.t > 15) { (more.no ??= new Set()).add(more.key); more.key = ''; }
+    const far = (q) => flat(q.m.o.position, P.position), q = A.war.drops.list.filter((d) => d.rounds > 0 && !more.no?.has(d.key) && far(d) < 45 && Math.abs(d.m.o.position.y - P.position.y) < 5).sort((a, b) => far(a) - far(b))[0]; if (!q) return false; if (more.key !== q.key) { more.key = q.key; more.t = T(); }
+    g.input.mouse.right = false; if (/^Pick up/.test(label(g))) { hold(); tap('KeyE', 0.9); return true; } if (P.crouching) tap('KeyC', 0.9); walk({ x: q.m.o.position.x, y: P.position.y, z: q.m.o.position.z }, q.key, far(q) > 5, 0.3); return true;
+  };
   /** From where she stands if she sees one, else nearer. `stay`: she does not go further from this place than so many metres. */
   const shoot = (t, men, far = 60, stay = null) => {
-    if (cover(t, men) || self(t)) return; const { g, hold, tap, walk } = t, P = g.player, l = men.filter((s) => s.alive).sort((a, b) => flat(a.position, P.position) - flat(b.position, P.position)), s = l.find((q) => flat(q.position, P.position) < far && shows(g, q));
+    if (cover(t, men) || more(t) || self(t)) return; const { g, hold, tap, walk, T } = t, P = g.player, l = men.filter((s) => s.alive).sort((a, b) => flat(a.position, P.position) - flat(b.position, P.position)), s = l.find((q) => flat(q.position, P.position) < far && shows(g, q));
     if (!s) { g.input.mouse.right = false; if (!l.length) return hold(); if (P.crouching) tap('KeyC', 0.9); if (stay && flat(l[0].position, stay) > stay.r) return flat(P.position, stay) > 4 ? void walk(stay, 'stay', true, 1.5) : hold(); return void walk(l[0].position, 'foe', flat(l[0].position, P.position) > 70, 0.9); }
+    /* something takes her bullets: after 14 s without a hit she goes nearer for a while */ if (shoot.n !== l.length) { shoot.n = l.length; shoot.since = T(); } if (!stay && T() - shoot.since > 14) { if (T() - shoot.since > 18) shoot.since = T(); g.input.mouse.right = false; if (P.crouching) tap('KeyC', 0.9); return void walk(s.position, 'other', false, 2); }
     if (!P.crouching && flat(s.position, P.position) > 12) tap('KeyC', 0.9); look(g, s.position, shows(g, s)); fire(t);
   };
   const E = (t, re) => { if (!re.test(label(t.g))) return false; t.hold(); t.tap('KeyE', 0.9); return true; };
