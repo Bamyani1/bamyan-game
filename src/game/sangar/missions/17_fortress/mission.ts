@@ -308,8 +308,8 @@ const M: TaleMission = {
           k = keep(m),
           w = stage(m, SHORE.hero, k.plan === 'wall' ? [] : ['arman']),
           S = SHORE.truck;
-        for (const t of w.trucks.splice(0)) t.remove();
         w.conv?.end();
+        for (const t of w.trucks.splice(0)) t.remove();
         await there(m, SHORE.hero);
         m.put(on(g, [SHORE.hero.x, SHORE.hero.z], SHORE.hero.yaw));
         gather(w, SHORE.hero);

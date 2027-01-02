@@ -254,20 +254,25 @@ export class Base {
     }
   }
   private look = 0;
-  private walled = new Map<object, number>();
-  /** Within 14 m the minds free nobody who is shut in (combat/mind), and a small closed house stands in the yard: with a wall between them for 12 s he comes again out of a door. */
+  private walled = new Map<object, { t: number; x: number; z: number }>();
+  /** A small closed house stands in the yard, and the minds (combat/mind) free nobody who can walk about in there or is within 14 m of her. Whoever has had a wall between them for a while and gets nowhere comes again out of a door. */
   private shut(dt: number) {
     if (!this.loud || (this.look += dt) < 0.5) return;
     const g = this.m.g,
       P = g.player.position,
       eye = V(P.x, P.y + 1.4, P.z);
     for (const q of this.squad.alive) {
-      const d = V(q.pos.x, q.pos.y + 1.2, q.pos.z).sub(eye),
+      const p = q.pos,
+        d = V(p.x, p.y + 1.2, p.z).sub(eye),
         l = d.length(),
-        t = l < 14 && g.physics.raycast(eye, d.divideScalar(l), l - 0.2, SOLID) ? (this.walled.get(q) ?? 0) + this.look : 0,
-        o = t > 12 && this.squad.wayRound(q.pos);
-      if (o) q.pos.set(o.x, g.world.floorAt(o.x, o.z), o.z);
-      this.walled.set(q, o ? 0 : t);
+        k = this.walled.get(q) ?? { t: 0, x: p.x, z: p.z };
+      this.walled.set(q, k);
+      k.t += this.look;
+      if (flat(p, k) > 9 || !g.physics.raycast(eye, d.divideScalar(l), l - 0.2, SOLID)) Object.assign(k, { t: 0, x: p.x, z: p.z });
+      const o = k.t > (l < 14 ? 12 : 25) && this.squad.wayRound(p);
+      if (!o) continue;
+      p.set(o.x, g.world.floorAt(o.x, o.z), o.z);
+      Object.assign(k, { t: 0, x: o.x, z: o.z });
     }
     this.look = 0;
   }
