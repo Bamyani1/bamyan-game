@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Ambient } from '../../../../actors/ambient';
 import { as } from '../../../../actors/cast';
 import type { Person } from '../../../../actors/person';
 import type { Hero } from '../../../../actors/player';
@@ -44,6 +45,12 @@ export const keep = (m: Run) => (m.data.keep ??= { plan: null, t: 0, quiet: 0, s
   flat = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z),
   on = (g: Game, [x, z]: P2, yaw = 0) => ({ x, z, yaw, y: g.world.floorAt(x, z) }),
   spot = (g: Game, [x, z]: P2, up = 0) => V(x, g.world.floorAt(x, z) + up, z);
+/** Nobody of the town strolls round this place until the mission ends. */
+export function bare(m: Run, id: string, [x, z]: P2, r: number) {
+  const A = (m.g.npcs as unknown as { ambient: Ambient }).ambient;
+  A.keepOff(id, { x, z, r });
+  m.after(() => A.keepOff(id, null));
+}
 export function put(m: Run, o: THREE.Object3D, at: P2, yaw = 0, up = 0) {
   const g = m.g;
   o.position.set(at[0], g.world.floorAt(...at) + up, at[1]);
@@ -159,6 +166,7 @@ export class Base {
     const g = m.g,
       w = W(m);
     this.noise = new Noise(g);
+    bare(m, 'fort', [5500, 1955], 95);
     const S = (this.squad = new Squad(m, this.noise)),
       L = (this.lights = new Lights(m));
     for (const i of who) S.add(ROUNDS[i].at).no = i;
