@@ -97,7 +97,7 @@ export async function takeYard(m: Run): Promise<Base> {
     eat = new Eaters(m, b.cloth, y.yaw + STANDS.cloth[2]),
     posts = [
       { at: on(DEEP - 2.2, -2.2), round: undefined },
-      { at: on(-10, -3, Math.PI), round: [on(-10, -3), on(-9, 14), on(8, 14), on(9, -13), on(0, -14)].map((q) => ({ x: q.x, z: q.z, wait: 4 })) },
+      { at: on(-10, -3, Math.PI), round: [on(-10, -3), on(-9, 14), on(8, 14), on(9, -13), on(0, -14)].map((q) => ({ x: q.x, z: q.z, wait: 9 })) },
       ...(way === 'ram' ? [{ at: on(6, -11), round: undefined }] : []),
     ],
     sentries = posts.map((q, i) => foe(m, KIND[i], i, q.at, { id: 'yard' + i, name: THEM.one, squad: 'yard', leader: i === 0, round: q.round }));
