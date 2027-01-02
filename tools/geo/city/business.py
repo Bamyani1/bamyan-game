@@ -6,8 +6,9 @@ Reads kabul_business_fix.csv (decisions by hand, id = first 13 characters), kabu
 names it and where its spot comes from; dari only as the source writes it) and kabul_trades.json (areas); writes kabul_business.csv:
 kind, the game trade that can draw it (draw, empty: needs a new front), size, board (the English name on it, empty: the trade word),
 dari (the same for its Dari line, letter for letter from the source, empty if it has none; set "dari" in the fix file only takes one away),
-show (name: a big place, its board carries its name; trade: a small shop, its board says only what it sells; see BIG),
-name_local (all Arabic letters the source has), name_from, game x/z, lat/lon, nearest named road, area of kabul_trades.json, why a name was blanked.
+"plain" in the fix file: this one board says only its trade, because a job with a robbery or a fight plays beside it,
+show (name: a big place or a company of kabul_majors.json, its board carries its name; trade: a small shop, its board says only what it sells; see BIG),
+name_local (all Arabic letters the source has), name_from, game x/z, lat/lon, nearest named road, area of kabul_trades.json, why a name was blanked, major (its id in kabul_majors.json).
 A list with data of OpenStreetMap is itself under the ODbL."""
 import collections, csv, difflib, json, math, re, sys
 import xml.etree.ElementTree as ET
@@ -132,6 +133,10 @@ SMALL = r"clinic|private"
 
 def shows(r, known):
     """A place to eat is well known if both maps have it, if Overture is all but sure of it, or if the research of 31 Dec found it too ("known" in the fix file)."""
+    if r.get("plain"):
+        return "trade"
+    if r["major"]:
+        return "name"
     if r["kind"] in BIG:
         big = not re.search(SMALL, r["board"], re.I)
     else:
@@ -301,6 +306,8 @@ def main(data: Path, out: Path):
         for f in csv.DictReader(fix.open(encoding="utf-8")):
             fixes[f["id"]][f["set"]] = f["value"]
 
+    file = out.with_name("kabul_majors.json")
+    majors = json.loads(file.read_text(encoding="utf-8"))["majors"] if file.exists() else []
     kept = []
     for r in rows:
         f = fixes.get(r["id"][:13], {})
@@ -328,6 +335,10 @@ def main(data: Path, out: Path):
         why = f.get("why", why)
         if why:
             board, local = "", ""
+        big = None if "plain" in f else next((m for m in majors if re.fullmatch(m["match"], board, re.I)), None)
+        r["major"], r["plain"] = big["id"] if big else "", "plain" in f
+        if big and r["kind"] != "atm":
+            board, r["kind"] = big["board"], big.get("kind", r["kind"])
         r["board"], r["local"], r["why"] = short(board), local, why
         dari = f["dari"] if "dari" in f else sign(r["dari"])
         r["dari"] = "" if why or ("board" in f and not f["board"]) or any(re.search(pat, norm(dari)) for _, pat in BOARD_BAN) or re.search(HIDDEN, dari) else dari
@@ -381,18 +392,18 @@ def main(data: Path, out: Path):
                 if d < c[2] and c[2] < best:
                     r["area"], best = a["id"], c[2]
         r["size"] = "upstairs" if UPSTAIRS.search(r["address"] + " " + r["name"]) and SIZE.get(r["kind"]) != "building" else SIZE.get(r["kind"], "shop")
-
+        r["size"] = fixes.get(r["id"][:13], {}).get("size", r["size"])
         r["show"] = fixes.get(r["id"][:13], {}).get("show") or shows(r, "known" in fixes.get(r["id"][:13], {}))
 
     out_rows.sort(key=lambda r: (int((r["x"] + 2048) // 1024), int((r["z"] + 2048) // 1024), r["x"], r["z"]))
-    cols = ["id", "source", "kind", "draw", "size", "show", "board", "dari", "name_local", "name_from", "x", "z", "lat", "lon", "street", "area", "confidence", "updated", "why"]
+    cols = ["id", "source", "kind", "draw", "size", "show", "board", "dari", "name_local", "name_from", "x", "z", "lat", "lon", "street", "area", "confidence", "updated", "why", "major"]
     with out.open("w", encoding="utf-8", newline="") as fh:
         w = csv.writer(fh, lineterminator="\n")
         w.writerow(cols)
         for r in out_rows:
             w.writerow([r["id"][:13] if r["source"] == "Overture" else r["id"], "OSM+Overture" if r.get("both") else r["source"], r["kind"], DRAW.get(r["kind"], ""), r["size"], r["show"], r["board"], r["dari"], r["local"],
                         "" if not r["board"] else ("hand" if "board" in fixes.get(r["id"][:13], {}) else "source"),
-                        round(r["x"], 1), round(r["z"], 1), round(r["lat"], 6), round(r["lon"], 6), r["street"], r["area"], r["confidence"], r["updated"], r["why"]])
+                        round(r["x"], 1), round(r["z"], 1), round(r["lat"], 6), round(r["lon"], 6), r["street"], r["area"], r["confidence"], r["updated"], r["why"], r["major"]])
     print("OSM rows", n_osm, "all candidate rows", len(rows), "written", len(out_rows))
     print("left out:", dict(drop))
     print("kinds:", collections.Counter(r["kind"] for r in out_rows).most_common())

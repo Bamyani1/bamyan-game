@@ -38,7 +38,7 @@ function cloths(g: Geo) {
 /** What bullets meet in the walls: 0 mud, 1 wood, 2 metal, 3 glass, 4 stone, 5 cloth, 6 sacks of earth or grain, 7 leaves and straw, 8 burnt brick. */
 const KIND: Record<number, number> = {};
 for (const [k, l] of [
-  [1, [L.PLANKS, L.SHUTTER, L.DOORWOOD, L.WOOD, L.DOORPLANK, L.CHEST, L.BOXES, L.SIGN]],
+  [1, [L.PLANKS, L.SHUTTER, L.DOORWOOD, L.WOOD, L.DOORPLANK, L.CHEST, L.BOXES, L.SIGN, L.BRAND]],
   [2, [L.CORR, L.TIN, L.DOORMETAL, L.METAL, L.GATE, L.SOLAR]],
   [3, [L.WINWOOD, L.WINALU, L.WINCASE, L.WINPLAST, L.GLASS, L.PHONES, L.BOTTLES]],
   [4, [L.CONCRETE, L.STONE, L.TOP, L.PAVE, L.WALK, L.GUTTER]],

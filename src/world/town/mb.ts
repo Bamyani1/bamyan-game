@@ -59,6 +59,7 @@ export const L = {
   TOP: 62,
   TIN: 63,
   SIGN: 100,
+  /** letters of the same picture in any two colours (street/board.ts) */ BRAND: 101,
 } as const;
 /** Prop models that can stand in for generated goods close by. */
 export const K = {

@@ -3,7 +3,8 @@ import { here } from '../../../city';
 import { SIZES, type Commerce } from '../../../city/types';
 import { inPoly, Town, type House, type Unit } from '../layout';
 import { floorsOf, isTall } from '../yards/hotel';
-import { pick, rng, type Rnd } from '../mb';
+import { pick, rng, type RGB, type Rnd } from '../mb';
+import { twoColours } from './board';
 import { dariOf } from './dari';
 import { ABOVE, KINDS } from './kinds';
 import { saraiOf } from './sarai_plan';
@@ -18,6 +19,7 @@ export interface Business {
   /** on the map, not made up to fill the row */ real: boolean;
   /** a board without words: pictures of the goods, plain paint, or none at all */ bare?: 'goods' | 'plain' | 'none';
   /** metres of its step before the wall */ step: number;
+  /** a big company's own colours: board and letters, 4 bits for each of red, green and blue */ brand?: RGB;
   /** the entrance of a market, a mall or a big house */ gate?: 'market' | 'mall' | 'house';
   /** on a street of traders: sets out goods, 'rail' with carpets over a balcony (outside.ts) */ trader?: 'step' | 'rail';
   /** its place in the row: neighbours show other goods */ look?: number;
@@ -75,9 +77,10 @@ export function wordOf(kind: string, name: string) {
     stem = (s: string) => s.toLowerCase().slice(0, 5);
   return TELLS.test(name) || name.split(/[^a-z]+/i).some((n) => n.length > 3 && w.split(' ').some((q) => stem(n) === stem(q))) ? '' : w;
 }
-const known = (C: Commerce, [, , k, , name, dari]: At, r: Rnd, near?: Set<string>): Board => {
-  const kind = C.kinds[k];
-  if (name) return { kind, name, dari, line: wordOf(kind, name), real: true };
+const known = (C: Commerce, [, , k, , name, dari, no]: At, r: Rnd, near?: Set<string>): Board => {
+  const kind = C.kinds[k],
+    big = no === undefined ? undefined : C.brands?.[no];
+  if (name) return { kind, name, dari: dari || undefined, line: big?.[2] ?? wordOf(kind, name), real: true, brand: big?.[0] ? twoColours(big[0], big[1]) : undefined };
   const b = nobody(kind, r, near);
   return { ...b, dari: dari || b.dari, real: true, ...(dari && { bare: undefined }) };
 };
@@ -218,13 +221,23 @@ function house(T: Town, C: Commerce, H: House, id: number, X: number, Z: number)
       at = (a: number) => Town.pt(f, a, 0),
       put = (s: Omit<Sign, 'e'>) => void (H.boards ??= []).push({ e, ...s });
     const said = () => words(H.boards?.map((b) => b.b) ?? []);
+    /* a board between the windows, on another floor or further along where one hangs already */ const hang = (x: number, f: number, w: number, b: Board) => {
+      const up = Math.max(1, floors - 1),
+        clear = (f: number, x: number) => x > w / 2 && x < l - w / 2 && !H.boards?.some((q) => q.e === e && q.f === f && Math.abs(q.x - x) < (q.w + w) / 2 + 0.2);
+      for (const s of [0, 1, -1, 2, -2])
+        for (let i = 0; i < up; i++) {
+          const g = 1 + ((f - 1 + i) % up);
+          if (clear(g, x + s * (w + 0.3))) return put({ x: x + s * (w + 0.3), f: g, w, b });
+        }
+      put({ x, f, w, b });
+    };
     T.out.stats.known += here2.length;
     // what goes above the shops or beside a door
     const high = here2.filter(([, q]) => SIZES[q[3]] === 'up'),
       low = here2.filter(([, q]) => SIZES[q[3]] !== 'up'),
       c = Math.floor((l - 0.4) / (l < 7.6 ? 3 : BAY)),
       shops = walk >= 1.2 && c > 0 && H.k !== 'mud' && (lined || low.some(([, q]) => SIZES[q[3]] !== 'house'));
-    for (const [x, q] of high) put({ x, f: floors > 1 ? 1 + Math.floor(r() * Math.min(3, floors - 1)) : 1, w: 2.8, b: upstairs(known(C, q, r, said())) });
+    for (const [x, q] of high) hang(x, floors > 1 ? 1 + Math.floor(r() * Math.min(3, floors - 1)) : 1, 2.8, upstairs(known(C, q, r, said())));
     if (!here2.length && !lined) continue;
     if (!shops) {
       for (const [x, q] of low) put({ x, f: SIZES[q[3]] === 'house' && floors > 2 ? floors - 1 : 0, w: SIZES[q[3]] === 'house' ? 5 : 3, b: known(C, q, r) });
@@ -265,7 +278,8 @@ function house(T: Town, C: Commerce, H: House, id: number, X: number, Z: number)
           for (let j = 0; j < n; j++) own[best + j] = i;
           return;
         }
-        put({ x, f: Math.min(1, floors - 1), w: 2.8, b: known(C, q, r) });
+        if (floors > 1) hang(x, 1, 2.8, known(C, q, r));
+        else put({ x, f: 0, w: 2.8, b: known(C, q, r) });
       });
     const free = own.map((_, i) => i).filter((i) => own[i] === null && i > 0 && i < c - 1),
       hole = H.sarai?.holes.find((h) => h.e === e),
@@ -321,7 +335,7 @@ function house(T: Town, C: Commerce, H: House, id: number, X: number, Z: number)
           sign: 0,
           open: !!biz.gate || seed[2] > (biz.real ? 0.04 : 0.09),
           lite: true,
-          /* cloth, tarpaulin or sheets over most open shops, a cloth blind before a third of the glass fronts, none under a tree */ awn: shaded(T, f, 0.2 + i * w, W) ? 5 : K.f === 'g' ? (seed[3] < 0.32 ? 2 : 5) : [0, 1, 2, 2, 2, 4, 4, 5][Math.floor(seed[3] * 8)],
+          /* cloth, tarpaulin or sheets over most open shops, a cloth blind before a third of the glass fronts, none under a tree */ awn: biz.brand || shaded(T, f, 0.2 + i * w, W) ? 5 : K.f === 'g' ? (seed[3] < 0.32 ? 2 : 5) : [0, 1, 2, 2, 2, 4, 4, 5][Math.floor(seed[3] * 8)],
           s: seed[4],
           first: !prev || Math.abs(prev.fy - fy) > 0.12,
           last: i + N >= c,

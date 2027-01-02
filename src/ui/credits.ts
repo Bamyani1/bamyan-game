@@ -173,6 +173,10 @@ export function creditLines(): [string, string[]][] {
       ],
     ],
     [
+      'Names of businesses',
+      ['Names of banks, companies, shops and hotels in the city belong to their owners. None of them sponsors, supports or has approved this game.'],
+    ],
+    [
       'For Bamyan',
       [
         'The statues stood in the niches for fourteen centuries. Since 2001 the niches have been empty.',

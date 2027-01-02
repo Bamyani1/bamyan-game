@@ -10,3 +10,31 @@ bma-hameed,bank,Bank-e-Millie Afghan,بانک ملی افغان,34.518976,69.178
 jam-super,supermarket,Jam Supermarket,,34.535159,69.174962,,2026-12-31,https://aib.af/about/locator,coordinates of the bank's cash machine in it; Overture has it 12 m away
 alokozay-mkt,market,Alokozay Market,,34.51414,69.17781,,2026-12-31,Overture 7a516a09-7ee5 (confidence 0.39),"Overture's point; the research of 31 Dec found it in Mandawi too"
 turkish-fam,restaurant,Turkish Family Restaurant and Cafe,,34.53375,69.17232,,2026-12-31,Overture 4a6b5420-c35f (confidence 0.98),"Overture's point beside Majid Mall; not the Turkish Bakery & Cafe whose phone it shares"
+aib-shahrenaw,bank,Afghanistan International Bank,بانک بین‌المللی افغانستان,34.530621,69.169136,,2027-01-02,https://aib.af/about/locator,the bank's own coordinates
+aib-shahzada,bank,Afghanistan International Bank,بانک بین‌المللی افغانستان,34.517308,69.179409,,2027-01-02,https://aib.af/about/locator,the bank's own coordinates; Sarai Shahzada
+nkb-surkh,bank,New Kabul Bank,نوی کابل بانک,34.504463,69.133758,,2027-01-02,https://newkabulbank.af/branches,Pul-e Surkh Square: OpenStreetMap's point of the square
+bma-gulbahar,bank,Bank-e-Millie Afghan,بانک ملی افغان,34.523446,69.173324,4th floor,2027-01-02,https://www.bma.com.af/branches,"Gulbahar Center, its point in the list of the plan"
+bma-shahzada,bank,Bank-e-Millie Afghan,بانک ملی افغان,34.516956,69.178962,2nd floor,2027-01-02,https://www.bma.com.af/branches,"Sarai Shahzada: OpenStreetMap's point of the market, office 153-154; the floor is a guess"
+iba-mirwais,bank,Islamic Bank of Afghanistan,بانک اسلامی افغانستان,34.517181,69.118054,1st floor,2027-01-02,https://www.ibafg.com/en/atm-locator,"Ariana Kabul building at Mirwais Maidan, next to Zamzam Tower by AIB's page, whose coordinates it gets"
+iba-shahzada,bank,Islamic Bank of Afghanistan,بانک اسلامی افغانستان,34.516956,69.178962,3rd floor,2027-01-02,https://www.ibafg.com/en/atm-locator,"Sarai Shahzada: OpenStreetMap's point of the market, shop 246"
+iba-surkh,bank,Islamic Bank of Afghanistan,بانک اسلامی افغانستان,34.504463,69.133758,,2027-01-02,https://www.ibafg.com/en/atm-locator,Pul-e Surkh Square: OpenStreetMap's point of the square
+fmfb-pamir,bank,First Microfinance Bank,,34.512999,69.174305,,2027-01-02,https://fmfb.com.af/branch-network/,"Lal Wazir building, in front of Maiwand Hospital (OpenStreetMap): Jada-e Maiwand before the hospital"
+awcc-maiwand,mobile,Afghan Wireless,افغان بیسیم,34.512999,69.174305,,2027-01-02,https://afghan-wireless.com/support/brand-shop-location/,"Shahsamand Plaza, in front of Maiwand Hospital (OpenStreetMap): Jada-e Maiwand before the hospital"
+awcc-gulbahar,mobile,Afghan Wireless,افغان بیسیم,34.523446,69.173324,,2027-01-02,https://afghan-wireless.com/support/brand-shop-location/,"Gulbahar Center, its point in the list of the plan; basement, hall 3"
+awcc-n7077036,mobile,Afghan Wireless,افغان بیسیم,34.51921,69.17436,,2027-01-02,OpenStreetMap n7077036821,sales and service; the point has a name but no kind
+atoma-mirwais,mobile,ATOMA,,34.517181,69.118054,2nd floor,2027-01-02,https://atoma.com.af/stores/,"Ariana Kabul building at Mirwais Maidan, next to Zamzam Tower by AIB's page, whose coordinates it gets"
+atoma-gulbahr,mobile,ATOMA,,34.523446,69.173324,,2027-01-02,https://atoma.com.af/stores/,"Gulbahar Center, its point in the list of the plan; 3rd hall"
+eti-mirwais,mobile,Etisalat,اتصالات افغانستان,34.517181,69.118054,,2027-01-02,https://www.etisalat.af/en/support/etisalat-sales-points,"Ariana Kabul building at Mirwais Maidan, next to Zamzam Tower by AIB's page, whose coordinates it gets"
+eti-gulbahar,mobile,Etisalat,اتصالات افغانستان,34.523446,69.173324,,2027-01-02,https://www.etisalat.af/en/support/etisalat-sales-points,"Gulbahar Center, its point in the list of the plan"
+eti-kefayat,mobile,Etisalat,اتصالات افغانستان,34.495945,69.14306,,2027-01-02,https://www.etisalat.af/en/support/etisalat-sales-points,in Kefayat's supermarket: Overture's point of it
+eti-pamir,mobile,Etisalat,اتصالات افغانستان,34.513414,69.172375,,2027-01-02,https://www.etisalat.af/en/support/etisalat-sales-points,Cinema Pamir: OpenStreetMap's point of the cinema
+eti-dawodzai,mobile,Etisalat,اتصالات افغانستان,34.523861,69.174981,,2027-01-02,https://www.etisalat.af/en/support/etisalat-sales-points,Dawoodzai Center: the coordinates AIB gives its branch there
+salaam-ptt,mobile,Salaam,,34.52021,69.179976,,2027-01-02,https://www.salaam.af/en/teleshops,PTT building at Pashtunistan Square: OpenStreetMap's point of the square
+salaam-gulbhr,mobile,Salaam,,34.523446,69.173324,1st floor,2027-01-02,https://www.salaam.af/en/teleshops,"Gulbahar Center, its point in the list of the plan"
+salaam-pamir,mobile,Salaam,,34.513414,69.172375,2nd floor,2027-01-02,https://www.salaam.af/en/teleshops,Cinema Pamir: OpenStreetMap's point of the cinema
+emirates-kbl,travel,Emirates,,34.536516,69.185255,,2027-01-02,Overture 75a46d69-d946 (confidence 0.9),Overture's point; not checked whether it is still open
+post-central,office,Post Office,,34.519606,69.175658,,2027-01-02,OpenStreetMap n6572895472,its point
+post-dehbori,office,Post Office,,34.512314,69.126255,,2027-01-02,OpenStreetMap n6585246960,its point
+post-parwan,office,Post Office,,34.533884,69.139156,,2027-01-02,OpenStreetMap n8806211505,its point
+post-shahrnaw,office,Post Office,,34.528314,69.166257,,2027-01-02,OpenStreetMap n12215369065,its point
+post-barikot,office,Post Office,,34.509988,69.153584,,2027-01-02,OpenStreetMap n12215369066,its point
