@@ -102,7 +102,7 @@ export const GOAL = {
   scout: [['Look at the guards, then bring it back'], ['Hold a man in the picture to mark him. {E} ends the flight.']] as [Pair, Pair],
   cradle: [['Get into the cradle'], ['It hangs on the glass front.']] as [Pair, Pair],
   crank: [['Crank the cradle up to the roof'], ['Hold {W}. Let go in a gust and while the lamp is on the glass.']] as [Pair, Pair],
-  foot: [['Go to the foot of the south end'], ['Round the corner of the glass front.']] as [Pair, Pair],
+  foot: [['Go to the foot of the south end'], ['Along the glass front and round its far corner.']] as [Pair, Pair],
   haul: [['Pull yourself up the line'], ['Hold {W}. {A}{D} sideways.']] as [Pair, Pair],
   door: (n: number): [Pair, Pair] => [[`Beat the ${n === 1 ? 'man' : 'men'} at the goods door`], ['Then the lift is free.']],
   lift: [['Take the goods lift to the roof'], ['The door is open now.']] as [Pair, Pair],
@@ -111,7 +111,7 @@ export const GOAL = {
   hold: (n: number): [Pair, Pair] => [[`Hold the roof until the bar is full: ${n}%`], ['{T}: one false order sends the next group to the wrong floor.']],
   rope: [['Go to the rope on the glass front'], ['It is tied to a ring at the parapet.']] as [Pair, Pair],
   down: [['Go down the glass on the rope'], ['{S} down, {Space} to push off, {A}{D} sideways.']] as [Pair, Pair],
-  car: [["Get to Sohrab's car"], ['He waits in the yard.']] as [Pair, Pair],
+  car: [["Get to Sohrab's car"], ['He waits on the street, left of the glass front.']] as [Pair, Pair],
 };
 export const LABEL = {
   one: ['1'] as Pair,
@@ -140,7 +140,7 @@ export const NUDGE = {
   room: [ARMAN, 'The glass room, north-east. Through the glass if you have to.'] as Said,
   hold: [ARMAN, 'Back to the room. Farhad needs us there.'] as Said,
   rope: [OMID, 'The rope is on the glass front, south of the middle.'] as Said,
-  car: [SOHRAB, 'Here, by the car.'] as Said,
+  car: [SOHRAB, 'Here, on the street, by the car.'] as Said,
 };
 export const LOST = { farhad: [['Farhad was carried off. Nobody else can work that desk.'], ['Help him up with {E} as soon as he goes down.']] as [Pair, Pair] };
 export const FACTS = { plan: ['Way up'] as Pair, share: ['Cameras dead'] as Pair, blind: ['Roof camera blinded'] as Pair, seen: ['Guards marked by the drone'] as Pair, lied: ['False order used'] as Pair };

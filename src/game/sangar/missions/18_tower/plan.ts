@@ -46,9 +46,9 @@ export function sheet(o: { blind: boolean; men: [number, number][]; seen: number
       `<circle cx="${X(EYE.x)}" cy="${Y(EYE.inn)}" r="1" fill="${o.blind ? '#8a8578' : '#a4321c'}"/><text x="${+X(EYE.x) + 1.6}" y="${+Y(EYE.inn) + 3.4}">${R.cam}: ${o.blind ? R.blind : R.sees}</text>` +
       o.men.map(([x, i]) => `<circle cx="${X(x)}" cy="${Y(i)}" r=".8" fill="#a4321c" stroke="#f3e8cc" stroke-width=".2"/>`).join('') +
       `<line x1="${X(0)}" y1="${Y(-0.6)}" x2="${X(LONG)}" y2="${Y(-0.6)}" stroke="#2b5d7a" stroke-width=".9"/><text x="${X(8)}" y="${+Y(-0.6) + 2.6}">${R.front}</text><text x="${+X(LONG) - 1}" y="${+Y(25)}" text-anchor="end">${R.south}</text>` +
-      `<text x="${X(20)}" y="${+Y(38.5) - 0.2}">${R.goods}</text><text x="${X(33)}" y="${+Y(30)}">${R.men(o.seen)}</text>` +
+      `<text x="${X(2.4)}" y="${+Y(13.4)}">${R.goods}</text><text x="${X(33)}" y="${+Y(30)}">${R.men(o.seen)}</text>` +
       mark(1, CRADLE.x, -0.6) +
-      mark(2, 14, 39) +
+      mark(2, -0.4, 12.2) +
       mark(3, LINE_TOP.x + 2.4, LINE_TOP.inn) +
       `<path d="M${X(ROPE.x)} ${Y(1)}v2.6" stroke="#c8622a" stroke-width=".7"/></svg>`;
   e.innerHTML =
