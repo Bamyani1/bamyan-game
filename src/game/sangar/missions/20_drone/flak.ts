@@ -4,6 +4,7 @@ import { look } from '../../../../combat/foe';
 import { level } from '../../../../combat/levels';
 import { gunModel } from '../../../../combat/models';
 import type { Vehicle } from '../../../../core/types';
+import type { Car } from '../../../../vehicles/car';
 import { onRoad } from '../../../kit';
 import type { Run } from '../../../run';
 import { Glow, TONES, type Tone } from '../../glow';
@@ -42,6 +43,7 @@ interface Gun {
   /** where the drone was going when he made up his mind */ p: THREE.Vector3;
   v: THREE.Vector3;
   aim: THREE.Vector3;
+  /** stands on the ground as it is drawn from near */ firm?: boolean;
 }
 interface Round {
   p: THREE.Vector3;
@@ -105,6 +107,7 @@ export class Flak {
     q.man?.remove();
     q.car?.remove();
     q.man = q.car = q.head = null;
+    q.firm = false;
   }
   /** Is there a hill between them? */
   private open(q: Gun, p: THREE.Vector3) {
@@ -122,9 +125,14 @@ export class Flak {
     this.guns.forEach((q, i) => {
       if (!B) return;
       const d = hypot(B.p.x - q.at.x, B.p.z - q.at.z);
-      if (!q.car && d < 620 && g.world.there(q.at.x, q.at.z)) this.stand(q, i);
+      if (!q.car && d < 620) this.stand(q, i);
       if (q.car && d > 900) this.clear(q);
       if (!q.car) return;
+      /* it came before the fine ground: now it stands on that */ if (!q.firm && g.world.known(q.at.x, q.at.z)) {
+        q.firm = true;
+        q.at.y = g.world.heightAt(q.at.x, q.at.z);
+        (q.car as Car).place(q.at.x, q.at.z, q.yaw, q.at.y);
+      }
       const from = a.copy(q.at).setY(q.at.y + 2.3),
         sees = !this.hush && !B.lost && d < Flak.sight(B.high) && this.open(q, B.p);
       q.t += dt;

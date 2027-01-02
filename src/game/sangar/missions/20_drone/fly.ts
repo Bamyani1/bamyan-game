@@ -203,7 +203,7 @@ export async function land(m: Run) {
   m.goal(...GOAL.reach[place], { way: false });
   m.mark('strip', mid, 'objective', LABEL.place[place], true);
   /* it may come down before its time: whatever happens to it, that is the end of the flight */ const over = () => bird.still || bird.down || !!bird.lost;
-  await m.until(() => over() || (flat(bird.p, mid) < 620 && g.world.there(mx, mz)));
+  await m.until(() => over() || (flat(bird.p, mid) < 620 && g.world.known(mx, mz)));
   const lights = rows(m, place);
   if (!over()) {
     m.did();

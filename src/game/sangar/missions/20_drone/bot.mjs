@@ -35,7 +35,7 @@ export function bots() {
   };
   /** A man from behind: low, and out of the way of those who eat. He who walks is met where he stands and looks away. */
   const behind = (t, y, s) => {
-    const { g, hold, tap, walk } = t, P = g.player, p = P.position, n = s.person, q = s.position; if (/quietly|hold|behind/i.test(label(g))) { hold(); did.hold = (did.hold ?? 0) + (tap('KeyE', 0.9) ? 1 : 0); return; } if (!P.crouching) return void (hold(), tap('KeyC', 0.9));
+    const { g, hold, tap, walk } = t, P = g.player, p = P.position, n = s.person, q = s.position; if (/quietly/i.test(label(g))) { hold(); did.hold = (did.hold ?? 0) + (tap('KeyE', 0.9) ? 1 : 0); return; } if (!P.crouching) return void (hold(), tap('KeyC', 0.9));
     const back = { x: q.x - Math.sin(n.yaw) * 0.75, y: q.y, z: q.z - Math.cos(n.yaw) * 0.75 }, dot = Math.sin(n.yaw) * (p.x - q.x) + Math.cos(n.yaw) * (p.z - q.z), d = flat(p, q), a = inn(y, p), b = inn(y, back);
     /* he comes: she waits behind the fence */ if (dot > 0.3 && d < 15 && n.speed > 0.2) { const h = at(g, y, -DEEP - 2.5, 7.2); return flat(p, h) > 0.7 ? void walk(h, 'wait', false, 0.5) : hold(); }
     if (a.f < -DEEP && Math.abs(a.l - 9) > 0.9) return void walk(at(g, y, -DEEP - 2.2, 9), 'in', false, 0.5); if (a.f < -DEEP + 1) return void walk(at(g, y, -DEEP + 1.8, 9), 'in2', false, 0.5);
