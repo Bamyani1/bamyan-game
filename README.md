@@ -1,4 +1,4 @@
-# Salsal
+# Wild East
 
 Third-person open-world game for desktop browsers, set in Bamyan, Afghanistan, on real map data.
 

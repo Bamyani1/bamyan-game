@@ -8,7 +8,7 @@ import { STORY } from '../game/sangar/words';
 import { heroes, portraits } from './heroes';
 import { hold, holding, JOBS, keepRows, lastRow, leave, playLine, taken, type Go } from './front';
 import { CITY, cityPage, isTown, whoPage, type Town } from './pick';
-import { C, canvas, rug, teeth, weave } from './kilim';
+import { C, canvas, teeth, weave } from './kilim';
 import { arrow, badge, glyph, line, TINT, type Layers, type View } from './mapdraw';
 import { AREA, TESTERS } from '../core/testers';
 import { thanks } from './thanks';
@@ -21,6 +21,7 @@ import { coming, here, turnBack } from '../city';
 import { lines, ONLY } from '../core/edition';
 import { guns, stands } from '../core/later';
 import { hang, measure, settle } from './loom';
+import { logo, TALL } from './brand/logo';
 import { roams } from '../world/amir/trip';
 import { twin } from './dari';
 import { legend, now } from './now';
@@ -769,7 +770,7 @@ export class Menus {
     inn.style.cssText = `left:${9 * K}px;right:${9 * K}px;top:${size.top}px`;
     if (title) {
       const t = el('div', '', inn);
-      /* the name itself is woven into the rug */ t.style.cssText = 'display:flex;justify-content:flex-end;padding:0 .1rem';
+      /* the name itself is drawn on the rug (loom.ts) */ t.style.cssText = 'display:flex;justify-content:flex-end;padding:0 .1rem';
       t.className = 'b-head';
       const f = el('div', 'b-title-fa fa', t, ONLY ? CITY[ONLY].name[1] : 'بامیان');
       f.style.fontFamily = 'Kufi';
@@ -838,14 +839,8 @@ export class Menus {
   /** The lines stay on the woven field (`settle`), and the rug hangs behind them. */
   private onRug(inn: HTMLElement, list: HTMLElement, size: ReturnType<typeof measure>, title: boolean, box: HTMLElement) {
     twin(inn, this.g.settings.dari);
-    const plain = settle(inn, list, size, this.g.settings.text ?? 1);
-    box.prepend(hang(title, plain).c);
-    if (title && !this.asking)
-      try {
-        localStorage.setItem('bamyan.rug', plain ? 'plain' : 'arches');
-      } catch {
-        /* no store */
-      }
+    settle(inn, list, size, this.g.settings.text ?? 1);
+    box.prepend(hang(title).c);
   }
   private drawn = '';
   private sheetWas: Sheet = null;
@@ -1791,12 +1786,13 @@ export class Menus {
       const R = this.R,
         D = Math.min(2, devicePixelRatio || 1),
         k = Math.max(3, Math.round((40 * R * D) / 60)),
-        c = canvas(60 * k, 14 * k);
+        wide = 32 * k,
+        high = Math.ceil((wide * TALL) / k) + 10,
+        c = canvas(60 * k, high * k);
       c.style.cssText = `width:${c.width / D}px;display:block;margin:0 auto`;
-      const pat = rug(72, 80, true);
-      weave(c.getContext('2d')!, k, 60, 0, 14, (a, b) =>
-        b < 2 || b > 11 ? teeth(a - 30, b < 2 ? b : 13 - b, 'madder', 'wool') : pat(a + 6, b + 10) === 'plaster' ? 'plaster' : 'night',
-      );
+      const x = c.getContext('2d')!;
+      weave(x, k, 60, 0, high, (a, b) => (b < 2 || b > high - 3 ? teeth(a - 30, Math.min(b, high - 1 - b), 'madder', 'wool') : 'night'));
+      logo(x, 14 * k, 5 * k, wide);
       e.appendChild(c);
       el('h1', '', e, STORY.title);
       el('p', 'fa', e, 'روشنایی صلصال').style.fontSize = '1.5rem';
