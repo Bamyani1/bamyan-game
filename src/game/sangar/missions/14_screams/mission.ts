@@ -255,14 +255,10 @@ async function storm(m: Run, spots: (i: number) => { x: number; z: number; yaw?:
   }
   s.join(spots);
   s.bandages = past(m)?.musa === 2;
-  const rate = g.sky.rate,
-    css = document.createElement('style');
-  /* a title card and the list of friends share a corner: the list waits */ css.textContent = '#ui.titled .s-team{visibility:hidden}';
-  document.head.append(css);
+  const rate = g.sky.rate;
   g.sky.rate = 0.1;
   m.after(() => {
     g.sky.rate = rate;
-    css.remove();
     W.guns.clear();
   });
   let dry = 0;
