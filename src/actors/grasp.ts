@@ -126,7 +126,7 @@ class Body {
       size = r.tall * r.bs,
       h = y / size + (two ? 0 : 0.06);
     if (this.hero?.state !== 'foot' || this.on2) return null;
-    const theirs = !two && (h <= 0.8 || this.how === 'take') && aj.take?.(r, !this.hands[0], y / size);
+    const theirs = !two && (h <= 1.05 || this.how === 'take') && aj.take?.(r, !this.hands[0], y / size);
     if (theirs) return theirs;
     if (h > 0.8 || !r.lib.clips.has(name)) return null;
     const from = when(L, h, 0, low + 1, L.length - 1);
