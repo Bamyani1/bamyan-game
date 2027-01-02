@@ -126,6 +126,7 @@ export class Mate {
   /** The seat of this car that is his, or on his way there. */ taken(v: Vehicle) {
     return this.bedded ? this.seat : this.n.ride?.car === v ? this.n.ride.seat : -1;
   }
+  /** He has something to do with his hands for a mission: he leaves the enemy alone and goes where he is sent. */ works = false;
   /** The mind of src/combat walks him now. */ get fights() {
     return !!this.soldier?.busy && !this.soldier.resting;
   }
@@ -310,7 +311,7 @@ export class Mate {
       post.r = this.spot ? 4.5 : 12;
       const gap = flat(this.pos, T.hero);
       this.away = !this.spot && gap > (this.away ? 11 : BREAK);
-      const quiet = this.away || this.riding || this.deed === 'help' || this.deed === 'down';
+      const quiet = this.away || this.riding || this.works || this.deed === 'help' || this.deed === 'down';
       if (S.resting !== quiet) S.rest(quiet);
     }
     switch (this.deed) {

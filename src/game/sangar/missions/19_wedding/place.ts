@@ -26,8 +26,8 @@ export const GATE = by(-3.95, 0),
   /** from where the drivers watch the fireworks, before the hall's door */ SKY: P2 = [1090, -1588];
 /** The five cars, the first with its nose to the gate. */
 export const CARS = TAJ_FIVE;
-/** The side of a car that looks away from the drivers' rug, `i` the car. */
-export const lee = (i: number, along = 0): P2 => [CARS[i][0] + along, CARS[i][1] + 1.75];
+/** Beside a car on the side that looks away from the drivers' rug, far enough from its doors to walk along the row; `i` the car. */
+export const lee = (i: number, along = 0): P2 => [CARS[i][0] + along, CARS[i][1] + 2.25];
 export const GUARDS: { at: P2; yaw: number }[] = [
   { at: by(-0.9, -1.5), yaw: EAST },
   /* beside the way in, not in it */ { at: by(-8.1, -2), yaw: EAST },

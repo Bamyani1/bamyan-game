@@ -533,7 +533,7 @@ export function board(m: Run) {
       await m.guard(m.wait(0.7));
       busy = false;
       if (watched(m, P.position)) return void alarm(m, 'seen');
-      const i = [0, 1, 2, 3, 4].sort((a, b) => order(w).indexOf(b) - order(w).indexOf(a)).find((j) => !ready(w, j)) ?? -1;
+      const i = (w.way === 'wall' ? [4, 3, 2, 1, 0] : [0, 1, 2, 3, 4]).find((j) => !ready(w, j)) ?? -1;
       if (i < 0) return;
       w.keyed[i] = true;
       if (w.rings[k.keys]) w.rings[k.keys].visible = false;
@@ -551,17 +551,25 @@ export function locks(m: Run) {
     w = W(m),
     s = w.team.mates[3];
   let on = -1,
+    sent = 0,
     said = 0;
   m.each((dt) => {
+    /* else he would look for cover from the man on his round */ s.works = !w.loud && readies(w) < 5;
     if (!s.able) return;
+    sent += dt;
     if (on < 0 || ready(w, on)) {
       on = order(w).find((i) => !ready(w, i)) ?? -1;
       if (on < 0) return;
-      const q = lee(on, 0.4);
-      s.order('go', { x: q[0], z: q[1] });
+      sent = 99;
     }
     const q = lee(on, 0.4);
-    if (flat(s.pos, { x: q[0], z: q[1] }) > 1.6) return;
+    if (flat(s.pos, { x: q[0], z: q[1] }) > 1.4) {
+      /* and again, should he lose his way between the cars */ if (sent > 9) {
+        sent = 0;
+        s.order('go', { x: q[0], z: q[1] });
+      }
+      return;
+    }
     const near = !w.loud && w.walker?.alive && flat(w.walker.position, s.pos) < 8;
     if (near) {
       if (g.time - said > 40) {
