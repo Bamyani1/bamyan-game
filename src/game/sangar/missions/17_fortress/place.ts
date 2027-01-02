@@ -14,7 +14,7 @@ export const by = (a: number, i: number): P2 => [5520 + ALONG[0] * a + IN[0] * i
 export const EASTWARD = Math.atan2(ALONG[0], ALONG[1]),
   TO_WALL = Math.atan2(-IN[0], -IN[1]);
 /** Where it begins: the end of the road at the north foot of the hill, looking up at the wall. */
-export const START: At = { x: 5373, z: 1879, yaw: 1.25 };
+export const START: At = { x: 5373, z: 1879, yaw: 1.05 };
 export const PICK: Record<Way, P2> = { tunnel: [5376.5, 1883.5], wall: [5378, 1880.5], tanker: [5379.5, 1877.5] };
 /** The builders' hut at the foot, the man who keeps it, and the hatch beside the empty house. */
 export const CAMP: P2 = [5424, 1872],
@@ -37,7 +37,7 @@ export const TANKER: At = { x: 5628, z: 1860, yaw: 0 },
   TANKER_START: At = { x: 5627.5, z: 1838, yaw: 0 },
   DRIVER: At = { x: 5630.6, z: 1864.5, yaw: 0 },
   TANKER_IN: At = { x: 5504, z: 1973.5, yaw: -1.13 },
-  OUT: At = { x: 5503, z: 1977.5, yaw: 0 };
+  OUT: At = { x: 5503, z: 1977.5, yaw: -1.3 };
 /** The store under the arches of the north wall, and the fort's two trucks beside it, noses to the gate. */
 export const STORE = by(0, 8),
   CRATES: P2[] = [by(-7, 7.6), by(-5.4, 7.6), by(-3.8, 7.6), by(-2.2, 7.6), by(1.5, 7.4), by(3.1, 7.4), by(4.7, 7.4), by(6.3, 7.4)],

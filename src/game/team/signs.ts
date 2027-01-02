@@ -23,7 +23,7 @@ export const SIGN: Row[] = [
   [['Hold Z'], 'Choose the signal: come, stay, go there, fire', ['Hold D-pad down']],
 ];
 const CSS = `
-.s-hud{position:absolute;inset:0;transition:opacity .25s;text-shadow:var(--sh)}.s-hud.off{opacity:0}
+.s-hud{position:absolute;inset:0;transition:opacity .25s;text-shadow:var(--sh)}.s-hud.off,#ui.titled .s-hud{opacity:0}
 .s-team{position:absolute;left:2rem;bottom:21.8rem;display:flex;flex-direction:column;gap:.34rem;font-size:1.02rem}
 .s-team::before{content:'';position:absolute;inset:-1.6rem -3rem -1.2rem -2rem;z-index:-1;background:radial-gradient(closest-side,rgba(18,12,6,.5),rgba(18,12,6,.3) 60%,rgba(18,12,6,0))}.s-team p{margin:0;display:flex;align-items:center;gap:.5rem;transition:opacity .5s;white-space:nowrap}.s-team p.calm{opacity:.75}.s-team p.gone{opacity:.35}
 .s-team i{width:.5rem;height:.5rem;border-radius:50%;background:#8fe3c5;box-shadow:0 0 .25rem rgba(18,12,6,.9);flex:none}.s-team .stay i,.s-team .go i{background:#e8b877}.s-team .down i{background:#ff6a4d}.s-team .down{color:#ffb39e}.s-team b{font:500 1.02rem Kufi;margin-right:.35rem}

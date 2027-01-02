@@ -39,7 +39,7 @@ export function sheet(g: Game) {
       dot(GATE, M.gate, '#a4321c', 7, 14) +
       dot([START.x, START.z], M.you, '#1d6a4d', -10, -8) +
       dot(HATCH, M.cellar, '#1d6a4d', 7, -5) +
-      dot(BREACH, M.wall, '#1d6a4d', -30, 16) +
+      dot(BREACH, M.wall, '#1d6a4d', -20, 16) +
       dot([TANKER.x, TANKER.z], M.tanker, '#1d6a4d', -42, -6) +
       `</svg>`;
   e.innerHTML =

@@ -62,7 +62,7 @@ export const TALK = {
   shells: [ARMAN, 'And the shells? Nobody in this city wants them in a cellar.'] as Said,
   lake: [ME, 'Down to the lake, behind the fort. Nobody lives on that shore.'] as Said,
   shore: [
-    [ARMAN, 'The wire is laid. Everybody is back on the road.'],
+    [ARMAN, 'The wire is laid. Omid has shut the road, nobody comes by.'],
     [ME, 'The old walls stay as they are. Only their shells go.'],
   ] as Said[],
   blast: [OMID, 'They will hear that in the whole city.'] as Said,

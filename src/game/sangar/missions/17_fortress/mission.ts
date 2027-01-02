@@ -1,3 +1,4 @@
+import type { Ambient } from '../../../../actors/ambient';
 import { num, took, type Pair } from '../../../../core/read';
 import { combat } from '../../../../combat';
 import type { Vehicle } from '../../../../core/types';
@@ -311,6 +312,11 @@ const M: TaleMission = {
         const t = m.car('shells', 'truck', on(g, [S.x, S.z], S.yaw), { color: 0x57503c, locked: true, health: 900 }),
           box = put(m, wirebox(), SHORE.box, 0);
         void box;
+        /* nobody walks or drives by: her friends have shut the road */ const A = (g.npcs as unknown as { ambient: Ambient }).ambient;
+        A.keepOff('shells', { x: S.x, z: S.z, r: 170 });
+        g.vehicles.setTraffic(0);
+        for (const v of [...g.vehicles.list]) if ((v as Vehicle & { traffic?: boolean }).traffic && flat(v.position, S) < 170) v.remove();
+        m.after(() => A.keepOff('shells', null));
         music(m, 'tense');
         void g.ui.fade(0, 1);
         m.chat(TALK.shore);
