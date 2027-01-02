@@ -56,6 +56,7 @@ function long(m: Mesh) {
     if (L < 2) slab(m, F, a(b * B.bay + 10.55) - 0.06, a(b * B.bay + 10.55) + 0.06, B.y, B.eave - 0.3, 0, 0.14, 'iron');
   }
   if (L < 2) for (const y of [SIGN + 0.5, SIGN + 4.3, SIGN + 7.9]) for (const e of [-1, 1]) slab(m, F, a(37.2 - e * 1.17) - 0.08, a(37.2 - e * 1.17) + 0.08, y - 0.1, y + 3, 0, 0.12, BLUE);
+  /* blue sheets under the board */ if (L < 3) for (const [y0, y1] of [[B.y, B.y + 0.5], [B.y + 2.84, SIGN - 1.05]]) slab(m, F, a(33.2), a(0.1), y0, y1, 0, 0.06, 'blue', false);
   board(m, F, a(33.2), a(-0.1), true);
   slab(m, F, a(39.2), a(35.2), B.y + 2.9, B.y + 3.1, 0, 1.5, 'white');
   /* the name up the wall of the wing */ if (L < 3) letters(m, F, 'PASHTANY BANK', a(42.55), SIGN + 0.6, 0.72, { d: 0.3, skin: 'red', up: true, stroke: 0.18 });
