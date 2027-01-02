@@ -1,6 +1,6 @@
 // One climb on a plain ground, without the game: the same Climb, rig and limits, so hands and feet can be looked at and measured in seconds.
 import * as THREE from 'three';
-import { Assets } from '../../src/core/assets';
+import { Assets } from '../../src/core/assets'; import { theirs } from './theirs';
 import type { Game } from '../../src/core/types';
 import { Rig, character, dyed } from '../../src/actors/rig';
 import { steps } from '../../src/actors/steps';
@@ -17,7 +17,7 @@ const tile = (n: number) => { const t = new THREE.CanvasTexture(cv); t.wrapS = t
 const g = { scene, camera: cam, assets: new Assets(), q: new URLSearchParams(), engine: { adopt() {}, adoptMaterial() {} } } as unknown as Game, v = new THREE.Vector3(), w = new THREE.Vector3(); let rig: Rig, store: any, wall: THREE.Mesh | null = null;
 interface Shape { /** height */ h: number; /** thickness, metres */ thick: number; /** m/s when he comes */ speed: number; /** metres before the wall */ gap: number; /** ground behind it, over the ground here */ far?: number }
 Object.assign(window, {
-  async __load() { const [{ def, lib }, s] = await Promise.all([character(g, 'hero'), steps(g)]); store = s; rig = new Rig(def, lib); rig.setMaterial((m) => dyed(m, 'hero', { age: 0.15, stubble: 0.35, dust: 0.5 })); scene.add(rig.root); rig.limits = new Limits(rig, () => ({ how: 'climbs', lean: 1.7, room: null, arms: false, stands: false, back: 0, state: 'climb' })); return build(rig); },
+  async __load() { await theirs(g); const [{ def, lib }, s] = await Promise.all([character(g, 'hero'), steps(g)]); store = s; rig = new Rig(def, lib); rig.setMaterial((m) => dyed(m, 'hero', { age: 0.15, stubble: 0.35, dust: 0.5 })); scene.add(rig.root); rig.limits = new Limits(rig, () => ({ how: 'climbs', lean: 1.7, room: null, arms: false, stands: false, back: 0, state: 'climb' })); return build(rig); },
   /** The wall stands at z = 0, he comes along +z. Each picture: time, hips, and for hands and feet how far they are from what they hold. */
   __climb(s: Shape, shots: number[], view: { w: number; h: number; from: number; dist: number }, raw = false) {
     fix.on = !raw; if (wall) scene.remove(wall); const far = s.far ?? 0, T = s.thick; wall = new THREE.Mesh(new THREE.BoxGeometry(3, s.h, T), new THREE.MeshStandardMaterial({ map: tile(1), roughness: 1, color: 0xc9b08c })); wall.position.set(0, s.h / 2, T / 2); wall.castShadow = wall.receiveShadow = true; scene.add(wall);

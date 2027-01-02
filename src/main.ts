@@ -117,6 +117,7 @@ async function boot() {
   delete (settings as { clean?: boolean }).clean; /* the choice of the day when worn was the standard; it no longer counts */
   if (q.has('clean')) settings.worn = q.get('clean') === '0';
   tidy(engine, !settings.worn);
+  if (q.has('moves')) settings.moves = q.get('moves') === 'ajian' ? 'ajian' : 'ours';
   const subs = new Map<string, Set<(e: never) => void>>();
   const items = new Map<string, Interactable>();
   let cur: Interactable | null = null;
@@ -262,6 +263,7 @@ async function boot() {
         console.error(`[module ${x.n}] failed to create`, e);
       }
     }
+  if (settings.moves === 'ajian') void import('./ajian').then((a) => a.moves(g, true));
   const parts: Pick<System, 'name' | 'init'>[] = [{ name: 'terrain', init: () => terrain.init() }, ...made].sort(
       (a, b) => +FIRST.includes(b.name) - +FIRST.includes(a.name),
     ),

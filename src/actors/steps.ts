@@ -1,6 +1,7 @@
 import type { Game } from '../core/types';
 import { get } from '../core/get';
 import type { Take } from './leap';
+import { aj } from '../ajian/aj';
 
 /** How many numbers a moment is known by: both feet (place, speed), the speed of the hips, the way ahead and the direction ahead in 1/3, 2/3 and one second. */
 /** one spread of a number, in the store */ const ONE = 28,
@@ -236,12 +237,13 @@ export class Store {
 }
 let loading: Promise<Store | null> | null = null;
 export function steps(g: Game) {
-  return (loading ??= Promise.all([
+  loading ??= Promise.all([
     get(g.assets.base + 'characters/steps.bin').then((r) => (r.ok ? r.arrayBuffer() : null)),
     get(g.assets.base + 'characters/steps.json').then((r) => (r.ok ? r.json() : null)),
   ])
     .then(([b, j]) => (b && j ? new Store(b, j) : null))
-    .catch(() => null));
+    .catch(() => null);
+  return loading.then((s) => s && (aj.store?.(s) ?? s));
 }
 
 /** A speed that eases to another one, as in the recordings: [place moved, speed, push] after t seconds. `half` is the time for half of the way. */

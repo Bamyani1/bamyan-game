@@ -17,6 +17,7 @@ declare module '../core/types' {
     /** arrows on the ground to a far goal */ way?: boolean;
     /** how hard the view shakes at blows, shots and blasts: 1 full, 0.5 less, 0 not at all */ shake?: number;
     /** the player chose the worn look of a city that has wear: dust, stains, litter and broken kerbs (core/wear.ts). Not set: its clean look, the standard since 2027-01-01 */ worn?: boolean;
+    /** whose movements people have: ours, or those of Ajian (src/ajian), for a comparison */ moves?: 'ours' | 'ajian';
   }
 }
 export type SetTab = 'picture' | 'sound' | 'controls' | 'game';
@@ -56,6 +57,7 @@ const STANDARD: Partial<Settings> = {
   pace: 1,
   shake: 1,
   worn: false,
+  moves: 'ours',
   keys: {},
 };
 /** The folder with the player's own music. */
@@ -320,6 +322,19 @@ export function settings(
       'The view slows down on an enemy, and a very near miss still hits',
     );
   } else {
+    seg<NonNullable<Settings['moves']>>(
+      'Movements',
+      [
+        ['Ours', 'ours'],
+        ['Ajian', 'ajian'],
+      ],
+      () => S.moves ?? 'ours',
+      (v) => {
+        S.moves = v;
+        void import('../ajian').then((a) => a.moves(g, v === 'ajian'));
+      },
+      'How everybody walks, climbs and works. For a comparison, it changes at once',
+    );
     seg<Level>(
       'Gun fights',
       [
@@ -470,6 +485,7 @@ export function settings(
   back.onclick = () => {
     Object.assign(S, STANDARD);
     tidy(g.engine, !S.worn);
+    void import('../ajian').then((a) => a.moves(g, false));
     useKeys({});
     for (const k of ['master', 'music', 'action', 'sfx', 'voice'] as const) g.audio.setVolume(k, S[k]);
     save();
