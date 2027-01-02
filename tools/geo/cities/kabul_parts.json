@@ -1,12 +1,5 @@
 {
  "about": "Houses that the map draws as one outline though they are a tall and a low part. p: x, z in the city's metres; n: floors; h: metres; t: kind (kinds.py). Parts lie side by side, none in another. as: number of the part, which picks its colours and front: these give the three towers one look. gone: outlines that are not houses",
- "w43856884": {
-  "why": "Kabul Tower: 18 floors, 75 m (en.wikipedia.org/wiki/Kabul_Tower). The map gives the 18 floors to the tower and the low hall beside it together; the satellite picture of 2022 shows a slab of about 10 by 30 m along the south-west side. The 3 floors of the hall are a guess.",
-  "parts": [
-   {"p": [4006.6, 458.1, 4015.3, 453.2, 4030.2, 479.5, 4021.5, 484.4], "n": 18, "h": 75, "t": "T06"},
-   {"p": [4015.3, 453.2, 4031.3, 444.1, 4046.2, 470.5, 4030.2, 479.5], "n": 3, "h": 10.5, "t": "T12"}
-  ]
- },
  "w944172650": {
   "why": "the roof of Kabul Tower, which leans over on satellite pictures",
   "gone": true

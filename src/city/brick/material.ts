@@ -56,6 +56,7 @@ const PLAIN = [
   [0.69, 0.68, 0.65, 0.45],
   [0.05, 0.055, 0.062, 0.45],
   [0.012, 0.05, 0.056, 0.1],
+  [0.72, 0.64, 0.45, 0.85],
   [0.045, 0.06, 0.068, 0.12],
   [0.045, 0.055, 0.06, 0.15],
   [0.15, 0.155, 0.036, 0.95],
@@ -86,7 +87,7 @@ const PLAIN = [
   OCHRE = LAYERS + 17,
   CRAG = LAYERS + 21,
   /** the five that are lit at night, the last one is windows: one room for each whole number along them */ AZURE = CRAG + 3,
-  /** and ten after them: three curtain walls, lamps, a green roof, gold, painted and clad walls, white panels, slate, teal glass */ NEW = AZURE + 5;
+  /** and ten after them: three curtain walls, lamps, a green roof, gold, painted and clad walls, white panels, slate, teal glass, ivory paint */ NEW = AZURE + 5;
 
 export function shared(p: Pictures): Shared {
   const tex = (d: Uint8Array, srgb: boolean) => {

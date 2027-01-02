@@ -101,6 +101,7 @@ export const SKINS = [
   'clad',
   'slate',
   'tealpane',
+  'ivory',
   'office',
   'home',
   'lawn',
