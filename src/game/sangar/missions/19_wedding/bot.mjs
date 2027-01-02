@@ -25,7 +25,7 @@ export function bots() {
     's19_wedding/keys': (t) => {
       const { g, B, hold, tap, walk } = t, w = world(B), P = g.player, k = B.run().data.keep; if (!w?.team) return hold(); did.why = w.why; { const s = w.team.mates[3]; did.locks = [s.deed, +s.pos.x.toFixed(1), +s.pos.z.toFixed(1)]; } did.keys = k.keys; did.ready = w.keyed.filter((q, i) => q || w.opened[i] >= 1).length;
       if (w.way === 'wall') { if (!P.crouching) tap('KeyC', 0.9); return hold(); }
-      /* only while the tea is poured, and away from the board before they look up again */ const ph = w.gazeT % 23, free = w.gaze !== 'watch' && (w.gaze !== 'pour' || (ph > 16.5 && ph < 21.4)), take = by(g, 2.1, -3.8), /* out of reach of board and cars: nobody minds a guest there */ away = by(g, -3.5, -3);
+      /* only while the tea is poured, and away from the board before they look up again */ const ph = w.gazeT % 23, free = w.gaze !== 'watch' && (w.gaze !== 'pour' || (ph > 16.5 && ph < 21.4)), take = by(g, 2.1, -3.8), /* out of reach of board and cars: nobody minds a guest there */ away = by(g, -5, -2.2);
       if (k.keys >= 5 || window.__keys === k.keys) return void (flat(P.position, away) > 1 ? walk(away, 'away', false, 0.6) : hold());
       if (!free && w.way === 'guest') return void (flat(P.position, away) > 1 ? walk(away, 'away', true, 0.6) : hold());
       if (flat(P.position, take) > 0.7) return void walk(take, 'board', w.way === 'guest', 0.4); hold(); if (free && /^Take a key/.test(label(g))) tap('KeyE', 0.95);
