@@ -64,6 +64,8 @@ export const KINDS: Record<string, Kind> = {
   building: k('hardware', 'o', [5, 1, 7], 'BUILDING MATERIALS', 'PAINT & TILES', 'PIPES & TAPS', 'CEMENT & PLASTER', 'PAINT SHOP', 'GLASS & MIRRORS'),
   metalwork: k('stoves', 'w', [1, 5], 'METAL WORKSHOP', 'STOVES & TIN', 'DOORS & WINDOWS', 'WELDING', 'GATES & RAILINGS'),
   carpenter: k('carpenter', 'w', [10, 1], 'CARPENTER', 'DOORS & FURNITURE', 'WOOD & DOORS'),
+  timber: k('carpenter', 'w', [10, 1, 5], 'TIMBER', 'WOOD & PLANKS', 'PLYWOOD & DOORS', 'BEAMS & POLES'),
+  surplus: k('wear', 'o', [5, 1, 3], 'JACKETS & BOOTS', 'BAGS & TORCHES', 'BLANKETS & COATS', 'IMPORTED GOODS', 'TINS & BISCUITS'),
   gas: k('gas', 'w', [6, 13], 'GAS', 'LIQUID GAS'),
   moto: k('moto', 'w', [7, 5, 13], 'MOTORBIKE REPAIR', 'MOTORBIKE PARTS', 'MOTORBIKES', 'BICYCLES & PARTS'),
   carparts: k('moto', 'o', [7, 5, 13], 'CAR PARTS', 'TOYOTA PARTS', 'OIL & FILTERS', 'BATTERIES', 'LIGHTS & MIRRORS', 'SEAT COVERS', 'AUTO PARTS'),
