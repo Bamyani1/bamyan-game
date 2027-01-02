@@ -577,15 +577,10 @@ class Missions implements MissionsApi {
       const trees = sky.look.bare > 0.01 && !sky.leaves.ready;
       if (trees) sky.leaves.rush = true;
       if (loss) return (!trees && calm > (n === loss.houses ? 0.15 : 0.5)) || this.g.time - loss.t0 > LOSS.light;
-      return trees ? all > 8 : all > 6 || (this.met(r) && (calm > 0.5 || all > 3));
+      return trees ? all > 8 : calm > 0.5 || all > 3;
     });
     wait.then(end, end);
     return wait;
-  }
-  /** Whoever of the story stands near the player can be drawn: else the first picture has his gun without him. */
-  private met(r: Run) {
-    const P = this.g.player.position;
-    return [...r.people.values()].every((n) => n.position.distanceTo(P) > 20 || (n as unknown as { whole?: boolean }).whole !== false);
   }
   private houses() {
     let k = 0;

@@ -734,7 +734,7 @@ export class Man implements Soldier {
       Held.free(r);
       return;
     }
-    h.o.visible = true;
+    /* no gun in the air before the man is there */ h.o.visible = this.came ||= r.shown;
     h.o.matrixAutoUpdate = true;
     const D = n.camD,
       back = this.resting && r.kneel > 0.02 && !this.knee;
@@ -785,6 +785,7 @@ export class Man implements Soldier {
   private head = [0, 0];
   /** s since the gun was last put in its place: seldom from afar */ private late = 0;
   private put = false;
+  /** his body could be drawn once */ private came = false;
 }
 /** Gives this man a gun and a mind, and puts him into the fight. Only grown men; `remove()` undoes it all. */
 export function soldier(g: Game, person: Person, spec: SoldierSpec, /** his squad and his round */ join: Join = {}): Soldier {
