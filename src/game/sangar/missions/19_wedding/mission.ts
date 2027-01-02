@@ -578,6 +578,7 @@ const M: TaleMission = {
     {
       id: 'yard',
       enter: async (m) => {
+        await m.guard(m.g.vehicles.need?.(['cruiser']));
         const g = m.g,
           k = keep(m),
           w = stageRoad(m),

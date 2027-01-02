@@ -16,7 +16,7 @@ import { Convoy, HEALTH } from '../../pieces/convoy';
 import { barrier } from '../../props';
 import { Rifle } from '../../rifle';
 import { LEADS, THEM } from '../../words';
-import { ALONG, BACK, BAR, BAY, BOARD, CARS, CRATES, EAST, GATE, GUARDS, HUT, LINE, OUT, ROAD, ROUND, RUG, SKY, SOUTH, START, TAKE, YARD, lee, type P2 } from './place';
+import { ALONG, BACK, BAR, BAY, BOARD, CARS, CRATES, EAST, GATE, GUARDS, HUT, LINE, NORTH, OUT, ROAD, ROUND, RUG, SKY, START, TAKE, YARD, lee, type P2 } from './place';
 import { crates, Fireworks, hut, tea, yardFront } from './things';
 import { FARHAD, LABEL, SHOUT, TALK, type Way } from './words';
 /** The night at the hall: what stands there, who watches, what they know, and the five cars. Built once for a try, wherever play begins. */
@@ -185,7 +185,7 @@ export function stage(m: Run, p: { x: number; z: number; yaw: number }, way: Way
   const h = hut();
   put(m, h.o, HUT, EAST + Math.PI / 2);
   solid(m, HUT, h.o.position.y + 1.15, 1.2, 1.15, 1.2, h.o.rotation.y, 'earth');
-  put(m, tea(), RUG, SOUTH);
+  put(m, tea(), RUG, NORTH);
   const cars = CARS.map(([x, z, yaw], i) => m.car('chief' + i, 'hilux', { x, z, yaw, y: g.world.floorAt(x, z) }, { look: 'cruiser', health: HEALTH.cruiser, locked: true }));
   for (const c of cars) (c as Car).story = true;
   /* five drivers round the rug: the first two face the hut, the last one pours */ const seat = (a: number): P2 => [
@@ -333,9 +333,8 @@ export function stageRoad(m: Run): World {
     k = keep(m),
     n = k.cars || 5,
     cars = Array.from({ length: n }, (_, i) => {
-      const x = LINE[0] + ALONG[0] * (18 - i * 7.2),
-        z = LINE[1] + ALONG[1] * (18 - i * 7.2);
-      return m.car('chief' + i, 'hilux', { x, z, yaw: SOUTH, y: g.world.floorAt(x, z) }, { look: 'cruiser', health: HEALTH.cruiser, locked: false });
+      const [x, z, yaw] = LINE[i];
+      return m.car('chief' + i, 'hilux', { x, z, yaw, y: g.world.floorAt(x, z) }, { look: 'cruiser', health: HEALTH.cruiser, locked: false });
     });
   for (const c of cars) (c as Car).story = true;
   const w: World = {
@@ -370,7 +369,7 @@ export function stageRoad(m: Run): World {
   m.put({
     x: cars[0].position.x + OUT[0] * 2,
     z: cars[0].position.z + OUT[1] * 2,
-    yaw: SOUTH,
+    yaw: LINE[0][2],
     y: g.world.floorAt(cars[0].position.x, cars[0].position.z),
   });
   g.vehicles.enter(cars[0]);

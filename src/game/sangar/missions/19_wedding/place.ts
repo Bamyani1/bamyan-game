@@ -5,18 +5,17 @@ import { TAJ_FIVE } from '../../pieces/convoy';
  * Invented: the wedding, the bar and the hut at the gate, the drivers' rug, which lot is the yard.
  */
 export type P2 = [x: number, z: number];
-/** The gate's posts, a metre along it to the south and a metre out of it to the road. */
-export const POST_N: P2 = [1114.6, -1572.2],
-  POST_S: P2 = [1117.6, -1579.5],
+/** The gate's northern post, a metre along the wall to the north and a metre out to the road. */
+export const POST: P2 = [1117.6, -1579.5],
   ALONG: P2 = [0.38, -0.925],
   OUT: P2 = [0.925, 0.38];
-/** `a` metres south of the south post along the wall, `o` metres out to the road (inside is negative). */
-export const by = (a: number, o: number): P2 => [POST_S[0] + ALONG[0] * a + OUT[0] * o, POST_S[1] + ALONG[1] * a + OUT[1] * o];
+/** `a` metres north of that post along the wall, `o` metres out to the road (inside is negative). */
+export const by = (a: number, o: number): P2 => [POST[0] + ALONG[0] * a + OUT[0] * o, POST[1] + ALONG[1] * a + OUT[1] * o];
 export const EAST = Math.atan2(OUT[0], OUT[1]),
   WEST = EAST + Math.PI,
-  SOUTH = Math.atan2(ALONG[0], ALONG[1]);
+  NORTH = Math.atan2(ALONG[0], ALONG[1]);
 export const GATE = by(-3.95, 0),
-  /** the bar turns at the south post and is this long */ BAR = {
+  /** the bar turns at the northern post and is this long */ BAR = {
     at: by(-0.55, -0.5),
     l: 7.2,
   },
@@ -33,7 +32,7 @@ export const GUARDS: { at: P2; yaw: number }[] = [
   { at: by(-0.9, -1.5), yaw: EAST },
   { at: by(-7, -1.5), yaw: EAST },
 ];
-/** The third man walks round the yard: past the cars on their dark side and back along the hall's front, ten metres at least from where one lands behind the north wall. */
+/** The third man walks round the yard: past the cars on their dark side and back along the hall's front, ten metres at least from where one lands behind the south wall. */
 export const ROUND: P2[] = [
   [1106, -1571.5],
   [1082, -1571.5],
@@ -57,13 +56,13 @@ export const PICK: Record<'staff' | 'guest' | 'wall', P2> = {
 /** Her own car as a guest: where it waits, and the bay beside the other guests' cars. */
 export const OWN = { x: 1131, z: -1533, yaw: Math.PI },
   BAY = { x: 1102.5, z: -1563.4, yaw: 0.16 };
-/** Over the north wall, between two of the guests' cars: crates outside, and where she lands. */
+/** Over the south wall, between two of the guests' cars: crates outside, and where she lands. */
 export const CRATES: P2 = [1093.8, -1557.55],
   LAND: P2 = [1093.8, -1561.3];
 /** Behind the hall's corner at the back: where her false order sends the gate's men. */
 export const BACK: P2 = [1072, -1560];
-/** On the road before the gate, in the lane that leads south: where the cars stand when play goes on from there. */
-export const LINE: P2 = by(-3.95, 11);
+/** On the side road before the gate, nose the way its traffic goes (south): where the cars stand when play goes on from there. */
+export const LINE = [0, 1, 2, 3, 4].map((i): [x: number, z: number, yaw: number] => [1121.8 + i * 4.5, -1542.9 - i * 5.85, -0.656]);
 /** Where the pickups come from: the road before the hall, going south with her. */
 export const ROAD: [number, number][] = [
   [1121, -1574],
