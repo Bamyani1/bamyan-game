@@ -12,7 +12,7 @@ import { GUN } from '../../keys';
 import { COUNT, THEM } from '../../words';
 import { ride } from './cradle';
 import { Drone } from './drone';
-import { lights } from './finish';
+import { street } from './finish';
 import { CAR, CRADLE, CRADLE_TOP, END, EYE, face, FRONT, GOODS, hull, LINE, LINE_TOP, OURS, RIM, ROOF, ROOM, ROPE, round, spot, START, YARD, type P2 } from './place';
 import { pass, question, sheet } from './plan';
 import { rope } from './rope';
@@ -500,7 +500,7 @@ const M: TaleMission = {
       back: () => {},
       enter: async (m) => {
         const g = m.g,
-          { w, k } = upThere(m, { x: ROPE.x, inn: 2.6 }, FRONT.yaw),
+          { w, t, k } = upThere(m, { x: ROPE.x, inn: 2.6 }, FRONT.yaw),
           share = (k.share ??= 100) / 100;
         w.team.fire = 'free';
         w.team.sign('stay');
@@ -508,23 +508,20 @@ const M: TaleMission = {
         m.goal(...GOAL.down, { way: false });
         const foot = face(ROPE.x, YARD + 0.3, 1.5);
         m.mark('foot', () => foot, 'objective', LABEL.yard);
-        let lit = false;
+        let below: ReturnType<typeof street> | null = null;
         const s = await rope(
           m,
           { front: FRONT, x: ROPE.x, top: RIM, foot: YARD + 0.15, sides: ROPE.sides, hull, round, sound: 'step_glass', wind: () => Math.sin(g.time * 0.6) * 0.5 + Math.sin(g.time * 1.7) * 0.3 },
           {
             each: (h) => {
-              if (lit || h.high() > 44) return;
-              lit = true;
-              if (share > 0.02) {
-                lights(m, share);
-                m.chat([TALK.lights]);
-              }
+              if (below || share <= 0.02 || h.high() > 48) return;
+              below = street(m, share);
+              m.data.street = below;
+              m.chat([TALK.lights]);
             },
           },
         );
         if (m.over) return;
-        if (!lit && share > 0.02) lights(m, share);
         g.ui.unmark('foot');
         m.data.hung = { secs: s.secs, pushes: s.pushes };
         m.did();
@@ -534,6 +531,8 @@ const M: TaleMission = {
           if (q.able) q.place(CAR.x - 2.5 + i * 1.5, CAR.z + 3.4, CAR.yaw + Math.PI);
           q.order('come');
         });
+        for (const s of [...t.men]) s.remove();
+        (below as ReturnType<typeof street> | null)?.go();
         void g.ui.fade(0, 0.5);
         music(m, 'explore');
         m.chat([TALK.hang]);
