@@ -499,7 +499,9 @@ export class Rig {
   }
   /** Some body of his is in the picture, the full one or the one that stands in. */
   get bodied() {
-    return this.late > 0 || this.shown;
+    if (this.shown) return true;
+    const t = this.crowd && throng();
+    return this.late > 0 && (t ? frames.drawn(t) : this.low.every((m) => frames.drawn(m)));
   }
   private arrive(dt: number) {
     this.late = this.shown ? 0 : this.late - dt;
