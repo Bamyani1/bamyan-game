@@ -1,4 +1,3 @@
-import type { Ambient } from '../../../../actors/ambient';
 import { num, took, type Pair } from '../../../../core/read';
 import { combat } from '../../../../combat';
 import type { Vehicle } from '../../../../core/types';
@@ -8,10 +7,10 @@ import type { TaleMission } from '../../info';
 import { GUN } from '../../keys';
 import { barrier, generator, rack, sandbags, searchlight, wirebox } from '../../props';
 import { COUNT } from '../../words';
-import { board2, column, hunters, loading, second, tail } from './escape';
+import { after, board2, column, hunters, loading, second, tail } from './escape';
 import { GATE, MANDAWI, OUT, OUTSIDE, PICK, PORTERS, ROAD, SHORE, START, STORE, TANKER_IN, TRACK, TRUCKS, UP, type At } from './place';
 import { sheet } from './plan';
-import { Base, flat, keep, on, put, spot, stage, trucks, V, W, type World } from './stage';
+import { bare, Base, flat, keep, on, put, spot, stage, trucks, V, W, type World } from './stage';
 import { before, enter, tanker } from './ways';
 import { FACTS, GOAL, HINT, LABEL, MISSION, NO, NUDGE, PLAN, TALK, YES, type Way } from './words';
 /** The guns in the fortress: into Bala Hissar at night by one of three ways, across the yard between two searchlights, out through the gate with the fort's own two trucks, down through the old city to Mandawi, and the shells to the lake shore. Nothing of it stands in Kabul outside the mission. */
@@ -27,8 +26,8 @@ async function choose(m: Run): Promise<Way> {
   WAYS.forEach((k, i) => {
     const id = 'way' + i,
       at = () => spot(g, PICK[k], 0.2);
-    m.mark(id, at, 'objective', [LABEL.one, LABEL.two, LABEL.three][i]);
-    g.interact.add({ id, pos: at(), r: 1.2, label: PLAN.key, priority: 5, run: () => void (got = k) });
+    m.mark(id, at, 'place', [LABEL.one, LABEL.two, LABEL.three][i]);
+    g.interact.add({ id, pos: at(), r: 1.2, label: PLAN.key(i + 1), priority: 5, run: () => void (got = k) });
     m.after(() => g.interact.remove(id), true);
   });
   await m.until(() => !!got);
@@ -267,8 +266,9 @@ const M: TaleMission = {
         music(m, 'chase');
         column(m);
         hunters(m);
+        bare(m, 'porters', [4111, 995], 18);
         await m.reach(...(k.two ? GOAL.run : GOAL.alone), spot(g, MANDAWI), { r: 15, car: t1, carName: ['into the truck'], stop: true, label: LABEL.mandawi, nudge: NUDGE.run });
-        if (w.hunt && !w.shook) await fight(m, GOAL.pickups, () => (w.shook ? 0 : w.hunt!.cars.filter((d) => d.gun && !d.gun.fate).length));
+        if (w.hunt && !w.shook) await fight(m, GOAL.pickups, () => (w.shook ? 0 : after(w.hunt).length));
         w.conv?.stop();
         m.chat([TALK.near]);
       },
@@ -284,6 +284,7 @@ const M: TaleMission = {
         if (first) trucks(m, [{ x: MANDAWI[0], z: MANDAWI[1], yaw: 0.8 }, { x: MANDAWI[0] - 9, z: MANDAWI[1] + 9, yaw: 0.8 }].slice(0, k.two ? 2 : 1));
         music(m, 'explore');
         combat(g).calm(5);
+        if (first) bare(m, 'porters', [4111, 995], 18);
         const men = PORTERS.map((p, i) => m.person('porter' + i, i % 2 ? 'man_b' : 'man_a', 'Porter', on(g, [p.x, p.z], p.yaw), { look: 3 + i }));
         void men;
         await m.leave();
@@ -312,11 +313,9 @@ const M: TaleMission = {
         const t = m.car('shells', 'truck', on(g, [S.x, S.z], S.yaw), { color: 0x57503c, locked: true, health: 900 }),
           box = put(m, wirebox(), SHORE.box, 0);
         void box;
-        /* nobody walks or drives by: her friends have shut the road */ const A = (g.npcs as unknown as { ambient: Ambient }).ambient;
-        A.keepOff('shells', { x: S.x, z: S.z, r: 170 });
+        /* nobody walks or drives by: her friends have shut the road */ bare(m, 'shells', [S.x, S.z], 170);
         g.vehicles.setTraffic(0);
         for (const v of [...g.vehicles.list]) if ((v as Vehicle & { traffic?: boolean }).traffic && flat(v.position, S) < 170) v.remove();
-        m.after(() => A.keepOff('shells', null));
         music(m, 'tense');
         void g.ui.fade(0, 1);
         m.chat(TALK.shore);
@@ -325,10 +324,10 @@ const M: TaleMission = {
         await m.wait(0.7);
         const at = (i: number) => V(S.x + (i % 3) * 2.4 - 2.4, g.world.floorAt(S.x, S.z) + 1.2, S.z + (i % 2) * 2 - 1);
         for (let i = 0; i < 6; i++) {
-          combat(g).blast(at(i), 13, i ? 400 : 2500, null);
+          combat(g).blast(at(i), i ? 13 : 20, i ? 400 : 2500, null);
+          /* what stood on its bed tears it apart */ if (!i) t.damage(1e6);
           await m.wait(i < 2 ? 0.5 : 0.28);
         }
-        void t;
         m.chat([TALK.blast]);
         await m.wait(5);
         music(m, 'explore');

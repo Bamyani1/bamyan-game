@@ -14,8 +14,8 @@ export const by = (a: number, i: number): P2 => [5520 + ALONG[0] * a + IN[0] * i
 export const EASTWARD = Math.atan2(ALONG[0], ALONG[1]),
   TO_WALL = Math.atan2(-IN[0], -IN[1]);
 /** Where it begins: the end of the road at the north foot of the hill, looking up at the wall. */
-export const START: At = { x: 5373, z: 1879, yaw: 1.05 };
-export const PICK: Record<Way, P2> = { tunnel: [5376.5, 1883.5], wall: [5378, 1880.5], tanker: [5379.5, 1877.5] };
+export const START: At = { x: 5373, z: 1879, yaw: 0.85 };
+export const PICK: Record<Way, P2> = { tunnel: [5379.3, 1880.4], wall: [5378.5, 1882.4], tanker: [5377.1, 1884.1] };
 /** The builders' hut at the foot, the man who keeps it, and the hatch beside the empty house. */
 export const CAMP: P2 = [5424, 1872],
   CAMP_MAN: At = { x: 5421.5, z: 1875, yaw: 0.4 },
@@ -109,10 +109,10 @@ export const HUNT: [number, number][] = [
 /** Mandawi: where the lane to the bazaar leaves the road, and where the porters stand. The bazaar's own lanes are closed to cars. */
 export const MANDAWI: P2 = [4108, 1000],
   PORTERS: At[] = [
-    { x: 4112, z: 991, yaw: 3.6 },
-    { x: 4115.5, z: 993.5, yaw: 3.9 },
-    { x: 4109, z: 988.5, yaw: 3.3 },
-    { x: 4118, z: 990, yaw: 4 },
+    { x: 4112, z: 991, yaw: -0.35 },
+    { x: 4115.5, z: 993.5, yaw: -0.85 },
+    { x: 4109, z: 988.5, yaw: 0 },
+    { x: 4118, z: 990, yaw: -0.8 },
   ];
 /** The shore of the lake behind the fort: the shells stand on the flat ground by the water, the firing box up on the road. The nearest wall of the fortress is 160 m away. */
 export const SHORE = {

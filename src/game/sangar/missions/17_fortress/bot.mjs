@@ -43,7 +43,7 @@ export function bots() {
   };
   const goal = (t) => { const q = t.B.goal(); if (!q) return t.hold(); t.walk(q, 'goal', flat(q, t.g.player.position) > 6, 0.5); };
   Object.assign(window.__ch2, {
-    's17_fortress/plan': (t) => { const { g, hold, walk } = t; if (!document.querySelector('.m17-plan')) return hold(); did.sheet = true; const i = { wall: 1, tanker: 2 }[window.__way] ?? 0, q = g.ui.marks.get('way' + i); if (!q) return hold(); if (E(t, /^Take this way/)) return; walk(typeof q.pos === 'function' ? q.pos() : q.pos, 'way', false, 0.3); },
+    's17_fortress/plan': (t) => { const { g, hold, walk } = t; if (!document.querySelector('.m17-plan')) return hold(); did.sheet = true; const i = { wall: 1, tanker: 2 }[window.__way] ?? 0, q = g.ui.marks.get('way' + i); if (!q) return hold(); if (E(t, /^Take way/)) return; walk(typeof q.pos === 'function' ? q.pos() : q.pos, 'way', false, 0.3); },
     's17_fortress/fetch': (t) => { const { g, B } = t, r = B.run(), s = r.data.lone; did.plan = r.data.keep.plan; p = g.player.position; g.input.mouse.right = false; /* a house stands between the start and the hut: round its south end */ if (did.plan === 'tunnel' && s?.alive && p.x < 5395.5) return void t.walk(p.z < 1885.5 ? { x: 5385.5, y: p.y, z: 1887 } : { x: 5398, y: p.y, z: 1887 }, 'round the house', true, 0.5); if (s?.alive && behind(t, s)) return; low(t, false); if (E(t, /^(Take the picks|Go down|Get into the tank)/)) return; goal(t); },
     's17_fortress/in': (t) => {
       const { g, B, hold } = t, D = B.run().data, ears = D.ears, F = D.face; if (D.keep.plan !== 'tunnel') return false; if (!key.on && E(t, /^Climb up/)) return; if (!F || !ears || F.through || !/^Dig/.test(B.obj())) { key(g, false); return goal(t); }
@@ -69,7 +69,7 @@ export function bots() {
     's17_fortress/gate': (t) => { const { g, drive, hold } = t, v = g.player.vehicle; if (!v) return hold(); const p = v.position; did.gate = true; drive(p.x < 5540 && p.z < 1948 ? { x: 5543, z: 1955.5 } : { x: 5600, z: 1955 }, 0, 12); },
     's17_fortress/run': (t) => {
       const { g, B, drive, out, hold } = t, w = world(B), v = g.player.vehicle, k = B.run().data.keep; did.two = k.two; if (w?.hunt) did.hunt = true; if (w?.shook) did.shook = true;
-      if (/^Stop the gun/.test(B.obj())) { if (v) return out(); const l = w.hunt.cars.filter((d) => d.gun && !d.gun.fate), c = l[0]?.car; if (!c) return hold(); if (self(t)) return; if (!sees(g, c.position, 1.2)) { g.input.mouse.right = false; return void t.walk(c.position, 'pickup', true, 3); } look(g, c.position, 0.8); return fire(t, 0.5); }
+      if (/^Stop the gun/.test(B.obj())) { if (v) return out(); const l = w.hunt.cars.filter((d) => d.gun && !d.gun.fate && d.gun.mode !== 'done'), c = l[0]?.car; if (!c) return hold(); if (self(t)) return; if (!sees(g, c.position, 1.2)) { g.input.mouse.right = false; return void t.walk(c.position, 'pickup', true, 3); } look(g, c.position, 0.8); return fire(t, 0.5); }
       if (!v) return /^Get back/.test(B.obj()) ? t.mount(w.trucks[0], 'truck') : hold(); const q = B.goal(), p = v.position; if (!q) return hold();
       /* a house stands at the very edge of the track down the hill: past it on the far side, slowly, by hand */ if (p.x > 5600 && p.z > 1800 && p.z < 1868) { const e = t.wrap(Math.atan2(5633.2 - p.x, -12) - v.yaw), k = []; if (Math.abs(e) > 0.05) k.push(e > 0 ? 'KeyA' : 'KeyD'); if (v.speed < 6) k.push('KeyW'); return hold(...k); }
       drive(q, 7, 15);
@@ -86,7 +86,7 @@ export const why = /badly hurt/;
 /** Another way in, played to the end. */
 const way = (name) => async (t) => {
   await t.p.addInitScript((w) => { window.__way = w; }, name); let n = 0; await t.mission(ID, limit, async () => { if (!n++) await t.autopilot(bots); }, Q);
-  const a = await t.ev(() => ({ did: window.__did, who: __game.player.who, fails: __bot.auto.fails, tele: __bot.auto.tele, err: __bot.auto.err })), d = a.did ?? {};
+  const a = await t.ev(() => ({ did: Object.fromEntries(Object.entries(window.__did).filter(([, v]) => typeof v !== 'object')), who: __game.player.who, fails: __bot.auto.fails, tele: __bot.auto.tele, err: __bot.auto.err })), d = a.did ?? {};
   t.ok('played as Arezu without help', a.who === 'roya' && !a.tele.length && !a.err, JSON.stringify(a)); t.ok('the way was taken', d.plan === name, JSON.stringify(d)); t.ok('four crates carried, the charge set off', d.crates === 4 && d.fire, JSON.stringify(d)); t.ok('lost at most twice', a.fails.length <= 2, a.fails.map((f) => f.join(' ')).join(' | '));
   console.log('   how it went', JSON.stringify(d));
 };

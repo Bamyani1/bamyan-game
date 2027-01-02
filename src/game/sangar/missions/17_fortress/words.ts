@@ -75,7 +75,7 @@ export const PLAN = {
   title: ['Bala Hissar, the store in the yard'] as Pair,
   ask: ['How do we get in?'] as Pair,
   goal: [['Choose the way in'], ['Read the sheet. Go to 1, 2 or 3 and press {E}.']] as [Pair, Pair],
-  key: ['Take this way'] as Pair,
+  key: (n: number): Pair => [`Take way ${n}`],
   good: ['Good'] as Pair,
   bad: ['Price'] as Pair,
   ways: {
