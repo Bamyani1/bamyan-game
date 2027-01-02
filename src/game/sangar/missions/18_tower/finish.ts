@@ -15,29 +15,29 @@ import { phones } from './things';
 const PHONE: Tone = [0.55, 0.72, 1.05],
   MOST = 48,
   V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
-  /** who films, by metres along the front and out of it: between her way to the car and the patrol, so that she sees their screens, and a few on its far side */ FILM: [NpcModel, number, number, number][] = [
-    ['man_a', 1, 26, 15.5],
-    ['woman_b', 1, 23.6, 16.6],
-    ['man_b', 5, 21.5, 15.2],
-    ['man_c', 2, 18.8, 16.4],
-    ['woman_a', 1, 16.9, 15.6],
-    ['man_a', 2, 14.2, 17.2],
-    ['elder_man', 1, 11.6, 16.3],
-    ['man_b', 1, 29, 17.8],
-    ['woman_c', 1, 9, 18.2],
-    ['man_c', 4, 12.5, 29],
-    ['man_a', 4, 17.5, 30],
-    ['man_b', 2, 24, 29.4],
+  /** who films, by metres along the front and out of it: between her way to the car and the patrol, so that she sees their screens, and a few on its far side before the wall */ FILM: [NpcModel, number, number, number][] = [
+    ['man_a', 1, 36.2, 10.4],
+    ['woman_b', 1, 33.6, 9.5],
+    ['man_b', 5, 30.8, 10.7],
+    ['man_c', 2, 27.6, 9.8],
+    ['woman_a', 1, 24.8, 10.9],
+    ['man_a', 2, 39.4, 9.4],
+    ['elder_man', 1, 22.2, 12.6],
+    ['man_b', 1, 33.2, 16.9],
+    ['woman_c', 1, 18.4, 12.4],
+    ['man_c', 4, 24.2, 16.8],
+    ['man_a', 4, 29.3, 17.1],
+    ['man_b', 2, 20.6, 15.3],
   ],
   PATROL: [number, number][] = [
-    [20.4, 22.4],
-    [18.6, 23.6],
-    [22.2, 24],
+    [27, 13.6],
+    [25.3, 14.7],
+    [28.7, 14.8],
   ],
   /** where the patrol goes when it has had enough */ OFF: [number, number][] = [
-    [6, 25],
-    [-16, 31],
-    [-40, 36],
+    [38, 14],
+    [47.5, 17.5],
+    [51, 34],
   ];
 /** A phone in one hand. high: held up before the face to film, or low, to read. */
 class Phone {
@@ -97,7 +97,7 @@ export function street(m: Run, share: number) {
     },
     /* as many as have their net back */ film = FILM.slice(0, Math.round(FILM.length * share)).map(([model, look, x, z], i) => {
       const s = at(x, z),
-        p = m.person('films' + i, model, '', { x: s.x, y: s.y, z: s.z, yaw: FRONT.yaw + (z < 25 ? 0 : Math.PI) }, { look }) as unknown as Person;
+        p = m.person('films' + i, model, '', { x: s.x, y: s.y, z: s.z, yaw: FRONT.yaw + (z < 15 ? 0 : Math.PI) }, { look }) as unknown as Person;
       p.faceTo(mid);
       const q = new Phone(p, true, i);
       on.set(p.id, q);
@@ -136,7 +136,7 @@ export function street(m: Run, share: number) {
     cameras.dead = Math.max(was, Math.min(share, t / 9));
     mid.set(0, 0, 0);
     for (const q of patrol) mid.addScaledVector(q.position, 1 / patrol.length);
-    if (!patrol.length) mid.copy(at(20, 23));
+    if (!patrol.length) mid.copy(at(27, 14));
     glow.begin();
     let n = 0;
     const eye = g.camera.position;
@@ -174,7 +174,7 @@ export function street(m: Run, share: number) {
     go: () =>
       patrol.forEach(async (p, i) => {
         for (const [x, z] of OFF) {
-          const q = at(x + i * 1.3, z + i * 1.1);
+          const q = at(x + i * 1.3, z - i * 0.8);
           if (!(await p.walkTo(q.x, q.z))) return;
         }
       }),

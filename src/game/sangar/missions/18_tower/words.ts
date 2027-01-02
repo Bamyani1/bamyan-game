@@ -51,7 +51,7 @@ export const TALK = {
   lied: [AIR, 'Wrong floor? Back down, all of you!'] as Said,
   early: (n: number): Said => [FARHAD, `We are at ${n} percent. If we go now, the rest of the city stays watched. Press again to go.`],
   go: [ME, 'To the rope. All of you, over the edge after me.'] as Said,
-  hang: [SOHRAB, 'I see you on the glass. The yard is clear.'] as Said,
+  hang: [SOHRAB, 'The whole yard films that patrol. They only want to get away.'] as Said,
   lights: [OMID, 'Look down. The phones.'] as Said,
   over: [
     [SOHRAB, 'Get in. Look at the street: everybody has a phone in the hand.'],
