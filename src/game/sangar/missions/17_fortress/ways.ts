@@ -74,7 +74,7 @@ async function cut(m: Run, secs = 0.5) {
   await m.guard(m.g.ui.fade(1, secs));
 }
 /** What the way needs before it can begin. Nothing for the wall. */
-export async function fetch(m: Run) {
+export async function before(m: Run) {
   const g = m.g,
     k = keep(m),
     way = (k.plan ??= 'tunnel'),

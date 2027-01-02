@@ -11,7 +11,7 @@ import { board2, column, hunters, loading, second, tail } from './escape';
 import { GATE, MANDAWI, OUT, OUTSIDE, PICK, PORTERS, ROAD, SHORE, START, STORE, TANKER_IN, TRACK, TRUCKS, UP, type At } from './place';
 import { sheet } from './plan';
 import { Base, flat, keep, on, put, spot, stage, trucks, V, W, type World } from './stage';
-import { enter, fetch, tanker } from './ways';
+import { before, enter, tanker } from './ways';
 import { FACTS, GOAL, HINT, LABEL, MISSION, NO, NUDGE, PLAN, TALK, YES, type Way } from './words';
 /** The guns in the fortress: into Bala Hissar at night by one of three ways, across the yard between two searchlights, out through the gate with the fort's own two trucks, down through the old city to Mandawi, and the shells to the lake shore. Nothing of it stands in Kabul outside the mission. */
 const music = (m: Run, n: string) => m.g.audio.music(n as 'tense');
@@ -107,7 +107,7 @@ const M: TaleMission = {
       back: () => {},
       enter: async (m) => {
         music(m, 'tense');
-        await fetch(m);
+        await before(m);
       },
     },
     {
