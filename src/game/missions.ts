@@ -621,6 +621,7 @@ class Missions implements MissionsApi {
       if (!there && all < most) return;
       /* for tests: how long it took, and whether all was there */ r.data.came = [+all.toFixed(1), there, k];
       this.sweep();
+      /* it was placed before there were walls */ if (g.player.camera.mode === 'follow') g.player.camera.reset();
       lift();
     }, true);
   }
