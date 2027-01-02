@@ -1,5 +1,6 @@
 # Kabul University and Kabul Polytechnic for src/city/kabul/landmarks/campus/site.json: outlines of their buildings from the open map, the ground they stand on, roofs over them, the pines of their groves.
-# python3 -I tools/geo/city/campus.py <folder with places/*.json and data/imagery> [--list]   (numpy, pillow, shapely 2.1)
+# python3 -I tools/geo/city/campus.py <folder with places/*.json, wide/outlines.json and data/imagery> [--list] [--group name]   (numpy, pillow, shapely 2.1)
+# --group: the same for schools, hospitals and offices all over the city: reads cities/kabul_blocks/<name>.json, writes src/city/kabul/landmarks/<name>/site.json. See cities/kabul_blocks/README.md.
 # Table: id of the outline, part of it (x0, z0, x1, z1) or None, floors, metres a floor, walls, roof (flat, hip: sloping sheets, saw: rows of skylights), front, doors (points near them). Heights: shadows on the picture of 16 December 2022 and floors in the open map.
 import json, struct, sys, zlib
 from pathlib import Path
@@ -66,7 +67,10 @@ GROVES = dict(uni=[[105, 690, 190, 692, 345, 664, 392, 690, 400, 742, 300, 748, 
 def tile(f: Path) -> tuple[dict, np.ndarray]:
     b = zlib.decompress(f.read_bytes()); n = struct.unpack("<I", b[4:8])[0]; j = json.loads(b[8:8 + n]); S = 577 * 577; o = 8 + n
     d = np.frombuffer(b, np.uint8, 2 * S, o).astype(np.int64); d = (d[:S] + (d[S:] << 8)).reshape(577, 577); return j, j["base"] + (d.cumsum(0).cumsum(1) & 0xffff) / 100
-T = {(i, k): tile(DATA / f"{i}_{k}.bin") for i in range(4) for k in range(4)}
+class Tiles(dict):
+    def __missing__(self, k): self[k] = tile(DATA / f"{k[0]}_{k[1]}.bin"); return self[k]
+T = Tiles()
+cells = lambda P, r=0: [(i, k) for i in range(int((P.bounds[0] - r + 2048) // 1024), int((P.bounds[2] + r + 2048) // 1024) + 1) for k in range(int((P.bounds[1] - r + 2048) // 1024), int((P.bounds[3] + r + 2048) // 1024) + 1)]
 def ground(x: float, z: float) -> float:
     i, k = int((x + 2048) // 1024), int((z + 2048) // 1024); h = T[i, k][1]; u, v = (x + 2048 - 1024 * i + 64) / 2, (z + 2048 - 1024 * k + 64) / 2; a, b = int(u), int(v); u, v = u - a, v - b
     return float((h[b, a] * (1 - u) + h[b, a + 1] * u) * (1 - v) + (h[b + 1, a] * (1 - u) + h[b + 1, a + 1] * u) * v)
@@ -98,11 +102,11 @@ def hip(P: Polygon) -> dict:
                 if abs(s) > .02: out += [v(*q) for q in (c if s < 0 else c[::-1])]
     return dict(v=V, i=out, e=[flat(r) for r in (E.exterior, *E.interiors)])
 
-def place(name: str, rows: list) -> list[dict]:
-    J = {f["id"]: f for f in json.loads((SRC / f"places/{name}.json").read_text())["features"]}; out = []
-    for id, cut, n, f, skin, roof, look, doors in rows:
+def place(J: dict, rows: list) -> list[dict]:
+    out = []
+    for id, cut, n, f, skin, roof, look, doors, *more in rows:
         if id[0] == "r":
-            x, z = map(float, id[5:].split(",")); near = [poly(h["p"]) for t in T.values() for h in t[0]["own"] if np.hypot(h["p"][0] - x, h["p"][1] - z) < 90]
+            x, z = map(float, id[5:].split(",")); near = [poly(h["p"]) for t in (T[c] for c in cells(Point(x, z), 90)) for h in t[0]["own"] if np.hypot(h["p"][0] - x, h["p"][1] - z) < 90]
             P = max((q for q in getattr(unary_union([q.buffer(.3, join_style=2) for q in near]), "geoms", []) if q.interiors and max(Polygon(r).area for r in q.interiors) > 200), key=lambda q: -q.centroid.distance(Point(x, z))).buffer(-.3, join_style=2)
             P = Polygon(P.exterior, [r for r in P.interiors if Polygon(r).area > 100])
         elif id[0] == "a": P = poly([float(c) for c in id[3:].split(",")])
@@ -117,13 +121,14 @@ def place(name: str, rows: list) -> list[dict]:
         if roof == "hip": b["hip"] = hip(P)
         elif P.interiors: b["flat"] = [round(c, 2) for t in shapely.constrained_delaunay_triangles(P).geoms for q in list(shapely.geometry.polygon.orient(t, -1).exterior.coords)[:3] for c in q]
         out.append(b)
+        if more: b.update(more[0])
         if "--list" in sys.argv: c = P.centroid; print(id, round(c.x), round(c.y), "area", round(P.area), "corners", len(b["p"]) // 2, "arm", round(2 * wide(P), 1), "y", y, "spread", round(max(g) - min(g), 1), "roof", len(b.get("hip", dict(i=[]))["i"]) // 3)
     return out
 
 def pines(outline: list[float], blocks: list[dict]) -> list[float]:
     """the dark crowns of December: the darkest places at least 5 m apart"""
     P = poly(outline); x0, z0, x1, z1 = map(int, P.bounds); w, h = x1 - x0 + 2, z1 - z0 + 2; im = Image.new("RGB", (w, h))
-    for i, k in T: im.paste(Image.open(SRC / f"data/imagery/tiles_bare/{i}_{k}.jpg"), (1024 * i - 2048 - x0, 1024 * k - 2048 - z0))
+    for i, k in cells(P, 4): im.paste(Image.open(SRC / f"data/imagery/tiles_bare/{i}_{k}.jpg"), (1024 * i - 2048 - x0, 1024 * k - 2048 - z0))
     a = np.asarray(im.filter(ImageFilter.GaussianBlur(1.2))).astype(float); lum = a.sum(2) / 3; green = a[..., 1] - a[..., 0]; houses = unary_union([poly(b["p"]) for b in blocks]).buffer(3.5); got = []
     for q in np.argsort(lum - 2 * green, axis=None):
         v, u = divmod(int(q), w); x, z = x0 + u + .5, z0 + v + .5
@@ -143,11 +148,11 @@ def corridor(L: list) -> list[float]:
     for g in getattr(U, "geoms", [U]):
         for r in (g.exterior, *g.interiors): c = [*r.coords]; o += c if not o else [*c, o[0]]
     return [round(c, 1) for q in o for c in q]
-def area(key: str, blocks: list[dict]) -> dict:
+def area(key: str, blocks: list[dict], zone: Polygon, tars: list | str, worn: list, dark: LineString | None) -> dict:
     """ways to tar and to pave, forecourts of the doors with a path to the next way, benches, lamps, places to sit on the grass"""
-    zone = box(-560, 580, 885, 1332) if key == "uni" else box(-1325, -1500, -845, -1010); houses = unary_union([Polygon(poly(b["p"]).exterior) for b in blocks]); at = lambda l, x, z: l.distance(Point(x, z)) < 3
-    ways = [(l, r) for l, r in WAYS if zone.contains(l.centroid)]; tar = [l for l, r in ways if r["cls"] != "footway" and any(at(l, *q) for q in TAR[key])]; foot = [l for l, r in ways if r["cls"] == "footway" and not any(at(l, *q) for q in WORN[key])]
-    for q in TAR[key]:
+    houses = unary_union([Polygon(poly(b["p"]).exterior) for b in blocks]); at = lambda l, x, z: l.distance(Point(x, z)) < 3
+    ways = [(l, r) for l, r in WAYS if zone.contains(l.centroid)]; tar = [l for l, r in ways if r["cls"] != "footway" and (tars == "all" or any(at(l, *q) for q in tars))]; foot = [l for l, r in ways if r["cls"] == "footway" and not any(at(l, *q) for q in worn)]
+    for q in [] if tars == "all" else tars:
         if not any(at(l, *q) for l in tar): print("no way to tar at", q)
     lay, sit, roads, near = [], [], unary_union([l.buffer(max(r["w"], 2) / 2) for l, r in ways]), [(l, r) for l, r in ways]
     for b in blocks:
@@ -169,16 +174,47 @@ def area(key: str, blocks: list[dict]) -> dict:
                 if houses.distance(Point(x, z)) < 2 or roads.distance(Point(x, z)) < out - .15 or paved.distance(Point(x, z)) < .6 or any(np.hypot(x - g[0], z - g[1]) < least for g in [*got, *have]): continue
                 got.append([round(x, 2), round(z, 2), round(float(np.arctan2(-nx, -nz)), 3), round(ground(x, z), 2)])
         return got
-    bench = beside([(l, 1.8) for l in foot], 26, .8, 20, []); lamp = beside([(l, r["w"]) for l, r in ways if r["cls"] != "footway" and (r["paved"] or l in tar) and not (key == "uni" and l.distance(LineString([(119, 1334), (58, 700)])) < 20)], 33, .9, 26, bench) + beside([(l, 1.8) for l in foot], 40, .6, 30, bench)
+    bench = beside([(l, 1.8) for l in foot], 26, .8, 20, []); lamp = beside([(l, r["w"]) for l, r in ways if r["cls"] != "footway" and (r["paved"] or l in tar) and not (dark and l.distance(dark) < 20)], 33, .9, 26, bench) + beside([(l, 1.8) for l in foot], 40, .6, 30, bench)
     print(key, len(tar), "ways tarred", len(foot), "paved", len(lay), "forecourts and paths", len(bench), "benches", len(lamp), "lamps", len(sit), "places on the grass")
     return dict(tar=corridor(tar), foot=corridor(foot), lay=[[round(c, 1) for p in q for c in p] for q in lay], bench=bench, lamp=lamp, sit=[[round(x, 1), round(z, 1), round(ground(x, z), 2)] for x, z in sit])
 def flatten(x: float, z: float, a: float, hx: float, hz: float) -> float:
     return round(float(np.median([ground(x + np.cos(a) * u - np.sin(a) * v, z + np.sin(a) * u + np.cos(a) * v) for u in np.linspace(-hx, hx, 7) for v in np.linspace(-hz, hz, 5)])), 2)
 # x, z, turn, half length and half breadth; kind: goals of football, hoops, or hoops on a painted floor
 FIELDS = dict(uni=[(-277, 968, 1.353, 52, 31, "football"), (827, 889, 1.436, 35, 22, "football"), (-279, 854, -.19, 14, 7.5, "hoops")], poly=[(-1154, -1379, 1.57, 14, 7.5, "floor"), (-1174, -1381, 1.57, 14, 7.5, "hoops")])
-out = {}
-for key, name, rows in (("uni", "kabul_university", UNI), ("poly", "polytechnic", POLY)):
-    B = place(name, rows); out[key] = dict(blocks=B, pines=[pines(p, B) for p in GROVES[key]], groves=GROVES[key], fields=[dict(x=x, z=z, a=a, l=l, b=b, kind=k, y=flatten(x, z, a, l, b)) for x, z, a, l, b, k in FIELDS[key]], aprons=[flat(Polygon(poly(b["p"]).exterior).buffer(2, join_style=2).simplify(.3).exterior) for b in B], **area(key, B))
-    print(key, len(B), "buildings", [len(p) // 4 for p in out[key]["pines"]], "pines")
-track = poly(next(f["p"] for f in json.loads((SRC / "places/kabul_university.json").read_text())["features"] if f["id"] == "w43393714")).convex_hull; out["uni"]["track"] = [flat(track.simplify(.4).exterior), flat(track.buffer(-7).simplify(.4).exterior)]
-f = ROOT / "src/city/kabul/landmarks/campus/site.json"; f.parent.mkdir(exist_ok=True); f.write_text(json.dumps(out, separators=(",", ":"))); print(f, f.stat().st_size)
+def walls(L: list, J: dict, blocks: list[dict]) -> dict:
+    """the wall or fence round a place, drawn in to the edge of the streets: pieces of 8 m at most on their ground, left out at gates and at houses that close the yard themselves; gates with the way through them"""
+    houses = unary_union([Polygon(poly(b["p"]).exterior) for b in blocks]).buffer(.4) if blocks else Polygon(); wall, gate = [], []
+    for w in L:
+        p = J[w["along"]]["p"] if isinstance(w["along"], str) else w["along"]; c = list(zip(p[::2], p[1::2])); c = c + [c[0]] if w.get("closed", True) else c; line = LineString(c)
+        street = unary_union([l.buffer(max(r["w"], 3) / 2 + (2.8 if r["w"] > 6.5 else .8), cap_style=2) for l, r in WAYS if r["cls"] not in ("footway", "steps", "path", "service") and l.distance(line) < 30])
+        if w.get("closed", True): Q = big(big(Polygon(c).buffer(0).buffer(-w.get("in", 0), join_style=2).difference(street)).buffer(-2, join_style=2).buffer(2, join_style=2)).simplify(.3); line = Q.exterior; free = line
+        else: free = line.difference(street)
+        free = free.difference(houses)
+        for x, z, wide, *o in w.get("gates", []):
+            at = line.project(Point(x, z)); q, e = line.interpolate(at), line.interpolate(min(line.length, at + .4)); turn = float(np.arctan2(e.y - q.y, e.x - q.x)); free = free.difference(q.buffer(wide / 2, quad_segs=1).union(LineString([(q.x - np.cos(turn) * wide / 2, q.y - np.sin(turn) * wide / 2), (q.x + np.cos(turn) * wide / 2, q.y + np.sin(turn) * wide / 2)]).buffer(.3)))
+            if q.distance(Point(x, z)) > 6: print("  gate", x, z, "is", round(q.distance(Point(x, z))), "m from its wall")
+            gate.append(dict(x=round(q.x, 2), z=round(q.y, 2), y=round(ground(q.x, q.y), 2), a=round(turn, 3), w=wide, h=w.get("h", 2.6), kind=w.get("kind", "wall"), skin=w.get("skin", "cream"), **({} if free.is_empty or not w.get("closed", True) or Q.contains(Point(q.x - 2 * np.sin(turn), q.y + 2 * np.cos(turn))) else {"in": -1}), **(o[0] if o else {})))
+        s = []
+        for g in getattr(free, "geoms", [free]):
+            c = list(g.coords)
+            for a, b in zip(c, c[1:]):
+                n = max(1, int(np.ceil(np.hypot(b[0] - a[0], b[1] - a[1]) / 8))); q = [(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n) for i in range(n + 1)]
+                s += [round(v, 2) for d, e in zip(q, q[1:]) if np.hypot(d[0] - e[0], d[1] - e[1]) > .3 for v in (d[0], ground(*d), d[1], e[0], ground(*e), e[1])]
+        wall.append(dict(kind=w.get("kind", "wall"), h=w.get("h", 2.6), skin=w.get("skin", "cream"), s=s))
+    return dict(walls=wall, gates=gate)
+def site(key: str, J: dict, rows: list, groves=(), fields=(), zone=None, tar=(), worn=(), dark=None, wall=None) -> dict:
+    B = place(J, rows); zone = zone or unary_union([poly(b["p"]) for b in B]).envelope.buffer(25)
+    o = dict(blocks=B, pines=[pines(p, B) for p in groves], groves=list(groves), fields=[dict(x=x, z=z, a=a, l=l, b=b, kind=k, y=flatten(x, z, a, l, b)) for x, z, a, l, b, k in fields], aprons=[flat(Polygon(poly(b["p"]).exterior).buffer(2, join_style=2).simplify(.3).exterior) for b in B], **area(key, B, zone, tar, list(worn), dark), **(walls(wall, J, B) if wall is not None else {}))
+    print(key, len(B), "buildings", [len(p) // 4 for p in o["pines"]], "pines"); return o
+def write(name: str, out: dict) -> None:
+    f = ROOT / f"src/city/kabul/landmarks/{name}/site.json"; f.parent.mkdir(exist_ok=True); f.write_text(json.dumps(out, separators=(",", ":"))); print(f, f.stat().st_size)
+if "--group" in sys.argv:
+    name = sys.argv[sys.argv.index("--group") + 1]; J = json.loads((SRC / "wide/outlines.json").read_text()); out = {}
+    for key, o in json.loads((ROOT / f"tools/geo/cities/kabul_blocks/{name}.json").read_text()).items():
+        g = o.get("grounds"); g = J[g]["p"] if isinstance(g, str) else g; W = [dict(w, along=w.get("along", g)) for w in o.get("walls", [])]
+        out[key] = dict(site(key, J, o["houses"], o.get("groves", []), o.get("fields", []), poly(g) if g else None, o.get("tar", []), o.get("worn", []), None, W), **({"grounds": [round(c, 1) for c in g]} if g else {}), **{k: o[k] for k in ("lawns", "slabs", "tars", "keep") if k in o})
+    write(name, out); sys.exit()
+places = {n: {f["id"]: f for f in json.loads((SRC / f"places/{n}.json").read_text())["features"]} for n in ("kabul_university", "polytechnic")}
+out = dict(uni=site("uni", places["kabul_university"], UNI, GROVES["uni"], FIELDS["uni"], box(-560, 580, 885, 1332), TAR["uni"], WORN["uni"], LineString([(119, 1334), (58, 700)])), poly=site("poly", places["polytechnic"], POLY, GROVES["poly"], FIELDS["poly"], box(-1325, -1500, -845, -1010), TAR["poly"], WORN["poly"]))
+track = poly(places["kabul_university"]["w43393714"]["p"]).convex_hull; out["uni"]["track"] = [flat(track.simplify(.4).exterior), flat(track.buffer(-7).simplify(.4).exterior)]
+write("campus", out)

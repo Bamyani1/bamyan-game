@@ -39,6 +39,7 @@ import { paving } from '../world/paving';
 import { ruffle } from './look/ruffle';
 import { here } from '../city';
 import { leadOf } from '../game/lead';
+import { aj } from '../ajian/aj';
 
 const WALK = 1.5,
   JOG = 3.6,
@@ -675,8 +676,7 @@ export class Hero implements PlayerApi {
     const dx = this.p.x - from.x,
       dz = this.p.z - from.z,
       l = Math.hypot(dx, dz) || 1;
-    this.kx += (dx / l) * v;
-    this.kz += (dz / l) * v;
+    this.shove((dx / l) * v, (dz / l) * v);
   }
   private die(from?: THREE.Vector3) {
     const was = this.riding ? 'vehicle' : 'foot';
@@ -799,6 +799,28 @@ export class Hero implements PlayerApi {
     this.kx += x;
     this.kz += z;
     this.stun = Math.max(this.stun, stun);
+    /* his feet answer */ const v = Math.hypot(this.kx, this.kz);
+    if (this.rig && v > 0.8 && this.state === 'foot') aj.react?.(this, this.rig, 'shove', _w.set(this.kx, 0, this.kz), v);
+  }
+  /** how far she has turned a shoulder for somebody who comes her way, -1 to 1: he passes on her left above 0 */ private yields = 0;
+  private passes(r: Rig, k: number) {
+    let to = 0;
+    const was = this.yields,
+      s = Math.sin(this.yaw),
+      c = Math.cos(this.yaw);
+    if (this.real > 0.4 && this.real < 2.6 && this.ready && this.ground && !this.gun && !this.lock && !this.strafe && !r.whole)
+      for (const q of this.foes()) {
+        const x = q.position.x - this.p.x,
+          z = q.position.z - this.p.z,
+          f = x * s + z * c,
+          l = x * c - z * s;
+        if (f < -0.3 || f > 1.5 || Math.abs(l) > 0.85 || q.down || Math.abs(q.position.y - this.p.y) > 1.2 || Math.cos(q.yaw - this.yaw) > -0.3) continue;
+        const a = Math.min(1, (0.85 - Math.abs(l)) / 0.3, (1.5 - f) / 0.6);
+        if (a > Math.abs(to)) to = a * (Math.sign(Math.abs(l) > 0.06 ? l : was) || 1);
+      }
+    this.yields = aj.pass ? was + (to - was) * k : 0;
+    if (Math.abs(this.yields) < 0.01 && !to) this.yields = 0;
+    if (was || this.yields) aj.pass?.(r, this.yields < 0 ? -1 : 1, Math.abs(this.yields));
   }
   private foes() {
     const l = this.g.npcs?.list;
@@ -1320,6 +1342,7 @@ export class Hero implements PlayerApi {
         Math.abs(this.p.y - hy) < 0.4
           ? (w.heightAt(this.p.x + sx, this.p.z + sz) - w.heightAt(this.p.x - sx, this.p.z - sz)) / (2 * e)
           : -(this.gn.x * sx + this.gn.z * sz) / (e * this.gn.y);
+      if (this.sprinting && this.ground && this.slope < -0.45 && this.rig) aj.trip?.(this, this.rig, 'slope', this.real);
     }
     const up = this.reach.lift;
     const free = this.state === 'foot' && !this.boarding && !this.mounting && !this.busy && this.stun <= 0 && this.down <= 0 && !up;
@@ -1479,6 +1502,7 @@ export class Hero implements PlayerApi {
         ux = dx / d,
         uz = dz / d,
         o = (0.583 - d) / dt;
+      /* a shoulder at a sprint */ if (this.rig && this.real > 4.6 && -(this.mx * ux + this.mz * uz) > 1.5) aj.trip?.(this, this.rig, 'bump', this.real);
       // a body in the way: he goes round it on the side where he already is; between two he squeezes through
       if (!n.hostile && !this.atk) {
         const c = -(this.mx * ux + this.mz * uz);
@@ -1537,7 +1561,7 @@ export class Hero implements PlayerApi {
     if (this.ground && this.vy <= 0) {
       const t = this.g.physics.raycast(_w.set(this.p.x, this.p.y + 0.4, this.p.z), DOWN, 0.75, SOLID);
       if (t && t.normal.y > 0.66) {
-        firm = t.normal.y > 0.8;
+        firm = true;
         this.gn.copy(t.normal);
         const run = Math.hypot(this.mx, this.mz);
         /* the slower he is the less his weight presses, or he slides down the slope while he stops */ if (run > 0.1 || t.dist < 0.48)
@@ -2034,7 +2058,8 @@ export class Hero implements PlayerApi {
     this.lock = this.pick(true, this.lock ? 7 : 5.5);
     if (m.left) this.hold += dt;
     else this.hold = 0;
-    const q = on && inp.down('KeyQ') && !this.reach.load && !this.peaceful;
+    /* nobody to fight: Q looks round the corner she stands at */ const looks = !!aj.corner?.(this, dt, can && !this.atk && !this.peaceful);
+    const q = on && inp.down('KeyQ') && !this.reach.load && !this.peaceful && !looks;
     if (this.peaceful) {
       this.hold = 0;
       this.lock = null;
@@ -2057,6 +2082,7 @@ export class Hero implements PlayerApi {
       on &&
       !this.peaceful &&
       inp.pressed('KeyQ') &&
+      !looks &&
       !this.reach.load &&
       !this.skid.on &&
       this.stun <= 0 &&
@@ -2559,6 +2585,7 @@ export class Hero implements PlayerApi {
       if (B.done) this.reach.unboard();
     }
     this.ski.pose(r, dt);
+    if (aj.pass || this.yields) this.passes(r, 1 - Math.exp(-6 * dt));
     r.update(dt);
     this.reach.felt(r, dt);
     this.ski.posed(r, dt);
