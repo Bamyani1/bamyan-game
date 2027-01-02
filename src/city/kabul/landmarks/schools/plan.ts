@@ -4,7 +4,7 @@
  * (Satellogic EarthView, 1 m, CC BY 4.0). Guesses: windows, colours of the walls, doors, fence and gate.
  * Ghazi: rebuilt in 2011. Three floors, olive and white walls, glass over all floors, steel grilles and the deep shades at the south end after two
  * photos of April 2011 (Commons, "Ghazi High School.jpg" and "-2.jpg", looked at only); height checked against its shadow (23 m: 12 m high). Roof
- * sheets, four white sheds in the north, paved squares, bare playing field and the gate's place: the satellite picture. Guesses: the north and east
+ * sheets, the white sheds and small houses, paved squares, bare playing field and the gate's place: the satellite picture. Guesses: the north and east
  * sides, the low house in the east, the yard wall, leaves and board of the gate, goals and hoops. The wall stands behind the lane of the open map.
  */
 import { handsOf, yardsOf, type Site } from '../campus/site';

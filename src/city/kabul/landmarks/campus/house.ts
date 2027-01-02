@@ -97,7 +97,8 @@ function feature(m: Mesh, h: House, F: Face, q: { a: number; b: number; what: Pa
   if (q.what === 'glass') {
     const n = Math.max(2, Math.round((q.b - q.a) / 1.15)),
       step = (q.b - q.a) / n;
-    glass(m, F, q.a, q.b, y0, y1, 'greenpane', 1.15, h.f, out);
+    glass(m, F, q.a, q.b, y0, y1, 'bluepane', 1.15, h.f, out);
+    /* green panes before each ceiling */ for (const y of floors.slice(1)) m.quad([F(q.a, y - 0.6, out + 0.02), F(q.b, y - 0.6, out + 0.02), F(q.b, y + 0.3, out + 0.02), F(q.a, y + 0.3, out + 0.02)], [0, 0, 1, 0, 1, 1, 0, 1], 'teal');
     if (L > 1) return;
     for (let i = 0; i <= n; i++) slab(m, F, Math.max(q.a, q.a + i * step - 0.035), Math.min(q.b, q.a + i * step + 0.035), y0, y1, out, out + 0.07, 'white', !L);
     for (let y = y0; y <= y1 + 0.01; y += h.f / 3) slab(m, F, q.a, q.b, Math.min(y, y1 - 0.06), Math.min(y + 0.06, y1), out, out + 0.06, 'white', false);
