@@ -510,6 +510,8 @@ class Missions implements MissionsApi {
     if (m.tale) {
       r.data.hero = this.tale.leader(m);
       r.data.past = { ...this.tale.data.past };
+      const eye = m.city === 'kabul' && m.id !== 's20_drone' ? r.data.past.drone : 0;
+      if (eye) void import('./sangar/pieces/eye').then((q) => r.over || q.eye(r, eye === 1));
     }
     r.data.night = (h: number) => {
       if (!g.q.get('t')) g.sky.set(h);

@@ -101,7 +101,7 @@ try {
     ok('asked for Bamyan, the page is Kabul', (await state()).city === 'kabul');
     const early = await lines();
     ok('Play, the jobs that are built, what comes next, and the three last lines: no city, nobody to pick, no story', early.map((l) => l.split('|')[0]).join() === rows.join() && early[0] === 'play|Play|Kabul', early.join('  '));
-    ok(`what comes next names the other ${jobs.length - built.length} of five jobs and cannot be chosen`, jobs.length === 5 && await ev((n5) => ((n) => n.disabled && n.querySelector('small').textContent.split('\n').length === n5)(document.querySelector('#front [data-id=next]')), jobs.length - built.length));
+    ok(`what comes next names the other ${jobs.length - built.length} of five jobs and cannot be chosen; none left, no such line`, jobs.length === 5 && await ev((n5) => ((n) => !n5 ? !n : n?.disabled && n.querySelector('small').textContent.split('\n').length === n5)(document.querySelector('#front [data-id=next]')), jobs.length - built.length));
     await shot('early');
     await tap('next');
     await nap(0.5);
