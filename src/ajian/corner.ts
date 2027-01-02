@@ -82,6 +82,8 @@ export async function start(g: Game) {
     if (!e.side && (e.high < 0.72 || e.high > 1.32)) return false;
     const m = ready(p, r, e.side ? name : low(e.high)),
       go = place(m);
+    /* nothing there for her hand: no wall one leans on */ const lays = spots(e, y);
+    if (!lays[0] && !lays[1]) return false;
     /* something stands in her way */ const walk = new THREE.Vector3(go.x - P.x, 0, go.z - P.z),
       far = walk.length(),
       blocked = (h: number, side: number) =>
@@ -99,7 +101,7 @@ export async function start(g: Game) {
       at: 0,
       on: 0,
       hand: 0,
-      spots: spots(e, y),
+      spots: lays,
       leaving: false,
       again: false,
       lay: q.lay(pose),
