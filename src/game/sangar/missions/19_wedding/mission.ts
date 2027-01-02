@@ -277,7 +277,7 @@ const M: TaleMission = {
         }
         board(m);
         locks(m);
-        fireworks(m, 80);
+        /* five locks take him longer than the two or three that her keys leave */ fireworks(m, way === 'wall' ? 120 : 80);
         m.tip = FAIL.tip;
         m.chat(TALK.inside);
         m.mark('board', at(g, BOARD, 1), 'objective', LABEL.board);

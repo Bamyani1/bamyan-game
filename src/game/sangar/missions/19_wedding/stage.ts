@@ -533,7 +533,7 @@ export function board(m: Run) {
       await m.guard(m.wait(0.7));
       busy = false;
       if (watched(m, P.position)) return void alarm(m, 'seen');
-      const i = w.keyed.findIndex((q, j) => !q && w.opened[j] < 1);
+      const i = [0, 1, 2, 3, 4].sort((a, b) => order(w).indexOf(b) - order(w).indexOf(a)).find((j) => !ready(w, j)) ?? -1;
       if (i < 0) return;
       w.keyed[i] = true;
       if (w.rings[k.keys]) w.rings[k.keys].visible = false;
@@ -543,7 +543,9 @@ export function board(m: Run) {
   });
   m.after(() => g.interact.remove('keys'));
 }
-/** Sohrab opens what has no key yet, her car first and then from the last one forward: twelve seconds a car, and he waits while the man on his round is near. */
+/** In which order Sohrab takes the cars; her keys open them from the other end. Over the wall he has all five to do, so he goes from one to the next. */
+const order = (w: World) => (w.way === 'wall' ? [0, 1, 2, 3, 4] : [0, 4, 3, 2, 1]);
+/** Sohrab opens what has no key yet, her car first: twelve seconds a car, and he waits while the man on his round is near. */
 export function locks(m: Run) {
   const g = m.g,
     w = W(m),
@@ -553,14 +555,14 @@ export function locks(m: Run) {
   m.each((dt) => {
     if (!s.able) return;
     if (on < 0 || ready(w, on)) {
-      on = [0, 4, 3, 2, 1].find((i) => !ready(w, i)) ?? -1;
+      on = order(w).find((i) => !ready(w, i)) ?? -1;
       if (on < 0) return;
       const q = lee(on, 0.4);
       s.order('go', { x: q[0], z: q[1] });
     }
     const q = lee(on, 0.4);
     if (flat(s.pos, { x: q[0], z: q[1] }) > 1.6) return;
-    const near = !w.loud && w.walker?.alive && flat(w.walker.position, s.pos) < 11;
+    const near = !w.loud && w.walker?.alive && flat(w.walker.position, s.pos) < 8;
     if (near) {
       if (g.time - said > 40) {
         said = g.time;
