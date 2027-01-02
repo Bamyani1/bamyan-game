@@ -1,5 +1,6 @@
-/** Number plates: Dari and English one above the other, white for private cars and yellow for taxis. The numbers are invented. */
+/** Number plates: Dari and English one above the other, white for private cars and yellow for taxis, with the province's letters as on real ones (BMN, KBL). The numbers are invented. */
 import * as THREE from 'three';
+import { here } from '../city';
 /** Where the plates sit: height, distance from the middle and shift to the side, at the front and at the back; s is the size against a car's plate. */
 const AT: Record<string, { f?: [number, number, number?]; r?: [number, number, number?]; s?: number }> = {
   canter: { f: [0.505, 3.479], r: [0.8, 3.412] },
@@ -36,6 +37,7 @@ function sheet() {
   c.height = H * ROWS;
   const x = c.getContext('2d')!;
   x.textBaseline = 'middle';
+  /* another province: its letters, and the city's name as the record has it */ const own = here.plate ? here.name : null;
   for (let i = 0; i < COLS * ROWS; i++) {
     const taxi = i >= 32,
       X = (i % COLS) * W,
@@ -56,9 +58,9 @@ function sheet() {
     x.stroke();
     x.textAlign = 'center';
     x.font = '500 27px Kufi, Tahoma, "Noto Sans Arabic", sans-serif';
-    x.fillText('بامیان', 45, 35);
+    x.fillText(own ? (own[1] ?? '') : 'بامیان', 45, 35);
     x.font = 'bold 27px Arial, sans-serif';
-    x.fillText('BMN', 45, 76);
+    x.fillText(own ? here.plate! : 'BMN', 45, 76);
     x.font = '600 40px Kufi, Tahoma, "Noto Sans Arabic", sans-serif';
     x.fillText(fa, 168, 33);
     x.font = 'bold 40px Arial, sans-serif';
