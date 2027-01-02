@@ -8,7 +8,7 @@ import { HUNT, MANDAWI, STORE } from './place';
 import { flat, FRIENDS, hero, keep, part, spot, V, W } from './stage';
 import { ARMAN, LABEL, LOST, SOHRAB, TALK, type Said } from './words';
 /** Out of the fort: the crates onto the first truck, who sits in the second one, the two trucks as one column behind her, and the gun pickups that come after them. */
-type Car = Vehicle & { locked: boolean; dead: boolean; health: number };
+type Car = Vehicle & { locked: boolean; dead: boolean; health: number; manned: boolean };
 /** Behind the tail of a truck, where one stands to load it. */
 export const tail = (t: Vehicle, back = 4.9) => V(t.position.x - Math.sin(t.yaw) * back, t.position.y + 0.9, t.position.z - Math.cos(t.yaw) * back);
 /** She carries `n` crates from the store to the first truck, one at a time. */
