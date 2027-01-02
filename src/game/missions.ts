@@ -563,7 +563,11 @@ class Missions implements MissionsApi {
     let n = loss ? loss.houses : -1,
       calm = 0,
       all = 0;
-    return r.until((dt) => {
+    const E = this.g.engine;
+    E.rush = true;
+    const end = () => void (E.rush = false);
+    r.after(end);
+    const wait = r.until((dt) => {
       all += dt;
       const k = this.houses();
       if (k !== n) {
@@ -573,8 +577,10 @@ class Missions implements MissionsApi {
       const trees = sky.look.bare > 0.01 && !sky.leaves.ready;
       if (trees) sky.leaves.rush = true;
       if (loss) return (!trees && calm > (n === loss.houses ? 0.15 : 0.5)) || this.g.time - loss.t0 > LOSS.light;
-      return trees ? all > 8 : (calm > 0.5 && this.met(r)) || all > 3;
+      return trees ? all > 8 : all > 6 || (this.met(r) && (calm > 0.5 || all > 3));
     });
+    wait.then(end, end);
+    return wait;
   }
   /** Whoever of the story stands before the camera can be drawn: else the first picture has his gun without him. */
   private met(r: Run) {
