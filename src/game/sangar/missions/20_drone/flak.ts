@@ -79,7 +79,7 @@ export class Flak {
     const g = this.m.g,
       id = 'flak' + i;
     q.at.y = g.world.heightAt(q.at.x, q.at.z);
-    q.car = this.m.car(id, 'hilux', { x: q.at.x, z: q.at.z, yaw: q.yaw }, { color: 0x5d5646, locked: true });
+    q.car = this.m.car(id, 'hilux', { x: q.at.x, z: q.at.z, y: q.at.y, yaw: q.yaw }, { color: 0x5d5646, locked: true });
     const o = mount();
     o.position.set(0, 0, 0.1);
     q.car.cargo.add(o);
@@ -90,7 +90,7 @@ export class Flak {
       head.add(w.o);
     });
     const L = look('gunner', 20 + i),
-      n = (q.man = this.m.person(id + 'man', L.model, THEM.one, { x: q.at.x + 2.4, z: q.at.z, yaw: q.yaw }, { look: L.look }) as unknown as Person);
+      n = (q.man = this.m.person(id + 'man', L.model, THEM.one, { x: q.at.x + 2.4, z: q.at.z, y: q.at.y, yaw: q.yaw }, { look: L.look }) as unknown as Person);
     n.foe = true;
     n.aboard = (p) => {
       const w = atan2(q.aim.x - q.at.x, q.aim.z - q.at.z);

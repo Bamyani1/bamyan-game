@@ -127,13 +127,14 @@ export const PLAN = {
     marks: { gap: 'The gap', start: 'The drone' },
   },
 };
+type G = [Pair, Pair];
 export const GOAL = {
   hole: [['Get into the yard through the loose sheet'], ['Keep low with {C}. They look towards the street.']],
   sentries: (n: number) => [[n === 1 ? 'Take the last sentry from behind' : 'Take both sentries from behind'], ['Creep up behind him and press {E}.']],
   cloth: [['Surprise the four at their meal'], ['Go up to the cloth and press {E}.']],
   ride: [["Get into Sohrab's truck"], ['Press {E} at the door.']],
   ram: [['Drive through the gate'], ['Straight at the bar, and fast.']],
-  men: (n: number) => [[n === 1 ? 'One guard left in the yard' : `Guards left in the yard: ${n}`]],
+  men: (n: number) => [[n === 1 ? 'One guard left in the yard' : `Guards left in the yard: ${n}`], ['Farhad needs the van in one piece.']],
   van: [['Open the controls in the van'], ['Farhad waits at its back door.']],
   fly: [['Bring the drone through the gap, low'], ['Fly with the mouse, {W} and {S} for the engine. Turn when a light stays on you.']],
   on: { field: [['Fly on to Chaman-e Hozori'], ['Low over the old city.']], lake: [['Fly round the fortress to the lake'], ['Bala Hissar stays on your right.']] },
@@ -142,12 +143,12 @@ export const GOAL = {
   land: { field: [['Land between the headlights'], ['Engine down with {S}. Lift the nose with {Space} just above the ground, then hold {S} to brake.']], lake: [['Land between the lanterns'], ['Come in over the water. Engine down with {S}, nose up with {Space}, then hold {S} to brake.']] },
   pin: (n: number) => [[n === 1 ? 'Fold the second wing' : 'Fold the wings'], ['Pull the pin where the wing meets the body.']],
   hook: [['Hook the winch to its nose'], ['Then it goes up by itself.']],
-  winch: [['Keep them off until it is on the truck']],
+  winch: [['Keep them off until it is on the truck'], ['The winch needs twenty seconds.']],
   camera: [['Cut the camera out of the wreck'], ['It sits under the nose.']],
-  bring: [['Bring the camera to the truck']],
+  bring: [['Bring the camera to the truck'], ['Press {E} at its door.']],
   seat: [["Get into Sohrab's truck"], ['Arman comes with you.']],
   out: [['Drive out of the city'], ['They are behind you. Do not stop.']],
-} satisfies Record<string, unknown>;
+} satisfies Record<string, G | ((n: number) => G) | Record<Land, G>>;
 export const LABEL = {
   hole: ['Loose sheet'] as Pair,
   sentry: ['Sentry'] as Pair,
@@ -169,6 +170,9 @@ export const LABEL = {
   put: ['Put it on the seat'] as Pair,
   winch: ['Winch'] as Pair,
   meal: ['Their meal'] as Pair,
+  round: ['Circle'] as Pair,
+  sign: ['This way'] as Pair,
+  gun: ['Gun pickup'] as Pair,
   out: ['Out of the city'] as Pair,
   one: ['1'] as Pair,
   two: ['2'] as Pair,

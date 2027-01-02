@@ -75,7 +75,7 @@ export interface Body {
 }
 /** The model, with a small lamp at the tail so that one finds it in the dark. */
 export async function body(m: Run): Promise<Body> {
-  const root = await m.guard(m.g.assets.instance('sangar/20_drone/drone.glb')),
+  const root = (await m.guard(m.g.assets.instance('sangar/20_drone/drone.glb')))!,
     get = (n: string) => root.getObjectByName(n)!,
     lamp = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), new THREE.MeshStandardMaterial({ color: 0x200804, emissive: 0xff5a2a, emissiveIntensity: 5 }));
   lamp.position.set(0, 1.62, -1.9);

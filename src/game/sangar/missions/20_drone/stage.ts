@@ -1,8 +1,11 @@
+import type * as THREE from 'three';
 import type { Person } from '../../../../actors/person';
 import { as } from '../../../../actors/cast';
 import type { Hero } from '../../../../actors/player';
 import { combat } from '../../../../combat';
+import { MADE } from '../../../../combat/stuff';
 import type { Soldier } from '../../../../combat/types';
+import type { Pair } from '../../../../core/read';
 import type { Vehicle } from '../../../../core/types';
 import type { Run } from '../../../run';
 import { joinTeam, type Team } from '../../../team/mate';
@@ -66,6 +69,31 @@ export function carAt(m: Run, id: string, kind: Parameters<Run['car']>[1], at: A
   });
   return v;
 }
+/** A thing that belongs to this place, `up` metres over its ground. */
+export function put<T extends THREE.Object3D>(m: Run, o: T, x: number, z: number, yaw = 0, up = 0): T {
+  const g = m.g;
+  o.position.set(x, g.world.floorAt(x, z) + up, z);
+  o.rotation.y = yaw;
+  g.scene.add(o);
+  g.engine.adopt(o);
+  later(m, () => o.removeFromParent());
+  return o;
+}
+/** Half sizes of a box nobody walks or shoots through; what comes back takes it away. */
+export function block(m: Run, x: number, y: number, z: number, a: number, b: number, c: number, yaw: number, stuff: 'earth' | 'wood' | 'metal') {
+  const P = m.g.physics,
+    k = P.staticBox(x, y, z, a, b, c, yaw);
+  let on = true;
+  MADE.set(k.handle, stuff);
+  const off = () => {
+    if (!on) return;
+    on = false;
+    MADE.delete(k.handle);
+    P.world.removeCollider(k, false);
+  };
+  later(m, off);
+  return off;
+}
 function empty(m: Run) {
   const w = m.data.world as World | undefined;
   w?.team.remove();
@@ -128,12 +156,12 @@ export async function stage(m: Run, at: At, ids: string[] = FRIENDS.map((f) => f
   return (m.data.world = { team, rifle, men: [] });
 }
 /** The goal says how many are left, as long as anybody is there. */
-export async function fight(m: Run, goal: (n: number) => unknown, left: () => number) {
+export async function fight(m: Run, goal: (n: number) => [Pair, Pair?], left: () => number) {
   let was = -1;
   m.near('men', left);
   await m.until(() => {
     const n = left();
-    if (n !== was && n) m.goal(...(goal((was = n)) as [[string]]), { left, way: false });
+    if (n !== was && n) m.goal(...goal((was = n)), { left, way: false });
     return !n;
   });
   m.did();
