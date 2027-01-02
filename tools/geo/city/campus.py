@@ -160,7 +160,9 @@ def area(key: str, blocks: list[dict], zone: Polygon, tars: list | str, worn: li
             R = [b["p"], *b["c"]]; E = [(r[i:i + 2], [r[(i + 2) % len(r)], r[(i + 3) % len(r)]]) for r in R for i in range(0, len(r), 2)]; E = [(p, q) for p, q in E if np.hypot(q[0] - p[0], q[1] - p[1]) > 4.6]
             p, q = min(E, key=lambda e: LineString(e).distance(Point(d))); L = np.hypot(q[0] - p[0], q[1] - p[1]); u = ((q[0] - p[0]) / L, (q[1] - p[1]) / L); n = (-u[1], u[0]); s = min(L - 2.2, max(2.2, (d[0] - p[0]) * u[0] + (d[1] - p[1]) * u[1]))
             w = lambda a, o: (p[0] + u[0] * (s + a) + n[0] * o, p[1] + u[1] * (s + a) + n[1] * o)
-            out = next((o for o in np.arange(9, 2, -.5) if Polygon([w(-7, 0), w(7, 0), w(7, o), w(-7, o)]).distance(roads) > .4), 3); lay.append([w(-7, -.2), w(7, -.2), w(7, out), w(-7, out)]); m = w(0, out - .5); l, r = min(near, key=lambda q: q[0].distance(Point(m))); e = l.interpolate(l.project(Point(m))); far = e.distance(Point(m)); e = LineString([e, m]).interpolate(min(far, r["w"] / 2 - .2)) if far else e; path = LineString([m, e])
+            out = next((o for o in np.arange(9, 2, -.5) if Polygon([w(-7, 0), w(7, 0), w(7, o), w(-7, o)]).distance(roads) > .4), 3); lay.append([w(-7, -.2), w(7, -.2), w(7, out), w(-7, out)]); m = w(0, out - .5)
+            if not near: continue
+            l, r = min(near, key=lambda q: q[0].distance(Point(m))); e = l.interpolate(l.project(Point(m))); far = e.distance(Point(m)); e = LineString([e, m]).interpolate(min(far, r["w"] / 2 - .2)) if far else e; path = LineString([m, e])
             if 1 < path.length < 60 and path.intersection(houses).length < .5: k = np.array([e.y - m[1], m[0] - e.x]) / path.length * 1.3; lay.append([(m[0] + k[0], m[1] + k[1]), (e.x + k[0], e.y + k[1]), (e.x - k[0], e.y - k[1]), (m[0] - k[0], m[1] - k[1])])
             for a, o in ((-11, 13), (12, 15), (-3, 21)):
                 x, z = w(a, o)
@@ -203,7 +205,7 @@ def walls(L: list, J: dict, blocks: list[dict]) -> dict:
         wall.append(dict(kind=w.get("kind", "wall"), h=w.get("h", 2.6), skin=w.get("skin", "cream"), s=s))
     return dict(walls=wall, gates=gate)
 def site(key: str, J: dict, rows: list, groves=(), fields=(), zone=None, tar=(), worn=(), dark=None, wall=None) -> dict:
-    B = place(J, rows); zone = zone or unary_union([poly(b["p"]) for b in B]).envelope.buffer(25)
+    B = place(J, rows); hull = unary_union([poly(b["p"]) for b in B]); zone = hull.buffer(5) if zone == "tight" else zone or hull.envelope.buffer(25)
     o = dict(blocks=B, pines=[pines(p, B) for p in groves], groves=list(groves), fields=[dict(x=x, z=z, a=a, l=l, b=b, kind=k, y=flatten(x, z, a, l, b)) for x, z, a, l, b, k in fields], aprons=[flat(Polygon(poly(b["p"]).exterior).buffer(2, join_style=2).simplify(.3).exterior) for b in B], **area(key, B, zone, tar, list(worn), dark), **(walls(wall, J, B) if wall is not None else {}))
     print(key, len(B), "buildings", [len(p) // 4 for p in o["pines"]], "pines"); return o
 def write(name: str, out: dict) -> None:
@@ -212,7 +214,7 @@ if "--group" in sys.argv:
     name = sys.argv[sys.argv.index("--group") + 1]; J = json.loads((SRC / "wide/outlines.json").read_text()); out = {}
     for key, o in json.loads((ROOT / f"tools/geo/cities/kabul_blocks/{name}.json").read_text()).items():
         g = o.get("grounds"); g = J[g]["p"] if isinstance(g, str) else g; W = [dict(w, along=w.get("along", g)) for w in o.get("walls", [])]
-        out[key] = dict(site(key, J, o["houses"], o.get("groves", []), o.get("fields", []), poly(g) if g else None, o.get("tar", []), o.get("worn", []), None, W), **({"grounds": [round(c, 1) for c in g]} if g else {}), **{k: o[k] for k in ("lawns", "slabs", "tars", "keep") if k in o})
+        out[key] = dict(site(key, J, o["houses"], o.get("groves", []), o.get("fields", []), poly(g) if g else "tight" if o.get("tight") else None, o.get("tar", []), o.get("worn", []), None, W), **({"grounds": [round(c, 1) for c in g]} if g else {}), **{k: o[k] for k in ("lawns", "slabs", "tars", "keep") if k in o})
     write(name, out); sys.exit()
 places = {n: {f["id"]: f for f in json.loads((SRC / f"places/{n}.json").read_text())["features"]} for n in ("kabul_university", "polytechnic")}
 out = dict(uni=site("uni", places["kabul_university"], UNI, GROVES["uni"], FIELDS["uni"], box(-560, 580, 885, 1332), TAR["uni"], WORN["uni"], LineString([(119, 1334), (58, 700)])), poly=site("poly", places["polytechnic"], POLY, GROVES["poly"], FIELDS["poly"], box(-1325, -1500, -845, -1010), TAR["poly"], WORN["poly"]))

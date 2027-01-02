@@ -5,6 +5,7 @@ One file per group, one entry per place. `python3 -I tools/geo/city/campus.py /m
 | key | what it holds |
 |---|---|
 | `grounds` | id of the yard's outline in the open map (`wide/outlines.json`), or your own x, z pairs |
+| `tight` | `true`, without `grounds`: no lamps, benches and ways but those within 5 m of the houses (houses right on public streets) |
 | `keep` | `true`: the map's small houses in the yard stay; else every house in the yard goes and the table must hold them all |
 | `houses` | `[id, part, floors, metres a floor, walls, roof, front, doors, more]`, see below |
 | `fields` | `[x, z, turn, half length, half breadth, "football" or "hoops" or "floor"]` |
@@ -14,4 +15,4 @@ One file per group, one entry per place. `python3 -I tools/geo/city/campus.py /m
 | `lawns`, `slabs`, `tars` | outlines; slabs and tar must bulge outwards everywhere |
 
 A house: `id` of its outline, or `at:x,z,x,z,...`, or `ring:x,z` for houses that close a court. `part`: `[x0, z0, x1, z1]` or null. Roof: `flat`, `hip` (sloping sheets), `saw` (rows of skylights). Front: `class` (windows between piers), `dorm` (balconies), `hall`, `modern` (large panes), `grid` (sunshade), `curtain` (glass), `ribbon`, `library`. Walls: a skin of `src/city/brick/mesh.ts` (`cream`, `white`, `render`, `yard`, `rubble`, `marble`, `brick`, `pink`, `ochre`...). Doors: points near them.
-`more`: `sign: [words, skin of the letters or "glow:red", skin of the board]`, `at: [x, z]` near the wall that carries it, `tall` metres a letter.
+`more`: `sign: [words, skin of the letters or "glow:red", skin of the board]`, `at: [x, z]` near the wall that carries it, `tall` metres a letter; `sheet`: another skin for its roof.

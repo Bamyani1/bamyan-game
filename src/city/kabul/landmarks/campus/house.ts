@@ -22,6 +22,7 @@ export interface House {
   /** its name on the wall: words, skin of the letters (or `glow:` and a hue), skin of the board; the wall nearest to x and z (else over the first door), height of a letter */ sign?: string[];
   at?: number[];
   tall?: number;
+  /** another skin for its roof */ sheet?: string;
   /** triangles of a flat roof round a court */ flat?: number[];
   /** sheets of the roof: x, z, metres from the eaves; triangles; lines of the eaves */ hip?: {
     v: number[];
@@ -247,7 +248,7 @@ function teeth(m: Mesh, h: House) {
 function sheets(m: Mesh, h: House) {
   const { v, i, e } = h.hip!,
     y = top(h),
-    s: Skin = Math.round(h.t[0]) % 3 ? 'tin' : 'zinc',
+    s = (h.sheet ?? (Math.round(h.t[0]) % 3 ? 'tin' : 'zinc')) as Skin,
     at = (k: number): V => [v[k * 3], y + SLOPE * Math.min(DEEP, v[k * 3 + 2]), v[k * 3 + 1]];
   for (let t = 0; t < i.length; t += 3) {
     const c = [at(i[t]), at(i[t + 1]), at(i[t + 2])],
@@ -295,8 +296,8 @@ function deck(m: Mesh, h: House) {
       );
     });
   }
-  if (h.flat) for (let q = 0; q < h.flat.length; q += 6) m.flat(ring(h.flat.slice(q, q + 6)), y, 'yard', 0.95);
-  else m.flat(R[0], y, 'yard', 0.95);
+  if (h.flat) for (let q = 0; q < h.flat.length; q += 6) m.flat(ring(h.flat.slice(q, q + 6)), y, (h.sheet ?? 'yard') as Skin, 0.95);
+  else m.flat(R[0], y, (h.sheet ?? 'yard') as Skin, 0.95);
   const [x, z, turn] = h.t,
     [c, s] = [Math.cos(turn), Math.sin(turn)],
     at = (a: number, b: number): P => [x + a * c - b * s, z + a * s + b * c],
