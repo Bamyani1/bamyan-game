@@ -67,7 +67,7 @@ export function bots() {
   };
   // ---- the pilot: the steps rest while she has no control, so this runs beside them, every frame ----
   const held = new Set(), keys = (...k) => { for (const q of ['KeyW', 'KeyS', 'KeyA', 'KeyD', 'Space', 'KeyC']) { const on = k.includes(q); if (on !== held.has(q)) { window.__game.input.sim(q, on); if (on) held.add(q); else held.delete(q); } } };
-  const LINE = { field: [[5795.1, 713.7], [5974.9, 1126.3]], lake: [[5899, 2551], [5799, 2322]] }, N = {};
+  const LINE = { field: [[5795.1, 713.7], [5974.9, 1126.3]], lake: [[5898.3, 2538.2], [5803.1, 2320.2]] }, N = {};
   /** Heading, height over the sea and speed, by keys alone. */
   const steer = (B, yaw, y, v, soft = 1) => {
     const f = B.f, e = wrap(yaw - Math.atan2(f.v.x, f.v.z)), bank = Math.max(-0.85, Math.min(0.85, -e * 1.5)), sp = f.v.length(), want = Math.max(-0.28, Math.min(0.22, ((y - f.p.y) / Math.max(40, sp * 3)) * soft)), k = [];

@@ -122,7 +122,7 @@ export const PLAN = {
     goal: [['Choose the landing place'], ['Read the sheet. Go to 1 or 2 and press {E}.']] as [Pair, Pair],
     ways: {
       field: { name: ['Chaman-e Hozori'], good: ['Long and flat: 450 m between two rows of taxi headlights.'], bad: ['A post stands beside it. They are there at once.'] },
-      lake: { name: ['The lake shore behind Bala Hissar'], good: ['Far from every post. Time to load it.'], bad: ['Short: 250 m, with the water before it.'] },
+      lake: { name: ['The lake shore behind Bala Hissar'], good: ['Far from every post. Time to load it.'], bad: ['Short: 240 m, with the water before it.'] },
     } as Record<Land, Choice>,
     marks: { gap: 'The gap', start: 'The drone' },
   },

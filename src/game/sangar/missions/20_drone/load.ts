@@ -30,7 +30,7 @@ function settle(m: Run): At {
     o = onStrip(land, 0),
     dx = at.x - o.x,
     dz = at.z - o.z,
-    s = max(38, min(LONG(land) - 38, dx * sin(o.yaw) + dz * cos(o.yaw))),
+    /* at the lake a yard wall stands beside the first 60 m */ s = max(land === 'lake' ? 62 : 38, min(LONG(land) - 38, dx * sin(o.yaw) + dz * cos(o.yaw))),
     l = max(3 - field(m).half, min(field(m).half - 3, dx * cos(o.yaw) - dz * sin(o.yaw))),
     yaw = cos(at.yaw - o.yaw) >= 0 ? o.yaw : o.yaw + PI;
   return { ...onStrip(land, s, l), yaw };

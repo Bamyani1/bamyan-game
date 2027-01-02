@@ -56,6 +56,7 @@ export class Flak {
   readonly guns: Gun[];
   /** nobody shoots while this is true */ hush = false;
   bursts = 0;
+  /** seconds until the next one may aim */ private lull = 0;
   private rounds: Round[] = [];
   private glow: Glow;
   private told = '';
@@ -122,6 +123,7 @@ export class Flak {
       G = this.glow;
     G.begin();
     let sign = '';
+    this.lull -= dt;
     this.guns.forEach((q, i) => {
       if (!B) return;
       const d = hypot(B.p.x - q.at.x, B.p.z - q.at.z);
@@ -142,7 +144,9 @@ export class Flak {
         q.mode = 'seek';
         q.t = 0;
       }
-      if (q.mode === 'seek' && q.t > 0.9 && q.rest <= 0) {
+      /* one at a time: she can turn away from one light, not from two */ if (q.mode === 'warn' || q.mode === 'fire') this.lull = 0.9;
+      if (q.mode === 'seek' && q.t > 0.9 && q.rest <= 0 && this.lull <= 0) {
+        this.lull = 0.9;
         q.mode = 'warn';
         q.t = 0;
         g.audio.play('gun_ready', { pos: B.p, vol: 1 });

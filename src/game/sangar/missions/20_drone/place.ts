@@ -115,7 +115,7 @@ export interface Field {
   /** her own way leads by that place: they come once she is past it */ pass?: boolean;
   out: P2;
 }
-/** Chaman-e Hozori: the free strip of 450 by 25 m. The north-east shore of Kol-e Hashmat Khan: 250 m of open field between the houses, the water 45 m before its south end, a street across it. Read off the map. */
+/** Chaman-e Hozori: the free strip of 450 by 25 m. The north-east shore of Kol-e Hashmat Khan: 238 m of open field between yard walls, the nearest 7 m from its middle line, the water 55 m before its south end, a street across it. Read off the map. */
 export const FIELDS: Record<Land, Field> = {
   field: {
     a: [5795.1, 713.7],
@@ -139,9 +139,9 @@ export const FIELDS: Record<Land, Field> = {
     out: [5990, -319],
   },
   lake: {
-    a: [5899, 2551],
-    b: [5799, 2322],
-    half: 10,
+    a: [5898.3, 2538.2],
+    b: [5803.1, 2320.2],
+    half: 7,
     near: 170,
     wreck: 300,
     start: { x: 5640, z: 1620, yaw: 0.3, high: 90 },

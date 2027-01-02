@@ -32,7 +32,7 @@ async function take(m: Run, at: { x: number; z: number; yaw: number; high: numbe
   const b = await body(m);
   await ground(m, at.x, at.z);
   const bird = new Bird(m, b, { x: at.x, y: g.world.heightAt(at.x, at.z) + at.high, z: at.z, yaw: at.yaw });
-  bird.health = k.health ?? 100;
+  /* a landing tried again begins with something left to lose */ bird.health = max(k.health ?? 100, m.tries ? 60 : 30);
   bird.hits = k.hits ?? 0;
   bird.line = PATH[land];
   const f = FLAK[land],
