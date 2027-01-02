@@ -203,7 +203,8 @@ export async function land(m: Run) {
   m.goal(...GOAL.reach[place], { way: false });
   m.mark('strip', mid, 'objective', LABEL.place[place], true);
   /* it may come down before its time: whatever happens to it, that is the end of the flight */ const over = () => bird.still || bird.down || !!bird.lost;
-  await m.until(() => over() || (flat(bird.p, mid) < 620 && g.world.known(mx, mz)));
+  /* the ground there has to be fine before cars stand on it; on a very slow computer rough ground must do */ let late = 0;
+  await m.until((dt) => over() || (flat(bird.p, mid) < 620 && (g.world.known(mx, mz) || (late += dt) > 12)));
   const lights = rows(m, place);
   if (!over()) {
     m.did();

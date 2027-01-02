@@ -9,7 +9,7 @@ import { Convoy } from '../../pieces/convoy';
 import { COUNT } from '../../words';
 import { loaded, ready, theBody } from './load';
 import { onStrip } from './place';
-import { carAt, field, flat, keep, light, mate, music, stage, W } from './stage';
+import { carAt, field, flat, keep, light, mate, music, release, stage } from './stage';
 import { FACTS, GOAL, LABEL, LOST, NUDGE, PLAN, TALK } from './words';
 /** Out of the city: she drives Sohrab's truck, two gun pickups come after it, Arman shoots back from his window. */
 type Lorry = Vehicle & { dead: boolean; locked: boolean };
@@ -63,12 +63,14 @@ export async function out(m: Run) {
     k = keep(m),
     F = field(m),
     truck = await seat(m),
-    w = W(m),
     end = new THREE.Vector3(F.out[0], g.world.heightAt(...F.out) + 0.3, F.out[1]);
   m.data.ready = undefined;
   music(m, 'chase');
-  /* the others stay with the van until nobody sees them go */ m.each(() => {
-    for (const q of [...w.team.mates]) if (q.id !== 'arman' && flat(q.pos, truck.position) > 130 && !q.n.gone) q.n.remove();
+  /* the others run to the van, and are gone when nobody sees it */ const van = m.cars.get('van'),
+    crew = ['sohrab', 'farhad', 'omid'].map((id) => release(m, id)).filter((n) => !!n);
+  if (van) crew.forEach((n, i) => void n.getIn(van, i, { run: true }));
+  m.each(() => {
+    for (const n of crew) if (!n.gone && flat(n.position, truck.position) > 130) n.remove();
   });
   m.chat([TALK.drive]);
   let pack: Convoy | null = null,

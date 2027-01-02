@@ -54,6 +54,17 @@ export const FRIENDS = [
   { id: 'farhad', name: FARHAD, ...as('enayat'), gun: 'makarov' as const },
   { id: 'sohrab', name: LEADS.latif[0], ...as('latif'), gun: 'ak' as const },
 ];
+/** He is no longer with her: he stays and does what the mission says. */
+export function release(m: Run, id: string) {
+  const T = W(m).team,
+    q = mate(m, id);
+  if (!q) return null;
+  q.dismiss();
+  T.mates = T.mates.filter((o) => o !== q);
+  m.g.ui.unmark('mate:' + id);
+  m.g.interact.remove('mate:' + id);
+  return q.n;
+}
 const bag = (m: Run) => (m.data.bag ??= []) as (() => void)[];
 /** What belongs to this place goes when she leaves it, or when the mission ends. */
 export const later = (m: Run, f: () => void) => void bag(m).push(f);
