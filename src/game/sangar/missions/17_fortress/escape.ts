@@ -149,8 +149,17 @@ export function hunters(m: Run) {
   }
   w.hunt = h;
   let away = 0,
+    hid = 0,
     on = false,
     over = false;
+  const sees = (c: Vehicle) => {
+    const a = hero(m).position.clone(),
+      b = c.position;
+    a.y += 1.5;
+    const d = V(b.x - a.x, b.y + 1 - a.y, b.z - a.z),
+      n = d.length();
+    return n < 120 && !g.physics.raycast(a, d.divideScalar(n), n - 3, undefined, (t as unknown as { body: never }).body);
+  };
   const end = (say: boolean) => {
     if (over) return;
     over = true;
@@ -173,6 +182,9 @@ export function hunters(m: Run) {
       g.audio.music('chase');
     }
     away = near > 260 ? away + dt : 0;
+    /* she is out at Mandawi and they stand behind some house: nobody hunts for them there, they give up */ const P = hero(m);
+    hid = P.state === 'foot' && !l.some((d) => sees(d.car)) ? hid + dt : 0;
+    if (hid > 20) return end(true);
     if (!l.length || away > 12) end(true);
     else if (near > 110 && flat(t.position, { x: MANDAWI[0], z: MANDAWI[1] }) < 330) end(false);
   }, true);
