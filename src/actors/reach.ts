@@ -96,6 +96,8 @@ export class Lift {
   private from = 0;
   private taken = false;
   private feet = new Stand();
+  /** its height, in parts of his size, and the rows he comes up by: kept, as `aj` may change them meanwhile */ private y = 0;
+  private up = UP_WITH;
   private p0 = V();
   private q0 = new THREE.Quaternion();
   private p1 = new THREE.Vector3(0, 1.02, 0.42);
@@ -139,21 +141,23 @@ export class Lift {
       if (dt <= 0 || (this.wait < 1.3 && (Math.abs(a.z - this.far) > 0.1 || Math.abs(a.x) > 0.1))) return;
       const low = when(UP_WITH, y, 0, 0, LOW.lift);
       this.grab = Math.max(0.42, low / BRISK);
-      this.from = when(UP_WITH, y, 0, LOW.lift + 1, 21);
+      this.from = when(UP_WITH, (this.y = y), 0, LOW.lift + 1, 21);
       /* the last step ends while he bends already */ this.feet.begin(r, size);
       void r.play('lift', { to: Math.max(0.03, low), speed: low / this.grab, fade: 0.36, hold: true });
     }
     this.t += dt;
     if (!this.taken && this.t >= this.grab) {
       this.taken = true;
+      this.up = [...UP_WITH];
+      this.from = when(this.up, this.y, 0, LOW.lift + 1, 21);
       void r.play('lift', { from: this.from, to: LIFTED, speed: BRISK, fade: 0.25, fadeOut: 0.3 });
     }
     const c = this.from + Math.max(0, this.t - this.grab) * BRISK,
       k = ease((c - this.from) / (LIFTED - this.from)),
       along = (i: 0 | 1, own: number, last: number) => {
-        const q = row(UP_WITH, c, i) * size,
-          q0 = row(UP_WITH, this.from, i) * size,
-          q1 = row(UP_WITH, LIFTED, i) * size;
+        const q = row(this.up, c, i) * size,
+          q0 = row(this.up, this.from, i) * size,
+          q1 = row(this.up, LIFTED, i) * size;
         return q + (own - q0) * (1 - k) + (last - q1) * k;
       };
     if (this.close) this.load.before(r, this.p1, 0);
@@ -220,6 +224,7 @@ export class Release {
   private from = 1;
   private rest = 0;
   private rises = false;
+  private down = [...DOWN_WITH];
   private last = V();
   private feet = new Stand();
   constructor(
@@ -244,12 +249,12 @@ export class Release {
     const low = clamp((1 - _a.y) / 0.9),
       far = Math.hypot(_a.x, _a.y - 1.25 + 0.55 * low, _a.z);
     if (!this.rises) {
-      const to = when(DOWN_WITH, (_a.y + this.load.mid) / (r.tall * r.bs), 0, 0, LOW.lay);
+      const to = when(this.down, (_a.y + this.load.mid) / (r.tall * r.bs), 0, 0, LOW.lay);
       this.c += clamp(to - this.c, 0, 2.4 * dt);
       r.seek('lay', this.c);
       if (far > 1.25 || !this.o.parent || _a.z < 0.1 || this.rest > 0.08 || this.t > 1.5 || (goes && this.t > 0.5)) {
         this.rises = true;
-        const hip = row(DOWN_WITH, this.c, 2);
+        const hip = row(this.down, this.c, 2);
         if (hip < 0.81) void r.play('lay', { from: when(DOWN_WITH, hip, 2, LOW.lay, 20), speed: BRISK, fade: 0.2, fadeOut: 0.3 });
         else r.let('lay', 0.3);
       }

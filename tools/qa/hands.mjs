@@ -15,6 +15,7 @@ Object.assign(S, {
   dig: { secs: 7, tool: 'spade', play: [[0.1, 'work_dig', { loop: true }]] }, digupper: { secs: 5, tool: 'spade', play: [[0.1, 'work_dig', { upper: true }]] },
   carry: { secs: 6, walk: 1.2, carry: [0.44, 0.28, 0.32] }, plank: { secs: 6, walk: 1.2, carry: [0.2, 0.06, 1.2] }, door: { secs: 4, walk: 1.3, door: 2.6 },
 });
+/* the switch in the middle: off, on again */ for (const [n, a, b] of [['take0.4r', 0.35, 0.7], ['take1.1l', 0.3, 0.6], ['lift0', 0.8, 1.2], ['chair', 0.7, 3.8], ['dig', 1.5, 3], ['carry', 2, 3.5]]) S['flip_' + n] = { ...S[n], flip: [[a, false], [b, true]] };
 const srv = await createServer({ root: ROOT, logLevel: 'error', server: { port: 5390 + Math.floor(Math.random() * 90), hmr: false } }); await srv.listen(); const b = await launch(); let bad = 0;
 try {
   const p = await b.newPage({ viewport: { width: 400, height: 300 } }); p.on('pageerror', (e) => console.log('PAGEERROR', e.message)); p.on('console', (m) => { if (m.type() === 'error') console.log(m.text().slice(0, 400)); }); await p.goto(`${srv.resolvedUrls.local[0]}tools/qa/hands.html`); await p.waitForFunction('document.title === "ready"', null, { timeout: 90000 }); const model = opt('model', 'laila'); console.log(model, JSON.stringify(await p.evaluate((m) => __load(m), model)));
