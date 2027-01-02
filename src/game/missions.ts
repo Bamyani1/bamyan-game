@@ -582,14 +582,10 @@ class Missions implements MissionsApi {
     wait.then(end, end);
     return wait;
   }
-  /** Whoever of the story stands before the camera can be drawn: else the first picture has his gun without him. */
+  /** Whoever of the story stands near the player can be drawn: else the first picture has his gun without him. */
   private met(r: Run) {
-    const C = this.g.camera,
-      to = C.getWorldDirection(new Vector3());
-    return [...r.people.values()].every((n) => {
-      const d = new Vector3().copy(n.position).sub(C.position);
-      return d.length() > 30 || d.normalize().dot(to) < 0.5 || (n as unknown as { whole?: boolean }).whole !== false;
-    });
+    const P = this.g.player.position;
+    return [...r.people.values()].every((n) => n.position.distanceTo(P) > 20 || (n as unknown as { whole?: boolean }).whole !== false);
   }
   private houses() {
     let k = 0;
