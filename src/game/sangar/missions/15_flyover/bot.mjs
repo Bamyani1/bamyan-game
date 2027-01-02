@@ -82,6 +82,6 @@ const calm = async (t) => {
 const menu = async (t) => {
   /* the title with everything: the version people see names only the jobs (core/edition.ts) */ await t.open('all'); await t.nap(1); await t.p.click('[data-id=sangar-list]'); await t.nap(0.8); await t.p.click(`[data-id=tale-${ID}]`);
   const ok = await t.until('Kabul loads and the mission begins by itself', () => { const r = window.__game?.missions?.run; return new URLSearchParams(location.search).get('city') === 'kabul' && r && !r.over && r.mission.id === 's15_flyover' && !!r.data.world; }, 300); if (!ok) return;
-  t.ok('led by Arezu', (await t.ev(() => __game.player.who)) === 'roya'); t.ok('kept for Continue', (await t.ev(() => JSON.parse(localStorage.getItem('bamyan.sangar') ?? '{}').at?.id)) === ID);
+  t.ok('led by Arezu', (await t.ev(() => __game.player.who)) === 'roya'); t.ok('the place in the story is left alone', (await t.ev(() => JSON.parse(localStorage.getItem('bamyan.sangar') ?? '{}').at?.id)) !== ID);
 };
 export const jobs = { ['side-' + ID]: side, ['her-' + ID]: her, ['calm-' + ID]: calm, ['menu-' + ID]: menu };

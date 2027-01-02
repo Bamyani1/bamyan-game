@@ -899,7 +899,7 @@ export class Menus {
       el('i', m.done ? 'on' : '', b);
       const n = el('span', '', b, m.title);
       el('span', 'fa', n, m.dari);
-      el('em', '', b, m.done ? 'Play again' : m.open ? 'Play' : 'Later');
+      el('em', '', b, T.middle(m.id) ? 'Continue' : m.done ? 'Play again' : m.open ? 'Play' : 'Later');
       b.disabled = !m.open;
       b.onclick = () => this.lead(m.id);
       if (m.open) {

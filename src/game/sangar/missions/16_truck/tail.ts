@@ -44,7 +44,7 @@ export async function tail(m: Run) {
   m.chat(TAIL.wait);
   await m.ride(...GOAL.car, car as Vehicle, LABEL.car, { nudge: NUDGE.car });
   c.go();
-  m.warn(TAIL.come);
+  m.chat([TAIL.come]);
   const back = c.get('back')!,
     along = (p: { x: number; z: number }, guess: number) => way.path.project(p.x, p.z, guess, 500, pr);
   let me = mine,
