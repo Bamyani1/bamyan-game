@@ -304,13 +304,13 @@ const M: TaleMission = {
       id: 'shore',
       back: () => {},
       enter: async (m) => {
-        await there(m, SHORE.truck);
         const g = m.g,
           k = keep(m),
           w = stage(m, SHORE.hero, k.plan === 'wall' ? [] : ['arman']),
           S = SHORE.truck;
         for (const t of w.trucks.splice(0)) t.remove();
         w.conv?.end();
+        await there(m, SHORE.hero);
         m.put(on(g, [SHORE.hero.x, SHORE.hero.z], SHORE.hero.yaw));
         gather(w, SHORE.hero);
         const t = m.car('shells', 'truck', on(g, [S.x, S.z], S.yaw), { color: 0x57503c, locked: true, health: 900 }),
