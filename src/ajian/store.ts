@@ -30,7 +30,7 @@ function join(ours: Store, b: ArrayBuffer, j: List) {
       n += p.to - p.from;
     }
   };
-  put(old, ours.n, ours.parts, ours.leaps, (p) => !GONE.test(p.tag) && (p.tag !== 'leap' || KEPT.test(p.name)));
+  put(old, ours.n, ours.parts, ours.leaps, (p) => !GONE.test(p.tag) && !/^C_(1|c)/.test(p.name) && (p.tag !== 'leap' || KEPT.test(p.name)));
   put(b, j.frames, j.parts, j.leaps, () => true);
   const out = new Uint8Array(n * SIZE.reduce((a, x) => a + x));
   let o = 0,
