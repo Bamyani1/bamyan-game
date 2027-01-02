@@ -134,6 +134,7 @@ export class Ride {
   }
   /** At once into the seat, as a scene begins. */ jump() {
     const r = this.p.rig!;
+    this.p.follow(null);
     Board.sitting(r, this.c, this.hip, this.feet);
     void r.play(this.c.clip ?? 'drive', { loop: true, fade: 0.01 });
     r.update(0.02);
@@ -231,6 +232,7 @@ export class Ride {
       }
       if (queue || !(last && rests && (d < 0.28 || (this.t > 25 && d < 2)))) return false;
       this.t = 0;
+      /* he is there: else he would walk back to this spot once he gets out somewhere else */ p.follow(null);
       this.stage = 'in';
       this.board(false);
     }

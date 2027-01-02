@@ -249,12 +249,13 @@ export class Signs {
         el('span', 'fa', r.e).dir = 'rtl';
         this.rows.set(m, r);
       }
-      const w = DEEDS[m.deed],
-        k = m.deed + this.g.settings.dari;
+      /* at the wheel of a car of his own, or on his way there, the team has let him go: he is no loss */ const deed = m.deed === 'gone' && m.n.ride ? (m.n.seated ? 'ride' : 'go') : m.deed,
+        w = DEEDS[deed],
+        k = deed + this.g.settings.dari;
       if (r.was !== k) {
         r.was = k;
         r.t = 6;
-        r.e.className = m.deed;
+        r.e.className = deed;
         const [, en, fa] = [...r.e.children] as HTMLElement[];
         en.innerHTML = '';
         el('b', '', en).textContent = m.name[0];
