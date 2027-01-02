@@ -39,7 +39,7 @@ export const ROUND: P2[] = [
   [1088, -1592],
   [1104, -1590],
 ];
-/** Where each way begins, and where her friends wait once they are inside. */
+/** Where each way begins, and where she starts once inside. */
 export const START = {
   plan: { x: 1131, z: -1590, yaw: WEST + 0.5 },
   staff: { x: 1121, z: -1556, yaw: Math.PI },
@@ -53,6 +53,8 @@ export const PICK: Record<'staff' | 'guest' | 'wall', P2> = {
   guest: [1130.5, -1587.7],
   wall: [1132.5, -1587],
 };
+/** Where her friends wait inside, in the dark along the wall. West of it stands her own car when she came as a guest. */
+export const SHADE = (i: number): P2 => [1108.2 + i * 0.55, -1562.3 - i * 1.5];
 /** Her own car as a guest: where it waits, and the bay beside the other guests' cars. */
 export const OWN = { x: 1131, z: -1533, yaw: Math.PI },
   BAY = { x: 1102.5, z: -1563.4, yaw: 0.16 };

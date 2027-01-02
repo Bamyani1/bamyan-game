@@ -7,7 +7,7 @@ import type { TaleMission } from '../../info';
 import { GUN } from '../../keys';
 import { barrier } from '../../props';
 import { COUNT } from '../../words';
-import { BAR, BAY, BOARD, CRATES, GATE, LAND, OUT, OWN, PICK, START, YARD, by } from './place';
+import { BAR, BAY, BOARD, CRATES, GATE, LAND, OUT, OWN, PICK, SHADE, START, YARD, by } from './place';
 import { sheet } from './plan';
 import {
   alarm,
@@ -87,12 +87,7 @@ async function atWheel(m: Run, id: string, label: Pair, car: Vehicle, can: () =>
 }
 /** Her friends stand in the dark between the wall and the cars. */
 function wait(w: World) {
-  w.team.mates.forEach((q, i) =>
-    q.order('go', {
-      x: START.inside.x - i * 1.5,
-      z: START.inside.z + (i % 2) * 0.9,
-    }),
-  );
+  w.team.mates.forEach((q, i) => q.order('go', { x: SHADE(i)[0], z: SHADE(i)[1] }));
 }
 async function asStaff(m: Run, w: World) {
   const g = m.g,
@@ -122,7 +117,7 @@ async function asStaff(m: Run, w: World) {
   cup.rotation.set(0, 0.6, 0);
   let t = 0;
   await m.until((dt) => (t += dt) > 7 || w.team.mates.every((q) => outOf(q.n.position) < -2));
-  w.team.mates.forEach((q, i) => outOf(q.n.position) > -2 && q.place(START.inside.x - i * 1.5, START.inside.z + 1.5, Math.PI));
+  w.team.mates.forEach((q, i) => outOf(q.n.position) > -2 && q.place(...SHADE(i), Math.PI));
   w.bar!.want = 0;
   wait(w);
 }
@@ -170,7 +165,7 @@ async function asGuest(m: Run, w: World) {
   await m.guard(g.ui.fade(1, 0.3));
   w.team.mates.forEach((q, i) => {
     q.n.root.visible = true;
-    q.place(START.inside.x - i * 1.5, START.inside.z + (i % 2) * 0.9, Math.PI);
+    q.place(...SHADE(i), Math.PI);
     q.order('stay');
   });
   void g.ui.fade(0, 0.5);
@@ -272,11 +267,11 @@ const M: TaleMission = {
           way = (k.way ??= 'staff'),
           fresh = !m.data.world;
         await m.guard(g.vehicles.need?.(['cruiser']));
-        const w = stage(m, way === 'wall' ? { x: LAND[0], z: LAND[1], yaw: Math.PI } : { x: START.inside.x + 2.5, z: START.inside.z - 4, yaw: Math.PI }, way, true);
+        const w = stage(m, way === 'wall' ? { x: LAND[0], z: LAND[1], yaw: Math.PI } : { x: START.inside.x, z: START.inside.z - 4, yaw: Math.PI }, way, true);
         if (fresh) {
           music(m, 'tense');
           w.team.mates.forEach((q, i) => {
-            q.place(START.inside.x - i * 1.5, START.inside.z + (i % 2) * 0.9, Math.PI);
+            q.place(...SHADE(i), Math.PI);
             q.order('stay');
           });
         }
