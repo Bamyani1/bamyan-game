@@ -44,6 +44,7 @@ class Phone {
   private h = new Hands();
   private k = 0;
   private t = 0;
+  /** how much nearer he holds it, as his arm is short */ private short = 0;
   private at = V();
   private m = new THREE.Matrix4();
   private act: NonNullable<Person['act']>;
@@ -53,14 +54,16 @@ class Phone {
     private high: boolean,
     n: number,
   ) {
+    /* Hands bends the back after what is out of reach: nobody bows to his phone */ this.h.upright = true;
     this.act = (r, dt) => {
       if (!this.on || p.down) return;
       this.k = Math.min(1, this.k + dt * 1.6);
       this.t += dt;
+      if (r.palms[1].w > 0.6 && r.palms[1].miss > 0.008) this.short = Math.min(0.22, this.short + dt * 0.25);
       r.local('Head', this.at);
       const sway = Math.sin(n + this.t * 1.1) * 0.012,
-        y = this.at.y + (high ? 0.09 : -0.25) + sway,
-        z = this.at.z + (high ? 0.43 : 0.31);
+        y = this.at.y + (high ? 0.09 - this.short * 0.5 : -0.25) + sway,
+        z = this.at.z + (high ? 0.43 : 0.31) - this.short;
       this.at.set(high ? -0.07 : -0.05, y, z);
       this.h.body(1, V(this.at.x - 0.035, y - 0.045, z + 0.018), { f: V(0.45, 0.85, 0.12), n: V(0.45, 0, -0.9), grip: 0.4, quick: 7 });
       this.h.apply(r, dt);
@@ -109,6 +112,7 @@ export function street(m: Run, share: number) {
         p = m.person('patrol' + i, L.model, THEM.one, { x: s.x, y: s.y, z: s.z, yaw: FRONT.yaw + 2.4 * i }, { look: L.look }) as unknown as Person,
         gun = rifle(true),
         h = new Hands();
+      h.upright = true;
       p.root.add(gun);
       g.engine.adopt(gun);
       p.held = { o: gun, k: 'Spine2', off: SLUNG };
