@@ -420,6 +420,7 @@ function night(m: Run, dt: number) {
   if (!w.loud) {
     /* a story covers them: nobody of the Dark Army takes them for what they are */ if (w.way !== 'wall') C.me.safe = Math.max(C.me.safe, g.time + 0.4);
     for (const q of w.team?.mates ?? []) if (q.soldier) (q.soldier as unknown as { safe: number }).safe = g.time + 0.4;
+    /* nor do her friends aim at the men there or hide from them, before she says so */ for (const q of w.team?.mates ?? []) q.works = w.team.fire !== 'free';
     const near = flat(p, at(g, BOARD)) < 5 || w.cars.some((c) => flat(c.position, p) < 3.4),
       inside = (p.x - GATE[0]) * OUT[0] + (p.z - GATE[1]) * OUT[1] < -1 && p.z < -1556.2 - (p.x - 1068.5) * 0.113,
       far = P.crouching ? 7 : 15,
@@ -498,7 +499,10 @@ export function alarm(m: Run, why: 'seen' | 'fight' | 'shot' | 'heard' | 'late' 
   w.why = why;
   if (!w.out) k.loud = true;
   C.me.safe = 0;
-  for (const q of w.team?.mates ?? []) if (q.soldier) (q.soldier as unknown as { safe: number }).safe = 0;
+  for (const q of w.team?.mates ?? []) {
+    q.works = false;
+    if (q.soldier) (q.soldier as unknown as { safe: number }).safe = 0;
+  }
   if (w.team) w.team.fire = 'free';
   if (why === 'seen') m.remark(SHOUT.thief);
   else if (why === 'late' || why === 'heard') m.remark(SHOUT.cars);
@@ -554,7 +558,6 @@ export function locks(m: Run) {
     sent = 0,
     said = 0;
   m.each((dt) => {
-    /* else he would look for cover from the man on his round */ s.works = !w.loud && readies(w) < 5;
     if (!s.able) return;
     sent += dt;
     if (on < 0 || ready(w, on)) {
