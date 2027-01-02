@@ -90,7 +90,7 @@ export function bots() {
     N.leg ??= 'out'; if (N.leg === 'out') { const to = [a[0] - ux * 900, a[1] - uz * 900]; if (Math.hypot(to[0] - p.x, to[1] - p.z) < 170) N.leg = 'in'; return steer(B, Math.atan2(to[0] - p.x, to[1] - p.z), ground + 75, 30); }
     const e = wrap(line - Math.atan2(f.v.x, f.v.z)), go = line - Math.max(-0.6, Math.min(0.6, y / 90)); if (f.rolling) { did.touch = true; return keys('KeyS', ...(y > 1.5 && e < 0.05 ? ['KeyD'] : y < -1.5 && e > -0.05 ? ['KeyA'] : [])); }
     if (x > L * 0.72 && B.high > 4) { N.leg = 'out'; did.again = (did.again ?? 0) + 1; return; } const over = B.high; if (x > -60 && over < 4.5) { const k = ['KeyS']; if (f.want < -0.035) k.push('Space'); else if (f.want > -0.015) k.push('KeyC'); return keys(...k); }
-    steer(B, go, h0 + Math.max(2, (20 - x) * 0.085), 23.5, 2.2);
+    /* the stand of the stadium lies before the field */ steer(B, go, h0 + Math.max(2, land === 'field' ? (70 - x) * 0.12 : (20 - x) * 0.085), 23.5, 2.2);
   };
   pilot();
   Object.assign(window.__ch2, {

@@ -11,7 +11,7 @@ export interface Yard extends At {
 }
 /** Middle of each yard; `yaw` is the way out through its gate. Found on the map: flat, without a house, beside a street. */
 export const YARDS: Yard[] = [
-  { x: -1588, z: 888, yaw: Math.PI, truck: { x: -1618, z: 824, yaw: 0.65 } },
+  { x: -1588, z: 888, yaw: Math.PI, truck: { x: -1610, z: 832, yaw: 0.76 } },
   { x: -1335, z: 120, yaw: -0.7, truck: { x: -1322, z: 188, yaw: -2.47 } },
   { x: -1004, z: 122, yaw: -2.1, truck: { x: -1040, z: 62, yaw: 0.15 } },
 ];
