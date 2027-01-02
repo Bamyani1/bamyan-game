@@ -25,7 +25,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
   music = (m: Run, n: string) => m.g.audio.music(n as 'tense'),
   /** who comes up with her on each way; the others follow by the lift when the room is theirs */ WITH: Record<Way, string[]> = { cradle: ['arman', 'omid'], lift: ['arman', 'omid', 'farhad'], line: ['arman'] },
   ARRIVE: Record<Way, { x: number; inn: number }> = { cradle: CRADLE_TOP, lift: OURS, line: LINE_TOP },
-  PICK: Record<Way, P2> = { cradle: [START.x - 2.5, START.z + 4.5], lift: [START.x + 0.5, START.z + 5.5], line: [START.x + 3.5, START.z + 4.5] },
+  PICK: Record<Way, P2> = { cradle: [START.x + 5.9, START.z + 4.4], lift: [START.x + 3.7, START.z + 5.4], line: [START.x + 1.5, START.z + 6.45] },
   mate = (m: Run, id: string) => W(m).team.mates.find((q) => q.id === id)!,
   eyeAt = () => {
     const s = spot(EYE.x, EYE.inn);
@@ -98,7 +98,7 @@ async function choose(m: Run): Promise<Way> {
   (Object.keys(PICK) as Way[]).forEach((w, i) => {
     const id = 'way' + i,
       at = () => V(PICK[w][0], g.world.floorAt(...PICK[w]) + 0.2, PICK[w][1]);
-    m.mark(id, at, 'objective', [LABEL.one, LABEL.two, LABEL.three][i]);
+    m.mark(id, at, 'place', [LABEL.one, LABEL.two, LABEL.three][i]);
     g.interact.add({ id, pos: at(), r: 1.1, label: PLAN.key, priority: 5, run: () => void (got = w) });
     m.after(() => g.interact.remove(id), true);
   });
@@ -136,7 +136,7 @@ async function byCradle(m: Run) {
   c.visible = false;
   m.goal(...GOAL.crank, { way: false });
   let told = 0;
-  const r = await ride(m, WITH.cradle.map((id) => mate(m, id)), CRADLE_WORDS, {
+  const r = await ride(m, W(m).team, WITH.cradle.map((id) => mate(m, id)), CRADLE_WORDS, {
     knock: () => void (told++ || m.warn(TALK.knock)),
     lamp: () => m.warn(TALK.lamp),
     seen: () => {

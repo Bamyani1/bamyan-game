@@ -195,6 +195,8 @@ export function room(w = 10, d = 7, h = 2.8): Room {
   shade(o);
   return o;
 }
+/** The cradle's hand winch: where its axle lies, how long its arms are, how far out each hand holds it. */
+export const WINCH = { x: -0.55, y: 1.16, z: -0.29, r: 0.1, hand: 0.16 };
 /** The cradle of the window cleaners: a steel floor of 4.6 m with rails and toe boards, a winch at each end, a bucket and a wiper. Its two wire ropes are `wires`: scale their y to the metres up to the roof. */
 export function cradle(l = 4.6, wd = 0.78) {
   const o = named(new THREE.Group(), 'cradle'),
@@ -207,12 +209,17 @@ export function cradle(l = 4.6, wd = 0.78) {
   for (const x of [-l / 2, l / 2]) rails.push(box(0.035, 0.035, wd, x, 1.05, 0), box(0.035, 0.035, wd, x, 0.56, 0), box(0.035, 2.1, 0.035, x, 1.05, 0), box(0.5, 0.035, 0.035, x, 2.08, 0));
   mesh(one(...rails), m.yellow, 0, 0, 0, o);
   const gear: Geo[] = [];
-  for (const x of [-l / 2 + 0.22, l / 2 - 0.22]) gear.push(box(0.3, 0.34, 0.3, x, 0.55, 0), lie(rod(0.1, 0.22, 0, 0, 0, 12), x, 0.9, 0), box(0.02, 0.24, 0.02, x + 0.16, 0.98, 0.17));
+  for (const x of [-l / 2 + 0.22, l / 2 - 0.22]) gear.push(box(0.3, 0.78, 0.3, x, 0.43, 0), lie(rod(0.1, 0.22, 0, 0, 0, 12), x, 0.9, 0), box(0.02, 0.02, 0.1, x, 0.9, 0.15), box(0.02, 0.2, 0.02, x, 0.99, 0.19), lie(rod(0.014, 0.1), x, 1.08, 0.24));
+  /* the hand winch on the wall-side rail: its body stands, `crank` turns in it */ const { x: wx, y: wy, z: wz, r, hand } = WINCH;
+  gear.push(box(0.12, 0.2, 0.13, wx, wy - 0.02, wz - 0.03), box(0.05, 0.1, 0.05, wx, wy - 0.13, -wd / 2));
   gear.push(rod(0.13, 0.26, 0.9, 0.17, 0.1, 12), box(0.45, 0.02, 0.05, -0.8, 0.06, 0.1), box(0.02, 1.1, 0.02, -1.0, 0.6, 0.12));
   mesh(one(...gear), m.black, 0, 0, 0, o);
   const wires = [-l / 2, l / 2].map((x) => mesh(rod(0.007, 1, 0, 0.5, 0, 5), m.grey, x, 2.1, 0, o));
+  const turn: Geo[] = [rod(0.014, 0.22).rotateZ(Math.PI / 2)];
+  for (const s of [-1, 1]) turn.push(box(0.018, 0.024, r, s * 0.09, 0, (s * r) / 2), rod(0.016, 0.14).rotateZ(Math.PI / 2).translate(s * hand, 0, s * r));
+  const crank = mesh(one(...turn), m.grey, wx, wy, wz, o);
   shade(o);
-  return Object.assign(o, { wires, long: l, wide: wd });
+  return Object.assign(o, { wires, crank, long: l, wide: wd });
 }
 /** A steel ring bolted to the roof, with a coil of rope beside it. */
 export function anchor() {

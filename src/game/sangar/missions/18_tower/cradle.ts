@@ -4,10 +4,10 @@ import type { Person } from '../../../../actors/person';
 import type { Pair } from '../../../../core/read';
 import type { LoopHandle } from '../../../../core/types';
 import type { Run } from '../../../run';
-import type { Mate } from '../../../team/mate';
+import type { Mate, Team } from '../../../team/mate';
 import { ropeSamples } from '../../pieces/rope';
 import { CRADLE, face, FRONT, RIM, YARD } from './place';
-import { cradle } from './things';
+import { cradle, WINCH } from './things';
 /**
  * Up the glass in the window cleaners' cradle. She cranks it with {W}: slow, and nobody inside the tower sees it. Two things make her stop: a gust that would knock the cradle against the glass, and the lamp of a guard who shines down the front now and then. Cranking in a gust makes noise and brings the lamp; moving in the lamp is seen.
  */
@@ -25,7 +25,7 @@ export interface Ridden {
   seen: boolean;
   knocks: number;
 }
-export async function ride(m: Run, mates: Mate[], words: CradleWords, on: { knock?: () => void; lamp?: () => void; seen?: () => void } = {}): Promise<Ridden> {
+export async function ride(m: Run, team: Team, mates: Mate[], words: CradleWords, on: { knock?: () => void; lamp?: () => void; seen?: () => void } = {}): Promise<Ridden> {
   const g = m.g,
     P = g.player as unknown as Hero,
     I = g.input,
@@ -43,6 +43,7 @@ export async function ride(m: Run, mates: Mate[], words: CradleWords, on: { knoc
     k = 0,
     bare = 0,
     said = 0,
+    turn = 0,
     winch: LoopHandle | null = null;
   const spotAt = { x: CRADLE.x, y: 0 },
     want = { x: CRADLE.x, y: 0 },
@@ -65,25 +66,39 @@ export async function ride(m: Run, mates: Mate[], words: CradleWords, on: { knoc
   P.pose = (r) => {
     r.speed = 0;
     r.ikOn = 0;
-    /* both hands on the crank of the winch before her */ const t = g.time * (I.move.y > 0.3 && !late && lit <= 0 ? 5 : 0);
+    /* both hands on the crank of the winch before her */
     r.palms.forEach((q, i) => {
       q.w = q.dir = q.grip = 1;
-      q.p.set(i ? -0.16 : 0.16, 1.0 + Math.sin(t + i * Math.PI) * 0.09, 0.36 + Math.cos(t + i * Math.PI) * 0.09);
+      q.p.set(i ? -WINCH.hand : WINCH.hand, WINCH.y - 0.05 + Math.sin(turn + i * Math.PI) * WINCH.r, -WINCH.z + Math.cos(turn + i * Math.PI) * WINCH.r);
       q.f.set(0, 0.2, 1).normalize();
       q.n.set(0, -1, 0.2).normalize();
     });
   };
+  const riders = mates.map((q) => (q as unknown as { n: Person }).n);
+  /* the cradle carries them: they neither walk nor fall, and no ray looks for the ground under them */ team.held = true;
+  mates.forEach((q) => q.soldier?.rest(true));
+  riders.forEach((n) => n.stands(n.position, FRONT.yaw + Math.PI));
   const place = () => {
     o.position.copy(face(CRADLE.x + swing, y, OUT));
     o.rotation.z = -swing * 0.05;
     for (const w of o.wires) w.scale.y = RIM + 1.2 - y - 2.1;
-    hang.p.copy(face(CRADLE.x + swing - 0.55, y + 0.05, OUT));
+    hang.p.copy(face(CRADLE.x + swing + WINCH.x, y + 0.05, OUT));
     P.position.copy(hang.p);
-    mates.forEach((q, i) => (q as unknown as { n: Person }).n.stands(_a.copy(face(CRADLE.x + swing + 0.6 + i * 0.95, y + 0.05, OUT)), FRONT.yaw + Math.PI));
+    o.crank.rotation.x = turn;
+    riders.forEach((n, i) => {
+      n.position.copy(face(CRADLE.x + swing + 0.6 + i * 0.95, y + 0.04, OUT));
+      n.floor = y + 0.04;
+      n.through = 0.5;
+    });
   };
   const end = () => {
     winch?.stop(0.2);
     for (const q of [o, pool, ray]) q.removeFromParent();
+    team.held = false;
+    for (const n of riders) {
+      n.floor = null;
+      n.through = 0;
+    }
     if (P.roped === hang) {
       P.roped = null;
       P.pose = P.posed = null;
@@ -115,6 +130,7 @@ export async function ride(m: Run, mates: Mate[], words: CradleWords, on: { knoc
       /* the noise brings the lamp at once */ next = Math.min(next, 0.4);
     }
     if (moving) y = Math.max(YARD + 0.3, Math.min(top, y + (up ? SPEED : -SPEED) * dt * (gust > 0.42 ? 0.35 : 1)));
+    if (moving) turn += (up ? 5 : -5) * dt;
     if (moving && !winch) winch = g.audio.loop('cradle_winch', { pos: o.position, vol: 0.6 });
     if (!moving && winch) {
       winch.stop(0.25);

@@ -74,7 +74,7 @@ export const PLAN = {
     lift: { name: ['The goods lift, with a forged pass'], good: ['Fast, and all four of you stand on the roof together.'], bad: ['One check at the goods door. A wrong answer warns the roof.'] },
     line: { name: ['Up the blind south end, on a line'], good: ['No check, no lamp. Nobody looks down that wall.'], bad: ['Only you and Arman take the room.'] },
   } as Record<'cradle' | 'lift' | 'line', { name: Pair; good: Pair; bad: Pair }>,
-  roof: { cam: 'Camera', room: 'Room', blind: 'blind', sees: 'sees', men: (n: number) => `${n} seen`, front: 'Glass front', south: 'South end', goods: 'Goods door' },
+  roof: { cam: 'Camera', room: 'Room', blind: 'blind', sees: 'sees', men: (n: number) => `Guards seen: ${n}`, front: 'Glass front', south: 'South end', goods: 'Goods door' },
 };
 /** What stands on the forged pass, and the one thing the man at the goods door asks when he has it in his hand. */
 export const PASS = {

@@ -25,10 +25,10 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
 const CSS = `
 .t18-eye{position:absolute;inset:0;pointer-events:none;color:#e9f0e4;font:500 1.05rem Kufi;text-shadow:0 0 .3rem rgba(0,0,0,.9)}
 .t18-eye i{position:absolute;width:2.6rem;height:2.6rem;border:.14rem solid rgba(233,240,228,.75)}
-.t18-eye i:nth-child(1){left:3rem;top:3rem;border-right:0;border-bottom:0}.t18-eye i:nth-child(2){right:3rem;top:3rem;border-left:0;border-bottom:0}
-.t18-eye i:nth-child(3){left:3rem;bottom:3rem;border-right:0;border-top:0}.t18-eye i:nth-child(4){right:3rem;bottom:3rem;border-left:0;border-top:0}
+.t18-eye i:nth-of-type(1){left:24%;top:16%;border-right:0;border-bottom:0}.t18-eye i:nth-of-type(2){right:24%;top:16%;border-left:0;border-bottom:0}
+.t18-eye i:nth-of-type(3){left:24%;bottom:22%;border-right:0;border-top:0}.t18-eye i:nth-of-type(4){right:24%;bottom:22%;border-left:0;border-top:0}
 .t18-eye u{position:absolute;left:50%;top:50%;width:1.1rem;height:1.1rem;margin:-.55rem;border:.1rem solid rgba(233,240,228,.8);border-radius:50%;text-decoration:none}
-.t18-eye b{position:absolute;right:4rem;top:3.6rem;font-weight:500;text-align:right;line-height:1.5}.t18-eye b.low{color:#ff9a6a}
+.t18-eye b{position:absolute;right:calc(24% + 1rem);top:calc(16% + .8rem);font-weight:500;text-align:right;line-height:1.5}.t18-eye b.low{color:#ff9a6a}
 .t18-eye s{position:absolute;left:50%;top:calc(50% + 2.2rem);transform:translateX(-50%);text-decoration:none;white-space:nowrap}`;
 export interface DroneWords {
   battery: Pair;
