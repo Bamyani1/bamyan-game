@@ -26,8 +26,8 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
   SHOTS = 14,
   GAP = 0.105,
   /** m/s of a round */ FAST = 560,
-  /** how near a round has to come, and what it does */ HIT = 3.1,
-  HARM = 8,
+  /** how near a round has to come, and what it does */ HIT = 2.7,
+  HARM = 7,
   BEAM: Tone = [0.9, 0.95, 1];
 interface Gun {
   at: THREE.Vector3;

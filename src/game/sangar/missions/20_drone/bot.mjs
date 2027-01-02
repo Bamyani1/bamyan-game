@@ -7,39 +7,60 @@ export function bots() {
   const mouth = (P) => { const q = P.position.clone(); q.y += P.crouching ? 0.95 : 1.4; return q; };
   /** What shows of a man, chest before head; 0 when something stands between. */
   const shows = (g, s) => { const m = mouth(g.player); for (const part of ['chest', 'eyes']) { const up = s[part](m.clone()).y - s.position.y; if (sees(g, s.position, up) && sees(g, s.position, up, m, 51)) return up; } return 0; };
+  /** Where she walked against something that no ray had found (a person, a thin post): the way goes round it from then on. */
+  const bumps = [], SEEN = 1 | 2 | 16 | 32 | 512 | 1024; /* ground, walls, cars, things, and walls as they are drawn: her body meets those too */
+  /** A flat floor as squares of 1.25 m round her: free where the floor is at her height and nothing stands within half a metre. */
+  const floor = (g) => {
+    const p = g.player.position, G = floor.G; if (G && Math.abs(G.y - p.y) < 1.2 && Math.abs(p.x - G.x) < 22 && Math.abs(p.z - G.z) < 22) return G;
+    const N = 64, S = 1.25, x0 = p.x - (N * S) / 2, z0 = p.z - (N * S) / 2, free = new Uint8Array(N * N), o = p.clone(), d = p.clone();
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const x = x0 + (i + 0.5) * S, z = z0 + (j + 0.5) * S; if (Math.abs(g.world.floorAt(x, z, p.y + 0.9) - p.y) > 0.6) continue; free[i * N + j] = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => g.physics.raycast(o.set(x, p.y + 0.5, z), d.set(a, 0, b), 0.5, SEEN)) ? 0 : 1; }
+    for (const q of bumps) for (let c = 0; c < N * N; c++) if (free[c] && Math.hypot(x0 + (Math.floor(c / N) + 0.5) * S - q.x, z0 + ((c % N) + 0.5) * S - q.z) < 1) free[c] = 0;
+    return (floor.G = { x: p.x, y: p.y, z: p.z, x0, z0, N, S, free });
+  };
+  /** The next point of a way to `q` round what stands on the floor: the farthest square of the way she has free before her. */
+  const next = (g, q) => {
+    const p = g.player.position, open = (a, b) => { const l = Math.hypot(b.x - a.x, b.z - a.z); if (l < 0.3) return true; const o = p.clone(), d = p.clone().set((b.x - a.x) / l, 0, (b.z - a.z) / l); if (bumps.some((q) => { const k = Math.max(0, Math.min(l, (q.x - a.x) * d.x + (q.z - a.z) * d.z)); return Math.hypot(a.x + d.x * k - q.x, a.z + d.z * k - q.z) < 0.8; })) return false; return [0.45, 1.1].every((h) => !g.physics.raycast(o.set(a.x, p.y + h, a.z), d, l, SEEN)); };
+    if (Math.abs((q.y ?? p.y) - p.y) > 2.5 || flat(p, q) > 38 || open(p, q)) return q;
+    const G = floor(g), { N, S, free } = G, cell = (o) => { const i = Math.floor((o.x - G.x0) / S), j = Math.floor((o.z - G.z0) / S); return i < 0 || j < 0 || i >= N || j >= N ? -1 : i * N + j; }, mid = (c) => ({ x: G.x0 + (Math.floor(c / N) + 0.5) * S, y: p.y, z: G.z0 + ((c % N) + 0.5) * S });
+    const nearest = (o) => { let b = -1, e = 1e9; for (let c = 0; c < N * N; c++) if (free[c]) { const m = mid(c), l = flat(m, o); if (l < e) { e = l; b = c; } } return b; };
+    const a = nearest(p), z = nearest(q); if (a < 0 || z < 0) return q; const from = new Int32Array(N * N).fill(-1), Q = [z]; from[z] = z;
+    for (let h = 0; h < Q.length && from[a] < 0; h++) { const c = Q[h], i = Math.floor(c / N), j = c % N; for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const x = i + u, y = j + v, n = x * N + y; if (x < 0 || y < 0 || x >= N || y >= N || !free[n] || from[n] >= 0 || (u && v && !(free[i * N + y] && free[x * N + j]))) continue; from[n] = c; Q.push(n); } }
+    if (from[a] < 0) return q; let c = a, best = mid(a); for (let n = 0; n < 40 && c !== z; n++) { c = from[c]; const m = mid(c); if (open(p, m)) best = m; } return c === z && open(p, q) ? q : best;
+  };
+  const go = (t, q, key, run = true, stop = 0.6) => { const p = t.g.player.position, d = flat(p, q); if (go.key !== key || t.T() - (go.last ?? -9) > 1 || flat(p, go.from ?? p) > 0.5) { go.from = { x: p.x, z: p.z }; go.since = t.T(); } go.last = t.T(); if (t.T() - go.since > 2.5 && go.at) { const l = flat(p, go.at) || 1; bumps.push({ x: p.x + ((go.at.x - p.x) / l) * 0.8, z: p.z + ((go.at.z - p.z) / l) * 0.8 }); if (bumps.length > 40) bumps.shift(); floor.G = null; go.t = -9; go.since = t.T(); did.bumps = (did.bumps ?? 0) + 1; } if (t.T() - (go.t ?? -9) > 0.5 || go.key !== key) { go.t = t.T(); go.key = key; go.at = next(t.g, q); } t.walk(go.at, key, run, go.at === q ? stop : 0.3); return d; };
   const fire = (t, every = 1.2) => { const { g, T } = t; g.input.mouse.right = true; t.hold(); if (g.player.arms?.load >= 0) return; if (T() - (fire.t ?? 0) > every) { fire.t = T(); g.input.mouse.leftHit = true; did.shots = (did.shots ?? 0) + 1; } };
   const self = (t) => { const { g, tap } = t, A = g.player.arms, w = A?.now; if (w && w.spare && (!w.rounds || (w.rounds <= 10 && w.spare >= 30))) { if (A.load < 0) tap('KeyR', 1.5); return true; } return false; };
   /** Badly hurt, she goes where none of them sees her and stays low: there the general robot binds her. */
   const cover = (t, men) => {
-    const { g, hold, tap, walk, T } = t, P = g.player, p = P.position; if (!(P.health < 60 && t.B.run()?.data.care?.count)) { cover.t = -9; return false; } if (T() - (cover.t ?? -9) > 2.5) {
+    const { g, hold, tap, T } = t, P = g.player, p = P.position; if (!(P.health < 60 && t.B.run()?.data.care?.count)) { cover.t = -9; return false; } if (T() - (cover.t ?? -9) > 2.5) {
       cover.t = T(); cover.at = null; const eyes = men.filter((s) => s.alive).map((s) => s.eyes(p.clone())), chest = p.clone(); chest.y += 0.8; for (const r of [0, 2, 4, 6, 9, 12, 16]) { for (let i = 0; i < (r ? 12 : 1) && !cover.at; i++) { const q = { x: p.x + Math.sin(i / 1.91) * r, z: p.z + Math.cos(i / 1.91) * r }; q.y = g.world.floorAt(q.x, q.z, p.y + 1); if (Math.abs(q.y - p.y) < 1.2 && (!r || sees(g, q, 0.8, chest)) && !eyes.some((e) => sees(g, q, 1, e))) cover.at = q; } if (cover.at) break; }
     }
-    if (!cover.at) return false; g.input.mouse.right = false; if (flat(p, cover.at) > 0.8) walk(cover.at, 'cover', !P.crouching, 0.6); else { hold(); if (!P.crouching) tap('KeyC', 0.9); } return true;
+    if (!cover.at) return false; g.input.mouse.right = false; if (flat(p, cover.at) > 0.8) go(t, cover.at, 'cover', !P.crouching, 0.6); else { hold(); if (!P.crouching) tap('KeyC', 0.9); } return true;
   };
   /** From where she stands if she sees one, else nearer (`come`: never nearer than this to where she began). */
   const shoot = (t, men, far = 60, stay = false) => {
-    if (cover(t, men) || self(t)) return; const { g, hold, tap, walk } = t, P = g.player, l = men.filter((s) => s.alive).sort((a, b) => flat(a.position, P.position) - flat(b.position, P.position)), s = l.find((q) => flat(q.position, P.position) < far && shows(g, q));
-    if (!s) { g.input.mouse.right = false; if (!l.length || stay) return hold(); if (P.crouching) tap('KeyC', 0.9); return void walk(l[0].position, 'foe', flat(l[0].position, P.position) > 40, 0.9); }
+    if (cover(t, men) || self(t)) return; const { g, hold, tap } = t, P = g.player, l = men.filter((s) => s.alive).sort((a, b) => flat(a.position, P.position) - flat(b.position, P.position)), s = l.find((q) => flat(q.position, P.position) < far && shows(g, q));
+    if (!s) { g.input.mouse.right = false; if (!l.length || stay) return hold(); if (P.crouching) tap('KeyC', 0.9); return void go(t, l[0].position, 'foe', flat(l[0].position, P.position) > 40, 0.9); }
     if (!P.crouching && flat(s.position, P.position) > 12) tap('KeyC', 0.9); look(g, s.position, shows(g, s)); fire(t);
   };
-  const board = (t, v, key, run = true) => { const P = t.g.player, l = v.model.hw + 0.6, f = v.spec.seat[2], q = { x: v.position.x + v.left.x * l + v.fwd.x * f, y: v.position.y, z: v.position.z + v.left.z * l + v.fwd.z * f }; t.g.input.mouse.right = false; if (P.crouching) return void (t.hold(), t.tap('KeyC', 0.9)); if (flat(P.position, q) < 0.9) { t.hold(); t.tap('KeyF', 1.5); } else t.walk(q, key + 'board', run, 0.4); };
-  const press = (t, q, words, key, run = true) => { if (words.test(label(t.g))) { t.hold(); return void t.tap('KeyE', 0.9); } if (!q) return t.hold(); t.walk(q, key, run, 0.5); };
+  const board = (t, v, key, run = true) => { const P = t.g.player, l = v.model.hw + 0.6, f = v.spec.seat[2], q = { x: v.position.x + v.left.x * l + v.fwd.x * f, y: v.position.y, z: v.position.z + v.left.z * l + v.fwd.z * f }; t.g.input.mouse.right = false; if (P.crouching) return void (t.hold(), t.tap('KeyC', 0.9)); if (flat(P.position, q) < 0.9) { t.hold(); t.tap('KeyF', 1.5); } else go(t, q, key + 'board', run, 0.4); };
+  const press = (t, q, words, key, run = true) => { if (words.test(label(t.g))) { t.hold(); return void t.tap('KeyE', 0.9); } if (!q) return t.hold(); go(t, q, key, run, 0.5); };
   // ---- the yard, in its own metres: f to the gate, l to the left ----
   const Y = [{ x: -1588, z: 888, yaw: Math.PI }, { x: -1335, z: 120, yaw: -0.7 }, { x: -1004, z: 122, yaw: -2.1 }], DEEP = 16, WIDE = 19;
   const yard = (r) => Y[r.data.keep.yard % 3], at = (g, y, f, l) => { const x = y.x + Math.sin(y.yaw) * f + Math.cos(y.yaw) * l, z = y.z + Math.cos(y.yaw) * f - Math.sin(y.yaw) * l; return { x, y: g.world.floorAt(x, z), z }; }, inn = (y, p) => { const x = p.x - y.x, z = p.z - y.z; return { f: x * Math.sin(y.yaw) + z * Math.cos(y.yaw), l: x * Math.cos(y.yaw) - z * Math.sin(y.yaw) }; };
   /** Round the fence to the loose sheet. */
   const round = (t, y) => {
-    const { g, tap, walk } = t, P = g.player, q = inn(y, P.position), L = WIDE + 5; let to;
+    const { g, tap } = t, P = g.player, q = inn(y, P.position), L = WIDE + 5; let to;
     if (q.f > -DEEP - 1.5 && Math.abs(q.l) < WIDE + 2.5) to = [DEEP + 7, L]; else if (q.f > -DEEP - 3.5 && !(q.l > WIDE + 2.5 && q.f < DEEP + 9)) to = [DEEP + 6, L]; else if (q.f > -DEEP - 3.5) to = [-DEEP - 5, L]; else to = Math.abs(q.l - 9) > 1 ? [-DEEP - 4.5, 9] : [-DEEP + 1.6, 9];
-    const near = q.f < -DEEP && q.l < WIDE; if (near && !P.crouching) tap('KeyC', 0.9); walk(at(g, y, ...to), 'round' + to, !near, 0.5);
+    const near = q.f < -DEEP && q.l < WIDE; if (near && !P.crouching) tap('KeyC', 0.9); go(t, at(g, y, ...to), 'round' + to, !near, 0.5);
   };
   /** A man from behind: low, and out of the way of those who eat. He who walks is met where he stands and looks away. */
   const behind = (t, y, s) => {
-    const { g, hold, tap, walk } = t, P = g.player, p = P.position, n = s.person, q = s.position; if (/quietly/i.test(label(g))) { hold(); did.hold = (did.hold ?? 0) + (tap('KeyE', 0.9) ? 1 : 0); return; } if (!P.crouching) return void (hold(), tap('KeyC', 0.9));
+    const { g, hold, tap } = t, P = g.player, p = P.position, n = s.person, q = s.position; if (/quietly/i.test(label(g))) { hold(); did.hold = (did.hold ?? 0) + (tap('KeyE', 0.9) ? 1 : 0); return; } if (!P.crouching) return void (hold(), tap('KeyC', 0.9));
     const back = { x: q.x - Math.sin(n.yaw) * 0.75, y: q.y, z: q.z - Math.cos(n.yaw) * 0.75 }, dot = Math.sin(n.yaw) * (p.x - q.x) + Math.cos(n.yaw) * (p.z - q.z), d = flat(p, q), a = inn(y, p), b = inn(y, back);
-    /* he comes: she waits behind the fence */ if (dot > 0.3 && d < 15 && n.speed > 0.2) { const h = at(g, y, -DEEP - 2.5, 7.2); return flat(p, h) > 0.7 ? void walk(h, 'wait', false, 0.5) : hold(); }
-    if (a.f < -DEEP && Math.abs(a.l - 9) > 0.9) return void walk(at(g, y, -DEEP - 2.2, 9), 'in', false, 0.5); if (a.f < -DEEP + 1) return void walk(at(g, y, -DEEP + 1.8, 9), 'in2', false, 0.5);
-    const cross = (a.f < -3) !== (b.f < -3) && Math.abs(a.l - 11) > 1.2 && a.l > 1; walk(cross ? at(g, y, a.f, 11.2) : a.f < 4 && b.f > 6 && a.l > 9 ? at(g, y, 7, 10.5) : back, 'behind', false, 0.2);
+    /* he comes: she waits behind the fence */ if (dot > 0.3 && d < 15 && n.speed > 0.2) { const h = at(g, y, -DEEP - 2.5, 7.2); return flat(p, h) > 0.7 ? void go(t, h, 'wait', false, 0.5) : hold(); }
+    if (a.f < -DEEP && Math.abs(a.l - 9) > 0.9) return void go(t, at(g, y, -DEEP - 2.2, 9), 'in', false, 0.5); if (a.f < -DEEP + 1) return void go(t, at(g, y, -DEEP + 1.8, 9), 'in2', false, 0.5);
+    const cross = (a.f < -3) !== (b.f < -3) && Math.abs(a.l - 11) > 1.2 && a.l > 1; go(t, cross ? at(g, y, a.f, 11.2) : a.f < 4 && b.f > 6 && a.l > 9 ? at(g, y, 7, 10.5) : back, 'behind', false, 0.2);
   };
   // ---- the pilot: the steps rest while she has no control, so this runs beside them, every frame ----
   const held = new Set(), keys = (...k) => { for (const q of ['KeyW', 'KeyS', 'KeyA', 'KeyD', 'Space', 'KeyC']) { const on = k.includes(q); if (on !== held.has(q)) { window.__game.input.sim(q, on); if (on) held.add(q); else held.delete(q); } } };
@@ -54,7 +75,7 @@ export function bots() {
     requestAnimationFrame(pilot); const g = window.__game, r = g?.missions.run, s = r && !r.over ? r.data.sky : null, B = s?.bird; if (!B || B.lost || g.paused) { if (held.size) keys(); N.t = null; return; }
     const f = B.f, p = f.p, step = r.mission.steps[r.step].id, land = r.data.keep.land, ground = ahead(g, f); did.flown = Math.round(Math.max(did.flown ?? 0, p.x)); did.hits = B.hits; did.bursts = s.flak?.bursts ?? did.bursts; did.top = Math.max(did.top ?? 0, Math.round(B.high));
     if (step === 'fly') {
-      const q = pos(g, 'sign'); if (!q) return keys(); let yaw = Math.atan2(q.x - p.x, q.z - p.z); const hot = s.flak?.guns.find((c) => c.mode === 'warn' || (c.mode === 'fire' && c.t < 0.9));
+      const q = pos(g, 'sign'); if (!q) return keys(); let yaw = Math.atan2(q.x - p.x, q.z - p.z); const hot = s.flak?.guns.find((c) => c.mode === 'warn' || (c.mode === 'fire' && c.left > 1));
       /* a light stays on it: hard to one side, the side that leads nearer to the way */ if (hot) { if (N.gun !== hot) { N.gun = hot; N.side = wrap(yaw - Math.atan2(f.v.x, f.v.z)) > 0 ? 1 : -1; did.turned = (did.turned ?? 0) + 1; } yaw = Math.atan2(f.v.x, f.v.z) + N.side * 1.2; } else N.gun = null;
       return steer(B, yaw, ground + 62, 38);
     }
@@ -72,13 +93,13 @@ export function bots() {
   Object.assign(window.__ch2, {
     's20_drone/plan': (t) => { const { g, hold } = t; if (!document.querySelector('.m20-plan')) return hold(); did.sheet = true; press(t, pos(g, 'pick' + (window.__way === 'ram' ? 1 : 0)), /^Take this way/, 'pick', false); },
     's20_drone/yard': (t) => {
-      const { g, B, hold, tap, walk, drive, out } = t, r = B.run(), D = r.data, k = D.keep, P = g.player, o = B.obj(), y = yard(r), men = D.world?.men; if (!men) return hold(); did.way = k.way; did.yard = k.yard; did.loud = !!k.loud;
+      const { g, B, hold, tap, out } = t, r = B.run(), D = r.data, k = D.keep, P = g.player, o = B.obj(), y = yard(r), men = D.world?.men; if (!men) return hold(); did.way = k.way; did.yard = k.yard; did.loud = !!k.loud;
       if (document.querySelector('.m20-plan')) { did.sheet2 = true; return press(t, pos(g, 'pick' + (window.__land === 'lake' ? 1 : 0)), /^Take this way/, 'pick', false); }
       if (/^Get into Sohrab/.test(o)) return board(t, r.cars.get('truck'), 'truck');
       if (/^Drive through/.test(o)) { const v = P.vehicle; if (!v) return board(t, r.cars.get('truck'), 'truck'); const a = inn(y, v.position), c = at(g, y, DEEP + 17, 0), to = did.lined || (Math.abs(a.l) < 2.5 && a.f < DEEP + 24) ? ((did.lined = true), at(g, y, 0, 0)) : c; const e = wrap(Math.atan2(to.x - v.position.x, to.z - v.position.z) - v.yaw), q = []; if (Math.abs(e) > 0.05) q.push(e > 0 ? 'KeyA' : 'KeyD'); const want = Math.abs(e) > 0.5 ? 4 : did.lined ? 9 : 6; if (did.rev > t.T()) return hold('KeyS', e > 0 ? 'KeyD' : 'KeyA'); if (Math.abs(v.speed) < 0.4) { did.stood ??= t.T(); if (t.T() - did.stood > 2.5) { did.stood = undefined; did.rev = t.T() + 2; } } else did.stood = undefined; if (v.speed < want) q.push('KeyW'); else if (v.speed > want + 2) q.push('KeyS'); return hold(...q); }
       if (P.vehicle) return out();
       if (/^Get into the yard/.test(o)) return round(t, y); if (/sentr/.test(o)) { const l = men.filter((s) => s.alive), w = l.find((s) => s.person.id === 'yard1') ?? l[0]; return w ? behind(t, y, w) : hold(); }
-      if (/^Surprise/.test(o)) { if (/^Hands up/.test(label(g))) { hold(); did.up = true; return void tap('KeyE', 0.9); } if (!P.crouching) return void (hold(), tap('KeyC', 0.9)); return void walk(at(g, y, -3, 9.3), 'cloth', false, 0.4); }
+      if (/^Surprise/.test(o)) { if (/^Hands up/.test(label(g))) { hold(); did.up = true; return void tap('KeyE', 0.9); } if (!P.crouching) return void (hold(), tap('KeyC', 0.9)); return void go(t, at(g, y, -3, 9.3), 'cloth', false, 0.4); }
       if (/^Guards? left|^One guard/.test(o)) { did.fight = true; return shoot(t, men); } g.input.mouse.right = false; if (/^Open the controls/.test(o)) { if (P.crouching) return void (hold(), tap('KeyC', 0.9)); return press(t, B.goal(), /^Open the controls/, 'van'); } hold();
     },
     's20_drone/fly': (t) => t.hold(), 's20_drone/land': (t) => t.hold(),
