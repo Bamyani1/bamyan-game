@@ -327,8 +327,8 @@ const M: TaleMission = {
         await m.wait(5);
         music(m, 'explore');
         m.chat(TALK.over);
-        /* the last word is heard to its end */ let t = 0;
-        await m.until((dt) => (t += dt) > 20 || (t > 1 && !g.ui.talking));
+        /* the last word is heard to its end */ let gone = 0;
+        await m.until((dt) => (gone += dt) > 20 || (gone > 1 && !g.ui.talking));
         m.facts = [
           [COUNT.time, took(k.t)],
           [FACTS.plan, PLAN.ways[k.plan ?? 'tunnel'].name],
