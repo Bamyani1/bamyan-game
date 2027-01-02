@@ -1,0 +1,11 @@
+{
+  "habibia": {
+    "grounds": "w25893417", "keep": true,
+    "houses": [
+      ["w25893384", null, 3, 3.5, "cream", "hip", "class", [[1523, 2392], [1565, 2415]], { "sign": ["HABIBIA HIGH SCHOOL", "blue", "white"], "tall": 0.9 }],
+      ["w821542062", null, 2, 3.6, "cream", "hip", "class", [[1552, 2556]]]
+    ],
+    "fields": [[1445.5, 2511, 2.03, 14, 7, "hoops"], [1462.5, 2521, 2.03, 14, 7, "hoops"]],
+    "walls": [{ "kind": "fence", "h": 2.4, "skin": "cream", "in": 0.6, "gates": [[1436, 2437, 6, { "open": true, "sign": ["HABIBIA", "blue", "white"] }]] }]
+  }
+}

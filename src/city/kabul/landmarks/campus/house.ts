@@ -1,7 +1,9 @@
 /** Teaching blocks, dormitories and halls over outlines from the map: floors, windows, doors, roofs. Used for Kabul University and the Polytechnic. Pure: runs in the worker. What is a guess: plan.ts. */
-import { every, inset, Mesh, plane, prism, type Built, type Face, type Hole, type Lod, type P, type Skin, type V } from '../../../brick/mesh';
+import { every, HUE, inset, Mesh, plane, prism, type Built, type Face, type Hole, type Lod, type P, type Skin, type V } from '../../../brick/mesh';
 import { lathe, slab } from '../../../brick/bits';
+import { fence, letters, wide as across } from '../kit';
 import { inside } from '../../../../world/valley/byhand';
+import type { Gate, Ring } from './site';
 export type Look = 'class' | 'library' | 'dorm' | 'hall' | 'modern' | 'grid' | 'curtain' | 'ribbon';
 /** From site.json (tools/geo/city/campus.py). */
 export interface House {
@@ -17,6 +19,9 @@ export interface House {
   c: number[][];
   /** points near the doors, x and z */ d: number[];
   /** the widest spot of the roof, and the way the house runs */ t: number[];
+  /** its name on the wall: words, skin of the letters (or `glow:` and a hue), skin of the board; the wall nearest to x and z (else over the first door), height of a letter */ sign?: string[];
+  at?: number[];
+  tall?: number;
   /** triangles of a flat roof round a court */ flat?: number[];
   /** sheets of the roof: x, z, metres from the eaves; triangles; lines of the eaves */ hip?: {
     v: number[];
@@ -323,6 +328,21 @@ function deck(m: Mesh, h: House) {
           );
   }
 }
+/** Letters in a skin, or of light: `glow:red`. */
+const paint = (s = 'blue') => (s.startsWith('glow:') ? { hue: s.slice(5) as keyof typeof HUE } : { skin: s as Skin });
+/** Plain letters under the roof, or over the door where the wall is low. */
+function name(m: Mesh, h: House) {
+  const [x, z] = h.at ?? [h.d[0], h.d[1]],
+    g = gate(h, x, z),
+    F = plane(g.A, g.B),
+    text = h.sign![0],
+    size = Math.min(h.tall ?? 0.8, (g.len - 1) / (text.length * 0.86)),
+    w = across(text, size),
+    a = Math.min(g.len - w - 0.4, Math.max(0.4, g.a - w / 2)),
+    y = h.n > 1 ? h.y + (h.n - 1) * h.f - size / 2 + 0.15 : h.y + h.f - size - 0.1;
+  /* a plain board behind it: letters over windows can't be read */ slab(m, F, a - 0.3, a + w + 0.3, y - 0.28, y + size + 0.28, 0, 0.24, (h.sign![2] ?? 'white') as Skin);
+  letters(m, F, text, a, y, size, { d: 0.32, ...paint(h.sign![1]) });
+}
 function house(m: Mesh, h: House) {
   m.seed = Math.round(Math.abs(h.t[0] * 7 + h.t[1] * 3)) % 250;
   for (const [i, r] of [h.p, ...h.c].map(ring).entries()) {
@@ -360,6 +380,7 @@ function house(m: Mesh, h: House) {
       [24, 16, 10, 7][m.lod],
     );
   }
+  if (h.sign) name(m, h);
   if (h.roof === 'hip') sheets(m, h);
   else if (h.roof === 'saw') teeth(m, h);
   else deck(m, h);
@@ -399,7 +420,7 @@ function field(m: Mesh, f: Field) {
 }
 /** The tomb of Sayed Jamaluddin Afghan: a white roof on tall pillars over a dark stone, on a paved square behind a railing. */
 export const TOMB = { ring: [224, 1027, 247.5, 1022, 252.9, 1047.5, 229.4, 1052.5], x: 242, z: 1037, turn: -0.21, y: 26.9, lo: 24.4, tall: 11.5, fence: 2.5 };
-function tomb(m: Mesh) {
+export function tomb(m: Mesh) {
   const T = TOMB,
     R = ring(T.ring).reverse(),
     [c, s] = [Math.cos(T.turn), Math.sin(T.turn)],
@@ -422,12 +443,78 @@ function tomb(m: Mesh) {
   block(0, 0, 4, 4, T.y + T.tall - 0.9, T.y + T.tall, 'white');
   block(0, 0, 0.75, 1.5, y, y + 1, 'dark');
 }
-/** The houses and pitches of a site in squares of 330 m: each is one mesh. */
-export function kit(houses: House[], fields: Field[], MID: P) {
+/** A yard wall with a coping, or an iron fence. */
+function wall(m: Mesh, r: Ring, i: number) {
+  const q = r.s,
+    A: V = [q[i], q[i + 1], q[i + 2]],
+    B: V = [q[i + 3], q[i + 4], q[i + 5]];
+  if (r.kind === 'fence') return fence(m, A, B, { h: r.h - 0.6, wall: r.skin as Skin, pier: 4 });
+  const f = plane([A[0], A[2]], [B[0], B[2]]),
+    F: Face = (a, y, d) => f(a, y + A[1] + ((B[1] - A[1]) * a) / f.len, d),
+    back: Face = (a, y, d) => F(f.len - a, y, -d),
+    s = r.skin as Skin;
+  for (const G of [F, back]) m.quad([G(0, -0.5, 0.12), G(f.len, -0.5, 0.12), G(f.len, r.h, 0.12), G(0, r.h, 0.12)], [0, 0, f.len, 0, f.len, r.h + 0.5, 0, r.h + 0.5], s);
+  slab(m, F, -0.05, f.len + 0.05, r.h, r.h + 0.1, -0.2, 0.2, 'slab');
+  if (m.lod < 3) m.quad([back(0, r.h, 0.2), back(f.len, r.h, 0.2), back(f.len, r.h + 0.1, 0.2), back(0, r.h + 0.1, 0.2)], [0, 0, f.len, 0, f.len, 0.1, 0, 0.1], 'slab');
+}
+/** Two piers and two leaves of steel; its name on a board over the way through. */
+function way(m: Mesh, g: Gate) {
+  const [c, s] = [Math.cos(g.a), Math.sin(g.a)],
+    at = (u: number, v: number): P => [g.x + u * c - v * s, g.z + u * s + v * c],
+    h = g.h + 0.35;
+  for (const e of [-1, 1]) {
+    const u = (e * g.w) / 2;
+    prism(m, [at(u - 0.3, -0.3), at(u + 0.3, -0.3), at(u + 0.3, 0.3), at(u - 0.3, 0.3)], { y0: g.y - 0.5, roof: g.y + h, top: g.y + h + 0.12, skin: g.skin as Skin, roofSkin: 'slab' });
+    if (m.lod > 2) continue;
+    const r = g.w / 2 - 0.32,
+      hinge = (e * (g.w - 0.64)) / 2,
+      [p, q] = g.open ? [at(hinge, 0), at(hinge, r * (g.in ?? 1))] : [at(hinge, 0), at(hinge - e * (r - 0.02), 0)],
+      F = plane(p, q);
+    slab(m, F, 0, F.len, g.y + 0.06, g.y + g.h - 0.15, -0.03, 0.03, 'dark');
+    m.quad([F(F.len, g.y + 0.06, -0.03), F(0, g.y + 0.06, -0.03), F(0, g.y + g.h - 0.15, -0.03), F(F.len, g.y + g.h - 0.15, -0.03)], [0, 0, F.len, 0, F.len, g.h, 0, g.h], 'dark');
+  }
+  if (!g.sign) return;
+  const T = g.sign[0],
+    size = Math.min(0.55, (g.w - 0.5) / (T.length * 0.86)),
+    w = across(T, size),
+    y = g.y + Math.max(h + 0.15, 4.1);
+  for (const e of [-1, 1]) {
+    const F = plane(at((e * -g.w) / 2, 0), at((e * g.w) / 2, 0)),
+      n = F.len;
+    slab(m, F, -0.3, n + 0.3, y, y + size + 0.5, -0.12, 0.12, (g.sign[2] ?? 'white') as Skin);
+    if (e < 0) for (const a of [-0.1, n - 0.1]) slab(m, F, a, a + 0.2, g.y + h, y, -0.1, 0.1, g.skin as Skin);
+    letters(m, F, T, (n - w) / 2, y + 0.25, size, { d: 0.19, ...paint(g.sign[1]) });
+  }
+}
+/** What stops people at a fence or a shut gate: from, to, height. */
+export const railsOf = (walls: Ring[] = [], gates: Gate[] = []): [V, V, number][] => [
+  ...walls
+    .filter((r) => r.kind === 'fence')
+    .flatMap((r) =>
+      Array.from({ length: r.s.length / 6 }, (_, i): [V, V, number] => [[r.s[i * 6], r.s[i * 6 + 1] - 0.5, r.s[i * 6 + 2]], [r.s[i * 6 + 3], r.s[i * 6 + 4] - 0.5, r.s[i * 6 + 5]], r.h + 0.5]),
+    ),
+  ...gates
+    .filter((g) => !g.open)
+    .map((g): [V, V, number] => {
+      const [c, s] = [(Math.cos(g.a) * g.w) / 2, (Math.sin(g.a) * g.w) / 2];
+      return [[g.x - c, g.y - 0.5, g.z - s], [g.x + c, g.y - 0.5, g.z + s], g.h + 0.5];
+    }),
+];
+/** The houses, pitches, walls and gates of a site in squares of 330 m: each is one mesh. `more` draws what only this site has; it asks `has` whether a spot lies in the square at hand. */
+export function kit(houses: House[], fields: Field[], MID: P, more?: { at: P[]; draw(m: Mesh, has: (x: number, z: number) => boolean): void }, walls: Ring[] = [], gates: Gate[] = []) {
   const key = (x: number, z: number) => `${Math.round((x - MID[0]) / 330)} ${Math.round((z - MID[1]) / 330)}`,
     of = (h: House) => key(h.t[0], h.t[1]),
-    uni = MID[0] > 0,
-    BLOCKS = [...new Set([...houses.map(of), ...fields.map((f) => key(f.x, f.z))])];
+    part = (r: Ring, i: number) => key((r.s[i] + r.s[i + 3]) / 2, (r.s[i + 2] + r.s[i + 5]) / 2),
+    steps = (r: Ring) => Array.from({ length: r.s.length / 6 }, (_, i) => i * 6),
+    BLOCKS = [
+      ...new Set([
+        ...houses.map(of),
+        ...fields.map((f) => key(f.x, f.z)),
+        ...walls.flatMap((r) => steps(r).map((i) => part(r, i))),
+        ...gates.map((g) => key(g.x, g.z)),
+        ...(more?.at ?? []).map(([x, z]) => key(x, z)),
+      ]),
+    ];
   return {
     BLOCKS,
     MID,
@@ -435,7 +522,9 @@ export function kit(houses: House[], fields: Field[], MID: P) {
       const m = new Mesh(lod, MID);
       for (const h of houses) if (of(h) === b) house(m, h);
       for (const f of fields) if (key(f.x, f.z) === b) field(m, f);
-      if (uni && key(TOMB.x, TOMB.z) === b) tomb(m);
+      for (const r of walls) for (const i of steps(r)) if (part(r, i) === b) wall(m, r, i);
+      for (const g of gates) if (key(g.x, g.z) === b) way(m, g);
+      more?.draw(m, (x, z) => key(x, z) === b);
       return m.data();
     },
   };
